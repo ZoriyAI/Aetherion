@@ -81,9 +81,9 @@ test('A strongbox yields exactly once and gravity changes a counterweight push',
  s=sessionAct(s,'object:loot')
  assert.equal(s.hero.gold,coins+5);assert.throws(()=>sessionAct(s,'object:loot'))
  s.node='observatory'
- assert.match(sessionAct(s,'object:push').gm,/10 футов/)
+ assert.match(sessionAct(sessionAct(s,'object:push',undefined,(_lo,hi)=>hi),'roll').gm,/10 футов/)
  s.config.gravityG=1
- const normal=sessionAct(s,'object:push')
+ const normal=sessionAct(sessionAct(s,'object:push',undefined,(_lo,hi)=>hi),'roll')
  assert.match(normal.gm,/5 футов/)
  assert.equal(sessionView(normal).actions.some(a=>a.id==='object:push'),false)
 })

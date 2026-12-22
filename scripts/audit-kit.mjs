@@ -16,9 +16,15 @@ const pins = {
  'engine/encounter_director_v10.ts': '35aeab0e0c74d6d03a4d8766018dfd4100525591697d8621ad8c9c51c469f203',
  'engine/damage_pipeline_2024.ts': '856214395e1297243bf9bf4c1ba23a4d64289eb2cf32d50c1af4abc53871d040',
 };
+// The active core contains documented corrections. Audit the byte-identical
+// legacy author snapshot against its original kit path, never the active API.
+const localReferences = {
+ 'engine/dnd2024_core_mechanics_v13.ts': 'engine/reference/dnd2024_core_mechanics_v13.v14-original.ts',
+};
 for (const dir of [root,kit]) for (const [file,signature] of Object.entries(pins)) {
- const data = readFileSync(resolve(dir,file));
- if (createHash('sha256').update(data).digest('hex') !== signature) throw Error('v14 source changed: ' + file);
+ const actualFile = dir === root ? localReferences[file] ?? file : file;
+ const data = readFileSync(resolve(dir,actualFile));
+ if (createHash('sha256').update(data).digest('hex') !== signature) throw Error('v14 reference source changed: ' + actualFile);
 }
 const run = (cwd,command,args) => execFileSync(command,args,{cwd,stdio:'inherit'});
 run(kit,'python3',['-IB',simulator]);

@@ -6,6 +6,7 @@ const shapes = {
  mic:'<rect x="18" y="7" width="12" height="23" rx="6"/><path d="M12 23a12 12 0 0 0 24 0M24 35v7m-7 0h14"/>',
  eye:'<path d="M4 24S12 12 24 12s20 12 20 12-8 12-20 12S4 24 4 24Z"/><circle cx="24" cy="24" r="7"/><path d="m24 3 2 4-2 4-2-4Zm0 34 2 4-2 4-2-4Z"/>',
  rune:'<path d="m24 3 18 10v22L24 45 6 35V13Zm0 7v28M12 17l24 14m0-14L12 31"/><circle cx="24" cy="24" r="9"/>',
+ sun:'<circle cx="24" cy="24" r="9"/><path d="M24 3v6m0 30v6M3 24h6m30 0h6M9 9l4 4m22 22 4 4M9 39l4-4m22-22 4-4"/>',
  moon:'<path d="M34 7a18 18 0 1 0 7 28A19 19 0 0 1 34 7Z"/><path d="m17 8 1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>',
  clock:'<circle cx="24" cy="24" r="17"/><path d="M24 10v14l9 6M9 5 5 9m34-4 4 4M17 3h14"/>',
  shield:'<path d="m24 5 16 6-2 18-14 14-14-14-2-18Z"/><path d="M24 12v22m-9-16 9 5 9-5"/>',

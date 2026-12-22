@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import {validateWorldGraph} from './world-graph.ts'
 import { buildHero, createGame } from './game.ts'
 import type { Config } from './contract.ts'
 import { forge } from './director.ts'
@@ -25,6 +26,7 @@ export async function buildWorld(input:Config,progress:(pct:number)=>void,offlin
  let hydrated=await forge(config,offline?{mode:'offline'}:undefined)
  if(!manifest.safeParse(hydrated.seed).success)hydrated=await forge(config,{mode:'offline'})
  manifest.parse(hydrated.seed)
+ if(hydrated.seed.graph)validateWorldGraph(hydrated.seed.graph)
  progress(75)
  const game=createGame(hydrated)
  const ids=new Set(game.graph.map(it=>it.id))

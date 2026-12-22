@@ -75,7 +75,11 @@ export async function updateSessionZeroDraft(config:Config,text:string):Promise<
     next.scope||='campaign';next.gender||='neutral';next.magicTech||=ru?'Магия редка, технологии ремесленные':'Rare magic and artisan technology'
     if(!next.laws?.length)next.laws=[ru?'У любого дара есть цена':'Every gift has a cost']
   }
-  const explicit=classes.find(([pattern])=>pattern.test(input))?.[1]
+  // Prefer the role the player actually names. A healer in the plot is not a class change.
+  const declared=input.match(/(?:^|[^\p{L}])(?:я играю за|я хочу играть за|играю за|играть за|хочу быть|я|мой класс|меняю класс на|i am|i['’]m|play as|my class is)(?:\s+(?:буду|a|an))?[\s:—-]+([\p{L}][\p{L}'’-]*)/iu)?.[1]
+  const picked=declared&&classes.find(([pattern])=>pattern.test(declared))?.[1]
+  const explicit=picked||(!config.classId||input.trim().split(/\s+/).length===1
+    ?classes.find(([pattern])=>pattern.test(input))?.[1]:undefined)
   if(explicit){
    if(config.classId!==explicit&&config.abilityMode==='standard')next.baseScores=undefined
    next.classId=explicit

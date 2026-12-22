@@ -21,8 +21,14 @@ test('modifier source replacement is reversible/idempotent and cannot heal or re
 test('modifier attacks do not become free bonuses on unrelated ability checks',()=>{
  let g=applyHeroModifiers(createGame(config),{sourceId:'aim',attackBonus:10});g=act(g,'search',undefined,low);const baseline=act(createGame(config),'search',undefined,low);assert.equal(g.pending!.bonus,baseline.pending!.bonus);
 });
-test('raw advantage pairs survive serialization/reconnect; inspiration replaces the entire pair',()=>{
- let g=createBalanceEncounter('STRIKER',3,'low',low);g.buffs.light=true;let values=[3,17];const sequence:RNG=(a,b)=>b===20?(values.shift()??a):a;g=act(g,'attack',undefined,sequence);assert.deepEqual(g.pending!.rawFaces,[3,17]);assert.equal(g.pending!.face,17);const restored=JSON.parse(JSON.stringify(g));values=[4,19];const inspired=act(restored,'inspire',undefined,sequence);assert.deepEqual(inspired.pending!.rawFaces,[4,19]);assert.equal(inspired.pending!.face,19);const revealed=act(JSON.parse(JSON.stringify(inspired)),'roll',undefined,low);assert.deepEqual(revealed.lastRoll!.rawFaces,[4,19]);assert.ok(!Object.hasOwn(view(g).pendingRoll!,'rawFaces'));assert.deepEqual(g.pending!.rawFaces,[3,17]);
+test('raw advantage pairs survive serialization/reconnect; inspiration must replace only the chosen die',()=>{
+ let g=createBalanceEncounter('STRIKER',3,'low',low);g.buffs.light=true;let values=[3,17];const sequence:RNG=(a,b)=>b===20?(values.shift()??a):a;g=act(g,'attack',undefined,sequence);assert.deepEqual(g.pending!.rawFaces,[3,17]);assert.equal(g.pending!.face,17);const restored=JSON.parse(JSON.stringify(g));const preview=act(restored,'reveal-roll',undefined,sequence);
+ assert.deepEqual(view(preview).lastRoll!.rawFaces,[3,17]);values=[4];
+ const first=act(preview,'inspiration-reroll',undefined,sequence);
+ assert.deepEqual(first.lastRoll!.rawFaces,[4,17]);assert.equal(first.lastRoll!.face,17);
+ values=[2];const revealed=act(JSON.parse(JSON.stringify(preview)),'inspiration-reroll:2',undefined,sequence);
+ assert.deepEqual(revealed.lastRoll!.rawFaces,[3,2]);assert.equal(revealed.lastRoll!.face,3);assert.equal(revealed.hero.inspiration,false);
+ assert.ok(!Object.hasOwn(view(g).pendingRoll!,'rawFaces'));assert.deepEqual(g.pending!.rawFaces,[3,17]);
 });
 test('belt cap limits two real potions per combat and uses 2d4+2 healing',()=>{
  let g=createBalanceEncounter('VANGUARD',3,'low',low);g.hero.hp=1;g.inventory.potion=5;const before=g.hero.hp;g=act(g,'potion',undefined,high);assert.equal(g.hero.hp-before,10);g=act(g,'guard',undefined,low);g=act(g,'potion',undefined,low);g=act(g,'guard',undefined,low);assert.equal(g.potionsUsed,2);assert.equal(g.inventory.potion,3);assert.ok(!legalActions(g).some(a=>a.id==='potion'));assert.throws(()=>act(g,'potion'));

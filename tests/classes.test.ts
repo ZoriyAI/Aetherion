@@ -46,10 +46,10 @@ test('origin feats have actual HP, initiative, luck and slotless-spell resources
  const mage=buildCharacter({classId:'wizard'});assert.equal(mage.origin.magicInitiate?.cantrips.length,2);assert.equal(mage.resources['magic-initiate-free'].max,1);
  const free=spendClassResource(mage,'magic-initiate-free');assert.equal(free.slotUsedThisTurn,false);assert.equal(spendCharacterSlot(free,1).slots.standard[0],1);
 });
-test('v13 combines half-levels before flooring, preserving single-class L1 spells',()=>{
+test('2024 combines half-levels before rounding up, preserving single-class L1 spells',()=>{
  assert.deepEqual(spellSlotsFor([{classId:'wizard',level:5}]).standard,[4,3,2,0,0,0,0,0,0]);
  for(const id of ['paladin','ranger'] as const){assert.equal(buildCharacter({classId:id}).slots.standard[0],2);assert.deepEqual(spellSlotsFor([{classId:id,level:5}]).standard,[4,2,0,0,0,0,0,0,0]);}
- const multi=spellSlotsFor([{classId:'ranger',level:3},{classId:'wizard',level:2}]);assert.equal(multi.casterLevel,3);assert.deepEqual(multi.standard,[4,2,0,0,0,0,0,0,0]);
+ const multi=spellSlotsFor([{classId:'ranger',level:3},{classId:'wizard',level:2}]);assert.equal(multi.casterLevel,4);assert.deepEqual(multi.standard,[4,3,0,0,0,0,0,0,0]);
  assert.equal(spellSlotsFor([{classId:'paladin',level:1},{classId:'ranger',level:1}]).casterLevel,1);
 });
 test('pact magic keeps a separate same-level short-rest pool and does not add caster levels',()=>{

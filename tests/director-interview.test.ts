@@ -40,3 +40,11 @@ test('role names match the Russian creation cards and a whole edited prompt is n
   assert.equal(plain.archetype,'SPECIALIST')
   assert.match(plain.worldPrompt,/острове/)
 })
+
+test('an explicit player class takes precedence over NPC professions in the premise',async()=>{
+ const {config}=await updateSessionZeroDraft(empty,'Город Колокольная Соль. Я Паладин. Суд требует выдать целительницу, спасшую детей.')
+ assert.equal(config.classId,'paladin')
+ assert.equal((await updateSessionZeroDraft(config,'За целительницей следит бард.')).config.classId,'paladin')
+ assert.equal((await updateSessionZeroDraft(config,'Я играю за плута.')).config.classId,'rogue')
+ assert.equal((await updateSessionZeroDraft(empty,'I am a paladin, looking for a cleric.')).config.classId,'paladin')
+})

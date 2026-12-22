@@ -63,7 +63,7 @@ export interface UnderwaterAttackOutcome {
 
 export interface MulticlassInput {
   fullCasterLevels: number;   // Bard, Cleric, Druid, Sorcerer, Wizard
-  halfCasterLevels: number;   // Paladin, Ranger (in 2024, both round down half)
+  halfCasterLevels: number;   // Combined Paladin/Ranger levels; SRD 5.2.1 rounds half up.
   thirdCasterLevels: number;  // Eldritch Knight, Arcane Trickster
   extraAttackSources: number; // count of classes granting Extra Attack
 }
@@ -206,12 +206,14 @@ export function resolveObjectDamage2024(inp: ObjectDamageInput): ObjectDamageOut
   if (inp.damageType === 'Poison' || inp.damageType === 'Psychic') {
     return { objectAc, baseHp, finalDamage: 0, destroyed: false };
   }
+  // Doc20 admits the raw instance before applying material vulnerability.
+  // A below-threshold hit is immune; vulnerability cannot admit that hit.
+  if (inp.damageThreshold > 0 && inp.rawDamage < inp.damageThreshold) {
+    return { objectAc, baseHp, finalDamage: 0, destroyed: false };
+  }
   let dmg = inp.rawDamage;
   if (inp.material === 'Cloth' && inp.damageType === 'Fire') {
     dmg = dmg * 2; // Vulnerability of cloth/paper to Fire
-  }
-  if (inp.damageThreshold > 0 && dmg < inp.damageThreshold) {
-    dmg = 0;
   }
   return { objectAc, baseHp, finalDamage: dmg, destroyed: dmg >= baseHp };
 }
@@ -265,7 +267,7 @@ export function resolveSuffocationTick2024(currentExhaustion: number): {
 export function computeMulticlass2024(inp: MulticlassInput): MulticlassOutcome {
   const ecl = Math.min(
     20,
-    Math.max(0, inp.fullCasterLevels + Math.floor(inp.halfCasterLevels / 2) + Math.floor(inp.thirdCasterLevels / 3))
+    Math.max(0, inp.fullCasterLevels + Math.ceil(inp.halfCasterLevels / 2) + Math.floor(inp.thirdCasterLevels / 3))
   );
   const spellSlots = [...MULTICLASS_SLOTS_2024[ecl]];
   // Extra Attack from multiple classes does NOT stack (Fighter's own 3rd/4th attack is class-internal)

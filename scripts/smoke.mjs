@@ -52,6 +52,31 @@ async function scenario(mode, locale) {
   const resolveRoll = async () => { if(state?.pendingRoll) await action('roll'); };
   const sendText = async text => {const before=sync;const old=await page.locator('.ae-play').elementHandle();await page.locator('.ae-say input').fill(text);await press(page.locator('.ae-say button'));await waitFor(()=>sync>before,'STATE_SYNC after text input');await waitFor(()=>old.evaluate(el=>!el.isConnected),'render after text input');await old.dispose();test.steps.push('say');test.turns.push({id:'say',phase:state.phase,level:state.hero.level,hp:state.hero.hp,location:state.location,pending:!!state.pendingRoll});test.assertions.push('First text input submits an available intent');};
   const available = id => !!state?.actions.some(a=>a.id===id);
+  // Follow public map links. A generated campaign need not join consecutive test landmarks.
+  const travel = async destination => {
+    const current = () => state.nodes.find(n => n.current)?.id;
+    const start = current();
+    assert.ok(start, 'The public map has a current location');
+    const queue = [[start]], seen = new Set([start]);
+    while(queue.length){
+      const path = queue.shift(), id = path.at(-1);
+      if(id === destination){
+        for(const next of path.slice(1)){
+          assert.ok(available('travel:'+next), `No travel control from ${current()} to ${next}`);
+          await action('travel:'+next);
+          assert.equal(current(), next);
+        }
+        test.assertions.push(`Map path: ${path.join(' → ')}`);
+        return;
+      }
+      const links = id===start ? state.actions.filter(a=>a.id.startsWith('travel:')).map(a=>a.id.slice(7)) : state.nodes.find(n=>n.id===id)?.links;
+      for(const next of links??[]){
+        if(seen.has(next)||(next==='spire'&&destination!=='spire'))continue;
+        seen.add(next);queue.push([...path,next]);
+      }
+    }
+    assert.fail(`No public map path from ${start} to ${destination}`);
+  };
   try {
     await page.goto(report.url); await page.getByTestId('world-new').waitFor();
     if(locale==='en-US') await page.getByTestId('locale').selectOption(locale);
@@ -77,17 +102,17 @@ async function scenario(mode, locale) {
     await press(page.locator('[data-home]')); await page.getByTestId('world-resume').waitFor(); await press(page.getByTestId('world-resume')); await page.locator('.ae-play').waitFor(); assert.equal(state.hero.level,2); test.assertions.push('Menu resume retains resolved turn');
     if(phone){await page.setViewportSize({width:844,height:390});await capture('landscape');await page.setViewportSize({width:390,height:844});await page.locator('[data-tab="hero"]').waitFor();test.assertions.push('Resize preserves active play');}
     if(mode==='desktop' && locale==='ru-RU') {
-      await action('travel:archive'); await action('object:pick_lock'); await resolveRoll()
+      await travel('archive'); await action('object:pick_lock'); await resolveRoll()
       if(available('object:loot')) await action('object:loot')
       await action('search'); await resolveRoll();
-      await action('travel:market'); await action('talk'); await capture('social'); await action('donate');
+      await travel('market'); await action('talk'); await capture('social'); await action('donate');
       assert.equal(state.society.moral,24);await action('pledge:order_light');assert.equal(state.society.code,'NG');
       await action('market:open');await action('market:haggle');await resolveRoll();
       assert.equal(available('market:haggle'),false);await capture('S5-market');
       await action('market:back');await action('market:open');assert.equal(available('market:haggle'),false);
       await action('market:back');test.assertions.push('Public deed applied, haggle lock retained on shop re-entry');
       if(available('equip:charm')) await action('equip:charm');
-      await action('short-rest'); await capture('S7-rest'); if(available('flee'))await action('flee'); await action('travel:forge'); await action('sabotage'); await resolveRoll(); await action('fight'); await capture('S4-combat');
+      await action('short-rest'); await capture('S7-rest'); if(available('flee'))await action('flee'); await travel('forge'); await action('sabotage'); await resolveRoll(); await action('fight'); await capture('S4-combat');
       const fight = async () => { for(let n=0;n<80 && ['combat','death'].includes(state.phase);n++) {
         if(state.enemy?.phase===2 && !test.captures.some(x=>x.name==='S4b-phase2')) await capture('S4b-phase2');
         const advice=state.actions.find(a=>/^(Совет|Advice):/.test(a.detail||''));assert.ok(advice,'Combat exposes player-facing tactical advice');
@@ -97,9 +122,9 @@ async function scenario(mode, locale) {
       await fight();let endingEncounter='warden';
       if(state.phase!=='epilogue'){
         assert.ok(available('equip:blade'),'Warden defeated before advancing');await action('equip:blade');
-        await action('travel:observatory'); await action('align'); await resolveRoll(); await action('travel:sanctuary'); await action('prepare');
+        await travel('observatory'); await action('align'); await resolveRoll(); await travel('sanctuary'); await action('prepare');
         if(available('equip:cloak')) await action('equip:cloak'); if(available('long-rest')) await action('long-rest');
-        await action('travel:spire'); await action('mercy'); await action('boss');endingEncounter='boss';await fight();
+        await travel('spire'); await action('mercy'); await action('boss');endingEncounter='boss';await fight();
       }
       assert.equal(state.phase,'epilogue','Run reaches an actual ending');const victory=/Освобождённый рассвет|Dawn released/.test(state.outcome||'');const death=/Последняя звезда погасла|The last star falls/.test(state.outcome||'');assert.ok(victory||death,'Ending is explicitly classified');
       test.ending={kind:victory?'victory':'death',encounter:endingEncounter,outcome:state.outcome,level:state.hero.level,hp:state.hero.hp,bossPhase2:test.captures.some(x=>x.name==='S4b-phase2')};

@@ -18,7 +18,8 @@ const t=(r,e)=>lang==='ru-RU'?r:e
 const audio=createAudio()
 audio.setEnabled(prefs.music)
 const speak=(s,persona='gm')=>{if(prefs.speech&&s)voice.speak(s,persona)}
-function notice(s){
+function notice(s,kind="info"){
+ $("#notice").dataset.kind=kind
  clearTimeout(timeout);$('#notice').textContent=s;$('#notice').classList.add('show')
  timeout=setTimeout(()=>$('#notice').classList.remove('show'),4400)
 }
@@ -107,8 +108,11 @@ function connect(){
   if(m.type==='ERROR'){
     if(m.code==='missing'&&prev.type==='RESUME'){save=null;write('save',null);home()}
     if(m.code==='missing'&&prev.type==='RESUME_DRAFT'){draftId=null;write('draft',null);home()}
-    notice(m.code==='missing'?t('Сохранение не найдено на этом сервере','Save not found on this server'):t('Действие недоступно. Попробуй другой подход.','That action is unavailable. Try another approach.'))
+    notice(prev.type==='FORGE'?t('Не удалось создать мир. Проверьте параметры героя и повторите попытку.','World creation failed. Please check your character and try again.'):m.code==='missing'?t('Сохранение не найдено на этом сервере','Save not found on this server'):t('Действие недоступно. Попробуй другой подход.','That action is unavailable. Try another approach.'),'turn-error')
     return
+  }
+  if((m.type==='DRAFT_UPDATED'||m.type==='STATE_SYNC')&&$('#notice').dataset.kind==='turn-error'){
+   clearTimeout(timeout);$('#notice').classList.remove('show');$('#notice').textContent=''
   }
   if(m.type==='DRAFT_UPDATED'){
     config=m.config;lang=config.locale;draftId={campaign_id:m.campaign_id,player_id:prev.player_id};write('draft',draftId)

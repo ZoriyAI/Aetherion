@@ -8,19 +8,60 @@ import { CLASS_CATALOG, addClassLevel, buildCharacter, chooseAbilityScoreImprove
 import type { ClassCharacter, ClassId } from './classes.ts';
 import { ArtifactError, applyArtifactAuras, attuneArtifact, castChargedArtifact, createArtifactState, dawnAmulet, frostWand, rechargeArtifacts, unattuneArtifact, valorBanner } from './artifacts.ts';
 import type { ArtifactState } from './artifacts.ts';
-import { conditionEffects, modifier, soloWard } from '../packages/rules-engine/index.ts';
+import { conditionEffects, modifier, soloWard, savingThrowBonus } from '../packages/rules-engine/index.ts';
+import type { Skill } from '../packages/rules-engine/index.ts';
+import { SKILLS } from './systems.ts';
 
 export type CharacterState = ClassCharacter;
-export type PilotState = {generationRolls?:DiceRoll[]; sheet: CharacterState; gear: ArtifactState; nextClassId: ClassId; combatSerial: number };
+export type PilotState = {generationRolls?:DiceRoll[]; skillSelections?:Partial<Record<ClassId,Skill[]>>; inheritedSkills?:Skill[]; expertiseSelections?:{classId:ClassId;skill:Skill}[]; sheet: CharacterState; gear: ArtifactState; nextClassId: ClassId; combatSerial: number };
 type PilotGame = Game & { pilot?: PilotState };
 const secure: RNG = (min,max) => randomInt(min,max+1);
 const local = (g:Game,ru:string,en:string) => g.config.locale==='ru-RU'?ru:en;
 const antiMagic = (g:Game) => g.flags.includes('emp_antimagic')||g.flags.includes('antimagic');
 const active = (gear:ArtifactState,id:string) => gear.attunedIds.includes(id)&&!gear.items.find(i=>i.id===id)?.destroyed;
+const rogueSkills:Skill[]=['acrobatics','athletics','deception','insight','intimidation','investigation','perception','persuasion','sleightOfHand','stealth'];
+const scholarSkills:Skill[]=['arcana','history','investigation','medicine','nature','religion'];
+const classSkills:Record<ClassId,{count:number;choices:Skill[]}>= {
+ barbarian:{count:2,choices:['animalHandling','athletics','intimidation','nature','perception','survival']},
+ bard:{count:3,choices:SKILLS.map(s=>s.id.replace(/_([a-z])/g,(_all,c:string)=>c.toUpperCase()) as Skill)},
+ cleric:{count:2,choices:['history','insight','medicine','persuasion','religion']},
+ druid:{count:2,choices:['arcana','animalHandling','insight','medicine','nature','perception','religion','survival']},
+ fighter:{count:2,choices:['acrobatics','animalHandling','athletics','history','insight','intimidation','persuasion','perception','survival']},
+ monk:{count:2,choices:['acrobatics','athletics','history','insight','religion','stealth']},
+ paladin:{count:2,choices:['athletics','insight','intimidation','medicine','persuasion','religion']},
+ ranger:{count:3,choices:['animalHandling','athletics','insight','investigation','nature','perception','stealth','survival']},
+ rogue:{count:4,choices:rogueSkills},
+ sorcerer:{count:2,choices:['arcana','deception','insight','intimidation','persuasion','religion']},
+ warlock:{count:2,choices:['arcana','deception','history','intimidation','investigation','nature','religion']},
+ wizard:{count:2,choices:['arcana','history','insight','investigation','medicine','nature','religion']}
+};
+const skillName=(g:Game,id:Skill)=>{const entry=SKILLS.find(s=>s.id===id.replace(/[A-Z]/g,l=>'_'+l.toLowerCase()))!;return local(g,entry.name.ru,entry.name.en);};
+/** PHB 2024 grants Expertise by class level, never by archetype or total level. */
+export function expertiseAllowance(sheet:CharacterState,classId:ClassId):number {
+ const level=sheet.classes.find(c=>c.classId===classId)?.level??0;
+ if(classId==='rogue')return (level>=1?2:0)+(level>=6?2:0);
+ if(classId==='bard')return (level>=2?2:0)+(level>=9?2:0);
+ if(classId==='ranger')return (level>=2?1:0)+(level>=9?2:0);
+ return classId==='wizard'&&level>=2?1:0;
+}
+function syncSkills(g:PilotGame){
+ const p=g.pilot!;
+ if(!p.skillSelections){
+  // Legacy archetype training is retained, including skills outside its class list.
+  const learned=g.hero.skillProficiencies??view(g).rules!.skills as Skill[];
+  const rule=classSkills[p.sheet.classId],selected=learned.filter(skill=>rule.choices.includes(skill as Skill)).slice(0,rule.count) as Skill[];
+  p.skillSelections={[p.sheet.classId]:selected};p.inheritedSkills=learned.filter(skill=>!selected.includes(skill as Skill)) as Skill[];
+ }
+ g.hero.skillProficiencies=[...new Set([...(p.inheritedSkills??[]),...Object.values(p.skillSelections).flat()])];
+ p.expertiseSelections??=[];
+ g.hero.expertiseSkills=p.expertiseSelections.map(choice=>choice.skill);
+ g.hero.jackOfAllTrades=p.sheet.classes.some(c=>c.classId==='bard'&&c.level>=2);
+}
 
 /** Optional pilot state stays inside the normal serializable game snapshot. */
 export function initPilot(source:Game):Game {
- if(!source.config.classId||(source as PilotGame).pilot)return source;
+ if(!source.config.classId)return source;
+ if((source as PilotGame).pilot){const g=structuredClone(source) as PilotGame;syncSkills(g);return g;}
  const g=structuredClone(source) as PilotGame;
  let scores=g.config.baseScores
  const priority=Object.entries(classDefinition(g.config.classId!).defaultStats).sort((a,b)=>b[1]-a[1]).map(([key])=>key)
@@ -30,7 +71,7 @@ export function initPilot(source:Game):Game {
   scores=Object.fromEntries(priority.map((key,i)=>[key,sorted[i]])) as AbilityScores
  }else if(!scores) scores=validateStandardArray(classDefinition(g.config.classId!).defaultStats)
  const sheet=buildCharacter({classId:g.config.classId!,abilities:scores,level:g.hero.level,origin:{speciesId:g.config.speciesId,backgroundId:g.config.backgroundId}});
- g.pilot={sheet,...(rolled?{generationRolls:rolled.rolls}:{}),gear:createArtifactState(),nextClassId:sheet.classId,combatSerial:g.enemy?1:0};
+ g.pilot={sheet,skillSelections:{},inheritedSkills:[],expertiseSelections:[],...(rolled?{generationRolls:rolled.rolls}:{}),gear:createArtifactState(),nextClassId:sheet.classId,combatSerial:g.enemy?1:0};
  const full=g.hero.hp===g.hero.maxHp;
  const next=sync(g);
  if(full)next.hero.hp=next.hero.maxHp;
@@ -44,6 +85,7 @@ function sync(source:PilotGame):PilotGame {
  while(p.sheet.totalLevel<source.hero.level)p.sheet=addClassLevel(p.sheet,p.nextClassId);
  p.sheet.conditions=[...source.hero.conditions] as CharacterState['conditions'];p.sheet.exhaustion=source.hero.exhaustion;
  source.hero.stats={...p.sheet.abilities};
+ syncSkills(source);
  if(source.inventory.lens&&!p.gear.items.some(i=>i.id==='pilot-frost')){
   const staff={...frostWand('pilot-staff'),templateId:'staff-dawn',name:'Staff of Dawn',recharge:{triggers:['dawn','reactor'] as ('dawn'|'reactor')[],dice:1,sides:6,bonus:1},spell:{...frostWand('staff-template').spell!,id:'dawn-ray',damageType:'radiant',slowFt:0}};
   p.gear.items.push(frostWand('pilot-frost'),dawnAmulet('pilot-amulet'),staff,valorBanner('pilot-banner'));
@@ -69,6 +111,16 @@ function newActions(g:PilotGame):Action[] {
  const a:Action[]=[];
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
  if(!g.enemy){
+  const learned=g.hero.skillProficiencies??view(g).rules!.skills as Skill[];
+  const selected=p.expertiseSelections??[];
+  for(const c of p.sheet.classes){
+   const rule=classSkills[c.classId],count=c.classId===p.sheet.classId?rule.count:['bard','ranger','rogue'].includes(c.classId)?1:0;
+   const unchosen=count-(p.skillSelections?.[c.classId]?.length??0);
+   if(unchosen>0)for(const skill of rule.choices)if(!learned.includes(skill))add(`pilot:proficiency:${c.classId}:${skill}`,`Владение: ${skillName(g,skill)}`,`Proficiency: ${skillName(g,skill)}`,`Выбрать классовый навык · осталось ${unchosen}.`,`Choose a class skill · ${unchosen} remaining.`,'skill');
+   const remaining=expertiseAllowance(p.sheet,c.classId)-selected.filter(choice=>choice.classId===c.classId).length;
+   if(remaining<=0)continue;
+   for(const skill of learned as Skill[])if(!selected.some(choice=>choice.skill===skill)&&(c.classId!=='wizard'||scholarSkills.includes(skill)))add(`pilot:expertise:${c.classId}:${skill}`,`Компетентность: ${skillName(g,skill)}`,`Expertise: ${skillName(g,skill)}`,`Выбрать навык · осталось ${remaining}. Удвоенный бонус мастерства.`,`Choose a skill · ${remaining} remaining. Double proficiency bonus.`,'skill');
+  }
   for(const id of p.sheet.pendingSubclass)for(const sub of classDefinition(id).subclasses)add(`pilot:subclass:${id}:${sub.id}`,`Подкласс: ${sub.name.ru}`,`Subclass: ${sub.name.en}`,'Выбор подкласса для достигшего 3-го уровня класса.','Choose a subclass for a class that reached level three.','skill');
   for(const feat of p.sheet.pendingFeats)if(feat.kind==='ability-score-improvement')for(const ability of Object.keys(p.sheet.abilities) as (keyof CharacterState['abilities'])[])if(p.sheet.abilities[ability]<=18)add(`pilot:asi:${feat.classId}:${feat.level}:${ability}`,`Характеристика ${ability.toUpperCase()} +2`,`Ability ${ability.toUpperCase()} +2`,'Выбрать улучшение характеристики для полученного уровня.','Choose an ability score improvement for an earned level.','skill');
   for(const c of CLASS_CATALOG)if(canPlan(p.sheet,c.id)&&p.nextClassId!==c.id)add(`pilot:plan:${c.id}`,`Следующий уровень: ${c.name.ru}`,`Next level: ${c.name.en}`,'Только план: применяется при следующем заслуженном повышении уровня.','Planning only: applied at the next earned level increase.','skill');
@@ -102,7 +154,9 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
   if(!newActions(source).some(a=>a.id===action))throw new Error(`Action unavailable: ${action}`);
   const [,kind,id,value]=action.split(':');
   g=structuredClone(source);if(kind!=='attune'&&kind!=='cast')g.version++;
-  if(kind==='subclass')g.pilot!.sheet=chooseSubclass(g.pilot!.sheet,id as ClassId,value);
+  if(kind==='expertise')g.pilot!.expertiseSelections!.push({classId:id as ClassId,skill:value as Skill});
+  else if(kind==='proficiency')(g.pilot!.skillSelections![id as ClassId]??=[]).push(value as Skill);
+  else if(kind==='subclass')g.pilot!.sheet=chooseSubclass(g.pilot!.sheet,id as ClassId,value);
   else if(kind==='asi')g.pilot!.sheet=chooseAbilityScoreImprovement(g.pilot!.sheet,id as ClassId,Number(value),{[action.split(':')[4]]:2});
   else if(kind==='plan')g.pilot!.nextClassId=id as ClassId;
   else if(kind==='unattune')g.pilot!.gear=unattuneArtifact(g.pilot!.gear,id);
@@ -128,6 +182,15 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
 
 export function pilotView(game:Game):View & {sheet?:CharacterState;gear?:ArtifactState;generationRolls?:DiceRoll[]} {
  const g=game as PilotGame;const result=view(g);if(!g.pilot)return result;
+ if(result.rules){
+  const sheet=g.pilot.sheet;
+  result.rules.proficiency=sheet.proficiencyBonus;
+  result.rules.saves=[...sheet.savingThrows];
+  result.rules.skills=[...g.hero.skillProficiencies??result.rules.skills];
+  result.rules.expertiseSkills=[...g.hero.expertiseSkills??[]];
+  const auraBonus=Object.values(g.modifiers??{}).reduce((sum,m)=>sum+(m.saveBonus??0),0);
+  result.rules.saveBonuses=Object.fromEntries(Object.entries(sheet.abilities).map(([key,score])=>[key,savingThrowBonus(score,sheet.totalLevel,sheet.savingThrows.includes(key as keyof AbilityScores),g.hero.exhaustion)+auraBonus+sheet.mechanics.auraProtectionBonus]));
+ }
  const additions=newActions(g);result.actions.push(...additions);
  for(const item of g.pilot.gear.items){const action=additions.find(a=>a.id===`pilot:attune:${item.id}`||a.id===`pilot:unattune:${item.id}`||a.id.startsWith(`pilot:cast:${item.id}:`));result.inventory.push({id:item.id,name:itemName(g,item.id),detail:[item.rarity,item.destroyed?local(g,'Разрушен','Destroyed'):item.consumed?local(g,'Израсходован','Consumed'):local(g,'Сохранён','Preserved'),...(item.charges===undefined?[]:[`${item.charges}/${item.maxCharges} ${local(g,'зарядов','charges')}`])].join(' · '),equipped:active(g.pilot.gear,item.id),...(action?{actionId:action.id}:{})});}
  return {...result,...(g.pilot.generationRolls?{generationRolls:structuredClone(g.pilot.generationRolls)}:{}),sheet:structuredClone(g.pilot.sheet),gear:structuredClone(g.pilot.gear)};

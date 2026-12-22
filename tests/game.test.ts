@@ -11,7 +11,7 @@ const success:RNG=(a,b)=>b===20?19:b;
 function step(g:Game,id:string,rng:RNG=success){const chosen=rng===success&&g.config.archetype==='SUPPORT'&&id==='attack'?((_a:number,b:number)=>b===20?1:b):rng;g=act(g,id,undefined,chosen);if(g.pending)g=act(g,'roll',undefined,rng===success?(g.enemy?.intent==='nova'?high:low):rng);return g;}
 function prepare(archetype:Config['archetype']='VANGUARD'){
  let g=createGame({...config,archetype});g=step(g,'search');g=step(g,'equip:lens');g=step(g,'travel:archive');g=step(g,'search');g=step(g,'travel:market');g=step(g,'talk');g=step(g,'donate');g=step(g,'equip:charm');g=step(g,'travel:forge');g=step(g,'sabotage');g=step(g,'fight');
- let turn=0;while(g.enemy&&turn++<50){g=step(g,recommendBattleAction(g)?.id||'attack');if(g.phase==='death'&&g.inventory.potion)g=step(g,'potion');}
+ let turn=0;while(g.enemy&&turn++<50){g=step(g,recommendBattleAction(g)?.id||'attack');if(g.phase==='death')g=step(g,'death-save',high);}
  assert.equal(g.phase,'explore');g=step(g,'equip:blade');g=step(g,'travel:observatory');g=step(g,'align');g=step(g,'travel:sanctuary');g=step(g,'prepare');g=step(g,'equip:cloak');g=step(g,'long-rest');return g;
 }
 test('rules formulas, all six classes, twelve bounded shards',()=>{
@@ -25,8 +25,13 @@ test('hidden result is fixed before reveal and excluded from public state',()=>{
  const revealed=act(g,'roll',undefined,high);assert.equal(revealed.lastRoll!.face,1);assert.equal(revealed.hero.level,2);assert.equal(revealed.clock,1);assert.equal(revealed.clues.length,1);assert.equal(g.pending!.face,1);
  assert.throws(()=>act(revealed,'roll'));assert.throws(()=>act(g,'travel:market'));
 });
-test('inspiration costs its single charge and rerolls before reveal',()=>{
- let g=act(createGame(config),'search',undefined,low);g=act(g,'inspire',undefined,high);assert.equal(g.hero.inspiration,false);assert.equal(g.pending!.face,20);assert.throws(()=>act(g,'inspire'));g=act(g,'roll',undefined,low);assert.equal(g.lastRoll!.face,20);
+test('inspiration costs its single charge after reveal and binds the new roll',()=>{
+ let g=act(createGame(config),'search',undefined,low);assert.throws(()=>act(g,'inspiration-reroll'));
+ g=act(g,'reveal-roll',undefined,high);assert.equal(g.lastRoll!.face,1);assert.equal(g.lastRoll!.success,false);assert.equal(g.hero.inspiration,true);
+ assert.throws(()=>act(g,'roll'));assert.throws(()=>act(g,'reveal-roll'));
+ const kept=act(g,'accept-roll',undefined,high);assert.equal(kept.hero.inspiration,true);assert.equal(kept.lastRoll!.face,1);
+ g=act(g,'inspiration-reroll',undefined,high);assert.equal(g.hero.inspiration,false);assert.equal(g.pending,undefined);assert.throws(()=>act(g,'inspiration-reroll'));
+ assert.equal(g.lastRoll!.face,20);assert.equal(g.lastRoll!.success,true);
 });
 test('reject unavailable transitions, forged equipment, and arbitrary text grants',()=>{
  const g=createGame(config);const before=JSON.stringify(g);for(const id of ['boss','travel:spire','equip:cloak','align','potion','death-save','buy','roll','skill'])assert.throws(()=>act(g,id));
@@ -41,7 +46,7 @@ test('rest heals and restores; long rest has cooldown, supply and threat costs',
 for(const archetype of ['VANGUARD','STRIKER','MARKSMAN','CASTER','SUPPORT','SPECIALIST'] as const){
  test(`${archetype} completes an open campaign from level 1 to 5 with two-phase boss`,()=>{
  let g=prepare(archetype);assert.equal(g.hero.level,5);assert.ok(g.chapter.length>0);assert.ok(g.flags.includes('rested'));g=step(g,'travel:spire');g=step(g,'mercy');g=step(g,'boss');let phaseTwo=false;let turns=0;
- while(g.enemy&&g.phase!=='epilogue'&&turns++<100){if(g.phase==='death'){g=step(g,g.inventory.potion?'potion':'death-save');continue;}phaseTwo||=g.enemy.phase===2;g=step(g,g.enemy.intent==='nova'?'guard':'attack');}
+ while(g.enemy&&g.phase!=='epilogue'&&turns++<100){if(g.phase==='death'){g=step(g,'death-save',high);continue;}phaseTwo||=g.enemy.phase===2;g=step(g,g.enemy.intent==='nova'?'guard':'attack');}
  assert.ok(phaseTwo,'boss changed phase');assert.equal(g.phase,'epilogue');assert.ok(g.flags.includes('boss'));assert.equal(g.outcome,'Dawn released');assert.ok(g.chronicle.length>10);assert.equal(view(g).actions[0].id,'restart');
  });
 }
@@ -77,7 +82,7 @@ test('scope changes pacing and does not enforce a level-5 or fixed-act climax',(
 test('generated WorldSeed skins every core role and never reaches public projection',()=>{
  const base=createGame(config);const nodes=Object.fromEntries(base.graph.map(n=>[n.id,{name:{ru:'Мир '+n.id,en:'World '+n.id},desc:{ru:'Описание '+n.id,en:'Description '+n.id},secret:{ru:'Тайна '+n.id,en:'Secret '+n.id},poi:{ru:'Находка '+n.id,en:'Discovery '+n.id}}]));
  const seed={nodes,npc:{name:{ru:'Техник',en:'Engineer'}},boss:{name:{ru:'Смотритель',en:'Overseer'}},front:{title:{ru:'Сбой реактора',en:'Reactor failure'},goal:{ru:'Остановить сбой',en:'Stop the failure'}}} as any;
- const g=createGame({...config,seed});assert.equal(view(g).location,'World harbor');assert.equal(g.gm,'Description harbor');assert.equal(view(g).clock.name,'Reactor failure');assert.ok(!Object.hasOwn(view(g),'seed'));assert.ok(!JSON.stringify(view(g)).includes('Secret spire'));
+ const g=createGame({...config,seed});assert.equal(view(g).location,'World harbor');assert.equal(g.gm,'Description harbor');assert.equal(view(g).fronts![0].name,'Reactor failure');assert.equal(view(g).clock.name,'Overall threat');assert.ok(!Object.hasOwn(view(g),'seed'));assert.ok(!JSON.stringify(view(g)).includes('Secret spire'));
 });
 test('movement retains main action, tactical Study consumes a turn, initiative is stored',()=>{
  let g=step(createGame(config),'travel:forge');g=step(g,'fight');const round=g.enemy!.round;g=step(g,'move');assert.equal(g.enemy!.round,round);assert.equal(view(g).rules!.movementAvailable,false);assert.ok(view(g).actions.some(a=>a.id==='attack'));assert.throws(()=>act(g,'move'));g.hero.hp=g.hero.maxHp=100;g.enemy!.arena=false;g=step(g,'study');assert.ok(g.enemy!.round>round);assert.equal(g.enemy!.mark,2);assert.equal(view(g).rules!.movementAvailable,true);assert.ok(g.initiative.hero>0);g=step(g,'ready');assert.ok(g.chronicle.some(s=>s.includes('reaction')));
@@ -93,7 +98,7 @@ test('living fronts advance with time and cause persistent consequences',()=>{
  let g=createGame(config);for(let i=0;i<24;i++)g=step(g,'explore:north');assert.ok(g.clock>=4);assert.ok(view(g).fronts!.some(f=>f.value>0));g.minutes+=1440;g=step(g,'long-rest');assert.ok(g.flags.includes('front-escalated'));assert.ok(g.flags.some(f=>f.startsWith('collapsed:')));
 });
 test('sandbox can resolve a front and keep playing before choosing an epilogue',()=>{
- let g=prepare();g.config.scope='sandbox';g=step(g,'travel:spire');g=step(g,'boss');while(g.enemy&&g.phase!=='epilogue'){if(g.phase==='death'){g=step(g,g.inventory.potion?'potion':'death-save');continue;}g=step(g,g.enemy.intent==='nova'?'guard':'attack');}assert.equal(g.phase,'explore');assert.equal(g.frontWins,1);assert.ok(g.fronts.some(f=>f.resolved));assert.ok(g.fronts.some(f=>!f.resolved));assert.ok(view(g).actions.some(a=>a.id==='retire'));g=step(g,'retire');assert.equal(g.phase,'epilogue');
+ let g=prepare();g.config.scope='sandbox';g=step(g,'travel:spire');g=step(g,'boss');while(g.enemy&&g.phase!=='epilogue'){if(g.phase==='death'){g=step(g,'death-save',high);continue;}g=step(g,g.enemy.intent==='nova'?'guard':'attack');}assert.equal(g.phase,'explore');assert.equal(g.frontWins,1);assert.ok(g.fronts.some(f=>f.resolved));assert.ok(g.fronts.some(f=>!f.resolved));assert.ok(view(g).actions.some(a=>a.id==='retire'));g=step(g,'retire');assert.equal(g.phase,'epilogue');
 });
 test('balance encounter initiation is deterministic with an injected complete RNG stream',()=>{
  const make=()=>{let n=123;return (a:number,b:number)=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return a+n%(b-a+1);};};const a=createBalanceEncounter('CASTER',3,'high',make()),b=createBalanceEncounter('CASTER',3,'high',make());assert.deepEqual(a,b);assert.equal(a.hero.level,3);assert.ok(a.enemy!.hp>0);
@@ -102,3 +107,38 @@ test('critical damage rolls additional dice and level-5 second attack has its ow
  let g=createBalanceEncounter('VANGUARD',1,'low',low);g.enemy!.hp=g.enemy!.maxHp=100;let values=[20,1,8];const crit:RNG=(a,b)=>values.length?values.shift()!:a;g=act(g,'attack',undefined,crit);assert.equal(g.pending!.damage,1);assert.equal(g.pending!.criticalDamage,8);g=act(g,'roll',undefined,low);assert.equal(g.enemy!.hp,89);
  g=createBalanceEncounter('STRIKER',5,'low',low);g.enemy!.hp=g.enemy!.maxHp=100;values=[1,1,1,1,1,20,6,6,6,6];g=act(g,'attack',undefined,crit);assert.equal(g.pending!.face,1);assert.equal(g.pending!.secondAttack!.face,20);g=act(g,'roll',undefined,low);assert.ok(g.enemy!.hp<100);assert.equal(g.lastRoll!.face,1);
 });
+
+test('failed alignment advances time and threat without granting a successful milestone',()=>{
+ let g=createGame(config,low);g.node='observatory';g.hero.inspiration=false
+ const before=structuredClone(g)
+ g=step(g,'align',low)
+ assert.equal(g.lastRoll?.success,false);assert.equal(g.hero.inspiration,false)
+ assert.ok(!g.flags.includes('aligned'));assert.equal(g.xp,before.xp)
+ assert.equal(g.clock,before.clock+1);assert.equal(g.minutes,before.minutes+10)
+ assert.ok(view(g).actions.some(a=>a.id==='align'))
+ g=step(g,'align',high);assert.ok(g.flags.includes('aligned'));assert.ok(g.hero.inspiration)
+ assert.ok(!view(g).actions.some(a=>a.id==='align'))
+})
+test('a bare refusal asks for clarification without rolling or charging time',()=>{
+ const g=createGame(config,low)
+ const result=act(g,'say','I do not attack or search.',low)
+ assert.equal(result.pending,undefined);assert.equal(result.minutes,g.minutes);assert.equal(result.clock,g.clock)
+ assert.equal(result.hero.hp,g.hero.hp);assert.match(result.gm,/instead/)
+})
+
+test('the global threat display never borrows a faction clock and the ending clears exploration advice',()=>{
+ const g=createGame(config,low)
+ g.clock=4;g.fronts[0].resolved=true;g.fronts[1].clock=4;g.fronts[1].max=8
+ const visible=view(g);assert.deepEqual(visible.clock,{name:'Overall threat',value:4,max:6})
+ assert.equal(visible.fronts![1].max,8);assert.notEqual(visible.clock.name,visible.fronts![1].name)
+ g.phase='epilogue';g.outcome='Dawn released'
+ assert.equal(view(g).objective,g.outcome)
+})
+test('a successful distraction permits the boss to attack and gives no misleading potion advice on collapse',()=>{
+ const mid:RNG=(a,b)=>Math.max(a,Math.min(10,b))
+ const g=createBalanceEncounter('SUPPORT',5,'boss',mid)
+ const after=step(g,'combat-influence',high)
+ assert.equal(after.hero.hp,0);assert.equal(after.phase,'death')
+ assert.ok(!view(after).actions.some(action=>action.id==='potion'))
+ assert.doesNotMatch(view(after).gm,/potion|elixir/i)
+})

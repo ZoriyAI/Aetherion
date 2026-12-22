@@ -1,4 +1,8 @@
-"""Execute digest-pinned author v13 functions without copying their formulas."""
+"""Execute the unmodified v14 author Python as a LEGACY v13 parity oracle.
+
+This oracle deliberately retains the author's half-caster/cloth bugs. Active
+TypeScript corrections are tested separately; do not rewrite the author oracle.
+"""
 import hashlib
 import json
 import runpy

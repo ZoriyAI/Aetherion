@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnEncounter, encounterThresholds, dprToDice, rollDamageAuthentic, lairComponent, legendaryComponent, applyBossPhaseGate, bossPhaseThreshold } from '../packages/rules-engine/encounters.ts';
 import type { EncounterDifficulty, PartyGear, DamageDice } from '../packages/rules-engine/encounters.ts';
 
-const script = fileURLToPath(new URL('../.local/v8/scripts/v8_authentic_dnd2024_sim.py', import.meta.url));
+// Byte-identical historic author source, retained with provenance beside it.
+const script = fileURLToPath(new URL('./fixtures/v8_authentic_dnd2024_sim.original.py', import.meta.url));
 const zeroGear = (): PartyGear => ({ uncommon_items: 0, rare_items: 0, wand_items: 0, aura_items: 0 });
 const difficulties: EncounterDifficulty[] = ['low', 'moderate', 'high', 'boss'];
 const digest = () => createHash('sha256').update(readFileSync(script)).digest('hex');
@@ -22,7 +23,7 @@ ${operation}`, script], { input: JSON.stringify(input), encoding: 'utf8', maxBuf
  return JSON.parse(result.stdout);
 };
 
-test('all spawn branches match unmodified author Python across levels, party sizes, freshness and gear', { skip: existsSync(script) ? false : 'External historic v8 kit not installed' }, () => {
+test('all spawn branches match unmodified author Python across levels, party sizes, freshness and gear', () => {
  const cases: { level: number; size: number; diff: EncounterDifficulty; rest: number; gear: PartyGear[] }[] = [];
  for (let level = 1; level <= 20; level++) for (const size of [1, 2, 3, 4, 6]) for (const diff of difficulties) for (const rest of [0, 1, 2, 5]) for (let profile = 0; profile < 4; profile++) {
   const gear = Array.from({ length: size }, (_, index) => profile === 0 ? zeroGear() : profile === 1 ? { uncommon_items: 1, rare_items: 0, wand_items: 1, aura_items: 1 }
@@ -34,7 +35,7 @@ test('all spawn branches match unmodified author Python across levels, party siz
  cases.forEach((c, index) => assert.deepEqual(spawnEncounter(c.level, c.size, c.diff, c.rest, c.gear), expected[index], JSON.stringify(c)));
 });
 
-test('DPR conversion matches Python including halves, L5 spike and both d6/d8 branches', { skip: existsSync(script) ? false : 'External historic v8 kit not installed' }, () => {
+test('DPR conversion matches Python including halves, L5 spike and both d6/d8 branches', () => {
  const budgets = [0, 0.1, 1, 3.5, 4, 5, 6, 6.000000001, 6.5, 7, 8, 13, 19.5, 26, 32.5, ...Array.from({ length: 8001 }, (_, i) => i / 8)];
  const expected = python("print(json.dumps([v['dpr_to_dice'](d) for d in data]))", budgets);
  assert.deepEqual(budgets.map(dprToDice), expected);
@@ -63,7 +64,7 @@ test('explicit budget thresholds retain duo tuning, gear weights, freshness and 
  for (const diff of ['high', 'boss'] as const) assert.equal(spawnEncounter(2, 1, diff, 0, [zeroGear()])[1].role, 'Minion');
 });
 
-test('authentic damage matches Python for identical real die faces, with flat modifier once on crit', { skip: existsSync(script) ? false : 'External historic v8 kit not installed' }, () => {
+test('authentic damage matches Python for identical real die faces, with flat modifier once on crit', () => {
  const cases = [
   { count: 2, sides: 8, flat: 3, crit: false, faces: [2, 7] },
   { count: 2, sides: 8, flat: 3, crit: true, faces: [2, 7, 1, 8] },

@@ -96,7 +96,7 @@ export function spellSlotsFor(classes:readonly ClassLevel[]):SlotState{
  const total=(kind:'full'|'half'|'third')=>casters.reduce((sum,c)=>sum+((thirdCaster(c)?'third':classDefinition(c.classId).casterType)===kind?c.level:0),0)
  const combined=computeMulticlass2024({fullCasterLevels:total('full'),halfCasterLevels:total('half'),thirdCasterLevels:total('third'),extraAttackSources:0})
  // A single spellcasting class keeps its own table, including L1 Paladin and Ranger.
- const casterLevel=casters.length>1?combined.effectiveCasterLevel:total('full')+Math.ceil(total('half')/2)+Math.floor(total('third')/3)
+ const casterLevel=combined.effectiveCasterLevel
  const standard=Array<number>(9).fill(0)
  const row=casters.length>1?combined.spellSlots:casters.length===1&&thirdCaster(casters[0])?THIRD_SLOTS[casters[0].level]:FULL_SLOTS[casterLevel]
  ;(row??[]).forEach((count,i)=>standard[i]=count)

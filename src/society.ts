@@ -57,12 +57,18 @@ export function deed(g:Game,input:DeedInput){
 }
 export function influence(g:Game,index=0){
  const s=g.society??initial(),p=s.social,f=factions[index]
- const r=resolveInfluenceWithTags2024(p.playerAlignment,p.reputationTags,f.alignment,12,p.factionStandings[f.id]??0,'Persuasion')
- if(!s.bounty||index===2||r.attitude==='Hostile')return r
- // A witnessed theft forces hostility. A favourable tag cancels its disadvantage.
+ const standing=p.factionStandings[f.id]??0
+ const r=resolveInfluenceWithTags2024(p.playerAlignment,p.reputationTags,f.alignment,12,standing,'Persuasion')
+ // Alignment describes shared values, not a relationship earned through deeds.
+ // The economy's standing bands remain independent from alignment resonance.
+ const attitude=(s.bounty&&index!==2)||standing<=-30?'Hostile':standing>=30?'Friendly':'Indifferent'
  const favourable = (p.reputationTags.includes('MERCIFUL') && f.alignment.moral >= 30)
   || (p.reputationTags.includes('OATHKEEPER') && f.alignment.law >= 30)
- return {...r,attitude:'Hostile' as const,advantageState:favourable?'Normal' as const:'Disadvantage' as const}
+ const hasAdv=attitude==='Friendly'||favourable
+ const hasDisadv=attitude==='Hostile'||p.reputationTags.includes('OATHBREAKER')
+  ||(p.reputationTags.includes('RUTHLESS')&&f.alignment.moral>=30)
+ const advantageState=hasAdv===hasDisadv?'Normal':hasAdv?'Advantage':'Disadvantage'
+ return {...r,attitude,advantageState} as typeof r
 }
 export function societyView(g:Game){
  const s=g.society??initial(),p=s.social,i=g.config.locale==='ru-RU'?0:1

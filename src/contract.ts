@@ -13,9 +13,13 @@ export type View = Config & {
   chronicle:string[],outcome?:string,rules?:Economy
 }
 type Text={ru:string,en:string}
+export type WorldNodeRole = 'harbor'|'archive'|'market'|'forge'|'observatory'|'sanctuary'|'spire'|'branch'
+export type WorldGraphNode = {id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
+export type WorldGraph = {start:string,nodes:WorldGraphNode[]}
 export type WorldSeed = {
+  graph?:WorldGraph,
   nodes:Record<'harbor'|'archive'|'market'|'forge'|'observatory'|'sanctuary'|'spire',{name:Text,desc:Text,secret:Text,poi:Text}>,
   npcs?:{id:string,node:string,name:Text,goal:Text,secret:Text}[],secrets?:Text[],
   npc:{name:Text},boss:{name:Text},front:{title:Text,goal:Text}
 }
-export type Economy = {actionAvailable:boolean,bonusAvailable:boolean,reactionAvailable:boolean,movementAvailable:boolean,concentration:boolean,hitDice:number,proficiency:number,passivePerception:number,initiative?:{hero:number,enemy:number},skills:string[],saves:string[]}
+export type Economy = {saveBonuses?:Record<string,number>,expertiseSkills?:string[],actionAvailable:boolean,bonusAvailable:boolean,reactionAvailable:boolean,movementAvailable:boolean,concentration:boolean,hitDice:number,proficiency:number,passivePerception:number,initiative?:{hero:number,enemy:number},skills:string[],saves:string[]}
