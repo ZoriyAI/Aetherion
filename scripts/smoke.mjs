@@ -1,0 +1,131 @@
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { mkdir, writeFile, access, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+// A fresh retained database and artifact directory are mandatory for each run.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const runId = `smoke-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}`;
+const out = resolve(root, '.local', runId);
+await mkdir(out, { recursive: true });
+const report = { runId, started: new Date().toISOString(), boundary: 'Agent browser QA on isolated retained SQLite; phone viewport emulation, not physical phone or owner acceptance.', visualHarness: 'Added current-run state captures and measured canvas pixels/overflow. No deterministic image regression baseline: server-authoritative random rolls and animation remain live.', botHarness: 'Bounded UI-only action script, actual click/tap and observed server STATE_SYNC; no injected game state or RNG. Turn metrics retained; not difficulty-balance evidence.', cases: [], errors: [], serverLog: '', browser: null };
+let server, browser;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const freePort = async () => { const s = createServer(); await new Promise(r => s.listen(0, '127.0.0.1', r)); const port = s.address().port; await new Promise(r => s.close(r)); return port; };
+const findView = x => { if (!x || typeof x !== 'object') return null; if (x.hero && Array.isArray(x.actions)) return x; for (const v of Object.values(x)) { const found = findView(v); if (found) return found; } return null; };
+async function sourceHashes(){const hashes={};for(const file of ['engine/world_physics_environment_v14.ts','packages/rules-engine/combat.ts','engine/dnd2024_core_mechanics_v13.ts','engine/social_alignment_factions_v12.ts','engine/world_economy_and_allies_v11.ts','src/society.ts','engine/encounter_director_v10.ts','engine/damage_pipeline_2024.ts','src/encounter-sheet.ts','packages/rules-engine/damage.ts','packages/rules-engine/dice.ts','packages/rules-engine/spells.ts','src/progression.ts','src/contract.ts','src/classes.ts','src/persistence.ts','src/session.ts','src/systems.ts','src/artifacts.ts','src/world-physics.ts','web/keeper.js','web/assets/gm_elder_head.glb','web/voice.js','src/server.ts','src/store.ts','src/game.ts','src/director.ts','src/interview.ts','src/architect.ts','web/app.js','web/app.css','web/play.js','web/play.css','web/keeper.js','web/dice.js','web/voice.js'])hashes[file]=createHash('sha256').update(await readFile(resolve(root,file))).digest('hex');return hashes;}
+async function waitFor(fn, description, timeout=20000) { const until=Date.now()+timeout; while(Date.now()<until) { if(await fn()) return; await sleep(60); } throw new Error(`Timed out: ${description}`); }
+
+async function scenario(mode, locale) {
+  const test = { mode, locale, steps: [], captures: [], console: [], pageErrors: [], protocolErrors: [], serverErrors: [], network: [], assertions: [], turns: [], events: {} };
+  report.cases.push(test);
+  test.sourcesBefore=await sourceHashes();
+  const phone = mode === 'phone';
+  const context = await browser.newContext({ viewport: phone ? {width:390,height:844} : {width:1440,height:1000}, isMobile:phone, hasTouch:phone, deviceScaleFactor:1, locale });
+  const page = await context.newPage(); page.setDefaultTimeout(15000);
+  const press = locator => phone ? locator.tap() : locator.click();
+  let sync=0, state=null;
+  page.on('console', m => test.console.push({type:m.type(), text:m.text()}));
+  page.on('pageerror', e => test.pageErrors.push(e.message));
+  page.on('requestfailed', req => { if (!/ERR_ABORTED/.test(req.failure()?.errorText||'')) test.network.push({url:req.url(),error:req.failure()?.errorText}); });
+  page.on('response', res => { if(res.status()>=400) test.network.push({url:res.url(),status:res.status()}); });
+  page.on('websocket', ws => ws.on('framereceived', frame => { try { const msg=JSON.parse(frame.payload.toString());test.events[msg.type]=(test.events[msg.type]||0)+1;if(msg.type==='HELLO')test.localAI=msg.localAI;if(msg.type==='ERROR')test.serverErrors.push({code:msg.code,turn_id:msg.turn_id}); const view=findView(msg); if(view) {state=view;sync++;} } catch(error) {test.protocolErrors.push(error.message);} }));
+  const capture = async name => {
+    await page.evaluate(() => document.fonts.ready); await sleep(250);
+    if(['S3','S4-combat','S4b-phase2'].includes(name))await page.locator('[data-renderer="webgl"]').first().waitFor({timeout:20000});
+    const geometry=await page.evaluate(() => ({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,renderers:[...document.querySelectorAll('[data-renderer]')].map(x=>x.dataset.renderer),canvases:[...document.querySelectorAll('canvas')].map(c=>({width:c.width,height:c.height,cssWidth:c.clientWidth,cssHeight:c.clientHeight})),smallTargets:[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.height&&r.height<40;}).map(b=>({text:b.innerText,aria:b.getAttribute('aria-label'),height:b.getBoundingClientRect().height}))}));
+    geometry.controls=await page.evaluate(()=>{const result={};for(const [key,selector]of Object.entries({dock:'.ae-dock',input:'.ae-say input',console:'.ae-console'})){const e=document.querySelector(selector);if(!e){result[key]=null;continue;}const r=e.getBoundingClientRect();result[key]={x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom,right:r.right};}return result;});
+    const file=`${mode}-${locale}-${name}.png`; await page.screenshot({path:resolve(out,file),fullPage:false});
+    if(['S3','S4-combat','S4b-phase2'].includes(name) && await page.locator('canvas').count()) {
+      const png=await page.locator('canvas').first().screenshot();
+      geometry.canvasPixels=await page.evaluate(async base64=>{const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const p=ctx.getImageData(0,0,c.width,c.height).data;const colors=new Set();let bright=0,samples=0;for(let i=0;i<p.length;i+=64){colors.add(`${p[i]>>4}:${p[i+1]>>4}:${p[i+2]>>4}`);bright+=Math.max(p[i],p[i+1],p[i+2])>30?1:0;samples++;}return{quantizedColors:colors.size,brightFraction:bright/samples,samples};},png.toString('base64'));
+      assert.ok(geometry.canvasPixels.quantizedColors>8,'Visually varied canvas pixels');
+    }
+    test.captures.push({name,file,geometry});assert.equal(geometry.width,page.viewportSize().width,`${name}: layout widens requested viewport (mobile autoscaling)`); assert.ok(geometry.scrollWidth<=geometry.width+1, `${name}: horizontal document overflow ${geometry.scrollWidth}/${geometry.width}`);
+    if(name==='S3')for(const key of ['dock','input']){const r=geometry.controls[key];assert.ok(r&&r.y>=0&&r.bottom<=geometry.height+1,`${key} fully reachable in initial viewport`);}
+  };
+  const action = async id => { const before=sync,errorsBefore=test.serverErrors.length; const oldPlay=await page.locator('.ae-play').elementHandle(); await press(page.locator(`[data-action="${id}"]`).first()); await waitFor(()=>{if(test.serverErrors.length>errorsBefore)throw new Error(`Server rejected ${id}: ${test.serverErrors.at(-1).code}`);return sync>before;}, `STATE_SYNC after ${id}`); await waitFor(()=>oldPlay.evaluate(el=>!el.isConnected),`render after ${id}`);await oldPlay.dispose(); await page.locator('.ae-play').waitFor(); test.steps.push(id); test.turns.push({id,phase:state.phase,level:state.hero.level,hp:state.hero.hp,location:state.location,pending:!!state.pendingRoll}); };
+  const resolveRoll = async () => { if(state?.pendingRoll) await action('roll'); };
+  const sendText = async text => {const before=sync;const old=await page.locator('.ae-play').elementHandle();await page.locator('.ae-say input').fill(text);await press(page.locator('.ae-say button'));await waitFor(()=>sync>before,'STATE_SYNC after text input');await waitFor(()=>old.evaluate(el=>!el.isConnected),'render after text input');await old.dispose();test.steps.push('say');test.turns.push({id:'say',phase:state.phase,level:state.hero.level,hp:state.hero.hp,location:state.location,pending:!!state.pendingRoll});test.assertions.push('First text input submits an available intent');};
+  const available = id => !!state?.actions.some(a=>a.id===id);
+  try {
+    await page.goto(report.url); await page.getByTestId('world-new').waitFor();
+    if(locale==='en-US') await page.getByTestId('locale').selectOption(locale);
+    await capture('S1'); await press(page.getByTestId('world-new'));
+    await page.getByTestId('hero-name').fill(phone?'Phone QA':'Browser QA');
+    await page.getByTestId('world-prompt').fill(locale==='en-US'?'I want a heroic fantasy campaign in a moonlit floating city where forgotten stars speak through glass. I play as a guardian.':'Хочу героическую фэнтези кампанию в лунном парящем городе, где забытые звёзды говорят через стекло. Хочу играть за стража.');
+    const revision=await page.locator('#brief').getAttribute('data-revision');await press(page.getByTestId('answer'));await waitFor(async()=>await page.locator('#brief').getAttribute('data-revision')!==revision,'session zero draft update');test.assertions.push('Session zero interview reply updates draft');
+    const details=page.locator('#brief details');assert.equal(await details.getAttribute('open'),null);await press(details.locator('summary'));assert.notEqual(await details.getAttribute('open'),null);await capture('S2-boundaries-open');await press(details.locator('summary'));assert.equal(await details.getAttribute('open'),null);test.assertions.push('Session zero boundaries expand and collapse');
+    assert.equal(await page.locator('[name=classId] option').count(),12)
+    await page.locator('[name=classId]').selectOption(mode==='desktop'&&locale==='ru-RU'?'barbarian':phone?'wizard':'ranger')
+    await capture('S2'); await press(page.getByTestId('forge'));
+    await page.locator('.ae-play').waitFor({timeout:90000}); await waitFor(()=>!!state,'initial state');
+    assert.equal(Object.keys(state.skillSheet).length,18);assert.equal(state.sheet.classId,mode==='desktop'&&locale==='ru-RU'?'barbarian':phone?'wizard':'ranger')
+    assert.equal(state.locale,locale); assert.equal(state.hero.level,1); assert.match(await page.locator('[data-tab="hero"]').innerText(),locale==='en-US'?/Hero/i:/Герой/i); await capture('S3');
+    await sendText(state.actions.find(a=>a.id==='search').label); assert.ok(state.pendingRoll); const pending=structuredClone(state.pendingRoll);
+    await capture('pending'); const before=sync; await page.reload();
+    await waitFor(()=>sync>before,'reconnect sync');
+    if(await page.getByTestId('world-resume').isVisible()) await press(page.getByTestId('world-resume'));
+    await page.locator('[data-roll]').waitFor(); assert.deepEqual(state.pendingRoll,pending); test.assertions.push('Pending roll survives reload');
+    await action('roll'); assert.ok(!state.pendingRoll); assert.ok(state.lastRoll?.face>=1 && state.lastRoll?.face<=20); assert.equal(state.hero.level,2);
+    await capture('resolved');
+    for(const tab of ['hero','skills','bag','map']) { await press(page.locator(`[data-tab="${tab}"]`)); await page.getByRole('dialog').waitFor(); if(tab==='hero'){await page.locator('[data-society]').scrollIntoViewIfNeeded();assert.equal(state.society.factions.length,3);await capture('S5-factions');await page.getByRole('dialog').evaluate(el=>{for (const item of [el,...el.querySelectorAll('*')])if(item.scrollTop)item.scrollTop=0})}await capture(`S5-${tab}`); await press(page.locator('[data-close]')); await page.getByRole('dialog').waitFor({state:'hidden'}); }
+    await press(page.locator('[data-home]')); await page.getByTestId('world-resume').waitFor(); await press(page.getByTestId('world-resume')); await page.locator('.ae-play').waitFor(); assert.equal(state.hero.level,2); test.assertions.push('Menu resume retains resolved turn');
+    if(phone){await page.setViewportSize({width:844,height:390});await capture('landscape');await page.setViewportSize({width:390,height:844});await page.locator('[data-tab="hero"]').waitFor();test.assertions.push('Resize preserves active play');}
+    if(mode==='desktop' && locale==='ru-RU') {
+      await action('travel:archive'); await action('object:pick_lock'); await resolveRoll()
+      if(available('object:loot')) await action('object:loot')
+      await action('search'); await resolveRoll();
+      await action('travel:market'); await action('talk'); await capture('social'); await action('donate');
+      assert.equal(state.society.moral,24);await action('pledge:order_light');assert.equal(state.society.code,'NG');
+      await action('market:open');await action('market:haggle');await resolveRoll();
+      assert.equal(available('market:haggle'),false);await capture('S5-market');
+      await action('market:back');await action('market:open');assert.equal(available('market:haggle'),false);
+      await action('market:back');test.assertions.push('Public deed applied, haggle lock retained on shop re-entry');
+      if(available('equip:charm')) await action('equip:charm');
+      await action('short-rest'); await capture('S7-rest'); if(available('flee'))await action('flee'); await action('travel:forge'); await action('sabotage'); await resolveRoll(); await action('fight'); await capture('S4-combat');
+      const fight = async () => { for(let n=0;n<80 && ['combat','death'].includes(state.phase);n++) {
+        if(state.enemy?.phase===2 && !test.captures.some(x=>x.name==='S4b-phase2')) await capture('S4b-phase2');
+        const advice=state.actions.find(a=>/^(Совет|Advice):/.test(a.detail||''));assert.ok(advice,'Combat exposes player-facing tactical advice');
+        assert.ok(await page.locator(`[data-action="${advice.id}"]`).first().isEnabled(),'Advised control is enabled');
+        test.adviceFollowed=(test.adviceFollowed||0)+1;await action(advice.id);
+      }};
+      await fight();let endingEncounter='warden';
+      if(state.phase!=='epilogue'){
+        assert.ok(available('equip:blade'),'Warden defeated before advancing');await action('equip:blade');
+        await action('travel:observatory'); await action('align'); await resolveRoll(); await action('travel:sanctuary'); await action('prepare');
+        if(available('equip:cloak')) await action('equip:cloak'); if(available('long-rest')) await action('long-rest');
+        await action('travel:spire'); await action('mercy'); await action('boss');endingEncounter='boss';await fight();
+      }
+      assert.equal(state.phase,'epilogue','Run reaches an actual ending');const victory=/Освобождённый рассвет|Dawn released/.test(state.outcome||'');const death=/Последняя звезда погасла|The last star falls/.test(state.outcome||'');assert.ok(victory||death,'Ending is explicitly classified');
+      test.ending={kind:victory?'victory':'death',encounter:endingEncounter,outcome:state.outcome,level:state.hero.level,hp:state.hero.hp,bossPhase2:test.captures.some(x=>x.name==='S4b-phase2')};
+      if(victory)assert.ok(test.ending.bossPhase2,'Victory traversed boss phase II');
+      await capture('S8-epilogue'); const download=page.waitForEvent('download');await page.locator('[data-export]').click();const exported=await download;await exported.saveAs(resolve(out,'chronicle.txt'));test.assertions.push(`UI-only run reaches ${test.ending.kind} epilogue and exports chronicle`);
+      await press(page.locator('[data-new-world]'));await page.getByTestId('world-new').waitFor();await press(page.getByTestId('world-new'));await page.getByTestId('hero-name').waitFor();test.assertions.push('Ending new-world control opens a fresh session zero');
+    }
+    assert.deepEqual(test.pageErrors,[],'Page errors');assert.deepEqual(test.protocolErrors,[],'Protocol decode errors');assert.deepEqual(test.serverErrors,[],'Server action errors');assert.deepEqual(test.network,[],'Failed network requests');assert.deepEqual(test.console.filter(x=>x.type==='error'),[],'Console errors');
+    test.status='pass';
+  } catch(error) { test.status='failed';test.failure=error.stack;await page.screenshot({path:resolve(out,`${mode}-${locale}-failure.png`)}).catch(e=>{test.captureFailure=e.message;});report.errors.push(`${mode}/${locale}: ${error.message}`); }
+  finally {test.sourcesAfter=await sourceHashes();test.sourcesChanged=Object.keys(test.sourcesBefore).filter(file=>test.sourcesBefore[file]!==test.sourcesAfter[file]);await writeFile(resolve(out,`${mode}-${locale}-report.json`),JSON.stringify(test,null,2)+'\n');console.log(JSON.stringify({mode,locale,status:test.status,failure:test.failure?.split('\n')[0],pageErrors:test.pageErrors,network:test.network,consoleErrors:test.console.filter(x=>x.type==='error'),sourcesChanged:test.sourcesChanged}));await context.close();}
+}
+
+try {
+  await access(resolve(root,'src/server.ts'));
+  const port=await freePort();report.url=`http://127.0.0.1:${port}`;report.database=resolve(out,'qa.sqlite');report.sourcesAtServerLaunch=await sourceHashes();
+  server=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:report.database},stdio:['ignore','pipe','pipe']});
+  for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{report.serverLog+=d.toString();});
+  await waitFor(async()=>{if(server.exitCode!==null)throw new Error(`Server exited ${server.exitCode}: ${report.serverLog}`);try{return(await fetch(report.url)).ok;}catch{return false;}},'isolated server readiness');
+  browser=await chromium.launch({executablePath:process.env.AETHERION_CHROME || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl']});report.browser=browser.version();
+  for(const [mode,locale] of [['desktop','ru-RU'],['phone','ru-RU'],['desktop','en-US'],['phone','en-US']]) await scenario(mode,locale);
+} catch(error) { report.errors.push(error.stack); }
+finally {
+  if(browser)await browser.close(); if(server && server.exitCode===null){const exited=new Promise(r=>server.once('exit',r));server.kill('SIGTERM');await exited;}
+  report.finished=new Date().toISOString();report.status=report.errors.length?'failed':'pass';
+  await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2)+'\n');
+  console.log(JSON.stringify({status:report.status,report:resolve(out,'report.json'),cases:report.cases.map(x=>({mode:x.mode,locale:x.locale,status:x.status,failure:x.failure?.split('\n')[0]}))},null,2));
+  if(report.errors.length)process.exitCode=1;
+}

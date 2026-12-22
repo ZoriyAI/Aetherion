@@ -1,0 +1,170 @@
+import type {Game} from './game.ts'
+import type {Action} from './contract.ts'
+import {evaluateSocialDeed2024, getAlignmentCode2024, resolveInfluenceWithTags2024,
+ type FactionProfile,type DeedInput,type SocialWorldState,type ReputationTag} from '../engine/social_alignment_factions_v12.ts'
+import {applyKarmaDelta2024,attemptInfluenceHaggle2024,attemptLongRest2024,computeMerchantBuyPrice2024,
+ computeMerchantSellPrice2024,resolveMerchantTheft2024,resolveAllyDeployment2024,type KarmaState,type PriceInput} from '../engine/world_economy_and_allies_v11.ts'
+
+// The three factions and coordinates from the kit's v12 scenario.
+const factions: FactionProfile[]=[
+ {id:'order_light',alignment:{moral:80,law:70},alliedFactionIds:['merchants'],rivalFactionIds:['shadow_guild']},
+ {id:'merchants',alignment:{moral:10,law:50},alliedFactionIds:['order_light'],rivalFactionIds:[]},
+ {id:'shadow_guild',alignment:{moral:-70,law:-50},alliedFactionIds:[],rivalFactionIds:['order_light']}
+]
+const names=[['Орден Света','Order of Light'],['Купечество','Merchants'],['Гильдия теней','Shadow Guild']]
+const tags:Record<ReputationTag,string[]>={
+ MERCIFUL:['Милосердие','Merciful'],OATHKEEPER:['Верность слову','Oathkeeper'],REBEL:['Мятежник','Rebel'],
+ PRAGMATIST:['Прагматик','Pragmatist'],RUTHLESS:['Безжалостность','Ruthless'],SHADOW_BROKER:['Тайный посредник','Shadow broker'],
+ HERETIC:['Еретик','Heretic'],OATHBREAKER:['Клятвопреступник','Oathbreaker']
+}
+const effects={
+ COMBAT_REINFORCEMENT:['Подкрепление','Reinforcement'],TACTICAL_SABOTAGE_OR_INTEL:['Разведданные','Intelligence'],
+ FACTION_ACCESS_AND_MARKET:['Доступ к торговле','Market access'],SOCIAL_LEVERAGE_TAG:['Слово поручителя','Social leverage'],
+ NEMESIS_OR_BOUNTY_ESCALATION:['Преследование','Pursuit']
+}
+export interface Society {
+ patron?: 'order_light'|'merchants'|'shadow_guild'
+ benefitUsed?:boolean
+ social:SocialWorldState
+ karma:KarmaState
+ bounty:number
+ lastHaggle:number|null
+ haggled:boolean
+ discount:boolean
+ shop:boolean
+ stock:number
+ stocked?:boolean
+}
+function initial():Society{
+ return {social:{playerAlignment:{moral:0,law:0},factionStandings:{},reputationTags:[],resolvedDeedIds:[],pendingConsequences:[]},
+  karma:{moralKarma:0,charityKarmaSinceRest:0,resolvedEncounters:[],infamyTags:[]},bounty:0,lastHaggle:null,
+  haggled:false,discount:false,shop:false,stock:0}
+}
+export function enterMarket(g:Game,roll:()=>number){
+ const s=g.society??=initial()
+ if(!s.stocked){
+  s.stock=roll()+1
+  s.stocked=true
+ }
+ s.shop=s.haggled=s.discount=false
+}
+export function deed(g:Game,input:DeedInput){
+ const s=g.society??=initial()
+ if(!factions.some(f=>f.id===input.targetFactionId))throw Error('Unknown faction')
+ if(s.social.resolvedDeedIds.includes(input.deedId))return
+ s.social=evaluateSocialDeed2024(s.social,input,factions)
+ s.karma.moralKarma=s.social.playerAlignment.moral
+}
+export function influence(g:Game,index=0){
+ const s=g.society??initial(),p=s.social,f=factions[index]
+ const r=resolveInfluenceWithTags2024(p.playerAlignment,p.reputationTags,f.alignment,12,p.factionStandings[f.id]??0,'Persuasion')
+ if(!s.bounty||index===2||r.attitude==='Hostile')return r
+ // A witnessed theft forces hostility. A favourable tag cancels its disadvantage.
+ const favourable = (p.reputationTags.includes('MERCIFUL') && f.alignment.moral >= 30)
+  || (p.reputationTags.includes('OATHKEEPER') && f.alignment.law >= 30)
+ return {...r,attitude:'Hostile' as const,advantageState:favourable?'Normal' as const:'Disadvantage' as const}
+}
+export function societyView(g:Game){
+ const s=g.society??initial(),p=s.social,i=g.config.locale==='ru-RU'?0:1
+ const attitudes={Friendly:['Дружелюбие','Friendly'],Indifferent:['Нейтралитет','Indifferent'],Hostile:['Вражда','Hostile']}
+ const groups=factions.map((f,n)=>({name:names[n][i],standing:p.factionStandings[f.id]??0,attitude:attitudes[influence(g,n).attitude][i]}))
+ return {code:getAlignmentCode2024(p.playerAlignment),...p.playerAlignment,factions:groups,tags:p.reputationTags.map(k=>tags[k][i]),
+  bounty:s.bounty,infamy:s.karma.infamyTags.map(k=>k==='INFAMY_THIEF'?['Пойман на краже','Caught stealing'][i]:k),
+  effects:[...new Set(p.pendingConsequences.map(c=>effects[c.type][i]+' · '+names[factions.findIndex(f=>f.id===c.factionId)][i]))]}
+}
+export function activeAllies(g:Game){
+ const ids=g.society?.social.pendingConsequences.filter(c=>c.type==='COMBAT_REINFORCEMENT').map(c=>c.factionId)??[]
+ const patron=g.society?.patron
+ const allies=[...(patron&&patron!=='merchants'?[patron]:[]),...ids,...g.npcs.filter(n=>n.helped).map(n=>'npc:'+n.id)]
+ return resolveAllyDeployment2024([...new Set(allies)])
+}
+// One commitment per front. A save made during a retreat cannot award supplies twice.
+export function supportAtBoss(g:Game){
+ const s=g.society
+ if(!s?.patron||s.benefitUsed||!g.enemy)return
+ s.benefitUsed=true
+ const ru=g.config.locale==='ru-RU'
+ if(s.patron==='merchants'){
+  g.enemy.hp=Math.max(1,Math.floor(g.enemy.hp*0.88))
+  g.inventory.potion++
+  g.chronicle.push(ru?'Купцы вскрыли слабое место защиты. У противника на 12% меньше здоровья.':'Merchant intelligence reduces starting enemy HP by 12%.')
+ }else{
+  const light=s.patron==='order_light'
+  if(light)g.inventory.potion++
+  const ward=light?14:10
+  g.tempHP=Math.max(g.tempHP,ward)
+  g.chronicle.push(ru?`Союзник прикрывает вас. Временные ХП — ${g.tempHP}.`:`Your ally shields you. Temporary HP: ${g.tempHP}.`)
+ }
+}
+// The kit rounds to whole GP. Apply its hard limits at settlement in copper.
+export function settlePrices(p:PriceInput){
+ if(!Number.isSafeInteger(p.basePriceGp)||p.basePriceGp<1||p.basePriceGp>Number.MAX_SAFE_INTEGER/130)throw Error('Invalid base price')
+ return {buy:Math.max(p.basePriceGp*80,computeMerchantBuyPrice2024(p)*100)/100,
+  sell:Math.min(p.basePriceGp*(p.isCrafted?50:65),computeMerchantSellPrice2024(p)*100)/100}
+}
+export function restPolicy(g:Game){
+ return attemptLongRest2024({lastLongRestHour:g.lastLongRest<0?null:0,currentHour:(g.minutes-g.lastLongRest)/60,threatClock:g.clock})
+}
+export function haggle(g:Game,rollTotal:number){
+ const s=g.society??initial()
+ return attemptInfluenceHaggle2024({currentHour:(g.minutes-(s.lastHaggle??0))/60,lastHaggleHour:s.lastHaggle===null?null:0,
+  haggledThisVisit:s.haggled,npcIntScore:12,attitude:influence(g,1).attitude,rollTotal})
+}
+function quote(g:Game){
+ return settlePrices({basePriceGp:50,attitude:influence(g,1).attitude,renownRank:0,haggleSuccess:g.society?.discount??false})
+}
+export function marketActions(g:Game):Action[]{
+ const s=g.society??initial(),i=g.config.locale==='ru-RU'?0:1
+ const a:Action[]=[],add=(id:string,ru:string,en:string,kind:Action['kind'],detail?:string)=>a.push({id:'market:'+id,label:[ru,en][i],kind,detail})
+ const {buy,sell}=quote(g),offer=haggle(g,0)
+ if(!s.shop){
+  add('open','Лавка у причала','Quayside shop','item',`${g.hero.gold} / ${buy} ${['зм','GP'][i]}`)
+  return a
+ }
+ if(s.stock&&g.hero.gold>=buy)add('buy',`Купить зелье · ${buy} зм`,`Buy potion · ${buy} GP`,'item')
+ if(g.inventory.potion>0)add('sell',`Продать зелье · ${sell} зм`,`Sell potion · ${sell} GP`,'item')
+ if(offer.allowed)add('haggle','Торговаться','Haggle','social',['Убеждение · СЛ 15','Persuasion · DC 15'][i])
+ if(s.stock&&!s.social.resolvedDeedIds.includes('market:theft'))add('steal','Украсть зелье','Steal potion','danger',['Ловкость рук · СЛ 12 · штраф 100 зм','Sleight of Hand · DC 12 · 100 GP bounty'][i])
+ add('back','Вернуться на рынок','Return to the market','move')
+ return a
+}
+export function tradeAction(g:Game,id:string,total=0){
+ const s=g.society??=initial(),i=g.config.locale==='ru-RU'?0:1
+ const say=(ru:string,en:string)=>{g.gm=[ru,en][i];g.chronicle.push(g.gm)}
+ const {buy,sell}=quote(g)
+ if(id==='market:back'){s.shop=false;return say('Вы возвращаетесь на площадь.','You return to the square.')}
+ if(id==='market:open'){
+  s.shop=true
+  return say(`На прилавке зелий лечения — ${s.stock}. Цена — ${buy} зм. В кошеле ${g.hero.gold} зм.`,`Healing potions in stock: ${s.stock}. Price: ${buy} GP. Your purse holds ${g.hero.gold} GP.`)
+ }
+ if(id==='market:haggle'){
+  const result=haggle(g,total)
+  if(!result.allowed)throw Error(result.reason)
+  s.lastHaggle=g.minutes;s.haggled=true;s.discount=result.success
+  return result.success?say('Торговец уступает в цене до конца визита.','The merchant offers better terms for this visit.'):
+   say('Торговец отказывается. Вернитесь в другой раз, не раньше чем через сутки.','The merchant refuses. Return on another visit in at least 24 hours.')
+ }
+ if(id==='market:steal'){
+  const r=resolveMerchantTheft2024(total,12,50)
+  if(r.caught){
+   s.karma=applyKarmaDelta2024(s.karma,{source:'merchant_theft',encounterId:'market:theft',rawDelta:r.moralKarmaDelta})
+   s.social.playerAlignment.moral=s.karma.moralKarma
+   s.social.resolvedDeedIds.push('market:theft')
+   s.bounty+=r.bountyGp;s.discount=false
+   s.social.pendingConsequences.push({type:'NEMESIS_OR_BOUNTY_ESCALATION',sourceDeedId:'market:theft',factionId:'merchants'})
+   return say('За запястье хватает стражник. За вашу поимку обещано 100 зм. Торговцы запомнят кражу.','A guard grabs your wrist. There is a 100 GP bounty on your head. The merchants will remember.')
+  }
+  deed(g,{deedId:'market:theft',category:'CRIME_OR_EXTORTION',targetFactionId:'shadow_guild',magnitude:2,isPublic:false})
+  s.stock--;g.inventory.potion++
+  return say('Зелье спрятано. Гильдия теней получила знак, стража ничего не заметила.','You pocket the potion. The Shadow Guild gets your signal. The guards saw nothing.')
+ }
+ if(id==='market:buy'&&s.stock>0&&g.hero.gold>=buy){
+  s.stock--;g.hero.gold-=buy;g.inventory.potion++
+  return say(`Вы купили зелье за ${buy} зм.`,`You buy a potion for ${buy} GP.`)
+ }
+ if(id==='market:sell'&&g.inventory.potion>0){
+  s.stock++;g.hero.gold+=sell;g.inventory.potion--
+  return say(`Торговец отсчитывает ${sell} зм за зелье.`,`The merchant counts out ${sell} GP for your potion.`)
+ }
+ throw Error('Market action unavailable')
+}

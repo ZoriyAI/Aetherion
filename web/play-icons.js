@@ -1,0 +1,28 @@
+const shapes = {
+ hero:'<path d="M24 5 35 11v13L24 40 13 24V11Z"/><path d="M18 17h12M24 13v18m-6-7 6 7 6-7"/>',
+ skills:'<path d="m10 37 28-28m-9-1 11 11M11 27l10 10M7 41l7-3-4-4Z"/><path d="m8 8 5 4-5 4 4 5M31 32l5 3 4-4m-16-7 6-6"/>',
+ bag:'<path d="M12 17h24l3 23H9Zm6 0V9h12v8M9 27h30M20 25h8v8h-8Z"/>',
+ map:'<path d="m6 12 12-6 12 6 12-6v30l-12 6-12-6-12 6Zm12-6v30m12-24v30"/><path d="m21 20 4 4-4 4m11-8 4-4"/>',
+ mic:'<rect x="18" y="7" width="12" height="23" rx="6"/><path d="M12 23a12 12 0 0 0 24 0M24 35v7m-7 0h14"/>',
+ eye:'<path d="M4 24S12 12 24 12s20 12 20 12-8 12-20 12S4 24 4 24Z"/><circle cx="24" cy="24" r="7"/><path d="m24 3 2 4-2 4-2-4Zm0 34 2 4-2 4-2-4Z"/>',
+ rune:'<path d="m24 3 18 10v22L24 45 6 35V13Zm0 7v28M12 17l24 14m0-14L12 31"/><circle cx="24" cy="24" r="9"/>',
+ moon:'<path d="M34 7a18 18 0 1 0 7 28A19 19 0 0 1 34 7Z"/><path d="m17 8 1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>',
+ clock:'<circle cx="24" cy="24" r="17"/><path d="M24 10v14l9 6M9 5 5 9m34-4 4 4M17 3h14"/>',
+ shield:'<path d="m24 5 16 6-2 18-14 14-14-14-2-18Z"/><path d="M24 12v22m-9-16 9 5 9-5"/>',
+ sword:'<path d="m32 5 10 1-1 10-21 21-10-10ZM8 34l6 6m-8 2 8-8m3-10 10 10M23 27l14-15"/>',
+ coin:'<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="12"/><path d="m24 14 7 10-7 10-7-10Z"/>',
+ star:'<path d="m24 4 5 13 14 1-11 9 3 16-11-9-11 9 3-16L5 18l14-1Z"/><path d="m24 13 3 9 8 1-7 5 2 8-6-5-6 5 2-8-7-5 8-1Z"/>',
+ flame:'<path d="M26 4c4 13 16 13 13 28-2 10-10 12-17 11S6 36 10 25c3 5 6 3 7-2 2-7 0-11 9-19Z"/><path d="M24 24c2 7 9 8 6 15m-6-15c-8 9-7 13-3 16"/>',
+ ring:'<ellipse cx="24" cy="29" rx="13" ry="14" transform="rotate(-30 24 29)"/><path d="m19 7 9-2 7 7-8 12-11-9Zm0 0 8 17 1-19m-12 10 19-3"/>',
+ camp:'<path d="m24 8 19 31H5Zm0 0v31m0-17-9 17m9-17 9 17M8 43h32"/><path d="m8 10 3 3-3 3-3-3Zm31 9 2 2-2 2-2-2Z"/>',
+ scroll:'<path d="M13 7h25v29H16c-8 0-8 8 0 8h22M13 7c-8 0-8 8 0 8h8V7m-5 29V15m6 7h10m-10 7h10m6 7c8 0 8 8 0 8"/>',
+ close:'<path d="m13 13 22 22m0-22L13 35"/><path d="M16 5H5v11m27-11h11v11M5 32v11h11m16 0h11V32"/>',
+ arrow:'<path d="M6 24h34M28 12l12 12-12 12"/>',
+ gear:'<path d="m20 5 8 0 2 7 7 1 5 8-5 5 2 7-7 6-7-3-7 5-7-6 2-7-6-5 3-9 7-1Z"/><circle cx="24" cy="24" r="7"/>',
+ home:'<path d="m5 22 19-17 19 17M11 18v24h26V18M20 42V28h8v14"/>',
+ bow:'<path d="M9 7c25-5 37 7 32 32L9 7Zm0 0 3 29 29 3M5 43l29-29m-10 0h10v10"/>',
+ spark:'<path d="m24 3 5 16 16 5-16 5-5 16-5-16-16-5 16-5Z"/><path d="m37 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>',
+ skull:'<path d="M13 32C0 12 15 4 24 4s24 8 11 28l-2 10H15Z"/><path d="M20 35v7m8-7v7m-7-13 3-4 3 4Z"/><circle cx="16" cy="22" r="4"/><circle cx="32" cy="22" r="4"/>',
+};
+export function icon(name, cls='') {return `<svg class="ae-icon ${cls}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]||shapes.rune}</svg>`;}
+export function sigil(){return `<svg viewBox="0 0 300 300" class="ae-sigil" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="150" cy="150" r="142"/><circle cx="150" cy="150" r="130" stroke-dasharray="2 6"/><circle cx="150" cy="150" r="118"/><circle cx="150" cy="150" r="100"/><path d="m150 10 122 210H28Zm0 280L28 80h244ZM150 30v240M30 150h240"/><circle cx="150" cy="150" r="70"/>${Array.from({length:12},(_,i)=>`<path d="M150 8v16m-4-10h8" transform="rotate(${i*30} 150 150)"/>`).join('')}</svg>`;}

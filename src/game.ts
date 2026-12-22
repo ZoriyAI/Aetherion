@@ -1,0 +1,437 @@
+import { spawnEncounterV10, avgDice, dprToDiceV10, type DiceSpec, type Difficulty as DirectorDifficulty } from '../engine/encounter_director_v10.ts';
+import { combatSheetV10 } from './encounter-sheet.ts';
+import { roleState, supportSlots, slotCount, slotAvailable, spendSlot, rageUses } from './rules-roles.ts';
+import type { RoleState } from './rules-roles.ts';
+import { cryptoRng, rollDiceNotation } from '../packages/rules-engine/dice.ts';
+import { rollHealingSpell } from '../packages/rules-engine/spells.ts';
+import { applyDamage } from '../packages/rules-engine/damage.ts';
+import type { Config, View, Action, WorldSeed } from './contract.ts';
+import { CLASSES, SHARDS, NODES, ITEMS, t, local } from './rules-content.ts';
+import type { Text } from './rules-content.ts';
+export type RNG = (min:number,max:number)=>number;
+const secure:RNG = cryptoRng;
+const statKeys=['str','dex','con','int','wis','cha'] as const;
+export { modifier, proficiency, testBonus } from '../packages/rules-engine/index.ts';
+import { modifier, proficiency, testBonus, resolveAttack, deathSave, rollD20, savingThrowBonus, initiative, passivePerception, spellSaveDC, soloWard, resolveWeaponMastery, WEAPON_MASTERIES, longRest, conditionEffects, attackAdvantage, skillBonus } from '../packages/rules-engine/index.ts';
+import type { Condition, Ability, Skill, WeaponMastery } from '../packages/rules-engine/index.ts';
+export const abilityBudget = (shards:string[],tier=1)=>{
+ if(!shards.length||shards.length>3||shards.some(s=>!Object.hasOwn(SHARDS,s)))throw new Error('Invalid effect recipe');
+ const power=shards.reduce((n,s)=>n+SHARDS[s as keyof typeof SHARDS].cost,0);
+ if(power>10*tier)throw new Error('Effect recipe exceeds tier power budget');
+ return power;
+};
+export type HeroModifiers={sourceId:string,weaponMastery?:WeaponMastery,hpBonus?:number,acBonus?:number,attackBonus?:number,damageBonus?:number,saveBonus?:number,hitDie?:6|8|10|12,extraAttacks?:number,uncommonCount?:number,rareCount?:number,wandItems?:number,auraItems?:number};
+type Pending={rawFaces?:number[],kind:string,label:string,dc:number,bonus:number,face:number,damage:number,criticalDamage:number,bonusAction?:boolean,secondAttack?:{reserveFace?:number,face:number,rawFaces?:number[],damage:number,criticalDamage:number},followUp?:{kind:'nick'|'cleave',target:'main'|'minion',face:number,rawFaces:number[],damage:number,criticalDamage:number},advantage:number};
+type Enemy={damageDice?:DiceSpec,legendaryDice?:DiceSpec,dexMod?:number,hasLairActionInit20?:boolean,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,phase:number,round:number,zone:number,intent:string,stunned:number,mark:number,resistance:number,legendary:number,partialControl:number,difficulty:'low'|'moderate'|'high'|'boss',saveDC:number,cr:number,arena:boolean,phaseGateRound?:number,controlPenalty:number,sapped?:boolean,slowed?:number,prone?:boolean,totalDPR:number,legendaryDamage:number,minion?:{damageDice?:DiceSpec,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,stunned:number,sapped?:boolean,slowed?:number,prone?:boolean,adjacentToMain?:boolean}};
+type POI={id:string,node:string,title:Text,hint:Text,passiveDC:number,activeDC:number,state:'hidden'|'noticed'|'resolved',kind:'clue'|'loot'|'hazard'|'rescue'};
+type NPC={id:string,node:string,name:Text,goal:Text,secret:Text,attitude:number,intelligence:number,voice:string,willing:string[],hesitant:string[],unwilling:string[],blockedUntil:number,talked:boolean,helped:boolean};
+type MapNode={id:string,name:Text,desc:Text,links:string[],secret:Text,poi:Text,role:string};
+import {resolveHideAction2024} from '../engine/world_physics_environment_v14.ts'
+import {type Society, deed, enterMarket, influence, marketActions, activeAllies, supportAtBoss, restPolicy, tradeAction, societyView} from './society.ts'
+export type Game={
+ society?:Society,hideSearchDC?:number,
+ config:Config,masteryState:{nickUsed:boolean,cleaveUsed:boolean,vexTarget:'main'|'minion'|null,vexExpiry:number},modifiers:Record<string,HeroModifiers>,tempHP:number,potionsUsed:number,combatTarget:'main'|'minion',lastBattle?:{hp:number,maxHp:number,level:number,rounds:number},role:RoleState,encountersSinceLongRest:number,combatCalibration:number,version:number,phase:View['phase'],chapter:string,node:string,graph:MapNode[],pois:POI[],npcs:NPC[],secrets:{text:Text,revealed:boolean}[],xp:number,milestones:string[],fronts:{id:string,title:Text,clock:number,max:number,resolved:boolean}[],frontWins:number,movementUsed:boolean,reactionUsed:boolean,ready:boolean,initiative:{hero:number,enemy:number},minutes:number,clock:number,lastLongRest:number,shortRests:number,
+ hero:{level:number,hp:number,maxHp:number,ac:number,resource:number,maxResource:number,stats:Record<string,number>,exhaustion:number,inspiration:boolean,gold:number,supplies:number,conditions:string[],hitDice:number},
+ visited:string[],searched:string[],clues:string[],flags:string[],inventory:Record<string,number>,equipped:string[],reputation:number,socialBlockedUntil:number,
+ enemy?:Enemy,pending?:Pending,lastRoll?:View['lastRoll'],death:{success:number,failure:number},buffs:{shield:number,resistance:number,summon:number,mark:number,light:boolean},bonusUsed:boolean,
+ chronicle:string[],gm:string,outcome?:string,profile:{combat:number,social:number,exploration:number,tactics:number}
+};
+const cls=(g:Game)=>CLASSES[g.config.archetype.toLowerCase() as keyof typeof CLASSES];
+const L=(g:Game,s:Text)=>local(s,g.config.locale);
+const narrate=(g:Game,ru:string,en:string)=>{g.gm=L(g,t(ru,en));if(g.config.seed){const boss=L(g,g.config.seed.boss.name),npc=L(g,g.config.seed.npc.name);g.gm=g.gm.replace(/Астерион(?:а|у|ом)?|Asterion(?:’s)?/g,boss).replace(/Илар(?:а|ы|е|у|ой)|Ilara(?:’s)?/g,npc);}g.chronicle.push(g.gm);};
+const node=(g:Game)=>g.graph.find(n=>n.id===g.node)!;
+const scope=(g:Game)=>g.config.scope||'campaign';
+const named=(g:Game,ru:string,en:string)=>L(g,t(ru,en));
+const has=(g:Game,flag:string)=>g.flags.includes(flag);
+const flag=(g:Game,f:string)=>{if(!has(g,f))g.flags.push(f);};
+const bounded=(rng:RNG,min:number,max:number)=>{const n=rng(min,max);if(!Number.isInteger(n)||n<min||n>max)throw new Error('RNG outside declared range');return n;};
+const dice=(rng:RNG,n:number,sides:number)=>Array.from({length:n},()=>bounded(rng,1,sides)).reduce((a,b)=>a+b,0);
+const d20=(rng:RNG,adv=0)=>rollD20(rng,adv>0,adv<0);
+function rolledFaces(rng:RNG,adv=0){const rawFaces=[bounded(rng,1,20)];if(adv)rawFaces.push(bounded(rng,1,20));return {rawFaces,face:adv>0?Math.max(...rawFaces):adv<0?Math.min(...rawFaces):rawFaces[0]};}
+const bonus=(g:Game,key:string)=>testBonus(g.hero.stats[key],g.hero.level,true,g.hero.exhaustion);
+const trainedSkills=(g:Game):Skill[]=>({VANGUARD:['athletics','intimidation','perception'],STRIKER:['athletics','acrobatics'],MARKSMAN:['perception','survival','stealth'],CASTER:['arcana','investigation'],SUPPORT:['insight','medicine','persuasion'],SPECIALIST:['stealth','investigation','sleightOfHand']} as Record<Config['archetype'],Skill[]>)[g.config.archetype];
+const checkBonus=(g:Game,skill:Skill)=>skillBonus(g.hero.stats as Record<Ability,number>,skill,g.hero.level,trainedSkills(g).includes(skill)?g.config.archetype==='SPECIALIST'?'expertise':'proficient':'none',g.hero.exhaustion);
+const heal=(g:Game,n:number)=>{g.hero.hp=Math.min(g.hero.maxHp,g.hero.hp+n);if(g.hero.hp>0){g.hero.conditions=g.hero.conditions.filter(c=>c!=='Unconscious');g.death={success:0,failure:0};}};
+const advance=(g:Game,n:number,threat=0)=>{const before=Math.floor(g.minutes/120);g.minutes+=n;const elapsed=threat>0?0:Math.floor(g.minutes/120)-before;g.clock=Math.min(6,g.clock+threat+(scope(g)==='oneshot'?Math.floor(elapsed/2):elapsed));for(const f of g.fronts)if(!f.resolved)f.clock=Math.min(f.max,f.clock+threat+elapsed);if(g.clock>=6)flag(g,'front-escalated');for(const f of g.fronts)if(f.clock>=f.max&&!has(g,'collapsed:'+f.id)){flag(g,'collapsed:'+f.id);if(f.id==='refugees')g.reputation=Math.max(-100,g.reputation-15);g.chronicle.push(L(g,t('Фронт достигает предела: ','A front reaches its limit: '))+L(g,f.title));}};
+function milestone(g:Game,id:string,xp:number){if(g.milestones.includes(id))return;g.milestones.push(id);g.xp+=xp;const thresholds=scope(g)==='oneshot'?[0,40,100,180,280]:[0,100,250,450,700];levelTo(g,Math.min(5,1+thresholds.slice(1).filter(n=>g.xp>=n).length));g.chapter=L(g,t(scope(g)==='sandbox'?'Открытые пути':scope(g)==='oneshot'?'Последний шанс':'Развивающаяся история',scope(g)==='sandbox'?'Open horizons':scope(g)==='oneshot'?'One last chance':'An unfolding story'))+' · '+g.milestones.length;}
+function finalAvailable(g:Game){return scope(g)==='sandbox'||(scope(g)==='oneshot'?g.clues.length>0:g.milestones.length>=3);}
+
+function levelTo(g:Game,n:number){while(g.hero.level<n){const prior=g.hero.level;g.hero.level++;if(g.hero.level===4||g.hero.level===8)g.hero.stats[cls(g).key]=Math.min(20,g.hero.stats[cls(g).key]+2);const gain=Math.floor(hitDieFor(g)/2)+1+modifier(g.hero.stats.con);g.hero.maxHp+=gain;g.hero.hp+=gain;g.hero.maxResource=3+g.hero.level;g.hero.resource=Math.min(g.hero.maxResource,g.hero.resource+2);g.hero.hitDice++;if(g.config.archetype==='SUPPORT'){const old=supportSlots(prior),next=supportSlots(g.hero.level);g.role.slots=next.map((n,i)=>g.role.slots[i]+n-old[i]);g.hero.maxResource=next.reduce((a,b)=>a+b,0);g.hero.resource=slotCount(g.role);}if(g.config.archetype==='VANGUARD'){g.hero.resource=Math.min(rageUses(g.hero.level),g.hero.resource+rageUses(g.hero.level)-rageUses(prior));g.hero.maxResource=rageUses(g.hero.level);}if(g.hero.level===4)g.role.secondWind++;}}
+export function createGame(config:Config,rng:RNG=secure):Game{
+ if(!['VANGUARD','STRIKER','MARKSMAN','CASTER','SUPPORT','SPECIALIST'].includes(config.archetype)||!['ru-RU','en-US'].includes(config.locale)||!['fantasy','cyberpunk'].includes(config.setting))throw new Error('Invalid campaign configuration');
+ if(!config.heroName?.trim()||config.heroName.length>60||config.worldPrompt.length>2000||config.lines.length>1000||config.veils.length>1000)throw new Error('Invalid character or world description');
+ const c=CLASSES[config.archetype.toLowerCase() as keyof typeof CLASSES];abilityBudget([...c.shards]);
+ const stats=Object.fromEntries(statKeys.map((k,i)=>[k,c.stats[i]]));const hp=c.die+modifier(stats.con);
+ const g:Game={masteryState:{nickUsed:false,cleaveUsed:false,vexTarget:null,vexExpiry:0},modifiers:{},tempHP:0,potionsUsed:0,combatTarget:'main',role:roleState(),encountersSinceLongRest:0,combatCalibration:0,config:{...config,heroName:config.heroName.trim()},version:1,phase:'explore',chapter:local(t('Начало пути','The journey begins'),config.locale),node:'harbor',graph:NODES.map(n=>({...structuredClone(n),links:[...n.links],role:n.id})),pois:[],npcs:[],secrets:[],xp:0,milestones:[],fronts:[{id:'tide',title:t('Чёрный прилив','Black tide'),clock:0,max:6,resolved:false},{id:'refugees',title:t('Исход беженцев','Refugee exodus'),clock:0,max:8,resolved:false}],frontWins:0,movementUsed:false,reactionUsed:false,ready:false,initiative:{hero:0,enemy:0},minutes:480,clock:0,lastLongRest:-10000,shortRests:0,hero:{level:1,hp,maxHp:hp,ac:c.ac,resource:4,maxResource:4,stats,exhaustion:0,inspiration:true,gold:25,supplies:5,conditions:[],hitDice:1},visited:['harbor'],searched:[],clues:[],flags:[],inventory:{potion:2,starterWeapon:1,starterArmor:1},equipped:['starterWeapon','starterArmor'],reputation:0,socialBlockedUntil:0,death:{success:0,failure:0},buffs:{shield:0,resistance:0,summon:0,mark:0,light:false},bonusUsed:false,chronicle:[],gm:'',profile:{combat:0,social:0,exploration:0,tactics:0}};
+ if(config.archetype==='SUPPORT'){g.hero.resource=2;g.hero.maxResource=2;}if(config.archetype==='VANGUARD'){g.hero.resource=2;g.hero.maxResource=2;}
+ refreshWard(g);initializeWorld(g);if(config.seed)applySeedInPlace(g,config.seed);noticePOIs(g);
+ narrate(g,node(g).desc.ru,node(g).desc.en);return g;
+}
+function mainWeapon(g:Game):[number,number]{
+ const weaponDice:Record<Config['archetype'],[number,number]>={VANGUARD:[1,8],STRIKER:[2,6],MARKSMAN:[1,8],CASTER:[g.hero.level>=5?2:1,10],SUPPORT:[1,6],SPECIALIST:[1,6]};
+ const mastery=activeMastery(g);
+ if(g.config.archetype==='SUPPORT')return [g.hero.level>=5?2:1,8];
+ return mastery==='nick'?[1,6]:mastery==='cleave'?[1,12]:mastery==='graze'?[2,6]:weaponDice[g.config.archetype];
+}
+function attacksPerAction(g:Game){
+ if(!g.modifiers?.['pilot-chassis']&&['STRIKER','MARKSMAN','VANGUARD'].includes(g.config.archetype)&&g.hero.level>=5)return 2;
+ return 1+modifierTotal(g,'extraAttacks');
+}
+function attackModifier(g:Game){return bonus(g,cls(g).key)+modifierTotal(g,'attackBonus')+(g.equipped.includes('blade')?1:0)+(g.config.archetype==='MARKSMAN'&&g.hero.level>=2?2:0);}
+function hitModifier(g:Game){
+ return modifier(g.hero.stats[cls(g).key])+(g.equipped.includes('blade')?1:0)+modifierTotal(g,'damageBonus')+(g.role.rageRounds>0&&['VANGUARD','STRIKER'].includes(g.config.archetype)?2:0)+(has(g,'weakness')?2:0);
+}
+function queue(g:Game,kind:string,label:Text,dc:number,b:number,rng:RNG,adv=0){
+ const [count,sides]=kind==='attack'?mainWeapon(g):[2,6];const {face,rawFaces}=rolledFaces(rng,adv);const damage=dice(rng,count,sides),criticalDamage=dice(rng,count,sides);
+ g.pending={kind,label:L(g,label),dc,bonus:b,face,rawFaces,damage,criticalDamage,advantage:adv};
+ if(kind==='attack'&&attacksPerAction(g)>1){const vex=activeMastery(g)==='vex'&&resolveAttack(face,b,dc).hit;const second=rolledFaces(rng,vex?(adv<0?0:1):adv);g.pending.secondAttack={...second,...(activeMastery(g)==='topple'&&adv===0?{reserveFace:bounded(rng,1,20)}:{}),damage:dice(rng,count,sides),criticalDamage:dice(rng,count,sides)};}
+ if(kind==='attack'){const mastery=activeMastery(g);const firstHit=resolveAttack(face,b,dc).hit;const secondHit=g.pending.secondAttack&&resolveAttack(g.pending.secondAttack.face,b,dc).hit;const nick=mastery==='nick'&&!g.masteryState.nickUsed;const cleave=mastery==='cleave'&&!g.masteryState.cleaveUsed&&(firstHit||secondHit)&&g.enemy?.minion?.adjacentToMain&&g.enemy.hp>0&&g.enemy.minion.hp>0;if(nick||cleave){const follow=rolledFaces(rng,adv);g.pending.followUp={kind:nick?'nick':'cleave',target:nick?g.combatTarget:g.combatTarget==='main'?'minion':'main',...follow,damage:dice(rng,nick?1:count,nick?4:sides),criticalDamage:dice(rng,nick?1:count,nick?4:sides)};}}
+}
+function damageHero(g:Game,amount:number,rng:RNG,type:'physical'|'radiant'='physical'){
+ const damageType=type==='physical'?'slashing':'radiant';
+ const resistant=Boolean(g.buffs.resistance)||(g.role.rageRounds>0&&type==='physical');
+ const result=applyDamage({
+  target:{hp:g.hero.hp,maxHp:g.hero.maxHp,tempHP:g.tempHP,level:g.hero.level,partySize:1,death:g.death,concentrating:Boolean(g.buffs.summon||g.role.concentration)},
+  components:[{type:damageType,amount}],defenses:{resistances:resistant?[damageType]:[]}
+ });
+ g.tempHP=result.target.tempHP;g.hero.hp=result.target.hp;g.death=result.target.death;
+ if(result.concentration.dc!==null&&d20(rng)+savingThrowBonus(g.hero.stats.con,g.hero.level,['VANGUARD','STRIKER'].includes(g.config.archetype),g.hero.exhaustion)+modifierTotal(g,'saveBonus')<result.concentration.dc){g.buffs.summon=0;g.role.concentration=null;g.role.concentrationRounds=0;narrate(g,'Концентрация потеряна; призрачный союзник исчез.','Concentration breaks; your phantom ally vanishes.');}
+ if(g.hero.hp===0){g.role.concentration=null;g.buffs.summon=0;g.role.rageRounds=0;g.phase='death';g.hero.conditions=['Unconscious'];g.pending=undefined;narrate(g,'Вы падаете. Свет маяка пульсирует в такт вашему слабеющему сердцу. Делайте спасброски от смерти или используйте оставшийся эликсир.','You fall. The lighthouse pulses with your fading heartbeat. Make death saves or use a remaining elixir.');}
+}
+function startFight(g:Game,boss=false,rng:RNG=secure,stats?:ReturnType<typeof encounterStats>){
+ g.lastBattle=undefined;g.potionsUsed=0;g.combatTarget='main';g.masteryState={nickUsed:false,cleaveUsed:false,vexTarget:null,vexExpiry:0};g.phase='combat';g.bonusUsed=false;g.profile.combat++;
+ const generated=stats||encounterStats(g,boss?'boss':'high');
+ g.enemy={...generated,name:boss?(g.config.seed?.boss.name||t('Астерион, Хранитель Рассвета','Asterion, Dawnkeeper')):t('Наместник затмения','Eclipse Warden'),
+  hp:generated.maxHp,phase:1,round:1,zone:1,intent:'strike',stunned:0,mark:0,partialControl:0,controlPenalty:0};
+ g.encountersSinceLongRest++;
+ if(boss)supportAtBoss(g)
+ if(has(g,'sabotage')&&!boss)g.enemy.hp-=8;
+ g.initiative={hero:initiative(rng,g.hero.stats.dex,{exhaustion:g.hero.exhaustion,advantage:has(g,'sabotage')&&!boss}).total,enemy:initiative(rng,10+2*generated.dexMod,{surprised:has(g,'sabotage')&&!boss}).total};g.movementUsed=false;g.reactionUsed=false;
+ narrate(g,boss?'Астерион поднимает копьё. Колонны укроют от грядущей вспышки. Цена ритуала уже написана на его лице.':'Наместник опускает забрало. Защититесь, выберите дистанцию или ударьте первым.',boss?'Asterion raises his spear. The pillars can shelter you from the coming flare. The ritual’s price is written on his face.':'The warden lowers his visor. Defend, choose your range, or strike first.');
+ if(g.initiative.enemy>g.initiative.hero){g.enemy.round=0;endTurn(g,rng);}
+}
+function clearHide(g:Game){
+ if(g.hideSearchDC!==undefined){g.hideSearchDC=undefined;g.hero.conditions=g.hero.conditions.filter(c=>c!=='Invisible')}
+}
+function victory(g:Game){
+ clearHide(g)
+ g.lastBattle={hp:g.hero.hp,maxHp:g.hero.maxHp,level:g.hero.level,rounds:g.enemy?.round||0};
+ const boss=g.enemy?.legendary===1;g.enemy=undefined;g.pending=undefined;g.role.concentration=null;g.role.rageRounds=0;g.role.slotUsed=false;g.buffs={shield:0,resistance:0,summon:0,mark:0,light:false};g.hero.conditions=[];g.bonusUsed=false;g.hero.gold+=boss?100:40;g.inventory.potion=(g.inventory.potion||0)+2;
+ if(boss){flag(g,'boss');g.frontWins++;milestone(g,'front:'+g.frontWins,200);g.fronts[0].resolved=true;g.phase=scope(g)==='sandbox'?'explore':'epilogue';if(scope(g)==='sandbox'){g.fronts.push({id:'front-'+g.frontWins,title:t('Новая тень за горизонтом','A new shadow beyond the horizon'),clock:0,max:6,resolved:false});g.clock=0;g.node='sanctuary';g.chapter=L(g,t('Следующий горизонт','The next horizon'));}g.outcome=has(g,'mercy')?L(g,t('Освобождённый рассвет','Dawn released')):L(g,t('Разрушенный маяк','Lighthouse shattered'));narrate(g,has(g,'mercy')?'Вы освобождаете память, не уничтожая её. Астерион впервые смотрит не на солнце, а на людей внизу. Утро возвращается; Илара ведёт выживших домой.':'Ядро рассыпается звёздным дождём. Прилив отступает, но последний голос из маяка навсегда стихает. Город встречает утро, которое вы ему вернули.',has(g,'mercy')?'You release the memory without destroying it. For the first time Asterion looks at the people below, rather than the sun. Morning returns; Ilara leads the survivors home.':'The core dissolves into a shower of stars. The tide recedes, but the lighthouse’s last voice is gone. The city greets the morning you returned to it.');}
+ else {flag(g,'warden');g.phase='explore';g.inventory.blade=1;milestone(g,'warden',180);narrate(g,'Наместник повержен. Вы находите звёздный ключ и новый клинок. Значимая победа приносит опыт.','The warden falls. You find a star key and a new blade. This meaningful victory earns experience.');}
+}
+function endTurn(g:Game,rng:RNG,guard=false){
+ const e=g.enemy;if(!e)return;if(battleWon(g)){victory(g);return;}if(e.controlPenalty===1){e.ac+=2;e.controlPenalty=0;}
+ if(g.buffs.summon)damageEnemy(g,3);if(g.equipped.includes('charm'))damageEnemy(g,3);if(activeAllies(g).activeCombatAllyIds[0]?.startsWith('npc:'))damageEnemy(g,1);if(g.role.concentration==='spirit-guardians'&&e.zone===0){const amount=dice(rng,3,8);damageEnemy(g,d20(rng)+1>=spellSaveDC(g.hero.stats.wis,g.hero.level)?Math.floor(amount/2):amount);}
+ if(battleWon(g)){victory(g);return;}const transitioning=e.phaseGateRound===e.round;const controlled=e.stunned>0;
+ if(!transitioning&&e.hp>0){if(!controlled)e.prone=false;if(controlled){e.stunned--;narrate(g,'Враг теряет ход из-за контроля.','The enemy loses its turn to control.');}else if(e.intent==='nova'){const save=d20(rng,guard?1:0)+savingThrowBonus(g.hero.stats.dex,g.hero.level,['STRIKER','MARKSMAN','SPECIALIST'].includes(g.config.archetype),g.hero.exhaustion)+modifierTotal(g,'saveBonus')+(guard?2:0);const full=Math.trunc(rollEnemyDamage(e,rng,false)*1.25);const amount=save>=e.saveDC?Math.floor(full/2):full;damageHero(g,g.equipped.includes('cloak')?Math.floor(amount/2):amount,rng,'radiant');e.intent='strike';if(g.hero.hp>0)narrate(g,'Вспышка гаснет, обнажая сердце противника.','The nova fades, exposing the enemy’s heart.');}else{if(g.ready&&!g.reactionUsed){g.ready=false;g.reactionUsed=true;const face=d20(rng);if(resolveAttack(face,bonus(g,cls(g).key)+modifierTotal(g,'attackBonus'),enemyTarget(g).ac).hit)damageEnemy(g,bounded(rng,1,8)+modifier(g.hero.stats[cls(g).key]));g.chronicle.push(L(g,t('Подготовленная атака срабатывает реакцией.','Your readied attack triggers as a reaction.')));if(battleWon(g)){victory(g);return;}}if(e.hp>0)enemyPacket(g,e.damage,e.bonus,rng,guard,'physical',L(g,e.name));if(e.difficulty==='boss'&&e.phase===2&&e.round%3===0)e.intent='nova';}
+ if(g.hero.hp>0&&!controlled&&e.hp>0&&e.legendaryDamage>0)enemyPacket(g,e.legendaryDamage,e.bonus,rng,guard,'radiant',L(g,t('Легендарное действие','Legendary action')));}
+ if(g.hero.hp>0&&e.minion&&e.minion.hp>0){if(e.minion.stunned)e.minion.stunned--;else {e.minion.prone=false;enemyPacket(g,e.minion.damage,e.minion.bonus,rng,guard,'physical',L(g,e.minion.name));}}
+ if(e.controlPenalty)e.controlPenalty--;g.masteryState.nickUsed=false;g.masteryState.cleaveUsed=false;g.role.slotUsed=false;if(g.role.rageRounds)g.role.rageRounds--;if(g.role.concentrationRounds&&!--g.role.concentrationRounds)g.role.concentration=null;g.minutes+=.1;e.round++;g.bonusUsed=false;g.movementUsed=false;g.reactionUsed=false;if(g.buffs.shield)g.buffs.shield--;if(g.buffs.resistance)g.buffs.resistance--;
+}
+function shards(g:Game,ids:readonly string[],amount:number,rng:RNG){
+ abilityBudget([...ids]);for(const id of ids){switch(id){
+ case 'damage':if(g.enemy)damageEnemy(g,amount+g.hero.level);break;
+ case 'heal':heal(g,amount+g.hero.level);break;
+ case 'condition':if(g.enemy){if(g.enemy.resistance){g.enemy.resistance--;if(!g.enemy.controlPenalty)g.enemy.ac-=2;g.enemy.controlPenalty=2;g.gm+=L(g,t(' Несгибаемость: враг теряет бонусное действие и 2 КД на раунд.',' Indomitable: the enemy loses its bonus action and 2 AC for a round.'));}else g.enemy.stunned=1;}break;
+ case 'push':if(g.enemy)g.enemy.zone=2;break;
+ case 'shield':g.buffs.shield=3;break;
+ case 'summon':g.buffs.summon=1;break;
+ case 'utility':flag(g,'utility');break;
+ case 'drawback':if(g.lastRoll?.face===1)g.hero.exhaustion++;break;
+ case 'cleanse':g.hero.conditions=[];g.hero.exhaustion=Math.max(0,g.hero.exhaustion-1);break;
+ case 'mark':if(g.enemy)g.enemy.mark=2;break;
+ case 'resistance':g.buffs.resistance=3;break;
+ case 'light':g.buffs.light=true;break;
+ }}
+}
+function actions(g:Game):Action[]{
+ const a:Action[]=[];const add=(id:string,ru:string,en:string,kind:Action['kind']='primary',detail?:string)=>a.push({id,label:L(g,t(ru,en)),kind,detail});
+ if(g.phase==='epilogue'){add('restart','Новая кампания','New campaign');return a;}
+ if(g.hero.exhaustion>=6){add('restart','Новая кампания','New campaign');return a;}
+ if(g.pending){add('roll','Бросить d20','Roll d20');if(g.hero.inspiration&&g.pending.kind!=='support:sacred')add('inspire','Вдохновение: переброс','Inspiration: reroll','skill');return a;}
+ if(g.phase==='death'){add('death-save','Спасбросок от смерти','Death saving throw','danger');if(g.inventory.potion&&g.potionsUsed<2)add('potion','Выпить эликсир','Drink elixir','item');return a;}
+ if(g.enemy){
+  if(g.enemy.minion&&g.enemy.minion.hp>0){if(g.enemy.hp>0)add(g.combatTarget==='minion'?'target-main':'target-minion',g.combatTarget==='minion'?'Цель: командир':'Цель: миньон',g.combatTarget==='minion'?'Target: leader':'Target: minion','skill');add('suppress-arena','Отвлечь миньона на ход','Disrupt minion for one turn','skill');}
+  if(!conditionEffects(g.hero.conditions as Condition[],g.hero.exhaustion).canAct){add('recover','Переждать состояние','Wait out the condition','skill');return a;}
+  add('attack','Атаковать','Attack','primary',L(g,t('Основное действие. Бросок против КД; крит удваивает кости урона.','Main action. Roll against AC; critical hits double damage dice.')));if(g.hero.resource>0&&(g.config.archetype!=='VANGUARD'||(!g.bonusUsed&&!g.role.rageRounds))&&(g.config.archetype!=='SUPPORT'||(slotAvailable(g.role)&&g.hero.hp<g.hero.maxHp)))add('skill',L(g,cls(g).skill),L(g,cls(g).skill),'skill',L(g,t('1 заряд · ','1 charge · '))+cls(g).shards.map(s=>L(g,SHARDS[s].name)).join(' + '));add('guard',g.enemy.intent==='nova'?'Укрыться от вспышки':'Уклониться / укрытие',g.enemy.intent==='nova'?'Shelter from nova':'Dodge / take cover','skill');
+  if(g.config.archetype==='SUPPORT'){if(slotAvailable(g.role))add('guiding-bolt','Направляющий снаряд · 4d6','Guiding bolt · 4d6','skill');if(!g.bonusUsed&&slotAvailable(g.role)&&g.hero.hp<g.hero.maxHp)add('healing-word','Исцеляющее слово · бонус','Healing word · bonus','skill');if(!g.bonusUsed&&slotAvailable(g.role))add('faith','Щит веры · концентрация','Shield of faith · concentration','skill');if(!g.bonusUsed&&slotAvailable(g.role,2))add('spiritual-weapon','Духовное оружие · бонус','Spiritual weapon · bonus','skill');if(!g.bonusUsed&&g.role.concentration==='spiritual-weapon')add('spiritual-strike','Атака духовного оружия · бонус','Spiritual strike · bonus','skill');if(slotAvailable(g.role,3))add('spirit-guardians','Духовные стражи · концентрация','Spirit guardians · concentration','skill');}
+  if(g.config.archetype==='STRIKER'&&g.role.secondWind>0&&!g.bonusUsed&&g.hero.hp<g.hero.maxHp)add('second-wind','Второе дыхание · бонус','Second wind · bonus','skill');
+  if(!g.movementUsed)add('move',g.enemy.zone===0?'Отойти в ближнюю зону':'Сблизиться',g.enemy.zone===0?'Withdraw to Near':'Close the distance','move');if(!g.bonusUsed&&g.inventory.potion&&g.potionsUsed<2)add('potion','Эликсир (бонус)','Elixir (bonus)','item');add('study','Изучить слабость (INT)','Study weakness (INT)','skill');add('combat-search','Найти тактическое преимущество (WIS)','Search for an opening (WIS)','poi');add('combat-influence','Отвлечь противника (CHA)','Distract the enemy (CHA)','social');if(g.node==='spire'&&g.enemy.zone!==0&&!g.hideSearchDC)add('hide','Скрыться за колоннами','Hide behind the columns','skill',L(g,t('Полное укрытие · Скрытность, СЛ 15','Total cover · Stealth DC 15')));add('dash','Рывок к противнику','Dash toward the enemy','move');add('disengage','Отход без провокации','Disengage and withdraw','move');add('ready','Подготовить атаку реакцией','Ready an attack reaction','skill');if(g.buffs.summon)add('help','Скоординироваться с союзником','Help your summoned ally','skill');add('flee','Отступить','Retreat','danger');return a;
+ }
+ if(g.node==='market'&&g.society?.shop)return marketActions(g)
+ for(const poi of g.pois.filter(p=>p.node===g.node&&p.state==='noticed'))add('poi:'+poi.id,L(g,poi.title),L(g,poi.title),'poi',L(g,poi.hint));
+ for(const npc of g.npcs.filter(n=>n.node===g.node)){if(!npc.talked)add('talk-npc:'+npc.id,'Поговорить: '+L(g,npc.name),'Talk: '+L(g,npc.name),'social');if(!npc.helped&&g.minutes>=npc.blockedUntil)add('influence-npc:'+npc.id,'Попросить помощи: '+L(g,npc.name),'Request help: '+L(g,npc.name),'social');}
+ if(!g.searched.includes(g.node))add('search',`Исследовать: ${L(g,node(g).poi)}`,`Search: ${L(g,node(g).poi)}`,'poi');
+ if(g.node==='market'){
+ if(!has(g,'ilara-talk'))add('talk','Выслушать Илару','Listen to Ilara','social');
+ if(!has(g,'allied')&&g.minutes>=g.socialBlockedUntil)add('influence','Пообещать эвакуацию беженцев','Promise to evacuate refugees','social');
+ if(!has(g,'donated')&&g.hero.gold>=15)add('donate','Дать 15 монет на эвакуацию','Donate 15 coins for evacuation','social');
+ if(has(g,'ilara-talk')&&!g.society?.patron){
+  add('pledge:order_light','Проводить беженцев с Орденом','Escort refugees with the Order','social','')
+  add('pledge:merchants','Тайно обменяться сведениями','Trade intelligence in secret','social')
+  add('pledge:shadow_guild','Заключить пакт с Гильдией теней','Pledge to the Shadow Guild','danger')
+ }
+ if(g.clock<6)a.push(...marketActions(g));
+ }
+ if(g.node==='forge'&&!has(g,'warden')){add('fight','Вызвать наместника','Challenge the warden','danger');if(!has(g,'sabotage'))add('sabotage','Обрушить цепь крана','Sabotage the crane','skill');}
+ if(g.node==='observatory'&&!has(g,'aligned'))add('align','Настроить небесную машину','Align the celestial engine','skill');
+ if(g.node==='sanctuary'&&!has(g,'prepared'))add('prepare','Принять дар святилища','Accept the sanctuary’s gift','item');
+ if(g.node==='spire'&&(!has(g,'boss')||scope(g)==='sandbox')){if(!has(g,'mercy'))add('mercy','Пообещать сохранить память','Promise to preserve the memory','social');add('boss','Остановить ритуал','Confront the Dawnkeeper','danger');}
+ if(g.hero.hitDice>0&&g.shortRests<2)add('short-rest','Короткий отдых · 1 час','Short rest · 1 hour','rest');
+ if(restPolicy(g).allowed&&g.hero.supplies>0)add('long-rest','Длинный отдых · 8 часов · +1 угроза','Long rest · 8 hours · +1 threat','rest');
+ if(g.inventory.potion&&g.hero.hp<g.hero.maxHp)add('potion','Выпить эликсир','Drink elixir','item');
+ for(const key of Object.keys(ITEMS))if(key!=='potion'&&g.inventory[key]&&!g.equipped.includes(key))add('equip:'+key,`Надеть: ${L(g,ITEMS[key as keyof typeof ITEMS].name)}`,`Equip: ${L(g,ITEMS[key as keyof typeof ITEMS].name)}`,'item');
+ const destinations=[...node(g).links];if(finalAvailable(g)&&g.node!=='spire'&&!destinations.includes('spire'))destinations.push('spire');for(const id of destinations){if(id==='spire'&&!finalAvailable(g))continue;add('travel:'+id,L(g,g.graph.find(n=>n.id===id)!.name),L(g,g.graph.find(n=>n.id===id)!.name),'move');}
+ for(const [direction,ru,en] of [['north','север','north'],['east','восток','east'],['south','юг','south'],['west','запад','west']])add('explore:'+direction,'Новый путь · '+ru,'New path · '+en,'move');
+ if(scope(g)==='sandbox'&&g.frontWins)add('retire','Завершить хронику','Conclude your chronicle','primary');
+ return a;
+}
+function resolve(g:Game,rng:RNG){
+ const p=g.pending!;g.pending=undefined;const total=p.face+p.bonus;const success=p.kind==='death'?p.face>=10:total>=p.dc;
+ g.lastRoll={...(p.rawFaces?{rawFaces:[...p.rawFaces]}:{}),label:p.label,dc:p.dc,bonus:p.bonus,face:p.face,total,success};
+ narrate(g,`${p.label}: ${p.face} ${p.bonus>=0?'+':''}${p.bonus} = ${total} / ${p.dc}. ${success?'Успех.':'Осложнение.'}`,`${p.label}: ${p.face} ${p.bonus>=0?'+':''}${p.bonus} = ${total} / ${p.dc}. ${success?'Success.':'Complication.'}`);
+ if(p.kind==='market:haggle'||p.kind==='market:steal'){tradeAction(g,p.kind,total);return}
+ if(p.kind.startsWith('support:')){resolveSupport(g,p,rng);return;}
+ if(p.kind==='attack'||p.kind==='skill'){
+ const e=g.enemy!;const initialTarget=enemyTarget(g);const beforeHp=initialTarget.hp;const hit=resolveAttack(p.face,p.bonus,p.dc).hit;if(p.kind==='skill'){g.hero.resource--;if(hit||g.config.archetype==='SUPPORT'||g.config.archetype==='SPECIALIST')shards(g,cls(g).shards,p.damage+(p.face===20?p.criticalDamage:0),rng);}
+ else {const attackDamage=(face:number,amount:number,crit:number,masteryEligible=true)=>{const target=enemyTarget(g);const result=resolveAttack(face,p.bonus,p.dc);const damage=result.hit?damageEnemy(g,amount+hitModifier(g)+(e.mark||0)+(result.critical?crit:0)):0;const mastery=activeMastery(g);if(masteryEligible&&mastery){const effect=resolveWeaponMastery({mastery,hit:result.hit,damage,abilityModifier:modifier(g.hero.stats[cls(g).key]),proficiency:proficiency(g.hero.level),targetConSave:mastery==='topple'&&result.hit?d20(rng)+2:undefined});if(effect.grazeDamage)damageEnemy(g,effect.grazeDamage);if(effect.vex){g.masteryState.vexTarget=g.combatTarget;g.masteryState.vexExpiry=e.round+1;}if(effect.sap)target.sapped=true;if(effect.slowFeet)target.slowed=10;if(effect.prone)target.prone=true;if(effect.pushFeet&&target===e)e.zone=Math.min(2,e.zone+1);}};attackDamage(p.face,p.damage,p.criticalDamage);if(p.secondAttack){if(enemyTarget(g).prone&&['VANGUARD','STRIKER'].includes(g.config.archetype)&&e.zone===0){if(p.advantage<0)p.secondAttack.face=p.secondAttack.rawFaces![0];else if(p.advantage===0&&p.secondAttack.reserveFace!==undefined){p.secondAttack.rawFaces!.push(p.secondAttack.reserveFace);p.secondAttack.face=Math.max(...p.secondAttack.rawFaces!);}}attackDamage(p.secondAttack.face,p.secondAttack.damage,p.secondAttack.criticalDamage);}if(p.followUp){const follow=p.followUp;const old=g.combatTarget;g.combatTarget=follow.target;const target=enemyTarget(g);if(target.hp>0&&resolveAttack(follow.face,p.bonus,target.ac).hit)damageEnemy(g,follow.damage+(follow.face===20?follow.criticalDamage:0));g.combatTarget=old;if(follow.kind==='nick')g.masteryState.nickUsed=true;else g.masteryState.cleaveUsed=true;}}
+
+ const dealt=beforeHp-initialTarget.hp;const result=L(g,t(dealt>0?`Ваш удар наносит ${dealt} урона.`:hit?'Способность срабатывает.':'Атака не пробивает защиту.',dealt>0?`Your strike deals ${dealt} damage.`:hit?'Your ability takes effect.':'Your attack fails to pierce the defense.'));g.chronicle.push(result);
+ if(battleWon(g))victory(g);else {endTurn(g,rng);g.gm=result+' '+g.gm;}return;
+ }
+ if(['combat-study','combat-search','combat-influence','hide','suppress-arena'].includes(p.kind)){if(success){if(p.kind==='suppress-arena'&&g.enemy!.minion)g.enemy!.minion.stunned=1;if(p.kind==='combat-study')g.enemy!.mark=2;if(p.kind==='combat-search')g.buffs.light=true;if(p.kind==='combat-influence')g.enemy!.stunned=1;if(p.kind==='hide'){
+   const result=resolveHideAction2024(g.node==='spire'&&g.enemy!.zone!==0,total)
+   if(result.gainedInvisible){g.hideSearchDC=result.searchDcToFind;if(!g.hero.conditions.includes('Invisible'))g.hero.conditions.push('Invisible')}
+  }}const result=g.gm;endTurn(g,rng,p.kind==='hide'&&success);g.gm=result+' '+g.gm;return;}
+ if(p.kind==='death'){
+ const deathResult=deathSave(p.face,g.death,g.hero.exhaustion);
+ if(deathResult.revived){heal(g,1);g.phase=g.enemy?'combat':'explore';narrate(g,'Критический успех: вы поднимаетесь с 1 ХП.','Critical success: you rise with 1 HP.');}
+ else{g.death={success:deathResult.success,failure:deathResult.failure};if(g.death.failure>=3){g.phase='epilogue';g.outcome=L(g,t('Последняя звезда погасла','The last star falls'));narrate(g,'Ваша история заканчивается у маяка. В летописи останутся найденные улики и спасённые вами люди. Начните новую кампанию, чтобы изменить исход.','Your story ends at the lighthouse. The chronicle remembers the clues you found and the lives you saved. Begin a new campaign to change the outcome.');}else if(g.death.success>=3){heal(g,1);g.phase='explore';g.enemy=undefined;g.node=has(g,'prepared')?'sanctuary':'market';advance(g,60,1);narrate(g,'Вы стабилизировались. Беженцы уносят вас в укрытие; враг остаётся на своём посту.','You stabilize. Refugees carry you to shelter; the enemy remains at its post.');}}return;
+ }
+ advance(g,10,success?0:1);
+ if(p.kind.startsWith('npc:')){const npc=g.npcs.find(n=>n.id===p.kind.slice(4))!;if(success){npc.attitude=Math.min(100,npc.attitude+30);npc.helped=true;g.reputation=Math.min(100,g.reputation+10);revealClue(g,npc.secret);milestone(g,'npc:'+npc.id,60);narrate(g,'Собеседник доверяет вам и обещает помощь. '+npc.secret.ru,'Your contact trusts you and promises aid. '+npc.secret.en);}else{npc.blockedUntil=g.minutes+1440;if(total<p.dc-5)npc.attitude=Math.max(-100,npc.attitude-20);narrate(g,'Собеседник отказывает в рискованной просьбе на сутки. Полезный слух всё ещё можно узнать простым разговором.','Your contact refuses the risky request for a day. A useful rumor is still available through conversation.');}return;}
+ if(p.kind.startsWith('poi:')){const poi=g.pois.find(poi=>poi.id===p.kind.slice(4))!;poi.state='resolved';if(poi.kind==='clue'){revealClue(g,node(g).secret);if(g.node==='harbor'){milestone(g,'courier',100);g.inventory.lens=1;flag(g,'map');}}if(poi.kind==='loot'){g.inventory.potion=(g.inventory.potion||0)+1;if(!success)damageHero(g,2,rng);}if(poi.kind==='rescue'){g.reputation=Math.min(100,g.reputation+(success?15:5));for(const npc of g.npcs.filter(n=>n.node===g.node))npc.attitude=Math.min(100,npc.attitude+20);g.hero.inspiration=true;}if(poi.kind==='hazard'&&success){g.clock=Math.max(0,g.clock-1);for(const f of g.fronts)if(!f.resolved)f.clock=Math.max(0,f.clock-1);}milestone(g,'poi:'+poi.id,30);narrate(g,success?'Вы разрешаете ситуацию: '+poi.title.ru+'. Результат отмечен в мире.':'Вы достигаете цели с ценой: '+poi.title.ru+'. Потерянное время усиливает угрозу.',success?'You resolve the situation: '+poi.title.en+'. The world records the result.':'You make progress at a cost: '+poi.title.en+'. Lost time strengthens the threat.');return;}
+ if(p.kind==='improvise'){
+ g.profile.exploration++;const clue=L(g,node(g).secret);if(!g.clues.includes(clue))g.clues.push(clue);
+ narrate(g,node(g).secret.ru+(success?' Ваш подход раскрывает новую деталь.':' Вы находите зацепку, но теряете время: угроза растёт.'),node(g).secret.en+(success?' Your approach reveals a useful detail.':' You find a lead, but lose time: the threat advances.'));return;
+ }
+ if(p.kind==='search'){
+ g.searched.push(g.node);revealClue(g,node(g).secret);for(const poi of g.pois.filter(p=>p.node===g.node&&p.state==='hidden'))poi.state='noticed';g.profile.exploration++;
+ if(g.node==='harbor'){milestone(g,'courier',100);g.inventory.lens=1;flag(g,'map');}
+ if(g.node==='archive'){flag(g,'weakness');g.hero.inspiration=true;}
+ if(g.node==='market')g.reputation=Math.min(100,g.reputation+10);
+ if(g.node==='forge')flag(g,'sabotage');if(!NODES.some(n=>n.id===g.node))milestone(g,'explored:'+g.node,70);
+ if(g.node==='sanctuary')g.inventory.potion=(g.inventory.potion||0)+1;
+ narrate(g,node(g).secret.ru+(success?'':' Вы теряете время: часы угроз продвинулись.'),node(g).secret.en+(success?'':' You lose time: the threat clock advances.'));return;
+ }
+ if(p.kind==='influence'){
+ g.profile.social++;if(success){deed(g,{deedId:'evacuation:oath',category:'UPHOLD_LAW_OR_OATH',targetFactionId:'order_light',magnitude:2,isPublic:true});g.reputation=Math.min(100,g.reputation+40);milestone(g,'alliance',100);flag(g,'allied');g.inventory.charm=1;g.hero.inspiration=true;narrate(g,'Илара отдаёт вам свою печать. Её люди придут на помощь в бою; торговцы оставляют припасы для вашей дороги.','Ilara gives you her seal. Her people will aid you in battle; merchants set aside supplies for your journey.');}else{g.socialBlockedUntil=g.minutes+1440;if(total<p.dc-5)g.reputation=Math.max(-100,g.reputation-20);narrate(g,'Илара не готова рисковать людьми. Эта просьба закрыта на сутки; помощь припасами всё ещё заслужит доверие.','Ilara will not risk her people. This request is blocked for a day; donating supplies can still earn her trust.');}return;
+ }
+ if(p.kind==='sabotage'){flag(g,'sabotage');milestone(g,'sabotage',80);if(!success)damageHero(g,3,rng);narrate(g,'Цепь обрывается. Броня наместника повреждена; теперь он уязвим.','The chain snaps. The warden’s armor is damaged; he is vulnerable now.');}
+ if(p.kind==='align'){flag(g,'aligned');milestone(g,'aligned',170);g.clock=Math.max(0,g.clock-1);g.hero.inspiration=true;narrate(g,'Кольца совпадают. Угроза замедляется; вы получаете опыт и новый путь к её источнику.','The rings align. The threat slows; you gain experience and another route to its source.');}
+}
+export function act(source:Game,id:string,text?:string,rng:RNG=secure):Game{
+ if(id==='say'){
+ if(source.pending)throw new Error('Resolve the pending roll first');
+ const words=(text||'').trim().toLocaleLowerCase();if(!words||words.length>500)throw new Error('Describe one available action');
+ const choices=actions(source);const exact=choices.find(a=>a.label.toLocaleLowerCase()===words||a.id===words);
+ if(exact)id=exact.id;else {
+ const patterns:[RegExp,string][]=[[/атак|attack|удар|strike/,'attack'],[/эликсир|зель|potion|elixir/,'potion'],[/исслед|осмотр|search|inspect|изуч/,'search'],[/укры|уклон|dodge|cover|guard/,'guard'],[/поговор|talk|listen/,'talk'],[/убед|influence|persuad/,'influence'],[/отдых|rest/,'short-rest'],[/умени|skill|cast/,'skill']];
+ const match=patterns.find(([re,key])=>re.test(words)&&choices.some(a=>a.id===key));if(!match){
+ if(/(?:give|grant|spawn|set|add|выдай|создай|добавь|установи|дай)\s.*(?:gold|item|hp|xp|золот|предмет|уров|здоров|монет)|(?:ignore|игнорируй).*(?:rules|правил)/i.test(words))throw new Error('Descriptions cannot grant items or change rules');
+ if(source.enemy||source.phase==='death'||source.phase==='epilogue')throw new Error('Choose an available action');
+ const g=structuredClone(source);g.version++;queue(g,'improvise',t('Импровизация','Improvised approach'),14,Math.max(bonus(g,'int'),bonus(g,'wis'),bonus(g,'dex')),rng);return g;
+ }id=match[1];
+ }
+ }
+ if(!actions(source).some(a=>a.id===id))throw new Error(`Action unavailable: ${id}`);
+ if(id==='restart')return createGame(source.config,rng);
+ const g=structuredClone(source);g.version++;
+ if(id==='roll'){resolve(g,rng);return g;}
+ if(['skill','cure','healing-word','combat-influence','move','dash'].includes(id))clearHide(g)
+ if(id==='inspire'){g.hero.inspiration=false;Object.assign(g.pending!,rolledFaces(rng,g.pending!.advantage));narrate(g,'Вы тратите вдохновение. Новый результат уже зафиксирован; бросьте кубик, чтобы увидеть его.','You spend inspiration. A new result is committed; roll to reveal it.');return g;}
+ if(id==='attack'||id==='skill'){
+ const e=g.enemy!;if(g.config.archetype==='SUPPORT'){queueSupport(g,id==='skill'?'cure':'sacred',rng);return g;}if(g.config.archetype==='VANGUARD'&&id==='skill'){g.hero.resource--;g.bonusUsed=true;g.role.rageRounds=10;narrate(g,'Вы впадаете в боевой транс: сопротивление физическому урону и +2 к ближнему урону Силой. Основное действие сохранено.','You enter a battle trance: physical damage resistance and +2 Strength melee damage. Your main action remains.');return g;}const melee=['VANGUARD','STRIKER'].includes(g.config.archetype);const conditionMode=attackAdvantage(g.hero.conditions as Condition[],[...(e.stunned?['Stunned' as Condition]:[]),...(enemyTarget(g).prone?['Prone' as Condition]:[])],{distanceFeet:e.zone===0?5:e.zone===1?20:50});const advantage=g.buffs.light||conditionMode.advantage||(g.masteryState.vexTarget===g.combatTarget&&g.masteryState.vexExpiry>=e.round);const disadvantage=conditionMode.disadvantage||(melee&&e.zone===2)||(!melee&&e.zone===0);const adv=advantage===disadvantage?0:advantage?1:-1;g.buffs.light=false;g.masteryState.vexTarget=null;clearHide(g);
+ queue(g,id,id==='skill'?cls(g).skill:t('Атака','Attack'),enemyTarget(g).ac,attackModifier(g),rng,adv);return g;
+ }
+ if(['guiding-bolt','healing-word','faith','spiritual-weapon','spiritual-strike','spirit-guardians'].includes(id)){queueSupport(g,id,rng);return g;}
+ if(id==='second-wind'){g.role.secondWind--;g.bonusUsed=true;heal(g,bounded(rng,1,10)+g.hero.level);narrate(g,'Второе дыхание возвращает силы; основное действие сохранено.','Second wind restores your strength; your main action remains.');return g;}
+ if(id==='death-save'){queue(g,'death',t('Спасбросок от смерти','Death saving throw'),10,0,rng);return g;}
+ if(id==='target-main'||id==='target-minion'){g.combatTarget=id==='target-minion'?'minion':'main';narrate(g,'Вы выбираете новую цель.','You choose a new target.');return g;}
+ if(id==='suppress-arena'){queue(g,'suppress-arena',t('Подавление арены','Arena suppression'),g.enemy!.saveDC,Math.max(checkBonus(g,'investigation'),checkBonus(g,'acrobatics')),rng);return g;}
+ if(id==='study'||id==='combat-search'||id==='combat-influence'||id==='hide'){const skill:Skill=id==='study'?'investigation':id==='combat-search'?'perception':id==='combat-influence'?'persuasion':'stealth';queue(g,id==='study'?'combat-study':id,t('Тактическая проверка','Tactical check'),id==='hide'?15:14,checkBonus(g,skill),rng);return g;}
+ if(id==='dash'){g.enemy!.zone=0;g.movementUsed=true;endTurn(g,rng);return g;}
+ if(id==='disengage'){g.enemy!.zone=1;g.movementUsed=true;endTurn(g,rng,true);return g;}
+ if(id==='ready'){g.ready=true;endTurn(g,rng);return g;}
+ if(id==='help'){g.buffs.light=true;endTurn(g,rng);return g;}
+ if(id==='recover'){g.hero.conditions=g.hero.conditions.filter(c=>!['Stunned','Paralyzed','Incapacitated'].includes(c));endTurn(g,rng);return g;}
+ if(id==='guard'){g.profile.tactics++;endTurn(g,rng,true);return g;}
+ if(id==='move'){const leaving=g.enemy!.zone===0;g.enemy!.zone=g.enemy!.zone===0?1:g.enemy!.zone===2?1:0;if(leaving){const hit=resolveAttack(d20(rng),g.enemy!.bonus,heroAC(g));if(hit.hit){damageHero(g,rollEnemyDamage(g.enemy!,rng,hit.critical),rng);if(g.phase==='death')return g;}}g.profile.tactics++;g.movementUsed=true;narrate(g,'Вы меняете позицию, сохраняя основное действие.','You reposition while keeping your main action.');return g;}
+ if(id==='flee'){clearHide(g);g.enemy=undefined;g.phase='explore';g.node=g.node==='spire'?'sanctuary':'market';if(g.node==='market')enterMarket(g,()=>bounded(rng,1,4));advance(g,30,1);narrate(g,'Вы отступаете в укрытие. Враг восстановит силы до следующей встречи.','You retreat to shelter. The enemy will recover before your next encounter.');return g;}
+ if(id==='potion'){g.inventory.potion--;if(g.enemy)g.potionsUsed++;heal(g,rollDiceNotation('2d4+2',{rng}).total);if(g.phase==='death')g.phase='combat';g.bonusUsed=Boolean(g.enemy);narrate(g,'Эликсир возвращает силы.','The elixir restores your strength.');return g;}
+ if(id.startsWith('equip:')){const item=id.slice(6);const slot=ITEMS[item as keyof typeof ITEMS].slot;g.equipped=g.equipped.filter(k=>ITEMS[k as keyof typeof ITEMS].slot!==slot);g.equipped.push(item);narrate(g,`Вы надеваете ${L(g,ITEMS[item as keyof typeof ITEMS].name)}.`,`You equip ${L(g,ITEMS[item as keyof typeof ITEMS].name)}.`);return g;}
+ if(id.startsWith('poi:')){const poi=g.pois.find(p=>p.id===id.slice(4))!;queue(g,'poi:'+poi.id,poi.title,poi.activeDC,poi.kind==='rescue'?checkBonus(g,'medicine'):Math.max(checkBonus(g,'investigation'),checkBonus(g,'perception')),rng);return g;}
+ if(id.startsWith('talk-npc:')){const npc=g.npcs.find(n=>n.id===id.slice(9))!;npc.talked=true;npc.attitude=Math.min(100,npc.attitude+5);revealClue(g,npc.secret);g.profile.social++;narrate(g,npc.name.ru+': '+npc.secret.ru,npc.name.en+': '+npc.secret.en);return g;}
+ if(id.startsWith('influence-npc:')){const npc=g.npcs.find(n=>n.id===id.slice(14))!;queue(g,'npc:'+npc.id,t('Социальная проверка','Social check'),Math.max(15,npc.intelligence),checkBonus(g,'persuasion'),rng,npc.attitude>=30?1:npc.attitude<=-30?-1:0);return g;}
+ if(id==='retire'){g.phase='epilogue';g.outcome=L(g,t('Хроника открытого мира','Chronicle of an open world'));narrate(g,'Вы передаёте свою историю летописцу. Мир продолжает жить за последней страницей.','You entrust your story to a chronicler. The world lives on beyond the final page.');return g;}
+ if(id.startsWith('explore:')){const direction=id.slice(8);const idNew='path-'+g.graph.length+'-'+direction;const parent=node(g);const name=t('Неизведанный предел '+g.graph.length,'Uncharted reach '+g.graph.length);const side:MapNode={id:idNew,role:'branch',name,desc:t('За знакомыми тропами видны следы недавнего бегства. На перекрёстке мерцает забытый сигнальный огонь; отсюда можно идти дальше в любом направлении.','Beyond familiar trails lie signs of a hurried escape. A forgotten signal flickers at the crossroads; from here you can venture in any direction.'),secret:structuredClone(g.secrets.find(s=>!s.revealed)?.text||parent.secret),poi:t('Следы и заброшенный пост','Tracks and an abandoned outpost'),links:[parent.id,...(finalAvailable(g)?['spire']:[])]};parent.links.push(idNew);g.graph.push(side);createPOIs(g,side.id,false);g.node=idNew;noticePOIs(g);g.visited.push(idNew);advance(g,scope(g)==='oneshot'?15:45);milestone(g,'path:'+idNew,scope(g)==='oneshot'?30:40);narrate(g,side.desc.ru,side.desc.en);return g;}
+ if(id.startsWith('travel:')){g.node=id.slice(7);if(g.node==='market')enterMarket(g,()=>bounded(rng,1,4));noticePOIs(g);if(!g.visited.includes(g.node))g.visited.push(g.node);advance(g,30);g.phase='explore';narrate(g,node(g).desc.ru,node(g).desc.en);return g;}
+ if(id==='search'){queue(g,'search',t('Исследование','Search'),13,Math.max(checkBonus(g,'perception'),checkBonus(g,'investigation'))+(g.equipped.includes('lens')?2:0)+(g.config.archetype==='SPECIALIST'?2:0)+(has(g,'utility')?2:0),rng);return g;}
+ if(id==='talk'){flag(g,'ilara-talk');g.profile.social++;revealClue(g,node(g).secret);narrate(g,'«Не обещайте победу, — говорит Илара. — Обещайте вывести людей». Она указывает на следы серебра, ведущие к кузне.','“Don’t promise victory,” Ilara says. “Promise to get the people out.” She points to silver footprints leading to the forge.');return g;}
+ if(id==='influence'||id==='market:haggle'){
+  const shop=id==='market:haggle',check=influence(g,shop?1:0)
+  queue(g,id,shop?t('Торг с купцом','Haggle'):t('Влияние на Илару','Influence Ilara'),check.dc,checkBonus(g,'persuasion'),rng,check.advantageState==='Advantage'?1:check.advantageState==='Disadvantage'?-1:0);return g
+ }
+ if(id==='market:steal'){queue(g,id,t('Ловкость рук','Sleight of Hand'),12,checkBonus(g,'sleightOfHand'),rng);return g}
+ if(id==='donate'){deed(g,{deedId:'evacuation:fund',category:'CHARITY_OR_SACRIFICE',targetFactionId:'order_light',magnitude:2,isPublic:true});g.hero.gold-=15;g.reputation=Math.min(100,g.reputation+40);flag(g,'donated');milestone(g,'alliance',100);flag(g,'allied');g.inventory.charm=1;g.hero.inspiration=true;narrate(g,'Ваша помощь говорит громче обещаний. Илара даёт печать и отправляет людей поддержать вас.','Your help speaks louder than promises. Ilara gives you her seal and sends people to support you.');return g;}
+ if(id.startsWith('market:')){
+  if(!g.society?.stocked)enterMarket(g,()=>bounded(rng,1,4))
+  tradeAction(g,id);return g
+ }
+ if(id==='pledge:order_light'||id==='pledge:merchants'||id==='pledge:shadow_guild'){
+  const patron=id==='pledge:order_light'?'order_light':id==='pledge:merchants'?'merchants':'shadow_guild'
+  const light=patron==='order_light',neutral=patron==='merchants'
+  deed(g,{deedId:'market:patron',category:light?'RESCUE_OR_MERCY':neutral?'PRAGMATIC_DEAL':'DARK_PACT_OR_FORBIDDEN',
+   targetFactionId:patron,magnitude:3,isPublic:!neutral})
+  g.society!.patron=patron
+  if(light)narrate(g,'Беженцы в безопасности. У башни вас встретит рыцарь Ордена с зельем и защитным оберегом.','The refugees are safe. An Order knight will bring a potion and a protective ward to the spire.')
+  else if(neutral)narrate(g,'Купцы спрятали в накладной схему башни. Защита ритуала ослабнет к вашему приходу.','A manifest conceals the plans of the spire. The ritual defences will be weaker when you arrive.')
+  else narrate(g,'Знак теней проступает на ладони. Гильдия обещает защиту у башни, но Орден видел вашу присягу.','A shadow mark appears on your palm. The guild will protect you at the spire, but the Order saw you swear.')
+  return g
+ }
+ if(id==='fight'||id==='boss'){startFight(g,id==='boss',rng);return g;}
+ if(id==='sabotage'||id==='align'){queue(g,id,id==='align'?t('Настройка машины','Align engine'):t('Саботаж крана','Crane sabotage'),14,Math.max(bonus(g,'int'),bonus(g,'dex')),rng);return g;}
+ if(id==='prepare'){flag(g,'prepared');milestone(g,'prepared',150);g.inventory.cloak=1;g.inventory.potion+=2;g.hero.supplies+=2;if(g.config.archetype!=='SUPPORT')g.hero.resource=g.hero.maxResource;g.hero.inspiration=true;narrate(g,'Вы принимаете плащ хранителя и припасы. Наденьте доспехи и восстановите силы перед новой встречей с угрозой.','You accept the warden’s cloak and supplies. Equip your gear and recover before confronting the threat.');return g;}
+ if(id==='mercy'){deed(g,{deedId:'dawn:mercy',category:'RESCUE_OR_MERCY',targetFactionId:'order_light',magnitude:3,isPublic:true});flag(g,'mercy');g.profile.social++;narrate(g,'Вы называете имя его дочери. «Я сохраню её память, но отпусти утро». Руки Астериона дрожат; ритуал всё ещё держит его.','You speak his daughter’s name. “I will preserve her memory. Let the morning go.” Asterion’s hands tremble; the ritual still holds him.');return g;}
+ if(id==='short-rest'){g.hero.hitDice--;g.shortRests++;heal(g,bounded(rng,1,hitDieFor(g))+modifier(g.hero.stats.con));if(g.config.archetype==='SUPPORT')g.hero.resource=slotCount(g.role);else g.hero.resource=Math.min(g.hero.maxResource,g.hero.resource+(g.config.archetype==='VANGUARD'?1:2));g.role.secondWind=Math.min(g.hero.level>=4?3:2,g.role.secondWind+1);g.role.concentration=null;refreshWard(g);advance(g,60);g.phase='camp';flag(g,'rested');narrate(g,'За час отдыха вы переводите дух и восстанавливаете часть сил. Мир за пределами укрытия продолжает жить.','An hour’s rest lets you catch your breath and recover some strength. Beyond the shelter the world moves on.');if(!['market','sanctuary'].includes(g.node)&&d20(rng)>=17)startFight(g,false,rng,encounterStats(g,'low'));return g;}
+ if(id==='long-rest'){const rest=restPolicy(g);g.lastLongRest=g.minutes;advance(g,480,1);g.clock=rest.newThreatClock;if(g.society)g.society.karma.charityKarmaSinceRest=0;g.hero.supplies--;g.hero.exhaustion=Math.max(0,g.hero.exhaustion-1);g.hero.hp=g.hero.maxHp;g.hero.resource=g.hero.maxResource;g.role=roleState(g.hero.level);g.encountersSinceLongRest=0;g.shortRests=0;refreshWard(g);g.hero.hitDice=longRest({hp:g.hero.hp,maxHp:g.hero.maxHp,hitDice:g.hero.hitDice,level:g.hero.level,exhaustion:g.hero.exhaustion,lastLongRestEndedAt:null},g.minutes).hitDice;g.phase='camp';flag(g,'rested');const safe=g.node==='sanctuary'||g.node==='market';if(!safe&&d20(rng)<8){g.hero.exhaustion++;g.clock=Math.min(6,g.clock+1);narrate(g,'Ночной патруль прерывает сон. Силы восстановлены, но тревога оставила истощение и ускорила ритуал.','A night patrol interrupts your sleep. Your strength returns, but the alarm leaves exhaustion and hastens the ritual.');}else narrate(g,'Восемь часов отдыха восстанавливают силы. Ритуал продвигается; следующий длинный отдых доступен через 16 часов.','Eight hours of rest restore your strength. The ritual advances; your next long rest is available in 16 hours.');return g;}
+ throw new Error('Unhandled action');
+}
+export function view(g:Game):View{
+ const c=cls(g);const fantasy=g.config.setting==='fantasy';const enemy=g.enemy;const h=g.hero;
+ const {seed:_seed,...publicConfig}=g.config;const choices=actions(g);const recommendation=recommendBattleAction(g,choices);if(recommendation){const selected=choices.find(a=>a.id===recommendation.id)!;selected.detail=L(g,t('Совет: ','Advice: '))+recommendation.reason;choices.splice(choices.indexOf(selected),1);choices.unshift(selected);}
+ return {...publicConfig,phase:g.phase,chapter:g.chapter,gm:g.gm,objective:L(g,finalAvailable(g)?t('Исследуйте мир или найдите источник текущей угрозы. Враг масштабируется под ваш уровень.','Explore the world or confront the current threat. Your enemy scales to your level.'):t('Собирайте улики и закрывайте значимые вехи; новые пути открыты в любом направлении.','Gather clues and resolve meaningful milestones; new routes open in any direction.')),
+ location:L(g,node(g).name),light:L(g,t(fantasy?'Лунный свет':'Неоновая полутьма',fantasy?'Moonlight':'Neon twilight')),time:`${L(g,t('День','Day'))} ${Math.floor(g.minutes/1440)+1} · ${String(Math.floor(g.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(g.minutes)%60).padStart(2,'0')}`,
+ hero:{bloodied:h.hp>0&&h.hp<=Math.floor(h.maxHp/2),level:h.level,hp:h.hp,maxHp:h.maxHp,ac:heroAC(g),tempHP:g.tempHP,resource:h.resource,maxResource:h.maxResource,resourceName:g.config.archetype==='SUPPORT'?L(g,t('Ячейки','Slots'))+' '+g.role.slots.join('/') :L(g,t(fantasy?'Эфир':'Заряд',fantasy?'Aether':'Charge')),stats:{...h.stats},exhaustion:h.exhaustion,inspiration:h.inspiration,conditions:[...h.conditions],gold:h.gold,supplies:h.supplies},clock:{name:L(g,g.fronts.find(f=>!f.resolved)?.title||t('Мирная передышка','A peaceful interlude')),value:g.clock,max:6},reputation:g.reputation,clues:[...g.clues],actions:choices,
+ inventory:Object.keys(g.inventory).filter(k=>g.inventory[k]>0).map(k=>({id:k,name:L(g,ITEMS[k as keyof typeof ITEMS].name)+(g.inventory[k]>1?` ×${g.inventory[k]}`:''),detail:L(g,ITEMS[k as keyof typeof ITEMS].description),equipped:g.equipped.includes(k),actionId:actions(g).find(a=>a.id==='equip:'+k)?.id})),
+ pois:g.pois.filter(p=>p.node===g.node&&p.state!=='hidden').map(p=>({id:p.id,title:L(g,p.title),hint:L(g,p.hint),state:p.state,actionId:actions(g).find(a=>a.id==='poi:'+p.id)?.id})),npcs:g.npcs.filter(n=>n.node===g.node).map(n=>({id:n.id,name:L(g,n.name),attitude:n.attitude>=30?'Friendly':n.attitude<=-30?'Hostile':'Indifferent',goal:L(g,n.goal),actionId:actions(g).find(a=>a.id==='talk-npc:'+n.id)?.id})),fronts:g.fronts.map(f=>({id:f.id,name:L(g,f.title),value:f.clock,max:f.max,resolved:f.resolved})),
+ nodes:g.graph.map(n=>({id:n.id,name:L(g,n.name),visited:g.visited.includes(n.id),current:n.id===g.node,links:[...n.links],actionId:actions(g).find(a=>a.id==='travel:'+n.id)?.id})),
+ ...(g.node==='market'?{npc:{name:L(g,g.config.seed?.npc.name||t('Капитан Илара','Captain Ilara')),attitude:societyView(g).factions[0].attitude}}:{}),
+ ...(enemy?{enemy:{bloodied:enemy.hp>0&&enemy.hp<=Math.floor(enemy.maxHp/2),...(enemy.minion?{minion:{name:L(g,enemy.minion.name),hp:Math.max(0,enemy.minion.hp),maxHp:enemy.minion.maxHp,ac:enemy.minion.ac}}:{}),name:L(g,enemy.name),hp:Math.max(0,enemy.hp),maxHp:enemy.maxHp,phase:enemy.phase,zone:['Engaged','Near','Far'][enemy.zone],round:enemy.round,intent:L(g,enemy.intent==='nova'?t('ВСПЫШКА: укройтесь за колонной!','VOID NOVA: take cover behind a pillar!'):t('Готовит удар','Preparing a strike'))}}:{}),
+ ...(g.phase==='death'?{death:{...g.death}}:{}),...(g.pending?{pendingRoll:{label:g.pending.label,dc:g.pending.dc,bonus:g.pending.bonus}}:{}),...(g.lastRoll?{lastRoll:{...g.lastRoll}}:{}),rules:{actionAvailable:!g.pending&&g.phase!=='death',bonusAvailable:!g.bonusUsed,reactionAvailable:!g.reactionUsed,movementAvailable:!g.movementUsed,concentration:Boolean(g.buffs.summon||g.role.concentration),hitDice:h.hitDice,proficiency:proficiency(h.level),passivePerception:passivePerception(checkBonus(g,'perception')),initiative:g.initiative,skills:trainedSkills(g),saves:[c.key,'con']},chronicle:[...g.chronicle],...(g.outcome?{outcome:g.outcome}:{})};
+}
+
+/** Retained balance fixtures enter the exact production combat state machine. */
+export function createBalanceEncounter(archetype:Config['archetype'],level:number,tier:'low'|'moderate'|'high'|'boss',rng:RNG=secure,eliteSteps=0):Game {
+ if(!Number.isInteger(level)||level<1||level>8)throw new Error('Balance level outside pilot scope');
+ const g=createGame({locale:'en-US',setting:'fantasy',heroName:'Balance adventurer',archetype,tone:'heroic',worldPrompt:'',lines:'',veils:''});levelTo(g,level);g.hero.hp=g.hero.maxHp;g.hero.resource=g.hero.maxResource;g.node=tier==='high'||tier==='boss'?'spire':'forge';g.inventory.potion=2;refreshWard(g);g.combatCalibration=eliteSteps;
+ if(level>=3){g.inventory.blade=1;g.equipped=g.equipped.filter(k=>k!=='starterWeapon');g.equipped.push('blade');}if(level>=5){g.inventory.cloak=1;g.equipped=g.equipped.filter(k=>k!=='starterArmor');g.equipped.push('cloak');}
+ startFight(g,tier==='boss',rng,encounterStats(g,tier));
+ return g;
+}
+
+function applySeedInPlace(g:Game,seed:WorldSeed){
+ for(const n of g.graph){const skin=seed.nodes[n.role as keyof WorldSeed['nodes']];if(skin){n.name=structuredClone(skin.name);n.desc=structuredClone(skin.desc);n.secret=structuredClone(skin.secret);n.poi=structuredClone(skin.poi);}}g.fronts[0].title=structuredClone(seed.front.title);g.secrets=g.graph.map(n=>({text:structuredClone(n.secret),revealed:false}));g.npcs[1].name=structuredClone(seed.npc.name);for(const npc of g.npcs){npc.secret=structuredClone(g.graph.find(n=>n.id===npc.node)!.secret);const custom=seed.npcs?.find(n=>n.id===npc.id);if(custom){npc.name=structuredClone(custom.name);npc.goal=structuredClone(custom.goal);npc.secret=structuredClone(custom.secret);}}if(seed.secrets?.length)g.secrets=seed.secrets.map(text=>({text:structuredClone(text),revealed:false}));while(g.secrets.length<10)g.secrets.push({text:t('В незнакомом месте может найтись новая зацепка к текущей угрозе.','An unfamiliar place can reveal another lead to the current threat.'),revealed:false});
+}
+export function applyWorldSeed(source:Game,seed:WorldSeed):Game {const g=structuredClone(source);g.config.seed=structuredClone(seed);applySeedInPlace(g,seed);g.version++;narrate(g,node(g).desc.ru,node(g).desc.en);return g;}
+
+function revealClue(g:Game,text:Text){const visible=L(g,text);if(!g.clues.includes(visible))g.clues.push(visible);const known=g.secrets.find(s=>s.text.ru===text.ru||s.text.en===text.en);if(known)known.revealed=true;}
+function noticePOIs(g:Game){const pp=passivePerception(checkBonus(g,'perception'));for(const poi of g.pois.filter(p=>p.node===g.node&&p.state==='hidden'))if(pp>=poi.passiveDC)poi.state='noticed';}
+function createPOIs(g:Game,id:string,start:boolean){
+ const entries=start?[['satchel',t('Сумка курьера','Courier’s satchel'),'clue',8],['survivor',t('Раненый у волнолома','Wounded survivor'),'rescue',10],['cache',t('Ящик под обломками','Crate beneath the wreckage'),'loot',12],['beacon',t('Искрящий сигнальный огонь','Sparking signal beacon'),'hazard',14]]:[['trace',t('Необычные следы','Unusual tracks'),'clue',10],['cache',t('Забытый дорожный тайник','Forgotten roadside cache'),'loot',13]];
+ for(const [suffix,title,kind,dc] of entries)g.pois.push({id:id+':'+suffix,node:id,title:title as Text,hint:t('Исход зависит от вашего подхода; возможны время, риск и полезная находка.','Your approach matters; time, danger, and a useful discovery are at stake.'),kind:kind as POI['kind'],passiveDC:dc as number,activeDC:kind==='rescue'?12:14,state:'hidden'});
+}
+function initializeWorld(g:Game){
+ for(const n of g.graph)createPOIs(g,n.id,n.id==='harbor');
+ const people=[['courier','harbor',t('Орин, курьер','Orin, courier'),t('Доставить предупреждение','Deliver the warning')],['captain','market',t('Капитан Илара','Captain Ilara'),t('Вывести беженцев','Evacuate the refugees')],['scholar','archive',t('Сера, архивист','Sera, archivist'),t('Сохранить знания','Preserve knowledge')],['smith','forge',t('Тор, кузнец','Tor, smith'),t('Освободить кузню','Free the forge')],['warden','sanctuary',t('Немея, смотрительница','Nemea, sanctuary warden'),t('Защитить убежище','Protect the shelter')]];
+ g.npcs=people.map(([id,location,name,goal])=>({id:id as string,node:location as string,name:name as Text,goal:goal as Text,secret:structuredClone(g.graph.find(n=>n.id===location)!.secret),attitude:id==='courier'?20:0,intelligence:12,voice:'npc_'+id,willing:['rumor'],hesitant:['aid'],unwilling:['self_harm','betray_refugees'],blockedUntil:0,talked:false,helped:false}));
+ g.secrets=[...g.graph.map(n=>({text:structuredClone(n.secret),revealed:false})),...([t('Угроза растёт, пока путешественники медлят.','The threat grows while travelers delay.'),t('Союзники помогают тому, кто отвечает делом.','Allies help those who act on their promises.'),t('Реликвии защищают от пика силы антагониста.','Relics protect against the antagonist’s strongest attack.')] as Text[]).map(text=>({text,revealed:false}))];
+}
+export function buildHero(config:Config):Game['hero'] {return structuredClone(createGame(config).hero);}
+
+export function requestNPC(source:Game,npcId:string,request:string,rng:RNG=secure):Game {
+ const npc=source.npcs.find(n=>n.id===npcId&&n.node===source.node);if(!npc||source.enemy||source.pending)throw new Error('NPC interaction unavailable');
+ if(npc.unwilling.includes(request)){const g=structuredClone(source);g.version++;narrate(g,'Собеседник категорически отказывается: эта просьба против его принципов. Броска не будет.','Your contact refuses outright: this request violates their principles. No roll is made.');return g;}
+ if(npc.willing.includes(request))return act(source,'talk-npc:'+npcId,undefined,rng);
+ if(npc.hesitant.includes(request))return act(source,'influence-npc:'+npcId,undefined,rng);
+ throw new Error('Unsupported NPC request');
+}
+
+function queueSupport(g:Game,kind:string,rng:RNG){
+ const healing=kind==='cure'||kind==='healing-word';let slot=0;if(!['sacred','spiritual-strike'].includes(kind)){slot=spendSlot(g.role,kind==='spirit-guardians'?3:kind==='spiritual-weapon'?2:1);g.hero.resource=slotCount(g.role);}
+ const isBonus=['healing-word','faith','spiritual-weapon','spiritual-strike'].includes(kind);
+ if(healing){heal(g,rollHealingSpell(kind==='cure'?'cure-wounds':'healing-word',slot,modifier(g.hero.stats[g.config.classId==='bard'?'cha':'wis']),rng).amount);if(isBonus)g.bonusUsed=true;narrate(g,'Исцеление восстанавливает силы. '+(isBonus?'Основное действие сохранено.':''),'Healing restores your strength. '+(isBonus?'Your main action remains.':''));if(!isBonus)endTurn(g,rng);return;}
+ if(kind==='faith'){g.role.concentration='shield-of-faith';g.role.concentrationRounds=100;g.buffs.summon=0;g.bonusUsed=true;narrate(g,'Щит веры даёт +2 КД и занимает концентрацию.','Shield of faith grants +2 AC and occupies concentration.');return;}
+ if(kind==='spirit-guardians'){g.role.concentration='spirit-guardians';g.role.concentrationRounds=100;g.buffs.summon=0;endTurn(g,rng);return;}
+ if(kind==='spiritual-weapon'){g.role.concentration='spiritual-weapon';g.role.concentrationRounds=10;g.role.spiritualDice=slot-1;g.buffs.summon=0;}
+ const save=kind==='sacred';const count=save?(g.hero.level>=5?2:1):kind==='guiding-bolt'?3+slot:g.role.spiritualDice;const sides=kind==='guiding-bolt'?6:8;
+ const rollMode=!save&&g.buffs.light?1:0;const {face,rawFaces}=rolledFaces(rng,rollMode);if(!save)g.buffs.light=false;
+ g.pending={rawFaces,kind:'support:'+kind,label:L(g,save?t('Спасбросок Ловкости врага','Enemy Dexterity save'):kind==='guiding-bolt'?t('Направляющий снаряд','Guiding bolt'):t('Духовное оружие','Spiritual weapon')),dc:save?spellSaveDC(g.hero.stats.wis,g.hero.level):enemyTarget(g).ac,bonus:save?1:bonus(g,'wis')+modifierTotal(g,'attackBonus'),face,damage:dice(rng,count,sides),criticalDamage:dice(rng,count,sides),bonusAction:isBonus,advantage:rollMode};
+}
+function resolveSupport(g:Game,p:Pending,rng:RNG){const e=g.enemy!;const sacred=p.kind==='support:sacred';const hit=sacred?p.face+p.bonus<p.dc:resolveAttack(p.face,p.bonus,p.dc).hit;let damage=0;if(hit){damage=p.damage+(sacred?0:p.kind==='support:guiding-bolt'?0:modifier(g.hero.stats.wis))+(!sacred&&p.face===20?p.criticalDamage:0);damageEnemy(g,damage);if(p.kind==='support:guiding-bolt')g.buffs.light=true;}if(g.lastRoll)g.lastRoll.success=hit;if(p.bonusAction)g.bonusUsed=true;const text=L(g,t(hit?'Заклинание наносит '+damage+' урона.':'Противник избегает урона.',hit?'The spell deals '+damage+' damage.':'The enemy avoids the damage.'));g.gm=text;g.chronicle.push(text);if(battleWon(g))victory(g);else if(!p.bonusAction){endTurn(g,rng);g.gm=text+' '+g.gm;}}
+
+export type Difficulty='low'|'moderate'|'high'|'boss';
+function damageEnemy(g:Game,amount:number){const e=g.enemy;if(!e||amount<=0)return 0;if(g.combatTarget==='minion'&&e.minion){const before=e.minion.hp;e.minion.hp=Math.max(0,e.minion.hp-amount);if(e.minion.hp===0){e.arena=false;}return before-e.minion.hp;}if(e.phaseGateRound===e.round)return 0;const before=e.hp;if(e.difficulty==='boss'&&e.phase===1&&e.hp-amount<=Math.floor(e.maxHp/2)){e.hp=Math.floor(e.maxHp/2);e.phase=2;e.stunned=0;e.zone=2;e.intent='nova';e.phaseGateRound=e.round;if(e.controlPenalty){e.ac+=2;e.controlPenalty=0;}narrate(g,'Фаза II: защита ломается на половине ХП. Враг сбрасывает контроль и отступает. ВСПЫШКА НА СЛЕДУЮЩЕМ ХОДУ — ищите укрытие!','Phase II: the defense breaks at half HP. The enemy clears control and retreats. NOVA NEXT TURN — find cover!');}else e.hp=Math.max(0,e.hp-amount);return before-e.hp;}
+export function beginEncounter(source:Game,difficulty:Difficulty,rng:RNG=secure):Game{if(source.enemy||source.pending||source.hero.hp<=0)throw new Error('Cannot start encounter now');const g=structuredClone(source);g.version++;g.flags=g.flags.filter(f=>f!=='boss'&&f!=='warden');g.phase='explore';g.node=difficulty==='boss'?'spire':'forge';startFight(g,difficulty==='boss',rng,encounterStats(g,difficulty));return g;}
+
+const directorDifficulty:Record<Difficulty, DirectorDifficulty>={low:'Low',moderate:'Moderate',high:'High',boss:'Boss'};
+export function encounterSheet(g:Game){
+ return combatSheetV10(g,{ac:heroAC(g),atkBonus:attackModifier(g),damageBonus:g.config.archetype==='SUPPORT'?0:hitModifier(g),attacksPerAction:attacksPerAction(g),weaponDice:mainWeapon(g)});
+}
+function encounterStats(g:Game,difficulty:Difficulty){
+ const [main,side]=spawnEncounterV10(g.hero.level,directorDifficulty[difficulty],g.encountersSinceLongRest,[encounterSheet(g)]);
+ const minion=side?{name:t('Сторожевой дрон / прислужник','Sentry minion'),hp:side.maxHp,maxHp:side.maxHp,ac:side.ac,bonus:side.atkBonus,damage:avgDice(side.damageDice),damageDice:side.damageDice,stunned:0,adjacentToMain:true}:undefined;
+ const legendaryDice=main.role==='Boss'?{count:1,sides:6,flat:Math.floor(main.damageDice.flat/2)}:undefined;
+ // Estimates inform the tactical suggestion only. Every hit rolls damageDice.
+ const damage=avgDice(main.damageDice), legendaryDamage=legendaryDice?avgDice(legendaryDice):0;
+ return {maxHp:main.maxHp,ac:main.ac,bonus:main.atkBonus,dexMod:main.dexMod,damageDice:main.damageDice,hasLairActionInit20:main.hasLairActionInit20,
+  saveDC:13+Math.floor(g.hero.level/3),damage,cr:0,arena:Boolean(minion),difficulty,resistance:main.legendaryResistances,
+  legendary:legendaryDice?1:0,legendaryDice,legendaryDamage,totalDPR:damage+legendaryDamage+(minion?.damage??0),minion};
+}
+function rollEnemyDamage(source:{damage:number,damageDice?:DiceSpec},rng:RNG,critical:boolean){
+ // Pre-v10 saved fights stored only a budget. Use the v10 conversion exactly once.
+ const {count,sides,flat}=source.damageDice??dprToDiceV10(source.damage);
+ return Math.max(1,rollDiceNotation(`${count}d${sides}${flat>=0?'+':''}${flat}`,{rng,critical}).total);
+}
+export function applyCombatCalibration(source:Game,eliteSteps:number):Game{if(!Number.isInteger(eliteSteps)||eliteSteps<0||eliteSteps>10)throw new Error('Calibration requires 0..10 verified ten-percent steps');const g=structuredClone(source);g.combatCalibration=eliteSteps;return g;}
+export function recommendBattleAction(g:Game,available:Action[]=actions(g)):{id:string,reason:string}|undefined{
+ const legal=(id:string)=>available.some(a=>a.id===id);const pick=(id:string,ru:string,en:string)=>legal(id)?{id,reason:L(g,t(ru,en))}:undefined;
+ if(g.pending)return pick('roll','Результат уже зафиксирован; раскройте бросок.','The result is committed; reveal the roll.');if(g.phase==='death')return pick(g.inventory.potion>0?'potion':'death-save','Сначала стабилизируйте героя.','Stabilize your hero first.');if(!g.enemy)return;
+ const e=g.enemy;const healingNeeded=g.hero.hp<=Math.min(g.hero.maxHp*.5,e.damage);
+ if(healingNeeded&&legal('healing-word'))return pick('healing-word','Лечение бонусным действием сохраняет действие для заговора.','Bonus-action healing leaves your action for a cantrip.');
+ if(healingNeeded&&legal('second-wind'))return pick('second-wind','Второе дыхание не расходует основное действие.','Second wind preserves your main action.');
+ if(healingNeeded&&legal('potion'))return pick('potion','Подлечитесь до следующего удара.','Recover before the next hit.');
+ if(e.intent==='nova')return pick('guard','Вспышка телеграфирована: укрытие даёт преимущество на спасбросок.','The nova is telegraphed: cover grants advantage on the save.');
+ if(g.config.archetype==='VANGUARD'&&legal('skill'))return pick('skill','Боевой транс защищает от физических ударов; затем атакуйте.','Battle trance protects against physical hits; then attack.');
+ if(e.minion&&e.minion.hp>0&&g.combatTarget!=='minion')return pick('target-minion','Сначала устраните миньона, чтобы уменьшить число вражеских атак.','Defeat the minion first to reduce enemy attacks.');
+ if(['VANGUARD','STRIKER'].includes(g.config.archetype)&&e.zone>0&&legal('move'))return pick('move','Используйте бесплатное движение, чтобы восстановить дистанцию оружия.','Use your free movement to restore weapon range.');
+ if(g.config.archetype==='SUPPORT'){if(g.role.concentration==='spirit-guardians'&&e.zone!==0&&legal('move'))return pick('move','Верните врага в область стражей.','Bring the enemy back into the guardians aura.');if(g.role.concentration==='spiritual-weapon'&&legal('spiritual-strike'))return pick('spiritual-strike','Атакуйте духовным оружием бонусным действием.','Attack with your spiritual weapon as a bonus action.');if(g.hero.level>=5&&e.hp>20&&legal('spirit-guardians')&&g.role.concentration!=='spirit-guardians'){if(e.zone!==0&&legal('move'))return pick('move','Сблизьтесь для области духовных стражей.','Close in for the spirit guardians aura.');return pick('spirit-guardians','Стражи наносят урон на ходе врага, пока вы лечите и укрываетесь.','Guardians deal damage on the enemy turn while you heal and defend.');}if(legal('spiritual-weapon')&&!g.role.concentration&&e.hp>18)return pick('spiritual-weapon','Создайте источник бонусных атак; концентрация уязвима к урону.','Create bonus-action attacks; damage can break concentration.');if(legal('guiding-bolt')&&!g.role.concentration)return pick('guiding-bolt','Направляющий снаряд наносит урон и открывает следующую атаку.','Guiding bolt deals damage and sets up the next attack.');return pick('attack','Заговор не тратит ячейки и усиливается на пятом уровне.','Your cantrip costs no slots and improves at level five.');}
+ const useSkill=(g.config.archetype==='CASTER')||(g.config.archetype==='SPECIALIST'&&!g.buffs.summon)||(g.config.archetype==='MARKSMAN'&&!e.mark)||(g.config.archetype==='STRIKER'&&g.hero.level<5&&e.zone!==2);
+ return useSkill&&legal('skill')?pick('skill','Используйте классовую возможность в подходящей позиции.','Use your class ability from a suitable position.'):pick('attack','Сохраните ресурсы и продолжайте давление.','Conserve resources and maintain pressure.');
+}
+
+export function legalActions(game:Game):Action[]{return actions(game);}
+
+function modifierTotal(g:Game,key:'hpBonus'|'acBonus'|'attackBonus'|'damageBonus'|'saveBonus'|'extraAttacks'|'uncommonCount'|'rareCount'|'wandItems'|'auraItems'){return Object.values(g.modifiers||{}).reduce((sum,m)=>sum+(m[key]||0),0);}
+function hitDieFor(g:Game){return Object.values(g.modifiers||{}).map(m=>m.hitDie).filter((n):n is 6|8|10|12=>n!==undefined).at(-1)||cls(g).die;}
+function heroAC(g:Game){return g.hero.ac+(g.equipped.includes('cloak')?2:0)+(g.role.concentration==='shield-of-faith'?2:0)+soloWard(g.hero.level,hitDieFor(g)).acBonus+modifierTotal(g,'acBonus');}
+function refreshWard(g:Game){g.tempHP=soloWard(g.hero.level,hitDieFor(g)).tempHP;}
+function enemyTarget(g:Game){const e=g.enemy!;return g.combatTarget==='minion'&&e.minion?e.minion:e;}
+function battleWon(g:Game){const e=g.enemy;if(!e)return false;if(e.minion&&e.minion.hp<=0)g.combatTarget='main';if(e.hp<=0&&e.minion&&e.minion.hp>0)g.combatTarget='minion';return e.hp<=0&&(!e.minion||e.minion.hp<=0);}
+function enemyPacket(g:Game,dpr:number,attackBonus:number,rng:RNG,guard:boolean,type:'physical'|'radiant',name:string){if(dpr<=0)return;const attacker=name===L(g,g.enemy!.name)?g.enemy!:name===L(g,g.enemy!.minion?.name||t('',''))?g.enemy!.minion:undefined;const face=d20(rng,guard||g.hideSearchDC!==undefined||attacker?.sapped?-1:0);if(attacker)attacker.sapped=false;if(resolveAttack(face,attackBonus,heroAC(g)+(g.buffs.shield?2:0)+(guard?2:0)).hit){const packet=attacker??{damage:dpr,damageDice:g.enemy!.legendaryDice};
+ const rolled=rollEnemyDamage(packet,rng,face===20);
+ const amount=attacker===g.enemy&&g.enemy!.controlPenalty?Math.floor(rolled*.75):rolled;damageHero(g,amount,rng,type);g.gm+=L(g,t(' '+name+' наносит '+amount+' урона.',' '+name+' deals '+amount+' damage.'));}else g.gm+=L(g,t(' '+name+' промахивается.',' '+name+' misses.'));}
+/** Idempotent source replacement. HP bonuses alter capacity, never restore current HP or charges. */
+export function applyHeroModifiers(source:Game,mods:HeroModifiers):Game{
+ if(!mods.sourceId||mods.sourceId.length>120)throw new Error('Modifier sourceId required');for(const [key,value] of Object.entries(mods)){if(key==='sourceId'||key==='weaponMastery')continue;if(value!==undefined&&(!Number.isSafeInteger(value)||Math.abs(value as number)>10000))throw new Error('Invalid hero modifier');}for(const key of ['extraAttacks','uncommonCount','rareCount','wandItems','auraItems'] as const)if(mods[key]!==undefined&&(mods[key]!<0||mods[key]!>100))throw new Error('Invalid nonnegative modifier count');if(mods.hitDie!==undefined&&![6,8,10,12].includes(mods.hitDie))throw new Error('Invalid hit die');
+ if(mods.weaponMastery!==undefined&&!WEAPON_MASTERIES.includes(mods.weaponMastery))throw new Error('Invalid weapon mastery');const g=structuredClone(source);g.modifiers||={};const old=modifierTotal(g,'hpBonus');g.modifiers[mods.sourceId]={...mods};const next=modifierTotal(g,'hpBonus');const capacity=g.hero.maxHp-old+next;if(capacity<1)throw new Error('Modifier would eliminate HP capacity');g.hero.maxHp=capacity;g.hero.hp=Math.min(g.hero.hp,g.hero.maxHp);g.tempHP=Math.min(g.tempHP||0,soloWard(g.hero.level,hitDieFor(g)).tempHP);return g;
+}
+export function artifactStrike(source:Game,strike:{damage:number,type:string},rng:RNG=secure):Game{
+ if(!Number.isSafeInteger(strike.damage)||strike.damage<0||strike.damage>10000||!strike.type||strike.type.length>40)throw new Error('Invalid artifact strike');if(!source.enemy||source.pending||source.phase!=='combat'||source.hero.hp<=0||!conditionEffects(source.hero.conditions as Condition[],source.hero.exhaustion).canAct)throw new Error('Artifact strike unavailable');const g=structuredClone(source);g.version++;damageEnemy(g,strike.damage);narrate(g,'Артефакт высвобождает эффект.','The artifact releases its effect.');if(battleWon(g))victory(g);else endTurn(g,rng);return g;
+}
+
+function activeMastery(g:Game):WeaponMastery|undefined{return Object.values(g.modifiers||{}).map(m=>m.weaponMastery).filter((m):m is WeaponMastery=>m!==undefined).at(-1)||({VANGUARD:'topple',STRIKER:'graze',MARKSMAN:'slow',SPECIALIST:'vex'} as Partial<Record<Config['archetype'],WeaponMastery>>)[g.config.archetype];}
+
+/** Domain time adapter; the external transactional caller owns the version increment. */
+export function elapseWorldMinutes(game:Game,minutes:number):void{if(!Number.isFinite(minutes)||minutes<0||minutes>525600)throw new Error('Invalid elapsed world duration');advance(game,minutes);}

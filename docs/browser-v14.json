@@ -1,0 +1,371 @@
+{
+  "status": "pass",
+  "browser": "158.0.8127.88",
+  "started": "2026-12-22T04:53:14.712Z",
+  "finished": "2026-12-22T04:57:31.843Z",
+  "sourcesAtServerLaunch": {
+    "engine/world_physics_environment_v14.ts": "dbc57083607e390c7362dff4160e7103a8519fb09ae19f38fc0dfc9ca6e6b2f4",
+    "packages/rules-engine/combat.ts": "775dd1a2aa2ca89e6de965206b6325e6199e7fd6a5640f3912426e190d0e9338",
+    "engine/dnd2024_core_mechanics_v13.ts": "e40f3aec92a8bd032160d4c728560cd3ec7588f79bb79c25dcc5525fa7c82432",
+    "engine/social_alignment_factions_v12.ts": "18b7ed70248803247375fb4e78937a1468d9cd87bffb40a8ad107a6410af3a8b",
+    "engine/world_economy_and_allies_v11.ts": "8fa5915dae930b803a59bd988a790ba655981e018767fbacd94ac81296ab67fb",
+    "src/society.ts": "45741e019c86935db1ab8aae8d1cb2f7d77952524299882a34d2d4ef9a550d98",
+    "engine/encounter_director_v10.ts": "35aeab0e0c74d6d03a4d8766018dfd4100525591697d8621ad8c9c51c469f203",
+    "engine/damage_pipeline_2024.ts": "856214395e1297243bf9bf4c1ba23a4d64289eb2cf32d50c1af4abc53871d040",
+    "src/encounter-sheet.ts": "4ba1e5bd1725c5ea39f72bb2d480a8abf75d3f23a8520fd66946b45c4b39bbdf",
+    "packages/rules-engine/damage.ts": "43404ba14f58e84e8197ca4de2c1be29c3ce16328d6fdc5188247f06321c9f0b",
+    "packages/rules-engine/dice.ts": "9d2f3f38ab94666bb1b055e61ac742189fff01500e8ff8d3e3342de71a9a2ec8",
+    "packages/rules-engine/spells.ts": "4f145cdaf7c84b5e3ef5c1dd19075e9b7381236ccfb6bd36d8894fb51f53d53c",
+    "src/progression.ts": "2f6e4791ce6c8230b2cbd6c1c373e030aa3c6e6729a69d407289bf4c7ea882b6",
+    "src/contract.ts": "79896779ae61853c5989534cac7e82d00a328926f1929abdf7069b6f79990096",
+    "src/classes.ts": "c8de6e4b34ba90f946690ef46f2608c7c77a130f72c9bba8f8c3035ec51ed806",
+    "src/persistence.ts": "95cc7d6a35d99ff146e9ba9df429d173489a3fdc75884c1feca570545dfb5bcd",
+    "src/session.ts": "dd8ff4713cf66712a31e0d6f54dc000020eba212cb65ffee2b9c1449731d9153",
+    "src/systems.ts": "7276b1248e6aad572d42063fb190fbba7bf15b34ed882bfb0bc1b8256e0a1bda",
+    "src/artifacts.ts": "f28d22c404eb537d08958c0d5f7fd688393d1c23860e965b8953888f64cfe938",
+    "src/world-physics.ts": "cc8e597c4fb8f1cc4dc11c0358373a2b6102333051029ae4f9c72ac83ce115be",
+    "web/keeper.js": "1fa90997f91a980b11f25aa2e4bdf71d39b5d62a58864f8acc0f3d2e5c3ada0c",
+    "web/assets/gm_elder_head.glb": "b6670462d35a09438a4424a26237ebe405ea30103234e956effde22cdd7bd8b8",
+    "web/voice.js": "35d975980acc9d504612d3663a390b4331c67a5d32efe8a1bfa38ebc72d1ab6d",
+    "src/server.ts": "89ecff605790288f911a2d917b0670f71adeffa3c07bd1dad6d2dcfe03ddc63c",
+    "src/store.ts": "49cb065044ac509ee438d864e5858540841b54df7479d09a2a97b0e39cb7ca41",
+    "src/game.ts": "f28fab9451f5ed3a93fd1912840f723af65741fc7449626141b65cab3dd0c04c",
+    "src/director.ts": "12df9c13c016d781a15d664d6717bece08b0f63578c2ba584f135c545921e0fe",
+    "src/interview.ts": "93d776b5932d682ad0e99e9e5305a45e2ce59987254bf28346f203b0290efef3",
+    "src/architect.ts": "75349d2f978888ef5e2b3a681ebc8b34ad24143a27ca05e91539531e3f8fae5c",
+    "web/app.js": "07858840c54f86c721efa6ebbcaf33aa97f272bc0acc0fbd8b3e40341b313829",
+    "web/app.css": "c4164adec2fd75b0fbadd96e84d27afd07df14686b9754392f19bd8e770d6acb",
+    "web/play.js": "8d4eeb82014e5aa349e694613abb525cea9f902bff218698bfc8c28c6aecee9d",
+    "web/play.css": "73d588a458074dfd8eb6653cf787876e0401aad8349ebbda7b7bac923e3f5ae0",
+    "web/dice.js": "bbc9c3e17a512a7292f94bed254565191be982234340754f268204191f621751"
+  },
+  "cases": [
+    {
+      "mode": "desktop",
+      "locale": "ru-RU",
+      "status": "pass",
+      "localAI": false,
+      "ending": {
+        "kind": "victory",
+        "encounter": "boss",
+        "outcome": "Освобождённый рассвет",
+        "level": 5,
+        "hp": 59,
+        "bossPhase2": true
+      },
+      "sourcesChanged": [],
+      "pageErrors": [],
+      "protocolErrors": [],
+      "network": [],
+      "serverErrors": [],
+      "consoleErrors": 0,
+      "captures": [
+        {
+          "name": "S1",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S2-boundaries-open",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S2",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S3",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "pending",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "resolved",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-factions",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-hero",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-skills",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-bag",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-map",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "social",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-market",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S7-rest",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S4-combat",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S4b-phase2",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S8-epilogue",
+          "width": 1440,
+          "height": 1000
+        }
+      ]
+    },
+    {
+      "mode": "phone",
+      "locale": "ru-RU",
+      "status": "pass",
+      "localAI": false,
+      "ending": null,
+      "sourcesChanged": [],
+      "pageErrors": [],
+      "protocolErrors": [],
+      "network": [],
+      "serverErrors": [],
+      "consoleErrors": 0,
+      "captures": [
+        {
+          "name": "S1",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S2-boundaries-open",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S2",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S3",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "pending",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "resolved",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-factions",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-hero",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-skills",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-bag",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-map",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "landscape",
+          "width": 844,
+          "height": 390
+        }
+      ]
+    },
+    {
+      "mode": "desktop",
+      "locale": "en-US",
+      "status": "pass",
+      "localAI": false,
+      "ending": null,
+      "sourcesChanged": [],
+      "pageErrors": [],
+      "protocolErrors": [],
+      "network": [],
+      "serverErrors": [],
+      "consoleErrors": 0,
+      "captures": [
+        {
+          "name": "S1",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S2-boundaries-open",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S2",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S3",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "pending",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "resolved",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-factions",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-hero",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-skills",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-bag",
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "name": "S5-map",
+          "width": 1440,
+          "height": 1000
+        }
+      ]
+    },
+    {
+      "mode": "phone",
+      "locale": "en-US",
+      "status": "pass",
+      "localAI": false,
+      "ending": null,
+      "sourcesChanged": [],
+      "pageErrors": [],
+      "protocolErrors": [],
+      "network": [],
+      "serverErrors": [],
+      "consoleErrors": 0,
+      "captures": [
+        {
+          "name": "S1",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S2-boundaries-open",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S2",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S3",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "pending",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "resolved",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-factions",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-hero",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-skills",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-bag",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "S5-map",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "name": "landscape",
+          "width": 844,
+          "height": 390
+        }
+      ]
+    }
+  ]
+}
