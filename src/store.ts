@@ -11,7 +11,10 @@ import type { Game } from './game.ts'
 import {CLASS_CATALOG,SPECIES,BACKGROUNDS,classToArchetype} from './classes.ts'
 import {startSession as initPilot,sessionAct as act,sessionView as view} from './session.ts'
 import { updateSessionZeroDraft } from './interview.ts'
-import { buildWorld } from './architect.ts'
+import { buildWorldRoster, validateWorldRoster } from './world-roster.ts'
+import {resolveWorldSelection,resolveWorldCommand} from './world-intent.ts'
+import { projectWorldText } from './world-display.ts'
+import { buildWorld, prepareWorldSeed } from './architect.ts'
 import { routeSpeech, narrate, compressChronicle } from './director.ts'
 import type { Config, View } from './contract.ts'
 import { ARCHETYPES } from './contract.ts'
@@ -29,6 +32,7 @@ function clean(value:unknown,max:number){
 }
 function parseConfig(c:Config|undefined,draft=false):Config {
   if (!c) throw new Fault('invalid')
+  if(draft&&c.worldFirst===true)c={...c,archetype:c.archetype??'SPECIALIST',heroName:c.heroName??'',setting:c.setting??'fantasy'}
   check(ARCHETYPES.includes(c.archetype) && ['ru-RU','en-US'].includes(c.locale) &&
     ['oneshot','campaign','sandbox'].includes(c.scope||'campaign') && ['fantasy','cyberpunk'].includes(c.setting))
   const heroName=clean(c.heroName,60)
@@ -44,11 +48,38 @@ function parseConfig(c:Config|undefined,draft=false):Config {
    else if(c.abilityMode==='standard'&&c.baseScores)scores=validateStandardArray(c.baseScores)
    else check(c.baseScores===undefined)
   }catch{throw new Fault('invalid')}
-  return {abilityMode:c.abilityMode,baseScores:scores,classId:c.classId,speciesId:c.speciesId,backgroundId:c.backgroundId,gravityG:c.gravityG,playerConcept:clean(c.playerConcept||'',180),gender:clean(c.gender||'',32),magicTech:clean(c.magicTech||'',64),
-    laws:Array.isArray(c.laws)?c.laws.slice(0,6).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting,locale:c.locale,
+  return {abilityMode:c.abilityMode,baseScores:scores,classId:c.classId,speciesId:c.speciesId,backgroundId:c.backgroundId,gravityG:c.gravityG,playerConcept:clean(c.playerConcept||'',500),gender:clean(c.gender||'',32),magicTech:clean(c.magicTech||'',300),
+    laws:Array.isArray(c.laws)?c.laws.slice(0,8).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting,locale:c.locale,
     tone:clean(c.tone,64),worldPrompt:clean(c.worldPrompt,1200),lines:clean(c.lines||'',500),veils:clean(c.veils||'',500)}
 }
 
+// World preparation and hero selection are separate capabilities. Only the server
+// can make a catalogue, bind a seed to it, or invalidate a world revision.
+function worldOnly(c:Config|undefined):Config {
+ if(!c)throw new Fault('invalid_world')
+ const {worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting}=c
+ const options={worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting,worldFirst:true,archetype:'SPECIALIST' as const,heroName:''}
+ return {...parseConfig(options,true),worldFirst:true}
+}
+function selectHero(saved:Config,submitted:Config|undefined,final:boolean):Config {
+ const roster=saved.worldRoster
+ if(!roster||!saved.worldId)throw new Fault('world_not_ready')
+ if(!submitted||submitted.worldId!==saved.worldId)throw new Fault('stale_world')
+ const {classId,speciesId,backgroundId,culturePath,originBonuses,heroName,playerConcept,gender,abilityMode,baseScores}=submitted
+ for(const [id,prefix,list] of [[classId,'class',roster.classes],[speciesId,'species',roster.species],[backgroundId,'background',roster.backgrounds]] as const){
+  if(final||id!==undefined)check(typeof id==='string'&&list.some(v=>v.canonicalId===prefix+':'+id),'character_choice')
+ }
+ if(final||culturePath!==undefined)check(culturePath==='defy'||culturePath==='follow','character_choice')
+ const bg=roster.backgrounds.find(b=>b.canonicalId==='background:'+backgroundId)
+ if(originBonuses!==undefined)check(originBonuses&&typeof originBonuses==='object'&&!Array.isArray(originBonuses),'origin_bonuses')
+ const entries=Object.entries(originBonuses??{})
+ check(entries.every(([k,n])=>bg?.abilities.some(a=>a===k)&&Number.isInteger(n)&&n>=0&&n<=2),'origin_bonuses')
+ const points=entries.reduce((n,[,v])=>n+v,0)
+ if(final)check(points===3,'origin_bonuses')
+ const input={...saved,classId,speciesId,backgroundId,heroName:heroName??'',playerConcept,gender,abilityMode,baseScores}
+ const hero=parseConfig(input,!final)
+ return {...hero,worldFirst:true,worldId:saved.worldId,worldRoster:roster,culturePath,originBonuses:Object.fromEntries(entries.filter(([,n])=>n>0))}
+}
 export function openStore(file:string) {
   if (file!==':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700})
   const db = new Database(file)
@@ -85,19 +116,57 @@ export function openStore(file:string) {
     let row=load(msg)
     if(msg.type==='SESSION_CREATE'&&!row){
       check(msg.player_count===1)
-      const d={phase:'session_zero',config:parseConfig(msg.config,true),question:'',confirm:false}
+      const d={phase:'session_zero',config:msg.config?.worldFirst===true?worldOnly(msg.config):parseConfig(msg.config,true),question:'',confirm:false}
       db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,0,JSON.stringify(d))
       row=load(msg)
     }
     if(!row||row.state_version!==0)throw new Fault('missing')
     let result=JSON.parse(row.state)
-    if(msg.type==='DRAFT_ANSWER'&&result.turn_id!==msg.turn_id){
-      const cfg=parseConfig(msg.config,true)
-      const answer=await updateSessionZeroDraft(cfg,clean(msg.text,1500))
-      result={phase:'session_zero',...answer,turn_id:msg.turn_id}
-      check(db.prepare('UPDATE campaigns SET state=? WHERE id=? AND state=? AND state_version=0').run(JSON.stringify(result),row.id,row.state).changes===1,'stale')
+    const saved:Config=result.config
+    if(['PREPARE_WORLD','EDIT_WORLD','DRAFT_ANSWER'].includes(msg.type)&&result.turn_id!==msg.turn_id){
+      if(msg.type==='EDIT_WORLD'){
+        check(saved.worldFirst&&saved.worldId&&msg.config?.worldId===saved.worldId,'stale_world')
+        result={phase:'session_zero',config:worldOnly(saved),question:'',confirm:false}
+      }else if(msg.type==='PREPARE_WORLD'){
+        check(saved.worldFirst&&!saved.worldId&&!msg.config?.worldId,'stale_world')
+        const cfg=worldOnly(msg.config)
+        check(cfg.worldPrompt,'invalid_world')
+        const worldId=randomUUID()
+        try{
+          const roster=buildWorldRoster(cfg,worldId)
+          validateWorldRoster(roster)
+          const preparedSeed=await prepareWorldSeed(cfg,msg.offline===true)
+          result={phase:'session_zero',config:{...cfg,worldId,worldRoster:roster},preparedSeed,question:'',confirm:false}
+        }catch(e){
+          const conflict=e instanceof Error&&/contradic|conflict.*forbidden|forbidden_conflict/i.test(e.message)
+          throw new Fault(conflict?'forbidden_conflict':'world_validation_failed')
+        }
+      }else if(saved.worldId){
+        let hero=selectHero(saved,msg.config,false)
+        if(msg.text){
+          const selected=resolveWorldSelection(clean(msg.text,1500),saved.worldRoster!)
+          if(selected.classId&&selected.classId!==hero.classId){hero.baseScores=undefined;hero.abilityMode='standard'}
+          if(selected.backgroundId&&selected.backgroundId!==hero.backgroundId)hero.originBonuses={}
+          if(selected.speciesId&&selected.speciesId!==hero.speciesId)hero.culturePath=undefined
+          hero=selectHero(saved,{...hero,...selected},false)
+        }
+        result.config=hero
+      }else{
+        check(!msg.config?.worldId,'stale_world')
+        const cfg=saved.worldFirst?worldOnly(msg.config):parseConfig(msg.config,true)
+        const answer=await updateSessionZeroDraft(cfg,clean(msg.text??'',1500))
+        result={phase:'session_zero',...answer}
+        if(saved.worldFirst){
+          result.config=worldOnly(answer.config)
+          result.confirm=false
+          result.question=cfg.locale==='ru-RU'?'Какие законы действуют в этом мире?':'What laws govern this world?'
+        }
+      }
+      result.turn_id=msg.turn_id
+      check(db.prepare('UPDATE campaigns SET state=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state=? AND state_version=0').run(JSON.stringify(result),row.id,row.state).changes===1,'stale')
     }
-    return {...JSON.parse(JSON.stringify(result)),type:'DRAFT_UPDATED',turn_id:msg.turn_id,campaign_id:msg.campaign_id}
+    const {preparedSeed:privateSeed,...safe}=result
+    return {...JSON.parse(JSON.stringify(safe)),type:'DRAFT_UPDATED',turn_id:msg.turn_id,campaign_id:msg.campaign_id}
   }
   async function handle(msg:Request,progress:(pct:number)=>void=()=>{}) {
     const start=performance.now()
@@ -112,8 +181,15 @@ export function openStore(file:string) {
     let g:Game,previous='',action:string
     if(msg.type==='CREATE'||msg.type==='FORGE'){
       check(msg.type==='CREATE'?!row:row?.state_version===0,'exists')
-      const cfg=parseConfig(msg.config)
-      g=initPilot(await buildWorld(cfg,progress,msg.offline===true))
+      const saved=row?JSON.parse(row.state):undefined
+      if(!saved?.config?.worldFirst)check(!msg.config?.worldFirst&&!msg.config?.worldId,'world_not_ready')
+      else check(saved.preparedSeed,'world_not_ready')
+      const cfg=saved?.config?.worldFirst?selectHero(saved.config,msg.config,true):parseConfig(msg.config)
+      try{g=initPilot(await buildWorld(cfg,progress,msg.offline===true,saved?.preparedSeed))}
+      catch(e){
+        if(!cfg.worldFirst)throw e
+        throw new Fault('forge_failed')
+      }
       action='create'
     }else{
       if(!row) throw new Fault('missing')
@@ -122,7 +198,11 @@ export function openStore(file:string) {
       const before:Game=hydrateState(row.state)
       previous=before.chronicle.at(-1)||''
       action=clean(msg.action,100)
-      const decision=action==='say'?await routeSpeech(view(before),clean(msg.text,500)):{id:action,text:undefined}
+      const line=action==='say'?clean(msg.text,500):''
+      const visible=line?view(before):undefined
+      const local=visible&&before.config.worldRoster?resolveWorldCommand(line,before.config.worldRoster,visible.actions):undefined
+      if(local&&'error' in local)throw new Fault(local.error)
+      const decision=local?{id:local.id,text:undefined}:visible?await routeSpeech(visible,line):{id:action,text:undefined}
       action=decision.id
       try {g=act(before,action,decision.text)} catch {throw new Fault('unavailable')}
     }
@@ -130,6 +210,7 @@ export function openStore(file:string) {
     db.exec('BEGIN IMMEDIATE')
     try {
       const current=load(msg)
+      if(current?.state_version===0&&current.state!==row?.state)throw new Fault('stale_world')
       if(current && (duplicate(current.id,msg.turn_id)||current.state_version!==row?.state_version)){
         db.exec('ROLLBACK')
         return sync(current,msg,duplicate(current.id,msg.turn_id)?'duplicate':'stale')
@@ -162,7 +243,18 @@ export function openStore(file:string) {
     return {queued:queued&&!applied&&!!(g.pending||g.phase==="combat"||g.phase==="death"),applied,version:row.state_version+Number(applied)}
    }catch(error){db.exec('ROLLBACK');throw error}
   }
-  return {handle,draft,worldPatch,close:()=>db.close()}
+  function currentVoice(id:string,version:number,scene:string,text:string){
+    const row=getRow(id)
+    if(!row||row.state_version!==version)return
+    const g=hydrateState(row.state)
+    if(g.node!==scene)return
+    const roster=g.config.worldRoster
+    if(!roster)return text
+    const projected=projectWorldText(text,roster)
+    if(roster.ontology.tabooLexicon.some(w=>w&&projected.toLowerCase().split(/[^\\p{L}]+/u).some(token=>token.startsWith(w.toLowerCase()))))return
+    return projected
+  }
+  return {handle,draft,worldPatch,currentVoice,close:()=>db.close()}
 }
 export async function sceneVoice(v:View){
   const facts = v.phase==='epilogue'?await compressChronicle(v):v.chronicle

@@ -1,3 +1,4 @@
+import {prepareWorld,chooseHero,confirmForge} from './world-ui-setup.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -17,7 +18,7 @@ let server, browser;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const freePort = async () => { const s = createServer(); await new Promise(r => s.listen(0, '127.0.0.1', r)); const port = s.address().port; await new Promise(r => s.close(r)); return port; };
 const findView = x => { if (!x || typeof x !== 'object') return null; if (x.hero && Array.isArray(x.actions)) return x; for (const v of Object.values(x)) { const found = findView(v); if (found) return found; } return null; };
-async function sourceHashes(){const hashes={};for(const file of ['engine/world_physics_environment_v14.ts','packages/rules-engine/combat.ts','engine/dnd2024_core_mechanics_v13.ts','engine/social_alignment_factions_v12.ts','engine/world_economy_and_allies_v11.ts','src/society.ts','engine/encounter_director_v10.ts','engine/damage_pipeline_2024.ts','src/encounter-sheet.ts','packages/rules-engine/damage.ts','packages/rules-engine/dice.ts','packages/rules-engine/spells.ts','src/progression.ts','src/contract.ts','src/classes.ts','src/persistence.ts','src/session.ts','src/systems.ts','src/artifacts.ts','src/world-physics.ts','web/keeper.js','web/assets/gm_elder_head.glb','web/voice.js','src/server.ts','src/store.ts','src/game.ts','src/director.ts','src/interview.ts','src/architect.ts','web/app.js','web/app.css','web/play.js','web/play.css','web/keeper.js','web/dice.js','web/voice.js'])hashes[file]=createHash('sha256').update(await readFile(resolve(root,file))).digest('hex');return hashes;}
+async function sourceHashes(){const hashes={};for(const file of ['src/world-contract.ts','src/roster-content.ts','src/roster-context.ts','web/roster.js','engine/diegetic_world_metamorphosis_v15.ts','engine/world_physics_environment_v14.ts','packages/rules-engine/combat.ts','engine/dnd2024_core_mechanics_v13.ts','engine/social_alignment_factions_v12.ts','engine/world_economy_and_allies_v11.ts','src/society.ts','engine/encounter_director_v10.ts','engine/damage_pipeline_2024.ts','src/encounter-sheet.ts','packages/rules-engine/damage.ts','packages/rules-engine/dice.ts','packages/rules-engine/spells.ts','src/progression.ts','src/contract.ts','src/classes.ts','src/persistence.ts','src/session.ts','src/systems.ts','src/artifacts.ts','src/world-physics.ts','web/keeper.js','web/assets/gm_elder_head.glb','web/voice.js','src/server.ts','src/store.ts','src/game.ts','src/director.ts','src/interview.ts','src/architect.ts','web/app.js','web/app.css','web/play.js','web/play.css','web/keeper.js','web/dice.js','web/voice.js'])hashes[file]=createHash('sha256').update(await readFile(resolve(root,file))).digest('hex');return hashes;}
 async function waitFor(fn, description, timeout=20000) { const until=Date.now()+timeout; while(Date.now()<until) { if(await fn()) return; await sleep(60); } throw new Error(`Timed out: ${description}`); }
 
 async function scenario(mode, locale) {
@@ -81,13 +82,10 @@ async function scenario(mode, locale) {
     await page.goto(report.url); await page.getByTestId('world-new').waitFor();
     if(locale==='en-US') await page.getByTestId('locale').selectOption(locale);
     await capture('S1'); await press(page.getByTestId('world-new'));
-    await page.getByTestId('hero-name').fill(phone?'Phone QA':'Browser QA');
-    await page.getByTestId('world-prompt').fill(locale==='en-US'?'I want a heroic fantasy campaign in a moonlit floating city where forgotten stars speak through glass. I play as a guardian.':'Хочу героическую фэнтези кампанию в лунном парящем городе, где забытые звёзды говорят через стекло. Хочу играть за стража.');
-    const revision=await page.locator('#brief').getAttribute('data-revision');await press(page.getByTestId('answer'));await waitFor(async()=>await page.locator('#brief').getAttribute('data-revision')!==revision,'session zero draft update');test.assertions.push('Session zero interview reply updates draft');
-    const details=page.locator('#brief details');assert.equal(await details.getAttribute('open'),null);await press(details.locator('summary'));assert.notEqual(await details.getAttribute('open'),null);await capture('S2-boundaries-open');await press(details.locator('summary'));assert.equal(await details.getAttribute('open'),null);test.assertions.push('Session zero boundaries expand and collapse');
-    assert.equal(await page.locator('[name=classId] option').count(),12)
-    await page.locator('[name=classId]').selectOption(mode==='desktop'&&locale==='ru-RU'?'barbarian':phone?'wizard':'ranger')
-    await capture('S2'); await press(page.getByTestId('forge'));
+    await prepareWorld(page,{prompt:locale==='en-US'?'I want a heroic fantasy campaign in a moonlit floating city where forgotten stars speak through glass.':'Хочу героическую фэнтези кампанию в лунном парящем городе, где забытые звёзды говорят через стекло.',press});
+    test.assertions.push('World is prepared from text before character identity; roster has 12 classes, 10 species and 16 backgrounds');
+    await chooseHero(page,{name:phone?'Phone QA':'Browser QA',classId:mode==='desktop'&&locale==='ru-RU'?'barbarian':phone?'wizard':'ranger',press});
+    await capture('S2'); await confirmForge(page,press);
     await page.locator('.ae-play').waitFor({timeout:90000}); await waitFor(()=>!!state,'initial state');
     assert.equal(Object.keys(state.skillSheet).length,18);assert.equal(state.sheet.classId,mode==='desktop'&&locale==='ru-RU'?'barbarian':phone?'wizard':'ranger')
     assert.equal(state.locale,locale); assert.equal(state.hero.level,1); assert.match(await page.locator('[data-tab="hero"]').innerText(),locale==='en-US'?/Hero/i:/Герой/i); await capture('S3');
@@ -130,7 +128,7 @@ async function scenario(mode, locale) {
       test.ending={kind:victory?'victory':'death',encounter:endingEncounter,outcome:state.outcome,level:state.hero.level,hp:state.hero.hp,bossPhase2:test.captures.some(x=>x.name==='S4b-phase2')};
       if(victory)assert.ok(test.ending.bossPhase2,'Victory traversed boss phase II');
       await capture('S8-epilogue'); const download=page.waitForEvent('download');await page.locator('[data-export]').click();const exported=await download;await exported.saveAs(resolve(out,'chronicle.txt'));test.assertions.push(`UI-only run reaches ${test.ending.kind} epilogue and exports chronicle`);
-      await press(page.locator('[data-new-world]'));await page.getByTestId('world-new').waitFor();await press(page.getByTestId('world-new'));await page.getByTestId('hero-name').waitFor();test.assertions.push('Ending new-world control opens a fresh session zero');
+      await press(page.locator('[data-new-world]'));await page.getByTestId('world-new').waitFor();await press(page.getByTestId('world-new'));await page.getByTestId('world-prompt').waitFor();assert.equal(await page.getByTestId('hero-name').count(),0);test.assertions.push('Ending new-world control opens world-first session zero');
     }
     assert.deepEqual(test.pageErrors,[],'Page errors');assert.deepEqual(test.protocolErrors,[],'Protocol decode errors');assert.deepEqual(test.serverErrors,[],'Server action errors');assert.deepEqual(test.network,[],'Failed network requests');assert.deepEqual(test.console.filter(x=>x.type==='error'),[],'Console errors');
     test.status='pass';

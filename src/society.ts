@@ -1,3 +1,4 @@
+import {evaluateSpeciesMoralReaction} from '../engine/diegetic_world_metamorphosis_v15.ts'
 import type {Game} from './game.ts'
 import type {Action} from './contract.ts'
 import {evaluateSocialDeed2024, getAlignmentCode2024, resolveInfluenceWithTags2024,
@@ -23,6 +24,7 @@ const effects={
  NEMESIS_OR_BOUNTY_ESCALATION:['Преследование','Pursuit']
 }
 export interface Society {
+ culture?:{name:string,path:'follow'|'defy',bias:Record<string,number>,proved:boolean}
  patron?: 'order_light'|'merchants'|'shadow_guild'
  benefitUsed?:boolean
  social:SocialWorldState
@@ -40,6 +42,20 @@ function initial():Society{
   karma:{moralKarma:0,charityKarmaSinceRest:0,resolvedEncounters:[],infamyTags:[]},bounty:0,lastHaggle:null,
   haggled:false,discount:false,shop:false,stock:0}
 }
+const people=(g:Game)=>g.config.worldRoster?.species.find(c=>c.canonicalId==='species:'+g.config.speciesId)
+export function initializeCulture(g:Game){
+ const card=people(g),path=g.config.culturePath
+ if(!card||!path)return
+ const s=g.society??=initial()
+ if(s.culture)return
+ const bias=Object.fromEntries(factions.map(f=>[f.id,evaluateSpeciesMoralReaction(card,0,f.alignment.moral,path==='follow').initialAttitudeDelta]))
+ s.culture={name:card.diegeticName,path,bias,proved:false}
+ // A first impression changes encounters, never the character's own alignment.
+ for(const npc of g.npcs){
+  const side=npc.node==='market'?'merchants':npc.node==='forge'?'shadow_guild':'order_light'
+  npc.attitude=Math.min(100,Math.max(-100,npc.attitude+bias[side]))
+ }
+}
 export function enterMarket(g:Game,roll:()=>number){
  const s=g.society??=initial()
  if(!s.stocked){
@@ -52,12 +68,34 @@ export function deed(g:Game,input:DeedInput){
  const s=g.society??=initial()
  if(!factions.some(f=>f.id===input.targetFactionId))throw Error('Unknown faction')
  if(s.social.resolvedDeedIds.includes(input.deedId))return
- s.social=evaluateSocialDeed2024(s.social,input,factions)
+ const before=s.social
+ s.social=evaluateSocialDeed2024(before,input,factions)
  s.karma.moralKarma=s.social.playerAlignment.moral
+ const card=people(g)
+ if(card&&s.culture){
+  const c=s.culture
+  if(input.category==='UPHOLD_LAW_OR_OATH'||input.category==='RESCUE_OR_MERCY')c.proved=true
+  // Scale only this witnessed change, not a cumulative balance or an unseen rival.
+  for(const f of factions){
+   const old=before.factionStandings[f.id]??0
+   const delta=(s.social.factionStandings[f.id]??0)-old
+   if(!delta)continue
+   const reaction=evaluateSpeciesMoralReaction(card,s.karma.moralKarma,f.alignment.moral,c.path==='follow')
+   let factor=delta>0?reaction.reputationGainMultiplier:reaction.reputationLossMultiplier
+   if(reaction.contrastMode==='noble_rebel_contrast'&&!c.proved)factor=1
+   if(reaction.contrastMode==='betrayal_shock'&&input.category!=='CRUELTY_OR_BETRAYAL')factor=1
+   s.social.factionStandings[f.id]=Math.max(-100,Math.min(100,old+Math.sign(delta)*Math.round(Math.abs(delta)*factor)))
+  }
+  if(input.isPublic){
+   const target=factions.find(f=>f.id===input.targetFactionId)!
+   if(s.social.factionStandings[target.id]>=50)for(const id of target.rivalFactionIds)
+     s.social.factionStandings[id]=Math.min(s.social.factionStandings[id]??0,20)
+  }
+ }
 }
 export function influence(g:Game,index=0){
  const s=g.society??initial(),p=s.social,f=factions[index]
- const standing=p.factionStandings[f.id]??0
+ const standing=(p.factionStandings[f.id]??0)+(s.culture?.bias[f.id]??0)
  const r=resolveInfluenceWithTags2024(p.playerAlignment,p.reputationTags,f.alignment,12,standing,'Persuasion')
  // Alignment describes shared values, not a relationship earned through deeds.
  // The economy's standing bands remain independent from alignment resonance.
@@ -73,8 +111,8 @@ export function influence(g:Game,index=0){
 export function societyView(g:Game){
  const s=g.society??initial(),p=s.social,i=g.config.locale==='ru-RU'?0:1
  const attitudes={Friendly:['Дружелюбие','Friendly'],Indifferent:['Нейтралитет','Indifferent'],Hostile:['Вражда','Hostile']}
- const groups=factions.map((f,n)=>({name:names[n][i],standing:p.factionStandings[f.id]??0,attitude:attitudes[influence(g,n).attitude][i]}))
- return {code:getAlignmentCode2024(p.playerAlignment),...p.playerAlignment,factions:groups,tags:p.reputationTags.map(k=>tags[k][i]),
+ const groups=factions.map((f,n)=>({id:f.id,name:names[n][i],standing:p.factionStandings[f.id]??0,attitude:attitudes[influence(g,n).attitude][i]}))
+ return {...(s.culture?{culture:structuredClone(s.culture)}:{}),code:getAlignmentCode2024(p.playerAlignment),...p.playerAlignment,factions:groups,tags:p.reputationTags.map(k=>tags[k][i]),
   bounty:s.bounty,infamy:s.karma.infamyTags.map(k=>k==='INFAMY_THIEF'?['Пойман на краже','Caught stealing'][i]:k),
   effects:[...new Set(p.pendingConsequences.map(c=>effects[c.type][i]+' · '+names[factions.findIndex(f=>f.id===c.factionId)][i]))]}
 }
@@ -117,7 +155,8 @@ export function haggle(g:Game,rollTotal:number){
   haggledThisVisit:s.haggled,npcIntScore:12,attitude:influence(g,1).attitude,rollTotal})
 }
 function quote(g:Game){
- return settlePrices({basePriceGp:50,attitude:influence(g,1).attitude,renownRank:0,haggleSuccess:g.society?.discount??false})
+ const prices=settlePrices({basePriceGp:50,attitude:influence(g,1).attitude,renownRank:0,haggleSuccess:g.society?.discount??false})
+ return g.clock>=2?{...prices,buy:Math.round(prices.buy*115)/100}:prices
 }
 export function marketActions(g:Game):Action[]{
  const s=g.society??initial(),i=g.config.locale==='ru-RU'?0:1

@@ -1,13 +1,14 @@
 import {CLASS_CATALOG,SPECIES,BACKGROUNDS,ORIGIN_FEATS} from './classes.ts'
 const catalog={classId:CLASS_CATALOG.map(({id,name,archetype,subclasses,defaultStats})=>({id,name,archetype,subclasses,defaultStats})),speciesId:SPECIES,backgroundId:BACKGROUNDS,feats:ORIGIN_FEATS}
 import { createServer } from 'node:http'
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { resolve, extname, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
+const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
 const port=Number(process.env.PORT||4387)
 const db=openStore(process.env.AETHERION_DB||resolve(root,'.local/data/aetherion.sqlite'))
 const mime:Record<string,string>={'.mjs':'text/javascript','.js':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg'}
@@ -17,7 +18,7 @@ const server=createServer((req,res)=>{
   if(allowedHost(req.headers.host)&&req.url?.startsWith('/audio/')){void speech(req,res).catch(()=>res.destroy());return}
   if(!allowedHost(req.headers.host)||!['GET','HEAD'].includes(req.method||'')){res.writeHead(403).end();return}
   const url=(req.url||'/').split('?')[0]
-  if(url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,version:'0.1.0-alpha.1',localAI}));return}
+  if(url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,version,localAI}));return}
   let path=url==='/'?'index.html':url.slice(1),dir='web'
   if(path.startsWith('vendor/')) {dir='node_modules';path=path.slice(7)
     if(path!=='@dimforge/rapier3d-compat/dist/rapier.mjs'&&!/^(three\/(build|examples\/jsm)\/.+\.js|@fontsource\/[a-z-]+\/files\/[\w-]+\.woff2)$/.test(path)){res.writeHead(404).end();return}}
@@ -45,14 +46,18 @@ sockets.on('connection',ws=>{
       if(active>2)throw new Fault('busy')
       const msg=JSON.parse(raw.toString())
       turn_id=msg.turn_id
-      if(['SESSION_CREATE','DRAFT_ANSWER','RESUME_DRAFT'].includes(msg.type)){send(await db.draft(msg));return}
+      if(['SESSION_CREATE','DRAFT_ANSWER','RESUME_DRAFT','PREPARE_WORLD','EDIT_WORLD'].includes(msg.type)){send(await db.draft(msg));return}
       const reply=await db.handle(msg,progress=>send({type:'FORGE_PROGRESS',turn_id,progress}))
       send(reply)
       const v=reply.view
       if(localAI && reply.result==='ok' && !v.pendingRoll && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
         const version=reply.state_version
-        void sceneVoice(v).then(text=>{
-        send({type:'NARRATION',campaign_id:reply.campaign_id,state_version:version,text})}).catch(()=>{})
+        const scene=v.nodes.find(n=>n.current)?.id
+        const started=performance.now()
+        if(scene)void sceneVoice(v).then(line=>{
+          const text=db.currentVoice(reply.campaign_id,version,scene,line)
+          if(text)send({type:'NARRATION',campaign_id:reply.campaign_id,scene_id:scene,state_version:version,text,latency_ms:Math.round(performance.now()-started)})
+        }).catch(()=>{})
       }
     }catch(e){send({type:'ERROR',code:e instanceof Fault?e.message:'invalid',turn_id})}
     finally{active--}

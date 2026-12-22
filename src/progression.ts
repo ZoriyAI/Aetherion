@@ -4,8 +4,8 @@ import { randomInt } from 'node:crypto';
 import { act, applyHeroModifiers, artifactStrike, legalActions, view } from './game.ts';
 import type { Game, RNG } from './game.ts';
 import type { Action, View } from './contract.ts';
-import { CLASS_CATALOG, addClassLevel, buildCharacter, chooseAbilityScoreImprovement, chooseSubclass, classDefinition, restCharacter } from './classes.ts';
-import type { ClassCharacter, ClassId } from './classes.ts';
+import { CLASS_CATALOG, ORIGIN_FEATS, ORIGIN_TOOL_IDS, originToolName, backgroundDefinition, chooseOriginOptions, addClassLevel, buildCharacter, chooseAbilityScoreImprovement, chooseSubclass, classDefinition, restCharacter } from './classes.ts';
+import type { ClassCharacter, ClassId, FeatId } from './classes.ts';
 import { ArtifactError, applyArtifactAuras, attuneArtifact, castChargedArtifact, createArtifactState, dawnAmulet, frostWand, rechargeArtifacts, unattuneArtifact, valorBanner } from './artifacts.ts';
 import type { ArtifactState } from './artifacts.ts';
 import { conditionEffects, modifier, soloWard, savingThrowBonus } from '../packages/rules-engine/index.ts';
@@ -13,7 +13,7 @@ import type { Skill } from '../packages/rules-engine/index.ts';
 import { SKILLS } from './systems.ts';
 
 export type CharacterState = ClassCharacter;
-export type PilotState = {generationRolls?:DiceRoll[]; skillSelections?:Partial<Record<ClassId,Skill[]>>; inheritedSkills?:Skill[]; expertiseSelections?:{classId:ClassId;skill:Skill}[]; sheet: CharacterState; gear: ArtifactState; nextClassId: ClassId; combatSerial: number };
+export type PilotState = {originRules?:'phb2024';generationRolls?:DiceRoll[]; skillSelections?:Partial<Record<ClassId,Skill[]>>; inheritedSkills?:Skill[]; expertiseSelections?:{classId:ClassId;skill:Skill}[]; sheet: CharacterState; gear: ArtifactState; nextClassId: ClassId; combatSerial: number };
 type PilotGame = Game & { pilot?: PilotState };
 const secure: RNG = (min,max) => randomInt(min,max+1);
 const local = (g:Game,ru:string,en:string) => g.config.locale==='ru-RU'?ru:en;
@@ -52,7 +52,7 @@ function syncSkills(g:PilotGame){
   const rule=classSkills[p.sheet.classId],selected=learned.filter(skill=>rule.choices.includes(skill as Skill)).slice(0,rule.count) as Skill[];
   p.skillSelections={[p.sheet.classId]:selected};p.inheritedSkills=learned.filter(skill=>!selected.includes(skill as Skill)) as Skill[];
  }
- g.hero.skillProficiencies=[...new Set([...(p.inheritedSkills??[]),...Object.values(p.skillSelections).flat()])];
+ g.hero.skillProficiencies=[...new Set([...(p.originRules==='phb2024'?p.sheet.skillProficiencies??backgroundDefinition(p.sheet.origin.backgroundId).skills:[]),...(p.inheritedSkills??[]),...Object.values(p.skillSelections).flat()])];
  p.expertiseSelections??=[];
  g.hero.expertiseSkills=p.expertiseSelections.map(choice=>choice.skill);
  g.hero.jackOfAllTrades=p.sheet.classes.some(c=>c.classId==='bard'&&c.level>=2);
@@ -70,8 +70,8 @@ export function initPilot(source:Game):Game {
   const sorted=[...rolled.scores].sort((a,b)=>b-a)
   scores=Object.fromEntries(priority.map((key,i)=>[key,sorted[i]])) as AbilityScores
  }else if(!scores) scores=validateStandardArray(classDefinition(g.config.classId!).defaultStats)
- const sheet=buildCharacter({classId:g.config.classId!,abilities:scores,level:g.hero.level,origin:{speciesId:g.config.speciesId,backgroundId:g.config.backgroundId}});
- g.pilot={sheet,skillSelections:{},inheritedSkills:[],expertiseSelections:[],...(rolled?{generationRolls:rolled.rolls}:{}),gear:createArtifactState(),nextClassId:sheet.classId,combatSerial:g.enemy?1:0};
+ const sheet=buildCharacter({classId:g.config.classId!,abilities:scores,level:g.hero.level,origin:{speciesId:g.config.speciesId,backgroundId:g.config.backgroundId,...(g.config.originBonuses?{bonuses:g.config.originBonuses}:{})}});
+ g.pilot={sheet,...(g.config.worldRoster?{originRules:'phb2024' as const}:{}),skillSelections:{},inheritedSkills:[],expertiseSelections:[],...(rolled?{generationRolls:rolled.rolls}:{}),gear:createArtifactState(),nextClassId:sheet.classId,combatSerial:g.enemy?1:0};
  const full=g.hero.hp===g.hero.maxHp;
  const next=sync(g);
  if(full)next.hero.hp=next.hero.maxHp;
@@ -112,6 +112,16 @@ function newActions(g:PilotGame):Action[] {
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
  if(!g.enemy){
   const learned=g.hero.skillProficiencies??view(g).rules!.skills as Skill[];
+  if(p.originRules==='phb2024'){
+   const origin=p.sheet.origin;
+   if(['human','elf'].includes(origin.speciesId)&&!origin.speciesSkill)for(const skill of classSkills.bard.choices)if(!learned.includes(skill)&&(origin.speciesId==='human'||['insight','perception','survival'].includes(skill)))add(`pilot:origin-skill:species:${skill}`,`Навык происхождения: ${skillName(g,skill)}`,`Origin skill: ${skillName(g,skill)}`,'Выбрать владение, которое даёт вид.','Choose the proficiency granted by your species.','skill');
+   if(origin.speciesId==='human'&&!origin.humanFeatId)for(const feat of ORIGIN_FEATS)if(feat.id!==origin.featId||['skilled','magic-initiate'].includes(feat.id))add(`pilot:origin-feat:${feat.id}`,`Черта происхождения: ${feat.name.ru}`,`Origin feat: ${feat.name.en}`,feat.description.ru,feat.description.en,'skill');
+   const remaining=p.sheet.feats.filter(id=>id==='skilled').length*3-(origin.skilledSkills?.length??0)-(origin.skilledTools?.length??0);
+   if(remaining>0){
+    for(const skill of classSkills.bard.choices)if(!learned.includes(skill))add(`pilot:origin-skill:skilled:${skill}`,`Умелый: ${skillName(g,skill)}`,`Skilled: ${skillName(g,skill)}`,`Выбрать навык или инструмент · осталось ${remaining}.`,`Choose a skill or tool · ${remaining} remaining.`,'skill');
+    for(const tool of ORIGIN_TOOL_IDS)if(!p.sheet.toolProficiencies.includes(tool))add(`pilot:origin-tool:skilled:${tool}`,`Умелый: ${originToolName(tool,'ru-RU')}`,`Skilled: ${originToolName(tool,'en-US')}`,`Выбрать владение инструментом · осталось ${remaining}.`,`Choose a tool proficiency · ${remaining} remaining.`,'skill');
+   }
+  }
   const selected=p.expertiseSelections??[];
   for(const c of p.sheet.classes){
    const rule=classSkills[c.classId],count=c.classId===p.sheet.classId?rule.count:['bard','ranger','rogue'].includes(c.classId)?1:0;
@@ -154,7 +164,10 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
   if(!newActions(source).some(a=>a.id===action))throw new Error(`Action unavailable: ${action}`);
   const [,kind,id,value]=action.split(':');
   g=structuredClone(source);if(kind!=='attune'&&kind!=='cast')g.version++;
-  if(kind==='expertise')g.pilot!.expertiseSelections!.push({classId:id as ClassId,skill:value as Skill});
+  if(kind==='origin-feat')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,{humanFeatId:id as FeatId});
+  else if(kind==='origin-skill')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,id==='species'?{speciesSkill:value as Skill}:{skilledSkills:[...(g.pilot!.sheet.origin.skilledSkills??[]),value as Skill]});
+  else if(kind==='origin-tool')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,{skilledTools:[...(g.pilot!.sheet.origin.skilledTools??[]),value]});
+  else if(kind==='expertise')g.pilot!.expertiseSelections!.push({classId:id as ClassId,skill:value as Skill});
   else if(kind==='proficiency')(g.pilot!.skillSelections![id as ClassId]??=[]).push(value as Skill);
   else if(kind==='subclass')g.pilot!.sheet=chooseSubclass(g.pilot!.sheet,id as ClassId,value);
   else if(kind==='asi')g.pilot!.sheet=chooseAbilityScoreImprovement(g.pilot!.sheet,id as ClassId,Number(value),{[action.split(':')[4]]:2});
@@ -173,6 +186,7 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  if(action==='restart')return initPilot(g);
  const p=g.pilot!;
  if(action==='short-rest'||action==='long-rest')p.sheet=restCharacter(p.sheet,action==='short-rest'?'short':'long');
+ if(action==='long-rest'&&p.originRules==='phb2024'&&p.sheet.origin.speciesId==='human')g.hero.inspiration=true;
  if(!source.enemy&&g.enemy)p.combatSerial++;
  const dawnBefore=Math.floor(source.minutes/1440),dawnAfter=Math.floor(g.minutes/1440);
  if(dawnAfter>dawnBefore)p.gear=rechargeArtifacts(p.gear,{trigger:'dawn',ordinal:dawnAfter},rng);
@@ -195,3 +209,6 @@ export function pilotView(game:Game):View & {sheet?:CharacterState;gear?:Artifac
  for(const item of g.pilot.gear.items){const action=additions.find(a=>a.id===`pilot:attune:${item.id}`||a.id===`pilot:unattune:${item.id}`||a.id.startsWith(`pilot:cast:${item.id}:`));result.inventory.push({id:item.id,name:itemName(g,item.id),detail:[item.rarity,item.destroyed?local(g,'Разрушен','Destroyed'):item.consumed?local(g,'Израсходован','Consumed'):local(g,'Сохранён','Preserved'),...(item.charges===undefined?[]:[`${item.charges}/${item.maxCharges} ${local(g,'зарядов','charges')}`])].join(' · '),equipped:active(g.pilot.gear,item.id),...(action?{actionId:action.id}:{})});}
  return {...result,...(g.pilot.generationRolls?{generationRolls:structuredClone(g.pilot.generationRolls)}:{}),sheet:structuredClone(g.pilot.sheet),gear:structuredClone(g.pilot.gear)};
 }
+
+/** Read-only action seam for runners; does not build or project the full public view. */
+export function pilotActions(game:Game):Action[]{return newActions(game as PilotGame);}

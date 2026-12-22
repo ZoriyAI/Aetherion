@@ -129,7 +129,7 @@ test('a bare refusal asks for clarification without rolling or charging time',()
 test('the global threat display never borrows a faction clock and the ending clears exploration advice',()=>{
  const g=createGame(config,low)
  g.clock=4;g.fronts[0].resolved=true;g.fronts[1].clock=4;g.fronts[1].max=8
- const visible=view(g);assert.deepEqual(visible.clock,{name:'Overall threat',value:4,max:6})
+ const visible=view(g);assert.deepEqual(visible.clock,{id:'threat',name:'Overall threat',value:4,max:6})
  assert.equal(visible.fronts![1].max,8);assert.notEqual(visible.clock.name,visible.fronts![1].name)
  g.phase='epilogue';g.outcome='Dawn released'
  assert.equal(view(g).objective,g.outcome)

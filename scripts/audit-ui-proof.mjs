@@ -1,3 +1,4 @@
+import {prepareWorld,chooseHero,confirmForge} from './world-ui-setup.mjs';
 import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
@@ -13,7 +14,7 @@ await mkdir(out,{recursive:true});
 const listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
 assert.notEqual(port,4387);
 const report={out,port,database:resolve(out,'qa.sqlite'),boundary:'Real browser and server with fresh retained SQLite. Mobile Chromium viewport emulation; no physical device or owner acceptance.',cases:[],rollDecisions:[],errors:[]};
-const sourcePaths=['web/play.js','web/play.css','web/play-icons.js','src/game.ts','src/session.ts','src/progression.ts','src/contract.ts','src/systems.ts','src/classes.ts','web/dice.js','web/keeper.js'];
+const sourcePaths=['web/app.js','web/app.css','web/roster.js','src/world-contract.ts','src/roster-content.ts','src/roster-context.ts','web/play.js','web/play.css','web/play-icons.js','src/game.ts','src/session.ts','src/progression.ts','src/contract.ts','src/systems.ts','src/classes.ts','web/dice.js','web/keeper.js'];
 async function sourceHashes(){return Object.fromEntries(await Promise.all(sourcePaths.map(async path=>[path,createHash('sha256').update(await readFile(resolve(root,path))).digest('hex')])));}
 report.sourcesAtLaunch=await sourceHashes();
 const server=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:report.database},stdio:['ignore','pipe','pipe']});
@@ -32,10 +33,9 @@ try{
   await page.goto(`http://127.0.0.1:${port}`);
   if(locale==='en-US')await page.getByTestId('locale').selectOption(locale);
   await page.getByTestId('world-new').tap();
-  await page.getByTestId('hero-name').fill(locale==='ru-RU'?'Серафима Лунная Кузница':'Seraphina Moonforge');
-  await page.getByTestId('world-prompt').fill(locale==='ru-RU'?'Мир живых созвездий и стеклянных островов. Я волшебница, ищущая украденные имена звёзд.':'A world of living constellations and glass islands. I am a wizard seeking the stolen names of stars.');
-  await page.locator('[name=classId]').selectOption('wizard');
-  await page.getByTestId('forge').tap();await page.locator('.ae-play').waitFor({timeout:90000});await wait(()=>view,'initial state');
+  await prepareWorld(page,{prompt:locale==='ru-RU'?'Мир живых созвездий и стеклянных островов.':'A world of living constellations and glass islands.',press:x=>x.tap()});
+  await chooseHero(page,{name:locale==='ru-RU'?'Серафима Лунная Кузница':'Seraphina Moonforge',press:x=>x.tap()});
+  await confirmForge(page,x=>x.tap());await wait(()=>view,'initial state');
   const turn=async id=>{const before=sync;const old=await page.locator('.ae-play').elementHandle();await page.locator(`[data-action="${id}"]`).first().tap();await wait(()=>sync>before,`sync ${id}`);await wait(()=>old.evaluate(el=>!el.isConnected),`render ${id}`);await old.dispose();};
   while(view.actions.some(a=>a.id.startsWith('pilot:proficiency:'))){
    await page.locator('[data-tab=hero]').tap();await turn(view.actions.find(a=>a.id.startsWith('pilot:proficiency:')).id);
@@ -104,7 +104,7 @@ try{
   page.on('websocket',ws=>ws.on('framereceived',f=>{const m=JSON.parse(f.payload.toString());if(m.view){view=m.view;sync++;}if(m.type==='ERROR')errors.push(m.code);}));
   const turn=async id=>{const before=sync;const old=await page.locator('.ae-play').elementHandle();await page.locator(`[data-action="${id}"]`).first().tap();await wait(()=>sync>before,id);await wait(()=>old.evaluate(el=>!el.isConnected),'render '+id);await old.dispose();};
   await page.goto(`http://127.0.0.1:${port}`);await page.getByTestId('locale').selectOption('en-US');await page.getByTestId('world-new').tap();
-  await page.getByTestId('hero-name').fill('Lada Starleaf');await page.getByTestId('world-prompt').fill('A ranger protecting travelers in a city of living constellations.');await page.locator('[name=classId]').selectOption('ranger');await page.getByTestId('forge').tap();await page.locator('.ae-play').waitFor({timeout:90000});await wait(()=>view,'ranger created');
+  await prepareWorld(page,{prompt:'A city of living constellations.',press:x=>x.tap()});await chooseHero(page,{name:'Lada Starleaf',classId:'ranger',press:x=>x.tap()});await confirmForge(page,x=>x.tap());await wait(()=>view,'ranger created');
   while(view.actions.some(a=>a.id.startsWith('pilot:proficiency:'))){await page.locator('[data-tab=hero]').tap();await turn(view.actions.find(a=>a.id.startsWith('pilot:proficiency:')).id);}
   const offered=id=>view.actions.some(a=>a.id===id);
   report.twoDice={status:'unproven',route:[]};

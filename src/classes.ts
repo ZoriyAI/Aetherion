@@ -1,3 +1,6 @@
+import { PHB_2024_SPECIES_SKELETONS } from '../engine/diegetic_world_metamorphosis_v15.ts';
+import { SKILLS as CANONICAL_SKILLS } from '../packages/rules-engine/index.ts';
+import type { Skill, DamageType } from '../packages/rules-engine/index.ts';
 import {computeMulticlass2024} from '../engine/dnd2024_core_mechanics_v13.ts'
 /** Pure, serializable 2024 character chassis. Rules: owner kit docs00/docs13;
  * official cross-check: https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character
@@ -13,7 +16,7 @@ export type Name = {ru:string;en:string};
 export type AbilityScores = Record<Ability,number>;
 export type Archetype = 'VANGUARD'|'STRIKER'|'MARKSMAN'|'CASTER'|'SUPPORT'|'SPECIALIST';
 export type Armor = 'light'|'medium'|'heavy'|'shield';
-export type FeatId = 'alert'|'tough'|'magic-initiate'|'lucky';
+export type FeatId = 'alert'|'crafter'|'healer'|'lucky'|'magic-initiate'|'musician'|'savage-attacker'|'skilled'|'tavern-brawler'|'tough';
 export type ClassLevel = {classId:ClassId;level:number;subclassId?:string|null};
 export type Feature = {id:string;name:Name;level:number};
 export type ClassChassis = {
@@ -44,23 +47,59 @@ export const CLASS_CATALOG:ClassChassis[]=[
 ];
 export const classDefinition=(id:ClassId):ClassChassis=>{const c=CLASS_CATALOG.find(c=>c.id===id);if(!c)throw new RangeError('Unknown class');return c;};
 export const classToArchetype=(id:ClassId):Archetype=>classDefinition(id).archetype;
+/** Mechanical identities and concise rule summaries; never substitute a world label for these IDs.
+ * Feats: https://www.dndbeyond.com/posts/1785-the-backgrounds-and-origin-feats-in-the-2024
+ * Background data: Wizards of the Coast PHB2024 in licensed Roll20 compendium,
+ * https://roll20.net/compendium/dnd5e/Backgrounds:NAME?expansion=32231
+ */
 export const ORIGIN_FEATS:{id:FeatId;name:Name;description:Name}[]=[
- {id:'alert',name:n('Бдительный','Alert'),description:n('Бонус мастерства к инициативе.','Add proficiency bonus to initiative.')},
+ {id:'alert',name:n('Бдительный','Alert'),description:n('Бонус мастерства к инициативе; обмен инициативой с согласным союзником.','Proficiency bonus to initiative; initiative swap with a willing ally.')},
+ {id:'crafter',name:n('Ремесленник','Crafter'),description:n('Три ремесленных инструмента; скидка 20% на немагические покупки; быстрое изготовление.','Three artisan tool proficiencies; 20% nonmagical purchase discount; fast crafting.')},
+ {id:'healer',name:n('Целитель','Healer'),description:n('Лечение набором целителя за кость хитов цели; переброс единиц лечения.','Healer’s kit healing spends the target’s Hit Die; reroll healing dice showing one.')},
+ {id:'lucky',name:n('Везунчик','Lucky'),description:n('Очки удачи равны бонусу мастерства; преимущество на свой D20 Test или помеха атакующему.','Luck points equal proficiency bonus; advantage on your D20 Test or disadvantage to an attacker.')},
+ {id:'magic-initiate',name:n('Посвящённый в магию','Magic Initiate'),description:n('Два заговора и заклинание I круга выбранного списка; бесплатное применение за длинный отдых.','Two cantrips and one level-one spell from the chosen list; one free casting per long rest.')},
+ {id:'musician',name:n('Музыкант','Musician'),description:n('Три музыкальных инструмента; после отдыха исполнение даёт союзникам героическое вдохновение.','Three instrument proficiencies; a rest performance grants allies Heroic Inspiration.')},
+ {id:'savage-attacker',name:n('Дикий атакующий','Savage Attacker'),description:n('Раз за ход при попадании оружием бросить его кости урона дважды и выбрать набор.','Once per turn on a weapon hit, roll its damage dice twice and choose one set.')},
+ {id:'skilled',name:n('Умелый','Skilled'),description:n('Три владения навыками или инструментами на выбор.','Choose three skill or tool proficiencies.')},
+ {id:'tavern-brawler',name:n('Трактирный боец','Tavern Brawler'),description:n('Безоружный урон d4, переброс единиц, импровизированное оружие и толчок раз за ход.','Unarmed d4 damage, reroll ones, improvised weapon proficiency, and a once-per-turn push.')},
  {id:'tough',name:n('Крепкий','Tough'),description:n('+2 максимальных хита за каждый уровень персонажа.','Two additional maximum hit points per character level.')},
- {id:'magic-initiate',name:n('Посвящённый в магию','Magic Initiate'),description:n('Два заговора и заклинание 1-го уровня; один бесплатный каст за длинный отдых.','Two cantrips and one level-one spell; one free casting per long rest.')},
- {id:'lucky',name:n('Везунчик','Lucky'),description:n('Очки удачи равны бонусу мастерства; восстановление за длинный отдых.','Luck points equal proficiency bonus, recovered after a long rest.')},
 ];
-export const BACKGROUNDS:{id:string;name:Name;abilities:Ability[];featId:FeatId}[]=[
- {id:'guard',name:n('Стражник','Guard'),abilities:['str','int','wis'],featId:'alert'},
- {id:'farmer',name:n('Фермер','Farmer'),abilities:['str','con','wis'],featId:'tough'},
- {id:'sage',name:n('Мудрец','Sage'),abilities:['con','int','wis'],featId:'magic-initiate'},
- {id:'wayfarer',name:n('Странник','Wayfarer'),abilities:['dex','wis','cha'],featId:'lucky'},
+export type BackgroundDefinition={id:string;name:Name;abilities:Ability[];featId:FeatId;skills:Skill[];tool:string;gear:string;equipmentGold:50;magicInitiateList?:MagicInitiateChoice['list'];source:string};
+const background=(id:string,ru:string,en:string,abilities:Ability[],featId:FeatId,skills:Skill[],tool:string,gear:string,magicInitiateList?:MagicInitiateChoice['list']):BackgroundDefinition=>({id,name:n(ru,en),abilities,featId,skills,tool,gear,equipmentGold:50,...(magicInitiateList?{magicInitiateList}:{}),source:`https://roll20.net/compendium/dnd5e/Backgrounds:${en}?expansion=32231`});
+/** PHB2024 alphabetical order. Gear describes option A; every row also permits 50 GP (B). */
+export const BACKGROUNDS:BackgroundDefinition[]=[
+ background('acolyte','Послушник','Acolyte',['int','wis','cha'],'magic-initiate',['insight','religion'],'calligraphers-supplies','Calligrapher’s supplies; prayer book; holy symbol; 10 parchment sheets; robe; 8 GP','cleric'),
+ background('artisan','Ремесленник','Artisan',['str','dex','int'],'crafter',['investigation','persuasion'],'artisan-tools-choice','Chosen artisan’s tools; 2 pouches; traveler’s clothes; 32 GP'),
+ background('charlatan','Шарлатан','Charlatan',['dex','con','cha'],'skilled',['deception','sleightOfHand'],'forgery-kit','Forgery kit; costume; fine clothes; 15 GP'),
+ background('criminal','Преступник','Criminal',['dex','con','int'],'alert',['sleightOfHand','stealth'],'thieves-tools','2 daggers; thieves’ tools; crowbar; 2 pouches; traveler’s clothes; 16 GP'),
+ background('entertainer','Артист','Entertainer',['str','dex','cha'],'musician',['acrobatics','performance'],'musical-instrument-choice','Chosen instrument; 2 costumes; mirror; perfume; traveler’s clothes; 11 GP'),
+ background('farmer','Фермер','Farmer',['str','con','wis'],'tough',['animalHandling','nature'],'carpenters-tools','Sickle; carpenter’s tools; healer’s kit; iron pot; shovel; traveler’s clothes; 30 GP'),
+ background('guard','Стражник','Guard',['str','int','wis'],'alert',['athletics','perception'],'gaming-set-choice','Spear; light crossbow; 20 bolts; chosen gaming set; hooded lantern; manacles; quiver; traveler’s clothes; 12 GP'),
+ background('guide','Проводник','Guide',['dex','con','wis'],'magic-initiate',['stealth','survival'],'cartographers-tools','Shortbow; 20 arrows; cartographer’s tools; bedroll; quiver; tent; traveler’s clothes; 3 GP','druid'),
+ background('hermit','Отшельник','Hermit',['con','wis','cha'],'healer',['medicine','religion'],'herbalism-kit','Quarterstaff; herbalism kit; bedroll; philosophy book; lamp; 3 oil flasks; traveler’s clothes; 16 GP'),
+ background('merchant','Торговец','Merchant',['con','int','cha'],'lucky',['animalHandling','persuasion'],'navigators-tools','Navigator’s tools; 2 pouches; traveler’s clothes; 22 GP'),
+ background('noble','Благородный','Noble',['str','int','cha'],'skilled',['history','persuasion'],'gaming-set-choice','Chosen gaming set; fine clothes; perfume; 29 GP'),
+ background('sage','Мудрец','Sage',['con','int','wis'],'magic-initiate',['arcana','history'],'calligraphers-supplies','Quarterstaff; calligrapher’s supplies; history book; 8 parchment sheets; robe; 8 GP','wizard'),
+ background('sailor','Моряк','Sailor',['str','dex','wis'],'tavern-brawler',['acrobatics','perception'],'navigators-tools','Dagger; navigator’s tools; rope; traveler’s clothes; 20 GP'),
+ background('scribe','Писец','Scribe',['dex','int','wis'],'skilled',['investigation','perception'],'calligraphers-supplies','Calligrapher’s supplies; fine clothes; lamp; 3 oil flasks; 12 parchment sheets; 23 GP'),
+ background('soldier','Солдат','Soldier',['str','dex','con'],'savage-attacker',['athletics','intimidation'],'gaming-set-choice','Spear; shortbow; 20 arrows; chosen gaming set; healer’s kit; quiver; traveler’s clothes; 14 GP'),
+ background('wayfarer','Странник','Wayfarer',['dex','wis','cha'],'lucky',['insight','stealth'],'thieves-tools','2 daggers; thieves’ tools; gaming set; bedroll; 2 pouches; traveler’s clothes; 16 GP'),
 ];
-/** Species are identity metadata; their ability boosts are always zero in 2024. */
-export const SPECIES=[sub('human','Человек','Human'),sub('elf','Эльф','Elf'),sub('dwarf','Дварф','Dwarf'),sub('halfling','Полурослик','Halfling'),sub('gnome','Гном','Gnome'),sub('dragonborn','Драконорождённый','Dragonborn'),sub('goliath','Голиаф','Goliath'),sub('orc','Орк','Orc'),sub('tiefling','Тифлинг','Tiefling'),sub('aasimar','Аасимар','Aasimar')];
+export const backgroundDefinition=(id:string):BackgroundDefinition=>{const found=BACKGROUNDS.find(b=>b.id===id);if(!found)throw new RangeError('Unknown background');return found;};
+/** Preserve the published ten skeletons including every trait, with no species ASI. */
+export const SPECIES=[sub('human','Человек','Human'),sub('elf','Эльф','Elf'),sub('dwarf','Дварф','Dwarf'),sub('halfling','Полурослик','Halfling'),sub('gnome','Гном','Gnome'),sub('dragonborn','Драконорождённый','Dragonborn'),sub('goliath','Голиаф','Goliath'),sub('orc','Орк','Orc'),sub('tiefling','Тифлинг','Tiefling'),sub('aasimar','Аасимар','Aasimar')].map(entry=>({...entry,...structuredClone(PHB_2024_SPECIES_SKELETONS[`species:${entry.id}`])}));
+export const speciesDefinition=(id:string)=>{const found=SPECIES.find(s=>s.id===id);if(!found)throw new RangeError('Unknown species');return found;};
 export type MagicInitiateChoice={list:'cleric'|'druid'|'wizard';ability:'int'|'wis'|'cha';cantrips:[string,string];spell:string};
-export type OriginInput={speciesId?:string;backgroundId?:string;bonuses?:Partial<AbilityScores>;magicInitiate?:MagicInitiateChoice|null};
-export type Origin={speciesId:string;backgroundId:string;bonuses:Partial<AbilityScores>;featId:FeatId;magicInitiate:MagicInitiateChoice|null};
+export type OriginInput={speciesId?:string;backgroundId?:string;bonuses?:Partial<AbilityScores>;magicInitiate?:MagicInitiateChoice|null;humanFeatId?:FeatId;humanMagicInitiate?:MagicInitiateChoice;speciesSkill?:Skill;skilledSkills?:Skill[];skilledTools?:string[]};
+export type Origin={speciesId:string;backgroundId:string;bonuses:Partial<AbilityScores>;featId:FeatId;magicInitiate:MagicInitiateChoice|null;humanFeatId?:FeatId;humanMagicInitiate?:MagicInitiateChoice;speciesSkill?:Skill;skilledSkills?:Skill[];skilledTools?:string[]};
+export const ORIGIN_TOOL_IDS=['alchemists-supplies','brewers-supplies','calligraphers-supplies','carpenters-tools','cartographers-tools','cobblers-tools','cooks-utensils','glassblowers-tools','jewelers-tools','leatherworkers-tools','masons-tools','painters-supplies','potters-tools','smiths-tools','tinkers-tools','weavers-tools','woodcarvers-tools','disguise-kit','forgery-kit','herbalism-kit','navigators-tools','poisoners-kit','thieves-tools','dice-set','dragonchess-set','playing-card-set','three-dragon-ante-set','bagpipes','drum','dulcimer','flute','horn','lute','lyre','pan-flute','shawm','viol'];
+const ORIGIN_TOOL_RU=['Припасы алхимика','Припасы пивовара','Припасы каллиграфа','Инструменты плотника','Инструменты картографа','Инструменты сапожника','Кухонная утварь','Инструменты стеклодува','Инструменты ювелира','Инструменты кожевника','Инструменты каменщика','Припасы художника','Инструменты гончара','Инструменты кузнеца','Инструменты ремонтника','Инструменты ткача','Инструменты резчика по дереву','Набор для грима','Набор для фальсификации','Набор травника','Инструменты навигатора','Набор отравителя','Воровские инструменты','Игральные кости','Драконьи шахматы','Игральные карты','Ставка трёх драконов','Волынка','Барабан','Цимбалы','Флейта','Рожок','Лютня','Лира','Свирель','Шалмей','Виола'];
+export function originToolName(id:string,locale:'ru-RU'|'en-US'):string{const i=ORIGIN_TOOL_IDS.indexOf(id);if(i<0)throw new RangeError('Unknown tool');return locale==='ru-RU'?ORIGIN_TOOL_RU[i]:id.replaceAll('-',' ');}
+export type OriginMechanics={speedFt:number;darkvisionFt:number;resistances:DamageType[];savingThrowAdvantages:string[];resourceful:boolean;halflingLuck:boolean;dwarfHpPerLevel:number};
+export function originMechanics(speciesId:string):OriginMechanics{
+ const species=speciesDefinition(speciesId);
+ return {speedFt:species.baseSpeedFt,darkvisionFt:species.darkvisionFt,resistances:speciesId==='aasimar'?['necrotic','radiant']:speciesId==='dwarf'?['poison']:[],savingThrowAdvantages:speciesId==='elf'?['charmed']:speciesId==='halfling'?['frightened']:speciesId==='dwarf'?['poisoned']:speciesId==='gnome'?['int','wis','cha']:[],resourceful:speciesId==='human',halflingLuck:speciesId==='halfling',dwarfHpPerLevel:speciesId==='dwarf'?1:0};
+}
 export type Resource={remaining:number;max:number;recovery:'short'|'long';shortRecovery?:number};
 export type SlotState={casterLevel:number;standard:number[];standardMax:number[];pact:{level:number;remaining:number;max:number}};
 export type BalanceBudget={hitDie:number;armorProf:number;casterTier:number;featureBudget:number};
@@ -69,6 +108,7 @@ export type FeatSelection={classId:ClassId;level:number;abilityBonuses:Partial<A
 export type ClassCharacter={
  schemaVersion:1;classId:ClassId;level:number;totalLevel:number;classes:ClassLevel[];
  baseAbilities:AbilityScores;abilities:AbilityScores;origin:Origin;feats:FeatId[];featSelections:FeatSelection[];
+ skillProficiencies:Skill[];toolProficiencies:string[];originMechanics:OriginMechanics;
  proficiencyBonus:number;maxHp:number;hitDice:Record<string,number>;savingThrows:Ability[];armorProficiencies:Armor[];
  armorClassOptions:{id:string;value:number;allowsShield:boolean}[];features:Feature[];pendingSubclass:ClassId[];
  pendingFeats:{classId:ClassId;level:number;kind:'ability-score-improvement'|'epic-boon'}[];
@@ -114,16 +154,26 @@ export function validateMetaClass(meta:MetaClass):true{
 export function composeMetaClass(baseClassId:ClassId,subclassShardId:string,settingPhysicsTag:string,name:Name):MetaClass{const meta={baseClassId,subclassShardId,settingPhysicsTag,name:{...name},budget:classBudget(baseClassId)};validateMetaClass(meta);return meta;}
 function resolveOrigin(input:OriginInput|undefined,id:ClassId):Origin{
  const backgroundId=input?.backgroundId??(id==='wizard'?'sage':['barbarian','fighter','paladin'].includes(id)?'farmer':'wayfarer');
- const b=BACKGROUNDS.find(b=>b.id===backgroundId);if(!b)throw new RangeError('Unknown background');
- const speciesId=input?.speciesId??'human';if(!SPECIES.some(s=>s.id===speciesId))throw new RangeError('Unknown species');
+ const b=backgroundDefinition(backgroundId);
+ const speciesId=input?.speciesId??'human';speciesDefinition(speciesId);
  const chosen=input?.bonuses??{[b.abilities.includes(classDefinition(id).key)?classDefinition(id).key:b.abilities[0]]:2,[b.abilities.find(a=>a!==(b.abilities.includes(classDefinition(id).key)?classDefinition(id).key:b.abilities[0]))!]:1};
  const entries=Object.entries(chosen);if(entries.some(([a,v])=>!b.abilities.includes(a as Ability)||!Number.isInteger(v)||v!<1||v!>2)||entries.reduce((s,[,v])=>s+v!,0)!==3||![2,3].includes(entries.length))throw new RangeError('Background boosts must be +2/+1 or +1/+1/+1 in its three abilities');
  let magicInitiate:MagicInitiateChoice|null=null;
- if(b.featId==='magic-initiate'){
-  magicInitiate=input?.magicInitiate??{list:'wizard',ability:'int',cantrips:['mage-hand','minor-illusion'],spell:'shield'};
+ if(b.featId==='magic-initiate'||input?.humanFeatId==='magic-initiate'){
+  magicInitiate=input?.magicInitiate??(b.magicInitiateList==='cleric'?{list:'cleric',ability:'wis',cantrips:['light','sacred-flame'],spell:'cure-wounds'}:b.magicInitiateList==='druid'?{list:'druid',ability:'wis',cantrips:['druidcraft','guidance'],spell:'cure-wounds'}:{list:'wizard',ability:'int',cantrips:['mage-hand','minor-illusion'],spell:'shield'});
+  if(b.magicInitiateList&&magicInitiate.list!==b.magicInitiateList)throw new RangeError('Background fixes the Magic Initiate spell list');
   if(!['cleric','druid','wizard'].includes(magicInitiate.list)||!['int','wis','cha'].includes(magicInitiate.ability)||magicInitiate.cantrips.length!==2||new Set(magicInitiate.cantrips).size!==2||[...magicInitiate.cantrips,magicInitiate.spell].some(s=>typeof s!=='string'||!s.trim()||s.length>100))throw new RangeError('Magic Initiate needs a spell list, ability, two distinct cantrips and a level-one spell identity');
- }else if(input?.magicInitiate)throw new RangeError('Background does not grant Magic Initiate');
- return {speciesId,backgroundId,bonuses:{...chosen},featId:b.featId,magicInitiate:magicInitiate?{...magicInitiate,cantrips:[...magicInitiate.cantrips]}:null};
+ }else if(input?.magicInitiate)throw new RangeError('Origin does not grant Magic Initiate');
+ if(input?.humanFeatId&&(speciesId!=='human'||!ORIGIN_FEATS.some(f=>f.id===input.humanFeatId)||input.humanFeatId===b.featId&&!['skilled','magic-initiate'].includes(input.humanFeatId)))throw new RangeError('Human bonus origin feat must be a distinct origin feat');
+ if(input?.speciesSkill&&(b.skills.includes(input.speciesSkill)||!Object.hasOwn(CANONICAL_SKILLS,input.speciesSkill)||!['human','elf'].includes(speciesId)||speciesId==='elf'&&!['insight','perception','survival'].includes(input.speciesSkill)))throw new RangeError('Invalid species skill proficiency');
+ const skilledSkills=[...(input?.skilledSkills??[])],skilledTools=[...(input?.skilledTools??[])];
+ if(skilledSkills.length+skilledTools.length>3*((b.featId==='skilled'?1:0)+(input?.humanFeatId==='skilled'?1:0))||new Set([...skilledSkills,...skilledTools]).size!==skilledSkills.length+skilledTools.length||skilledSkills.some(skill=>!Object.hasOwn(CANONICAL_SKILLS,skill)||b.skills.includes(skill)||skill===input?.speciesSkill)||skilledTools.some(tool=>!ORIGIN_TOOL_IDS.includes(tool)||tool===b.tool))throw new RangeError('Skilled grants three distinct new skills or tools');
+ let humanMagicInitiate=input?.humanMagicInitiate;
+ if(input?.humanFeatId==='magic-initiate'&&b.featId==='magic-initiate'){
+  humanMagicInitiate??=b.magicInitiateList==='wizard'?{list:'cleric',ability:'wis',cantrips:['light','sacred-flame'],spell:'cure-wounds'}:{list:'wizard',ability:'int',cantrips:['mage-hand','minor-illusion'],spell:'shield'};
+  if(humanMagicInitiate.list===magicInitiate?.list||!['cleric','druid','wizard'].includes(humanMagicInitiate.list)||!['int','wis','cha'].includes(humanMagicInitiate.ability)||humanMagicInitiate.cantrips.length!==2||new Set(humanMagicInitiate.cantrips).size!==2||[...humanMagicInitiate.cantrips,humanMagicInitiate.spell].some(id=>!id.trim()||id.length>100))throw new RangeError('Repeated Magic Initiate requires a different spell list and valid spell choices');
+ }else if(humanMagicInitiate)throw new RangeError('Extra Magic Initiate choices require the repeated feat');
+ return {speciesId,backgroundId,bonuses:{...chosen},featId:b.featId,magicInitiate:magicInitiate?{...magicInitiate,cantrips:[...magicInitiate.cantrips]}:null,...(input?.humanFeatId?{humanFeatId:input.humanFeatId}:{}),...(humanMagicInitiate?{humanMagicInitiate:structuredClone(humanMagicInitiate)}:{}),...(input?.speciesSkill?{speciesSkill:input.speciesSkill}:{}),...(skilledSkills.length?{skilledSkills}:{}),...(skilledTools.length?{skilledTools}:{})};
 }
 function meetsMulticlass(id:ClassId,a:AbilityScores){return id==='fighter'?a.str>=13||a.dex>=13:classDefinition(id).primaryAbilities.every(key=>a[key]>=13);}
 function featLevels(id:ClassId){return unique([4,8,12,16,19,...(id==='fighter'?[6,14]:id==='rogue'?[10]:[])]).sort((a,b)=>a-b);}
@@ -142,7 +192,7 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
   for(const [a,v]of entries){const ability=a as Ability;if(abilities[ability]+v!>20)throw new RangeError('Ability-score improvement exceeds 20');abilities[ability]+=v!;}seen.add(identity);
  }
  if(classes.length>1&&classes.some(c=>!meetsMulticlass(c.classId,abilities)))throw new RangeError('Multiclass requires primary ability 13 for every class');
- const pb=proficiency(totalLevel),feats=[origin.featId],con=modifier(abilities.con),slots=spellSlotsFor(classes),resources:Record<string,Resource>={};
+ const pb=proficiency(totalLevel),feats:FeatId[]=[origin.featId,...(origin.humanFeatId?[origin.humanFeatId]:[])],con=modifier(abilities.con),slots=spellSlotsFor(classes),resources:Record<string,Resource>={};
  const add=(id:string,max:number,recovery:Resource['recovery']='long',shortRecovery?:number)=>{resources[id]={remaining:max,max,recovery,...(shortRecovery===undefined?{}:{shortRecovery})};};
  const barb=levelOf(classes,'barbarian'),bard=levelOf(classes,'bard'),cleric=levelOf(classes,'cleric'),druid=levelOf(classes,'druid'),fighter=levelOf(classes,'fighter'),monk=levelOf(classes,'monk'),paladin=levelOf(classes,'paladin'),ranger=levelOf(classes,'ranger'),rogue=levelOf(classes,'rogue'),sorc=levelOf(classes,'sorcerer'),wizard=levelOf(classes,'wizard');
  if(barb)add('rage',barb>=17?6:barb>=12?5:barb>=6?4:barb>=3?3:2,'long',1);
@@ -155,7 +205,7 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
  if(ranger)add('hunters-mark-free',ranger>=17?6:ranger>=13?5:ranger>=9?4:ranger>=5?3:2);
  if(sorc){add('innate-sorcery',2);if(sorc>=2)add('sorcery-points',sorc);}
  if(wizard)add('arcane-recovery',1);
- if(feats.includes('lucky'))add('luck',pb);if(feats.includes('magic-initiate'))add('magic-initiate-free',1);
+ if(feats.includes('lucky'))add('luck',pb);if(feats.includes('magic-initiate'))add('magic-initiate-free',1);if(origin.humanMagicInitiate)add(`magic-initiate-free:${origin.humanMagicInitiate.list}`,1);
  const armor=unique(classes.flatMap((c,i)=>i===0?classDefinition(c.classId).armor:['barbarian','fighter','paladin','ranger'].includes(c.classId)?['light','medium','shield'] as Armor[]:['bard','rogue','warlock'].includes(c.classId)?['light'] as Armor[]:[]));
  const acOptions=[{id:'unarmored',value:10+modifier(abilities.dex),allowsShield:true}];
  // Multiclass Unarmored Defense is acquired only once; formulas are alternatives, never additive.
@@ -165,8 +215,9 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
  const features=classes.flatMap(c=>{const def=classDefinition(c.classId),features=def.features.filter(f=>f.level<=c.level).map(f=>({...f,name:{...f.name}}));const selected=def.subclasses.find(s=>s.id===c.subclassId);if(selected)features.push({id:`subclass:${c.classId}:${selected.id}`,name:{...selected.name},level:3});return features;});
  let maxHp=0;const hitDice:Record<string,number>={};for(const [i,c]of classes.entries()){const die=classDefinition(c.classId).hitDie;hitDice[`d${die}`]=(hitDice[`d${die}`]??0)+c.level;maxHp+=(i===0?Math.max(1,die+con):0)+(c.level-(i===0?1:0))*Math.max(1,die/2+1+con);}
  if(feats.includes('tough'))maxHp+=totalLevel*2;
+ const speciesMechanics=originMechanics(origin.speciesId);maxHp+=totalLevel*speciesMechanics.dwarfHpPerLevel;
  if(input.metaClass){validateMetaClass(input.metaClass);if(input.metaClass.baseClassId!==input.classId)throw new RangeError('Meta-class base must match starting chassis');const selected=classes[0].subclassId;if(selected&&selected!==input.metaClass.subclassShardId)throw new RangeError('Meta-class shard differs from selected subclass');}
- return {schemaVersion:1,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
+ return {schemaVersion:1,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,skillProficiencies:unique([...backgroundDefinition(origin.backgroundId).skills,...(origin.speciesSkill?[origin.speciesSkill]:[]),...(origin.skilledSkills??[])]),toolProficiencies:unique([...(backgroundDefinition(origin.backgroundId).tool.endsWith('-choice')?[]:[backgroundDefinition(origin.backgroundId).tool]),...(origin.skilledTools??[])]),originMechanics:speciesMechanics,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
   spellcasting:classes.flatMap(c=>{const def=classDefinition(c.classId),ability=thirdCaster(c)?'int':def.spellAbility;if(!ability)return [];const own=spellSlotsFor([c]);return [{classId:c.classId,ability,saveDC:8+pb+modifier(abilities[ability]),attackBonus:pb+modifier(abilities[ability]),maxSpellLevel:Math.max(own.standardMax.findLastIndex(n=>n>0)+1,own.pact.level)}];}),slots,resources,slotUsedThisTurn:false,conditions:[],exhaustion:0,active:{rage:false,innateSorcery:false},metaClass:input.metaClass?structuredClone(input.metaClass):null,
   mechanics:{attacksPerAction:fighter>=20?4:fighter>=11?3:classes.some(c=>['barbarian','fighter','monk','paladin','ranger'].includes(c.classId)&&c.level>=5)?2:1,sneakAttackDice:rogue?Math.ceil(rogue/2):0,martialArtsDie:monk?(monk>=17?12:monk>=11?10:monk>=5?8:6):0,bardicInspirationDie:bard?(bard>=15?12:bard>=10?10:bard>=5?8:6):0,rageDamage:barb?(barb>=16?4:barb>=9?3:2):0,auraProtectionBonus:paladin>=6?Math.max(1,modifier(abilities.cha)):0,initiativeBonus:modifier(abilities.dex)+(feats.includes('alert')?pb:0),weaponMasteries:main.id==='barbarian'?2:main.id==='fighter'?3:['rogue','paladin','ranger'].includes(main.id)?2:0,wildShapeTempHp:druid>=2?druid:0}};
 }
@@ -207,3 +258,9 @@ export function restCharacter(state:ClassCharacter,kind:'short'|'long'):ClassCha
  next.slots.pact.remaining=next.slots.pact.max;if(kind==='long'){next.slots.standard=[...next.slots.standardMax];next.exhaustion=Math.max(0,next.exhaustion-1);}next.active={rage:false,innateSorcery:false};next.slotUsedThisTurn=false;return next;
 }
 export const CONDITION_CATALOG=CONDITIONS.map((id,i)=>({id,name:n(['Ослеплён','Очарован','Оглохший','Истощение','Испуган','Схвачен','Недееспособен','Невидим','Парализован','Окаменевший','Отравлен','Сбит с ног','Опутан','Ошеломлён','Без сознания'][i],id)}));
+
+/** Rebuild from base scores so selecting an origin never stacks ASI or restores spent resources. */
+export function chooseOriginOptions(state:ClassCharacter,choices:Partial<Pick<OriginInput,'humanFeatId'|'humanMagicInitiate'|'speciesSkill'|'skilledSkills'|'skilledTools'>>):ClassCharacter{
+ if(choices.humanFeatId&&state.origin.humanFeatId||choices.speciesSkill&&state.origin.speciesSkill)throw new RangeError('Origin choice already selected');
+ return rebuild({...state,origin:{...state.origin,...structuredClone(choices)}});
+}

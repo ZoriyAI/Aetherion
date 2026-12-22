@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0-alpha.2",
+  "seats": [
+    {
+      "player_count": 1,
+      "response": "DRAFT_UPDATED",
+      "code": null
+    },
+    {
+      "player_count": 2,
+      "response": "ERROR",
+      "code": "invalid"
+    },
+    {
+      "player_count": 3,
+      "response": "ERROR",
+      "code": "invalid"
+    },
+    {
+      "player_count": 4,
+      "response": "ERROR",
+      "code": "invalid"
+    }
+  ],
+  "partyAdmission": false
+}

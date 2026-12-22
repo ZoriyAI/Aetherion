@@ -42,7 +42,7 @@ export function localWorldGraph(config:Config,seed:WorldSeed):WorldGraph {
  const fragments=premise.split(/[.!?;\n]+/u).map(s=>s.trim()).filter(Boolean)
  const count=config.scope==='oneshot'?1:2+fingerprint%4
  for(let i=0;i<count;i++){
-  const fragment=fragments[i%Math.max(1,fragments.length)]?.slice(0,100)
+  const fragment=config.worldFirst?undefined:fragments[i%Math.max(1,fragments.length)]?.slice(0,100)
   const parent=middle[(fingerprint+i)%middle.length]
   const other=middle[(fingerprint+i+1)%middle.length]
   const id=`branch-${fingerprint.toString(36)}-${i+1}`

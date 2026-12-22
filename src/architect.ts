@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import {validateWorldGraph} from './world-graph.ts'
 import { buildHero, createGame } from './game.ts'
-import type { Config } from './contract.ts'
+import type { Config, WorldSeed } from './contract.ts'
 import { forge } from './director.ts'
 import { CLASSES,SHARDS } from './rules-content.ts'
 
@@ -10,7 +10,14 @@ const map=z.record(z.string(),z.object({name:localized,desc:localized,poi:locali
 const slots=['harbor','archive','market','forge','observatory','sanctuary','spire']
 const manifest=z.object({nodes:map.refine(n=>slots.every(k=>k in n)),npc:z.object({name:localized}),boss:z.object({name:localized}),front:z.object({title:localized,goal:localized})})
 
-export async function buildWorld(input:Config,progress:(pct:number)=>void,offline=false) {
+export async function prepareWorldSeed(config:Config,offline=false):Promise<WorldSeed>{
+ let {seed}=await forge(config,offline?{mode:'offline'}:undefined)
+ if(!manifest.safeParse(seed).success)seed=(await forge(config,{mode:'offline'})).seed
+ manifest.parse(seed)
+ if(seed.graph)validateWorldGraph(seed.graph)
+ return seed
+}
+export async function buildWorld(input:Config,progress:(pct:number)=>void,offline=false,prepared?:WorldSeed) {
  const config=Object.freeze(structuredClone(input))
  const tech=config.setting==='cyberpunk',ru=config.locale==='ru-RU'
  const taxonomy={
@@ -23,10 +30,11 @@ export async function buildWorld(input:Config,progress:(pct:number)=>void,offlin
  const blueprint=CLASSES[config.archetype.toLowerCase() as keyof typeof CLASSES]
  if(!blueprint.shards.every(s=>s in SHARDS)||Object.keys(hero.stats).length!==6)throw new Error('Blueprint')
  progress(50)
- let hydrated=await forge(config,offline?{mode:'offline'}:undefined)
- if(!manifest.safeParse(hydrated.seed).success)hydrated=await forge(config,{mode:'offline'})
- manifest.parse(hydrated.seed)
- if(hydrated.seed.graph)validateWorldGraph(hydrated.seed.graph)
+ const hydrated={...config,seed:prepared??await prepareWorldSeed(config,offline)}
+ if(config.worldRoster){
+  const world=config.worldRoster.ontology
+  Object.assign(taxonomy,{name:world.worldName,currency:world.currencyName,resource:world.powerParadigm,fire:world.damageManifestations.Fire})
+ }
  progress(75)
  const game=createGame(hydrated)
  const ids=new Set(game.graph.map(it=>it.id))

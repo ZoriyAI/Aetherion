@@ -1,11 +1,12 @@
 export const ARCHETYPES = ['VANGUARD','STRIKER','MARKSMAN','CASTER','SUPPORT','SPECIALIST'] as const
-export type Config = {abilityMode?:'standard'|'pointBuy'|'roll',baseScores?:import('../packages/rules-engine/dice.ts').AbilityScores,classId?:import('./classes.ts').ClassId,speciesId?:string,backgroundId?:string,gravityG?:0|0.5|1|1.8,playerConcept?:string,gender?:string,laws?:string[],magicTech?:string,seed?:WorldSeed,scope?:'oneshot'|'campaign'|'sandbox',locale:'ru-RU'|'en-US',setting:'fantasy'|'cyberpunk',heroName:string,archetype:typeof ARCHETYPES[number],tone:string,worldPrompt:string,lines:string,veils:string}
+export type Config = import('./world-contract.ts').WorldChoices & {abilityMode?:'standard'|'pointBuy'|'roll',baseScores?:import('../packages/rules-engine/dice.ts').AbilityScores,classId?:import('./classes.ts').ClassId,speciesId?:string,backgroundId?:string,gravityG?:0|0.5|1|1.8,playerConcept?:string,gender?:string,laws?:string[],magicTech?:string,seed?:WorldSeed,scope?:'oneshot'|'campaign'|'sandbox',locale:'ru-RU'|'en-US',setting:'fantasy'|'cyberpunk',heroName:string,archetype:typeof ARCHETYPES[number],tone:string,worldPrompt:string,lines:string,veils:string}
 export type Action = {id:string,label:string,detail?:string,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
 export type View = Config & {
+  turnResolution?:import('./personal-arcs.ts').ArcResolution & {action:string},
   society?: ReturnType<typeof import('./society.ts').societyView>,
   phase:'explore'|'combat'|'death'|'camp'|'loot'|'epilogue',chapter:string,gm:string,objective:string,location:string,light:string,time:string,
   hero:{bloodied?:boolean,level:number,tempHP?:number,hp:number,maxHp:number,ac:number,resource:number,maxResource:number,resourceName:string,stats:Record<string,number>,exhaustion:number,inspiration:boolean,conditions:string[],gold:number,supplies:number},
-  clock:{name:string,value:number,max:number},reputation:number,clues:string[],
+  clock:{id?:string,name:string,value:number,max:number},reputation:number,clues:string[],
   actions:Action[],inventory:{id:string,name:string,detail:string,equipped:boolean,actionId?:string}[],nodes:{id:string,name:string,visited:boolean,current:boolean,links:string[],actionId?:string}[],
   npc?:{name:string,attitude:string},enemy?:{bloodied?:boolean,minion?:{name:string,hp:number,maxHp:number,ac:number},name:string,hp:number,maxHp:number,phase:number,zone:string,round:number,intent?:string},
   death?:{success:number,failure:number},pendingRoll?:{label:string,dc:number,bonus:number},lastRoll?:{rawFaces?:number[],label:string,dc:number,bonus:number,face:number,total:number,success:boolean},

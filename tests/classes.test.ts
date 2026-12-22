@@ -4,9 +4,9 @@ import { CLASS_CATALOG, BACKGROUNDS, CONDITION_CATALOG, ORIGIN_FEATS, buildChara
 import type { ClassId, AbilityScores } from '../src/classes.ts';
 const versatile:AbilityScores={str:13,dex:13,con:13,int:13,wis:13,cha:13};
 
-test('all twelve bilingual chassis, four origin feats and fifteen canonical conditions',()=>{
+test('all twelve bilingual chassis, ten origin feats and fifteen canonical conditions',()=>{
  assert.equal(CLASS_CATALOG.length,12);assert.equal(new Set(CLASS_CATALOG.map(c=>c.id)).size,12);
- assert.equal(ORIGIN_FEATS.length,4);assert.equal(CONDITION_CATALOG.length,15);
+ assert.deepEqual(ORIGIN_FEATS.map(f=>f.id).sort(),['alert','crafter','healer','lucky','magic-initiate','musician','savage-attacker','skilled','tavern-brawler','tough']);assert.equal(CONDITION_CATALOG.length,15);
  for(const c of CLASS_CATALOG){assert.ok(c.name.ru&&c.name.en);assert.equal(c.subclassLevel,3);assert.equal(c.subclasses.length,4);assert.ok(c.features.length>2);assert.ok(classToArchetype(c.id));}
 });
 test('every class has legal standard-array defaults, serializes and derives levels 1 through 20',()=>{

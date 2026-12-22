@@ -1,6 +1,6 @@
 {
  "name": "aetherion-voice-of-worlds",
- "version": "0.1.0-alpha.1",
+ "version": "0.1.0-alpha.2",
  "type": "module",
  "private": true,
  "engines": {
@@ -12,7 +12,10 @@
   "check": "tsc --noEmit",
   "smoke": "node scripts/smoke.mjs",
   "verify:parity": "node --test tests/*parity*.test.ts tests/damage91.test.ts",
-  "verify:kit": "node scripts/audit-kit.mjs",
+  "verify:kit": "node scripts/audit-v15.mjs",
+  "verify:kit:v14": "node scripts/audit-kit.mjs",
+  "verify:world": "node scripts/world-first-proof.mjs",
+  "verify:mobile-combat": "node scripts/mobile-combat-proof.mjs",
   "verify:matrix": "python3 -IB scripts/matrix-report.py",
   "verify:rules": "node scripts/check-rules.mjs"
  },
