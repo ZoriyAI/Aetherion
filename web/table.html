@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>AETHERION · Общий стол</title><meta name="theme-color" content="#070b12">
+<link rel="icon" href="/sigil.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/table.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head>
+<body class="table-page"><div id="sky" aria-hidden="true"></div>
+<header class="table-nav"><a href="/" class="table-brand"><img src="/sigil.svg" alt=""><span>AETHERION<small data-copy="brand">Голос миров</small></span></a><span id="connection" role="status"></span><div class="table-nav-tools"><button id="reconnect" type="button" hidden></button><select id="table-lang" aria-label="Language"><option value="ru-RU">RU</option><option value="en-US">EN</option></select></div></header>
+<main class="table-shell"><div id="table-notice" class="table-notice" role="status" hidden></div>
+<section id="entrance"></section>
+<section id="room" hidden>
+ <header class="room-heading"><div><span class="table-eyebrow" data-copy="table">ОБЩИЙ СТОЛ</span><h1 id="world-title"></h1><p id="room-meta"></p></div><div class="room-tools"><button type="button" id="refresh-table" data-wire class="table-button subtle"></button><button type="button" id="invite" class="table-button"></button><button type="button" id="switch-table" class="table-button subtle"></button></div></header>
+ <div id="invite-panel" class="invite-panel" hidden><label for="invite-url" data-copy="inviteLabel">Ссылка для друзей</label><div><input id="invite-url" readonly><button type="button" id="copy-invite" class="table-button"></button></div><p data-copy="inviteHelp">Ссылка открывает свободное место. Ваш ключ места остаётся в этом браузере.</p></div>
+ <div class="room-layout">
+ <div class="table-main"><section id="scene" class="table-card scene-card"></section><section id="character-setup" class="table-card" hidden></section><section id="reaction" class="table-card reaction-card" hidden aria-live="polite"></section><section id="proposal" class="table-card proposal-card" hidden aria-live="polite"></section><section id="combat" class="table-card" hidden></section><section id="table-actions" class="table-card" hidden></section>
+ <section class="table-card conversation"><header class="card-heading"><h2 data-copy="conversation">Разговор за столом</h2><div class="channel-tabs" role="group" aria-label="Channels"><button type="button" id="public-tab" aria-pressed="true"></button><button type="button" id="private-tab" aria-pressed="false"></button></div></header><div id="messages" class="table-messages" role="log" aria-live="polite" aria-relevant="additions text"></div><form id="say-form"><div class="say-routing"><label><span data-copy="mode">Как сказать</span><select id="say-mode" name="mode"><option value="ic"></option><option value="ooc"></option><option value="whisper"></option></select></label><label id="recipient-label" hidden><span data-copy="recipient">Кому</span><select id="recipient" name="target_player_id"></select></label></div><label class="sr-only" for="say-text" data-copy="message">Сообщение</label><div class="say-compose"><textarea id="say-text" name="text" rows="2" maxlength="500" required></textarea><button type="submit" class="table-button primary" id="send-say"></button></div><p id="channel-help" class="table-hint"></p></form></section>
+ <details class="table-card event-journal"><summary data-copy="journal">Журнал событий</summary><ol id="events"></ol></details></div>
+ <aside class="table-aside"><section class="table-card keeper-card"><div id="table-keeper" aria-hidden="true"></div><span class="table-eyebrow" data-copy="storyteller">ЭТЕРИОН · ВЕДУЩИЙ</span><p data-copy="keeperHelp">Рассказывайте, что делает герой. Ведущий предложит ставку; движок подтвердит исход.</p></section><section id="party" class="table-card"></section><section id="self" class="table-card"></section><div id="profile"></div></aside>
+ </div>
+</section>
+<footer class="table-footer"><a href="/" data-copy="home">← К одиночной игре</a><span data-copy="footer">Общая история. Ваш собственный герой.</span></footer>
+</main><script type="module" src="/table.js"></script></body></html>

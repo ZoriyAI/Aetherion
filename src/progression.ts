@@ -75,7 +75,7 @@ export function initPilot(source:Game):Game {
  const full=g.hero.hp===g.hero.maxHp;
  const next=sync(g);
  if(full)next.hero.hp=next.hero.maxHp;
- next.tempHP=soloWard(next.hero.level,classDefinition(sheet.classId).hitDie).tempHP;
+ if(!next.config.strictDnd2024)next.tempHP=soloWard(next.hero.level,classDefinition(sheet.classId).hitDie).tempHP;
  return next;
 }
 

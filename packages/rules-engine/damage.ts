@@ -40,6 +40,8 @@ export function grantTemporaryHP(current: number, offered: number, choice: 'keep
 }
 
 export interface DamageInput {
+ /** Opt in to RAW instant death at every level and party size; absent retains legacy protection. */
+ strictDnd2024?: boolean;
  target: DamageTarget; components: readonly DamageComponent[]; defenses?: DamageDefense; critical?: boolean;
  saveForHalfSucceeded?: boolean; evasion?: boolean;
  /** v8 doc15: raw damage below this object threshold is ignored. */
@@ -76,7 +78,7 @@ export function applyDamage(input: DamageInput) {
  const overflow = Math.max(0, hpDamage - beforeHP);
  target.hp = Math.max(0, beforeHP - hpDamage);
  // Protection covers falling to zero; damage to an already dying target uses full final damage.
- const instantDeath = damage > 0 && (beforeHP === 0 ? damage >= target.maxHp : target.hp === 0 && overflow >= target.maxHp && target.partySize > 1 && target.level > 2);
+ const instantDeath = damage > 0 && (beforeHP === 0 ? damage >= target.maxHp : target.hp === 0 && overflow >= target.maxHp && (input.strictDnd2024 === true || target.partySize > 1 && target.level > 2));
  if (instantDeath) { target.dead = true; target.stable = false; target.death.failure = 3; }
  else if (damage > 0 && beforeHP === 0 && !target.dead) {
   if (target.stable) target.death = { success: 0, failure: 0 };

@@ -1,3 +1,4 @@
+import {browserExecutablePath} from './browser-path.mjs';
 import {prepareWorld,chooseHero,confirmForge} from './world-ui-setup.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -142,7 +143,7 @@ try {
   server=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:report.database},stdio:['ignore','pipe','pipe']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{report.serverLog+=d.toString();});
   await waitFor(async()=>{if(server.exitCode!==null)throw new Error(`Server exited ${server.exitCode}: ${report.serverLog}`);try{return(await fetch(report.url)).ok;}catch{return false;}},'isolated server readiness');
-  browser=await chromium.launch({executablePath:process.env.AETHERION_CHROME || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl']});report.browser=browser.version();
+  browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--enable-webgl']});report.browser=browser.version();
   for(const [mode,locale] of [['desktop','ru-RU'],['phone','ru-RU'],['desktop','en-US'],['phone','en-US']]) await scenario(mode,locale);
 } catch(error) { report.errors.push(error.stack); }
 finally {

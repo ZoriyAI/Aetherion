@@ -1,3 +1,4 @@
+import {openPartyTable} from './table-store.ts'
 import {openJournal,hydrateState} from './persistence.ts'
 import Database from 'better-sqlite3'
 import {drizzle} from 'drizzle-orm/better-sqlite3'
@@ -17,11 +18,11 @@ import { projectWorldText } from './world-display.ts'
 import { buildWorld, prepareWorldSeed } from './architect.ts'
 import { routeSpeech, narrate, compressChronicle } from './director.ts'
 import type { Config, View } from './contract.ts'
-import { ARCHETYPES } from './contract.ts'
+import { ARCHETYPES, validSetting } from './contract.ts'
 
 const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),owner:text('owner').notNull(),state_version:integer('state_version').notNull(),state:text('state').notNull()})
 const turns=sqliteTable('processed_turns',{campaign:text('campaign_id').notNull(),turn:text('turn_id').notNull(),player:text('player_id').notNull()})
-type Request = { type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:string,player_count?:number }
+type Request = { type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:string,player_count?:number,table_mode?:'shared_device'|'multi_device' }
 type RecordRow = {id:string,owner:string,state:string,state_version:number}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 export class Fault extends Error {}
@@ -34,7 +35,8 @@ function parseConfig(c:Config|undefined,draft=false):Config {
   if (!c) throw new Fault('invalid')
   if(draft&&c.worldFirst===true)c={...c,archetype:c.archetype??'SPECIALIST',heroName:c.heroName??'',setting:c.setting??'fantasy'}
   check(ARCHETYPES.includes(c.archetype) && ['ru-RU','en-US'].includes(c.locale) &&
-    ['oneshot','campaign','sandbox'].includes(c.scope||'campaign') && ['fantasy','cyberpunk'].includes(c.setting))
+    ['oneshot','campaign','sandbox'].includes(c.scope||'campaign') && validSetting(c.setting))
+  check(c.strictDnd2024===undefined||typeof c.strictDnd2024==='boolean')
   const heroName=clean(c.heroName,60)
   check(draft||heroName.length)
   if(c.classId!==undefined)check(CLASS_CATALOG.some(x=>x.id===c.classId))
@@ -49,7 +51,7 @@ function parseConfig(c:Config|undefined,draft=false):Config {
    else check(c.baseScores===undefined)
   }catch{throw new Fault('invalid')}
   return {abilityMode:c.abilityMode,baseScores:scores,classId:c.classId,speciesId:c.speciesId,backgroundId:c.backgroundId,gravityG:c.gravityG,playerConcept:clean(c.playerConcept||'',500),gender:clean(c.gender||'',32),magicTech:clean(c.magicTech||'',300),
-    laws:Array.isArray(c.laws)?c.laws.slice(0,8).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting,locale:c.locale,
+    laws:Array.isArray(c.laws)?c.laws.slice(0,8).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting.trim(),locale:c.locale,strictDnd2024:c.strictDnd2024===true,
     tone:clean(c.tone,64),worldPrompt:clean(c.worldPrompt,1200),lines:clean(c.lines||'',500),veils:clean(c.veils||'',500)}
 }
 
@@ -57,8 +59,8 @@ function parseConfig(c:Config|undefined,draft=false):Config {
 // can make a catalogue, bind a seed to it, or invalidate a world revision.
 function worldOnly(c:Config|undefined):Config {
  if(!c)throw new Fault('invalid_world')
- const {worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting}=c
- const options={worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting,worldFirst:true,archetype:'SPECIALIST' as const,heroName:''}
+ const {worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting,strictDnd2024}=c
+ const options={worldPrompt,scope,tone,lines,veils,laws,gravityG,locale,magicTech,setting,strictDnd2024,worldFirst:true,archetype:'SPECIALIST' as const,heroName:''}
  return {...parseConfig(options,true),worldFirst:true}
 }
 function selectHero(saved:Config,submitted:Config|undefined,final:boolean):Config {
@@ -95,6 +97,7 @@ export function openStore(file:string) {
       id TEXT PRIMARY KEY,campaign_id TEXT REFERENCES campaigns(id),chapter_or_phase TEXT,summary TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX IF NOT EXISTS chronicles_by_game ON chronicle_entries(campaign_id);`)
   const journal=openJournal(db)
+  const table=openPartyTable(db,worldOnly,(reason:string):never=>{throw new Fault(reason)})
   const storage=drizzle(db)
   const getRow=(id:string)=>storage.select().from(campaigns).where(eq(campaigns.id,id)).get()
   // turn_logs also contains turns recorded by previous versions.
@@ -103,7 +106,7 @@ export function openStore(file:string) {
     .where(and(eq(turns.campaign,id),eq(turns.turn,turn))).get()||history.get(id,turn)
   const load=(msg:Request)=>{
     const row=getRow(msg.campaign_id) as RecordRow|undefined
-    if (row && row.owner!==msg.player_id) throw new Fault('missing')
+    if (row && (row.owner!==msg.player_id||table.has(row.id))) throw new Fault('missing')
     return row
   }
   function sync(row:RecordRow,msg:Request,result='ok'){
@@ -113,9 +116,9 @@ export function openStore(file:string) {
   }
   async function draft(msg:Request) {
     check(msg&&uuid.test(msg.campaign_id)&&uuid.test(msg.player_id)&&uuid.test(msg.turn_id))
+    if(msg.type==='SESSION_CREATE' && (msg.player_count!==1||msg.table_mode==='shared_device'))return table.create(msg)
     let row=load(msg)
     if(msg.type==='SESSION_CREATE'&&!row){
-      check(msg.player_count===1)
       const d={phase:'session_zero',config:msg.config?.worldFirst===true?worldOnly(msg.config):parseConfig(msg.config,true),question:'',confirm:false}
       db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,0,JSON.stringify(d))
       row=load(msg)
@@ -234,7 +237,7 @@ export function openStore(file:string) {
    db.exec('BEGIN IMMEDIATE')
    try{
     const row=getRow(campaign) as RecordRow|undefined
-    if(!row?.state_version)throw new Fault('missing')
+    if(!row?.state_version||table.has(campaign))throw new Fault('missing')
     const g=hydrateState(row.state)
     const queued=journal.queue(campaign,proposal)
     const applied=queued&&journal.flush(campaign,g)>0
@@ -254,7 +257,7 @@ export function openStore(file:string) {
     if(roster.ontology.tabooLexicon.some(w=>w&&projected.toLowerCase().split(/[^\\p{L}]+/u).some(token=>token.startsWith(w.toLowerCase()))))return
     return projected
   }
-  return {handle,draft,worldPatch,currentVoice,close:()=>db.close()}
+  return {table,handle,draft,worldPatch,currentVoice,close:()=>db.close()}
 }
 export async function sceneVoice(v:View){
   const facts = v.phase==='epilogue'?await compressChronicle(v):v.chronicle

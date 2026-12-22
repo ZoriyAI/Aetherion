@@ -1,3 +1,4 @@
+import {browserExecutablePath} from './browser-path.mjs';
 import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
@@ -19,7 +20,7 @@ report.url='http://127.0.0.1:'+port;report.sourcesBefore=await hashes();
 const server=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:resolve(out,'qa.sqlite')},stdio:['ignore','pipe','pipe']});let logs='',browser;for(const s of [server.stdout,server.stderr])s.on('data',d=>logs+=d);
 try{
  await wait(async()=>{if(server.exitCode!==null)throw new Error(logs);try{return(await fetch(report.url+'/health')).ok}catch{return false}},'server');
- browser=await chromium.launch({...(process.env.AETHERION_CHROME?{executablePath:process.env.AETHERION_CHROME}:{channel:'chrome'}),headless:true,args:['--no-sandbox','--enable-webgl']});
+ browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--enable-webgl']});
  for(const [locale,classId]of [['ru-RU','bard'],['en-US','monk']]){
   const test={locale,classId,errors:[],turns:[],captures:[],assertions:[]};report.cases.push(test);
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale,deviceScaleFactor:1});const page=await context.newPage();page.setDefaultTimeout(20000);let view,draft,sync=0,drafts=0,sent=[];

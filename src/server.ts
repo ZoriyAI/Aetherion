@@ -4,7 +4,8 @@ import { createServer } from 'node:http'
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { resolve, extname, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { WebSocketServer } from 'ws'
+import { WebSocketServer, WebSocket } from 'ws'
+import { isPartyPacket } from './table-store.ts'
 import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
@@ -35,6 +36,30 @@ server.on('upgrade',(req,socket,head)=>{
   if(!allowedHost(host)||req.url!=='/play'||(req.headers.origin && req.headers.origin!=='http://'+host)){socket.destroy();return}
   sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
 })
+// A socket joins broadcasts only after the store authenticated the seat.
+const subscriptions=new WeakMap<WebSocket,{room:string,player:string}>()
+// Deadlines are persisted. A connected table should advance even when nobody clicks.
+// The first authenticated resume also resolves overdue windows after a server restart.
+const timers=new Map<string,{id:string,timer:NodeJS.Timeout}>()
+function watchDeadline(room:string){
+  const window=db.table.deadline(room),old=timers.get(room)
+  if(window&&old?.id===window.id)return
+  if(old){clearTimeout(old.timer);timers.delete(room)}
+  if(!window)return
+  const timer=setTimeout(()=>{
+    timers.delete(room)
+    try{
+      if(db.table.expire(room,window.id)){
+        for(const client of sockets.clients){
+          const sub=subscriptions.get(client)
+          if(sub?.room===room&&client.readyState===WebSocket.OPEN)client.send(JSON.stringify(db.table.project(room,sub.player)))
+        }
+      }
+      watchDeadline(room)
+    }catch{console.error('Table reaction timeout failed. Pending state retained for resume.')}
+  },Math.max(1,window.at-Date.now()))
+  timers.set(room,{id:window.id,timer:timer.unref()})
+}
 sockets.on('connection',ws=>{
   const send=(obj:unknown)=>{if(ws.readyState===1)ws.send(JSON.stringify(obj))}
   send({type:'HELLO',localAI,catalog})
@@ -46,6 +71,34 @@ sockets.on('connection',ws=>{
       if(active>2)throw new Fault('busy')
       const msg=JSON.parse(raw.toString())
       turn_id=msg.turn_id
+      if(isPartyPacket(msg)){
+        const previous=subscriptions.get(ws)
+        if(previous&&(previous.room!==msg.campaign_id||previous.player!==msg.player_id))throw new Fault('seat_denied')
+        const created=msg.type==='SESSION_CREATE'?await db.draft(msg):undefined
+        const outcome=created?{result:'ok',audience:'self',whisper:undefined,seat_token:undefined}:await db.table.handle(msg)
+        subscriptions.set(ws,{room:msg.campaign_id,player:msg.player_id})
+        watchDeadline(msg.campaign_id)
+        if(created)send(created)
+        if('privateInfo' in outcome&&outcome.privateInfo){
+          send({...outcome.privateInfo,campaign_id:msg.campaign_id,turn_id:msg.turn_id})
+          return
+        }
+        for(const client of sockets.clients){
+          const sub=subscriptions.get(client)
+          if(!sub||sub.room!==msg.campaign_id||client.readyState!==WebSocket.OPEN)continue
+          const own=client===ws
+          if(outcome.audience==='self'&&!own)continue
+          const note=outcome.whisper
+          if(note){
+            if(sub.player!==note.from&&sub.player!==note.recipient_id)continue
+            client.send(JSON.stringify({type:'PRIVATE_WHISPER',campaign_id:sub.room,...note}))
+          }
+          const snapshot=db.table.project(sub.room,sub.player)
+          const ack=own?{turn_id:msg.turn_id,result:outcome.result,seat_token:outcome.seat_token}:{}
+          client.send(JSON.stringify({...snapshot,...ack}))
+        }
+        return
+      }
       if(['SESSION_CREATE','DRAFT_ANSWER','RESUME_DRAFT','PREPARE_WORLD','EDIT_WORLD'].includes(msg.type)){send(await db.draft(msg));return}
       const reply=await db.handle(msg,progress=>send({type:'FORGE_PROGRESS',turn_id,progress}))
       send(reply)

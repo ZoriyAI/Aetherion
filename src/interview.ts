@@ -21,7 +21,7 @@ export async function updateSessionZeroDraft(config:Config,text:string):Promise<
   const controlOnly=confirm||delegate
   // Literal extraction gives responsive behavior offline and takes precedence over inferred values.
   if(!controlOnly&&input){
-    if(/кибер|неон|cyber|neon/i.test(input))next.setting='cyberpunk'
+    if(['fantasy','cyberpunk'].includes(next.setting)&&/кибер|неон|cyber|neon/i.test(input))next.setting='cyberpunk'
     if(/мрач|темн|тёмн|grim|dark/i.test(input))next.tone='dark'
     else if(/героич|светл|heroic|hopeful/i.test(input))next.tone='heroic'
     else if(/уютн|cozy/i.test(input))next.tone='cozy'
@@ -62,7 +62,7 @@ export async function updateSessionZeroDraft(config:Config,text:string):Promise<
         const value=key==='lines'||key==='veils'?[next[key],p[key]].filter(Boolean).join('; '):p[key]
         next[key]=compact(value,key==='heroName'?60:key==='lines'||key==='veils'?500:key==='magicTech'?64:180)
       }
-      if(typeof p.setting==='string'&&['fantasy','cyberpunk'].includes(p.setting))next.setting=p.setting as Config['setting']
+      if(['fantasy','cyberpunk'].includes(next.setting)&&typeof p.setting==='string'&&['fantasy','cyberpunk'].includes(p.setting))next.setting=p.setting as Config['setting']
       if(typeof p.scope==='string'&&['oneshot','campaign','sandbox'].includes(p.scope))next.scope=p.scope as Config['scope']
       if(typeof p.gender==='string'&&['male','female','neutral'].includes(p.gender))next.gender=p.gender
       if(Array.isArray(p.laws))next.laws=[...new Set([...(next.laws||[]),...p.laws.filter((v):v is string=>typeof v==='string'&&v.trim().length>0).map(s=>compact(s,180))])].slice(0,8)

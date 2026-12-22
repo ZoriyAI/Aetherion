@@ -1,3 +1,4 @@
+import {browserExecutablePath} from './browser-path.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname, extname } from 'node:path';
@@ -47,7 +48,7 @@ const report={status:'running',boundary:'Agent browser + real retained speech pl
 for(const f of ['art/keeper-build.py','web/keeper.js','web/assets/gm_elder_head.glb'])report.sources[f]=createHash('sha256').update(await readFile(resolve(root,f))).digest('hex');
 let browser;
 try {
- browser=await chromium.launch({executablePath:process.env.AETHERION_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl']});report.browser=browser.version();
+ browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--enable-webgl']});report.browser=browser.version();
  const page=await browser.newPage({viewport:{width:900,height:800}});const faults=[];page.on('pageerror',e=>faults.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.ready||window.readyError);assert.equal(await page.evaluate(()=>window.readyError),undefined);
  const initial=await page.evaluate(()=>keeper.telemetry());report.initial={...initial,vertices:undefined};

@@ -1,0 +1,293 @@
+import type Database from 'better-sqlite3'
+import {createHash,randomBytes,randomUUID} from 'node:crypto'
+import type {Config} from './contract.ts'
+import {buildWorldRoster,validateWorldRoster} from './world-roster.ts'
+import {partyCombatExpire,partyCombatView} from './party-combat.ts'
+import {announce,createActor,finishCombatStep,makeScene,nextPlayer,resolveExploration,sceneActions,stepCombat,type Scene,type HeroRequest} from './table-scene.ts'
+import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
+
+import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,privateInfo} from './shared-device.ts'
+import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
+
+type Packet={table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
+ player_count?:number,config?:Config&{startLevel?:number},offline?:boolean,invite_code?:string,hero?:HeroRequest,
+ action?:string,text?:string,mode?:string,target_player_id?:string,window_id?:string,proposal_id?:string,
+ accept?:boolean,decision?:string,action_id?:string}
+type Row={id:string,owner:string,state_version:number,player_count_target:number,state:string,invite:string}
+type Seat={player_id:string,seat_index:number}
+type Whisper={from:string,recipient_id:string,text:string,turn_id:string}
+type Update={privateInfo?:ReturnType<typeof privateInfo>,audience:'all'|'self'|'pair',result:'ok'|'stale'|'duplicate',seat_token?:string,whisper?:Whisper}
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
+const token=()=>randomBytes(32).toString('base64url')
+const digest=(t:string)=>createHash('sha256').update(t).digest('hex')
+const authority=new Set(['PRIVATE_REVEAL','DECLINE_ALL','SEAT_JOIN','SEAT_READY','SEAT_RESUME','TABLE_START','FLOOR_REQUEST','FLOOR_PASS',
+ 'TABLE_ACTION','TABLE_SAY','TABLE_PROPOSE','STAKE_CONFIRM','REACTION_DECISION'])
+export function isPartyPacket(m:Packet){return authority.has(m.type)||(m.type==='SESSION_CREATE'&&(m.player_count!==1||m.table_mode==='shared_device'))}
+
+export function openPartyTable(db:Database.Database,worldOnly:(config:Config|undefined)=>Config,fail:(reason:string)=>never){
+ db.exec(`
+  CREATE TABLE IF NOT EXISTS party_rooms(campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id),invite TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS campaign_seats(campaign_id TEXT NOT NULL REFERENCES party_rooms(campaign_id),
+    player_id TEXT NOT NULL, seat_index INTEGER NOT NULL CHECK(seat_index BETWEEN 1 AND 4),
+    credential TEXT NOT NULL, ready INTEGER NOT NULL DEFAULT 0, actor_id TEXT,
+    PRIMARY KEY(campaign_id,player_id),UNIQUE(campaign_id,seat_index));
+  CREATE TABLE IF NOT EXISTS table_receipts(campaign_id TEXT NOT NULL,player_id TEXT NOT NULL,turn_id TEXT NOT NULL,
+    kind TEXT NOT NULL,version INTEGER NOT NULL, PRIMARY KEY(campaign_id,player_id,turn_id),
+    FOREIGN KEY (campaign_id,player_id) REFERENCES campaign_seats(campaign_id,player_id));
+  CREATE TABLE IF NOT EXISTS table_messages(seq INTEGER PRIMARY KEY, campaign_id TEXT NOT NULL, player_id TEXT NOT NULL,
+    turn_id TEXT NOT NULL,mode TEXT NOT NULL,recipient_id TEXT,body TEXT NOT NULL,
+    FOREIGN KEY (campaign_id,player_id) REFERENCES campaign_seats(campaign_id,player_id));
+  CREATE TABLE IF NOT EXISTS reaction_windows(
+    window_id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL REFERENCES party_rooms(campaign_id),
+    state_version INTEGER NOT NULL,trigger_type TEXT NOT NULL,eligible_seats TEXT NOT NULL,
+    responses_json TEXT NOT NULL DEFAULT '{}',status TEXT NOT NULL,expires_at_ms INTEGER);
+  CREATE TABLE IF NOT EXISTS private_whispers(
+    id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL REFERENCES party_rooms(campaign_id),
+    recipient_id TEXT NOT NULL,state_version INTEGER NOT NULL,text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,sender_id TEXT NOT NULL,turn_id TEXT NOT NULL,
+    UNIQUE(campaign_id,sender_id,turn_id));
+  CREATE INDEX IF NOT EXISTS whispers_participants ON private_whispers(campaign_id,recipient_id,sender_id);
+  CREATE INDEX IF NOT EXISTS table_chat_order ON table_messages(campaign_id,seq);
+ `)
+ const find=db.prepare('SELECT c.*,r.invite FROM campaigns c JOIN party_rooms r ON c.id=r.campaign_id WHERE c.id=?')
+ const seatRows=db.prepare('SELECT seat_index,player_id FROM campaign_seats WHERE campaign_id=? ORDER BY seat_index')
+ const present=db.prepare('SELECT 1 FROM party_rooms WHERE campaign_id=?')
+ const has=(id:string)=>Boolean(present.get(id))
+ const room=(id:string)=>(find.get(id) as Row|undefined)??fail('missing')
+ const seats=(id:string)=>seatRows.all(id) as Seat[]
+ const receipts=db.prepare('SELECT kind FROM table_receipts WHERE campaign_id=? AND player_id=? AND turn_id=?')
+ const duplicate=(m:Packet)=>Boolean(receipts.get(m.campaign_id,m.player_id,m.turn_id))
+ function record(m:Packet,version:number){
+  db.prepare('INSERT INTO table_receipts VALUES (?,?,?,?,?)').run(m.campaign_id,m.player_id,m.turn_id,m.type,version)
+ }
+ function validate(m:Packet){
+  if(![m.campaign_id,m.player_id,m.turn_id].every(x=>typeof x==='string'&&uuid.test(x)))fail('invalid')
+ }
+ function authorize(m:Packet){
+  if(typeof m.seat_token!=='string'||!db.prepare('SELECT 1 FROM campaign_seats WHERE campaign_id=? AND player_id=? AND credential=?')
+    .get(m.campaign_id,m.player_id,digest(m.seat_token)))fail('seat_denied')
+ }
+ function addSeat(m:Packet,index:number){
+  const key=token()
+  db.prepare('INSERT INTO campaign_seats(campaign_id,player_id,seat_index,credential) VALUES(?,?,?,?)')
+    .run(m.campaign_id,m.player_id,index,digest(key))
+  record(m,0)
+  return key
+ }
+ function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string}){
+  const prev=(JSON.parse(row.state) as Scene).combat?.window
+  const next=state.combat?.window
+  // Turn-engine window IDs are local to a battle, not global SQLite identities.
+  const key=(windowId:string)=>row.id+'/'+windowId
+  if(prev){
+   if(response)db.prepare("UPDATE reaction_windows SET responses_json=json_set(responses_json,?,?) WHERE window_id=?")
+     .run('$.'+response.player,response.action,key(prev.id))
+   if(prev.id!==next?.id)db.prepare("UPDATE reaction_windows SET status=?,state_version=? WHERE window_id=?")
+     .run(expired?'expired':'resolved',row.state_version+1,key(prev.id))
+  }
+  if(next&&prev?.id!==next.id)db.prepare(`INSERT INTO reaction_windows
+    (window_id,campaign_id,state_version,trigger_type,eligible_seats,status,expires_at_ms) VALUES(?,?,?,?,?,'open',?)`)
+   .run(key(next.id),row.id,row.state_version+1,next.trigger,JSON.stringify(next.eligible),state.deadline?.at??null)
+  const changed=db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?')
+   .run(JSON.stringify(state),row.id,row.state_version)
+  if(!changed.changes)fail('stale')
+  row.state_version++
+ }
+ function create(m:Packet){
+  validate(m)
+  const count=m.player_count,level=m.config?.startLevel??1,shared=m.table_mode==='shared_device'
+  if((m.table_mode!==undefined&&!['multi_device','shared_device'].includes(m.table_mode))||
+     (m.reaction_seconds!==undefined&&![0,15,30,60,120].includes(m.reaction_seconds)))fail('invalid')
+  if(typeof count!=='number'||!Number.isInteger(count)||count<(shared?1:2)||count>4||!Number.isInteger(level)||level<1||level>8)fail('invalid')
+  const config=worldOnly(m.config)
+  if(shared&&m.config?.strictDnd2024===undefined)config.strictDnd2024=true
+  if(!config.worldPrompt)fail('invalid_world')
+  config.worldId=randomUUID()
+  config.worldRoster=buildWorldRoster(config,config.worldId)
+  validateWorldRoster(config.worldRoster)
+  const scene=makeScene(config,level,m.offline===true)
+  scene.reactionSeconds=m.reaction_seconds??120
+  if(shared)prepareDevice(scene,count)
+  const invite=randomBytes(16).toString('base64url')
+  const run=db.transaction(()=>{
+   if(db.prepare('SELECT 1 FROM campaigns WHERE id=?').get(m.campaign_id))fail('exists')
+   db.prepare('INSERT INTO campaigns(id,owner,player_count_target,state_version,state) VALUES(?,?,?,0,?)')
+    .run(m.campaign_id,m.player_id,count,JSON.stringify(scene))
+   db.prepare('INSERT INTO party_rooms VALUES(?,?)').run(m.campaign_id,invite)
+   const key=addSeat(m,1)
+   if(shared)for(let i=2;i<=count;i++)addSeat({...m,player_id:randomUUID(),turn_id:randomUUID()},i)
+   return key
+  })
+  return {type:'DRAFT_UPDATED',campaign_id:m.campaign_id,player_id:m.player_id,turn_id:m.turn_id,phase:'session_zero',
+   state_version:0,config,...(shared?{}:{invite_code:invite}),seat_token:run.immediate(),player_count:count}
+ }
+ function project(id:string,player:string){
+  const row=room(id),members=seats(id)
+  if(!members.some(p=>p.player_id===player))fail('seat_denied')
+  const scene:Scene=JSON.parse(row.state),a=scene.actors[player],roster=scene.config.worldRoster!
+  if(scene.shared&&row.owner!==player)fail('seat_denied')
+  const list=(items:{canonicalId:string,diegeticName:string,playerDescription?:string}[])=>items.map(x=>({id:x.canonicalId.split(':')[1],name:x.diegeticName,description:x.playerDescription}))
+  const combat=scene.combat?partyCombatView(scene.combat,scene.actors,scene.shared&&scene.floor?scene.floor:player):undefined
+  const win=combat?.window
+  const publicMessages=db.prepare('SELECT player_id AS "from",mode,body AS text,turn_id FROM table_messages WHERE campaign_id=? AND recipient_id IS NULL ORDER BY seq DESC LIMIT 60')
+  const privateMessages=db.prepare(`SELECT sender_id AS "from",recipient_id,text,turn_id FROM private_whispers WHERE campaign_id=? AND (sender_id=? OR recipient_id=?) ORDER BY rowid DESC LIMIT 60`)
+  return {type:'ROOM_SYNC',campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
+   player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
+   ...(row.owner===player&&!scene.shared?{invite_code:row.invite}:{}),last_public_roll:scene.lastPublicRoll,reaction_seconds:scene.reactionSeconds,
+   world:{title:roster.ontology.worldName,prompt:scene.config.worldPrompt,setting:scene.config.setting,classes:list(roster.classes),species:list(roster.species),backgrounds:list(roster.backgrounds)},
+   seats:members.map(seat=>{
+    const hero=scene.actors[seat.player_id]
+    const profile=scene.shared?.table.seats[seat.seat_index-1]
+    const badges=scene.combat?.state.actors[seat.player_id]
+    const extra=profile?{player_name:profile.playerRealName,color:profile.color,ac:hero?.hero.ac,species_id:hero?.config.speciesId,
+     background_id:hero?.config.backgroundId,reactionAvailable:badges?.reactionAvailable??true,
+     secret_count:scene.observations?.[seat.player_id]?.length??0}:{}
+    return {...seat,...extra,ready:Boolean(hero),...(hero?{hero_name:hero.config.heroName,class_id:hero.config.classId,hp:hero.hero.hp,max_hp:hero.hero.maxHp}:{})}
+   }),
+   self_actor:a?{name:a.config.heroName,classId:a.config.classId,speciesId:a.config.speciesId,backgroundId:a.config.backgroundId,
+    hp:a.hero.hp,maxHp:a.hero.maxHp,level:a.hero.level,ac:a.hero.ac,slots:a.pilot?.sheet.slots.standard,skills:a.hero.skillProficiencies,stats:a.hero.stats}:undefined,
+   actions:combat?(win?[]:combat.actions):sceneActions(scene,player),turn_floor:scene.floor||null,requests:scene.requests,
+   gm:scene.gm,log:[...scene.log,...combat?.log??[]].slice(-80),combat,
+   observations:scene.shared?[]:scene.observations?.[player]??[],
+   proposal:scene.proposal?.actor===player?scene.proposal:undefined,
+   window:win?.options.length?{...win,expires_at_ms:scene.deadline?.at}:undefined,
+   messages:publicMessages.all(id).reverse(),whispers:scene.shared?[]:privateMessages.all(id,player,player).reverse(),
+   ...(scene.shared?publicDevice(scene,members.map(x=>x.player_id)):{})}
+ }
+ function line(m:Packet){
+  if(typeof m.text!=='string'||!m.text.trim()||m.text.length>500) return fail('invalid_text')
+  return m.text.trim()
+ }
+ function deadline(id:string):Scene['deadline']{
+  return (JSON.parse(room(id).state) as Scene).deadline
+ }
+ function elapse(row:Row,s:Scene,windowId:string,now:number){
+  if(s.phase!=='combat'||!s.combat||s.deadline?.id!==windowId||s.deadline.at>now)return false
+  if(!partyCombatExpire(s.combat,s.actors,windowId))return false
+  finishCombatStep(s)
+  save(row,s,true)
+  return true
+ }
+ const expire=db.transaction((id:string,windowId:string,now:number)=>{
+  const row=room(id)
+  return elapse(row,JSON.parse(row.state),windowId,now)
+ })
+ function update(m:Packet,proposal?:TableIntentProposal):Update{
+  const row=room(m.campaign_id),s:Scene=JSON.parse(row.state),members=seats(row.id),ids=members.map(x=>x.player_id)
+  const p=s.shared?ids[(m.seat_index??1)-1]:m.player_id
+  if(m.type==='SEAT_JOIN'){
+   if(s.shared)fail('invite_denied')
+   if(m.invite_code!==row.invite||ids.includes(p))fail('invite_denied')
+   if(s.phase!=='lobby'||members.length>=row.player_count_target)fail('full')
+   return {result:'ok',audience:'all',seat_token:addSeat(m,ids.length+1)}
+  }
+  authorize(m)
+  if(s.shared&&(m.player_id!==row.owner||(m.type!=='SEAT_RESUME'&&(!Number.isInteger(m.seat_index)||!p))))fail('seat_denied')
+  if(duplicate(m))return {result:'duplicate',audience:'self'}
+  if(s.deadline&&elapse(row,s,s.deadline.id,Date.now()))return {result:'stale',audience:'all'}
+  if(m.type==='SEAT_RESUME')return {result:'ok',audience:'self'}
+  if(m.type==='PRIVATE_REVEAL'){
+   if(!s.shared||!s.actors[p])return fail('seat_denied')
+   return {result:'ok',audience:'self',privateInfo:privateInfo(s,p,m.seat_index!)}
+  }
+  if(m.type==='TABLE_SAY'){
+   if(s.shared)fail('invalid_mode')
+   const text=line(m),mode=m.mode
+   if(!mode||!['ic','ooc','whisper'].includes(mode))fail('invalid_mode')
+   const recipient=mode==='whisper'?m.target_player_id:null
+   if(mode==='whisper'&&(!recipient||!ids.includes(recipient)))fail('recipient')
+   if(recipient)db.prepare('INSERT INTO private_whispers(id,campaign_id,recipient_id,state_version,text,sender_id,turn_id) VALUES(?,?,?,?,?,?,?)')
+    .run(randomUUID(),row.id,recipient,row.state_version,text,p,m.turn_id)
+   else db.prepare('INSERT INTO table_messages(campaign_id,player_id,turn_id,mode,recipient_id,body) VALUES(?,?,?,?,?,?)')
+    .run(row.id,p,m.turn_id,mode,null,text)
+   record(m,row.state_version)
+   return recipient?{result:'ok',audience:'pair',whisper:{from:p,recipient_id:recipient,text,turn_id:m.turn_id}}:{result:'ok',audience:'all'}
+  }
+  if(row.state_version!==m.state_version)return {result:'stale',audience:'self'}
+  switch(m.type){
+   case 'SEAT_READY':{
+    if(s.phase!=='lobby'||!m.hero) return fail('not_lobby')
+    try{s.actors[p]=createActor(s,m.hero);if(s.shared)seatProfile(s,p,m.seat_index!,m.hero)}catch{return fail('character_choice')}
+    db.prepare('UPDATE campaign_seats SET ready=1,actor_id=? WHERE campaign_id=? AND player_id=?').run(p,row.id,p)
+    break
+   }
+   case 'TABLE_START':
+    if(p!==row.owner||s.phase!=='lobby'||ids.length!==row.player_count_target||!ids.every(id=>s.actors[id]))fail('not_ready')
+    s.phase='explore';s.floor=ids[0]
+    if(s.shared)for(const member of s.shared.table.seats)member.lastSpokeAtMs=Date.now()
+    announce(s,s.config.locale==='ru-RU'?'За закрытым шлюзом слышны голоса. Вода поднимается, часовой сжимает ключ. Как вы поможете людям за дверью?':'Voices carry through the locked gate. Water rises. A sentry grips the key. How do you help the people inside?')
+    break
+   case 'FLOOR_REQUEST':
+    if(s.phase!=='explore'||s.floor===p||s.requests.includes(p))fail('unavailable')
+    s.requests.push(p);break
+   case 'FLOOR_PASS':
+    if(s.phase!=='explore'||s.floor!==p||s.proposal)fail('not_your_turn')
+    nextPlayer(s,ids,m.target_player_id);break
+   case 'TABLE_PROPOSE':
+    if(s.shared&&proposal){queuePlan(s,p,m.seat_index!,line(m),proposal,fail);break}
+    if(s.phase!=='explore'||s.floor!==p||s.proposal||!proposal)return fail('not_your_turn')
+    if('clarification' in proposal)announce(s,proposal.clarification)
+    else s.proposal={actor:p,id:randomUUID(),text:line(m),...proposal}
+    break
+   case 'STAKE_CONFIRM':{
+    if(s.shared){decidePlan(s,ids,m.seat_index!,m.proposal_id,m.accept,fail);break}
+    const pending=s.proposal
+    if(!pending||pending.id!==m.proposal_id||pending.actor!==p||s.floor!==p||typeof m.accept!=='boolean')return fail('proposal')
+    s.proposal=undefined
+    if(m.accept)resolveExploration(s,ids,p,pending.action)
+    break
+   }
+   case 'TABLE_ACTION':
+    if(s.shared&&m.action!=='pass'){
+     const action=deviceActions(s,p).find(a=>a.id===m.action)
+     if(!action)return fail(s.floor!==p?'not_your_turn':'unavailable')
+     queuePlan(s,p,m.seat_index!,action.label,{action:action.id,stake:[action.label,action.detail].filter(Boolean).join(' · ')},fail)
+     break
+    }
+    if(!m.action||s.proposal||s.floor!==p)return fail('not_your_turn')
+    if(s.phase==='explore')resolveExploration(s,ids,p,m.action)
+    else if(s.phase==='combat'&&!s.combat?.window)stepCombat(s,p,m.action)
+    else fail('unavailable')
+    break
+   case 'DECLINE_ALL':{
+    const w=s.combat?.window
+    if(!s.shared||p!==row.owner||!w||w.id!==m.window_id)return fail('window_closed')
+    for(const id of w.eligible)if(s.combat?.window?.id===w.id&&partyCombatView(s.combat,s.actors,id).actions.some(a=>a.id==='decline'))stepCombat(s,id,'decline')
+    break
+   }
+   case 'REACTION_DECISION':{
+    const w=s.combat?.window
+    if(s.phase!=='combat'||!w||m.window_id!==w.id||!w.eligible.includes(p))return fail('window_closed')
+    const action=m.decision==='decline'?'decline':m.decision==='use'?m.action_id:undefined
+    if(!action||(m.decision==='use'&&action==='decline'))return fail('invalid_reaction')
+    stepCombat(s,p,action);break
+   }
+   default:fail('invalid')
+  }
+  if(s.shared)s.shared.table.seats[m.seat_index!-1].lastSpokeAtMs=Date.now()
+  save(row,s,false,m.type==='REACTION_DECISION'?{player:p,action:m.decision==='use'?m.action_id!:'decline'}:
+    m.type==='DECLINE_ALL'?{player:'all',action:'decline'}:undefined)
+  record(m,row.state_version)
+  return {result:'ok',audience:'all'}
+ }
+ const transact=db.transaction(update)
+ async function handle(m:Packet){
+  validate(m)
+  let proposal:TableIntentProposal|undefined
+  if(m.type==='TABLE_PROPOSE'){
+   authorize(m)
+   const row=room(m.campaign_id),s:Scene=JSON.parse(row.state)
+   if(!duplicate(m)&&row.state_version===m.state_version){
+    const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id
+    if(!actor||s.proposal||(!s.shared&&s.floor!==actor))return fail('not_your_turn')
+    if(s.shared&&s.phase==='combat'&&s.floor===actor&&!s.combat?.window)proposal=combatProposal(s,actor,line(m))
+    else if(s.phase==='explore')proposal=await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
+     actions:s.shared?deviceActions(s,actor):sceneActions(s,actor)})
+    else return fail('not_your_turn')
+   }
+  }
+  // Revalidate ownership, idempotency, state version and pending decision after any slow inference.
+  return transact.immediate(m,proposal)
+ }
+ return {create,has,handle,project,deadline,expire:(id:string,windowId:string,now=Date.now())=>expire.immediate(id,windowId,now)}
+}

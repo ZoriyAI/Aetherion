@@ -1,3 +1,4 @@
+import {browserExecutablePath} from './browser-path.mjs';
 import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
@@ -22,7 +23,7 @@ const server=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.
 let logs='',browser;for(const stream of [server.stdout,server.stderr])stream.on('data',d=>logs+=d.toString());
 try{
  await wait(async()=>{if(server.exitCode!==null)throw new Error('Server exited: '+logs);try{return(await fetch(report.url+'/health')).ok;}catch{return false;}},'server readiness');
- browser=await chromium.launch({executablePath:process.env.AETHERION_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl']});
+ browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--enable-webgl']});
  report.browser=browser.version();
  for(const locale of ['ru-RU','en-US'])for(const [mode,size]of [['portrait',{width:390,height:844}],['short-landscape',{width:667,height:375}],['desktop',{width:1440,height:1000}]]){
   const test={locale,mode,size,status:'in_progress',captures:[],requests:[],errors:[],assertions:[]};report.cases.push(test);

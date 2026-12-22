@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>AETHERION · За одним столом</title><meta name="theme-color" content="#101510"><link rel="icon" href="/sigil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/shared.css"><link rel="stylesheet" href="/portraits.css">
+<script type="importmap">{"imports":{"@dimforge/rapier3d-compat":"/vendor/@dimforge/rapier3d-compat/dist/rapier.mjs","three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head>
+<body class="shared-page">
+<div class="shared-cabinet">
+<header class="shared-masthead"><a class="shared-home" href="/" aria-label="Главная · Home"><img src="/sigil.svg" alt=""></a><div class="shared-wordmark"><i aria-hidden="true"></i><strong>AETHERION</strong><i aria-hidden="true"></i></div><div class="shared-preferences"><button type="button" id="voice-toggle" data-cmd="voice" aria-pressed="false" aria-label="Озвучка ведущего · Storyteller voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z M16 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/></svg></button><button type="button" id="rotate-toggle" data-cmd="rotate" aria-label="Повернуть сектор · Rotate seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 6m1-6V3m0 5h5"/></svg></button></div></header>
+<section class="shared-theatre" aria-label="Ведущий и кости · Storyteller and dice"><div class="shared-stage-inlay" aria-hidden="true"></div><div class="shared-oracle"><div class="shared-orbit" aria-hidden="true"></div><div id="keeper"></div></div><div class="shared-narration"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 21v6m6-13v20m6-26v32m6-21v10m6-16v22m6-29v36m6-23v10"/></svg><p id="subtitle" aria-live="polite" tabindex="0"></p></div></section>
+<section class="shared-arena-case" aria-label="Игровой стол · Tabletop"><div id="arena"></div><div class="shared-dice-case"><div id="dice"></div><span class="shared-dice-engraving" aria-hidden="true">D20</span></div></section>
+<div id="notice" class="shared-notice" role="status" hidden></div>
+<main id="content"><div class="shared-loading"><img src="/sigil.svg" alt="">AETHERION</div></main>
+<footer class="shared-footer"><span aria-hidden="true"></span><a href="/table.html">Разные устройства · Different devices</a><span aria-hidden="true"></span></footer>
+</div>
+<dialog id="curtain" class="shared-curtain"></dialog>
+<script type="module" src="/shared.js"></script>
+</body></html>

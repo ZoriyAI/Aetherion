@@ -1,6 +1,6 @@
 {
  "name": "aetherion-voice-of-worlds",
- "version": "0.1.0-alpha.2",
+ "version": "0.1.0-alpha.3",
  "type": "module",
  "private": true,
  "engines": {
@@ -12,7 +12,12 @@
   "check": "tsc --noEmit",
   "smoke": "node scripts/smoke.mjs",
   "verify:parity": "node --test tests/*parity*.test.ts tests/damage91.test.ts",
-  "verify:kit": "node scripts/audit-v15.mjs",
+  "verify:kit": "node scripts/audit-v15.mjs && node scripts/audit-v16.mjs",
+  "verify:kit:v16": "node scripts/audit-v16.mjs",
+  "verify:public": "node scripts/audit-v15.mjs --public-only && node scripts/audit-v16.mjs --public-only",
+  "verify:table": "node scripts/table-readiness.mjs --require-party && node scripts/party-proof.mjs && node scripts/shared-proof.mjs",
+  "verify:shared-browser": "node scripts/shared-browser-proof.mjs",
+  "verify:balance:strict": "node scripts/strict-balance.mjs",
   "verify:kit:v14": "node scripts/audit-kit.mjs",
   "verify:world": "node scripts/world-first-proof.mjs",
   "verify:mobile-combat": "node scripts/mobile-combat-proof.mjs",

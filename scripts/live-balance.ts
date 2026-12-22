@@ -3,6 +3,7 @@
  * BALANCE_RUNS=200 BALANCE_SEEDS=20261222,20261223 BALANCE_LEVELS=1,5
  * BALANCE_COHORTS=audit,pilot BALANCE_DIFFICULTIES=boss BALANCE_POLICY=reference
  * BALANCE_OUTPUT=/explicit/report.json BALANCE_ENFORCE_CI=1
+ * Strict: BALANCE_STRICT=1 BALANCE_COHORTS=class-v15 BALANCE_POLICY=live node scripts/live-balance.ts
  * V15: BALANCE_COHORTS=class-v15 BALANCE_POLICY=live node scripts/live-balance.ts
  * class-v15 defaults: 12 classes, L1–L8, moderate + boss, 300 actions, all outcomes.
  */
@@ -59,7 +60,7 @@ function trialSeed(seed:number,identity:string,level:number,difficulty:string,tr
 }
 type Policy='reference'|'reference-legal'|'live';
 export type Status='won'|'lost'|'timeout'|'no-result'|'diversion'|'error'|'unavailable';
-type Trial={status:Status,seed:number,steps:number,rounds:number,initializationDraws:number,totalDraws:number,traceHash:string,actions:Record<string,number>,potionsAtZero:number,deathEntries:number,roundOneDowns:number,legalDeathFallbacks:number,initialState?:unknown,reason?:string};
+type Trial={status:Status,seed:number,steps:number,rounds:number,initializationDraws:number,totalDraws:number,traceHash:string,actions:Record<string,number>,potionsAtZero:number,deathEntries:number,roundOneDowns:number,legalDeathFallbacks:number,legalSmiteDeclines:number,initialState?:unknown,reason?:string};
 type Adapter={create:(rng:RNG)=>Game,actions:(g:Game)=>Action[],act:(g:Game,id:string,rng:RNG)=>Game};
 export function outcomeSummary(outcomes:Record<Status,number>,requested:number){
  if(!Number.isSafeInteger(requested)||requested<1||Object.values(outcomes).some(n=>!Number.isSafeInteger(n)||n<0)||Object.values(outcomes).reduce((sum,n)=>sum+n,0)!==requested)throw new RangeError('Outcome counts must partition every requested trial');
@@ -68,14 +69,14 @@ export function outcomeSummary(outcomes:Record<Status,number>,requested:number){
  return {attempted,completed,unresolved,winRate:attempted?outcomes.won/attempted:null,wilson95:wilson95(outcomes.won,attempted),completedWinRate:completed?outcomes.won/completed:null,verificationComplete:attempted===requested&&unresolved===0};
 }
 /** Build the actual session character before initiative. No per-class opponent adjustments. */
-export function createClassBalanceAdapter(classId:ClassId,level:number,difficulty:'low'|'moderate'|'high'|'boss',worldFirst=true):Adapter{
+export function createClassBalanceAdapter(classId:ClassId,level:number,difficulty:'low'|'moderate'|'high'|'boss',worldFirst=true,strictDnd2024=false):Adapter{
  const definition=CLASS_CATALOG.find(c=>c.id===classId);if(!definition)throw new RangeError('Unknown balance class');
  if(!Number.isInteger(level)||level<1||level>8)throw new RangeError('Balance class level must be 1..8');
  const config={locale:'en-US' as const,setting:'fantasy' as const,heroName:'Balance adventurer',archetype:definition.archetype,classId,abilityMode:'standard' as const,tone:'heroic',worldPrompt:'A connected world of local communities, materials and traditions.',lines:'',veils:''};
  const worldRoster=worldFirst?buildWorldRoster(config,'balance-v15-world'):undefined;
  return {
   create:rng=>{
-   let g=startSession(engine.createBalanceHero(definition.archetype,level,rng,0,{classId,abilityMode:'standard',...(worldRoster?{worldRoster}:{}),...(worldFirst?{speciesId:'human',culturePath:'follow'}:{})}));
+   let g=startSession(engine.createBalanceHero(definition.archetype,level,rng,0,{classId,strictDnd2024,abilityMode:'standard',...(worldRoster?{worldRoster}:{}),...(worldFirst?{speciesId:'human',culturePath:'follow'}:{})}));
    for(let choice=0;choice<32;choice++){
     const actions=pilotActions(g),abilities=(g as Game&{pilot:PilotState}).pilot.sheet.abilities;
     const primaryASI=actions.find(a=>a.id.startsWith('pilot:asi:')&&a.id.endsWith(':'+definition.key));
@@ -84,6 +85,7 @@ export function createClassBalanceAdapter(classId:ClassId,level:number,difficult
     if(!setup)break;
     g=sessionAct(g,setup.id,undefined,rng);
    }
+   if(strictDnd2024&&(g.config.strictDnd2024!==true||g.tempHP!==0))throw new Error('Strict cohort requires strict config and no Solo Ward at initialization');
    return engine.beginEncounter(g,difficulty,rng);
   },
   actions:g=>[...engine.legalActions(g),...pilotActions(g)],
@@ -91,9 +93,9 @@ export function createClassBalanceAdapter(classId:ClassId,level:number,difficult
  };
 }
 export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:number):Trial {
- const trace=createHash('sha256'),counts:Record<string,number>={};let draws=0,initDraws=0,steps=0,rounds=0,potionsAtZero=0,deathEntries=0,roundOneDowns=0,legalDeathFallbacks=0,initialState:unknown;
+ const trace=createHash('sha256'),counts:Record<string,number>={};let draws=0,initDraws=0,steps=0,rounds=0,potionsAtZero=0,deathEntries=0,roundOneDowns=0,legalDeathFallbacks=0,legalSmiteDeclines=0,initialState:unknown;
  const random=seededRng(seed);const rng:RNG=(min,max)=>{const value=random(min,max);draws++;trace.update(JSON.stringify([min,max,value]));return value;};
- const finish=(status:Status,reason?:string):Trial=>({status,seed,steps,rounds,initializationDraws:initDraws,totalDraws:draws,traceHash:trace.digest('hex'),actions:counts,potionsAtZero,deathEntries,roundOneDowns,legalDeathFallbacks,initialState,...(reason?{reason}:{})});
+ const finish=(status:Status,reason?:string):Trial=>({status,seed,steps,rounds,initializationDraws:initDraws,totalDraws:draws,traceHash:trace.digest('hex'),actions:counts,potionsAtZero,deathEntries,roundOneDowns,legalDeathFallbacks,legalSmiteDeclines,initialState,...(reason?{reason}:{})});
  try {
   let g=adapter.create(rng);initDraws=draws;
   initialState={hero:{...g.hero},tempHP:g.tempHP,equipped:g.equipped,inventory:g.inventory,enemy:structuredClone(g.enemy),initiative:g.initiative,...(g.config.classId?{character:sessionView(g).sheet}:{} )};
@@ -102,6 +104,7 @@ export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:numb
   if(!initDraws)return finish('error','No injected random draws during encounter initialization');
   const victoryFlag=g.enemy.difficulty==='boss'?'boss':'warden';
   for(;steps<maxSteps;steps++){
+   if(g.stable&&g.hero.hp===0)return finish('diversion','Stable at 0 HP; encounter not won, further play requires external help or safe GM-approved natural recovery');
    if(!g.enemy&&g.hero.hp>0&&g.flags.includes(victoryFlag))return finish('won');
    if(g.phase==='epilogue'&&!g.flags.includes(victoryFlag))return finish('lost','Terminal defeat');
    if(!g.enemy)return finish('diversion','Encounter ended without victory flag (stabilization/retreat)');
@@ -109,6 +112,7 @@ export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:numb
    const available=adapter.actions(g);
    let choice=policy==='live'?engine.recommendBattleAction(g,available):referenceRecommendation(g,available);
    if(!choice&&policy==='reference-legal'&&g.phase==='death'&&!g.pending&&available.some(a=>a.id==='death-save')){choice={id:'death-save',reason:'Explicit reference-legal correction: unavailable downed potion becomes death save'};legalDeathFallbacks++;}
+   if(!choice&&policy==='reference-legal'&&g.classCombat?.smiteWindow&&available.some(a=>a.id==='class:end-turn')){choice={id:'class:end-turn',reason:'Explicit reference-legal compatibility: decline optional Smite, preserving the weapon-only strategy'};legalSmiteDeclines++;}
    if(!choice)return finish('no-result','Recommendation returned no legal action');
    if(!available.some(a=>a.id===choice.id))return finish('error','Recommendation selected an unavailable action: '+choice.id);
    counts[choice.id]=(counts[choice.id]??0)+1;trace.update(JSON.stringify([choice.id,g.hero.hp,g.enemy.hp,g.enemy.round,g.phase]));
@@ -141,26 +145,27 @@ export async function main(){
  const difficulties=csvEnv('BALANCE_DIFFICULTIES',classMeasurement?['moderate','boss']:['boss']);if(difficulties.some(x=>!['low','moderate','high','boss'].includes(x)))throw new Error('Unknown difficulty');
  const policy=process.env.BALANCE_POLICY??(classMeasurement?'live':'reference');if(!['reference','reference-legal','live'].includes(policy))throw new Error('Unknown policy');
  const maxSteps=integer(process.env.BALANCE_MAX_STEPS??300,1,10000,'BALANCE_MAX_STEPS');
+ const strictDnd2024=process.env.BALANCE_STRICT==='1';
  const sourceHashes=stampSources();const rows:unknown[]=[];
  const prepare=(engine as unknown as {createBalanceHero?:(a:Game['config']['archetype'],level:number,rng:RNG,eliteSteps?:number,config?:Partial<Game['config']>)=>Game}).createBalanceHero;
  const subjects=[...(cohorts.includes('audit')?ARCHETYPES.map(archetype=>({cohort:'audit',id:archetype,archetype,classId:undefined as ClassId|undefined})):[]),...['pilot','class-v15'].flatMap(cohort=>cohorts.includes(cohort)?CLASS_CATALOG.filter(c=>classIds.includes(c.id)).map(c=>({cohort,id:c.id,archetype:c.archetype,classId:c.id})):[])];
  for(const seed of seeds)for(const subject of subjects)for(const level of levels)for(const tier of difficulties){
   const difficulty=tier as 'low'|'moderate'|'high'|'boss';
   const outcomes:Record<Status,number>={won:0,lost:0,timeout:0,'no-result':0,diversion:0,error:0,unavailable:0};
-  const failures:unknown[]=[],traces=createHash('sha256'),actions:Record<string,number>={};let potionsAtZero=0,deathEntries=0,roundOneDowns=0,roundOneDownTrials=0,legalDeathFallbacks=0,rounds=0,initDraws=0,draws=0,initialState:unknown;
-  const adapter=subject.classId&&prepare?createClassBalanceAdapter(subject.classId,level,difficulty,subject.cohort==='class-v15'):{create:(rng:RNG)=>engine.createBalanceEncounter(subject.archetype,level,difficulty,rng),actions:(g:Game)=>engine.legalActions(g),act:(g:Game,id:string,rng:RNG)=>engine.act(g,id,undefined,rng)};
+  const failures:unknown[]=[],traces=createHash('sha256'),actions:Record<string,number>={};let potionsAtZero=0,deathEntries=0,roundOneDowns=0,roundOneDownTrials=0,legalDeathFallbacks=0,legalSmiteDeclines=0,rounds=0,initDraws=0,draws=0,initialState:unknown;
+  const adapter=subject.classId&&prepare?createClassBalanceAdapter(subject.classId,level,difficulty,subject.cohort==='class-v15',strictDnd2024):{create:(rng:RNG)=>engine.createBalanceEncounter(subject.archetype,level,difficulty,rng),actions:(g:Game)=>engine.legalActions(g),act:(g:Game,id:string,rng:RNG)=>engine.act(g,id,undefined,rng)};
   for(let n=0;n<runs;n++){
    const derivedSeed=trialSeed(seed,subject.cohort+':'+subject.id,level,difficulty,n);
    let result:Trial;
-   if(subject.classId&&!prepare)result={status:'unavailable',seed:derivedSeed,steps:0,rounds:0,initializationDraws:0,totalDraws:0,traceHash:'',actions:{},potionsAtZero:0,deathEntries:0,roundOneDowns:0,legalDeathFallbacks:0,reason:'No pre-combat pilot constructor; starting pilot after initiative would change initial conditions'};
+   if(subject.classId&&!prepare)result={status:'unavailable',seed:derivedSeed,steps:0,rounds:0,initializationDraws:0,totalDraws:0,traceHash:'',actions:{},potionsAtZero:0,deathEntries:0,roundOneDowns:0,legalDeathFallbacks:0,legalSmiteDeclines:0,reason:'No pre-combat pilot constructor; starting pilot after initiative would change initial conditions'};
    else result=runTrial(adapter,derivedSeed,policy as Policy,maxSteps);
-   outcomes[result.status]++;traces.update(JSON.stringify([n,result]));initialState??=result.initialState;rounds+=result.rounds;potionsAtZero+=result.potionsAtZero;deathEntries+=result.deathEntries;roundOneDowns+=result.roundOneDowns;roundOneDownTrials+=Number(result.roundOneDowns>0);legalDeathFallbacks+=result.legalDeathFallbacks;initDraws+=result.initializationDraws;draws+=result.totalDraws;
+   outcomes[result.status]++;traces.update(JSON.stringify([n,result]));initialState??=result.initialState;rounds+=result.rounds;potionsAtZero+=result.potionsAtZero;deathEntries+=result.deathEntries;roundOneDowns+=result.roundOneDowns;roundOneDownTrials+=Number(result.roundOneDowns>0);legalDeathFallbacks+=result.legalDeathFallbacks;legalSmiteDeclines+=result.legalSmiteDeclines;initDraws+=result.initializationDraws;draws+=result.totalDraws;
    for(const [id,count]of Object.entries(result.actions))actions[id]=(actions[id]??0)+count;
    if(!['won','lost'].includes(result.status)&&failures.length<5)failures.push({trial:n,seed:derivedSeed,status:result.status,reason:result.reason});
   }
   const summary=outcomeSummary(outcomes,runs),{attempted,winRate}=summary;
   const target=difficulty==='boss'?[.45,.73]:difficulty==='moderate'?[.68,.92]:null;
-  const row={seed,cohort:subject.cohort,identity:subject.id,archetype:subject.archetype,level,difficulty,requested:runs,...summary,outcomes,target,pointEstimateWithinTarget:winRate!==null&&target!==null&&winRate>=target[0]&&winRate<=target[1],meanRounds:attempted?rounds/attempted:null,potionsAtZero,deathEntries,roundOneDowns,roundOneDownTrials,legalDeathFallbacks,initializationDraws:initDraws,totalDraws:draws,traceHash:traces.digest('hex'),actions,initialState,failures};
+  const row={seed,cohort:subject.cohort,identity:subject.id,archetype:subject.archetype,level,difficulty,requested:runs,...summary,outcomes,target,pointEstimateWithinTarget:winRate!==null&&target!==null&&winRate>=target[0]&&winRate<=target[1],meanRounds:attempted?rounds/attempted:null,potionsAtZero,deathEntries,roundOneDowns,roundOneDownTrials,legalDeathFallbacks,legalSmiteDeclines,initializationDraws:initDraws,totalDraws:draws,traceHash:traces.digest('hex'),actions,initialState,failures};
   rows.push(row);process.stderr.write(JSON.stringify({identity:subject.id,level,difficulty,seed,winRate,outcomes})+'\n');
  }
  const hashesAfter=stampSources(),sourceUnchanged=JSON.stringify(sourceHashes)===JSON.stringify(hashesAfter);
@@ -169,7 +174,7 @@ export async function main(){
  const typed=rows as {verificationComplete:boolean,pointEstimateWithinTarget:boolean}[];
  const measurementStatus=sourceUnchanged&&typed.every(r=>r.verificationComplete)?'PASS':'HOLD';
  const balanceStatus=typed.every(r=>r.pointEstimateWithinTarget)?'WITHIN_TARGET':'OUTSIDE_TARGET';
- const report={schemaVersion:1,measurementStatus,balanceStatus,engine:'actual src/game.ts + session pilot adapter',sourceRevision,node:process.version,generatedAt:new Date().toISOString(),sourceHashes,sourceHashesAfter:sourceUnchanged?undefined:hashesAfter,sourceUnchanged,configuration:{runs,seeds,levels,difficulties,cohorts,classIds,maxSteps,policy},policyBoundary:'reference-legal preserves all frozen attack choices and only replaces an unavailable downed potion request with a legal death-save. Every replacement is counted. Live policy is independent and separately stamped.',reference:{revision:'fa3ec3e',policy:'recommendBattleAction',sourceSha256:'1a03f4c22ed28685c3ea809bd1641ce50d94b93e3ea6a2632bd051f17a815235',limitation:'Audit artifact includes JSON results but not run_game_and_exploits.mjs. Frozen exported recommender is exact; original runner seed/fallback cannot be proven.'},denominators:'winRate = wins / all attempted including failures, timeout, diversion, no-result; unavailable excluded from attempted but fails completeness. Stabilization/retreat diversion is a completed non-victory; timeout/no-result/error remain incomplete. completedWinRate is diagnostic only. Wilson 95% uses attempted. CI requires all requested trials, no unresolved outcomes, point estimates within audit target. CI overlap alone does not pass.',pilotBoundary:'12 real class chassis and sessionAct, Standard Array; first offered subclass and earned +2 primary-ability ASI via sessionAct before initiative (class-v15 uses the highest eligible secondary score when primary +2 is unavailable); class-v15 also resolves first offered species/Origin Feat/training choices through sessionAct; configured action policy. The class-v15 cohort invokes the currently integrated class-specific action API; source hashes and command counts identify exactly which mechanics ran. This does not assert implementation of every PHB option. No forced outcome or per-class opponent changes.',status:sourceUnchanged&&typed.every(r=>r.verificationComplete&&r.pointEstimateWithinTarget)?'PASS':'FAIL',rows};
+ const report={schemaVersion:1,measurementStatus,balanceStatus,engine:'actual src/game.ts + session pilot adapter',sourceRevision,node:process.version,generatedAt:new Date().toISOString(),sourceHashes,sourceHashesAfter:sourceUnchanged?undefined:hashesAfter,sourceUnchanged,configuration:{runs,seeds,levels,difficulties,cohorts,classIds,maxSteps,policy,strictDnd2024},policyBoundary:'reference-legal preserves all frozen attack choices. It replaces an unavailable downed potion request with a legal death-save and explicitly declines an optional Divine Smite hit window via class:end-turn, retaining the weapon-only strategy. Each compatibility handling is counted separately. Live policy is independent and separately stamped.',reference:{revision:'fa3ec3e',policy:'recommendBattleAction',sourceSha256:'1a03f4c22ed28685c3ea809bd1641ce50d94b93e3ea6a2632bd051f17a815235',limitation:'Audit artifact includes JSON results but not run_game_and_exploits.mjs. Frozen exported recommender is exact; original runner seed/fallback cannot be proven.'},denominators:'winRate = wins / all attempted including failures, timeout, diversion, no-result; unavailable excluded from attempted but fails completeness. Stabilization/retreat diversion is a completed non-victory; timeout/no-result/error remain incomplete. completedWinRate is diagnostic only. Wilson 95% uses attempted. CI requires all requested trials, no unresolved outcomes, point estimates within audit target. CI overlap alone does not pass.',pilotBoundary:'12 real class chassis and sessionAct, Standard Array; first offered subclass and earned +2 primary-ability ASI via sessionAct before initiative (class-v15 uses the highest eligible secondary score when primary +2 is unavailable); class-v15 also resolves first offered species/Origin Feat/training choices through sessionAct; configured action policy. The class-v15 cohort invokes the currently integrated class-specific action API; source hashes and command counts identify exactly which mechanics ran. This does not assert implementation of every PHB option. No forced outcome or per-class opponent changes.',status:sourceUnchanged&&typed.every(r=>r.verificationComplete&&r.pointEstimateWithinTarget)?'PASS':'FAIL',rows};
  const output=resolve(process.env.BALANCE_OUTPUT??join(root,'evidence',`live-balance-${seeds.join('-')}-${runs}-${Date.now()}.json`));mkdirSync(dirname(output),{recursive:true});writeFileSync(output,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({output,status:report.status,sourceUnchanged,rows:rows.length}));
  if(process.env.BALANCE_ENFORCE_CI==='1'&&report.status!=='PASS')process.exitCode=1;

@@ -1,3 +1,4 @@
+import {browserExecutablePath} from './browser-path.mjs';
 import {prepareWorld,chooseHero,confirmForge} from './world-ui-setup.mjs';
 import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
@@ -24,7 +25,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,label){for(let n=0;n<300;n++){if(await fn())return;await sleep(100);}throw new Error('Timeout: '+label);}
 try{
  await wait(async()=>{try{return(await fetch(`http://127.0.0.1:${port}/health`)).ok;}catch{return false;}},'server ready');
- browser=await chromium.launch({executablePath:process.env.AETHERION_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl']});
+ browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--enable-webgl']});
  for(const locale of ['ru-RU','en-US']){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale});
   const page=await context.newPage();let view=null,sync=0;const pageErrors=[],serverErrors=[];

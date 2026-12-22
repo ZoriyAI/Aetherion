@@ -202,8 +202,9 @@ export function resolveObjectDamage2024(inp: ObjectDamageInput): ObjectDamageOut
   const objectAc = acMap[inp.material];
   const baseHp = inp.resilient ? hpResilient[inp.size] : hpFragile[inp.size];
 
-  // Objects are immune to Poison and Psychic damage
-  if (inp.damageType === 'Poison' || inp.damageType === 'Psychic') {
+  const damageType = inp.damageType.toLowerCase();
+  // Objects are immune to Poison and Psychic damage, regardless of input case.
+  if (damageType === 'poison' || damageType === 'psychic') {
     return { objectAc, baseHp, finalDamage: 0, destroyed: false };
   }
   // Doc20 admits the raw instance before applying material vulnerability.
@@ -212,7 +213,7 @@ export function resolveObjectDamage2024(inp: ObjectDamageInput): ObjectDamageOut
     return { objectAc, baseHp, finalDamage: 0, destroyed: false };
   }
   let dmg = inp.rawDamage;
-  if (inp.material === 'Cloth' && inp.damageType === 'Fire') {
+  if (inp.material === 'Cloth' && damageType === 'fire') {
     dmg = dmg * 2; // Vulnerability of cloth/paper to Fire
   }
   return { objectAc, baseHp, finalDamage: dmg, destroyed: dmg >= baseHp };

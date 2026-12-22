@@ -22,7 +22,7 @@ const pins = {
 // The pilot evaluates an object's threshold before vulnerability. Keep that
 // correction visible, without changing the archived simulation or its input.
 const overrides = {
-  'engine/dnd2024_core_mechanics_v13.ts': '8ea16b988087928803c900729a12052ca1fcbc5a08ab2518cea11c64880362a0'
+  'engine/dnd2024_core_mechanics_v13.ts': '04fa68d51d0dfd4ca62d2e12e5872b5d2f50854c8a7d2e1e520c31069eb41a6c'
 };
 const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 for (const [path, expected] of Object.entries(pins)) {

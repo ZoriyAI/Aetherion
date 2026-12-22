@@ -1,5 +1,6 @@
 import type {Config} from './contract.ts'
 import type {Skill} from '../packages/rules-engine/index.ts'
+import {affirmativeIntentText} from './intent-language.ts'
 
 export type ArcText={ru:string,en:string}
 const t=(ru:string,en:string):ArcText=>({ru,en})
@@ -100,19 +101,24 @@ const definitions:Record<ArcMotive,ArcDefinition>={
 
 // Match story motives only. The hero's name is deliberately not part of inference.
 export function inferArcMotive(text:string):ArcMotive{
- const positive=text.split(/[.!?;\n]|,\s*(?:но|but)\s+/iu).filter(part=>!/^\s*(?:без|не\s|no\s|without\s)/iu.test(part)).join(' ').toLowerCase()
- if(/(?:брат|brother)/u.test(positive)&&/(?:шлюз|станци|кислород|airlock|station|oxygen)/u.test(positive))return 'missing-brother'
- if(/(?:сестр|sister)/u.test(positive)&&/(?:памят|нить|мост|memory|thread|bridge)/u.test(positive))return 'sister-memory'
- if(/(?:целитель|healer)/u.test(positive)&&/(?:суд|казн|trial|court|execut)/u.test(positive))return 'healer-trial'
- if(/(?:матер|мам|mother)/u.test(positive)&&/(?:голос|эхо|voice|echo)/u.test(positive))return 'mother-voice'
- if(/(?:кит|whale)/u.test(positive)&&/(?:песн|парус|гром|song|sail|thunder)/u.test(positive))return 'whale-song'
+ const positive=affirmativeIntentText(text).toLowerCase().replace(/ё/g,'е')
+ if(/(?:брат|brother)/u.test(positive)&&/(?:пропа|исчез|разыск|шлюз|станци|кислород|missing|disappear|vanish|airlock|station|oxygen)/u.test(positive))return 'missing-brother'
+ if(/(?:сестр|sister)/u.test(positive)&&/(?:памят|воспоминан|нить|мост|memor|thread|bridge)/u.test(positive))return 'sister-memory'
+ if(/(?:целител|лекар|врач|healer|physician|medic)/u.test(positive)&&/(?:суд|казн|испыта|обвин|оправд|trial|court|execut|accus|acquit)/u.test(positive))return 'healer-trial'
+ if(/(?:матер|мать|мам|mother)/u.test(positive)&&/(?:голос|эхо|voice|echo)/u.test(positive))return 'mother-voice'
+ if(/(?:кит|whale)/u.test(positive)&&/(?:песн|пени|напев|мелоди|парус|гром|song|sing|sail|thunder)/u.test(positive))return 'whale-song'
  return 'personal-goal'
 }
 export function createPersonalArc(config:Pick<Config,'heroName'|'worldPrompt'|'playerConcept'|'lines'|'locale'|'worldRoster'>):PersonalArcState{
  const motive=inferArcMotive([config.worldPrompt,config.playerConcept].filter(Boolean).join('. ')),definition=definitions[motive]
  const contract:PersonalArcContract={heroName:config.heroName,motive,personalGoal:structuredClone(definition.goal),forbiddenThemes:[...new Set([...config.lines.split(/[,;\n]+/u).map(x=>x.trim()).filter(Boolean),...(config.worldRoster?.ontology.tabooLexicon||[])])],worldFactBinding:structuredClone(definition.binding),keyNpcs:structuredClone(definition.npcs),clueChain:structuredClone(definition.clues),alternativePaths:definition.steps.map(s=>s.id),epilogueBranches:structuredClone(definition.endings)}
  const personalConcept=config.playerConcept?.trim()||config.worldPrompt.split(/[.!?\n]/u).find(s=>/(?:хочу|ищу|вернуть|спасти|найти|добиться|разыскать|\bi (?:want|seek)|\b(?:find|restore|recover|save|seek)\b)/iu.test(s))?.trim()
- if(motive==='personal-goal'&&personalConcept)contract.personalGoal=t(personalConcept,personalConcept)
+ if(motive==='personal-goal'&&personalConcept){
+  // Preserve the player's own wording only in its language; the other locale keeps
+  // the authored goal label instead of pretending an untranslated phrase is English.
+  if(/[а-яё]/iu.test(personalConcept)&&!/[a-z]/iu.test(personalConcept))contract.personalGoal.ru=personalConcept
+  else if(/[a-z]/iu.test(personalConcept)&&!/[а-яё]/iu.test(personalConcept))contract.personalGoal.en=personalConcept
+ }
  return {hero_name:config.heroName,personal_goal:contract.personalGoal[config.locale==='ru-RU'?'ru':'en'],forbidden_themes:[...contract.forbiddenThemes],goalAchieved:false,contract,clues:[],completedActions:[],attemptedActions:[],goal:'open',historyPenalty:0}
 }
 function definitionFor(state:PersonalArcState){const definition=definitions[state.contract.motive];if(!definition)throw new RangeError('Unknown personal arc motive');return definition}
