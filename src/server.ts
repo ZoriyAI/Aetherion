@@ -1,6 +1,7 @@
 import {CLASS_CATALOG,SPECIES,BACKGROUNDS,ORIGIN_FEATS} from './classes.ts'
 const catalog={classId:CLASS_CATALOG.map(({id,name,archetype,subclasses,defaultStats})=>({id,name,archetype,subclasses,defaultStats})),speciesId:SPECIES,backgroundId:BACKGROUNDS,feats:ORIGIN_FEATS}
-import { createServer } from 'node:http'
+import { createServer, type RequestListener } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { resolve, extname, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,16 +9,19 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { isPartyPacket } from './table-store.ts'
 import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
+import {createAccess,listenerConfig} from './lan.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
-const port=Number(process.env.PORT||4387)
+const listener=listenerConfig()
+const {port}=listener
+const access=createAccess(listener)
 const db=openStore(process.env.AETHERION_DB||resolve(root,'.local/data/aetherion.sqlite'))
 const mime:Record<string,string>={'.mjs':'text/javascript','.js':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg'}
-const allowedHost=(h?:string)=>h==='localhost:'+port||h==='127.0.0.1:'+port
 const localAI=!!(process.env.AETHERION_LLM_URL&&process.env.AETHERION_LLM_MODEL)
-const server=createServer((req,res)=>{
-  if(allowedHost(req.headers.host)&&req.url?.startsWith('/audio/')){void speech(req,res).catch(()=>res.destroy());return}
-  if(!allowedHost(req.headers.host)||!['GET','HEAD'].includes(req.method||'')){res.writeHead(403).end();return}
+const serve:RequestListener=async(req,res)=>{
+  if(!await access.guard(req,res))return
+  if(req.url?.startsWith('/audio/')){void speech(req,res).catch(()=>res.destroy());return}
+  if(!['GET','HEAD'].includes(req.method||'')){res.writeHead(403).end();return}
   const url=(req.url||'/').split('?')[0]
   if(url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,version,localAI}));return}
   let path=url==='/'?'index.html':url.slice(1),dir='web'
@@ -26,14 +30,14 @@ const server=createServer((req,res)=>{
   const file=resolve(root,dir,path)
   const type=mime[extname(file)]
   if(!file.startsWith(resolve(root,dir)+'/')||path.includes('..')||!type||!statSync(file,{throwIfNoEntry:false})?.isFile()){res.writeHead(404).end();return}
-  res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
+  res.writeHead(200,{'Content-Type':type,'Cache-Control':listener.lan?'private, no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
   if(req.method==='HEAD'){res.end();return}
   createReadStream(file).on('error',()=>res.destroy()).pipe(res)
-})
+}
+const server=listener.lan?createHttpsServer({cert:listener.cert,key:listener.key,minVersion:'TLSv1.2'},serve):createServer(serve)
 const sockets=new WebSocketServer({noServer:true,maxPayload:16384})
 server.on('upgrade',(req,socket,head)=>{
-  const host=req.headers.host
-  if(!allowedHost(host)||req.url!=='/play'||(req.headers.origin && req.headers.origin!=='http://'+host)){socket.destroy();return}
+  if(!access.admitted(req,true)||req.url!=='/play'){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return}
   sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
 })
 // A socket joins broadcasts only after the store authenticated the seat.
@@ -116,5 +120,5 @@ sockets.on('connection',ws=>{
     finally{active--}
   })
 })
-server.listen(port,'127.0.0.1',()=>console.log('AETHERION http://127.0.0.1:'+port))
+server.listen(port,listener.host,()=>console.log(listener.lan?'AETHERION '+listener.origin+'/pair (HTTPS; game access secret required)':'AETHERION http://'+(listener.host==='::1'?'[::1]':listener.host)+':'+port))
 process.on('SIGTERM',()=>{for(const ws of sockets.clients)ws.terminate();server.close(()=>{db.close();process.exit(0)})})

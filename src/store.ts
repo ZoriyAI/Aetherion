@@ -22,7 +22,7 @@ import { ARCHETYPES, validSetting } from './contract.ts'
 
 const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),owner:text('owner').notNull(),state_version:integer('state_version').notNull(),state:text('state').notNull()})
 const turns=sqliteTable('processed_turns',{campaign:text('campaign_id').notNull(),turn:text('turn_id').notNull(),player:text('player_id').notNull()})
-type Request = { type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:string,player_count?:number,table_mode?:'shared_device'|'multi_device' }
+type Request = { type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
 type RecordRow = {id:string,owner:string,state:string,state_version:number}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 export class Fault extends Error {}

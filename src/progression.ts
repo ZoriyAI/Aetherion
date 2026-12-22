@@ -1,3 +1,4 @@
+import {characterArmorClass} from './character-equipment.ts';
 import {rollAbilityScores,validateStandardArray} from '../packages/rules-engine/dice.ts'
 import type {AbilityScores,DiceRoll} from '../packages/rules-engine/dice.ts'
 import { randomInt } from 'node:crypto';
@@ -61,7 +62,7 @@ function syncSkills(g:PilotGame){
 /** Optional pilot state stays inside the normal serializable game snapshot. */
 export function initPilot(source:Game):Game {
  if(!source.config.classId)return source;
- if((source as PilotGame).pilot){const g=structuredClone(source) as PilotGame;syncSkills(g);return g;}
+ if((source as PilotGame).pilot){const g=structuredClone(source) as PilotGame;if(g.config.strictDnd2024)g.hero.ac=characterArmorClass(g.pilot!.sheet);syncSkills(g);return g;}
  const g=structuredClone(source) as PilotGame;
  let scores=g.config.baseScores
  const priority=Object.entries(classDefinition(g.config.classId!).defaultStats).sort((a,b)=>b[1]-a[1]).map(([key])=>key)
@@ -85,6 +86,7 @@ function sync(source:PilotGame):PilotGame {
  while(p.sheet.totalLevel<source.hero.level)p.sheet=addClassLevel(p.sheet,p.nextClassId);
  p.sheet.conditions=[...source.hero.conditions] as CharacterState['conditions'];p.sheet.exhaustion=source.hero.exhaustion;
  source.hero.stats={...p.sheet.abilities};
+ if(source.config.strictDnd2024)source.hero.ac=characterArmorClass(p.sheet);
  syncSkills(source);
  if(source.inventory.lens&&!p.gear.items.some(i=>i.id==='pilot-frost')){
   const staff={...frostWand('pilot-staff'),templateId:'staff-dawn',name:'Staff of Dawn',recharge:{triggers:['dawn','reactor'] as ('dawn'|'reactor')[],dice:1,sides:6,bonus:1},spell:{...frostWand('staff-template').spell!,id:'dawn-ray',damageType:'radiant',slowFt:0}};
@@ -107,7 +109,7 @@ function canPlan(sheet:CharacterState,id:ClassId):boolean {
  try{addClassLevel(sheet,id);return true;}catch(error){if(error instanceof RangeError)return false;throw error;}
 }
 function newActions(g:PilotGame):Action[] {
- const p=g.pilot;if(!p||g.pending||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
+ const p=g.pilot;if(!p||g.pending||('deflectWindow' in g&&g.deflectWindow)||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
  const a:Action[]=[];
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
  if(!g.enemy){

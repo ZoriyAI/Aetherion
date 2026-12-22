@@ -3,13 +3,15 @@ import {createHash,randomBytes,randomUUID} from 'node:crypto'
 import type {Config} from './contract.ts'
 import {buildWorldRoster,validateWorldRoster} from './world-roster.ts'
 import {partyCombatExpire,partyCombatView} from './party-combat.ts'
-import {announce,createActor,finishCombatStep,makeScene,nextPlayer,resolveExploration,sceneActions,stepCombat,type Scene,type HeroRequest} from './table-scene.ts'
+import {announce,createActor,finishCombatStep,makeScene,nextPlayer,resolveExploration,sceneActions,stepCombat,localizeTableDecisions,type Scene,type HeroRequest} from './table-scene.ts'
 import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
+import {projectTableWorld,tableWorldOpening} from './table-world.ts'
+import {prepareTableWorld} from './table-world-content.ts'
 
 import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,privateInfo} from './shared-device.ts'
 import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
 
-type Packet={table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
+type Packet={locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
  player_count?:number,config?:Config&{startLevel?:number},offline?:boolean,invite_code?:string,hero?:HeroRequest,
  action?:string,text?:string,mode?:string,target_player_id?:string,window_id?:string,proposal_id?:string,
  accept?:boolean,decision?:string,action_id?:string}
@@ -62,6 +64,28 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
  }
  function validate(m:Packet){
   if(![m.campaign_id,m.player_id,m.turn_id].every(x=>typeof x==='string'&&uuid.test(x)))fail('invalid')
+  if(m.locale!==undefined&&m.locale!=='ru-RU'&&m.locale!=='en-US')fail('invalid_locale')
+ }
+ function localizeScene(s:Scene,locale:Config['locale']){
+  s.rostersByLocale??={[s.config.locale]:s.config.worldRoster!}
+  const roster=s.rostersByLocale[locale]??buildWorldRoster({...s.config,locale},s.config.worldId??s.config.worldRoster!.ontology.worldId)
+  s.rostersByLocale[locale]=roster
+  s.config={...s.config,locale,worldRoster:roster}
+  for(const actor of Object.values(s.actors))actor.config={...actor.config,locale,worldRoster:roster}
+  if(s.combat){
+   s.combat.locale=locale
+   // These are engine role labels, not personal names. Unrecognized authored names stay exact.
+   const roles:[string,string,string][]=[['npc-guard','Дозорный','Gate guard'],['npc-guard','Охранник','Security guard'],
+    ['npc-mage','Маг у ворот','Gate mage'],['npc-mage','Специалист охраны','Security specialist']]
+   for(const [id,ru,en]of roles){const profile=s.combat.profiles[id];if(profile&&(profile.name===ru||profile.name===en))profile.name=locale==='ru-RU'?ru:en}
+  }
+ }
+ function preferLocale(row:Row,s:Scene,player:string,requested?:Config['locale']){
+  const locale=requested??s.locales?.[player]
+  if(!locale||s.locales?.[player]===locale&&s.config.locale===locale)return
+  localizeScene(s,locale);s.locales??={};s.locales[player]=locale
+  // Culture is recipient preference, not a mechanical turn; do not invalidate pending stakes.
+  if(!db.prepare('UPDATE campaigns SET state=? WHERE id=? AND state_version=?').run(JSON.stringify(s),row.id,row.state_version).changes)fail('stale')
  }
  function authorize(m:Packet){
   if(typeof m.seat_token!=='string'||!db.prepare('SELECT 1 FROM campaign_seats WHERE campaign_id=? AND player_id=? AND credential=?')
@@ -75,37 +99,40 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   return key
  }
  function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string}){
-  const prev=(JSON.parse(row.state) as Scene).combat?.window
+  const previous=JSON.parse(row.state) as Scene,prev=previous.combat?.window
   const next=state.combat?.window
   // Turn-engine window IDs are local to a battle, not global SQLite identities.
-  const key=(windowId:string)=>row.id+'/'+windowId
+  const key=(windowId:string,scene:Scene)=>row.id+'/'+(scene.campaign?'battle-'+scene.campaign.battles+'/':'')+windowId
+  const prevKey=prev?key(prev.id,previous):undefined,nextKey=next?key(next.id,state):undefined
   if(prev){
    if(response)db.prepare("UPDATE reaction_windows SET responses_json=json_set(responses_json,?,?) WHERE window_id=?")
-     .run('$.'+response.player,response.action,key(prev.id))
-   if(prev.id!==next?.id)db.prepare("UPDATE reaction_windows SET status=?,state_version=? WHERE window_id=?")
-     .run(expired?'expired':'resolved',row.state_version+1,key(prev.id))
+     .run('$.'+response.player,response.action,prevKey)
+   if(prevKey!==nextKey)db.prepare("UPDATE reaction_windows SET status=?,state_version=? WHERE window_id=?")
+     .run(expired?'expired':'resolved',row.state_version+1,prevKey)
   }
-  if(next&&prev?.id!==next.id)db.prepare(`INSERT INTO reaction_windows
+  if(next&&prevKey!==nextKey)db.prepare(`INSERT INTO reaction_windows
     (window_id,campaign_id,state_version,trigger_type,eligible_seats,status,expires_at_ms) VALUES(?,?,?,?,?,'open',?)`)
-   .run(key(next.id),row.id,row.state_version+1,next.trigger,JSON.stringify(next.eligible),state.deadline?.at??null)
+   .run(nextKey,row.id,row.state_version+1,next.trigger,JSON.stringify(next.eligible),state.deadline?.at??null)
   const changed=db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?')
    .run(JSON.stringify(state),row.id,row.state_version)
   if(!changed.changes)fail('stale')
   row.state_version++
  }
- function create(m:Packet){
+ async function create(m:Packet){
   validate(m)
   const count=m.player_count,level=m.config?.startLevel??1,shared=m.table_mode==='shared_device'
   if((m.table_mode!==undefined&&!['multi_device','shared_device'].includes(m.table_mode))||
      (m.reaction_seconds!==undefined&&![0,15,30,60,120].includes(m.reaction_seconds)))fail('invalid')
   if(typeof count!=='number'||!Number.isInteger(count)||count<(shared?1:2)||count>4||!Number.isInteger(level)||level<1||level>8)fail('invalid')
-  const config=worldOnly(m.config)
+  const config=worldOnly(m.config&&m.locale?{...m.config,locale:m.locale}:m.config)
   if(shared&&m.config?.strictDnd2024===undefined)config.strictDnd2024=true
   if(!config.worldPrompt)fail('invalid_world')
   config.worldId=randomUUID()
   config.worldRoster=buildWorldRoster(config,config.worldId)
   validateWorldRoster(config.worldRoster)
+  config.seed=await prepareTableWorld(config,m.offline===true)
   const scene=makeScene(config,level,m.offline===true)
+  scene.locales={[m.player_id]:config.locale}
   scene.reactionSeconds=m.reaction_seconds??120
   if(shared)prepareDevice(scene,count)
   const invite=randomBytes(16).toString('base64url')
@@ -118,34 +145,44 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    if(shared)for(let i=2;i<=count;i++)addSeat({...m,player_id:randomUUID(),turn_id:randomUUID()},i)
    return key
   })
+  const {seed:_seed,...publicConfig}=config
   return {type:'DRAFT_UPDATED',campaign_id:m.campaign_id,player_id:m.player_id,turn_id:m.turn_id,phase:'session_zero',
-   state_version:0,config,...(shared?{}:{invite_code:invite}),seat_token:run.immediate(),player_count:count}
+   state_version:0,locale:config.locale,content_locale:config.locale,config:publicConfig,...(shared?{}:{invite_code:invite}),seat_token:run.immediate(),player_count:count}
  }
  function project(id:string,player:string){
   const row=room(id),members=seats(id)
   if(!members.some(p=>p.player_id===player))fail('seat_denied')
-  const scene:Scene=JSON.parse(row.state),a=scene.actors[player],roster=scene.config.worldRoster!
+  const scene:Scene=JSON.parse(row.state)
   if(scene.shared&&row.owner!==player)fail('seat_denied')
+  const contentLocale=scene.config.locale,locale=scene.locales?.[player]??contentLocale
+  localizeScene(scene,locale);localizeTableDecisions(scene)
+  const a=scene.actors[player],roster=scene.config.worldRoster!
   const list=(items:{canonicalId:string,diegeticName:string,playerDescription?:string}[])=>items.map(x=>({id:x.canonicalId.split(':')[1],name:x.diegeticName,description:x.playerDescription}))
   const combat=scene.combat?partyCombatView(scene.combat,scene.actors,scene.shared&&scene.floor?scene.floor:player):undefined
   const win=combat?.window
   const publicMessages=db.prepare('SELECT player_id AS "from",mode,body AS text,turn_id FROM table_messages WHERE campaign_id=? AND recipient_id IS NULL ORDER BY seq DESC LIMIT 60')
   const privateMessages=db.prepare(`SELECT sender_id AS "from",recipient_id,text,turn_id FROM private_whispers WHERE campaign_id=? AND (sender_id=? OR recipient_id=?) ORDER BY rowid DESC LIMIT 60`)
   return {type:'ROOM_SYNC',campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
-   player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
+   locale,content_locale:contentLocale,player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
    ...(row.owner===player&&!scene.shared?{invite_code:row.invite}:{}),last_public_roll:scene.lastPublicRoll,reaction_seconds:scene.reactionSeconds,
    world:{title:roster.ontology.worldName,prompt:scene.config.worldPrompt,setting:scene.config.setting,classes:list(roster.classes),species:list(roster.species),backgrounds:list(roster.backgrounds)},
+   campaign:projectTableWorld(scene),
    seats:members.map(seat=>{
     const hero=scene.actors[seat.player_id]
     const profile=scene.shared?.table.seats[seat.seat_index-1]
     const badges=scene.combat?.state.actors[seat.player_id]
+    const activeHero=combat?.participants.find(p=>p.id===seat.player_id)
+    const resources=hero?.pilot?.sheet.resources,slots=hero?.pilot?.sheet.slots
     const extra=profile?{player_name:profile.playerRealName,color:profile.color,ac:hero?.hero.ac,species_id:hero?.config.speciesId,
      background_id:hero?.config.backgroundId,reactionAvailable:badges?.reactionAvailable??true,
      secret_count:scene.observations?.[seat.player_id]?.length??0}:{}
-    return {...seat,...extra,ready:Boolean(hero),...(hero?{hero_name:hero.config.heroName,class_id:hero.config.classId,hp:hero.hero.hp,max_hp:hero.hero.maxHp}:{})}
+    return {...seat,...extra,ready:Boolean(hero),...(hero?{hero_name:hero.config.heroName,class_id:hero.config.classId,hp:hero.hero.hp,max_hp:hero.hero.maxHp,ac:activeHero?.ac??hero.hero.ac,
+     ...(scene.shared?{temp_hp:hero.tempHP,resources,slots:slots?{standard:slots.standard,pact:slots.pact}:undefined}:{} )}:{})}
    }),
    self_actor:a?{name:a.config.heroName,classId:a.config.classId,speciesId:a.config.speciesId,backgroundId:a.config.backgroundId,
-    hp:a.hero.hp,maxHp:a.hero.maxHp,level:a.hero.level,ac:a.hero.ac,slots:a.pilot?.sheet.slots.standard,skills:a.hero.skillProficiencies,stats:a.hero.stats}:undefined,
+    hp:a.hero.hp,maxHp:a.hero.maxHp,level:a.hero.level,ac:combat?.participants.find(p=>p.id===player)?.ac??a.hero.ac,tempHP:a.tempHP,
+    slots:a.pilot?.sheet.slots.standard,spell_slots:a.pilot?{standard:a.pilot.sheet.slots.standard,pact:a.pilot.sheet.slots.pact}:undefined,
+    resources:a.pilot?.sheet.resources,skills:a.hero.skillProficiencies,stats:a.hero.stats}:undefined,
    actions:combat?(win?[]:combat.actions):sceneActions(scene,player),turn_floor:scene.floor||null,requests:scene.requests,
    gm:scene.gm,log:[...scene.log,...combat?.log??[]].slice(-80),combat,
    observations:scene.shared?[]:scene.observations?.[player]??[],
@@ -179,13 +216,15 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    if(s.shared)fail('invite_denied')
    if(m.invite_code!==row.invite||ids.includes(p))fail('invite_denied')
    if(s.phase!=='lobby'||members.length>=row.player_count_target)fail('full')
-   return {result:'ok',audience:'all',seat_token:addSeat(m,ids.length+1)}
+   const key=addSeat(m,ids.length+1);preferLocale(row,s,p,m.locale??s.config.locale)
+   return {result:'ok',audience:'all',seat_token:key}
   }
   authorize(m)
   if(s.shared&&(m.player_id!==row.owner||(m.type!=='SEAT_RESUME'&&(!Number.isInteger(m.seat_index)||!p))))fail('seat_denied')
+  preferLocale(row,s,m.player_id,m.locale)
   if(duplicate(m))return {result:'duplicate',audience:'self'}
-  if(s.deadline&&elapse(row,s,s.deadline.id,Date.now()))return {result:'stale',audience:'all'}
   if(m.type==='SEAT_RESUME')return {result:'ok',audience:'self'}
+  if(s.deadline&&elapse(row,s,s.deadline.id,Date.now()))return {result:'stale',audience:'all'}
   if(m.type==='PRIVATE_REVEAL'){
    if(!s.shared||!s.actors[p])return fail('seat_denied')
    return {result:'ok',audience:'self',privateInfo:privateInfo(s,p,m.seat_index!)}
@@ -215,7 +254,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     if(p!==row.owner||s.phase!=='lobby'||ids.length!==row.player_count_target||!ids.every(id=>s.actors[id]))fail('not_ready')
     s.phase='explore';s.floor=ids[0]
     if(s.shared)for(const member of s.shared.table.seats)member.lastSpokeAtMs=Date.now()
-    announce(s,s.config.locale==='ru-RU'?'За закрытым шлюзом слышны голоса. Вода поднимается, часовой сжимает ключ. Как вы поможете людям за дверью?':'Voices carry through the locked gate. Water rises. A sentry grips the key. How do you help the people inside?')
+    announce(s,tableWorldOpening(s))
     break
    case 'FLOOR_REQUEST':
     if(s.phase!=='explore'||s.floor===p||s.requests.includes(p))fail('unavailable')
@@ -277,6 +316,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   if(m.type==='TABLE_PROPOSE'){
    authorize(m)
    const row=room(m.campaign_id),s:Scene=JSON.parse(row.state)
+   localizeScene(s,m.locale??s.locales?.[m.player_id]??s.config.locale)
    if(!duplicate(m)&&row.state_version===m.state_version){
     const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id
     if(!actor||s.proposal||(!s.shared&&s.floor!==actor))return fail('not_your_turn')

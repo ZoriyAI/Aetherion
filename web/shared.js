@@ -1,3 +1,5 @@
+import {tableText,uiPair} from './shared-locale.js'
+import {aimHandoff} from './tabletop.js'
 import {render} from './shared-render.js'
 import {mountSharedStage} from './shared-stage.js'
 import {mountKeeper} from './keeper.js'
@@ -14,13 +16,14 @@ let captured=null,transcriptSeat=0,transcriptTimer,secretSeat=null,affirm=null
 const draft={}
 // A shared device has one visible editor, but every player owns an unsent draft.
 const intentDrafts=new Map()
-const m={stage:'world',room:null,count:Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).get('seats'))||4)),seat:1,
+const m={pane:'',stage:'world',room:null,count:Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).get('seats'))||4)),seat:1,
  locale:get('aetherion.language','ru-RU')==='en-US'?'en-US':'ru-RU',
  world:{setting:'steampunk',worldPrompt:'',lines:'',veils:'',startLevel:1,strictDnd2024:true,reactionSeconds:120},
  resume:prior.length>0,voice:get('aetherion.shared.sound',true),rotated:false,transcript:'',armed:null,busy:false,hero:{},
  get draftText(){return intentDrafts.get(this.seat)??''},
  set draftText(text){intentDrafts.set(this.seat,text)}}
-const t=(ru,en)=>m.locale==='ru-RU'?ru:en
+const t=(ru,en)=>uiPair(m.locale,ru,en)
+const ui=(key,args)=>tableText(m.locale,key,args)
 const button=(cmd,index)=>$('[data-cmd="'+cmd+'"]'+(index===undefined?'':'[data-seat="'+index+'"]'))
 const member=index=>m.room?.seats.find(x=>x.seat_index===index)
 const active=()=>m.room?.seats.find(x=>x.player_id===m.room.turn_floor)
@@ -38,13 +41,13 @@ const voice=createSharedVoice({
  onPhase(phase,index){
   document.body.dataset.voicePhase=phase
   for(const el of document.querySelectorAll('[data-cmd="ptt"]'))el.dataset.recording=String(Number(el.dataset.seat)===index&&phase==='listening')
-  if(phase==='listening')notice(t('Слушаю. Отпустите кнопку, когда закончите.','Listening. Release when finished.'))
-  else if(phase==='thinking'||phase==='processing')notice(t('Распознаю речь…','Transcribing…'))
+  if(phase==='listening')notice(ui('ListeningNotice'))
+  else if(phase==='thinking'||phase==='processing')notice(ui('TranscribingNotice'))
   else if(phase==='idle')notice()
   keeper?.phase(phase==='speaking'?'speaking':(phase==='thinking'||phase==='processing')?'thinking':phase==='idle'?'idle':'listening')
  },
  onLevel:v=>keeper?.level(v),onSpectrum:v=>{if(v?.bins)keeper?.spectrum(v)},
- onError:()=>notice(t('Голос сейчас недоступен. Напишите заявку или выберите действие.','Voice is unavailable. Type a proposal or select an action.'))
+ onError:()=>notice(ui('VoiceUnavailable'))
 })
 function say(text){
  if(!text||!m.voice||document.hidden||secretSeat!==null||captured||m.transcript)return
@@ -64,6 +67,13 @@ function preloadAudio(){
 function draw(){
  document.documentElement.lang=m.locale.slice(0,2)
  document.body.dataset.stage=m.stage
+ document.title='AETHERION · '+ui('SharedTable')
+ $('.shared-footer a').textContent=ui('DifferentDevices')
+ $('#voice-toggle').setAttribute('aria-label',ui('VoiceToggle'))
+ $('#rotate-toggle').setAttribute('aria-label',ui('RotateSeat'))
+ $('.shared-home').setAttribute('aria-label',ui('Home'))
+ $('.shared-theatre').setAttribute('aria-label',ui('GmAndDice'))
+ $('.shared-arena-case').setAttribute('aria-label',ui('SharedTable'))
  render(m)
  $('#voice-toggle')?.setAttribute('aria-pressed',String(m.voice))
  $('#rotate-toggle')?.setAttribute('aria-pressed',String(m.rotated))
@@ -123,9 +133,9 @@ function applyTranscript(){
   const cls=m.room.world.classes.find(c=>text.toLowerCase().includes(c.name.toLowerCase())||text.toLowerCase().includes(c.id))
   m.hero={...m.hero,...(speaker?{playerRealName:speaker[1]}:{}),...(hero?{heroName:hero[1]}:{}),...(cls?{classId:cls.id}:{})}
   draft[index]=m.hero
-  notice(t('Проверьте имя, героя и класс перед подтверждением.','Check the player, hero and class before confirming.'))
+  notice(ui('CheckHeroBeforeConfirm'))
  }
- if(m.stage==='play'&&member(index)){selectSeat(index);m.draftText=text.slice(0,500)}
+ if(m.stage==='play'&&member(index)){selectSeat(index);m.pane='text';m.draftText=text.slice(0,500)}
  draw()
  const target=m.stage==='play'?'#intent-form':m.stage==='world'?'#world-form':'#hero-form'
  $(target)?.scrollIntoView({block:'nearest'})
@@ -136,15 +146,14 @@ function handoff(prev){
  if(reaction){
   const key=reaction.window_id+'-'+reaction.seat
   if(key!==spoken){spoken=key;chime(reaction.seat)
-   say(t('Можно ответить. ','You can respond. ')+member(reaction.seat).hero_name+'. '+(reaction.options.find(a=>a.id!=='decline')?.label??''))}
+   say(ui('RespondPrompt',{PlayerName:member(reaction.seat).hero_name})+'. '+(reaction.options.find(a=>a.id!=='decline')?.label??''))}
   return
  }
  if(a&&(!prev||prev.turn_floor!==r.turn_floor||prev.combat?.turn!==step||prev.phase!==r.phase)){
   const badge=r.combat?.participants.find(p=>p.id===a.player_id)
   const move=badge?.movementLeft
   chime(a.seat_index)
-  const line=t('Сейчас ходит ','It is now the turn of ')+a.hero_name+
-   (Number.isFinite(move)?t('. Можно пройти '+move+' футов.','. You can move '+move+' feet.') : '.')
+  const line=ui('TurnSpoken',{HeroName:a.hero_name})+(Number.isFinite(move)?' '+ui('MovementAvailable',{Count:move}):'')
   const publicLine=r.phase==='explore'?r.gm+' ':''
   say(publicLine+line)
  }else if(r.gm!==prev?.gm)say(r.gm)
@@ -152,7 +161,7 @@ function handoff(prev){
 function storeSeat(token){
  identity.token=token
  const list=[identity,...get(storageKey,[]).filter(x=>x.campaign!==identity.campaign)]
- if(!save(storageKey,list))notice(t('Браузер не сохранил доступ. Не закрывайте вкладку.','The browser could not save access. Keep this tab open.'))
+ if(!save(storageKey,list))notice(ui('AccessNotSaved'))
  m.resume=true
 }
 function endCommand(){
@@ -174,8 +183,8 @@ function connect(start){
   if(packet.type==='ERROR'){
    if(request&&request.turn_id!==packet.turn_id)return
    endCommand();draw()
-   const msg={seat_denied:t('Не удалось подтвердить место.','Could not resume this seat.'),not_your_turn:t('Сейчас ход другого героя.','Another hero is acting.'),proposal:t('Сначала решите, что делать с текущей заявкой.','Resolve the current proposal first.'),window_closed:t('Окно уже закрыто.','This window has already closed.'),character_choice:t('Проверьте имя, класс, народ и предысторию.','Check your names, class, species and background.')}
-   notice(msg[packet.code]??t('Не удалось применить выбор. Проверьте поля и повторите.','Check your choices and try again.'));return
+   const msg={seat_denied:ui('SeatResumeFailed'),not_your_turn:ui('AnotherHeroTurn'),proposal:ui('ResolveProposalFirst'),window_closed:ui('ReactionWindowClosed'),character_choice:ui('CheckHeroFields')}
+   notice(msg[packet.code]??ui('ChoiceFailed'));return
   }
   if(packet.campaign_id!==identity?.campaign)return
   if(packet.type==='PRIVATE_INFO'){
@@ -200,28 +209,29 @@ function connect(start){
    selectSeat(ready?.seat_index??m.seat)
   }else{
    if(prev?.phase!==packet.phase)intentDrafts.clear()
+   if(packet.plans.length||packet.reactions.length||prev?.phase!==packet.phase||prev?.turn_floor!==packet.turn_floor)m.pane=''
    if(req?.type==='TABLE_PROPOSE'&&packet.result==='ok'&&packet.plans.some(p=>p.seat===req.seat_index))intentDrafts.set(req.seat_index,'')
    if(packet.phase==='combat'||prev?.turn_floor!==packet.turn_floor||!member(m.seat))selectSeat(active()?.seat_index??packet.reactions[0]?.seat??1)
   }
   draw()
   if(!prev||prev.phase!==packet.phase)scrollTo({top:0,behavior:'instant'})
   handoff(prev)
-  if(packet.result==='stale')notice(t('Стол обновился. Проверьте действие ещё раз.','The table changed. Check the action again.'))
-  if(packet.plans.length&&req&&['TABLE_ACTION','TABLE_PROPOSE'].includes(req.type))$('.shared-plans')?.scrollIntoView({block:'nearest'})
-  if(packet.reactions.length&&!prev?.reactions?.length)$('.shared-reactions')?.scrollIntoView({block:'nearest'})
+  if(packet.result==='stale')notice(ui('TableChanged'))
+  if(packet.plans.length&&req&&['TABLE_ACTION','TABLE_PROPOSE'].includes(req.type))scrollTo({top:0,behavior:'instant'})
+  if(packet.reactions.length&&!prev?.reactions?.length)scrollTo({top:0,behavior:'instant'})
  }
  ws.onclose=()=>{
   if(ws!==connection)return
   endCommand();draw()
   if(identity?.token){
-   notice(t('Связь прервалась. Восстанавливаю стол…','Reconnecting to the table…'))
+   notice(ui('Reconnecting'))
    reconnectTimer=setTimeout(()=>connect(()=>send('SEAT_RESUME')),1100)
-  }else notice(t('Сервер недоступен. Повторите создание стола.','Server unavailable. Try again.'))
+  }else notice(ui('CreateTableUnavailable'))
  }
 }
 function send(type,body={}){
  if(request||connection?.readyState!==WebSocket.OPEN||!identity)return
- const packet={type,campaign_id:identity.campaign,player_id:identity.player,turn_id:crypto.randomUUID(),
+ const packet={type,locale:m.locale,campaign_id:identity.campaign,player_id:identity.player,turn_id:crypto.randomUUID(),
   state_version:m.room?.state_version??0,seat_token:identity.token,seat_index:m.seat,...body}
  request=packet;m.busy=true;notice()
  if(type!=='PRIVATE_REVEAL')draw()
@@ -230,7 +240,7 @@ function send(type,body={}){
 }
 function newWorld(){
  disconnect();voice.stop();clearTranscript();disarm();conceal();identity=null
- m.stage='world';m.room=null;m.seat=1;m.hero={};intentDrafts.clear();m.rotated=false
+ m.stage='world';m.pane='';m.room=null;m.seat=1;m.hero={};intentDrafts.clear();m.rotated=false
  for(let i=1;i<=4;i++)draft[i]=undefined
  lastDie=undefined;disposeDice?.();disposeDice=null;stage?.dispose();stage=null
  notice();draw()
@@ -255,14 +265,14 @@ function curtainText(tag,line){const el=document.createElement(tag);el.textConte
 function secret(index){
  voice.stop();clearTranscript();secretSeat=index
  const el=$('#curtain')
- el.replaceChildren(curtainText('h2',t('Лично для героя ','Only for ')+member(index).hero_name),
-  curtainText('p',t('Возьмите телефон. Покажите запись только когда вы готовы.','Take the phone and reveal the note when ready.')),
-  curtainButton('reveal-secret',t('Показать','Reveal')),curtainButton('hide-secret',t('Вернуть на стол','Return to table')))
+ el.replaceChildren(curtainText('h2',ui('PrivateCurtainTitle',{PlayerName:member(index).hero_name})),
+  curtainText('p',ui('PrivateCurtainHint')),
+  curtainButton('reveal-secret',ui('OpenCurtain')),curtainButton('hide-secret',ui('ReturnToTable')))
  el.showModal()
 }
 function reveal(lines){
  $('#curtain').replaceChildren(curtainText('h2',member(secretSeat).hero_name),...lines.map(line=>curtainText('p',line)),
-  curtainButton('hide-secret',t('Скрыть и вернуть на стол','Hide and return')))
+  curtainButton('hide-secret',ui('CloseCurtain')))
  button('hide-secret')?.focus()
 }
 function conceal(){
@@ -279,7 +289,12 @@ function click(cmd,index,id){
  const room=m.room
  switch(cmd){
   case 'voice':m.voice=!m.voice;save('aetherion.shared.sound',m.voice);if(!m.voice)voice.stop();else say($('#subtitle').textContent);break
-  case 'locale':m.locale=m.locale==='ru-RU'?'en-US':'ru-RU';save('aetherion.language',m.locale);break
+  case 'locale':
+   voice.stop()
+   m.locale=m.locale==='ru-RU'?'en-US':'ru-RU'
+   save('aetherion.language',m.locale)
+   if(identity?.token&&connection?.readyState===WebSocket.OPEN){send('SEAT_RESUME');return}
+   break
   case 'rotate':m.rotated=!m.rotated;break
   case 'count':m.count=index;break
   case 'world-review':
@@ -305,7 +320,7 @@ function click(cmd,index,id){
    if(!option)return
    const submit=()=>send('REACTION_DECISION',{seat_index:index,window_id:w.window_id,decision:id==='decline'?'decline':'use',action_id:id})
    if(id==='decline')submit()
-   else arm(option.label,member(index).hero_name+' · '+t('Применить сейчас?','Apply now?'),submit,index)
+   else arm(option.label,member(index).hero_name+' · '+ui('ApplyNow'),submit,index)
    return
   }
   case 'decline-all':send('DECLINE_ALL',{seat_index:1,window_id:room.reactions[0]?.window_id});return
@@ -319,7 +334,22 @@ function click(cmd,index,id){
  }
  draw()
 }
+new ResizeObserver(aimHandoff).observe($('.shared-cabinet'))
 document.addEventListener('click',e=>{
+ const tab=e.target.closest('.grimoire > details > summary')
+ if(tab){
+  e.preventDefault()
+  if(tab.hasAttribute('aria-disabled')||m.busy||m.armed)return
+  const selected=tab.parentElement
+  m.pane=selected.open?'':selected.dataset.pane
+  for(const pane of document.querySelectorAll('.grimoire > details'))pane.open=pane.dataset.pane===m.pane
+  if(!m.pane)scrollTo({top:0,behavior:'instant'})
+  else{
+   tab.closest('.grimoire').scrollIntoView({block:'start'})
+   if(m.pane==='text')$('#intent-form textarea')?.focus({preventScroll:true})
+  }
+  return
+ }
  const el=e.target.closest('button[data-cmd]')
  if(el&&!el.disabled&&el.dataset.cmd!=='ptt')click(el.dataset.cmd,Number(el.dataset.seat),el.dataset.id)
 })
@@ -363,7 +393,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cover()})
 window.addEventListener('pagehide',cover)
 window.addEventListener('blur',cancelCapture)
 setInterval(()=>{for(const el of document.querySelectorAll('[data-until]')){
- const at=Number(el.dataset.until);if(at>0)el.textContent=Math.max(0,Math.ceil((at-Date.now())/1000))+' '+t('с','s')
+ const at=Number(el.dataset.until);if(at>0)el.textContent=ui('SecondsCount',{Count:Math.max(0,Math.ceil((at-Date.now())/1000))})
 }},500)
 draw()
-try{keeper=mountKeeper($('#keeper'),'fantasy')}catch{notice(t('Трёхмерный портрет недоступен.','3D portrait unavailable.'))}
+try{keeper=mountKeeper($('#keeper'),'fantasy')}catch{notice(ui('PortraitUnavailable'))}

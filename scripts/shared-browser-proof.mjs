@@ -44,9 +44,10 @@ try{
  page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ru-RU'})
  page.setDefaultTimeout(30000)
  const sent=[]
+ page.on('console',msg=>{if(msg.type()==='error')report.errors.push(msg.text().slice(0,200))})
  page.on('pageerror',e=>report.errors.push(e.message))
  page.on('websocket',ws=>{
-  ws.on('framesent',({payload})=>{const {type,seat_index}=JSON.parse(String(payload));sent.push({type,seat_index})})
+  ws.on('framesent',({payload})=>{const {type,seat_index,locale}=JSON.parse(String(payload));sent.push({type,seat_index,locale})})
   ws.on('framereceived',({payload})=>{const m=JSON.parse(String(payload));if(m.type==='ERROR')report.errors.push(m.code)})
  })
  const button=(cmd,n)=>page.locator('[data-cmd="'+cmd+'"]'+(n?'[data-seat="'+n+'"]':''))
@@ -70,12 +71,45 @@ try{
  }
  await button('begin').tap()
  await page.waitForSelector('#content[data-stage=play]')
+ await page.waitForSelector('#arena[data-stage-asset="ready"]')
+ report.arena=await page.locator('#arena').evaluate(n=>({meshes:Number(n.dataset.stageAssetMeshes),triangles:Number(n.dataset.stageAssetTriangles)}))
+ assert.ok(report.arena.meshes>0&&report.arena.triangles>0)
+ await page.evaluate(()=>document.fonts.ready)
  const boxes=await page.locator('[data-seat-card] [data-cmd=ptt]').evaluateAll(els=>els.map(el=>{
   const {top,bottom,height,width}=el.getBoundingClientRect();return {top,bottom,height,width}
  }))
  assert.equal(boxes.length,4)
  assert.ok(boxes.every(b=>b.height>=44&&b.width>=44&&b.top>=0&&b.bottom<=844),JSON.stringify(boxes))
  report.buttons=boxes
+ assert.match(await page.title(),/AETHERION/i)
+ assert.equal(await page.locator('vite-error-overlay, nextjs-portal, #webpack-dev-server-client-overlay').count(),0)
+ await page.screenshot({path:resolve(out,'four-players.jpg')})
+ const pane=async name=>{
+  const el=page.locator('[data-pane="'+name+'"]')
+  if(!(await el.evaluate(n=>n.open)))await el.locator(':scope > summary').tap()
+  await page.waitForSelector('[data-pane="'+name+'"][open] .page-inset')
+ }
+ const place=page.locator('.table-atlas')
+ const startMap=await place.getAttribute('data-location')
+ const routes=page.locator('[data-cmd=action][data-id^="travel:"]')
+ assert.ok(await routes.count()>=2)
+ await pane('map')
+ assert.ok(await place.locator('[aria-current="location"]').isVisible())
+ await place.scrollIntoViewIfNeeded()
+ await page.screenshot({path:resolve(out,'map.jpg')})
+ await page.locator('[data-pane=map]>summary').tap()
+ const seatNames=async()=>page.locator('.hero-sector .hero-name strong').evaluateAll(els=>els.map(el=>el.firstChild.textContent.trim()))
+ const names=await seatNames()
+ for(const [locale,label] of [['en-US','Actions'],['ru-RU','Действия']]){
+  await button('locale').tap()
+  await page.waitForFunction(label=>document.querySelector('[data-pane=actions]>summary')?.textContent.trim()===label&&!document.querySelector('#content[aria-busy]'),label)
+  assert.equal(sent.at(-1).locale,locale)
+  assert.equal(sent.at(-1).type,'SEAT_RESUME')
+  assert.deepEqual(await seatNames(),names)
+  assert.equal(await place.getAttribute('data-location'),startMap)
+  await page.screenshot({path:resolve(out,'switch-'+locale+'.jpg')})
+ }
+ report.localeSwitch=true
  const start=sent.length
  if(live){
   await page.locator('[data-seat-card="2"] [data-cmd=ptt]').focus()
@@ -87,7 +121,7 @@ try{
   assert.match(await page.inputValue('[name=text]'),/двер|след|полу/iu)
  }else{
   await page.locator('[data-seat-card="2"] [data-cmd=seat]').tap()
-  await page.fill('[name=text]',phrase)
+  await pane('text');await page.fill('[name=text]',phrase)
  }
  assert.equal(await page.locator('[data-seat-card="2"].is-selected').count(),1)
  assert.equal(sent.length,start,'a draft must not send a game action')
@@ -105,15 +139,60 @@ try{
  await button('cancel-plan',2).tap()
  await button('cancel-plan',2).waitFor({state:'detached'})
  await page.locator('[data-seat-card="1"] [data-cmd=seat]').tap()
+ await pane('actions')
+ const route=(await routes.first().getAttribute('data-id')).slice(7)
+ await routes.first().tap()
+ await button('accept-plan').waitFor()
+ assert.equal(await place.getAttribute('data-location'),startMap)
+ await button('accept-plan').tap()
+ await page.waitForFunction(id=>document.querySelector('.table-atlas')?.dataset.location===id,route)
+ await page.waitForFunction(id=>document.querySelector('#arena')?.dataset.stageLocation===id,route)
+ await page.evaluate(()=>scrollTo(0,0))
+ await page.screenshot({path:resolve(out,'arrival.jpg')})
+ await page.setViewportSize({width:1366,height:940})
+ await page.screenshot({path:resolve(out,'desktop.jpg')})
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await page.setViewportSize({width:390,height:844})
+ await page.reload();await button('resume').tap()
+ await page.waitForFunction(id=>document.querySelector('.table-atlas')?.dataset.location===id,route)
+ Object.assign(report,{travelConfirmed:true,travelRestored:true,dioramaChanged:true})
+ await pane('actions')
  await page.locator('[data-cmd="action"][data-id="encounter"]').tap()
- await button('accept-plan',1).waitFor()
+ await button('accept-plan').waitFor()
  assert.equal(await page.locator('.shared-initiative').count(),0)
- await button('accept-plan',1).tap()
+ await button('accept-plan').tap()
  await page.waitForSelector('.shared-initiative')
  assert.ok(await page.locator('.shared-initiative li').count()>=5)
  assert.equal(await page.locator('#arena canvas').count(),1)
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ await page.waitForSelector('#arena[data-stage-asset="ready"]')
  await page.screenshot({path:resolve(out,'initiative.jpg')})
+ for(let i=0;i<5;i++){
+  await page.waitForSelector('[data-cmd=decline-all]:enabled, [data-id="end-turn"]:enabled',{state:'attached'})
+  if(!await button('decline-all').count())break
+  await button('decline-all').tap()
+ }
+ const activeTurn=await page.locator('[data-id="end-turn"]').getAttribute('data-seat')
+ await pane('text')
+ await page.fill('#intent-form [name=text]','Завершаю ход')
+ await page.locator('#intent-form [data-cmd=propose]').tap()
+ await button('cancel-plan').waitFor()
+ assert.match(await page.locator('.shared-stake').innerText(),/завершить ход|завершение хода/i)
+ assert.equal(sent.at(-1).type,'TABLE_PROPOSE')
+ const fit=await page.evaluate(()=>{
+  const stage=document.querySelector('.shared-arena-case').getBoundingClientRect()
+  const plan=document.querySelector('.shared-plans').getBoundingClientRect()
+  const controls=[...document.querySelectorAll('.hero-sector [data-cmd=ptt],.shared-plans button')].map(b=>b.getBoundingClientRect())
+  return {inside:plan.top>=stage.top&&plan.bottom<=stage.bottom,visible:controls.every(b=>b.top>=0&&b.bottom<=innerHeight&&b.height>=44&&b.width>=44),scrollY}
+ })
+ assert.ok(fit.inside&&fit.visible&&fit.scrollY===0,JSON.stringify(fit))
+ assert.equal(await page.getByText('Боевые действия доступны герою, чей сейчас ход.').count(),0)
+ report.stakeLayout=fit
+ await page.screenshot({path:resolve(out,'intent.jpg')})
+ await button('cancel-plan').tap()
+ await button('cancel-plan').waitFor({state:'detached'})
+ assert.equal(await page.locator('[data-id="end-turn"]').getAttribute('data-seat'),activeTurn)
+ report.endTurnCancelled=true
  await page.reload()
  await button('resume').tap()
  await page.waitForSelector('.shared-initiative')

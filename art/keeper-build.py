@@ -5,6 +5,15 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(ROOT+'/.local',exist_ok=True)
 OUT=ROOT+'/web/assets'
 os.makedirs(OUT,exist_ok=True)
+# Isolated candidates keep every established source/export artifact intact.
+PREFIX=os.environ.get('AETHERION_KEEPER_PREFIX')
+if PREFIX:
+ PREFIX=os.path.abspath(PREFIX)
+ os.makedirs(os.path.dirname(PREFIX),exist_ok=True)
+GLB_PATH=PREFIX+'.glb' if PREFIX else OUT+'/gm_elder_head.glb'
+BLEND_PATH=PREFIX+'.blend' if PREFIX else ROOT+'/.local/face7-keeper.blend'
+RENDER_PATH=PREFIX+'-neutral.png' if PREFIX else ROOT+'/.local/face7-neutral.png'
+REPORT_PATH=PREFIX+'-build.json' if PREFIX else ROOT+'/.local/face7-build.json'
 # A reproducible, new isolated scene. No source asset is modified.
 scene=bpy.data.scenes.new('Keeper_ELDER_Studio')
 bpy.context.window.scene=scene
@@ -34,18 +43,25 @@ def relief(px,py):
  lum=float(arr[iy,ix,:3].mean())
  base+=(lum-.45)*.016
  return base
-N=80; M=100; verts=[]; uv=[]; pixels=[]
+N=80; M=100; verts=[]; uv=[]; pixels=[]; rows=[]
 for j in range(M+1):
  py=1108*j/M
  left=float(np.interp(py,ys,ls));right=float(np.interp(py,ys,rs))
- for i in range(N+1):
+ # At the contour's exact top pole all 81 samples used to coincide. Preserve
+ # the same position/UV/morph displacement once and connect a triangle fan.
+ row=[]
+ for i in range(1 if left==right else N+1):
+  row.append(len(verts))
   px=left+(right-left)*i/N
   verts.append(((px-432)/400,-relief(px,py),(576-py)/400))
   uv.append((px/w,1-py/h));pixels.append((px,py))
+ rows.append(row)
 faces=[]
 for j in range(M):
+ upper,lower=rows[j],rows[j+1]
  for i in range(N):
-  a=j*(N+1)+i;faces.append((a,a+N+1,a+N+2,a+1))
+  if len(upper)==1:faces.append((upper[0],lower[i],lower[i+1]))
+  else:faces.append((upper[i],lower[i],lower[i+1],upper[i+1]))
 mesh=bpy.data.meshes.new('ELDER_Sculpted_Relief_Grid');mesh.from_pydata(verts,[],faces);mesh.update()
 face=bpy.data.objects.new('FaceMesh',mesh);scene.collection.objects.link(face)
 layer=mesh.uv_layers.new(name='ReferenceProjection')
@@ -146,7 +162,7 @@ camd=bpy.data.cameras.new('KeeperPortraitCamera');cam=bpy.data.objects.new('Keep
 cam.location=(0,-6,.055);cam.rotation_euler=(Vector((0,0,.055))-cam.location).to_track_quat('-Z','Y').to_euler();camd.type='ORTHO';camd.ortho_scale=3.12;scene.camera=cam
 scene.render.engine='CYCLES';scene.cycles.samples=12
 scene.render.resolution_x=768;scene.render.resolution_y=1024;scene.render.resolution_percentage=100
-scene.render.film_transparent=True;scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';scene.render.filepath=ROOT+'/.local/face7-neutral.png'
+scene.render.film_transparent=True;scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';scene.render.filepath=RENDER_PATH
 scene.world=bpy.data.worlds.new('KeeperVoid');scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.06
 scene.view_settings.view_transform='Standard'
 # Export only owned character meshes, not default scene objects.
@@ -154,9 +170,9 @@ bpy.ops.object.select_all(action='DESELECT')
 for ob in scene.objects:
  if ob.type=='MESH':ob.select_set(True)
 bpy.context.view_layer.objects.active=face
-bpy.ops.export_scene.gltf(filepath=OUT+'/gm_elder_head.glb',export_format='GLB',use_selection=True,use_active_scene=True,export_morph=True,export_animations=False)
-bpy.ops.wm.save_as_mainfile(filepath=ROOT+'/.local/face7-keeper.blend')
+bpy.ops.export_scene.gltf(filepath=GLB_PATH,export_format='GLB',use_selection=True,use_active_scene=True,export_morph=True,export_animations=False)
+bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
 if os.environ.get('AETHERION_KEEPER_RENDER')=='1':bpy.ops.render.render(write_still=True)
-report={'blender':bpy.app.version_string,'vertices':len(mesh.vertices),'quads':len(mesh.polygons),'morphs':[k.name for k in face.data.shape_keys.key_blocks], 'maxOffsets':{k.name:max((v.co-basis.data[i].co).length for i,v in enumerate(k.data)) for k in face.data.shape_keys.key_blocks if k.name!='Basis'}, 'triangles':sum(len(p.vertices)-2 for o in scene.objects if o.type=='MESH' for p in o.data.polygons), 'fallback':[768,1024], 'projection':'Frontal UV relief with posterior cranial volume; designed for subtle frontal parallax, not free orbit.'}
-open(ROOT+'/.local/face7-build.json','w').write(json.dumps(report,indent=2))
+report={'blender':bpy.app.version_string,'vertices':len(mesh.vertices),'faces':len(mesh.polygons),'quads':sum(len(p.vertices)==4 for p in mesh.polygons),'morphs':[k.name for k in face.data.shape_keys.key_blocks], 'maxOffsets':{k.name:max((v.co-basis.data[i].co).length for i,v in enumerate(k.data)) for k in face.data.shape_keys.key_blocks if k.name!='Basis'}, 'triangles':sum(len(p.vertices)-2 for o in scene.objects if o.type=='MESH' for p in o.data.polygons), 'fallback':[768,1024], 'projection':'Frontal UV relief with posterior cranial volume; designed for subtle frontal parallax, not free orbit.'}
+open(REPORT_PATH,'w').write(json.dumps(report,indent=2))
 print('KEEPER_EXPORT',json.dumps(report))

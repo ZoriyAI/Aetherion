@@ -7,7 +7,7 @@ import type {Action} from './contract.ts'
 import type {Scene,HeroRequest} from './table-scene.ts'
 import {sceneActions,resolveExploration,stepCombat,announce} from './table-scene.ts'
 import {partyCombatView} from './party-combat.ts'
-import {hasIntentNegation} from './intent-language.ts'
+import {matchCombatAction} from './table-combat-intent.ts'
 import type {TableIntentProposal} from './table-intent.ts'
 
 type Plan={seat:SeatIndex,id:string,action:string,text:string,stake:string}
@@ -37,15 +37,13 @@ export function deviceActions(s:Scene,p:string):Action[]{
  return sceneActions({...s,floor:p},p).map(a=>a.id==='reveal'||a.id==='open'?{id:a.id,label:a.label}:a)
 }
 export function combatProposal(s:Scene,p:string,statement:string):TableIntentProposal{
- const clean=(text:string)=>text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- const text=clean(statement)
  const actions=deviceActions(s,p)
  const decline={clarification:ru(s)?'Уточните действие и цель. Выберите доступный вариант на панели героя.':'Specify your action and target or choose an available action.'}
- if(!text||hasIntentNegation(statement)||/[?？]/u.test(statement))return decline
- const exact=actions.filter(a=>clean(a.label)===text)
- if(exact.length===1)return {action:exact[0].id,stake:exact[0].label}
- const ids:Record<string,RegExp>={dodge:/^(уклонение|уклоняюсь|dodge)$/,dash:/^(рывок|dash)$/,disengage:/^(отход|отхожу|disengage)$/,end:/^(завершаю ход|конец хода|end turn)$/}
- const action=actions.find(a=>ids[a.id]?.test(text))
+ if(!actions.length||s.phase!=='combat'||!s.combat)return decline
+ const participants=partyCombatView(s.combat,s.actors,p).participants
+ const players=Object.keys(s.actors)
+ const targets=participants.map(t=>({id:t.id,name:t.name,side:t.side,...(players.includes(t.id)?{seat:players.indexOf(t.id)+1}:{})}))
+ const action=matchCombatAction(statement,actions,targets,p)
  return action?{action:action.id,stake:action.label}:decline
 }
 export function conflict(plans:Plan[]){

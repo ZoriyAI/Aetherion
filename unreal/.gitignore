@@ -1,0 +1,11 @@
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+.vs/
+.idea/
+*.sln
+*.suo
+Makefile
+*.code-workspace
+**/__pycache__/

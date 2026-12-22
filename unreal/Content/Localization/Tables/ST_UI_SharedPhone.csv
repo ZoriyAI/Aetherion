@@ -1,0 +1,6 @@
+Key,SourceString
+PttHoldPrompt,Hold to speak · Seat {SeatIndex}
+PrivateCurtainPrompt,Pass the phone to {PlayerName} and tap to reveal the secret
+HideSecret,Hide and return to the table
+PlanConflictWarning,The loud plan exposes the quiet approach. Decide which intent to confirm first.
+DeclineAll,Decline all reactions

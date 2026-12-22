@@ -16,7 +16,7 @@ const out=resolve(root,'.local/alpha3/party-proof',runId);
 await mkdir(out,{recursive:true,mode:0o700});
 const database=resolve(out,'party.sqlite');
 const report={schema:'aetherion-party-wire-proof/v1',startedAt:new Date().toISOString(),status:'in_progress',database,assertions:[],steps:[],serverStarts:[],boundaries:['Agent WebSocket proof; physical tablet and owner acceptance are separate.','Only generated QA identities and public protocol commands; retained isolated DB.'],sourceHashes:{}};
-for(const name of ['scripts/party-proof.mjs','src/server.ts','src/table-store.ts','src/table-scene.ts','src/table-intent.ts','src/party-combat.ts','src/party-combat-rules.ts','.local/alpha3/TABLE-WIRE.md']){try{report.sourceHashes[name]=createHash('sha256').update(await readFile(resolve(root,name))).digest('hex');}catch(e){if(e.code!=='ENOENT')throw e;}}
+for(const name of ['scripts/party-proof.mjs','src/server.ts','src/table-store.ts','src/table-scene.ts','src/table-intent.ts','src/party-combat.ts','src/party-combat-rules.ts','src/party-spells.ts','src/party-spell-effects.ts','src/character-equipment.ts','.local/alpha3/TABLE-WIRE.md']){try{report.sourceHashes[name]=createHash('sha256').update(await readFile(resolve(root,name))).digest('hex');}catch(e){if(e.code!=='ENOENT')throw e;}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const check=(value,label)=>{assert.ok(value,label);report.assertions.push(label);};
 async function until(test,label,ms=5000){const end=Date.now()+ms;while(Date.now()<end){const result=test();if(result)return result;await sleep(20);}throw new Error('Timed out: '+label);}
@@ -250,7 +250,10 @@ async function combatProof(group){
    const actions=active.state.actions??current.actions;
    const readyKey=active.id+':'+current.turn;
    const ready=!used.has('ready')&&!readiedOnTurn.has(readyKey)?actions.find(a=>a.id==='ready:spell:npc-mage'):null;
-   const action=ready?.id??actions.find(a=>a.id==='end-turn')?.id;
+   // Finish both genuine spell reactions before occupying the caster's free hand.
+   // The wizard owns a dagger; the fighter's greatsword never grants a spare one.
+   const draw=used.has('shield')&&used.has('counterspell')&&!used.has('ready')&&active.state.combat.self.classId==='wizard'?actions.find(a=>a.id==='draw-weapon'):null;
+   const action=ready?.id??draw?.id??actions.find(a=>a.id==='end-turn')?.id;
    check(!!action,'Active hero receives a legal structured combat action');
    if(ready)readiedOnTurn.add(readyKey);
    await active.ok('TABLE_ACTION',{action});

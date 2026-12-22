@@ -97,6 +97,7 @@ export function sessionView(g:Session){
  return g.config.worldRoster?projectWorldView(exposed,g.config.worldRoster) as typeof exposed:exposed
 }
 export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure):Session{
+ if(source.deflectWindow&&!id.startsWith('reaction:')&&id!=='say')throw new Error('Resolve the pending reaction first')
  if(id==='say'&&source.personalArc){const action=arcActions(source).find(a=>[a.id,arcText(source,a.label)].some(s=>s.toLocaleLowerCase()===(text||'').trim().toLocaleLowerCase()));if(action)id=action.id}
  if(id==='cast:minor-illusion'){
   if(!canCastSisterPattern(source))throw new Error('Minor Illusion unavailable: source, scene, or suppression')

@@ -14,7 +14,8 @@ const approaches:Record<string,RegExp>={
  help:/(?:помог|помочь|поддержать\s+союзника|\bhelp\b|\bassist\b)/u,
  encounter:/(?:атак|напада|вступаю\s+в\s+бой|начать\s+бой|\battack\b|\bfight\b|\binitiative\b)/u,
  pass:/(?:пропускаю\s+ход|пропустить\s+ход|передаю\s+ход|\bpass\s+(?:my\s+)?turn\b|\bskip\s+(?:my\s+)?turn\b)/u,
- open:/(?:открыть|открываю|\bopen\b)/u
+ open:/(?:открыть|открываю|провести\s+группу|использовать\s+зацепку|\bopen\b|\buse\s+the\s+lead\b|\blead\s+everyone\b)/u,
+ reveal:/(?:рассказать\s+о\s+находке|раскрыть\s+находку|\breveal\s+(?:my\s+|your\s+|the\s+)?discovery\b)/u
 }
 
 function clarification(locale:TableIntentInput['locale']):TableIntentProposal {
@@ -31,14 +32,15 @@ function uncertain(text:string):boolean {
  */
 export async function proposeTableAction(input:TableIntentInput):Promise<TableIntentProposal> {
  const text=String(input.text??'').trim().slice(0,2000),value=normalize(text)
- const available=input.actions.filter(a=>Object.hasOwn(approaches,a.id))
+ const available=input.actions.filter(a=>Object.hasOwn(approaches,a.id)||/^(?:travel:[a-z][a-z0-9-]*|resolve:(?:protect|expose))$/.test(a.id))
  const clarify=()=>clarification(input.locale)
  if(!value||uncertain(text)||!available.length)return clarify()
- const matched=Object.entries(approaches).filter(([,pattern])=>pattern.test(value)).map(([id])=>id)
+ const exact=available.filter(a=>normalize(a.id)===value||normalize(a.label)===value)
+ const destinations=available.filter(a=>a.id.startsWith('travel:')&&/(?:\bgo\b|\btravel\b|\bhead\b|иду|идем|идём|идти|направля)/u.test(value)&&value.includes(normalize(a.label.replace(/^[^:]+:\s*/u,''))))
+ const matched=exact.length===1?[exact[0].id]:destinations.length===1?[destinations[0].id]:Object.entries(approaches).filter(([,pattern])=>pattern.test(value)).map(([id])=>id)
  // Multiple attempts and unsupported attempts are never silently collapsed into one.
  if(matched.length>1)return clarify()
  if(matched.length===1&&!available.some(a=>a.id===matched[0]))return clarify()
- const exact=available.filter(a=>normalize(a.id)===value||normalize(a.label)===value)
  let action=exact.length===1?exact[0]:matched.length===1?available.find(a=>a.id===matched[0]):undefined
  if(!action&&!input.offline){
   const ids=available.map(a=>a.id)

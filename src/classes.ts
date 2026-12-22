@@ -1,3 +1,5 @@
+import {characterEquipment, startingEquipment, validateEquipment} from './character-equipment.ts';
+import type {CharacterEquipment} from './character-equipment.ts';
 import { PHB_2024_SPECIES_SKELETONS } from '../engine/diegetic_world_metamorphosis_v15.ts';
 import { SKILLS as CANONICAL_SKILLS } from '../packages/rules-engine/index.ts';
 import type { Skill, DamageType } from '../packages/rules-engine/index.ts';
@@ -106,7 +108,7 @@ export type BalanceBudget={hitDie:number;armorProf:number;casterTier:number;feat
 export type MetaClass={name:Name;baseClassId:ClassId;subclassShardId:string;settingPhysicsTag:string;budget:BalanceBudget};
 export type FeatSelection={classId:ClassId;level:number;abilityBonuses:Partial<AbilityScores>};
 export type ClassCharacter={
- schemaVersion:1;classId:ClassId;level:number;totalLevel:number;classes:ClassLevel[];
+ schemaVersion:1;classId:ClassId;level:number;totalLevel:number;classes:ClassLevel[];equipment?:CharacterEquipment;
  baseAbilities:AbilityScores;abilities:AbilityScores;origin:Origin;feats:FeatId[];featSelections:FeatSelection[];
  skillProficiencies:Skill[];toolProficiencies:string[];originMechanics:OriginMechanics;
  proficiencyBonus:number;maxHp:number;hitDice:Record<string,number>;savingThrows:Ability[];armorProficiencies:Armor[];
@@ -117,7 +119,7 @@ export type ClassCharacter={
  active:{rage:boolean;innateSorcery:boolean};metaClass:MetaClass|null;
  mechanics:{attacksPerAction:number;sneakAttackDice:number;martialArtsDie:number;bardicInspirationDie:number;rageDamage:number;auraProtectionBonus:number;initiativeBonus:number;weaponMasteries:number;wildShapeTempHp:number};
 };
-export type CharacterInput={classId:ClassId;level?:number;classes?:ClassLevel[];abilities?:AbilityScores;origin?:OriginInput;subclassId?:string;metaClass?:MetaClass;featSelections?:FeatSelection[]};
+export type CharacterInput={equipment?:CharacterEquipment;classId:ClassId;level?:number;classes?:ClassLevel[];abilities?:AbilityScores;origin?:OriginInput;subclassId?:string;metaClass?:MetaClass;featSelections?:FeatSelection[]};
 const int=(v:number,min:number,max:number,label:string)=>{if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(`${label} must be ${min}..${max}`);return v;};
 const levelOf=(classes:readonly ClassLevel[],id:ClassId)=>classes.find(c=>c.classId===id)?.level??0;
 const unique=<T>(values:T[])=>[...new Set(values)];
@@ -179,6 +181,7 @@ function meetsMulticlass(id:ClassId,a:AbilityScores){return id==='fighter'?a.str
 function featLevels(id:ClassId){return unique([4,8,12,16,19,...(id==='fighter'?[6,14]:id==='rogue'?[10]:[])]).sort((a,b)=>a-b);}
 /** Defaults are a legal Standard Array, background origin feat, and no invented subclass. */
 export function buildCharacter(input:CharacterInput):ClassCharacter{
+ const equipment=structuredClone(input.equipment??startingEquipment(input.classId));validateEquipment(equipment);
  const main=classDefinition(input.classId),classes=(input.classes??[{classId:input.classId,level:input.level??1,subclassId:input.subclassId??null}]).map(c=>({...c,subclassId:c.subclassId??null}));
  checkClasses(classes);if(classes[0].classId!==input.classId)throw new RangeError('Starting class must be first');
  const totalLevel=classes.reduce((s,c)=>s+c.level,0);if(input.classes&&input.level!==undefined&&input.level!==totalLevel)throw new RangeError('Level must equal class-level sum');
@@ -206,7 +209,9 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
  if(sorc){add('innate-sorcery',2);if(sorc>=2)add('sorcery-points',sorc);}
  if(wizard)add('arcane-recovery',1);
  if(feats.includes('lucky'))add('luck',pb);if(feats.includes('magic-initiate'))add('magic-initiate-free',1);if(origin.humanMagicInitiate)add(`magic-initiate-free:${origin.humanMagicInitiate.list}`,1);
- const armor=unique(classes.flatMap((c,i)=>i===0?classDefinition(c.classId).armor:['barbarian','fighter','paladin','ranger'].includes(c.classId)?['light','medium','shield'] as Armor[]:['bard','rogue','warlock'].includes(c.classId)?['light'] as Armor[]:[]));
+ // PHB 2024 secondary-class training grants no equipment and no heavy armor.
+ const secondaryArmor:Record<ClassId,Armor[]>={barbarian:['shield'],bard:['light'],cleric:['light','medium','shield'],druid:['light','shield'],fighter:['light','medium','shield'],monk:[],paladin:['light','medium','shield'],ranger:['light','medium','shield'],rogue:['light'],sorcerer:[],warlock:['light'],wizard:[]};
+ const armor=unique(classes.flatMap((c,i)=>i===0?classDefinition(c.classId).armor:secondaryArmor[c.classId]));
  const acOptions=[{id:'unarmored',value:10+modifier(abilities.dex),allowsShield:true}];
  // Multiclass Unarmored Defense is acquired only once; formulas are alternatives, never additive.
  const defenseClass=classes.find(c=>c.classId==='barbarian'||c.classId==='monk')?.classId;
@@ -217,12 +222,12 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
  if(feats.includes('tough'))maxHp+=totalLevel*2;
  const speciesMechanics=originMechanics(origin.speciesId);maxHp+=totalLevel*speciesMechanics.dwarfHpPerLevel;
  if(input.metaClass){validateMetaClass(input.metaClass);if(input.metaClass.baseClassId!==input.classId)throw new RangeError('Meta-class base must match starting chassis');const selected=classes[0].subclassId;if(selected&&selected!==input.metaClass.subclassShardId)throw new RangeError('Meta-class shard differs from selected subclass');}
- return {schemaVersion:1,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,skillProficiencies:unique([...backgroundDefinition(origin.backgroundId).skills,...(origin.speciesSkill?[origin.speciesSkill]:[]),...(origin.skilledSkills??[])]),toolProficiencies:unique([...(backgroundDefinition(origin.backgroundId).tool.endsWith('-choice')?[]:[backgroundDefinition(origin.backgroundId).tool]),...(origin.skilledTools??[])]),originMechanics:speciesMechanics,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
+ return {schemaVersion:1,equipment,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,skillProficiencies:unique([...backgroundDefinition(origin.backgroundId).skills,...(origin.speciesSkill?[origin.speciesSkill]:[]),...(origin.skilledSkills??[])]),toolProficiencies:unique([...(backgroundDefinition(origin.backgroundId).tool.endsWith('-choice')?[]:[backgroundDefinition(origin.backgroundId).tool]),...(origin.skilledTools??[])]),originMechanics:speciesMechanics,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
   spellcasting:classes.flatMap(c=>{const def=classDefinition(c.classId),ability=thirdCaster(c)?'int':def.spellAbility;if(!ability)return [];const own=spellSlotsFor([c]);return [{classId:c.classId,ability,saveDC:8+pb+modifier(abilities[ability]),attackBonus:pb+modifier(abilities[ability]),maxSpellLevel:Math.max(own.standardMax.findLastIndex(n=>n>0)+1,own.pact.level)}];}),slots,resources,slotUsedThisTurn:false,conditions:[],exhaustion:0,active:{rage:false,innateSorcery:false},metaClass:input.metaClass?structuredClone(input.metaClass):null,
   mechanics:{attacksPerAction:fighter>=20?4:fighter>=11?3:classes.some(c=>['barbarian','fighter','monk','paladin','ranger'].includes(c.classId)&&c.level>=5)?2:1,sneakAttackDice:rogue?Math.ceil(rogue/2):0,martialArtsDie:monk?(monk>=17?12:monk>=11?10:monk>=5?8:6):0,bardicInspirationDie:bard?(bard>=15?12:bard>=10?10:bard>=5?8:6):0,rageDamage:barb?(barb>=16?4:barb>=9?3:2):0,auraProtectionBonus:paladin>=6?Math.max(1,modifier(abilities.cha)):0,initiativeBonus:modifier(abilities.dex)+(feats.includes('alert')?pb:0),weaponMasteries:main.id==='barbarian'?2:main.id==='fighter'?3:['rogue','paladin','ranger'].includes(main.id)?2:0,wildShapeTempHp:druid>=2?druid:0}};
 }
 function rebuild(state:ClassCharacter,classes=state.classes,featSelections=state.featSelections):ClassCharacter{
- const next=buildCharacter({classId:state.classId,classes,abilities:state.baseAbilities,origin:state.origin,featSelections,...(state.metaClass?{metaClass:state.metaClass}:{})});
+ const next=buildCharacter({equipment:characterEquipment(state),classId:state.classId,classes,abilities:state.baseAbilities,origin:state.origin,featSelections,...(state.metaClass?{metaClass:state.metaClass}:{})});
  next.conditions=[...state.conditions];next.exhaustion=state.exhaustion;next.active={...state.active};next.slotUsedThisTurn=state.slotUsedThisTurn;
  next.slots.standard=next.slots.standardMax.map((max,i)=>Math.max(0,max-(state.slots.standardMax[i]-state.slots.standard[i])));
  next.slots.pact.remaining=Math.max(0,next.slots.pact.max-(state.slots.pact.max-state.slots.pact.remaining));

@@ -1,0 +1,11 @@
+Key,SourceString
+TurnBanner,Turn: {PlayerName} · {HeroName} ({DiegeticClass})
+EndTurn,End turn
+ArmorClassShort,AC {Value}
+HitPointsShort,HP {Current}/{Max}
+SpellSlotsRemaining,"{Count} {Count}|plural(one=slot,other=slots)"
+ReactionWindowTitle,Reaction: {TriggerActor}
+ReactionDecline,Keep reaction
+Shield,Shield
+Counterspell,Counterspell
+DeathSaves,Death saves

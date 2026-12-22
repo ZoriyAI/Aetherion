@@ -1,0 +1,101 @@
+/** Official 2024 spell data and legal encounter selections.
+ * https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions
+ * https://www.dndbeyond.com/sources/dnd/br-2024/character-classes
+ */
+import type {Ability,ClassCharacter,ClassId} from './classes.ts';
+import type {DamageType} from '../packages/rules-engine/damage.ts';
+import type {Session} from './session.ts';
+import {characterMaterial} from './character-equipment.ts';
+import {areaContainsPoint,type SpellArea} from '../packages/rules-engine/spells.ts';
+export type PartyArea={shape:'sphere'|'cone'|'cube'|'line'|'emanation';size:number};
+export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean};
+const arcane:ClassId[]=['sorcerer','wizard'],healers:ClassId[]=['bard','cleric','druid'];
+const spell=(id:string,ru:string,en:string,level:number,range:number,cost:PartySpell['cost'],kind:PartySpell['kind'],dice:number,sides:number,type:DamageType,classes:ClassId[],extra:Partial<PartySpell>={}):PartySpell=>({id,ru,en,level,range,cost,kind,dice,sides,type,classes,components:['V','S'],...extra});
+export const PARTY_SPELLS:Record<string,PartySpell>=Object.fromEntries([
+ spell('shield','Щит','Shield',1,0,'reaction','shield',0,4,'force',arcane),
+ spell('counterspell','Контрзаклинание','Counterspell',3,60,'reaction','counterspell',0,4,'force',[...arcane,'warlock'],{components:['S'],sight:true}),
+ spell('fire-bolt','Огненный снаряд','Fire Bolt',0,120,'action','attack',1,10,'fire',arcane),
+ spell('ray-of-frost','Луч холода','Ray of Frost',0,60,'action','attack',1,8,'cold',arcane),
+ spell('eldritch-blast','Потусторонний разряд','Eldritch Blast',0,120,'action','attack',1,10,'force',['warlock']),
+ spell('sacred-flame','Священное пламя','Sacred Flame',0,60,'action','save',1,8,'radiant',['cleric'],{ability:'dex',sight:true}),
+ spell('vicious-mockery','Злая насмешка','Vicious Mockery',0,60,'action','save',1,6,'psychic',['bard'],{ability:'wis',components:['V'],sight:true}),
+ spell('magic-missile','Волшебная стрела','Magic Missile',1,120,'action','auto',3,4,'force',arcane,{upcast:1,sight:true}),
+ spell('guiding-bolt','Направляющий снаряд','Guiding Bolt',1,120,'action','attack',4,6,'radiant',['cleric'],{upcast:1}),
+ spell('healing-word','Лечащее слово','Healing Word',1,60,'bonusAction','heal',2,4,'radiant',healers,{upcast:2,components:['V'],sight:true}),
+ spell('cure-wounds','Лечение ран','Cure Wounds',1,5,'action','heal',2,8,'radiant',[...healers,'paladin','ranger'],{upcast:2}),
+ spell('acid-splash','Кислотные брызги','Acid Splash',0,60,'action','save',1,6,'acid',arcane,{ability:'dex',area:{shape:'sphere',size:5}}),
+ spell('poison-spray','Ядовитые брызги','Poison Spray',0,30,'action','attack',1,12,'poison',[...arcane,'druid','warlock']),
+ spell('chill-touch','Леденящее прикосновение','Chill Touch',0,5,'action','attack',1,10,'necrotic',[...arcane,'warlock'],{melee:true}),
+ spell('inflict-wounds','Нанесение ран','Inflict Wounds',1,5,'action','save',2,10,'necrotic',['cleric'],{ability:'con',half:true,upcast:1}),
+ spell('ray-of-sickness','Луч болезни','Ray of Sickness',1,60,'action','attack',2,8,'poison',arcane,{upcast:1}),
+ spell('burning-hands','Огненные ладони','Burning Hands',1,0,'action','save',3,6,'fire',arcane,{ability:'dex',half:true,upcast:1,area:{shape:'cone',size:15}}),
+ spell('thunderwave','Волна грома','Thunderwave',1,0,'action','save',2,8,'thunder',[...arcane,'bard','druid'],{ability:'con',half:true,upcast:1,area:{shape:'cube',size:15}}),
+ spell('shatter','Дребезги','Shatter',2,60,'action','save',3,8,'thunder',[...arcane,'bard'],{ability:'con',half:true,upcast:1,components:['V','S','M'],area:{shape:'sphere',size:10}}),
+ spell('fireball','Огненный шар','Fireball',3,150,'action','save',8,6,'fire',arcane,{ability:'dex',half:true,upcast:1,components:['V','S','M'],area:{shape:'sphere',size:20}}),
+ spell('lightning-bolt','Молния','Lightning Bolt',3,0,'action','save',8,6,'lightning',arcane,{ability:'dex',half:true,upcast:1,components:['V','S','M'],area:{shape:'line',size:100}}),
+ spell('mass-healing-word','Множественное лечащее слово','Mass Healing Word',3,60,'bonusAction','heal',2,4,'radiant',['bard','cleric'],{upcast:1,targets:6,components:['V'],sight:true}),
+ spell('bless','Благословение','Bless',1,30,'action','buff',0,4,'radiant',['cleric','paladin'],{targets:3,targetUpcast:true,concentration:1,components:['V','S','M']}),
+ spell('bane','Порча','Bane',1,30,'action','control',0,4,'necrotic',['bard','cleric','warlock'],{ability:'cha',targets:3,targetUpcast:true,concentration:1,components:['V','S','M'],sight:true}),
+ spell('hold-person','Удержание личности','Hold Person',2,60,'action','control',0,4,'psychic',[...arcane,...healers,'warlock'],{ability:'wis',targets:1,targetUpcast:true,concentration:1,condition:'Paralyzed',components:['V','S','M'],sight:true}),
+ spell('hold-monster','Удержание чудовища','Hold Monster',5,90,'action','control',0,4,'psychic',[...arcane,'bard','warlock'],{ability:'wis',targets:1,targetUpcast:true,concentration:1,condition:'Paralyzed',components:['V','S','M'],sight:true}),
+ spell('shield-of-faith','Щит веры','Shield of Faith',1,60,'bonusAction','buff',0,4,'radiant',['cleric','paladin'],{concentration:10,components:['V','S','M']}),
+ spell('spirit-guardians','Духовные стражи','Spirit Guardians',3,0,'action','aura',3,8,'radiant',['cleric'],{ability:'wis',half:true,upcast:1,concentration:10,components:['V','S','M']}),
+ spell('blindness-deafness','Слепота/глухота','Blindness/Deafness',2,120,'action','control',0,4,'necrotic',[...arcane,'bard','cleric'],{ability:'con',targets:1,targetUpcast:true,duration:1,condition:'Blinded',components:['V'],sight:true}),
+].map(s=>[s.id,s]));
+/** Full class table caps, with no subclass or feat spell grants inferred. */
+const fullPrepared=[4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22];
+const wizardPrepared=[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25];
+const sorcererPrepared=[2,4,...fullPrepared.slice(2)];
+const warlockPrepared=[2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15];
+const halfPrepared=[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15];
+export type PartyMagicSession=Session&{partySpellLoadout?:Partial<Record<ClassId,string[]>>;partySpellAlignment?:'good'|'neutral'|'evil'};
+export function partySpellCaps(classId:ClassId,level:number){
+ const index=level-1;
+ if(['paladin','ranger'].includes(classId))return {cantrips:0,prepared:halfPrepared[index]};
+ if(['fighter','rogue'].includes(classId))return {cantrips:level>=10?3:2,prepared:[0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13][index]};
+ const base=classId==='sorcerer'?4:classId==='wizard'||classId==='cleric'?3:2;
+ return {cantrips:base+(level>=4?1:0)+(level>=10?1:0),prepared:(classId==='warlock'?warlockPrepared:classId==='wizard'?wizardPrepared:classId==='sorcerer'?sorcererPrepared:fullPrepared)[index]};
+}
+const selections:Partial<Record<ClassId,string[]>>={
+ bard:['vicious-mockery','healing-word','cure-wounds','bane','thunderwave','hold-person','shatter','blindness-deafness','mass-healing-word','hold-monster'],
+ cleric:['sacred-flame','spirit-guardians','guiding-bolt','healing-word','cure-wounds','bless','bane','shield-of-faith','inflict-wounds','hold-person','blindness-deafness','mass-healing-word'],
+ druid:['poison-spray','healing-word','cure-wounds','thunderwave','hold-person'],paladin:['cure-wounds','bless','shield-of-faith'],ranger:['cure-wounds'],
+ sorcerer:['fire-bolt','ray-of-frost','acid-splash','poison-spray','magic-missile','shield','counterspell','fireball','lightning-bolt','burning-hands','thunderwave','hold-person','shatter','ray-of-sickness','blindness-deafness','hold-monster'],
+ warlock:['eldritch-blast','chill-touch','bane','hold-person','counterspell','hold-monster'],
+ wizard:['fire-bolt','ray-of-frost','acid-splash','chill-touch','magic-missile','shield','counterspell','fireball','lightning-bolt','burning-hands','thunderwave','hold-person','shatter','ray-of-sickness','blindness-deafness','hold-monster'],
+};
+export function selectedPartySpells(sheet:ClassCharacter,classId:ClassId,maxLevel:number,explicit?:string[]):string[]{
+ const level=sheet.classes.find(c=>c.classId===classId)!.level,caps=partySpellCaps(classId,level),listClass=['fighter','rogue'].includes(classId)?'wizard':classId;
+ const chosen=explicit??selections[classId]??[],result:string[]=[];let cantrips=0,prepared=0;
+ for(const id of chosen){const s=PARTY_SPELLS[id];
+  if(!s||!s.classes.includes(listClass as ClassId)||s.level>maxLevel){if(explicit)throw new RangeError(`Illegal or unsupported prepared spell: ${classId}/${id}`);continue;}
+  if(result.includes(id))throw new RangeError('Duplicate prepared spell');
+  if(s.level===0){if(cantrips>=caps.cantrips){if(explicit)throw new RangeError('Cantrip selection exceeds class level');continue;}cantrips++;}
+  else {if(prepared>=caps.prepared){if(explicit)throw new RangeError('Prepared spell selection exceeds class level');continue;}prepared++;}
+  result.push(id);
+ }
+ return result;
+}
+/** Material ownership is explicit inventory truth, never inferred from knowing a spell. */
+export function hasPartySpellMaterials(g:Session,spell:PartySpell,classId:ClassId):boolean{
+ if(!spell.components.includes('M'))return true;
+ const material=characterMaterial(g.pilot!.sheet);if(!material)return false;
+ if(spell.id==='bless')return material.kind==='holy-symbol'&&material.valueGp>=5;
+ if(material.kind==='component-pouch')return true;
+ const focus=['cleric','paladin'].includes(classId)?'holy-symbol':['druid','ranger'].includes(classId)?'druidic-focus':classId==='bard'?'musical-instrument':['sorcerer','warlock','wizard'].includes(classId)?'arcane-focus':null;
+ return material.kind===focus;
+
+}
+/** Exact area intersection for the encounter's existing collinear point positions.
+ * Self cone/cube/line exclude their origin; spheres include their center and caster.
+ */
+export function partyAreaContains(area:PartyArea,origin:number,centerOrDirection:number,position:number):boolean{
+ const point={x:position,y:0,z:0},start={x:origin,y:0,z:0},direction={x:Math.sign(centerOrDirection),y:0,z:0},up={x:0,y:0,z:1};
+ let template:SpellArea;
+ if(area.shape==='emanation')template={shape:'Emanation',originBounds:{min:start,max:start},radius:area.size,includeOrigin:false};
+ else if(area.shape==='sphere')template={shape:'Sphere',origin:{x:centerOrDirection,y:0,z:0},radius:area.size};
+ else if(area.shape==='cone')template={shape:'Cone',origin:start,direction,length:area.size,includeOrigin:false};
+ else if(area.shape==='cube')template={shape:'Cube',origin:start,direction,up,size:area.size,originFaceOffset:{right:area.size/2,up:area.size/2},includeOrigin:false};
+ else template={shape:'Line',origin:start,direction,up,length:area.size,width:5,height:5,includeOrigin:false};
+ return areaContainsPoint(template,point);
+}

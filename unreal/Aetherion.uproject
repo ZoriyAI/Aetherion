@@ -1,0 +1,14 @@
+{
+ "FileVersion": 3,
+ "EngineAssociation": "",
+ "Category": "Localization integration proof",
+ "Description": "Aetherion native localization module verification. No game port or UI.",
+ "Modules": [
+  {"Name":"AetherionLocalization","Type":"Runtime","LoadingPhase":"Default"},
+  {"Name":"AetherionLocalizationEditor","Type":"Editor","LoadingPhase":"Default"}
+ ],
+ "Plugins": [
+  {"Name":"ModelingToolsEditorMode","Enabled":false},
+  {"Name":"PythonScriptPlugin","Enabled":false}
+ ]
+}

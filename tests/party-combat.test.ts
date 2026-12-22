@@ -55,7 +55,7 @@ test('actual guard retreat pauses movement for Opportunity Attack; decline prese
  partyCombatStep(c,actors,'w','opportunity',low);assert.ok(c.positions['npc-guard']>=at);assert.ok(c.state.events.some(e=>e.actorId==='w'&&e.kind==='reaction'&&(e.detail as {kind:string}).kind==='opportunity'));
 });
 test('Ready is consumed after real enemy casting finishes and expired at owner next turn',()=>{
- const actors={f:hero('Fighter','fighter'),w:hero('Wizard')},c=beginPartyCombat(actors,low);
+ const actors={f:hero('Fighter','fighter'),w:hero('Wizard')};actors.f.pilot!.sheet.equipment={armor:'chain-mail',shield:false,weapon:'dagger',hands:1};const c=beginPartyCombat(actors,low);
  for(let i=0;i<60;i++){
   if(c.window){partyCombatExpire(c,actors,c.window.id,low);continue;}
   const id=partyCombatView(c,actors,'f').active!;if(id==='f')break;partyCombatStep(c,actors,id,'end-turn',low);
@@ -74,7 +74,7 @@ test('timeout is one-use, no resources charged; complete combat remains JSON rou
  for(let i=0;i<120&&!c.outcome;i++){
   if(c.window){partyCombatExpire(c,actors,c.window.id,low);continue;}
   const id=partyCombatView(c,actors,'w').active!;const actions=partyCombatView(c,actors,id).actions;const attack=actions.find(a=>a.id.startsWith('throw:'))??actions.find(a=>a.id.startsWith('attack:'));
-  partyCombatStep(c,actors,id,attack?.id??'end-turn',high);c=copy(c);
+  partyCombatStep(c,actors,id,attack?.id??actions.find(a=>a.id==='draw-weapon')?.id??'end-turn',high);c=copy(c);
  }
  assert.equal(c.outcome,'won');
 });

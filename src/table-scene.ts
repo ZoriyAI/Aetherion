@@ -7,9 +7,12 @@ import {startSession, sessionAct, type Session} from './session.ts'
 import {pilotActions} from './progression.ts'
 import {proficiency, testBonus, rollD20, type Skill} from '../packages/rules-engine/index.ts'
 import {beginPartyCombat, partyCombatOutcome, partyCombatStep, partyCombatView, type PartyCombat} from './party-combat.ts'
+import {makeTableWorld,currentTableNode,isGateScene,tableWorldActions,tableWorldTravel,completeTableLocation,resolveTableWorld,advanceTableThreat,type TableWorld} from './table-world.ts'
 
 export type HeroRequest = Pick<Config, 'heroName'|'classId'|'speciesId'|'backgroundId'> & {playerRealName?:string}
 export type Scene = {
+ locales?:Record<string,Config['locale']>,rostersByLocale?:Partial<Record<Config['locale'],NonNullable<Config['worldRoster']>>>,
+ campaign?:TableWorld,
  shared?:SharedDevice,reactionSeconds?:number,lastPublicRoll?:{id:string,faces:number[]},
  config:Config,level:number,offline:boolean,actors:Record<string,Session>,phase:'lobby'|'explore'|'combat'|'won'|'lost',
  floor:string,requests:string[],gm:string,log:string[],combat?:PartyCombat,
@@ -18,8 +21,27 @@ export type Scene = {
  proposal?:{id:string,actor:string,text:string,stake:string,action:string},
  deadline?:{id:string,at:number}
 }
+/** Presentation only: cached decision labels are affordances, never historical stakes or log text. */
+export function localizeTableDecisions(s:Scene){
+ if(!s.combat?.window)return
+ const ru=s.config.locale==='ru-RU'
+ const labels:Record<string,[string,string]>={
+  shield:['Щит · реакция, ячейка ≥ 1, +5 КД','Shield · reaction, slot ≥ 1, +5 AC'],
+  counterspell:['Контрзаклинание · реакция, ячейка ≥ 3','Counterspell · reaction, slot ≥ 3'],
+  opportunity:['Провоцированная атака · реакция','Opportunity Attack · reaction'],
+  ready:['Выполнить подготовленную атаку · реакция','Release readied attack · reaction']
+ }
+ for(const [player,options]of Object.entries(s.combat.window.options))for(const option of options){
+  const label=labels[option.id]
+  if(label)option.label=label[ru?0:1]
+  else if(option.id==='bardic-inspiration'){
+   const sides=s.combat.inspiration?.[player]?.sides
+   if(sides)option.label=ru?`Вдохновение барда: добавить d${sides} после провала · без реакции`:`Bardic Inspiration: add d${sides} after failure · no Reaction`
+  }
+ }
+}
 export function makeScene(config:Config,level:number,offline:boolean):Scene {
- return {config,level,offline,actors:{},phase:'lobby',floor:'',requests:[],gm:config.locale==='ru-RU'?'Займите места и подготовьте героев.':'Take your seats and prepare your heroes.',log:[],progress:[],alarm:0}
+ return {config,level,offline,campaign:makeTableWorld(config),actors:{},phase:'lobby',floor:'',requests:[],gm:config.locale==='ru-RU'?'Займите места и подготовьте героев.':'Take your seats and prepare your heroes.',log:[],progress:[],alarm:0}
 }
 const text=(s:Scene,ru:string,en:string)=>s.config.locale==='ru-RU'?ru:en
 export function announce(s:Scene,line:string){s.gm=line;s.log=[...s.log,line].slice(-60)}
@@ -55,6 +77,17 @@ const checks:Record<string,{skill:Skill,ability:string,dc:number,ru:string,en:st
  force:{skill:'athletics',ability:'str',dc:15,ru:'Снять дверь с петель',en:'Force the gate',success:['Петля поддаётся. Теперь створку можно сдвинуть.','The hinge gives. You can now move the gate.']},
  sneak:{skill:'stealth',ability:'dex',dc:14,ru:'Обойти дозор',en:'Sneak past',success:['Под настилом вы нашли проход за спину дозорному.','A crawlway beneath the walkway leads past the guard.']}
 }
+function locationChecks(s:Scene):typeof checks {
+ if(isGateScene(s))return checks
+ const node=currentTableNode(s)!
+ return {
+  listen:{...checks.listen,ru:'Прислушаться к происходящему',en:'Listen to the surroundings',success:[node.secret.ru,node.secret.en]},
+  inspect:{...checks.inspect,ru:'Исследовать: '+node.poi.ru,en:'Investigate: '+node.poi.en,success:[node.secret.ru,node.secret.en]},
+  negotiate:{...checks.negotiate,ru:'Договориться с местными',en:'Negotiate with the locals',success:['Собеседники согласились помочь группе и её свидетелям.','The locals agree to help the party and its witnesses.']},
+  force:{...checks.force,ru:'Проложить путь силой',en:'Force a way through',success:['Препятствие устранено, но шум выдаёт группу.','The obstacle gives way, but the noise exposes the party.']},
+  sneak:{...checks.sneak,ru:'Найти скрытый подход',en:'Find a quiet approach',success:[`Незаметный путь ведёт к цели «${node.poi.ru}».`,`A quiet route leads to ${node.poi.en}.`]}
+ }
+}
 export function nextPlayer(s:Scene,ids:string[],target?:string){
  const candidates=ids.filter(p=>p!==s.floor&&s.actors[p].hero.hp>0)
  if(target&&!candidates.includes(target))throw new Error('not_seated')
@@ -67,23 +100,27 @@ export function nextPlayer(s:Scene,ids:string[],target?:string){
 export function sceneActions(s:Scene,id:string):Action[]{
  if(s.phase!=='explore'||s.floor!==id||s.proposal)return []
  const actions:Action[]=[]
+ const activeChecks=locationChecks(s),completed=s.campaign?.completed.includes(s.campaign.current)
  const route=s.privateRoutes?.[id]??s.solution
- if(route)actions.push({id:'open',label:text(s,'Провести группу через шлюз','Lead everyone through the gate'),detail:route})
+ if(route&&!completed)actions.push({id:'open',label:isGateScene(s)?text(s,'Провести группу через шлюз','Lead everyone through the gate'):text(s,'Использовать зацепку и помочь группе','Use the lead to help the party'),detail:route})
  if(s.privateRoutes?.[id]&&!s.solution)actions.push({id:'reveal',label:text(s,'Рассказать о находке','Reveal your discovery'),detail:s.privateRoutes[id]})
- for(const [key,c]of Object.entries(checks)){
+ for(const [key,c]of Object.entries(activeChecks)){
+  if(completed)break
   const risk=text(s,'Провал поднимет тревогу','Failure raises the alarm')
   actions.push({id:key,label:text(s,c.ru,c.en),detail:`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. ${risk} (${s.alarm}/3).`})
  }
- const trained=Object.values(checks).filter(c=>s.actors[id].hero.skillProficiencies?.includes(c.skill))
+ const trained=completed?[]:Object.values(activeChecks).filter(c=>s.actors[id].hero.skillProficiencies?.includes(c.skill))
  for(const [i,check] of trained.entries())actions.push({id:i===0?'help':'help:'+check.skill,
   label:text(s,'Помощь · '+check.ru,'Help · '+check.en),detail:text(s,'Следующий герой получает преимущество на эту проверку.','The next hero gains advantage on this check.')})
- actions.push({id:'encounter',label:text(s,'Вступить в бой','Roll initiative'),detail:text(s,'Дозор вступит в бой со всей группой.','The watch engages the whole party.')},
- {id:'pass',label:text(s,'Передать слово','Pass the floor')})
+ if(!completed)actions.push({id:'encounter',label:text(s,'Вступить в бой','Roll initiative'),detail:isGateScene(s)?text(s,'Дозор вступит в бой со всей группой.','The watch engages the whole party.'):text(s,'Охрана отвечает всей группе; последствия боя останутся в кампании.','The opposition engages the whole party; battle consequences persist.')})
+ actions.push(...tableWorldActions(s),{id:'pass',label:text(s,'Передать слово','Pass the floor')})
  return actions
 }
 export function resolveExploration(s:Scene,ids:string[],id:string,action:string){
  if(!sceneActions(s,id).some(a=>a.id===action))throw new Error('unavailable')
  const hero=s.actors[id].hero, name=s.actors[id].config.heroName
+ if(action.startsWith('travel:')){announce(s,tableWorldTravel(s,ids,action.slice(7)));return}
+ if(action==='resolve:protect'||action==='resolve:expose'){announce(s,resolveTableWorld(s,action.slice(8) as 'protect'|'expose'));return}
  if(action==='pass'){nextPlayer(s,ids);return}
  if(action==='reveal'){
   s.solution=s.privateRoutes![id]
@@ -91,17 +128,18 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string)
   nextPlayer(s,ids);return
  }
  if(action==='open'){
+  if(s.campaign){announce(s,completeTableLocation(s,s.campaign.approaches[s.campaign.current]??'discovery'));nextPlayer(s,ids);return}
   s.phase='won';s.floor=''
   announce(s,text(s,'Шлюз открыт. Вы проводите людей в укрытие до прихода воды.','The gate opens. You lead the refugees to shelter before the flood.'));return
  }
  if(action==='help'||action.startsWith('help:')){
-  const skill=Object.values(checks).find(c=>hero.skillProficiencies?.includes(c.skill)&&(action==='help'||action==='help:'+c.skill))!.skill
+  const skill=Object.values(locationChecks(s)).find(c=>hero.skillProficiencies?.includes(c.skill)&&(action==='help'||action==='help:'+c.skill))!.skill
   nextPlayer(s,ids)
   s.help={ally:s.floor,skill}
   announce(s,`${name} → ${s.actors[s.floor].config.heroName} · ${text(s,'Помощь','Help')} · ${skill}`);return
  }
  if(action!=='encounter'){
-  const c=checks[action],trained=hero.skillProficiencies?.includes(c.skill)??false
+  const c=locationChecks(s)[action],trained=hero.skillProficiencies?.includes(c.skill)??false
   const bonus=testBonus(hero.stats[c.ability],hero.level,trained,hero.exhaustion)+(hero.expertiseSkills?.includes(c.skill)?proficiency(hero.level):0)
    +(!trained&&hero.jackOfAllTrades?Math.floor(proficiency(hero.level)/2):0)
   const aid=s.help?.ally===id&&s.help.skill===c.skill
@@ -113,28 +151,47 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string)
    const detail=total>=c.dc?text(s,...c.success):text(s,'Ничего определённого.','Nothing conclusive.')
    s.observations??={}
    s.observations[id]=[...s.observations[id]??[],roll+detail].slice(-30)
-   if(total>=c.dc){s.privateRoutes??={};s.privateRoutes[id]=detail}
-   else s.alarm++
+   if(total>=c.dc){s.privateRoutes??={};s.privateRoutes[id]=detail;if(s.campaign)s.campaign.approaches[s.campaign.current]=action}
+   else {s.alarm++;advanceTableThreat(s)}
    announce(s,name+' · '+text(s,c.ru,c.en)+text(s,'. Тревога ','. Alarm ')+s.alarm+'/3')
   }else if(total>=c.dc){
    if(!s.progress.includes(action))s.progress.push(action)
    s.solution=text(s,...c.success)
+   if(s.campaign)s.campaign.approaches[s.campaign.current]=action
    announce(s,roll+s.solution)
   }else{
    s.alarm++
-   announce(s,roll+text(s,'Часовой насторожился. Тревога ','The watch is suspicious. Alarm ')+s.alarm+'/3')
+   advanceTableThreat(s)
+   announce(s,roll+text(s,'Противник насторожился. Тревога ','The opposition is suspicious. Alarm ')+s.alarm+'/3')
   }
   if(action!=='listen'&&action!=='inspect')s.lastPublicRoll={id:randomUUID(),faces}
   if(s.alarm<3){nextPlayer(s,ids);return}
  }
  s.combat=beginPartyCombat(s.actors)
+ if(s.campaign){
+  // Reducer window IDs restart within each encounter; persistence scopes them by battle too.
+  s.campaign.battles++
+  if(!isGateScene(s)){
+   const roster=s.config.worldRoster!,guard=roster.lexicon.find(e=>e.canonicalId==='monster:guard'),mage=roster.lexicon.find(e=>e.canonicalId==='monster:mage')
+   const guardName=guard?.diegeticName??text(s,'Охранник','Security guard'),mageName=mage?.diegeticName??text(s,'Специалист охраны','Security specialist')
+   const priorGuard=s.combat.profiles['npc-guard'].name,priorMage=s.combat.profiles['npc-mage'].name
+   s.combat.profiles['npc-guard'].name=guardName;s.combat.profiles['npc-mage'].name=mageName
+   s.combat.log=s.combat.log.map(line=>line.replaceAll(priorGuard,guardName).replaceAll(priorMage,mageName))
+  }
+ }
  s.phase='combat';s.floor='';s.help=undefined;s.requests=[]
- announce(s,text(s,'Дозор преградил путь. Бросьте инициативу.','The watch bars your way. Roll initiative.'))
+ announce(s,isGateScene(s)?text(s,'Дозор преградил путь. Бросьте инициативу.','The watch bars your way. Roll initiative.'):text(s,'Противник отвечает на ваши действия. Начинается бой.','The opposition responds to your actions. Combat begins.'))
  finishCombatStep(s)
 }
 export function finishCombatStep(s:Scene){
  if(!s.combat)return
  const outcome=partyCombatOutcome(s.combat)
+ if(outcome==='won'&&s.campaign){
+  const line=completeTableLocation(s,'combat')
+  s.combat=undefined;s.phase='explore';s.deadline=undefined;s.floor=Object.keys(s.actors).find(id=>s.actors[id].hero.hp>0)??''
+  if(s.shared){s.shared.plans=[];s.shared.table.pendingIntents=[]}
+  announce(s,line);return
+ }
  if(outcome){s.phase=outcome;s.deadline=undefined;s.floor=''
   announce(s,outcome==='won'?text(s,'Дозор отступил. Шлюз свободен.','The watch falls back. The gate is clear.'):text(s,'Дозор обезоружил отряд.','The watch has overcome the party.'));return}
  const visible=partyCombatView(s.combat,s.actors,Object.keys(s.actors)[0])

@@ -1,0 +1,196 @@
+# Game English (United States) translation.
+# Fill out your copyright notice in the Description page of Project Settings.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Game\n"
+"POT-Creation-Date: 2026-12-22 10:41\n"
+"PO-Revision-Date: 2026-12-22 10:41\n"
+"Language-Team: \n"
+"Language: en-US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Key:	ArmorClassShort
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,ArmorClassShort"
+msgid "AC {Value}"
+msgstr "AC {Value}"
+
+#. Key:	Counterspell
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,Counterspell"
+msgid "Counterspell"
+msgstr "Counterspell"
+
+#. Key:	DeathSaves
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DeathSaves"
+msgid "Death saves"
+msgstr "Death saves"
+
+#. Key:	EndTurn
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,EndTurn"
+msgid "End turn"
+msgstr "End turn"
+
+#. Key:	HitPointsShort
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,HitPointsShort"
+msgid "HP {Current}/{Max}"
+msgstr "HP {Current}/{Max}"
+
+#. Key:	ReactionDecline
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,ReactionDecline"
+msgid "Keep reaction"
+msgstr "Keep reaction"
+
+#. Key:	ReactionWindowTitle
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,ReactionWindowTitle"
+msgid "Reaction: {TriggerActor}"
+msgstr "Reaction: {TriggerActor}"
+
+#. Key:	Shield
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,Shield"
+msgid "Shield"
+msgstr "Shield"
+
+#. Key:	SpellSlotsRemaining
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,SpellSlotsRemaining"
+msgid "{Count} {Count}|plural(one=slot,other=slots)"
+msgstr "{Count} {Count}|plural(one=slot,other=slots)"
+
+#. Key:	TurnBanner
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,TurnBanner"
+msgid "Turn: {PlayerName} · {HeroName} ({DiegeticClass})"
+msgstr "Turn: {PlayerName} · {HeroName} ({DiegeticClass})"
+
+#. Key:	Back
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,Back"
+msgid "Back"
+msgstr "Back"
+
+#. Key:	Cancel
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,Cancel"
+msgid "Cancel"
+msgstr "Cancel"
+
+#. Key:	Confirm
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,Confirm"
+msgid "Confirm"
+msgstr "Confirm"
+
+#. Key:	Language
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,Language"
+msgid "Language"
+msgstr "Language"
+
+#. Key:	Reconnect
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,Reconnect"
+msgid "Reconnect"
+msgstr "Reconnect"
+
+#. Key:	ChoosePlayers
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,ChoosePlayers"
+msgid "Players at the table"
+msgstr "Players at the table"
+
+#. Key:	HeroName
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,HeroName"
+msgid "Hero name"
+msgstr "Hero name"
+
+#. Key:	Ready
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,Ready"
+msgid "Ready"
+msgstr "Ready"
+
+#. Key:	StartTable
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,StartTable"
+msgid "Put the phone down and begin"
+msgstr "Put the phone down and begin"
+
+#. Key:	WorldTitle
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,WorldTitle"
+msgid "Create a world"
+msgstr "Create a world"
+
+#. Key:	DeclineAll
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeclineAll"
+msgid "Decline all reactions"
+msgstr "Decline all reactions"
+
+#. Key:	HideSecret
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,HideSecret"
+msgid "Hide and return to the table"
+msgstr "Hide and return to the table"
+
+#. Key:	PlanConflictWarning
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,PlanConflictWarning"
+msgid "The loud plan exposes the quiet approach. Decide which intent to confirm first."
+msgstr "The loud plan exposes the quiet approach. Decide which intent to confirm first."
+
+#. Key:	PrivateCurtainPrompt
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,PrivateCurtainPrompt"
+msgid "Pass the phone to {PlayerName} and tap to reveal the secret"
+msgstr "Pass the phone to {PlayerName} and tap to reveal the secret"
+
+#. Key:	PttHoldPrompt
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,PttHoldPrompt"
+msgid "Hold to speak · Seat {SeatIndex}"
+msgstr "Hold to speak · Seat {SeatIndex}"
+
+#. Key:	NetworkUnavailable
+#. SourceLocation:	Source/AetherionLocalization/Private/AetherionUiLibrary.cpp(30)
+#: Source/AetherionLocalization/Private/AetherionUiLibrary.cpp(30)
+msgctxt "Aetherion.Common,NetworkUnavailable"
+msgid "No connection to the table server. Check Wi-Fi."
+msgstr "No connection to the table server. Check Wi-Fi."
