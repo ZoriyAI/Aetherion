@@ -3,14 +3,14 @@ import {icon} from './play-icons.js'
 export const corners='<i class="etch nw" aria-hidden="true"></i><i class="etch ne" aria-hidden="true"></i><i class="etch sw" aria-hidden="true"></i><i class="etch se" aria-hidden="true"></i>'
 
 // Visible resources come from the current turn ledger. No simulated "ready" lights.
-export function tableHero({ui,item,number,chosen,current,status,reaction,spotlight,room,heroName,path,color,ptt,control,esc,t,busy}){
+export function tableHero({ui,item,number,chosen,current,status,reaction,spotlight,room,heroName,path,color,ptt,control,esc,busy}){
  const actor=room.combat?.participants?.find(entry=>entry.id===item.player_id)
  const hp=actor?.hp??item.hp,max=actor?.maxHp??item.max_hp,ac=actor?.ac??item.ac
  const known=Number.isFinite(hp)&&max>0
  const vitals=known?`<span class="vital-hp">${ui('HP')} <b>${hp} / ${max}</b>${actor?.tempHP>0?' +'+actor.tempHP:''}</span><span class="health-rail"><i style="width:${Math.max(0,Math.min(hp/max,1))*100}%"></i></span>`:''
- const gems=actor?[[ui('Action'),actor.actionAvailable],[ui('BonusAction'),actor.bonusActionAvailable],[ui('Reaction'),!actor.reactionUsed]]:[]
- const pips=gems.map(([label,on])=>{const text=ui('ActionAvailability',{Action:label,Status:ui(on?'Available':'Unavailable')});return `<i role="img" title="${text}" aria-label="${text}" class="${on?'lit':''}"></i>`}).join('')
- const badge=reaction?.options?.find(option=>option.id!=='decline')
+ const gems=actor?[[actor.actionAvailable?'ActionUnused':'ActionUnavailable',actor.actionAvailable],[actor.bonusActionAvailable?'BonusActionUnused':'BonusActionUnavailable',actor.bonusActionAvailable],[actor.reactionUsed?'ReactionUsed':'ReactionUnused',!actor.reactionUsed]]:[]
+ const pips=gems.map(([key,on])=>{const text=ui(key);return `<i role="img" title="${text}" aria-label="${text}" class="${on?'lit':''}"></i>`}).join('')
+ const hasReaction=reaction?.options?.some(option=>option.id!=='decline')
  const state=hp===0||reaction||!actor?status:ui('Actions')
  const seatLabel=`${ui('SeatNumber',{SeatIndex:number})} · ${current?ui('YourTurn'):ui(['GemEmerald','GemGold','GemAmethyst','GemSapphire'][number-1])}`
  const heroCaption=`<span class="sector-number">${seatLabel}</span><strong>${esc(heroName)} <span>· ${esc(path)}</span></strong>`
@@ -22,14 +22,14 @@ export function tableHero({ui,item,number,chosen,current,status,reaction,spotlig
    <span class="vital-ledger">${vitals}<span class="resource-title">${state}</span><span class="resource-pips">${pips}</span></span>
    <span class="ward"><small>${ui('AC')}</small><b>${ac??'—'}</b></span>
   </div>
-  ${room.player_count===1&&actor?`<div class="solo-ledger">${ui('Initiative')} ${actor.initiative} · ${ui('MovementRemaining',{Feet:actor.movementLeft})} · ${ui(actor.reactionUsed?'ReactionUsed':'ReactionAvailable')}</div>`:''}
+  ${room.player_count===1&&actor?`<div class="solo-ledger">${ui('Initiative')} ${actor.initiative} · ${ui('MovementRemaining',{Feet:actor.movementLeft})} · ${ui(actor.reactionUsed?'ReactionUsed':'ReactionUnused')}</div>`:''}
   <div class="sector-controls">${ptt(number,room.player_count===1?ui('PttSoloPrompt'):ui('PttCompactPrompt'))}
-   ${item.secret_count>0?control(icon('eye'),'secret',{seat:number,kind:'hero-secret',ariaLabel:ui('PrivateNotesCount',{Count:item.secret_count})}):''}</div>
-  ${badge?control(icon('spark')+esc(badge.label),'react',{id:badge.id,seat:number,kind:'sector-reaction',disabled:busy}):''}
+   ${item.secret_count>0?control(icon('eye'),'secret',{seat:number,kind:'hero-secret',ariaLabel:ui('PrivateNotesCount',{Count:item.secret_count})}):''}
+   ${hasReaction?`<a class="shared-button sector-reaction" href="#encounter-overlay" aria-controls="encounter-overlay" aria-label="${ui('ReactionWindow')}" title="${ui('ReactionWindow')}">${icon('spark')}</a>`:''}</div>
  </article>`
 }
 
-export function tableOrder(combat,seats,colors,esc,t,ui){
+export function tableOrder(combat,seats,colors,esc,ui){
  if(!combat?.initiative?.length)return ''
  const tokens=combat.initiative.map(entry=>{
   const seat=seats.find(item=>item.player_id===entry.actorId)
@@ -37,7 +37,7 @@ export function tableOrder(combat,seats,colors,esc,t,ui){
   return `<li class="${seat?'seat-'+colors[seat.seat_index-1]:'hostile'} ${entry.active?'is-active':''}" ${entry.active?'aria-current="step"':''} title="${esc(name)} · ${entry.total}">
    <small>${seat?ui('SeatNumber',{SeatIndex:seat.seat_index}):ui('Enemy')} · ${entry.total}</small><strong>${esc(name)}</strong></li>`
  }).join('')
- return `<section class="shared-initiative turn-order" aria-label="${ui('Initiative')}"><ol>${tokens}</ol>
+ return `<section class="shared-initiative turn-order" aria-label="${ui('Initiative')}"><ol tabindex="0">${tokens}</ol>
  <span>${ui('RoundNumber',{Round:combat.round})} · ${ui('Initiative')}</span></section>`
 }
 

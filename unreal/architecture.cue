@@ -8,4 +8,4 @@ modules: {
  AetherionLocalizationEditor: {type: "Editor", dependencies: ["Core", "CoreUObject", "Engine", "UnrealEd", "Json", "AetherionLocalization"]}
 }
 tables: ["Common", "Lobby", "Combat", "SharedPhone"]
-storage: {source: "Content/Localization/Tables", translations: "Content/Localization/Game", generatedBuild: ["Binaries", "Intermediate", "Saved"]}
+storage: {source: "../locales/canonical/ui.json", generatedTables: "Content/Localization/Tables", translations: "Content/Localization/Game", generatedBuild: ["Binaries", "Intermediate", "Saved"]}

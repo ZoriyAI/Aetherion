@@ -6,7 +6,9 @@
 
 ## Источники и владение текстом
 
-Статический текст находится в четырёх `Content/Localization/Tables/ST_UI_*.csv`: Common, Lobby, Combat, SharedPhone. Они регистрируются через `LOCTABLE_FROMFILE_GAME`, собираются штатным GatherTextFromSource и доступны по ID `ST_UI_Common`, `ST_UI_Lobby`, `ST_UI_Combat`, `ST_UI_SharedPhone`. Это CSV-регистрация; `.uasset` String Table и пути `/Game/...ST_UI_*` не создавались и не подменяют эти ID.
+Редактируйте [locales/canonical/ui.json](../locales/canonical/ui.json) в корне репозитория. После изменений выполняйте `npm run sync:locales`, затем `npm run verify:locales`. Поле `nativeUse` объясняет назначение ключа, если он нужен только нативному клиенту. На текущем срезе в каталоге 825 ключей. В CSV попадают ещё 19 служебных форм для счётчиков и точного нуля.
+
+Сгенерированный статический текст находится в четырёх `Content/Localization/Tables/ST_UI_*.csv`: Common, Lobby, Combat, SharedPhone. Они регистрируются через `LOCTABLE_FROMFILE_GAME`, собираются штатным GatherTextFromSource и доступны по ID `ST_UI_Common`, `ST_UI_Lobby`, `ST_UI_Combat`, `ST_UI_SharedPhone`. Это CSV-регистрация; `.uasset` String Table и пути `/Game/...ST_UI_*` не создавались и не подменяют эти ID.
 
 Нативная культура — `en-US`, перевод — `ru-RU`. Проверенные русские переводы находятся в `Content/Localization/Translations.ru-RU.json`; runner переносит их в экспортированные движком `.po`, затем импортирует штатным commandlet. Каталог включает 25 CSV-ключей и один C++ `LOCTEXT` ошибки связи. Используются полные IETF-коды, без параллельных копий переводов `ru`/`en`.
 
@@ -20,7 +22,8 @@
 - `BuildTurnBanner(PlayerName, HeroName, DiegeticClassName)` — именованный шаблон очереди хода.
 - `FormatSpellSlots(Count)` — настоящие ICU one/few/many формы.
 - `FormatSeatPrompt(SeatIndex)` и `FormatPrivateCurtain(PlayerName)`.
-- `GetNetworkUnavailable()` — собираемый `LOCTEXT` из C++.
+- `GetNetworkUnavailable()` читает `ST_UI_Common/NetworkUnavailable`.
+- `FormatUiCount(TableId, Key, Count, AdditionalArguments)` принимает число, включая дробные значения. Для фраз готовности передавайте числовой `Total` отдельно. `FormatMovementAvailable(0)` выбирает самостоятельное сообщение без числа.
 
 `UAetherionLocaleSubsystem` доступен как GameInstance Subsystem. `SetLanguage(CultureCode, SaveToConfig)` принимает только `ru-RU` и `en-US`, переключает культуру и публикует Blueprint multicast `OnCultureChanged`. Для тестов используется `SaveToConfig=false`; игра может явно сохранять пользовательский выбор.
 
@@ -51,7 +54,9 @@ Runner выполняет настоящий движок с `-NullRHI -unattend
 
 `-LEET` не следует считать универсальной возможностью Shipping. В проверенной ветке парсер находится в `TextLocalizationManager.cpp` под `#if ENABLE_LOC_TESTING`; реальная работоспособность устанавливается отдельным commandlet receipt с культурой `LEET` и преобразованным статическим текстом. Псевдолокаль не передаётся backend API.
 
-На установленной UE 5.9.0 `-LEET` **реально активировался**: `End turn` стал `‡3nd 7urn‡`, а динамические имена остались неизменными. Выявлено ограничение движка: LEET преобразует имя модификатора `plural` в `plur@l`, и псевдосчётчик показывает буквальный `|plur@l(...)`. Это не исправлялось изменением движка и не скрывается как PASS форматирования. Проверка обычных `ru-RU` и `en-US` plural прошла отдельно для всех семи чисел. LEET здесь доказывает поддержку флага и охват статического текста, а не качество форматирования/UI.
+В проверенном редакторе UE 5.9.0 псевдолокализация меняет `|plural` на `|plur@l`. Для `-LEET` используйте `FormatUiCount` и производные методы. Они выбирают целое предложение через правила исходной культуры и передают его в String Table. Для RU/EN сохраняются штатные числовые аргументы и история форматирования `FText`. После смены языка уже созданный текст с числом 21 изменился с `21 slots` на `21 ячейка`.
+
+Из девяти счётчиков и 13 значений, включая 1,5, образуются 117 сравнений на каждую культуру. Команда дополнительно выполняет `-LEET -RawPluralGate`. В UE 5.9.0 вызов исходной грамматики вернул код 1 с `pass=false`. В этом случае общий результат равен `pass_with_engine_limitation` только при успешном прикладном API и отдельных проверках обеих рабочих культур. Проверьте `summary.json`, `LEET.json` и `LEET-raw.json` вместе.
 
 ## Упаковка и честные границы
 

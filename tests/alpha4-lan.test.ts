@@ -9,7 +9,7 @@ import {createServer} from 'node:net'
 import {resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {WebSocket} from 'ws'
-import {listenerConfig} from '../src/lan.ts'
+import {listenerConfig,wifiTransport} from '../src/lan.ts'
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms))
@@ -41,12 +41,14 @@ test('isolated HTTPS: gated assets/audio/WSS, exact Host/Origin, real shared cre
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1,DNS:localhost'],{stdio:'ignore'})
   const secret=randomBytes(32).toString('base64url');writeFileSync(secretFile,secret+'\n',{mode:0o600})
   const ca=readFileSync(cert),tlsPort=await port(),origin=`https://127.0.0.1:${tlsPort}`
+  let desktopPort=await port()
+  while(desktopPort===tlsPort)desktopPort=await port()
   const children:ChildProcess[]=[],clients:WebSocket[]=[],evidence:string[]=[];let logs=''
-  async function start(port:number,lan:boolean){
-    const env={...process.env,PORT:String(port),AETHERION_DB:resolve(out,lan?'lan.sqlite':'loopback.sqlite'),AETHERION_LAN:lan?'1':'0',AETHERION_HOST:'127.0.0.1',AETHERION_ORIGIN:origin,AETHERION_TLS_CERT:cert,AETHERION_TLS_KEY:key,AETHERION_ACCESS_SECRET_FILE:secretFile,AETHERION_LLM_URL:'',AETHERION_LLM_MODEL:'',AETHERION_SPEECH_URL:''}
+  async function start(port:number,lan:boolean,dual=false){
+    const env={...process.env,AETHERION_WIFI_HOST:dual?'127.0.0.1':'',AETHERION_WIFI_PORT:String(tlsPort),PORT:String(dual?desktopPort:port),AETHERION_DB:resolve(out,lan?'lan.sqlite':'loopback.sqlite'),AETHERION_LAN:lan&&!dual?'1':'0',AETHERION_HOST:'127.0.0.1',AETHERION_ORIGIN:origin,AETHERION_TLS_CERT:cert,AETHERION_TLS_KEY:key,AETHERION_ACCESS_SECRET_FILE:secretFile,AETHERION_LLM_URL:'',AETHERION_LLM_MODEL:'',AETHERION_SPEECH_URL:''}
     const child=spawn(process.execPath,['src/server.ts'],{cwd:root,env,stdio:['ignore','pipe','pipe']});children.push(child)
     let own='';for(const stream of [child.stdout,child.stderr])stream!.on('data',b=>{own+=String(b);logs+=String(b)})
-    await until(()=>{if(child.exitCode!==null)throw new Error('Owned listener exited before ready');return own.includes('AETHERION ')?true:undefined},'isolated listener ready')
+    await until(()=>{if(child.exitCode!==null)throw new Error('Owned listener exited before ready');return (dual?own.includes(origin+'/pair')&&own.includes('http://127.0.0.1:'+desktopPort):own.includes('AETHERION '))?true:undefined},'isolated listener ready')
     return child
   }
   function request(path:string,{headers={},method='GET',body='',plainPort}: {headers?:Record<string,string>,method?:string,body?:string,plainPort?:number}={}):Promise<{status:number,headers:IncomingHttpHeaders,body:string}>{
@@ -66,7 +68,13 @@ test('isolated HTTPS: gated assets/audio/WSS, exact Host/Origin, real shared cre
     });assert.equal(code,403)
   }
   try{
-    const firstServer=await start(tlsPort,true)
+    const dual=wifiTransport(listenerConfig({},[]),{AETHERION_WIFI_HOST:'127.0.0.1',AETHERION_WIFI_PORT:String(tlsPort),AETHERION_ORIGIN:origin,AETHERION_TLS_CERT:cert,AETHERION_TLS_KEY:key,AETHERION_ACCESS_SECRET_FILE:secretFile})
+    assert.ok(dual?.allow('127.0.0.1'))
+    assert.equal(dual?.allow('192.0.2.13'),false)
+    assert.equal(dual?.allow(undefined),false)
+    assert.throws(()=>wifiTransport(listenerConfig({},[]),{AETHERION_WIFI_HOST:'0.0.0.0'}))
+    const firstServer=await start(tlsPort,true,true)
+    assert.equal((await request('/health',{plainPort:desktopPort})).status,200)
     for(const path of ['/','/shared.html','/shared.js','/vendor/three/build/three.module.js','/health','/audio/status'])assert.equal((await request(path)).status,401,path+' without cookie')
     assert.equal((await request('/audio/stt',{method:'POST',headers:{Origin:origin},body:'test'})).status,401)
     assert.equal((await request('/shared.html?token='+secret)).status,401,'query token never authenticates')
@@ -109,6 +117,18 @@ test('isolated HTTPS: gated assets/audio/WSS, exact Host/Origin, real shared cre
     const denial=await until(()=>frames.find(x=>x.type==='ERROR'),'seat denial independent from LAN cookie');assert.equal(denial.code,'seat_denied')
     evidence.push('Authenticated actual WSS creates persisted four-seat shared-device room; wrong seat token still rejected')
     ws.terminate()
+    const sameTable:Record<string,any>[]=[]
+    const desktop=new WebSocket(`ws://127.0.0.1:${desktopPort}/play`)
+    clients.push(desktop)
+    desktop.on('message',raw=>sameTable.push(JSON.parse(String(raw))))
+    await until(()=>sameTable.find(x=>x.type==='HELLO'),'same-process desktop HELLO')
+    desktop.send(JSON.stringify({type:'SEAT_RESUME',campaign_id:campaign,player_id:player,turn_id:randomUUID(),state_version:room.state_version,seat_token:draft.seat_token}))
+    const joined=await until(()=>sameTable.find(x=>x.type==='ROOM_SYNC'||x.type==='ERROR'),'desktop resumes the HTTPS seat')
+    assert.equal(joined.type,'ROOM_SYNC')
+    assert.equal(joined.campaign_id,campaign)
+    assert.equal(joined.seats.length,4)
+    desktop.terminate()
+    evidence.push('One process and one store: desktop resumes a named four-player Wi-Fi seat with the original credential')
     await stop(firstServer);await start(tlsPort,true)
     assert.equal((await request('/shared.html',{headers:{Cookie}})).status,401,'restart revokes old browser session')
     const rePair=await request('/pair',{method:'POST',headers:pairHeaders,body:'secret='+secret});assert.equal(rePair.status,303)

@@ -39,6 +39,7 @@ const server=createServer(async(req,res)=>{try {
  if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
  let bytes,type;
  if(url.pathname==='/keeper.js'){bytes=url.searchParams.has('freeze')?frozen:source;type='text/javascript';}
+ else if(['/shared-locale.js','/ui.generated.js'].includes(url.pathname)){bytes=await readFile(resolve(root,'web',url.pathname.slice(1)));type='text/javascript';}
  else if(url.pathname==='/speech.wav'){bytes=await readFile(process.env.AETHERION_FACE_PROOF_WAV||resolve(root,'.local/voice-proof-ru-RU.wav'));type='audio/wav';}
  else { const path=resolve(root,'.'+url.pathname.replace(/^\/assets\//,'/web/assets/')); if(!path.startsWith(root+'/'))throw new Error('Outside test root');bytes=await readFile(path);type=extname(path)==='.glb'?'model/gltf-binary':extname(path)==='.png'?'image/png':'text/javascript';}
  res.setHeader('Content-Type',type);res.end(bytes);

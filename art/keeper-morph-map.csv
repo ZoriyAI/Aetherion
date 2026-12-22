@@ -1,0 +1,53 @@
+arkit_morph,status_in_0253413,used_in_keeper_js,category,ru_en_viseme_role,metahuman_ctrl_equivalent,priority_for_v2
+jawOpen,present_33,yes (speech + emotions),jaw_mouth,"А/О/Э/AA/AE/AH — раскрытие челюсти (кость jaw + корректив)",CTRL_C_jaw.ty,P0_mandatory
+mouthFunnel,present_33,yes (speech vowel band),jaw_mouth,"О/У/Ш/Ж/OW/UW/SH — выдвижение и округление губ",CTRL_C_mouth_funnel,P0_mandatory
+mouthPucker,present_33,yes (speech voice band),jaw_mouth,"У/Ю/W/UW — сильное сжатие губ трубочкой",CTRL_C_mouth_pucker,P0_mandatory
+mouthClose,present_33,yes (speech bright-vowel),jaw_mouth,"П/Б/М/P/B/M — смыкание губ при открытой/закрытой челюсти",CTRL_C_mouth_lipsTogether,P0_mandatory
+browInnerUp,present_33,yes (breath + listening + sympathetic),brows,"Мимика: сочувствие, удивление, активное слушание",CTRL_L/R_brow_raiseIn,P0_mandatory
+mouthSmileLeft,present_33,yes (amused + triumphant + speech),jaw_mouth,"И/Е/IY/EH + улыбка левого уголка",CTRL_L_mouth_cornerPull,P0_mandatory
+mouthSmileRight,present_33,yes (amused + triumphant + speech),jaw_mouth,"И/Е/IY/EH + улыбка правого уголка",CTRL_R_mouth_cornerPull,P0_mandatory
+mouthStretchLeft,present_33,yes (speech bright band),jaw_mouth,"С/З/Ц/И/S/Z/IY — растяжение губ в стороны (лево)",CTRL_L_mouth_stretch,P0_mandatory
+mouthStretchRight,present_33,yes (speech bright band),jaw_mouth,"С/З/Ц/И/S/Z/IY — растяжение губ в стороны (право)",CTRL_R_mouth_stretch,P0_mandatory
+mouthFrownLeft,present_33,yes (grave + warning + sympathetic),jaw_mouth,"Мимика: серьёзность, тревога, провал (лево)",CTRL_L_mouth_cornerDepress,P0_mandatory
+mouthFrownRight,present_33,yes (grave + warning + sympathetic),jaw_mouth,"Мимика: серьёзность, тревога, провал (право)",CTRL_R_mouth_cornerDepress,P0_mandatory
+browDownLeft,present_33,yes (thinking + grave + warning),brows,"Мимика: задумчивость, строгость (левая бровь)",CTRL_L_brow_down,P0_mandatory
+browDownRight,present_33,yes (thinking + grave + warning),brows,"Мимика: задумчивость, строгость (правая бровь)",CTRL_R_brow_down,P0_mandatory
+browOuterUpLeft,present_33,yes (mysterious + amused),brows,"Мимика: интрига, вопрос (внешний край левой брови)",CTRL_L_brow_raiseOut,P0_mandatory
+browOuterUpRight,present_33,yes (mysterious + amused),brows,"Мимика: интрига, вопрос (внешний край правой брови)",CTRL_R_brow_raiseOut,P0_mandatory
+eyeBlinkLeft,present_33,yes (autonomous blink 2.8-5.5s),eyes_lids,"Моргание левым веком (плюс синхрон при смене взгляда >25°)",CTRL_L_eye_blink,P0_mandatory
+eyeBlinkRight,present_33,yes (autonomous blink 2.8-5.5s),eyes_lids,"Моргание правым веком",CTRL_R_eye_blink,P0_mandatory
+eyeSquintLeft,present_33,yes (amused + mysterious),eyes_lids,"Прищур нижнего века (лево, делает улыбку живой)",CTRL_L_eye_squintInner,P0_mandatory
+eyeSquintRight,present_33,yes (amused + mysterious),eyes_lids,"Прищур нижнего века (право)",CTRL_R_eye_squintInner,P0_mandatory
+eyeWideLeft,present_33,yes (urgent + triumphant),eyes_lids,"Расширение глаз при напряжении/критическом броске (лево)",CTRL_L_eye_widen,P0_mandatory
+eyeWideRight,present_33,yes (urgent + triumphant),eyes_lids,"Расширение глаз (право)",CTRL_R_eye_widen,P0_mandatory
+cheekSquintLeft,present_33,yes (amused + triumphant),cheeks_nose,"Подъём щеки при искренней улыбке (лево)",CTRL_L_eye_cheekRaise,P0_mandatory
+cheekSquintRight,present_33,yes (amused + triumphant),cheeks_nose,"Подъём щеки (право)",CTRL_R_eye_cheekRaise,P0_mandatory
+noseSneerLeft,present_33,yes (warning),cheeks_nose,"Сморщивание носа при опасности/отвращении (лево)",CTRL_L_nose_wrinkle,P0_mandatory
+noseSneerRight,present_33,yes (warning),cheeks_nose,"Сморщивание носа (право)",CTRL_R_nose_wrinkle,P0_mandatory
+eyeLookInLeft,present_33,yes (gaze + diceTarget),eyes_gaze,"Скольжение левого века внутрь (кость eye_L вращается отдельно)",CTRL_L_eye_lookRight,P0_mandatory
+eyeLookInRight,present_33,yes (gaze + diceTarget),eyes_gaze,"Скольжение правого века внутрь (кость eye_R вращается отдельно)",CTRL_R_eye_lookLeft,P0_mandatory
+eyeLookOutLeft,present_33,yes (gaze + diceTarget),eyes_gaze,"Скольжение левого века наружу",CTRL_L_eye_lookLeft,P0_mandatory
+eyeLookOutRight,present_33,yes (gaze + diceTarget),eyes_gaze,"Скольжение правого века наружу",CTRL_R_eye_lookRight,P0_mandatory
+eyeLookUpLeft,present_33,yes (gaze + thinking + diceTarget),eyes_gaze,"Подъём верхнего века за взглядом вверх (лево)",CTRL_L_eye_lookUp,P0_mandatory
+eyeLookUpRight,present_33,yes (gaze + thinking + diceTarget),eyes_gaze,"Подъём верхнего века за взглядом вверх (право)",CTRL_R_eye_lookUp,P0_mandatory
+eyeLookDownLeft,present_33,yes (gaze + diceTarget),eyes_gaze,"Опускание верхнего века при взгляде на d20 (лево)",CTRL_L_eye_lookDown,P0_mandatory
+eyeLookDownRight,present_33,yes (gaze + diceTarget),eyes_gaze,"Опускание верхнего века при взгляде на d20 (право)",CTRL_R_eye_lookDown,P0_mandatory
+jawForward,missing_19,no (planned v2),jaw_mouth,"Ж/Ш/Ч/CH/JH — лёгкое выдвижение челюсти вперёд в профиль",CTRL_C_jaw_fwdBack,P1_speech_profile
+jawLeft,missing_19,no (planned v2),jaw_mouth,"Асимметрия речи и задумчивости (влево)",CTRL_C_jaw.tx_L,P2_subtle
+jawRight,missing_19,no (planned v2),jaw_mouth,"Асимметрия речи и задумчивости (вправо)",CTRL_C_jaw.tx_R,P2_subtle
+mouthLeft,missing_19,no (planned v2),jaw_mouth,"Ухмылка/скепсис в сторону (влево)",CTRL_C_mouth.tx_L,P2_subtle
+mouthRight,missing_19,no (planned v2),jaw_mouth,"Ухмылка/скепсис в сторону (вправо)",CTRL_C_mouth.tx_R,P2_subtle
+mouthDimpleLeft,missing_19,no (planned v2),jaw_mouth,"Сжатие уголков рта без широкой улыбки (лево)",CTRL_L_mouth_dimple,P2_subtle
+mouthDimpleRight,missing_19,no (planned v2),jaw_mouth,"Сжатие уголков рта (право)",CTRL_R_mouth_dimple,P2_subtle
+mouthRollLower,missing_19,no (planned v2),jaw_mouth,"Ф/В/F/V — подворот нижней губы под верхние зубы (критично для RU/EN)",CTRL_C_mouth_lowerLipBite,P0_speech_ru_en
+mouthRollUpper,missing_19,no (planned v2),jaw_mouth,"П/Б/М — плотное поджатие верхней губы",CTRL_C_mouth_upperLipBite,P1_speech_profile
+mouthShrugLower,missing_19,no (planned v2),jaw_mouth,"Сомнение/удивление — подъём нижней губы",CTRL_C_mouth_chinRaiseD,P1_emotion
+mouthShrugUpper,missing_19,no (planned v2),jaw_mouth,"О/Ш — выворот верхней губы",CTRL_C_mouth_upperLipRaise,P1_speech_profile
+mouthPressLeft,missing_19,no (planned v2),jaw_mouth,"П/Б/М/P/B/M — давление смычки губ (лево)",CTRL_L_mouth_pressU/D,P0_speech_ru_en
+mouthPressRight,missing_19,no (planned v2),jaw_mouth,"П/Б/М/P/B/M — давление смычки губ (право)",CTRL_R_mouth_pressU/D,P0_speech_ru_en
+mouthLowerDownLeft,missing_19,no (planned v2),jaw_mouth,"Р/Т/Д/С/S/Z/T/D — обнажение нижних зубов (лево)",CTRL_L_mouth_lowerLipDepress,P0_speech_ru_en
+mouthLowerDownRight,missing_19,no (planned v2),jaw_mouth,"Р/Т/Д/С/S/Z/T/D — обнажение нижних зубов (право)",CTRL_R_mouth_lowerLipDepress,P0_speech_ru_en
+mouthUpperUpLeft,missing_19,no (planned v2),jaw_mouth,"Ф/В/З/F/V/Z — приподнятие верхней губы (лево)",CTRL_L_mouth_upperLipRaise,P0_speech_ru_en
+mouthUpperUpRight,missing_19,no (planned v2),jaw_mouth,"Ф/В/З/F/V/Z — приподнятие верхней губы (право)",CTRL_R_mouth_upperLipRaise,P0_speech_ru_en
+cheekPuff,missing_19,no (planned v2),cheeks_nose,"Вздох/надувание щёк",CTRL_L/R_mouth_cheekBlow,P2_subtle
+tongueOut,missing_19,no (planned v2),tongue,"EN TH / RU Л/Т/Д — касание/выход кончика языка",CTRL_C_tongue_inOut,P0_speech_ru_en

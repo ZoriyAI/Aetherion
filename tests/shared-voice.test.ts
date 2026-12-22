@@ -120,7 +120,7 @@ test('real synthetic browser voice binds transcript to seat, interrupts TTS and 
  </script>`
  const server=createServer(async(req,res)=>{try{
   if(req.url?.startsWith('/audio/'))return await speech(req,res)
-  if(req.url==='/voice.js'||req.url==='/shared-voice.js'){res.setHeader('Content-Type','text/javascript');res.end(await readFile(resolve(root,'web',req.url.slice(1))));return}
+  if(req.url&&['/voice.js','/shared-voice.js','/shared-locale.js','/ui.generated.js'].includes(req.url)){res.setHeader('Content-Type','text/javascript');res.end(await readFile(resolve(root,'web',req.url.slice(1))));return}
   if(req.url==='/favicon.ico'){res.writeHead(204);res.end();return}
   res.setHeader('Content-Type','text/html;charset=utf-8');res.end(html)
  }catch{res.writeHead(500);res.end('isolated_harness_failed')}})

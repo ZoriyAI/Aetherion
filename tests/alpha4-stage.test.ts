@@ -35,12 +35,12 @@ test('real isolated stage renders each location, reuses resources/figures and ha
  const {createServer}=await import('node:http'),{readFile,mkdir,mkdtemp,writeFile}=await import('node:fs/promises'),{resolve}=await import('node:path')
  const {createHash}=await import('node:crypto'),{chromium}=await import('playwright-core'),{browserExecutablePath}=await import('../scripts/browser-path.mjs')
  const root=resolve(import.meta.dirname,'..'),base=resolve(root,'.local/alpha4/stage-tests');await mkdir(base,{recursive:true,mode:0o700});const out=await mkdtemp(resolve(base,'run-'))
- const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#172324}#stage{width:100vw;height:300px}</style><div id="stage"></div><script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script><script type="module">import{mountSharedStage}from'/stage.js';window.stage=mountSharedStage(document.querySelector('#stage'));window.setRoom=room=>stage.update(room);window.ready=true;</script></html>`
+ const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#172324}#stage{width:100vw;height:300px}</style><div id="stage"></div><script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script><script type="module">import{mountSharedStage}from'/stage.js';window.mount=mountSharedStage;window.stage=mountSharedStage(document.querySelector('#stage'));window.setRoom=room=>stage.update(room);window.ready=true;</script></html>`
  const server=createServer(async(req,res)=>{try{
   const url=req.url||'/'
   if(url==='/favicon.ico'){res.writeHead(204).end();return}
   if(url==='/'){res.setHeader('Content-Type','text/html;charset=utf-8');res.end(html);return}
-  const file=url==='/stage.js'?resolve(root,'web/shared-stage.js'):url.startsWith('/vendor/three/')?resolve(root,'node_modules',url.slice(8)):''
+  const file=['/shared-locale.js','/ui.generated.js'].includes(url)?resolve(root,'web',url.slice(1)):url==='/stage.js'?resolve(root,'web/shared-stage.js'):url.startsWith('/vendor/three/')?resolve(root,'node_modules',url.slice(8)):''
   if(!file||!file.startsWith(root+'/')||url.includes('..')){res.writeHead(404).end();return}
   res.setHeader('Content-Type','text/javascript;charset=utf-8');res.end(await readFile(file))
  }catch{res.writeHead(500).end('stage_harness_failed')}})
@@ -76,6 +76,24 @@ test('real isolated stage renders each location, reuses resources/figures and ha
   await page.evaluate(value=>(globalThis as any).setRoom(value),room('sanctuary'));const fallback=page.locator('#stage > div');assert.match((await fallback.textContent())!,/Место sanctuary/);assert.match((await fallback.getAttribute('aria-label'))!,/Описание sanctuary/)
   await page.screenshot({path:resolve(out,'context-lost.png')})
   await page.evaluate(()=>(globalThis as any).stage.dispose());assert.equal(await page.locator('#stage > *').count(),0);assert.deepEqual(await page.locator('#stage').evaluate(host=>({...((host as HTMLElement).dataset)})),{})
+  // Simulate a first-frame exception after WebGL has allocated its canvas.
+  const recovered=await page.evaluate(()=>{
+   const host=document.querySelector<HTMLElement>('#stage')!
+   let interrupted=true
+   Object.defineProperty(host,'clientWidth',{configurable:true,get(){
+    if(interrupted)throw new Error('initial-layout-interrupted')
+    return host.getBoundingClientRect().width
+   }})
+   let caught=false
+   try{(globalThis as any).mount(host)}catch(error){caught=error instanceof Error&&error.message==='initial-layout-interrupted'}
+   finally{interrupted=false}
+   const leftover=host.children.length
+   const stage=(globalThis as any).mount(host)
+   const count=host.querySelectorAll('canvas').length
+   stage.dispose()
+   return {caught,leftover,count}
+  })
+  assert.deepEqual(recovered,{caught:true,leftover:0,count:1});report.recovered=recovered
   assert.deepEqual(faults,[]);report.status='pass';report.repeat={resources:baseline.stageResources,gpuGeometries:cycled.stageGpuGeometries,figureSlots:cycled.stageFigureSlots,unchangedRenders:baseline.stageRenders===repeated.stageRenders};report.actualContextLoss=true
   t.diagnostic('Retained stage evidence: '+resolve(out,'report.json'))
  }catch(error){report.status='failed';report.failure=error instanceof Error?error.message:String(error);throw error}

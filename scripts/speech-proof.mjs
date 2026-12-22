@@ -17,7 +17,7 @@ const phrase='Привет, искатель. Осмотри карту и по�
 const html=`<!doctype html><html lang="ru"><meta charset="utf-8"><button id="speak">Read aloud</button><button id="ptt">Hold to talk</button><script type="module">import{createVoice}from'/voice.js';window.states=[];window.levels=[];window.errors=[];window.texts=[];window.voice=createVoice({onState:s=>states.push(s),onLevel:l=>levels.push(l),onError:e=>errors.push(e),onText:t=>texts.push(t)});voice.bind(document.querySelector('#ptt'));document.querySelector('#speak').onclick=()=>voice.speak(${JSON.stringify(phrase)});await voice.setLocal('/audio');window.ready=true;</script></html>`;
 const server=createServer(async(req,res)=>{try{
  if(req.url.startsWith('/audio/'))return await speech(req,res);
- if(req.url==='/voice.js'){res.setHeader('Content-Type','application/javascript');res.end(await readFile(new URL('../web/voice.js',import.meta.url)));return;}
+ if(['/voice.js','/shared-locale.js','/ui.generated.js'].includes(req.url)){res.setHeader('Content-Type','application/javascript');res.end(await readFile(new URL('../web'+req.url,import.meta.url)));return;}
  if(req.url==='/favicon.ico'){res.writeHead(204);res.end();return;}
  res.setHeader('Content-Type','text/html;charset=utf-8');res.end(html);
 }catch(error){res.writeHead(500);res.end('isolated_harness_failed');}});

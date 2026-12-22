@@ -1,7 +1,11 @@
+import {tableText} from './shared-locale.js'
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-export function rulesProfile(config,t,{editable=false,summaryOnly=false}={}){
+export function rulesProfile(config,locale,{editable=false,summaryOnly=false}={}){
+ // Compatibility for existing pair-translator callers; new callers pass the locale.
+ const culture=typeof locale==='function'?locale('ru-RU','en-US'):locale
+ const ui=(key,args={})=>tableText(culture,key,args)
  const strict=config.strictDnd2024===true
- const content=`<strong>${strict?t('Строгий профиль D&D 2024','Strict D&D 2024 profile'):t('Авторский профиль','Authored profile')}</strong><p>${strict?t('Без оберега соло, искусственного лимита зелий и коротких отдыхов. Мгновенная смерть применяется по правилам. Долгий отдых — не чаще раза в 24 часа.','No solo ward or extra limits on healing consumables and short rests. Instant death applies. One long rest per 24 hours.'):t('Оберег соло, до 2 зелий за бой и 2 коротких отдыхов до долгого. Социальное отвлечение в бою и защита соло от мгновенной смерти. Долгий отдых — раз в 16 часов, с ростом угрозы.','Solo ward, up to two healing consumables per battle and two short rests between long rests. Combat distraction and solo protection against instant death. Long rests advance the threat and require 16 hours.')}</p><small>${t('Пилот пока поддерживает часть правил D&D 2024.','This pilot implements part of the D&D 2024 rules.')}</small>`
+ const content=`<strong>${strict?ui('SoloStrictProfile'):ui('SoloAuthoredProfile')}</strong><p>${strict?ui('SoloStrictProfileDescription'):ui('SoloAuthoredProfileDescription')}</p><small>${ui('SoloPilotRulesScope')}</small>`
  if(summaryOnly)return content
- return `<section class="rules-profile" data-testid="rules-profile">${editable?`<label class="rules-switch"><input type="checkbox" name="strictDnd2024" ${strict?'checked':''}><span>${t('Строгий режим D&D 2024','Strict D&D 2024 mode')}</span></label>`:''}<div data-rules-summary>${content}</div>${!editable?`<span class="rules-profile-state">${esc(t('Профиль этой кампании','This campaign’s profile'))}</span>`:''}</section>`
+ return `<section class="rules-profile" data-testid="rules-profile">${editable?`<label class="rules-switch"><input type="checkbox" name="strictDnd2024" ${strict?'checked':''}><span>${ui('SoloStrictMode')}</span></label>`:''}<div data-rules-summary>${content}</div>${!editable?`<span class="rules-profile-state">${esc(ui('SoloCampaignProfile'))}</span>`:''}</section>`
 }

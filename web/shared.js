@@ -1,4 +1,5 @@
-import {tableText,uiPair} from './shared-locale.js'
+import {tableText} from './shared-locale.js'
+import {pickSpokenClass} from './spoken-class.js'
 import {aimHandoff} from './tabletop.js'
 import {render} from './shared-render.js'
 import {mountSharedStage} from './shared-stage.js'
@@ -22,7 +23,6 @@ const m={pane:'',stage:'world',room:null,count:Math.max(1,Math.min(4,Number(new 
  resume:prior.length>0,voice:get('aetherion.shared.sound',true),rotated:false,transcript:'',armed:null,busy:false,hero:{},
  get draftText(){return intentDrafts.get(this.seat)??''},
  set draftText(text){intentDrafts.set(this.seat,text)}}
-const t=(ru,en)=>uiPair(m.locale,ru,en)
 const ui=(key,args)=>tableText(m.locale,key,args)
 const button=(cmd,index)=>$('[data-cmd="'+cmd+'"]'+(index===undefined?'':'[data-seat="'+index+'"]'))
 const member=index=>m.room?.seats.find(x=>x.seat_index===index)
@@ -32,7 +32,8 @@ function notice(message=''){
 }
 const voice=createSharedVoice({
  onText(index,text){
-  m.transcript=text;transcriptSeat=index
+  if(secretSeat!==null||document.hidden||m.armed||m.busy)return
+  readDraft();m.transcript=text;transcriptSeat=index
   clearTimeout(transcriptTimer);draw()
   $('#transcript')?.scrollIntoView({block:'nearest'})
   // Review never submits a roll. After the grace period, fill an editable field.
@@ -83,7 +84,11 @@ function draw(){
   try{
    stage??=mountSharedStage($('#arena'))
    stage.update(m.room)
-  }catch{$('#arena').dataset.fallback='true'}
+   $('#arena').removeAttribute('data-fallback')
+  }catch(error){
+   $('#arena').dataset.fallback='true'
+   console.warn('Table stage unavailable',error?.name)
+  }
   const combatRoll=m.room.combat?.lastRoll,roll=combatRoll??m.room.last_public_roll
   const fingerprint=JSON.stringify(roll??null)
   if(!disposeDice||lastDie!==fingerprint){
@@ -125,17 +130,20 @@ function applyTranscript(){
  if(!m.transcript)return
  const text=m.transcript,index=transcriptSeat
  clearTranscript()
- if(m.stage==='world'&&index===0)m.world.worldPrompt=text.slice(0,1200)
+ if(m.stage==='world'&&index===0){m.world.worldPrompt=text.slice(0,1200);notice(ui('VoiceDraftHint'))}
  if(m.stage==='heroes'&&member(index)){
   selectSeat(index)
-  const speaker=text.match(/(?:^|\s)(?:я|меня зовут|i am|my name is)\s+([\p{L}’'-]+)/iu)
+  // A first-person action, such as “Я не хочу”, must never become a player's name.
+  const speaker=text.match(/(?:^|\s)(?:меня зовут|мо[её] имя|my name is)\s+([\p{L}’'-]+)/iu) ??
+   text.match(/^(?:я|i am)\s+([\p{L}’'-]+)(?=\s*[,.;!]|$)/iu)
   const hero=text.match(/(?:м(?:ой|оя)\s+)?(?:герой|героиня|персонаж|character|hero)(?:а зовут|а| зовут| is| —| -)?\s+([\p{L}’'-]+)/iu)
-  const cls=m.room.world.classes.find(c=>text.toLowerCase().includes(c.name.toLowerCase())||text.toLowerCase().includes(c.id))
+  let clarify=false
+  const cls=pickSpokenClass(text,m.room.world.classes,()=>{clarify=true})
   m.hero={...m.hero,...(speaker?{playerRealName:speaker[1]}:{}),...(hero?{heroName:hero[1]}:{}),...(cls?{classId:cls.id}:{})}
   draft[index]=m.hero
-  notice(ui('CheckHeroBeforeConfirm'))
+  notice(ui(clarify?'ClassClarify':'CheckHeroBeforeConfirm'))
  }
- if(m.stage==='play'&&member(index)){selectSeat(index);m.pane='text';m.draftText=text.slice(0,500)}
+ if(m.stage==='play'&&member(index)){selectSeat(index);m.pane='text';m.draftText=text.slice(0,500);notice(ui('VoiceDraftHint'))}
  draw()
  const target=m.stage==='play'?'#intent-form':m.stage==='world'?'#world-form':'#hero-form'
  $(target)?.scrollIntoView({block:'nearest'})
@@ -144,9 +152,16 @@ function handoff(prev){
  const r=m.room,a=active(),reaction=r.reactions?.[0],step=r.combat?.turn
  if(r.phase==='lobby'){if(r.gm!==prev?.gm)say(r.gm);return}
  if(reaction){
+  const actor=member(reaction.seat)
+  if(!actor)return
   const key=reaction.window_id+'-'+reaction.seat
   if(key!==spoken){spoken=key;chime(reaction.seat)
-   say(ui('RespondPrompt',{PlayerName:member(reaction.seat).hero_name})+'. '+(reaction.options.find(a=>a.id!=='decline')?.label??''))}
+   const choices=reaction.options.filter(option=>option.id!=='decline')
+   if(choices.length){
+    const options=choices.length===1?choices[0].label:ui('OptionsCount',{Count:choices.length})
+    say(ui('RespondPrompt',{HeroName:actor.hero_name})+'. '+options)
+   }
+  }
   return
  }
  if(a&&(!prev||prev.turn_floor!==r.turn_floor||prev.combat?.turn!==step||prev.phase!==r.phase)){
@@ -198,6 +213,7 @@ function connect(start){
   const prev=m.room
   if(prev&&packet.state_version<prev.state_version)return
   if(captured)cancelCapture()
+  if(prev?.phase!==packet.phase||packet.reactions?.length||packet.plans?.length)clearTranscript()
   if(m.armed)disarm()
   m.count=packet.player_count;m.room=packet
   m.stage=packet.phase==='lobby'?'heroes':'play'
@@ -222,7 +238,7 @@ function connect(start){
  }
  ws.onclose=()=>{
   if(ws!==connection)return
-  endCommand();draw()
+  conceal();endCommand();draw()
   if(identity?.token){
    notice(ui('Reconnecting'))
    reconnectTimer=setTimeout(()=>connect(()=>send('SEAT_RESUME')),1100)
@@ -265,7 +281,7 @@ function curtainText(tag,line){const el=document.createElement(tag);el.textConte
 function secret(index){
  voice.stop();clearTranscript();secretSeat=index
  const el=$('#curtain')
- el.replaceChildren(curtainText('h2',ui('PrivateCurtainTitle',{PlayerName:member(index).hero_name})),
+ const target=member(index);el.replaceChildren(curtainText('p',ui('PrivateCurtainHandover',{PlayerName:target.player_name||ui('PlayerNumber',{SeatIndex:index})})),curtainText('h2',ui('PrivateCurtainTitle',{HeroName:target.hero_name})),
   curtainText('p',ui('PrivateCurtainHint')),
   curtainButton('reveal-secret',ui('OpenCurtain')),curtainButton('hide-secret',ui('ReturnToTable')))
  el.showModal()
@@ -286,6 +302,7 @@ function click(cmd,index,id){
  if(m.armed&&!['confirm','cancel'].includes(cmd))return
  if(secretSeat!==null&&cmd!=='reveal-secret')return
  readDraft();preloadAudio();notice()
+ if(m.transcript&&!['apply-transcript','cancel-transcript'].includes(cmd))clearTranscript()
  const room=m.room
  switch(cmd){
   case 'voice':m.voice=!m.voice;save('aetherion.shared.sound',m.voice);if(!m.voice)voice.stop();else say($('#subtitle').textContent);break

@@ -9,7 +9,11 @@
  "scripts": {
   "start": "node src/server.ts",
   "test": "node --test tests/*.ts",
-  "check": "tsc --noEmit",
+  "sync:locales": "node scripts/sync-locales.mjs",
+  "verify:keeper": "python3 -B scripts/validate_keeper_glb.py web/assets/gm_elder_head.glb",
+  "test:keeper-validator": "python3 -B scripts/test_keeper_validator.py",
+  "verify:locales": "node scripts/sync-locales.mjs --check",
+  "check": "npm run verify:locales && tsc --noEmit",
   "smoke": "node scripts/smoke.mjs",
   "verify:parity": "node --test tests/*parity*.test.ts tests/damage91.test.ts",
   "verify:kit": "node scripts/audit-v15.mjs && node scripts/audit-v16.mjs",

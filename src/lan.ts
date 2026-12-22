@@ -1,6 +1,7 @@
 import type {IncomingMessage,ServerResponse} from 'node:http'
 import {readFileSync} from 'node:fs'
-import {isIP} from 'node:net'
+import {BlockList,isIP} from 'node:net'
+import {networkInterfaces} from 'node:os'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
 
 const cookieName='__Host-aetherion'
@@ -26,6 +27,26 @@ export function listenerConfig(env:NodeJS.ProcessEnv=process.env,args:readonly s
   const secret=readFileSync(env.AETHERION_ACCESS_SECRET_FILE,'utf8').trim()
   if(!/^[A-Za-z0-9_-]{43,128}$/.test(secret))throw new Error('Access secret file must contain 43 to 128 base64url characters (at least 32 random bytes)')
   return {lan:true,host,port,origin:url.origin,authority:url.host,cert:readFileSync(env.AETHERION_TLS_CERT),key:readFileSync(env.AETHERION_TLS_KEY),secret}
+}
+
+/** Optional second transport for a desktop host. Resolve only a local IPv4
+ * address; the peer must actually be on that interface's subnet. */
+export function wifiTransport(primary:ListenerConfig,env:NodeJS.ProcessEnv=process.env){
+  const host=env.AETHERION_WIFI_HOST
+  if(!host)return
+  if(primary.lan||isIP(host)!==4||host==='0.0.0.0')throw new Error('Wi-Fi companion requires loopback mode and one local IPv4 address')
+  const nic=Object.values(networkInterfaces()).flat().find(item=>item?.address===host&&item.family==='IPv4')
+  if(!nic?.cidr){
+    console.warn('Configured Wi-Fi address absent. Only the local listener is available.')
+    return
+  }
+  const prefix=Number(nic.cidr.split('/')[1])
+  if(!Number.isInteger(prefix)||prefix<1||prefix>32)throw new Error('Invalid Wi-Fi prefix')
+  const peers=new BlockList()
+  peers.addSubnet(host,prefix,'ipv4')
+  const config=listenerConfig({...env,AETHERION_LAN:'1',AETHERION_HOST:host,PORT:env.AETHERION_WIFI_PORT||'4388'},[])
+  if(!config.lan)throw new Error('Wi-Fi requires TLS')
+  return {config,allow:(ip:string|undefined)=>!!ip&&isIP(ip)===4&&peers.check(ip,'ipv4')}
 }
 
 function equal(actual:string,expected:string):boolean {

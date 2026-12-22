@@ -1,3 +1,5 @@
+import {tableText} from './shared-locale.js'
+const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith('ru')?'ru-RU':'en-US',key,args)
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -9,17 +11,16 @@ const SEATS=[0x4fc99a,0xedc774,0xbb91e8,0x72b8ee]
 const ENEMY=0xef5550
 const FLOOR=.16
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
-const lang=()=>document.documentElement.lang.startsWith('ru')?'ru':'en'
 const SCENERY={
- gate:{ru:'Затопленные каменные ворота',en:'Flooded stone gate',sky:0x9bdcdd,key:0xc0e7ec,rim:0x4a8eaa,glow:0xffa34e},
- harbor:{ru:'Площадь прибытия',en:'Arrival plaza',sky:0xa6cfdb,key:0xdce8e3,rim:0x5486aa,glow:0xc7d7dc},
- archive:{ru:'Архив',en:'Archive',sky:0xc8bfa6,key:0xffddb0,rim:0x537f83,glow:0xffba65},
- market:{ru:'Место встреч и обмена',en:'Meeting and exchange',sky:0xc3d2af,key:0xffd49c,rim:0x8a74a7,glow:0xffb957},
- forge:{ru:'Промышленный пост',en:'Industrial checkpoint',sky:0xadbbb8,key:0xffad78,rim:0x496c83,glow:0xff6428},
- observatory:{ru:'Наблюдательный узел',en:'Observation station',sky:0xa1b5de,key:0xbccfff,rim:0x6f77bd,glow:0x83c4ff},
- sanctuary:{ru:'Убежище',en:'Refuge',sky:0xc6d4ac,key:0xffdfab,rim:0x527f74,glow:0xffc96c},
- spire:{ru:'Узел управления',en:'Control tower',sky:0xb7a9ce,key:0xddc2f2,rim:0x8160b5,glow:0xc699ff},
- branch:{ru:'Обходной путь',en:'Side path',sky:0xa8cdb7,key:0xd0dec1,rim:0x497f85,glow:0xafd7ba}
+ gate:{title:'StageGate',sky:0x9bdcdd,key:0xc0e7ec,rim:0x4a8eaa,glow:0xffa34e},
+ harbor:{title:'StageHarbor',sky:0xa6cfdb,key:0xdce8e3,rim:0x5486aa,glow:0xc7d7dc},
+ archive:{title:'StageArchive',sky:0xc8bfa6,key:0xffddb0,rim:0x537f83,glow:0xffba65},
+ market:{title:'StageMarket',sky:0xc3d2af,key:0xffd49c,rim:0x8a74a7,glow:0xffb957},
+ forge:{title:'StageForge',sky:0xadbbb8,key:0xffad78,rim:0x496c83,glow:0xff6428},
+ observatory:{title:'StageObservatory',sky:0xa1b5de,key:0xbccfff,rim:0x6f77bd,glow:0x83c4ff},
+ sanctuary:{title:'StageSanctuary',sky:0xc6d4ac,key:0xffdfab,rim:0x527f74,glow:0xffc96c},
+ spire:{title:'StageSpire',sky:0xb7a9ce,key:0xddc2f2,rim:0x8160b5,glow:0xc699ff},
+ branch:{title:'StageBranch',sky:0xa8cdb7,key:0xd0dec1,rim:0x497f85,glow:0xafd7ba}
 }
 function roomLocation(room){
  const current=room.campaign?.current
@@ -40,12 +41,12 @@ export function mountSharedStage(host){
  fallback.style.cssText='position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:18px 28%;font:12px/1.55 Georgia,serif;text-align:center;color:#c5d3d0;background:radial-gradient(ellipse at 27% 30%,#27474670,transparent 60%),linear-gradient(160deg,#12262b,#070e14);pointer-events:none;border-radius:inherit'
  host.append(fallback)
  function describe(actors){
-  const place=roomLocation(room),title=place.title||SCENERY[place.kind][lang()]
+  const place=roomLocation(room),title=place.title||localLabel(SCENERY[place.kind].title)
   const names=actors.map(a=>a.name).filter(Boolean).join(', ')
-  return `${title}. ${place.description?place.description+' ':''}${names||(lang()==='ru'?'Пустой игровой стол.':'The tabletop is empty.')}`
+  return `${title}. ${place.description?place.description+' ':''}${names||localLabel('StageEmpty')}`
  }
  function locationData(){const place=roomLocation(room);host.dataset.stageLocation=place.id;host.dataset.stageScenery=place.kind;return place}
- function fallbackUpdate(actors){const description=describe(actors);fallback.setAttribute('aria-label',description);fallback.textContent=(lang()==='ru'?'Визуальная сцена недоступна. ':'The visual scene is unavailable. ')+description}
+ function fallbackUpdate(actors){const description=describe(actors);fallback.setAttribute('aria-label',description);fallback.textContent=localLabel('StageUnavailable')+' '+description}
  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}
  catch(error){
   host.dataset.stageRenderer='fallback';fallback.style.display='flex'
@@ -442,7 +443,8 @@ export function mountSharedStage(host){
   authoredArena=null;authoredGate=null
   for(const name of ['stageRenderer','stageFigures','stageRenders','stageDrawCalls','stageLocation','stageScenery','stageFigureSlots','stageResources','stageGpuGeometries','stageAsset','stageAssetUrl','stageAssetMeshes','stageAssetTriangles','stageAssetError'])delete host.dataset[name]
  }
- resize();update({})
+ // A failed initial render must not leave a renderer attached for the next draw.
+ try{resize();update({})}catch(error){dispose();throw error}
  return {update,dispose}
 }
 

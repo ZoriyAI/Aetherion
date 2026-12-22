@@ -1,3 +1,5 @@
+import {tableText} from './shared-locale.js'
+const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith('ru')?'ru-RU':'en-US',key,args)
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -250,7 +252,7 @@ function fallback(host, value, activate, error) {
   if (value == null) { panel.type = 'button'; panel.addEventListener('click', activate); }
   panel.style.cssText = 'width:100%;height:100%;min-height:140px;border:0;background:radial-gradient(ellipse, #14313c77,transparent 65%);color:#f5c77a;display:grid;place-items:center;cursor:pointer;';
   panel.innerHTML = `<svg viewBox="0 0 300 160" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke="#287b88"><ellipse cx="150" cy="115" rx="112" ry="30"/><ellipse cx="150" cy="115" rx="100" ry="25"/><ellipse cx="150" cy="115" rx="76" ry="19"/></g><path d="M150 22 193 49 186 100 150 123 113 100 107 49Z M150 22 128 62 171 62Z M128 62 113 100 150 123 171 62 193 49 M128 62 107 49 M128 62 171 62 150 103Z M150 103 186 100" fill="#0e1b28" stroke="#d4a359" stroke-width="1.4"/><text x="150" y="83" text-anchor="middle" fill="#f5c77a" font-family="Georgia" font-size="24">${value ?? '20'}</text></svg>`;
-  panel.setAttribute('aria-label', value == null ? 'Бросить d20' : `Результат d20: ${value}`);
+  panel.setAttribute('aria-label', value == null ? localLabel('DiceRollD20') : localLabel('DiceResultD20',{Value:value}));
   if (error) host.dataset.diceFallbackReason = 'webgl-unavailable';
   host.append(panel);
   return () => { panel.removeEventListener('click', activate); panel.remove(); delete host.dataset.diceRenderer; delete host.dataset.diceFallbackReason; };
@@ -272,7 +274,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline-offset:-4px;touch-action:pan-y;';
-  canvas.setAttribute('aria-label', value === null ? 'Кубик d20. Нажмите, чтобы бросить' : `Кубик d20: ${value}`);
+  canvas.setAttribute('aria-label', value === null ? localLabel('DiceTapD20') : localLabel('DiceValueD20',{Value:value}));
   canvas.setAttribute('role', value === null ? 'button' : 'img');
   canvas.tabIndex = value === null ? 0 : -1; canvas.style.cursor = value === null ? 'pointer' : 'default';
   host.append(canvas);
@@ -378,7 +380,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     const visibleValues = pairs.map(pair => { const topIndex = manifest.faces.findIndex(f => f.value === faceUp(manifest, pair.die.quaternion)); return pair.remap ? pair.remap.values[topIndex] : manifest.faces[topIndex].value; });
     host.dataset.diceFace = visibleValues.join(',');
     host.dataset.diceSettled = String(settled);
-    if (value !== null && settled) canvas.setAttribute('aria-label', `Результат d20: ${resultLabel}`);
+    if (value !== null && settled) canvas.setAttribute('aria-label', localLabel('DiceResultD20',{Value:resultLabel}));
     host.dataset.diceCalls = String(renderer.info.render.calls);
     frame = requestAnimationFrame(paint);
   };

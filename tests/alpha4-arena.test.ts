@@ -23,7 +23,7 @@ test('real browser loads and draws the Blender GLB once; travel and unchanged up
   const url=(req.url||'/').split('?')[0]
   if(url==='/'){res.setHeader('Content-Type','text/html');res.end(html);return}
   if(url==='/favicon.ico'){res.writeHead(204).end();return}
-  const path=url==='/shared-stage.js'?resolve(root,'web/shared-stage.js'):url==='/assets/arena-stone.glb'?resolve(root,'web/assets/arena-stone.glb'):url.startsWith('/vendor/three/')?resolve(root,'node_modules',url.slice(8)):''
+  const path=['/shared-locale.js','/ui.generated.js'].includes(url)?resolve(root,'web',url.slice(1)):url==='/shared-stage.js'?resolve(root,'web/shared-stage.js'):url==='/assets/arena-stone.glb'?resolve(root,'web/assets/arena-stone.glb'):url.startsWith('/vendor/three/')?resolve(root,'node_modules',url.slice(8)):''
   if(!path||url.includes('..')){res.writeHead(404).end();return}
   const bytes=await readFile(path);if(url.endsWith('.glb')){requests++;servedBytes+=bytes.length;res.setHeader('Content-Type','model/gltf-binary')}else res.setHeader('Content-Type','text/javascript')
   res.end(bytes)

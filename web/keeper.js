@@ -1,3 +1,5 @@
+import {tableText} from './shared-locale.js'
+const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith('ru')?'ru-RU':'en-US',key,args)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -68,7 +70,7 @@ export function mountKeeper(host, mode = 'fantasy') {
   status.className = 'keeper-render-status';
   status.setAttribute('role', 'status');
   status.style.cssText = 'position:absolute;inset:35% 15%;text-align:center;color:#8adfe7;font:14px sans-serif';
-  status.textContent = 'Этерион проявляется…';
+  status.textContent = localLabel('KeeperLoading');
   container.append(status);
   container.dataset.renderer = 'loading';
   host.append(container);
@@ -102,7 +104,7 @@ export function mountKeeper(host, mode = 'fantasy') {
 
   function fail(error, reason) {
     failure = error.message; readyState = false; container.dataset.renderer = reason;
-    status.hidden = false; status.textContent = 'Живое лицо недоступно: требуется WebGL. ' + error.message;
+    status.hidden = false; status.textContent = localLabel('KeeperWebGlRequired');
     if (renderer) renderer.domElement.style.opacity = '0';
     rejectReady(error);
     console.error('[keeper]', reason, error.message);

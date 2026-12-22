@@ -1,11 +1,47 @@
 Key,SourceString
-TurnBanner,Turn: {PlayerName} · {HeroName} ({DiegeticClass})
-EndTurn,End turn
-ArmorClassShort,AC {Value}
-HitPointsShort,HP {Current}/{Max}
+AC,"AC"
+Action,"Action"
+ActionUnavailable,"Action unavailable"
+ActionUnused,"Action unused"
+Actions,"Actions"
+ArmorClassShort,"AC {Value}"
+BonusActionUnavailable,"Bonus Action unavailable"
+BonusActionUnused,"Bonus Action unused"
+Counterspell,"Counterspell"
+Dead,"Dead"
+DeathSaves,"Death saves"
+DeclineAllReactions,"Decline all reactions"
+DiceResultD20,"d20 result: {Value}"
+DiceRollD20,"Roll a d20"
+DiceTapD20,"d20. Tap to roll."
+DiceValueD20,"d20: {Value}"
+EndTurn,"End turn"
+Enemy,"Enemy"
+HP,"HP"
+HitPointsShort,"HP {Current}/{Max}"
+Initiative,"Initiative"
+MovementAvailable,"{Count}|plural(one=You can move {Count} more foot.,other=You can move {Count} more feet.)"
+MovementAvailableOne,"You can move {Count} more foot."
+MovementAvailableOther,"You can move {Count} more feet."
+MovementAvailableZero,"No movement left."
+MovementRemaining,"{Feet} ft left"
+Reaction,"Reaction"
+ReactionDecline,"Keep reaction"
+ReactionTime,"Reaction time"
+ReactionUnused,"Reaction unused"
+ReactionUsed,"Reaction used"
+ReactionWindow,"Reaction window"
+ReactionWindowClosed,"This window has already closed."
+ReactionWindowTitle,"Reaction window: {TriggerActor}"
+RemainingMovement,"{Count} ft"
+RespondPrompt,"{HeroName}, you can use a reaction. Choose an option"
+RoundNumber,"Round {Round}"
+Shield,"Shield"
 SpellSlotsRemaining,"{Count} {Count}|plural(one=slot,other=slots)"
-ReactionWindowTitle,Reaction: {TriggerActor}
-ReactionDecline,Keep reaction
-Shield,Shield
-Counterspell,Counterspell
-DeathSaves,Death saves
+SpellSlotsRemainingOne,"{Count} slot"
+SpellSlotsRemainingOther,"{Count} slots"
+TurnBanner,"Turn: {PlayerName} · {HeroName} ({DiegeticClass})"
+TurnPaused,"Turn paused"
+TurnSeat,"Turn → Seat {SeatIndex} · {HeroName}"
+TurnSpoken,"It is now {HeroName}’s turn."
+Unconscious,"Unconscious"

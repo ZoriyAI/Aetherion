@@ -1,3 +1,4 @@
+import {tableText} from './shared-locale.js'
 /** Local-only audio adapter. No browser-vendor SpeechRecognition or hosted TTS.
  * @param {{onText?:(text:string)=>void,onState?:(state:{state:string,locale:string,interim:string,final:string,recognitionSupported:boolean,synthesisSupported:boolean,levelSource:string,recognitionService:string})=>void,onLevel?:(level:number)=>void,onError?:(message:string)=>void}} callbacks
  */
@@ -6,12 +7,12 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   const buttons=new Set();
   let locale='ru-RU',state='idle',base='/audio',capabilities={local:false,stt:false,tts:false,ttsLocales:[]};
   let held=false,unlocked=false,epoch=0,recorder=null,mic=null,source=null,audio=null,analyser=null,meter,holdLimit,request=null,finalText='';
-  const message=(ru,en)=>locale==='ru-RU'?ru:en;
+  const message=key=>tableText(locale,key);
   const mediaAvailable=()=>!!(nav?.mediaDevices?.getUserMedia&&win?.MediaRecorder);
   const audioAvailable=()=>!!(win?.AudioContext||win?.webkitAudioContext);
   function publish(next) {
     state=next;
-    for(const button of buttons){button.dataset.voice=next;button.dataset.transcript='';button.dataset.levelSource='audio-rms';button.setAttribute('aria-pressed',String(next==='listening'||next==='starting'));button.title=message('Удерживайте для речи. Аудио обрабатывается только на этом компьютере.','Hold to talk. Audio is processed only on this computer.');}
+    for(const button of buttons){button.dataset.voice=next;button.dataset.transcript='';button.dataset.levelSource='audio-rms';button.setAttribute('aria-pressed',String(next==='listening'||next==='starting'));button.title=message('VoiceHoldInfo');}
     onState({state:next,locale,interim:'',final:finalText,recognitionSupported:!!capabilities.stt&&mediaAvailable(),synthesisSupported:!!capabilities.tts&&audioAvailable(),levelSource:'audio-rms',recognitionService:'local-only'});
   }
   function zero(){clearInterval(meter);meter=undefined;onLevel(0);if(analyser){analyser.disconnect();analyser=null;}}
@@ -45,8 +46,8 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   }
   async function start(){
     stop();unlocked=true;held=true;const token=epoch;finalText='';
-    if(!capabilities.local||!capabilities.stt){held=false;publish('unsupported');onError(message('Локальное распознавание недоступно. Используйте текст.','Local speech recognition is unavailable. Use text.'));return;}
-    if(!mediaAvailable()||win?.isSecureContext===false){held=false;publish('unsupported');onError(message('Микрофон требует HTTPS или localhost и поддержку записи. Используйте текст.','Microphone access requires HTTPS or localhost and recording support. Use text.'));return;}
+    if(!capabilities.local||!capabilities.stt){held=false;publish('unsupported');onError(message('VoiceRecognitionUnavailable'));return;}
+    if(!mediaAvailable()||win?.isSecureContext===false){held=false;publish('unsupported');onError(message('VoiceSecureContext'));return;}
     publish('starting');
     try{
       const stream=await nav.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -62,11 +63,11 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
         publish('processing');const clip=new Blob(chunks,{type:captured.mimeType});
         if(!clip.size){publish('idle');return;}
         request=new AbortController();
-        try{const response=await fetch(base+'/stt',{method:'POST',headers:{'Content-Type':clip.type,'X-Speech-Locale':locale},body:clip,signal:request.signal});if(!response.ok)throw new Error('local_stt_failed');const result=await response.json();if(token!==epoch)return;finalText=typeof result.text==='string'?result.text.trim():'';publish('idle');if(finalText)onText(finalText);else onError(message('Речь не распознана. Попробуйте ещё раз или используйте текст.','No speech was recognized. Retry or use text.'));}catch(error){if(token!==epoch)return;publish('error');onError(message('Локальное распознавание не ответило. Используйте текст.','Local recognition failed. Use text.'));}
+        try{const response=await fetch(base+'/stt',{method:'POST',headers:{'Content-Type':clip.type,'X-Speech-Locale':locale},body:clip,signal:request.signal});if(!response.ok)throw new Error('local_stt_failed');const result=await response.json();if(token!==epoch)return;finalText=typeof result.text==='string'?result.text.trim():'';publish('idle');if(finalText)onText(finalText);else onError(message('VoiceNotRecognized'));}catch(error){if(token!==epoch)return;publish('error');onError(message('VoiceServiceFailure'));}
       };
-      captured.onerror=()=>{if(token!==epoch)return;stop();publish('error');onError(message('Не удалось записать микрофон. Используйте текст.','Microphone recording failed. Use text.'));};
+      captured.onerror=()=>{if(token!==epoch)return;stop();publish('error');onError(message('VoiceRecordingFailed'));};
       captured.start();publish('listening');holdLimit=setTimeout(release,30000);
-    }catch(error){if(token!==epoch)return;stop();publish('error');onError(error?.name==='NotAllowedError'?message('Доступ к микрофону запрещён. Разрешите его в настройках сайта.','Microphone permission was denied. Allow it in site settings.'):message('Микрофон недоступен. Проверьте устройство или используйте текст.','The microphone is unavailable. Check the device or use text.'));}
+    }catch(error){if(token!==epoch)return;stop();publish('error');onError(error?.name==='NotAllowedError'?message('VoicePermissionDenied'):message('VoiceMicrophoneUnavailable'));}
   }
   function release(){held=false;clearTimeout(holdLimit);if(recorder?.state==='recording'){publish('processing');recorder.stop();}}
   function bind(button){
@@ -82,16 +83,16 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   }
   async function speak(text,speaker='gm'){
     stop();const token=epoch;
-    if(!capabilities.local||!capabilities.tts){onError(message('Локальный голос недоступен. Текст остаётся на экране.','Local speech is unavailable. Read the text on screen.'));return;}
-    if(!audioAvailable()||(!unlocked&&!nav?.userActivation?.isActive)){onError(message('Нажмите кнопку озвучивания для включения голоса.','Press read aloud to enable speech.'));return;}
-    if(capabilities.ttsLocales.length&&!capabilities.ttsLocales.includes(locale)){onError(message('Локальный голос выбранного языка не установлен.','A local voice for this language is not installed.'));return;}
+    if(!capabilities.local||!capabilities.tts){onError(message('VoiceTextOnly'));return;}
+    if(!audioAvailable()||(!unlocked&&!nav?.userActivation?.isActive)){onError(message('VoiceEnableReadAloud'));return;}
+    if(capabilities.ttsLocales.length&&!capabilities.ttsLocales.includes(locale)){onError(message('VoiceLanguageMissing'));return;}
     unlocked=true;const value=String(text??'').replace(/\[(?:emotion|voice|ambient):\s*[\w-]{1,50}\]/gi,'').trim();if(!value)return;
     try{
       const ctx=await context();if(token!==epoch)return;publish('processing');request=new AbortController();
       const response=await fetch(base+'/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:value.slice(0,1800),locale,speaker:speaker==='npc'?'npc':'gm'}),signal:request.signal});
       if(!response.ok)throw new Error('local_tts_failed');const buffer=await ctx.decodeAudioData(await response.arrayBuffer());if(token!==epoch)return;
       source=ctx.createBufferSource();source.buffer=buffer;measure(source,true);source.onended=()=>{if(token!==epoch)return;source=null;zero();publish('idle');};publish('speaking');source.start();
-    }catch(error){if(token!==epoch)return;console.warn('Local audio playback failed:',error?.name,error?.message);zero();publish('error');onError(message('Локальное озвучивание не ответило. Текст остаётся на экране.','Local speech playback failed. Text remains on screen.'));}
+    }catch(error){if(token!==epoch)return;console.warn('Local audio playback failed:',error?.name,error?.message);zero();publish('error');onError(message('VoicePlaybackFailed'));}
   }
   if(win?.location?.origin)void setLocal('/audio');
   return {bind,speak,stop,setLocal,setLocale(next){if(!['ru-RU','en-US'].includes(next))throw new TypeError('Unsupported voice locale');stop();locale=next;publish('idle');}};

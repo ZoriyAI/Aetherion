@@ -9,16 +9,21 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { isPartyPacket } from './table-store.ts'
 import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
-import {createAccess,listenerConfig} from './lan.ts'
+import {createAccess,listenerConfig,wifiTransport,type ListenerConfig} from './lan.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
 const listener=listenerConfig()
-const {port}=listener
-const access=createAccess(listener)
+const wifi=wifiTransport(listener)
+const sockets=new WebSocketServer({noServer:true,maxPayload:16384})
 const db=openStore(process.env.AETHERION_DB||resolve(root,'.local/data/aetherion.sqlite'))
 const mime:Record<string,string>={'.mjs':'text/javascript','.js':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg'}
 const localAI=!!(process.env.AETHERION_LLM_URL&&process.env.AETHERION_LLM_MODEL)
-const serve:RequestListener=async(req,res)=>{
+// Both transports use the same store, seat subscriptions and reaction deadlines.
+// The loopback authorization policy is never applied to a LAN request.
+function transport(config:ListenerConfig,allow?:(ip:string|undefined)=>boolean){
+ const access=createAccess(config)
+ const serve:RequestListener=async(req,res)=>{
+  if(allow&&!allow(req.socket.remoteAddress)){res.writeHead(403).end();return}
   if(!await access.guard(req,res))return
   if(req.url?.startsWith('/audio/')){void speech(req,res).catch(()=>res.destroy());return}
   if(!['GET','HEAD'].includes(req.method||'')){res.writeHead(403).end();return}
@@ -30,16 +35,17 @@ const serve:RequestListener=async(req,res)=>{
   const file=resolve(root,dir,path)
   const type=mime[extname(file)]
   if(!file.startsWith(resolve(root,dir)+'/')||path.includes('..')||!type||!statSync(file,{throwIfNoEntry:false})?.isFile()){res.writeHead(404).end();return}
-  res.writeHead(200,{'Content-Type':type,'Cache-Control':listener.lan?'private, no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
+  res.writeHead(200,{'Content-Type':type,'Cache-Control':config.lan?'private, no-store':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
   if(req.method==='HEAD'){res.end();return}
   createReadStream(file).on('error',()=>res.destroy()).pipe(res)
-}
-const server=listener.lan?createHttpsServer({cert:listener.cert,key:listener.key,minVersion:'TLSv1.2'},serve):createServer(serve)
-const sockets=new WebSocketServer({noServer:true,maxPayload:16384})
-server.on('upgrade',(req,socket,head)=>{
-  if(!access.admitted(req,true)||req.url!=='/play'){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return}
+ }
+ const server=config.lan?createHttpsServer({cert:config.cert,key:config.key,minVersion:'TLSv1.2'},serve):createServer(serve)
+ server.on('upgrade',(req,socket,head)=>{
+  if((allow&&!allow(req.socket.remoteAddress))||!access.admitted(req,true)||req.url!=='/play'){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return}
   sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
-})
+ })
+ return server
+}
 // A socket joins broadcasts only after the store authenticated the seat.
 const subscriptions=new WeakMap<WebSocket,{room:string,player:string}>()
 // Deadlines are persisted. A connected table should advance even when nobody clicks.
@@ -120,5 +126,16 @@ sockets.on('connection',ws=>{
     finally{active--}
   })
 })
-server.listen(port,listener.host,()=>console.log(listener.lan?'AETHERION '+listener.origin+'/pair (HTTPS; game access secret required)':'AETHERION http://'+(listener.host==='::1'?'[::1]':listener.host)+':'+port))
-process.on('SIGTERM',()=>{for(const ws of sockets.clients)ws.terminate();server.close(()=>{db.close();process.exit(0)})})
+const bindings=[{config:listener,server:transport(listener)}]
+if(wifi)bindings.push({config:wifi.config,server:transport(wifi.config,wifi.allow)})
+for(const {config,server} of bindings){
+  if(config===wifi?.config)server.on('error',()=>console.error('Wi-Fi transport unavailable. Desktop access is unchanged.'))
+  server.listen(config.port,config.host,()=>console.log(config.lan
+    ?'AETHERION '+config.origin+'/pair (HTTPS; game access secret required)'
+    :'AETHERION http://'+(config.host==='::1'?'[::1]':config.host)+':'+config.port))
+}
+process.once('SIGTERM',async()=>{
+  for(const ws of sockets.clients)ws.terminate()
+  await Promise.all(bindings.map(({server})=>new Promise<void>(done=>server.close(()=>done()))))
+  db.close();process.exit(0)
+})

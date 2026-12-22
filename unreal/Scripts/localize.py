@@ -12,23 +12,62 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--engine', type=pathlib.Path, required=True)
 parser.add_argument('--receipts', type=pathlib.Path, required=True)
 parser.add_argument('--build', action='store_true')
+parser.add_argument('--catalog', type=pathlib.Path, help='Canonical UI JSON; required explicitly for isolated project copies')
 args = parser.parse_args()
 project = pathlib.Path(__file__).resolve().parents[1]
+catalog_path = (args.catalog or project.parent / 'locales/canonical/ui.json').resolve()
 out = args.receipts.resolve()
 out.mkdir(parents=True, exist_ok=True)
 summary = {'status': 'running', 'started': time.time(), 'commands': [], 'boundary': 'Native localization module/commandlet proof. No game port, UMG, backend integration, cooked package or human acceptance.'}
 
-def run(label, command, timeout=180):
+def run(label, command, timeout=180, require_success=True):
     log = out / (label + '.stdout.log')
     with log.open('x') as stream:
         result = subprocess.run([str(x) for x in command], cwd=project, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
     summary['commands'].append({'label': label, 'exit': result.returncode, 'log': str(log), 'argv': [str(x) for x in command]})
-    if result.returncode:
+    if require_success and result.returncode:
         raise RuntimeError(f'{label} failed: exit {result.returncode}; see {log}')
+    return result.returncode
 
 editor = args.engine / 'Engine/Binaries/Linux/UnrealEditor-Cmd'
-def commandlet(label, *parameters):
-    run(label, [editor, project / 'Aetherion.uproject', *parameters, '-NullRHI', '-unattended', '-nop4', '-nosplash', '-nosound', '-abslog=' + str(out / (label + '.engine.log'))])
+def commandlet(label, *parameters, require_success=True):
+    return run(label, [editor, project / 'Aetherion.uproject', *parameters, '-NullRHI', '-unattended', '-nop4', '-nosplash', '-nosound', '-abslog=' + str(out / (label + '.engine.log'))], require_success=require_success)
+
+def plural_cases(culture):
+    catalog = canonical_catalog
+    # Independent fixed CLDR test vectors, not the production form-selection code.
+    vectors = [(0, 'many'), (1, 'one'), (2, 'few'), (4, 'few'), (5, 'many'),
+               (11, 'many'), (14, 'many'), (21, 'one'), (22, 'few'),
+               (25, 'many'), (101, 'one'), (111, 'many'), (1.5, 'other')]
+    cases = []
+    for key, entry in catalog['entries'].items():
+        if not entry.get('pluralArg'):
+            continue
+        if entry['pluralArg'] != 'Count':
+            raise RuntimeError('Unsupported native plural argument: ' + key)
+        forms = entry['ru-RU' if culture == 'ru-RU' else 'en-US']
+        for count, russian_form in vectors:
+            category = russian_form if culture == 'ru-RU' else ('one' if count == 1 else 'other')
+            if count == 0 and 'zero' in forms:
+                category = 'zero'
+            pattern = forms[category]
+            names = set(re.findall(r'\{([A-Za-z][A-Za-z0-9_]*)\}', pattern)) - {'Count'}
+            if names - {'Total'}:
+                raise RuntimeError('No native probe input for arguments: ' + repr(names))
+            extra = {name: 4 for name in names}
+            values = {'Count': count, **extra}
+            def render(match):
+                value = str(values[match[1]])
+                return value.replace('.', ',') if culture == 'ru-RU' else value
+            expected = re.sub(r'\{([A-Za-z][A-Za-z0-9_]*)\}', render, pattern)
+            cases.append({'tableId': 'ST_UI_' + entry['table'], 'key': key,
+                          'count': count, 'arguments': extra, 'pattern': pattern, 'expected': expected})
+    if not cases:
+        raise RuntimeError('Canonical UI catalog has no plural cases')
+    destination = out / (culture + '.cases.json')
+    with destination.open('x') as stream:
+        json.dump({'catalogSha256': summary['catalog']['sha256'], 'cases': cases}, stream, ensure_ascii=False, indent=2)
+    return destination
 
 def translated_po(culture):
     path = project / 'Content/Localization/Game' / culture / 'Game.po'
@@ -54,6 +93,11 @@ def translated_po(culture):
     path.write_text('\n\n'.join(replace(block) for block in re.split(r'\r?\n\s*\r?\n', text)) + '\n')
 
 try:
+    catalog_data = catalog_path.read_bytes()
+    canonical_catalog = json.loads(catalog_data)
+    with (out / 'canonical.snapshot.json').open('xb') as stream:
+        stream.write(catalog_data)
+    summary['catalog'] = {'path': str(catalog_path), 'sha256': hashlib.sha256(catalog_data).hexdigest()}
     summary['engine'] = json.loads((args.engine / 'Engine/Build/Build.version').read_text())
     if args.build:
         run('build', [args.engine / 'Engine/Build/BatchFiles/Linux/Build.sh', 'AetherionEditor', 'Linux', 'Development', '-Project=' + str(project / 'Aetherion.uproject'), '-NoEngineChanges', '-NoHotReloadFromIDE', '-MaxParallelActions=3'], timeout=420)
@@ -69,16 +113,25 @@ try:
         if len(data) < 20:
             raise RuntimeError('Empty localization resource: ' + str(resource))
         summary['resources'][culture] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'header': data[:16].hex()}
-        commandlet('probe-' + culture, '-run=AetherionLocalizationProbe', '-culture=' + culture, '-Receipt=' + str(out / (culture + '.json')))
+        commandlet('probe-' + culture, '-run=AetherionLocalizationProbe', '-culture=' + culture, '-Cases=' + str(plural_cases(culture)), '-Receipt=' + str(out / (culture + '.json')))
         if not json.loads((out / (culture + '.json')).read_text(encoding='utf-8-sig'))['pass']:
             raise RuntimeError('Native probe failed: ' + culture)
-    commandlet('probe-LEET', '-run=AetherionLocalizationProbe', '-LEET', '-Receipt=' + str(out / 'LEET.json'))
+    leet_cases = plural_cases('LEET')
+    commandlet('probe-LEET', '-run=AetherionLocalizationProbe', '-LEET', '-Cases=' + str(leet_cases), '-Receipt=' + str(out / 'LEET.json'))
     leet = json.loads((out / 'LEET.json').read_text(encoding='utf-8-sig'))
     if not leet['pass'] or leet['culture'] != 'LEET':
         raise RuntimeError('Installed engine did not prove -LEET support')
-    summary['leet'] = {'flagActivated': True, 'dynamicArgumentsPreserved': all(value in leet['turnBanner'] for value in ['PlayerQA', 'HeroQA', 'DiegeticQA']), 'pluralModifierPreserved': all('|' not in value for value in leet['spellSlots'])}
-    summary['limitations'] = [] if summary['leet']['pluralModifierPreserved'] else ['Installed UE -LEET also leetifies the plural modifier name; pseudo plural output retains literal modifier syntax. Normal ru-RU/en-US plural checks passed separately.']
-    summary['status'] = 'pass'
+    summary['leet'] = {'flagActivated': True, 'dynamicArgumentsPreserved': all(value in leet['turnBanner'] for value in ['PlayerQA', 'HeroQA', 'DiegeticQA']), 'supportedCounterFormattingPass': all(row['pass'] for row in leet['pluralCases'])}
+    if not all(summary['leet'].values()) or not leet['supportedPluralApiPass']:
+        raise RuntimeError('Actual LEET failed a supported native UI API check')
+    raw_exit = commandlet('probe-LEET-raw', '-run=AetherionLocalizationProbe', '-LEET', '-RawPluralGate', '-Cases=' + str(leet_cases), '-Receipt=' + str(out / 'LEET-raw.json'), require_success=False)
+    raw = json.loads((out / 'LEET-raw.json').read_text(encoding='utf-8-sig'))
+    if raw_exit not in (0, 1) or raw['pass'] != raw['rawEnginePluralPass'] or raw_exit != (0 if raw['pass'] else 1):
+        raise RuntimeError('Raw engine gate produced an unexpected failure or inconsistent receipt')
+    summary['rawEnginePlural'] = {'status': 'pass' if raw['pass'] else 'failed', 'exit': raw_exit, 'receipt': str(out / 'LEET-raw.json')}
+    summary['limitations'] = [] if raw['pass'] else ['Raw UE LEET plural modifier gate FAILED; see LEET-raw.json. Supported counter APIs use generated complete native-language form entries selected with FCulture::GetPluralForm, and real LEET transforms the selected FText. RU/EN retain ICU format history.']
+    summary['supportedApiStatus'] = 'pass'
+    summary['status'] = 'pass' if raw['pass'] else 'pass_with_engine_limitation'
 except Exception as error:
     summary['status'] = 'failed'
     summary['failure'] = str(error)

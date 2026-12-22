@@ -64,8 +64,8 @@ try{
  for(const [i,id] of ids.entries()){
   await button('ready',i+1).waitFor()
   assert.equal(await page.locator('[name=classId] option').count(),12)
-  await page.fill('[name=playerRealName]',['Мира','Клим','Вера','Антон'][i])
-  await page.fill('[name=heroName]',['Лира','Бран','Эмбер','Лан'][i])
+  await page.fill('[name=playerRealName]',['Мира','Лена','Вера','Антон'][i])
+  await page.fill('[name=heroName]',['Лира','Кассандра','Эмбер','Лан'][i])
   await page.selectOption('[name=classId]',id)
   await button('ready',i+1).tap()
  }
@@ -138,7 +138,31 @@ try{
  assert.equal(sent.at(-1).seat_index,2)
  await button('cancel-plan',2).tap()
  await button('cancel-plan',2).waitFor({state:'detached'})
- await page.locator('[data-seat-card="1"] [data-cmd=seat]').tap()
+ await pane('text')
+ await page.fill('[name=text]','Я прислушиваюсь к голосам за дверью')
+ await button('propose').tap()
+ await button('accept-plan',2).tap()
+ const curtain=page.locator('#curtain')
+ const reveals=()=>sent.filter(frame=>frame.type==='PRIVATE_REVEAL')
+ await button('secret',2).tap()
+ assert.equal(await curtain.locator('p').first().textContent(),'Передайте телефон. Игрок — Лена')
+ assert.equal(await curtain.locator('h2').textContent(),'Личное сообщение · Кассандра')
+ await button('hide-secret').tap()
+ assert.equal(await curtain.textContent(),'')
+ assert.equal(reveals().length,0,'handover cannot disclose the message')
+ await button('secret',2).tap()
+ await button('reveal-secret').tap()
+ await page.waitForFunction(()=>document.querySelector('#curtain[open] h2')?.textContent==='Кассандра')
+ assert.ok(await curtain.locator('p').count()>0)
+ assert.deepEqual(reveals().map(frame=>frame.seat_index),[2])
+ await button('hide-secret').tap()
+ assert.equal(await curtain.textContent(),'')
+ report.privateHandover=true
+ // Listening passes the floor. Continue with the current speaker rather than
+ // selecting an off-turn seat, whose action panel intentionally hides routes.
+ const explorationSeat=await page.locator('.gold-handoff').getAttribute('data-active-seat')
+ assert.ok(explorationSeat,'a current speaker is required after the private check')
+ await page.locator('[data-seat-card="'+explorationSeat+'"] [data-cmd=seat]').tap()
  await pane('actions')
  const route=(await routes.first().getAttribute('data-id')).slice(7)
  await routes.first().tap()
@@ -167,11 +191,13 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  await page.waitForSelector('#arena[data-stage-asset="ready"]')
  await page.screenshot({path:resolve(out,'initiative.jpg')})
- for(let i=0;i<5;i++){
+ for(let i=0;i<20;i++){
   await page.waitForSelector('[data-cmd=decline-all]:enabled, [data-id="end-turn"]:enabled',{state:'attached'})
   if(!await button('decline-all').count())break
   await button('decline-all').tap()
+  await page.waitForFunction(()=>!document.querySelector('#content[aria-busy]'))
  }
+ assert.equal(await button('decline-all').count(),0,'unresolved reaction window after 20 decisions')
  const activeTurn=await page.locator('[data-id="end-turn"]').getAttribute('data-seat')
  await pane('text')
  await page.fill('#intent-form [name=text]','Завершаю ход')
@@ -179,15 +205,26 @@ try{
  await button('cancel-plan').waitFor()
  assert.match(await page.locator('.shared-stake').innerText(),/завершить ход|завершение хода/i)
  assert.equal(sent.at(-1).type,'TABLE_PROPOSE')
- const fit=await page.evaluate(()=>{
+ const measureStake=()=>{
   const stage=document.querySelector('.shared-arena-case').getBoundingClientRect()
   const plan=document.querySelector('.shared-plans').getBoundingClientRect()
-  const controls=[...document.querySelectorAll('.hero-sector [data-cmd=ptt],.shared-plans button')].map(b=>b.getBoundingClientRect())
-  return {inside:plan.top>=stage.top&&plan.bottom<=stage.bottom,visible:controls.every(b=>b.top>=0&&b.bottom<=innerHeight&&b.height>=44&&b.width>=44),scrollY}
- })
+  const controls=[...document.querySelectorAll('.hero-sector [data-cmd=ptt],.shared-plans button')].map(b=>{
+   const {top,bottom,height,width}=b.getBoundingClientRect()
+   return {command:b.dataset.cmd,seat:b.dataset.seat??null,top,bottom,height,width}
+  })
+  return {inside:plan.top>=stage.top&&plan.bottom<=stage.bottom,visible:controls.every(b=>b.top>=0&&b.bottom<=innerHeight&&b.height>=44&&b.width>=44),scrollY,controls}
+ }
+ const fit=await page.evaluate(measureStake)
  assert.ok(fit.inside&&fit.visible&&fit.scrollY===0,JSON.stringify(fit))
  assert.equal(await page.getByText('Боевые действия доступны герою, чей сейчас ход.').count(),0)
  report.stakeLayout=fit
+ report.stakeLayoutByViewport={}
+ for(const width of [320,360]){
+  await page.setViewportSize({width,height:844})
+  report.stakeLayoutByViewport[width]=await page.evaluate(measureStake)
+  await page.screenshot({path:resolve(out,'intent-'+width+'.jpg')})
+ }
+ await page.setViewportSize({width:390,height:844})
  await page.screenshot({path:resolve(out,'intent.jpg')})
  await button('cancel-plan').tap()
  await button('cancel-plan').waitFor({state:'detached'})

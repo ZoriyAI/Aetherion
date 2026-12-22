@@ -1,0 +1,4238 @@
+{
+  "schemaVersion": 1,
+  "entries": {
+    "AC": {
+      "table": "Combat",
+      "ru-RU": "КД",
+      "en-US": "AC"
+    },
+    "AccessNotSaved": {
+      "table": "SharedPhone",
+      "ru-RU": "Браузер не сохранил доступ. Не закрывайте вкладку.",
+      "en-US": "The browser could not save access. Keep this tab open."
+    },
+    "Action": {
+      "table": "Combat",
+      "ru-RU": "Действие",
+      "en-US": "Action"
+    },
+    "ActionUnavailable": {
+      "table": "Combat",
+      "ru-RU": "Действие недоступно",
+      "en-US": "Action unavailable"
+    },
+    "ActionUnused": {
+      "table": "Combat",
+      "ru-RU": "Действие не потрачено",
+      "en-US": "Action unused"
+    },
+    "Actions": {
+      "table": "Combat",
+      "ru-RU": "Действия",
+      "en-US": "Actions"
+    },
+    "ActiveTurn": {
+      "table": "SharedPhone",
+      "ru-RU": "Активный ход",
+      "en-US": "Active turn"
+    },
+    "AllHeroesReady": {
+      "table": "Lobby",
+      "ru-RU": "Все герои готовы. История ждёт вас.",
+      "en-US": "Every hero is ready. Your story awaits."
+    },
+    "AnotherHeroTurn": {
+      "table": "SharedPhone",
+      "ru-RU": "Сейчас ход другого героя.",
+      "en-US": "Another hero is acting."
+    },
+    "ApplyNow": {
+      "table": "SharedPhone",
+      "ru-RU": "Применить сейчас?",
+      "en-US": "Apply now?"
+    },
+    "ApplyTranscriptHero": {
+      "table": "SharedPhone",
+      "ru-RU": "Заполнить поля героя",
+      "en-US": "Fill hero fields",
+      "context": "Session 0 hero assignment form"
+    },
+    "ApplyTranscriptPlay": {
+      "table": "SharedPhone",
+      "ru-RU": "Вставить в черновик заявки",
+      "en-US": "Insert into action draft",
+      "context": "Active play draft box; does not submit roll"
+    },
+    "ApplyTranscriptWorld": {
+      "table": "SharedPhone",
+      "ru-RU": "Вставить в описание мира",
+      "en-US": "Insert into world description",
+      "context": "Session 0 world prompt form"
+    },
+    "ApproveWorld": {
+      "table": "Lobby",
+      "ru-RU": "Утвердить мир и собрать героев",
+      "en-US": "Approve world & gather heroes"
+    },
+    "ArmorClassShort": {
+      "table": "Combat",
+      "ru-RU": "КД {Value}",
+      "en-US": "AC {Value}",
+      "nativeUse": "Combat stats, compact PC card"
+    },
+    "AtTable": {
+      "table": "SharedPhone",
+      "ru-RU": "За столом",
+      "en-US": "At the table"
+    },
+    "AuthoredProfile": {
+      "table": "Lobby",
+      "ru-RU": "Авторский профиль",
+      "en-US": "Authored profile"
+    },
+    "Back": {
+      "table": "Common",
+      "ru-RU": "Назад",
+      "en-US": "Back"
+    },
+    "BackgroundLabel": {
+      "table": "Lobby",
+      "ru-RU": "Предыстория",
+      "en-US": "Background"
+    },
+    "BeginTable": {
+      "table": "Lobby",
+      "ru-RU": "Положить телефон в центр и начать",
+      "en-US": "Put the phone in the center & begin"
+    },
+    "BonusActionUnavailable": {
+      "table": "Combat",
+      "ru-RU": "Бонусное действие недоступно",
+      "en-US": "Bonus Action unavailable"
+    },
+    "BonusActionUnused": {
+      "table": "Combat",
+      "ru-RU": "Бонусное действие не потрачено",
+      "en-US": "Bonus Action unused"
+    },
+    "Cancel": {
+      "table": "Common",
+      "ru-RU": "Отмена",
+      "en-US": "Cancel"
+    },
+    "CancelPlan": {
+      "table": "SharedPhone",
+      "ru-RU": "Отменить",
+      "en-US": "Cancel"
+    },
+    "CheckHeroBeforeConfirm": {
+      "table": "SharedPhone",
+      "ru-RU": "Проверьте имя, героя и класс перед подтверждением.",
+      "en-US": "Check the player, hero and class before confirming."
+    },
+    "CheckHeroFields": {
+      "table": "SharedPhone",
+      "ru-RU": "Проверьте имя, класс, народ и предысторию.",
+      "en-US": "Check your names, class, species and background."
+    },
+    "ChoiceFailed": {
+      "table": "SharedPhone",
+      "ru-RU": "Не удалось применить выбор. Проверьте поля и повторите.",
+      "en-US": "Check your choices and try again."
+    },
+    "ChooseHero": {
+      "table": "Lobby",
+      "ru-RU": "Выбор героя",
+      "en-US": "Choose a hero"
+    },
+    "ChoosePath": {
+      "table": "Lobby",
+      "ru-RU": "Выберите путь",
+      "en-US": "Choose a path"
+    },
+    "ClassClarify": {
+      "table": "Lobby",
+      "ru-RU": "Уточните, за какой класс хотите играть. Выбор остался прежним.",
+      "en-US": "Which class would you like to play? Your selection has not changed."
+    },
+    "ClassLabel": {
+      "table": "Lobby",
+      "ru-RU": "Класс",
+      "en-US": "Class"
+    },
+    "Close": {
+      "table": "Common",
+      "ru-RU": "Закрыть",
+      "en-US": "Close"
+    },
+    "CloseCurtain": {
+      "table": "SharedPhone",
+      "ru-RU": "Скрыть и вернуть на стол",
+      "en-US": "Hide and return to table"
+    },
+    "Confirm": {
+      "table": "Common",
+      "ru-RU": "Подтвердить",
+      "en-US": "Confirm"
+    },
+    "ConfirmAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Подтверждение действия",
+      "en-US": "Confirm action"
+    },
+    "ConfirmHero": {
+      "table": "Lobby",
+      "ru-RU": "Подтвердить героя",
+      "en-US": "Confirm hero"
+    },
+    "Continue": {
+      "table": "Common",
+      "ru-RU": "Продолжить",
+      "en-US": "Continue"
+    },
+    "Counterspell": {
+      "table": "Combat",
+      "ru-RU": "Контрзаклинание",
+      "en-US": "Counterspell",
+      "nativeUse": "Combat reaction label"
+    },
+    "CreateTableUnavailable": {
+      "table": "SharedPhone",
+      "ru-RU": "Сервер недоступен. Повторите создание стола.",
+      "en-US": "Server unavailable. Try creating the table again."
+    },
+    "CurrentLocation": {
+      "table": "SharedPhone",
+      "ru-RU": "Вы здесь",
+      "en-US": "You are here"
+    },
+    "Dead": {
+      "table": "Combat",
+      "ru-RU": "Погиб",
+      "en-US": "Dead"
+    },
+    "DeathSaves": {
+      "table": "Combat",
+      "ru-RU": "Спасброски от смерти",
+      "en-US": "Death saves"
+    },
+    "DecisionBelongsToSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Решение за игроком {SeatIndex}",
+      "en-US": "The decision belongs to player {SeatIndex}"
+    },
+    "DeclineAllReactions": {
+      "table": "Combat",
+      "ru-RU": "Пропустить все реакции",
+      "en-US": "Decline all reactions"
+    },
+    "DefaultSpeakerHint": {
+      "table": "SharedPhone",
+      "ru-RU": "Микрофон закрыт. Чтобы обратиться к ведущему, удерживайте кнопку своего места.",
+      "en-US": "The microphone is closed. Hold your seat’s talk button to address the storyteller."
+    },
+    "DiceResultD20": {
+      "table": "Combat",
+      "ru-RU": "Результат d20: {Value}",
+      "en-US": "d20 result: {Value}"
+    },
+    "DiceRollD20": {
+      "table": "Combat",
+      "ru-RU": "Бросить d20",
+      "en-US": "Roll a d20"
+    },
+    "DiceTapD20": {
+      "table": "Combat",
+      "ru-RU": "Кубик d20. Нажмите, чтобы бросить",
+      "en-US": "d20. Tap to roll."
+    },
+    "DiceValueD20": {
+      "table": "Combat",
+      "ru-RU": "Кубик d20: {Value}",
+      "en-US": "d20: {Value}"
+    },
+    "DifferentDevices": {
+      "table": "SharedPhone",
+      "ru-RU": "Разные устройства",
+      "en-US": "Different devices"
+    },
+    "DifferentDevicesPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "У каждого свой экран? Играть на разных устройствах",
+      "en-US": "Everyone has their own screen? Play on different devices"
+    },
+    "Duo": {
+      "table": "SharedPhone",
+      "ru-RU": "Дуэт",
+      "en-US": "Duo"
+    },
+    "EditWorld": {
+      "table": "Lobby",
+      "ru-RU": "Изменить мир",
+      "en-US": "Edit world"
+    },
+    "EndTurn": {
+      "table": "Combat",
+      "ru-RU": "Завершить ход",
+      "en-US": "End turn",
+      "nativeUse": "Combat button, editor probe"
+    },
+    "Enemy": {
+      "table": "Combat",
+      "ru-RU": "Враг",
+      "en-US": "Enemy"
+    },
+    "Exclude": {
+      "table": "Lobby",
+      "ru-RU": "Исключить",
+      "en-US": "Exclude"
+    },
+    "ExcludeStoryContent": {
+      "table": "Lobby",
+      "ru-RU": "Исключить из истории",
+      "en-US": "Exclude from the story"
+    },
+    "GemAmethyst": {
+      "table": "SharedPhone",
+      "ru-RU": "Аметист",
+      "en-US": "Amethyst"
+    },
+    "GemEmerald": {
+      "table": "SharedPhone",
+      "ru-RU": "Изумруд",
+      "en-US": "Emerald"
+    },
+    "GemGold": {
+      "table": "SharedPhone",
+      "ru-RU": "Золото",
+      "en-US": "Gold"
+    },
+    "GemSapphire": {
+      "table": "SharedPhone",
+      "ru-RU": "Сапфир",
+      "en-US": "Sapphire"
+    },
+    "GmAndDice": {
+      "table": "SharedPhone",
+      "ru-RU": "Ведущий и кости",
+      "en-US": "Storyteller and dice"
+    },
+    "HP": {
+      "table": "Combat",
+      "ru-RU": "ХП",
+      "en-US": "HP"
+    },
+    "HeroAssignmentHint": {
+      "table": "Lobby",
+      "ru-RU": "Назовите себя и своего героя. Выбирайте пути, народы и предыстории этого мира.",
+      "en-US": "Introduce yourself and your hero. Choose from this world’s paths, peoples and backgrounds."
+    },
+    "HeroAssignmentTitle": {
+      "table": "Lobby",
+      "ru-RU": "Кто сядет за стол?",
+      "en-US": "Who is joining the table?"
+    },
+    "HeroClassDetails": {
+      "table": "Lobby",
+      "ru-RU": "О классе · {ClassName}",
+      "en-US": "About · {ClassName}"
+    },
+    "HeroLevel": {
+      "table": "Lobby",
+      "ru-RU": "Уровень героев",
+      "en-US": "Hero level"
+    },
+    "HeroNameLabel": {
+      "table": "Lobby",
+      "ru-RU": "Имя героя",
+      "en-US": "Hero name"
+    },
+    "HitPointsShort": {
+      "table": "Combat",
+      "ru-RU": "ХП {Current}/{Max}",
+      "en-US": "HP {Current}/{Max}",
+      "nativeUse": "Combat stats, compact PC card"
+    },
+    "Home": {
+      "table": "Common",
+      "ru-RU": "Главная",
+      "en-US": "Home"
+    },
+    "Initiative": {
+      "table": "Combat",
+      "ru-RU": "Инициатива",
+      "en-US": "Initiative"
+    },
+    "IntentLabel": {
+      "table": "SharedPhone",
+      "ru-RU": "Что делает ваш герой?",
+      "en-US": "What does your hero do?"
+    },
+    "IntentPlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Опишите одно действие и его цель…",
+      "en-US": "Describe one action and its target…"
+    },
+    "Journal": {
+      "table": "SharedPhone",
+      "ru-RU": "Хроника",
+      "en-US": "Log"
+    },
+    "KeepOffscreen": {
+      "table": "Lobby",
+      "ru-RU": "Оставить за кадром",
+      "en-US": "Keep offscreen"
+    },
+    "KeeperLoading": {
+      "table": "Common",
+      "ru-RU": "Этерион проявляется…",
+      "en-US": "Aetherion is appearing…"
+    },
+    "KeeperWebGlRequired": {
+      "table": "Common",
+      "ru-RU": "Для объёмного лица ведущего требуется WebGL.",
+      "en-US": "The animated game master requires WebGL."
+    },
+    "Language": {
+      "table": "Common",
+      "ru-RU": "Язык",
+      "en-US": "Language"
+    },
+    "Level": {
+      "table": "SharedPhone",
+      "ru-RU": "Уровень",
+      "en-US": "Level"
+    },
+    "LevelNumber": {
+      "table": "SharedPhone",
+      "ru-RU": "Уровень {Level}",
+      "en-US": "Level {Level}"
+    },
+    "ListeningNotice": {
+      "table": "SharedPhone",
+      "ru-RU": "Слушаю. Отпустите кнопку, когда закончите.",
+      "en-US": "Listening. Release when finished."
+    },
+    "LocalVoiceUnavailable": {
+      "table": "Common",
+      "ru-RU": "Локальный голос недоступен. Используйте текст.",
+      "en-US": "Local voice is unavailable. Use text."
+    },
+    "MapPane": {
+      "table": "SharedPhone",
+      "ru-RU": "Карта",
+      "en-US": "Map"
+    },
+    "MicrophoneClosedHint": {
+      "table": "Lobby",
+      "ru-RU": "Микрофон включается, только пока вы удерживаете кнопку.",
+      "en-US": "The microphone is on only while you hold the button."
+    },
+    "MovementAvailable": {
+      "table": "Combat",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "zero": "Движения не осталось.",
+        "one": "Можно пройти ещё {Count} фут.",
+        "few": "Можно пройти ещё {Count} фута.",
+        "many": "Можно пройти ещё {Count} футов.",
+        "other": "Можно пройти ещё {Count} фута."
+      },
+      "en-US": {
+        "zero": "No movement left.",
+        "one": "You can move {Count} more foot.",
+        "other": "You can move {Count} more feet."
+      },
+      "context": "Spoken by GM at turn start; short HUD badge uses RemainingMovement ({Count} фт)"
+    },
+    "MovementRemaining": {
+      "table": "Combat",
+      "ru-RU": "Осталось {Feet} фт",
+      "en-US": "{Feet} ft left"
+    },
+    "NetworkUnavailable": {
+      "table": "Common",
+      "ru-RU": "Нет связи с сервером стола. Проверьте Wi-Fi.",
+      "en-US": "No connection to the table server. Check Wi-Fi.",
+      "nativeUse": "GetNetworkUnavailable"
+    },
+    "NewWorld": {
+      "table": "SharedPhone",
+      "ru-RU": "Начать новый мир",
+      "en-US": "Start another world"
+    },
+    "NoTimer": {
+      "table": "SharedPhone",
+      "ru-RU": "Без таймера",
+      "en-US": "No timer"
+    },
+    "NotSpecified": {
+      "table": "SharedPhone",
+      "ru-RU": "Не указано",
+      "en-US": "Not specified"
+    },
+    "Offscreen": {
+      "table": "Lobby",
+      "ru-RU": "За кадром",
+      "en-US": "Offscreen"
+    },
+    "OnePhoneAtTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Один телефон на столе",
+      "en-US": "One phone at the table"
+    },
+    "OpenCurtain": {
+      "table": "SharedPhone",
+      "ru-RU": "Показать",
+      "en-US": "Reveal"
+    },
+    "OptionsCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} вариант",
+        "few": "{Count} варианта",
+        "many": "{Count} вариантов",
+        "other": "{Count} варианта"
+      },
+      "en-US": {
+        "one": "{Count} option",
+        "other": "{Count} options"
+      }
+    },
+    "Party": {
+      "table": "SharedPhone",
+      "ru-RU": "Группа",
+      "en-US": "Party"
+    },
+    "PartyAbilitiesAndSkills": {
+      "table": "SharedPhone",
+      "ru-RU": "Характеристики и навыки",
+      "en-US": "Abilities & skills"
+    },
+    "PartyActingPlayerHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Решение принимает игрок, которому принадлежит действие.",
+      "en-US": "The acting player decides whether to proceed."
+    },
+    "PartyActionRejected": {
+      "table": "SharedPhone",
+      "ru-RU": "Действие не принято. Обновите состояние стола и проверьте доступные варианты.",
+      "en-US": "The action was not accepted. Refresh the table and check the available options."
+    },
+    "PartyAdventureScope": {
+      "table": "SharedPhone",
+      "ru-RU": "Сейчас доступна законченная сцена у запертых ворот: ищите улики, договаривайтесь или вступайте в бой. Замысел задаёт её мир.",
+      "en-US": "The current adventure is a complete scene at a locked gate: discover clues, negotiate or enter combat. Your premise sets its world."
+    },
+    "PartyAlly": {
+      "table": "SharedPhone",
+      "ru-RU": "Союзник",
+      "en-US": "Ally"
+    },
+    "PartyArmorClass": {
+      "table": "SharedPhone",
+      "ru-RU": "Класс доспеха",
+      "en-US": "Armor class"
+    },
+    "PartyAtlasAccessibleTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Карта мира и путевой журнал",
+      "en-US": "World map and field journal"
+    },
+    "PartyAtlasAllies": {
+      "table": "SharedPhone",
+      "ru-RU": "Союзники",
+      "en-US": "Allies"
+    },
+    "PartyAtlasClues": {
+      "table": "SharedPhone",
+      "ru-RU": "Улики",
+      "en-US": "Clues"
+    },
+    "PartyAtlasCompleted": {
+      "table": "SharedPhone",
+      "ru-RU": "Завершено",
+      "en-US": "Completed"
+    },
+    "PartyAtlasCurrentKey": {
+      "table": "SharedPhone",
+      "ru-RU": "Вы здесь",
+      "en-US": "Current"
+    },
+    "PartyAtlasCurrentLocationLabel": {
+      "table": "SharedPhone",
+      "ru-RU": "Карта мира. Вы здесь: {LocationName}",
+      "en-US": "World map. Current location: {LocationName}"
+    },
+    "PartyAtlasEmptyJournal": {
+      "table": "SharedPhone",
+      "ru-RU": "Значимые последствия ещё не записаны.",
+      "en-US": "No lasting consequences have been recorded yet."
+    },
+    "PartyAtlasHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "КАРТА МИРА",
+      "en-US": "WORLD MAP"
+    },
+    "PartyAtlasHereMarker": {
+      "table": "SharedPhone",
+      "ru-RU": "ВЫ ЗДЕСЬ",
+      "en-US": "CURRENT LOCATION"
+    },
+    "PartyAtlasJournal": {
+      "table": "SharedPhone",
+      "ru-RU": "Путевой журнал и последствия",
+      "en-US": "Field journal and consequences"
+    },
+    "PartyAtlasLocationHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "ТЕКУЩАЯ ЛОКАЦИЯ",
+      "en-US": "CURRENT LOCATION"
+    },
+    "PartyAtlasNodeGraph": {
+      "table": "SharedPhone",
+      "ru-RU": "ГРАФ УЗЛОВ",
+      "en-US": "NODE GRAPH"
+    },
+    "PartyAtlasScrollHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Карта узлов, прокрутка для просмотра",
+      "en-US": "Node map, scroll to explore"
+    },
+    "PartyAtlasThreat": {
+      "table": "SharedPhone",
+      "ru-RU": "Угроза",
+      "en-US": "Threat"
+    },
+    "PartyAtlasUnexplored": {
+      "table": "SharedPhone",
+      "ru-RU": "Не исследовано",
+      "en-US": "Unexplored"
+    },
+    "PartyAtlasVisited": {
+      "table": "SharedPhone",
+      "ru-RU": "Исследовано",
+      "en-US": "Visited"
+    },
+    "PartyAttacksCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Атаки",
+      "en-US": "Attacks"
+    },
+    "PartyAuthoredRules": {
+      "table": "SharedPhone",
+      "ru-RU": "Авторский профиль",
+      "en-US": "Authored profile"
+    },
+    "PartyBackground": {
+      "table": "SharedPhone",
+      "ru-RU": "Предыстория",
+      "en-US": "Background"
+    },
+    "PartyBattlefield": {
+      "table": "SharedPhone",
+      "ru-RU": "Поле боя",
+      "en-US": "Battlefield"
+    },
+    "PartyBloodied": {
+      "table": "SharedPhone",
+      "ru-RU": "Изранен",
+      "en-US": "Bloodied"
+    },
+    "PartyCancel": {
+      "table": "SharedPhone",
+      "ru-RU": "Отменить",
+      "en-US": "Cancel"
+    },
+    "PartyCharisma": {
+      "table": "SharedPhone",
+      "ru-RU": "Харизма",
+      "en-US": "Charisma"
+    },
+    "PartyChooseCharacterHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Выберите персонажа, чтобы увидеть его лист.",
+      "en-US": "Choose your character to see their sheet."
+    },
+    "PartyChooseWhisperRecipient": {
+      "table": "SharedPhone",
+      "ru-RU": "Выберите игрока для личного шёпота.",
+      "en-US": "Choose a player for the private whisper."
+    },
+    "PartyChoosingHero": {
+      "table": "SharedPhone",
+      "ru-RU": "Выбирает героя",
+      "en-US": "Choosing a hero"
+    },
+    "PartyClass": {
+      "table": "SharedPhone",
+      "ru-RU": "Класс",
+      "en-US": "Class"
+    },
+    "PartyCombatPhase": {
+      "table": "SharedPhone",
+      "ru-RU": "Бой",
+      "en-US": "Combat"
+    },
+    "PartyCompletePhase": {
+      "table": "SharedPhone",
+      "ru-RU": "История завершена",
+      "en-US": "Story complete"
+    },
+    "PartyConditionBlinded": {
+      "table": "SharedPhone",
+      "ru-RU": "Ослеплён",
+      "en-US": "Blinded"
+    },
+    "PartyConditionCharmed": {
+      "table": "SharedPhone",
+      "ru-RU": "Очарован",
+      "en-US": "Charmed"
+    },
+    "PartyConditionDeafened": {
+      "table": "SharedPhone",
+      "ru-RU": "Оглохший",
+      "en-US": "Deafened"
+    },
+    "PartyConditionExhaustion": {
+      "table": "SharedPhone",
+      "ru-RU": "Истощение",
+      "en-US": "Exhaustion"
+    },
+    "PartyConditionFrightened": {
+      "table": "SharedPhone",
+      "ru-RU": "Испуган",
+      "en-US": "Frightened"
+    },
+    "PartyConditionGrappled": {
+      "table": "SharedPhone",
+      "ru-RU": "Схвачен",
+      "en-US": "Grappled"
+    },
+    "PartyConditionIncapacitated": {
+      "table": "SharedPhone",
+      "ru-RU": "Недееспособен",
+      "en-US": "Incapacitated"
+    },
+    "PartyConditionInvisible": {
+      "table": "SharedPhone",
+      "ru-RU": "Невидимый",
+      "en-US": "Invisible"
+    },
+    "PartyConditionParalyzed": {
+      "table": "SharedPhone",
+      "ru-RU": "Парализован",
+      "en-US": "Paralyzed"
+    },
+    "PartyConditionPetrified": {
+      "table": "SharedPhone",
+      "ru-RU": "Окаменевший",
+      "en-US": "Petrified"
+    },
+    "PartyConditionPoisoned": {
+      "table": "SharedPhone",
+      "ru-RU": "Отравлен",
+      "en-US": "Poisoned"
+    },
+    "PartyConditionProne": {
+      "table": "SharedPhone",
+      "ru-RU": "Лежащий ничком",
+      "en-US": "Prone"
+    },
+    "PartyConditionRestrained": {
+      "table": "SharedPhone",
+      "ru-RU": "Опутан",
+      "en-US": "Restrained"
+    },
+    "PartyConditionStunned": {
+      "table": "SharedPhone",
+      "ru-RU": "Ошеломлён",
+      "en-US": "Stunned"
+    },
+    "PartyConditionUnconscious": {
+      "table": "SharedPhone",
+      "ru-RU": "Без сознания",
+      "en-US": "Unconscious"
+    },
+    "PartyConfirmAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Подтвердить действие",
+      "en-US": "Confirm action"
+    },
+    "PartyConfirmReady": {
+      "table": "SharedPhone",
+      "ru-RU": "Подтвердить готовность",
+      "en-US": "Confirm ready"
+    },
+    "PartyConnected": {
+      "table": "SharedPhone",
+      "ru-RU": "Связь со столом",
+      "en-US": "Connected to table"
+    },
+    "PartyConstitution": {
+      "table": "SharedPhone",
+      "ru-RU": "Телосложение",
+      "en-US": "Constitution"
+    },
+    "PartyCopyInvitation": {
+      "table": "SharedPhone",
+      "ru-RU": "Копировать",
+      "en-US": "Copy link"
+    },
+    "PartyCozyTone": {
+      "table": "SharedPhone",
+      "ru-RU": "Уютный",
+      "en-US": "Cozy"
+    },
+    "PartyCreateHero": {
+      "table": "SharedPhone",
+      "ru-RU": "Создайте своего героя",
+      "en-US": "Create your hero"
+    },
+    "PartyCreateTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Создать стол",
+      "en-US": "Create a table"
+    },
+    "PartyCreateTableHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Вы задаёте замысел. Друзья присоединяются по приглашению.",
+      "en-US": "You set the premise. Your friends join by invitation."
+    },
+    "PartyCustomAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Своё действие героя",
+      "en-US": "Your hero’s own action"
+    },
+    "PartyCustomActionPlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Что вы хотите сделать и как?",
+      "en-US": "What do you want to do, and how?"
+    },
+    "PartyCyberpunk": {
+      "table": "SharedPhone",
+      "ru-RU": "Киберпанк",
+      "en-US": "Cyberpunk"
+    },
+    "PartyDarkTone": {
+      "table": "SharedPhone",
+      "ru-RU": "Мрачный",
+      "en-US": "Dark"
+    },
+    "PartyDead": {
+      "table": "SharedPhone",
+      "ru-RU": "Погиб",
+      "en-US": "Dead"
+    },
+    "PartyDelayedReply": {
+      "table": "SharedPhone",
+      "ru-RU": "Ответ задерживается. Можно переподключиться: действие будет повторено с тем же номером, без двойного применения.",
+      "en-US": "The reply is delayed. Reconnect to retry the same request without applying it twice."
+    },
+    "PartyDetailAcrobatics": {
+      "table": "SharedPhone",
+      "ru-RU": "Акробатика",
+      "en-US": "Acrobatics"
+    },
+    "PartyDetailAnimalHandling": {
+      "table": "SharedPhone",
+      "ru-RU": "Уход за животными",
+      "en-US": "Animal handling"
+    },
+    "PartyDetailArcana": {
+      "table": "SharedPhone",
+      "ru-RU": "Магия",
+      "en-US": "Arcana"
+    },
+    "PartyDetailAthletics": {
+      "table": "SharedPhone",
+      "ru-RU": "Атлетика",
+      "en-US": "Athletics"
+    },
+    "PartyDetailCharismaAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "ХАР",
+      "en-US": "CHA"
+    },
+    "PartyDetailConstitutionAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "ТЕЛ",
+      "en-US": "CON"
+    },
+    "PartyDetailDeception": {
+      "table": "SharedPhone",
+      "ru-RU": "Обман",
+      "en-US": "Deception"
+    },
+    "PartyDetailDexterityAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "ЛОВ",
+      "en-US": "DEX"
+    },
+    "PartyDetailHistory": {
+      "table": "SharedPhone",
+      "ru-RU": "История",
+      "en-US": "History"
+    },
+    "PartyDetailInsight": {
+      "table": "SharedPhone",
+      "ru-RU": "Проницательность",
+      "en-US": "Insight"
+    },
+    "PartyDetailIntelligenceAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "ИНТ",
+      "en-US": "INT"
+    },
+    "PartyDetailIntimidation": {
+      "table": "SharedPhone",
+      "ru-RU": "Запугивание",
+      "en-US": "Intimidation"
+    },
+    "PartyDetailInvestigation": {
+      "table": "SharedPhone",
+      "ru-RU": "Анализ",
+      "en-US": "Investigation"
+    },
+    "PartyDetailMedicine": {
+      "table": "SharedPhone",
+      "ru-RU": "Медицина",
+      "en-US": "Medicine"
+    },
+    "PartyDetailNature": {
+      "table": "SharedPhone",
+      "ru-RU": "Природа",
+      "en-US": "Nature"
+    },
+    "PartyDetailPerception": {
+      "table": "SharedPhone",
+      "ru-RU": "Внимательность",
+      "en-US": "Perception"
+    },
+    "PartyDetailPerformance": {
+      "table": "SharedPhone",
+      "ru-RU": "Выступление",
+      "en-US": "Performance"
+    },
+    "PartyDetailPersuasion": {
+      "table": "SharedPhone",
+      "ru-RU": "Убеждение",
+      "en-US": "Persuasion"
+    },
+    "PartyDetailReligion": {
+      "table": "SharedPhone",
+      "ru-RU": "Религия",
+      "en-US": "Religion"
+    },
+    "PartyDetailSleightOfHand": {
+      "table": "SharedPhone",
+      "ru-RU": "Ловкость рук",
+      "en-US": "Sleight of hand"
+    },
+    "PartyDetailStealth": {
+      "table": "SharedPhone",
+      "ru-RU": "Скрытность",
+      "en-US": "Stealth"
+    },
+    "PartyDetailStrengthAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "СИЛ",
+      "en-US": "STR"
+    },
+    "PartyDetailSurvival": {
+      "table": "SharedPhone",
+      "ru-RU": "Выживание",
+      "en-US": "Survival"
+    },
+    "PartyDetailWisdomAbbreviation": {
+      "table": "SharedPhone",
+      "ru-RU": "МДР",
+      "en-US": "WIS"
+    },
+    "PartyDexterity": {
+      "table": "SharedPhone",
+      "ru-RU": "Ловкость",
+      "en-US": "Dexterity"
+    },
+    "PartyDocumentTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "AETHERION · Общий стол",
+      "en-US": "AETHERION · Shared table"
+    },
+    "PartyEndTurnCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Завершение хода",
+      "en-US": "End your turn"
+    },
+    "PartyEndingHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваши поступки стали историей",
+      "en-US": "Your deeds have become a story"
+    },
+    "PartyEnemy": {
+      "table": "SharedPhone",
+      "ru-RU": "Противник",
+      "en-US": "Enemy"
+    },
+    "PartyEntranceDescription": {
+      "table": "SharedPhone",
+      "ru-RU": "Пригласите друзей, выберите собственных героев и отправьтесь в общий мир. Этерион ведёт историю и передаёт слово каждому.",
+      "en-US": "Invite your friends, create your own heroes and enter a shared world. Aetherion tells the story and gives every player a turn."
+    },
+    "PartyEntranceEyebrow": {
+      "table": "SharedPhone",
+      "ru-RU": "2–4 ИГРОКА · ОДНА ИСТОРИЯ",
+      "en-US": "2–4 PLAYERS · ONE STORY"
+    },
+    "PartyEntranceTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Истории рождаются<br>за одним столом.",
+      "en-US": "Every story starts<br>around one table."
+    },
+    "PartyErrorBusy": {
+      "table": "SharedPhone",
+      "ru-RU": "Сервер обрабатывает предыдущее действие. Повторите попытку через несколько секунд.",
+      "en-US": "The server is processing an earlier action. Try again in a few seconds."
+    },
+    "PartyErrorCharacterChoice": {
+      "table": "SharedPhone",
+      "ru-RU": "Проверьте имя, класс, вид и предысторию героя. Выбор не был сохранён.",
+      "en-US": "Check your hero’s name, class, species and background. The choice was not saved."
+    },
+    "PartyErrorForbidden": {
+      "table": "SharedPhone",
+      "ru-RU": "Это действие недоступно вашему месту.",
+      "en-US": "This action is unavailable to your seat."
+    },
+    "PartyErrorInvalid": {
+      "table": "SharedPhone",
+      "ru-RU": "Проверьте заполненные поля.",
+      "en-US": "Check the form fields."
+    },
+    "PartyErrorInvalidInvite": {
+      "table": "SharedPhone",
+      "ru-RU": "Приглашение не подошло. Попросите ведущего игрока скопировать ссылку ещё раз.",
+      "en-US": "The invitation did not match. Ask the host for a fresh copy of the link."
+    },
+    "PartyErrorInvalidText": {
+      "table": "SharedPhone",
+      "ru-RU": "Напишите сообщение длиной от 1 до 500 символов.",
+      "en-US": "Write a message between 1 and 500 characters."
+    },
+    "PartyErrorMissing": {
+      "table": "SharedPhone",
+      "ru-RU": "Стол не найден. Проверьте приглашение.",
+      "en-US": "Table not found. Check your invitation."
+    },
+    "PartyErrorNotLobby": {
+      "table": "SharedPhone",
+      "ru-RU": "История уже началась. Вернитесь к текущей сцене.",
+      "en-US": "The story has started. Return to the current scene."
+    },
+    "PartyErrorNotReady": {
+      "table": "SharedPhone",
+      "ru-RU": "Дождитесь готовности всех героев.",
+      "en-US": "Wait until all heroes are ready."
+    },
+    "PartyErrorNotYourTurn": {
+      "table": "SharedPhone",
+      "ru-RU": "Сейчас слово у другого игрока. Можно отправить реплику или попросить слово.",
+      "en-US": "Another player has the floor. You may chat or ask for the floor."
+    },
+    "PartyErrorProposal": {
+      "table": "SharedPhone",
+      "ru-RU": "Эта ставка уже изменилась. Обновите стол и проверьте текущее предложение.",
+      "en-US": "These stakes have changed. Refresh the table and review the current proposal."
+    },
+    "PartyErrorReactionClosed": {
+      "table": "SharedPhone",
+      "ru-RU": "Окно реакции уже закрыто. Обновите состояние стола.",
+      "en-US": "The reaction window has closed. Refresh the table state."
+    },
+    "PartyErrorSeatAuth": {
+      "table": "SharedPhone",
+      "ru-RU": "Ключ этого места не принят. Откройте стол в браузере, где вы его занимали.",
+      "en-US": "This seat key was not accepted. Use the browser where you took the seat."
+    },
+    "PartyErrorStale": {
+      "table": "SharedPhone",
+      "ru-RU": "Стол уже изменился. Обновите состояние и повторите действие.",
+      "en-US": "The table changed. Refresh and try again."
+    },
+    "PartyErrorTableFull": {
+      "table": "SharedPhone",
+      "ru-RU": "Все места уже заняты.",
+      "en-US": "All seats are taken."
+    },
+    "PartyExcludeStory": {
+      "table": "SharedPhone",
+      "ru-RU": "Исключить из истории",
+      "en-US": "Exclude from the story"
+    },
+    "PartyExperiencedLevelSuffix": {
+      "table": "SharedPhone",
+      "ru-RU": " · Опытные герои",
+      "en-US": " · Experienced heroes"
+    },
+    "PartyExplorationHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "За порогом — неизвестность",
+      "en-US": "Beyond the threshold"
+    },
+    "PartyExplorationPhase": {
+      "table": "SharedPhone",
+      "ru-RU": "Исследование",
+      "en-US": "Exploration"
+    },
+    "PartyFailure": {
+      "table": "SharedPhone",
+      "ru-RU": "Провал",
+      "en-US": "Failure"
+    },
+    "PartyFantasy": {
+      "table": "SharedPhone",
+      "ru-RU": "Фэнтези",
+      "en-US": "Fantasy"
+    },
+    "PartyFeetShort": {
+      "table": "SharedPhone",
+      "ru-RU": "фут.",
+      "en-US": "ft"
+    },
+    "PartyFloorOwnerLabel": {
+      "table": "SharedPhone",
+      "ru-RU": "Слово:",
+      "en-US": "Speaking:"
+    },
+    "PartyFloorRequested": {
+      "table": "SharedPhone",
+      "ru-RU": "Слово запрошено",
+      "en-US": "Floor requested"
+    },
+    "PartyFullInvitationRequired": {
+      "table": "SharedPhone",
+      "ru-RU": "Вставьте полную ссылку приглашения.",
+      "en-US": "Paste the full invitation link."
+    },
+    "PartyGateChapter": {
+      "table": "SharedPhone",
+      "ru-RU": "Глава I · Врата",
+      "en-US": "Chapter I · The gate"
+    },
+    "PartyHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваша группа",
+      "en-US": "Your party"
+    },
+    "PartyHeroLevel": {
+      "table": "SharedPhone",
+      "ru-RU": "Ур. {Level}",
+      "en-US": "Lv. {Level}"
+    },
+    "PartyHeroName": {
+      "table": "SharedPhone",
+      "ru-RU": "Имя героя",
+      "en-US": "Hero name"
+    },
+    "PartyHeroNamePlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Как вас будут звать?",
+      "en-US": "What will they call you?"
+    },
+    "PartyHeroReady": {
+      "table": "SharedPhone",
+      "ru-RU": "✓ Герой готов. Вы можете изменить выбор до начала истории.",
+      "en-US": "✓ Your hero is ready. You may change your choices before the story starts."
+    },
+    "PartyHeroicTone": {
+      "table": "SharedPhone",
+      "ru-RU": "Героический",
+      "en-US": "Heroic"
+    },
+    "PartyHitPoints": {
+      "table": "SharedPhone",
+      "ru-RU": "Хиты",
+      "en-US": "Hit points"
+    },
+    "PartyHitPointsShort": {
+      "table": "SharedPhone",
+      "ru-RU": "ХП",
+      "en-US": "HP"
+    },
+    "PartyHost": {
+      "table": "SharedPhone",
+      "ru-RU": "Создатель стола",
+      "en-US": "Host"
+    },
+    "PartyInCharacter": {
+      "table": "SharedPhone",
+      "ru-RU": "От лица героя",
+      "en-US": "In character"
+    },
+    "PartyInitiativeOrder": {
+      "table": "SharedPhone",
+      "ru-RU": "Порядок инициативы",
+      "en-US": "Initiative order"
+    },
+    "PartyIntelligence": {
+      "table": "SharedPhone",
+      "ru-RU": "Интеллект",
+      "en-US": "Intelligence"
+    },
+    "PartyInvitationCopied": {
+      "table": "SharedPhone",
+      "ru-RU": "Ссылка приглашения скопирована.",
+      "en-US": "Invitation link copied."
+    },
+    "PartyInvitationCopyReady": {
+      "table": "SharedPhone",
+      "ru-RU": "Выделенная ссылка готова к копированию.",
+      "en-US": "The selected link is ready to copy."
+    },
+    "PartyInvitationFieldsRequired": {
+      "table": "SharedPhone",
+      "ru-RU": "В ссылке нет номера стола или кода приглашения.",
+      "en-US": "The link is missing the table ID or invitation code."
+    },
+    "PartyInvitationLink": {
+      "table": "SharedPhone",
+      "ru-RU": "Ссылка приглашения",
+      "en-US": "Invitation link"
+    },
+    "PartyInviteFriends": {
+      "table": "SharedPhone",
+      "ru-RU": "Пригласить друзей",
+      "en-US": "Invite friends"
+    },
+    "PartyJoinTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Присоединиться",
+      "en-US": "Join a table"
+    },
+    "PartyJoinTableHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Откройте ссылку друга или вставьте её сюда. Для своего занятого места используйте сохранённый стол ниже.",
+      "en-US": "Open a friend’s invitation or paste it below. Use a saved table below to return to your own seat."
+    },
+    "PartyKeepOffscreen": {
+      "table": "SharedPhone",
+      "ru-RU": "Оставить за кадром",
+      "en-US": "Keep offscreen"
+    },
+    "PartyLobbyHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "Кто войдёт в эту историю?",
+      "en-US": "Who will enter this story?"
+    },
+    "PartyLobbyPhase": {
+      "table": "SharedPhone",
+      "ru-RU": "Сессия 0",
+      "en-US": "Session zero"
+    },
+    "PartyLobbyReadyHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Каждый выбирает своего героя и подтверждает готовность. Историю начинает создатель стола, когда все на месте.",
+      "en-US": "Choose your own hero and confirm you are ready. The host starts the story when everyone is seated and ready."
+    },
+    "PartyMagicCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Магия",
+      "en-US": "Magic"
+    },
+    "PartyMessagePlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Реплика героя или вопрос группе…",
+      "en-US": "Speak as your hero or ask the party…"
+    },
+    "PartyMovementCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Движение",
+      "en-US": "Movement"
+    },
+    "PartyMovementLeft": {
+      "table": "SharedPhone",
+      "ru-RU": "Осталось движения",
+      "en-US": "Movement left"
+    },
+    "PartyMyTables": {
+      "table": "SharedPhone",
+      "ru-RU": "Мои столы",
+      "en-US": "My tables"
+    },
+    "PartyNoActions": {
+      "table": "SharedPhone",
+      "ru-RU": "Сейчас нет доступных действий. Следите за очередью слова и окнами реакций.",
+      "en-US": "No actions are available right now. Follow the floor and reaction windows."
+    },
+    "PartyNoir": {
+      "table": "SharedPhone",
+      "ru-RU": "Нуар",
+      "en-US": "Noir"
+    },
+    "PartyNoviceLevelSuffix": {
+      "table": "SharedPhone",
+      "ru-RU": " · Начало пути",
+      "en-US": " · New adventurers"
+    },
+    "PartyOpenSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Свободное место",
+      "en-US": "Open seat"
+    },
+    "PartyOpenTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Открыть стол",
+      "en-US": "Open table"
+    },
+    "PartyOtherActionsCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Другие действия",
+      "en-US": "Other actions"
+    },
+    "PartyOutOfCharacter": {
+      "table": "SharedPhone",
+      "ru-RU": "Вне роли",
+      "en-US": "Out of character"
+    },
+    "PartyOutOfCharacterShort": {
+      "table": "SharedPhone",
+      "ru-RU": "Вне роли",
+      "en-US": "Out of character"
+    },
+    "PartyOwnFloor": {
+      "table": "SharedPhone",
+      "ru-RU": "это вы",
+      "en-US": "that’s you"
+    },
+    "PartyPactMagic": {
+      "table": "SharedPhone",
+      "ru-RU": "Магия договора",
+      "en-US": "Pact magic"
+    },
+    "PartyPassFloor": {
+      "table": "SharedPhone",
+      "ru-RU": "Передать слово игроку",
+      "en-US": "Give another player the floor"
+    },
+    "PartyPersonalBoundaries": {
+      "table": "SharedPhone",
+      "ru-RU": "Личные границы",
+      "en-US": "Personal boundaries"
+    },
+    "PartyPlayerCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} игрок",
+        "few": "{Count} игрока",
+        "many": "{Count} игроков",
+        "other": "{Count} игрока"
+      },
+      "en-US": {
+        "one": "{Count} player",
+        "other": "{Count} players"
+      }
+    },
+    "PartyPlayerSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Игрок {SeatIndex}",
+      "en-US": "Player {SeatIndex}"
+    },
+    "PartyPlayersLabel": {
+      "table": "SharedPhone",
+      "ru-RU": "Игроков",
+      "en-US": "Players"
+    },
+    "PartyPrivateChannel": {
+      "table": "SharedPhone",
+      "ru-RU": "Личный",
+      "en-US": "Private"
+    },
+    "PartyPrivateChannelHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Здесь только ваши личные шёпоты. Они не озвучиваются и не попадают в общий разговор.",
+      "en-US": "Only your private whispers appear here. They are never read aloud or shown in public."
+    },
+    "PartyPrivateObservation": {
+      "table": "SharedPhone",
+      "ru-RU": "Личное наблюдение",
+      "en-US": "Private observation"
+    },
+    "PartyPrivateRoutingHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Сообщение увидите только вы и выбранный игрок.",
+      "en-US": "Only you and the chosen player will see this message."
+    },
+    "PartyPrivateStoryteller": {
+      "table": "SharedPhone",
+      "ru-RU": "Ведущий · только вам",
+      "en-US": "Storyteller · only you"
+    },
+    "PartyPrivateWhisper": {
+      "table": "SharedPhone",
+      "ru-RU": "Личный шёпот",
+      "en-US": "Private whisper"
+    },
+    "PartyProposalEyebrow": {
+      "table": "SharedPhone",
+      "ru-RU": "ДЕЙСТВИЕ ЖДЁТ ВАШЕГО РЕШЕНИЯ",
+      "en-US": "AN ACTION AWAITS YOUR DECISION"
+    },
+    "PartyProposalHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "На что вы готовы пойти?",
+      "en-US": "What are you willing to risk?"
+    },
+    "PartyProposalHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Сначала обсудим ставку. Реплики в разговоре ниже не запускают действие.",
+      "en-US": "Review the stakes first. Messages in the conversation below do not execute actions."
+    },
+    "PartyPublicChannel": {
+      "table": "SharedPhone",
+      "ru-RU": "Общий",
+      "en-US": "Public"
+    },
+    "PartyPublicChannelHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Здесь можно говорить от лица героя и обсуждать игру вне роли.",
+      "en-US": "Speak in character or discuss the game out of character here."
+    },
+    "PartyPublicRoutingHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Все за столом увидят реплику. Действия героя предлагаются отдельно выше.",
+      "en-US": "Everyone at the table can read this. Propose your hero’s actions separately above."
+    },
+    "PartyReaction": {
+      "table": "SharedPhone",
+      "ru-RU": "Реакция",
+      "en-US": "Reaction"
+    },
+    "PartyReactionDeadline": {
+      "table": "SharedPhone",
+      "ru-RU": "Сервер закроет окно в {Time}",
+      "en-US": "The server closes this window at {Time}"
+    },
+    "PartyReactionEyebrow": {
+      "table": "SharedPhone",
+      "ru-RU": "ОКНО РЕАКЦИИ",
+      "en-US": "REACTION WINDOW"
+    },
+    "PartyReactionHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "Вы можете вмешаться",
+      "en-US": "You can intervene"
+    },
+    "PartyReactionHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Действие ждёт решения. Выберите реакцию или явно откажитесь.",
+      "en-US": "The action is paused. Choose a reaction or explicitly decline."
+    },
+    "PartyReactionUnused": {
+      "table": "SharedPhone",
+      "ru-RU": "Не потрачена",
+      "en-US": "Unused"
+    },
+    "PartyReactionUsed": {
+      "table": "SharedPhone",
+      "ru-RU": "Потрачена",
+      "en-US": "Used"
+    },
+    "PartyReadStoryteller": {
+      "table": "SharedPhone",
+      "ru-RU": "Озвучить ведущего",
+      "en-US": "Read storyteller aloud"
+    },
+    "PartyReconnect": {
+      "table": "SharedPhone",
+      "ru-RU": "Переподключиться",
+      "en-US": "Reconnect"
+    },
+    "PartyReconnecting": {
+      "table": "SharedPhone",
+      "ru-RU": "Восстанавливаем связь",
+      "en-US": "Reconnecting"
+    },
+    "PartyRefreshTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Обновить стол",
+      "en-US": "Refresh table"
+    },
+    "PartyRequestFloor": {
+      "table": "SharedPhone",
+      "ru-RU": "Попросить слово",
+      "en-US": "Ask for the floor"
+    },
+    "PartyResume": {
+      "table": "SharedPhone",
+      "ru-RU": "Вернуться",
+      "en-US": "Resume"
+    },
+    "PartyRoundNumber": {
+      "table": "SharedPhone",
+      "ru-RU": "РАУНД {Round}",
+      "en-US": "ROUND {Round}"
+    },
+    "PartyRoutes": {
+      "table": "SharedPhone",
+      "ru-RU": "Маршруты",
+      "en-US": "Routes"
+    },
+    "PartySavedTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Сохранённый стол",
+      "en-US": "Saved table"
+    },
+    "PartySavedTables": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваши столы в этом браузере",
+      "en-US": "Your tables in this browser"
+    },
+    "PartySeatCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} игрок из {Total}",
+        "few": "{Count} игрока из {Total}",
+        "many": "{Count} игроков из {Total}",
+        "other": "{Count} игрока из {Total}"
+      },
+      "en-US": {
+        "one": "{Count} player out of {Total}",
+        "other": "{Count} players out of {Total}"
+      }
+    },
+    "PartySeatHeading": {
+      "table": "SharedPhone",
+      "ru-RU": "ВАШЕ МЕСТО {SeatIndex}",
+      "en-US": "YOUR SEAT {SeatIndex}"
+    },
+    "PartySeatKeySaved": {
+      "table": "SharedPhone",
+      "ru-RU": "Ключ места сохранён",
+      "en-US": "Seat key saved"
+    },
+    "PartySeatOwnershipHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Каждый игрок занимает своё место",
+      "en-US": "Each player has their own seat"
+    },
+    "PartySeatRestoreHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "После входа браузер запомнит ваше место. На другом устройстве понадобится отдельное свободное место.",
+      "en-US": "After joining, this browser remembers your seat. A different device needs its own available seat."
+    },
+    "PartySeatStorageFailure": {
+      "table": "SharedPhone",
+      "ru-RU": "Браузер не разрешил сохранить ключ места. Не закрывайте вкладку до окончания игры.",
+      "en-US": "The browser could not save your seat key. Keep this tab open until you finish."
+    },
+    "PartySelfMarker": {
+      "table": "SharedPhone",
+      "ru-RU": "вы",
+      "en-US": "you"
+    },
+    "PartySendMessage": {
+      "table": "SharedPhone",
+      "ru-RU": "Отправить",
+      "en-US": "Send"
+    },
+    "PartySetting": {
+      "table": "SharedPhone",
+      "ru-RU": "Сеттинг",
+      "en-US": "Setting"
+    },
+    "PartyShellBrand": {
+      "table": "SharedPhone",
+      "ru-RU": "Голос миров",
+      "en-US": "Voice of Worlds"
+    },
+    "PartyShellConversation": {
+      "table": "SharedPhone",
+      "ru-RU": "Разговор за столом",
+      "en-US": "Table conversation"
+    },
+    "PartyShellFooter": {
+      "table": "SharedPhone",
+      "ru-RU": "Общая история. Ваш собственный герой.",
+      "en-US": "One shared story. Your own hero."
+    },
+    "PartyShellHome": {
+      "table": "SharedPhone",
+      "ru-RU": "← К одиночной игре",
+      "en-US": "← Back to solo play"
+    },
+    "PartyShellInviteHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Ссылка открывает свободное место. Ваш ключ места остаётся в этом браузере.",
+      "en-US": "The link admits a new player. Your seat key stays in this browser."
+    },
+    "PartyShellInviteLabel": {
+      "table": "SharedPhone",
+      "ru-RU": "Ссылка для друзей",
+      "en-US": "Invitation for your friends"
+    },
+    "PartyShellJournal": {
+      "table": "SharedPhone",
+      "ru-RU": "Журнал событий",
+      "en-US": "Event journal"
+    },
+    "PartyShellKeeperHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Рассказывайте, что делает герой. Ведущий предложит ставку; движок подтвердит исход.",
+      "en-US": "Describe what your hero does. The storyteller offers the stakes; the engine resolves the outcome."
+    },
+    "PartyShellMessage": {
+      "table": "SharedPhone",
+      "ru-RU": "Сообщение",
+      "en-US": "Message"
+    },
+    "PartyShellMode": {
+      "table": "SharedPhone",
+      "ru-RU": "Режим реплики",
+      "en-US": "Speaking mode"
+    },
+    "PartyShellRecipient": {
+      "table": "SharedPhone",
+      "ru-RU": "Кому",
+      "en-US": "Recipient"
+    },
+    "PartyShellStoryteller": {
+      "table": "SharedPhone",
+      "ru-RU": "ЭТЕРИОН · ВЕДУЩИЙ",
+      "en-US": "AETHERION · STORYTELLER"
+    },
+    "PartyShellTable": {
+      "table": "SharedPhone",
+      "ru-RU": "ОБЩИЙ СТОЛ",
+      "en-US": "SHARED TABLE"
+    },
+    "PartySlotsByLevel": {
+      "table": "SharedPhone",
+      "ru-RU": "Ячейки по уровням",
+      "en-US": "Slots by level"
+    },
+    "PartySpecies": {
+      "table": "SharedPhone",
+      "ru-RU": "Вид",
+      "en-US": "Species"
+    },
+    "PartySpellLevel": {
+      "table": "SharedPhone",
+      "ru-RU": "уровень",
+      "en-US": "level"
+    },
+    "PartySpellSlots": {
+      "table": "SharedPhone",
+      "ru-RU": "Ячейки заклинаний",
+      "en-US": "Spell slots"
+    },
+    "PartyStakes": {
+      "table": "SharedPhone",
+      "ru-RU": "Ставка",
+      "en-US": "Stakes"
+    },
+    "PartyStaleState": {
+      "table": "SharedPhone",
+      "ru-RU": "Стол уже изменился. Показано актуальное состояние; проверьте действие и повторите его.",
+      "en-US": "The table changed. Review the current state and try your action again."
+    },
+    "PartyStanding": {
+      "table": "SharedPhone",
+      "ru-RU": "Держится на ногах",
+      "en-US": "Standing"
+    },
+    "PartyStartStory": {
+      "table": "SharedPhone",
+      "ru-RU": "Начать общую историю",
+      "en-US": "Begin the shared story"
+    },
+    "PartyStartingLevel": {
+      "table": "SharedPhone",
+      "ru-RU": "Начальный уровень",
+      "en-US": "Starting level"
+    },
+    "PartyStoryTone": {
+      "table": "SharedPhone",
+      "ru-RU": "Тон истории",
+      "en-US": "Story tone"
+    },
+    "PartyStoryteller": {
+      "table": "SharedPhone",
+      "ru-RU": "Ведущий",
+      "en-US": "Storyteller"
+    },
+    "PartyStrength": {
+      "table": "SharedPhone",
+      "ru-RU": "Сила",
+      "en-US": "Strength"
+    },
+    "PartyStrictRules": {
+      "table": "SharedPhone",
+      "ru-RU": "Строгий D&D 2024",
+      "en-US": "Strict D&D 2024"
+    },
+    "PartySuccess": {
+      "table": "SharedPhone",
+      "ru-RU": "Успех",
+      "en-US": "Success"
+    },
+    "PartyTacticsCategory": {
+      "table": "SharedPhone",
+      "ru-RU": "Тактика и подготовка",
+      "en-US": "Tactics & readying"
+    },
+    "PartyTakeSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Занять место",
+      "en-US": "Take a seat"
+    },
+    "PartyTemporaryHitPoints": {
+      "table": "SharedPhone",
+      "ru-RU": "Временные хиты",
+      "en-US": "Temporary HP"
+    },
+    "PartyTrainedSkills": {
+      "table": "SharedPhone",
+      "ru-RU": "Владение навыками",
+      "en-US": "Trained skills"
+    },
+    "PartyTriggerAttackHit": {
+      "table": "SharedPhone",
+      "ru-RU": "Атака попала в цель",
+      "en-US": "An attack has hit"
+    },
+    "PartyTriggerOpportunityAttack": {
+      "table": "SharedPhone",
+      "ru-RU": "Провоцированная атака",
+      "en-US": "Opportunity attack"
+    },
+    "PartyTriggerReadyTrigger": {
+      "table": "SharedPhone",
+      "ru-RU": "Сработало подготовленное действие",
+      "en-US": "A readied action was triggered"
+    },
+    "PartyTriggerSpellCast": {
+      "table": "SharedPhone",
+      "ru-RU": "Накладывается заклинание",
+      "en-US": "A spell is being cast"
+    },
+    "PartyUnreadableReply": {
+      "table": "SharedPhone",
+      "ru-RU": "Сервер прислал нечитаемый ответ. Переподключитесь.",
+      "en-US": "The server reply could not be read. Reconnect."
+    },
+    "PartyVeilsPlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Без подробного описания",
+      "en-US": "Without detailed depiction"
+    },
+    "PartyWaitBeforeSwitch": {
+      "table": "SharedPhone",
+      "ru-RU": "Дождитесь ответа перед сменой стола.",
+      "en-US": "Wait for the reply before switching tables."
+    },
+    "PartyWaitForAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Подождите ответ на предыдущее действие.",
+      "en-US": "Wait for the previous action to finish."
+    },
+    "PartyWaitForConnection": {
+      "table": "SharedPhone",
+      "ru-RU": "Подождите восстановления связи.",
+      "en-US": "Wait for the connection to return."
+    },
+    "PartyWaitForHost": {
+      "table": "SharedPhone",
+      "ru-RU": "Ожидаем начала от создателя стола.",
+      "en-US": "Waiting for the host to begin."
+    },
+    "PartyWaitForReconnect": {
+      "table": "SharedPhone",
+      "ru-RU": "Связь восстанавливается. Дождитесь подключения и повторите действие.",
+      "en-US": "Reconnecting. Wait for the connection and try again."
+    },
+    "PartyWaitingForFriend": {
+      "table": "SharedPhone",
+      "ru-RU": "Ждём друга",
+      "en-US": "Waiting for a friend"
+    },
+    "PartyWaitingForReply": {
+      "table": "SharedPhone",
+      "ru-RU": "Ждём ответ…",
+      "en-US": "Waiting for reply…"
+    },
+    "PartyWisdom": {
+      "table": "SharedPhone",
+      "ru-RU": "Мудрость",
+      "en-US": "Wisdom"
+    },
+    "PartyWorldPremise": {
+      "table": "SharedPhone",
+      "ru-RU": "Замысел мира",
+      "en-US": "World premise"
+    },
+    "PartyWorldPremisePlaceholder": {
+      "table": "SharedPhone",
+      "ru-RU": "Город в вечных сумерках. Вы должны раскрыть тайну запертых ворот…",
+      "en-US": "A city in eternal twilight. Your party must uncover the secret of a locked gate…"
+    },
+    "PartyYourHero": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваш герой",
+      "en-US": "Your hero"
+    },
+    "PartyYourTurn": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваш ход",
+      "en-US": "Your turn"
+    },
+    "PassSpotlight": {
+      "table": "SharedPhone",
+      "ru-RU": "Передать слово",
+      "en-US": "Pass the floor",
+      "context": "Exploration floor handoff; does not end combat turn"
+    },
+    "PlanConflictWarning": {
+      "table": "SharedPhone",
+      "ru-RU": "Силовой план выдаст скрытный. Решите за столом, чью заявку подтвердить первой.",
+      "en-US": "The forceful plan will expose the stealthy one. Decide at the table whose proposal to confirm first.",
+      "nativeUse": "SharedPhone conflict between noisy and quiet plans"
+    },
+    "PlanOrderPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Планы пересекаются. Выберите, чей план выполнить первым.",
+      "en-US": "Plans overlap. Choose which plan to resolve first."
+    },
+    "PlayerNameLabel": {
+      "table": "Lobby",
+      "ru-RU": "Ваше имя",
+      "en-US": "Your name"
+    },
+    "PlayerNumber": {
+      "table": "SharedPhone",
+      "ru-RU": "Игрок {SeatIndex}",
+      "en-US": "Player {SeatIndex}"
+    },
+    "PlayerSeats": {
+      "table": "Lobby",
+      "ru-RU": "Места игроков",
+      "en-US": "Player seats"
+    },
+    "PlayersAtTable": {
+      "table": "Lobby",
+      "ru-RU": "Игроков за столом",
+      "en-US": "Players at the table"
+    },
+    "PlayersCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} игрок",
+        "few": "{Count} игрока",
+        "many": "{Count} игроков",
+        "other": "{Count} игрока"
+      },
+      "en-US": {
+        "one": "{Count} player",
+        "other": "{Count} players"
+      }
+    },
+    "PortraitUnavailable": {
+      "table": "SharedPhone",
+      "ru-RU": "Трёхмерный портрет недоступен.",
+      "en-US": "3D portrait unavailable."
+    },
+    "PrivateCurtainHandover": {
+      "table": "SharedPhone",
+      "ru-RU": "Передайте телефон. Игрок — {PlayerName}",
+      "en-US": "Pass the phone. Player — {PlayerName}",
+      "context": "Real person at the table; never reveals secret text"
+    },
+    "PrivateCurtainHint": {
+      "table": "SharedPhone",
+      "ru-RU": "Откройте сообщение, когда экран видите только вы.",
+      "en-US": "Reveal the message when only you can see the screen."
+    },
+    "PrivateCurtainTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Личное сообщение · {HeroName}",
+      "en-US": "Private message · {HeroName}",
+      "context": "Nominative case-safe for arbitrary fantasy hero names"
+    },
+    "PrivateNotesCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} личное сообщение",
+        "few": "{Count} личных сообщения",
+        "many": "{Count} личных сообщений",
+        "other": "{Count} личного сообщения"
+      },
+      "en-US": {
+        "one": "{Count} private note",
+        "other": "{Count} private notes"
+      }
+    },
+    "ProposeAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Предложить действие",
+      "en-US": "Propose action"
+    },
+    "PttCompactPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживать",
+      "en-US": "Hold to talk"
+    },
+    "PttHoldPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте и говорите · Место {SeatIndex}",
+      "en-US": "Hold to speak · Seat {SeatIndex}",
+      "nativeUse": "Seat-specific hold prompt, editor probe"
+    },
+    "PttSeatAria": {
+      "table": "SharedPhone",
+      "ru-RU": "Игрок {SeatIndex}. Удерживайте и говорите.",
+      "en-US": "Player {SeatIndex}. Hold to speak."
+    },
+    "PttShortPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте",
+      "en-US": "Hold to speak"
+    },
+    "PttSoloPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте и говорите",
+      "en-US": "Hold to speak"
+    },
+    "PttWorldAria": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте, чтобы описать мир",
+      "en-US": "Hold to describe the world"
+    },
+    "PttWorldPrompt": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте, чтобы задать мир",
+      "en-US": "Hold to describe your world"
+    },
+    "Reaction": {
+      "table": "Combat",
+      "ru-RU": "Реакция",
+      "en-US": "Reaction"
+    },
+    "ReactionDecline": {
+      "table": "Combat",
+      "ru-RU": "Не тратить реакцию",
+      "en-US": "Keep reaction",
+      "context": "Declines current trigger; reaction remains unused until next turn"
+    },
+    "ReactionTime": {
+      "table": "Combat",
+      "ru-RU": "Время на реакцию",
+      "en-US": "Reaction time"
+    },
+    "ReactionUnused": {
+      "table": "Combat",
+      "ru-RU": "Реакция не потрачена",
+      "en-US": "Reaction unused",
+      "context": "Idle turn-ledger indicator when no reaction window is open"
+    },
+    "ReactionUsed": {
+      "table": "Combat",
+      "ru-RU": "Реакция потрачена",
+      "en-US": "Reaction used"
+    },
+    "ReactionWindow": {
+      "table": "Combat",
+      "ru-RU": "Окно реакции",
+      "en-US": "Reaction window"
+    },
+    "ReactionWindowClosed": {
+      "table": "Combat",
+      "ru-RU": "Окно уже закрыто.",
+      "en-US": "This window has already closed."
+    },
+    "ReactionWindowTitle": {
+      "table": "Combat",
+      "ru-RU": "Окно реакции: {TriggerActor}",
+      "en-US": "Reaction window: {TriggerActor}",
+      "nativeUse": "Combat reactions with a named trigger"
+    },
+    "Ready": {
+      "table": "Lobby",
+      "ru-RU": "Готов",
+      "en-US": "Ready"
+    },
+    "ReadyCount": {
+      "table": "Lobby",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} герой готов из {Total}",
+        "few": "{Count} героя готовы из {Total}",
+        "many": "{Count} героев готовы из {Total}",
+        "other": "{Count} героя готовы из {Total}"
+      },
+      "en-US": {
+        "one": "{Count} hero ready out of {Total}",
+        "other": "{Count} heroes ready out of {Total}"
+      }
+    },
+    "Reconnect": {
+      "table": "Common",
+      "ru-RU": "Подключиться снова",
+      "en-US": "Reconnect",
+      "nativeUse": "Common connection controls"
+    },
+    "Reconnecting": {
+      "table": "Common",
+      "ru-RU": "Связь прервалась. Восстанавливаю стол…",
+      "en-US": "Reconnecting to the table…"
+    },
+    "RemainingMovement": {
+      "table": "Combat",
+      "ru-RU": "{Count} фт",
+      "en-US": "{Count} ft"
+    },
+    "ResolveProposalFirst": {
+      "table": "SharedPhone",
+      "ru-RU": "Сначала решите, что делать с текущей заявкой.",
+      "en-US": "Resolve the current proposal first."
+    },
+    "RespondPrompt": {
+      "table": "Combat",
+      "ru-RU": "{HeroName}, можно применить реакцию. Выберите вариант",
+      "en-US": "{HeroName}, you can use a reaction. Choose an option",
+      "context": "Spoken only on active reaction trigger"
+    },
+    "ResumeTable": {
+      "table": "Lobby",
+      "ru-RU": "Вернуться за стол",
+      "en-US": "Return to your table"
+    },
+    "ReturnToTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Вернуть на стол",
+      "en-US": "Return to table"
+    },
+    "ReviewWorld": {
+      "table": "Lobby",
+      "ru-RU": "Обсудить и утвердить мир",
+      "en-US": "Review the world"
+    },
+    "RotateSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Повернуть сектор",
+      "en-US": "Rotate seat"
+    },
+    "RoundNumber": {
+      "table": "Combat",
+      "ru-RU": "Раунд {Round}",
+      "en-US": "Round {Round}"
+    },
+    "Routes": {
+      "table": "SharedPhone",
+      "ru-RU": "Маршруты",
+      "en-US": "Routes"
+    },
+    "SeatIdentity": {
+      "table": "SharedPhone",
+      "ru-RU": "{HeroName} · Место {SeatIndex}",
+      "en-US": "{HeroName} · Seat {SeatIndex}"
+    },
+    "SeatNumber": {
+      "table": "SharedPhone",
+      "ru-RU": "Место {SeatIndex}",
+      "en-US": "Seat {SeatIndex}"
+    },
+    "SeatProgress": {
+      "table": "SharedPhone",
+      "ru-RU": "Место {SeatIndex} / {Count}",
+      "en-US": "Seat {SeatIndex} / {Count}"
+    },
+    "SeatReady": {
+      "table": "Lobby",
+      "ru-RU": "Герой готов",
+      "en-US": "Hero ready"
+    },
+    "SeatResumeFailed": {
+      "table": "SharedPhone",
+      "ru-RU": "Не удалось подтвердить место.",
+      "en-US": "Could not resume this seat."
+    },
+    "SecondsCount": {
+      "table": "SharedPhone",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} секунда",
+        "few": "{Count} секунды",
+        "many": "{Count} секунд",
+        "other": "{Count} секунды"
+      },
+      "en-US": {
+        "one": "{Count} second",
+        "other": "{Count} seconds"
+      }
+    },
+    "Setting": {
+      "table": "Lobby",
+      "ru-RU": "Сеттинг",
+      "en-US": "Setting"
+    },
+    "SettingPlaceholder": {
+      "table": "Lobby",
+      "ru-RU": "Фэнтези, нуар, космоопера…",
+      "en-US": "Fantasy, noir, space opera…"
+    },
+    "SharedTable": {
+      "table": "SharedPhone",
+      "ru-RU": "Общий стол",
+      "en-US": "Shared table"
+    },
+    "Shield": {
+      "table": "Combat",
+      "ru-RU": "Щит",
+      "en-US": "Shield",
+      "nativeUse": "Combat reaction label"
+    },
+    "SkipAll": {
+      "table": "SharedPhone",
+      "ru-RU": "Пропустить все",
+      "en-US": "Decline all"
+    },
+    "Solo": {
+      "table": "SharedPhone",
+      "ru-RU": "Соло",
+      "en-US": "Solo"
+    },
+    "SoloAbilities": {
+      "table": "Common",
+      "ru-RU": "Характеристики",
+      "en-US": "Abilities"
+    },
+    "SoloAbilityBonusLabel": {
+      "table": "Common",
+      "ru-RU": "Бонус {Ability}",
+      "en-US": "{Ability} bonus"
+    },
+    "SoloAbilityBonuses": {
+      "table": "Common",
+      "ru-RU": "Бонусы характеристик",
+      "en-US": "Ability score bonuses"
+    },
+    "SoloAbilityGeneration": {
+      "table": "Common",
+      "ru-RU": "Способ определения",
+      "en-US": "Ability generation"
+    },
+    "SoloActionUnavailable": {
+      "table": "Common",
+      "ru-RU": "Действие недоступно. Проверьте параметры и попробуйте снова.",
+      "en-US": "This action is unavailable. Check your choices and try again."
+    },
+    "SoloAddHomeScreen": {
+      "table": "Common",
+      "ru-RU": "Добавь игру на экран «Домой»",
+      "en-US": "Add to Home Screen"
+    },
+    "SoloAssignThreePoints": {
+      "table": "Common",
+      "ru-RU": "Распределите ровно 3 очка: +2/+1 или +1/+1/+1.",
+      "en-US": "Assign exactly 3 points: +2/+1 or +1/+1/+1."
+    },
+    "SoloAttunementLimit": {
+      "table": "Common",
+      "ru-RU": "Настройка · до 3 предметов",
+      "en-US": "Attunement · up to 3 items"
+    },
+    "SoloAuthoredProfile": {
+      "table": "Common",
+      "ru-RU": "Авторский профиль",
+      "en-US": "Authored profile"
+    },
+    "SoloAuthoredProfileDescription": {
+      "table": "Common",
+      "ru-RU": "Оберег соло, до 2 зелий за бой и 2 коротких отдыхов до долгого. Социальное отвлечение в бою и защита соло от мгновенной смерти. Долгий отдых — раз в 16 часов, с ростом угрозы.",
+      "en-US": "Solo ward, up to two healing consumables per battle and two short rests between long rests. Combat distraction and solo protection against instant death. Long rests advance the threat and require 16 hours."
+    },
+    "SoloBackToCharacter": {
+      "table": "Common",
+      "ru-RU": "Вернуться к персонажу",
+      "en-US": "Back to character"
+    },
+    "SoloBackground": {
+      "table": "Common",
+      "ru-RU": "Предыстория",
+      "en-US": "Background"
+    },
+    "SoloBackgroundBonuses": {
+      "table": "Common",
+      "ru-RU": "Бонусы предыстории",
+      "en-US": "Background bonuses"
+    },
+    "SoloBackgroundBonusesHint": {
+      "table": "Common",
+      "ru-RU": "Выберите +2 к одной и +1 к другой либо +1 ко всем трём. Бонусы определяет предыстория.",
+      "en-US": "Choose +2 to one and +1 to another, or +1 to all three. Your background determines these bonuses."
+    },
+    "SoloBackgroundBonusesRequired": {
+      "table": "Common",
+      "ru-RU": "Распределите бонусы предыстории: +2/+1 или +1/+1/+1.",
+      "en-US": "Assign background bonuses: +2/+1 or +1/+1/+1."
+    },
+    "SoloBackgroundRequired": {
+      "table": "Common",
+      "ru-RU": "Выберите предысторию.",
+      "en-US": "Choose a background."
+    },
+    "SoloBackgrounds": {
+      "table": "Common",
+      "ru-RU": "Предыстории",
+      "en-US": "Backgrounds"
+    },
+    "SoloBeginStory": {
+      "table": "Common",
+      "ru-RU": "Начать историю",
+      "en-US": "Begin your story"
+    },
+    "SoloBonusPattern": {
+      "table": "Common",
+      "ru-RU": "+2/+1 или +1/+1/+1",
+      "en-US": "+2/+1 or +1/+1/+1"
+    },
+    "SoloBonusesAssigned": {
+      "table": "Common",
+      "ru-RU": "Бонусы распределены",
+      "en-US": "Bonuses assigned"
+    },
+    "SoloCampaign": {
+      "table": "Common",
+      "ru-RU": "Кампания",
+      "en-US": "Campaign"
+    },
+    "SoloCampaignProfile": {
+      "table": "Common",
+      "ru-RU": "Профиль этой кампании",
+      "en-US": "This campaign’s profile"
+    },
+    "SoloCardChoiceHint": {
+      "table": "Common",
+      "ru-RU": "Откройте карточку, изучите её особенности и сделайте свой выбор.",
+      "en-US": "Open a card, discover its features and make your choice."
+    },
+    "SoloCaster": {
+      "table": "Common",
+      "ru-RU": "Арканист",
+      "en-US": "Caster"
+    },
+    "SoloCatalogCount": {
+      "table": "Common",
+      "ru-RU": "{Count} / {Total}",
+      "en-US": "{Count} / {Total}"
+    },
+    "SoloChaosOrder": {
+      "table": "Common",
+      "ru-RU": "Хаос ↔ Порядок",
+      "en-US": "Chaos ↔ Order"
+    },
+    "SoloCharacterChoice": {
+      "table": "Common",
+      "ru-RU": "Выберите путь, народ и предысторию из каталога этого мира.",
+      "en-US": "Choose a path, people and background from this world’s catalog."
+    },
+    "SoloCharacterChoices": {
+      "table": "Common",
+      "ru-RU": "Выбранный персонаж",
+      "en-US": "Character choices"
+    },
+    "SoloCharismaShort": {
+      "table": "Common",
+      "ru-RU": "ХАР",
+      "en-US": "CHA"
+    },
+    "SoloChoiceShapesStory": {
+      "table": "Common",
+      "ru-RU": "Каждый выбор определяет вашу историю",
+      "en-US": "Every choice shapes your story"
+    },
+    "SoloChoose": {
+      "table": "Common",
+      "ru-RU": "Сделайте выбор",
+      "en-US": "Choose…"
+    },
+    "SoloChooseBackground": {
+      "table": "Common",
+      "ru-RU": "Выбрать эту предысторию",
+      "en-US": "Choose this background"
+    },
+    "SoloChooseBackgroundHint": {
+      "table": "Common",
+      "ru-RU": "Выберите предысторию, чтобы открыть три доступные характеристики.",
+      "en-US": "Choose a background to reveal its three eligible abilities."
+    },
+    "SoloChoosePath": {
+      "table": "Common",
+      "ru-RU": "Выбрать этот путь",
+      "en-US": "Choose this path"
+    },
+    "SoloChoosePathForScores": {
+      "table": "Common",
+      "ru-RU": "Выберите путь героя, чтобы распределить характеристики.",
+      "en-US": "Choose a hero path to assign your ability scores."
+    },
+    "SoloChoosePeople": {
+      "table": "Common",
+      "ru-RU": "Выбрать этот народ",
+      "en-US": "Select"
+    },
+    "SoloChoosePeopleHint": {
+      "table": "Common",
+      "ru-RU": "Сначала выберите народ, чтобы решить, какую историю вы расскажете о себе.",
+      "en-US": "Choose your people to decide which story you will tell about yourself."
+    },
+    "SoloChosen": {
+      "table": "Common",
+      "ru-RU": "Выбрано {Count}/{Total} · {Status}",
+      "en-US": "Chosen {Count}/{Total} · {Status}"
+    },
+    "SoloClarifyIntent": {
+      "table": "Common",
+      "ru-RU": "Уточните намерение: что именно вы хотите сделать?",
+      "en-US": "Clarify your intent: what exactly would you like to do?"
+    },
+    "SoloClassDefault": {
+      "table": "Common",
+      "ru-RU": "По классу",
+      "en-US": "Class default"
+    },
+    "SoloCombatStyle": {
+      "table": "Common",
+      "ru-RU": "Как вы сражаетесь",
+      "en-US": "Your combat style"
+    },
+    "SoloConnected": {
+      "table": "Common",
+      "ru-RU": "Связь установлена",
+      "en-US": "Connected"
+    },
+    "SoloConnecting": {
+      "table": "Common",
+      "ru-RU": "Подключение…",
+      "en-US": "Connecting…"
+    },
+    "SoloConstitutionShort": {
+      "table": "Common",
+      "ru-RU": "ТЕЛ",
+      "en-US": "CON"
+    },
+    "SoloContinueWorldCreation": {
+      "table": "Common",
+      "ru-RU": "Вернуться к сотворению мира",
+      "en-US": "Continue world creation"
+    },
+    "SoloCozy": {
+      "table": "Common",
+      "ru-RU": "Уютный",
+      "en-US": "Cozy"
+    },
+    "SoloCreateWorld": {
+      "table": "Common",
+      "ru-RU": "Создать мир",
+      "en-US": "Create world"
+    },
+    "SoloCreationSteps": {
+      "table": "Common",
+      "ru-RU": "Этапы создания",
+      "en-US": "Creation steps"
+    },
+    "SoloCulturalPath": {
+      "table": "Common",
+      "ru-RU": "Культурный путь",
+      "en-US": "Cultural path"
+    },
+    "SoloCulturalPathRequired": {
+      "table": "Common",
+      "ru-RU": "Решите, следовать ли культуре своего народа.",
+      "en-US": "Choose how you relate to your people’s culture."
+    },
+    "SoloCultureExpectations": {
+      "table": "Common",
+      "ru-RU": "Культура задаёт ожидания общества. Ваши поступки и мораль принадлежат вам.",
+      "en-US": "Culture shapes society’s expectations. Your choices and morality remain yours."
+    },
+    "SoloCultureReputation": {
+      "table": "Common",
+      "ru-RU": "Культура и репутация",
+      "en-US": "Culture & reputation"
+    },
+    "SoloCurrency": {
+      "table": "Common",
+      "ru-RU": "Валюта",
+      "en-US": "Currency"
+    },
+    "SoloCyberpunk": {
+      "table": "Common",
+      "ru-RU": "Киберпанк",
+      "en-US": "Cyberpunk"
+    },
+    "SoloDark": {
+      "table": "Common",
+      "ru-RU": "Мрачный",
+      "en-US": "Dark"
+    },
+    "SoloDefyCulture": {
+      "table": "Common",
+      "ru-RU": "Пойти наперекор",
+      "en-US": "Defy expectations"
+    },
+    "SoloDefyCultureDescription": {
+      "table": "Common",
+      "ru-RU": "Выбрать путь бунтаря. Поступки изменят отношение к вам.",
+      "en-US": "Take a rebel’s path. Your deeds will reshape your reputation."
+    },
+    "SoloDescribeWorld": {
+      "table": "Common",
+      "ru-RU": "Опишите мир или расскажите о нём Этериону.",
+      "en-US": "Describe your world or tell Aetherion about it."
+    },
+    "SoloDexterityShort": {
+      "table": "Common",
+      "ru-RU": "ЛОВ",
+      "en-US": "DEX"
+    },
+    "SoloDiscussPremise": {
+      "table": "Common",
+      "ru-RU": "Обсудить замысел с рассказчиком",
+      "en-US": "Discuss your premise with the storyteller"
+    },
+    "SoloEditPremiseBoundaries": {
+      "table": "Common",
+      "ru-RU": "Изменить замысел и границы",
+      "en-US": "Edit premise & boundaries"
+    },
+    "SoloEditWorld": {
+      "table": "Common",
+      "ru-RU": "Изменить мир",
+      "en-US": "Edit world"
+    },
+    "SoloEvilGood": {
+      "table": "Common",
+      "ru-RU": "Зло ↔ Добро",
+      "en-US": "Evil ↔ Good"
+    },
+    "SoloExcludeStory": {
+      "table": "Common",
+      "ru-RU": "Исключить из истории",
+      "en-US": "Exclude from the story"
+    },
+    "SoloExcludedTopics": {
+      "table": "Common",
+      "ru-RU": "Темы, которых не должно быть",
+      "en-US": "Topics that must not appear"
+    },
+    "SoloFantasy": {
+      "table": "Common",
+      "ru-RU": "Фэнтези",
+      "en-US": "Fantasy"
+    },
+    "SoloFindYourself": {
+      "table": "Common",
+      "ru-RU": "02 · Найдите себя в этом мире",
+      "en-US": "02 · Find yourself in this world"
+    },
+    "SoloFollowCulture": {
+      "table": "Common",
+      "ru-RU": "Следовать пути народа",
+      "en-US": "Follow your people"
+    },
+    "SoloFollowCultureDescription": {
+      "table": "Common",
+      "ru-RU": "Разделить традиции и стартовую связь с родной фракцией.",
+      "en-US": "Share your traditions and an initial bond with your home faction."
+    },
+    "SoloForbiddenConflict": {
+      "table": "Common",
+      "ru-RU": "Замысел противоречит указанным границам. Уточните описание мира.",
+      "en-US": "The premise conflicts with your boundaries. Revise the world description."
+    },
+    "SoloForgeFailed": {
+      "table": "Common",
+      "ru-RU": "Не удалось открыть историю. Черновик сохранён; повторите подтверждение.",
+      "en-US": "Your story could not be opened. Your draft is preserved; confirm again."
+    },
+    "SoloForgeHeroAbilities": {
+      "table": "Common",
+      "ru-RU": "Герой и способности",
+      "en-US": "Hero and abilities"
+    },
+    "SoloForgeMapThreats": {
+      "table": "Common",
+      "ru-RU": "Карта и угрозы",
+      "en-US": "Map and threats"
+    },
+    "SoloForgeOpeningScene": {
+      "table": "Common",
+      "ru-RU": "Первая встреча",
+      "en-US": "Opening scene"
+    },
+    "SoloForgeProgress": {
+      "table": "Common",
+      "ru-RU": "{HeroName} · {Progress}%",
+      "en-US": "{HeroName} · {Progress}%"
+    },
+    "SoloForgeWorldLaws": {
+      "table": "Common",
+      "ru-RU": "Законы мира",
+      "en-US": "Laws of the world"
+    },
+    "SoloFullScreen": {
+      "table": "Common",
+      "ru-RU": "На весь экран",
+      "en-US": "Full screen"
+    },
+    "SoloGiveWorldVoice": {
+      "table": "Common",
+      "ru-RU": "01 · Дайте миру голос",
+      "en-US": "01 · Give your world a voice"
+    },
+    "SoloGravity": {
+      "table": "Common",
+      "ru-RU": "Гравитация",
+      "en-US": "Gravity"
+    },
+    "SoloGravitySummary": {
+      "table": "Common",
+      "ru-RU": "Гравитация: {Gravity} g",
+      "en-US": "Gravity: {Gravity} g"
+    },
+    "SoloGravityValue": {
+      "table": "Common",
+      "ru-RU": "{Gravity} g",
+      "en-US": "{Gravity} g"
+    },
+    "SoloHeroAbilities": {
+      "table": "Common",
+      "ru-RU": "Характеристики героя",
+      "en-US": "Hero abilities"
+    },
+    "SoloHeroName": {
+      "table": "Common",
+      "ru-RU": "Имя героя",
+      "en-US": "Hero name"
+    },
+    "SoloHeroNamePrompt": {
+      "table": "Common",
+      "ru-RU": "Как вас будут звать?",
+      "en-US": "What will they call you?"
+    },
+    "SoloHeroNameRequired": {
+      "table": "Common",
+      "ru-RU": "Назовите героя.",
+      "en-US": "Name your hero."
+    },
+    "SoloHeroNamed": {
+      "table": "Common",
+      "ru-RU": "Герой назван",
+      "en-US": "Hero named"
+    },
+    "SoloHeroPath": {
+      "table": "Common",
+      "ru-RU": "Путь героя",
+      "en-US": "Hero path"
+    },
+    "SoloHeroPaths": {
+      "table": "Common",
+      "ru-RU": "Пути героя",
+      "en-US": "Hero paths"
+    },
+    "SoloHeroQuestion": {
+      "table": "Common",
+      "ru-RU": "Кем вы станете?",
+      "en-US": "Who will you become?"
+    },
+    "SoloHeroReady": {
+      "table": "Common",
+      "ru-RU": "Готовность · 1 из 1",
+      "en-US": "Readiness · 1 of 1"
+    },
+    "SoloHeroic": {
+      "table": "Common",
+      "ru-RU": "Героический",
+      "en-US": "Heroic"
+    },
+    "SoloHoldToSpeak": {
+      "table": "Common",
+      "ru-RU": "Удерживай, чтобы говорить",
+      "en-US": "Hold to speak"
+    },
+    "SoloHoldToSpeakAccessible": {
+      "table": "Common",
+      "ru-RU": "Удерживайте, чтобы говорить",
+      "en-US": "Hold to speak"
+    },
+    "SoloInnateTraits": {
+      "table": "Common",
+      "ru-RU": "Природные особенности",
+      "en-US": "Innate traits"
+    },
+    "SoloInspirationRequest": {
+      "table": "Common",
+      "ru-RU": "Предложи идею необычного мира. Героя я выберу после создания мира.",
+      "en-US": "Suggest an unusual world. I will choose my hero after the world is created."
+    },
+    "SoloInspireMe": {
+      "table": "Common",
+      "ru-RU": "Предложи идею",
+      "en-US": "Inspire me"
+    },
+    "SoloIntelligenceShort": {
+      "table": "Common",
+      "ru-RU": "ИНТ",
+      "en-US": "INT"
+    },
+    "SoloInvalidWorld": {
+      "table": "Common",
+      "ru-RU": "Не удалось подтвердить замысел мира. Проверьте описание и повторите создание.",
+      "en-US": "The world premise could not be confirmed. Check its description and prepare it again."
+    },
+    "SoloKeepOffscreen": {
+      "table": "Common",
+      "ru-RU": "Оставить за кадром",
+      "en-US": "Keep offscreen"
+    },
+    "SoloLinkingWorlds": {
+      "table": "Common",
+      "ru-RU": "Связываю миры",
+      "en-US": "Linking worlds"
+    },
+    "SoloListening": {
+      "table": "Common",
+      "ru-RU": "Слушаю…",
+      "en-US": "Listening…"
+    },
+    "SoloLongRestDuration": {
+      "table": "Common",
+      "ru-RU": "Долгий отдых · 8 часов",
+      "en-US": "Long rest · 8 hours"
+    },
+    "SoloMarksman": {
+      "table": "Common",
+      "ru-RU": "Следопыт",
+      "en-US": "Marksman"
+    },
+    "SoloMaterialCulture": {
+      "table": "Common",
+      "ru-RU": "Материальная культура",
+      "en-US": "Material culture"
+    },
+    "SoloMicrophoneInstructions": {
+      "table": "Common",
+      "ru-RU": "Чтобы говорить, удерживай микрофон. Отпусти, чтобы отправить реплику. Действие можно ввести и текстом.",
+      "en-US": "Hold the microphone to talk. Release to send, or type an action instead."
+    },
+    "SoloMotto": {
+      "table": "Common",
+      "ru-RU": "Назови мир. Брось вызов судьбе.",
+      "en-US": "Speak the World. Roll Your Fate."
+    },
+    "SoloMusicEffects": {
+      "table": "Common",
+      "ru-RU": "Музыка и эффекты",
+      "en-US": "Music and effects"
+    },
+    "SoloNameHero": {
+      "table": "Common",
+      "ru-RU": "Назовите героя",
+      "en-US": "Name your hero"
+    },
+    "SoloNarrating": {
+      "table": "Common",
+      "ru-RU": "Этерион говорит",
+      "en-US": "Aetherion is speaking"
+    },
+    "SoloNext": {
+      "table": "Common",
+      "ru-RU": "Следующая",
+      "en-US": "Next"
+    },
+    "SoloNoSearchMatches": {
+      "table": "Common",
+      "ru-RU": "Ничего не найдено. Измените запрос.",
+      "en-US": "No matches. Try another search."
+    },
+    "SoloNoir": {
+      "table": "Common",
+      "ru-RU": "Нуар",
+      "en-US": "Noir"
+    },
+    "SoloNotSpecified": {
+      "table": "Common",
+      "ru-RU": "Не указано",
+      "en-US": "Not specified"
+    },
+    "SoloOffscreenTopics": {
+      "table": "Common",
+      "ru-RU": "Темы без подробного описания",
+      "en-US": "Topics without detailed depiction"
+    },
+    "SoloOneShot": {
+      "table": "Common",
+      "ru-RU": "Один вечер",
+      "en-US": "One-shot"
+    },
+    "SoloOpeningStory": {
+      "table": "Common",
+      "ru-RU": "Открываем вашу историю",
+      "en-US": "Opening your story"
+    },
+    "SoloOriginBonuses": {
+      "table": "Common",
+      "ru-RU": "Бонусы происхождения",
+      "en-US": "Origin bonuses"
+    },
+    "SoloOriginBonusesError": {
+      "table": "Common",
+      "ru-RU": "Проверьте бонусы предыстории: +2/+1 или +1/+1/+1 по доступным характеристикам.",
+      "en-US": "Check background bonuses: +2/+1 or +1/+1/+1 among its eligible abilities."
+    },
+    "SoloOriginFeat": {
+      "table": "Common",
+      "ru-RU": "Черта происхождения",
+      "en-US": "Origin feat"
+    },
+    "SoloOtherTabSynchronized": {
+      "table": "Common",
+      "ru-RU": "В другой вкладке уже сделан ход. Мир синхронизирован.",
+      "en-US": "Another tab played this turn. World synchronized."
+    },
+    "SoloParty": {
+      "table": "Common",
+      "ru-RU": "Вместе",
+      "en-US": "Party"
+    },
+    "SoloPath": {
+      "table": "Common",
+      "ru-RU": "Путь",
+      "en-US": "Path"
+    },
+    "SoloPathRequired": {
+      "table": "Common",
+      "ru-RU": "Выберите путь героя.",
+      "en-US": "Choose a hero path."
+    },
+    "SoloPeople": {
+      "table": "Common",
+      "ru-RU": "Народ",
+      "en-US": "People"
+    },
+    "SoloPeopleRequired": {
+      "table": "Common",
+      "ru-RU": "Выберите народ.",
+      "en-US": "Choose your people."
+    },
+    "SoloPeoples": {
+      "table": "Common",
+      "ru-RU": "Народы мира",
+      "en-US": "Peoples"
+    },
+    "SoloPhysicsBoundaries": {
+      "table": "Common",
+      "ru-RU": "Физика мира и личные границы",
+      "en-US": "World physics & personal boundaries"
+    },
+    "SoloPilotRulesScope": {
+      "table": "Common",
+      "ru-RU": "Пилот пока поддерживает часть правил D&D 2024.",
+      "en-US": "This pilot implements part of the D&D 2024 rules."
+    },
+    "SoloPlayAbilityRolls": {
+      "table": "Common",
+      "ru-RU": "Броски характеристик",
+      "en-US": "Ability rolls"
+    },
+    "SoloPlayAcceptNewRoll": {
+      "table": "Common",
+      "ru-RU": "Новый результат открыт. Прими этот бросок, чтобы продолжить.",
+      "en-US": "The new result is revealed. Accept this roll to continue."
+    },
+    "SoloPlayAcceptOrReroll": {
+      "table": "Common",
+      "ru-RU": "Результат открыт. Прими бросок или потрать Вдохновение на переброс.",
+      "en-US": "The result is revealed. Accept the roll or spend Inspiration to reroll."
+    },
+    "SoloPlayActive": {
+      "table": "Common",
+      "ru-RU": "Готово",
+      "en-US": "Ready"
+    },
+    "SoloPlayAfterRollDecision": {
+      "table": "Common",
+      "ru-RU": "Решение после броска",
+      "en-US": "After-roll decision"
+    },
+    "SoloPlayAlignmentCE": {
+      "table": "Common",
+      "ru-RU": "Хаотично-злой",
+      "en-US": "Chaotic Evil"
+    },
+    "SoloPlayAlignmentCG": {
+      "table": "Common",
+      "ru-RU": "Хаотично-добрый",
+      "en-US": "Chaotic Good"
+    },
+    "SoloPlayAlignmentCN": {
+      "table": "Common",
+      "ru-RU": "Хаотично-нейтральный",
+      "en-US": "Chaotic Neutral"
+    },
+    "SoloPlayAlignmentLE": {
+      "table": "Common",
+      "ru-RU": "Законно-злой",
+      "en-US": "Lawful Evil"
+    },
+    "SoloPlayAlignmentLG": {
+      "table": "Common",
+      "ru-RU": "Законно-добрый",
+      "en-US": "Lawful Good"
+    },
+    "SoloPlayAlignmentLN": {
+      "table": "Common",
+      "ru-RU": "Законно-нейтральный",
+      "en-US": "Lawful Neutral"
+    },
+    "SoloPlayAlignmentN": {
+      "table": "Common",
+      "ru-RU": "Истинно нейтральный",
+      "en-US": "True Neutral"
+    },
+    "SoloPlayAlignmentNE": {
+      "table": "Common",
+      "ru-RU": "Нейтрально-злой",
+      "en-US": "Neutral Evil"
+    },
+    "SoloPlayAlignmentNG": {
+      "table": "Common",
+      "ru-RU": "Нейтрально-добрый",
+      "en-US": "Neutral Good"
+    },
+    "SoloPlayAlignmentReputation": {
+      "table": "Common",
+      "ru-RU": "Мировоззрение и репутация",
+      "en-US": "Alignment & reputation"
+    },
+    "SoloPlayArmor": {
+      "table": "Common",
+      "ru-RU": "КД",
+      "en-US": "AC"
+    },
+    "SoloPlayAttunement": {
+      "table": "Common",
+      "ru-RU": "Настройка артефактов",
+      "en-US": "Attunement"
+    },
+    "SoloPlayAvailableActions": {
+      "table": "Common",
+      "ru-RU": "Доступные действия",
+      "en-US": "Available actions"
+    },
+    "SoloPlayBag": {
+      "table": "Common",
+      "ru-RU": "Сумка",
+      "en-US": "Inventory"
+    },
+    "SoloPlayBloodied": {
+      "table": "Common",
+      "ru-RU": "Изранен",
+      "en-US": "Bloodied"
+    },
+    "SoloPlayBloodiedSuffix": {
+      "table": "Common",
+      "ru-RU": " · Изранен",
+      "en-US": " · Bloodied"
+    },
+    "SoloPlayBonus": {
+      "table": "Common",
+      "ru-RU": "Бонус",
+      "en-US": "Bonus"
+    },
+    "SoloPlayBounty": {
+      "table": "Common",
+      "ru-RU": "Награда за голову",
+      "en-US": "Bounty"
+    },
+    "SoloPlayCamp": {
+      "table": "Common",
+      "ru-RU": "Тихий миг у огня",
+      "en-US": "A moment by the fire"
+    },
+    "SoloPlayCharacterProgression": {
+      "table": "Common",
+      "ru-RU": "Развитие героя",
+      "en-US": "Character progression"
+    },
+    "SoloPlayCharacterReputation": {
+      "table": "Common",
+      "ru-RU": "Репутация героя",
+      "en-US": "Character reputation"
+    },
+    "SoloPlayCharisma": {
+      "table": "Common",
+      "ru-RU": "Харизма",
+      "en-US": "Charisma"
+    },
+    "SoloPlayCheck": {
+      "table": "Common",
+      "ru-RU": "Проверка",
+      "en-US": "Check"
+    },
+    "SoloPlayClueSearch": {
+      "table": "Common",
+      "ru-RU": "Поиск улики",
+      "en-US": "Look for a clue"
+    },
+    "SoloPlayCombatTitle": {
+      "table": "Common",
+      "ru-RU": "Раунд {Round} · {Opponent}",
+      "en-US": "Round {Round} · {Opponent}"
+    },
+    "SoloPlayCompleted": {
+      "table": "Common",
+      "ru-RU": "События твоего пути",
+      "en-US": "Echoes of your journey"
+    },
+    "SoloPlayConcentration": {
+      "table": "Common",
+      "ru-RU": "Концентрация",
+      "en-US": "Concentration"
+    },
+    "SoloPlayConstitution": {
+      "table": "Common",
+      "ru-RU": "Телосложение",
+      "en-US": "Constitution"
+    },
+    "SoloPlayCultureFirstImpressions": {
+      "table": "Common",
+      "ru-RU": "Культура и первое впечатление",
+      "en-US": "Culture & first impressions"
+    },
+    "SoloPlayCurrent": {
+      "table": "Common",
+      "ru-RU": "Ты здесь",
+      "en-US": "You are here"
+    },
+    "SoloPlayDeath": {
+      "table": "Common",
+      "ru-RU": "Спасброски от смерти",
+      "en-US": "Death saving throws"
+    },
+    "SoloPlayDeedConsequences": {
+      "table": "Common",
+      "ru-RU": "Последствия твоих поступков",
+      "en-US": "Consequences of your deeds"
+    },
+    "SoloPlayDeedsNotEstablished": {
+      "table": "Common",
+      "ru-RU": "Общество ещё не увидело ваших поступков",
+      "en-US": "Your deeds have yet to establish your reputation"
+    },
+    "SoloPlayDeedsProveChoice": {
+      "table": "Common",
+      "ru-RU": "Личный выбор подтверждён поступками",
+      "en-US": "Personal choice demonstrated through deeds"
+    },
+    "SoloPlayDefyingTradition": {
+      "table": "Common",
+      "ru-RU": "Наперекор традиции",
+      "en-US": "Defying tradition"
+    },
+    "SoloPlayDelayThreat": {
+      "table": "Common",
+      "ru-RU": "Замедлить угрозу",
+      "en-US": "Delay a threat"
+    },
+    "SoloPlayDexterity": {
+      "table": "Common",
+      "ru-RU": "Ловкость",
+      "en-US": "Dexterity"
+    },
+    "SoloPlayDifficultyShort": {
+      "table": "Common",
+      "ru-RU": "СЛ",
+      "en-US": "DC"
+    },
+    "SoloPlayDiscovered": {
+      "table": "Common",
+      "ru-RU": "Открытые пути",
+      "en-US": "Discovered paths"
+    },
+    "SoloPlayDiscovery": {
+      "table": "Common",
+      "ru-RU": "Находка",
+      "en-US": "Discovery"
+    },
+    "SoloPlayEmpty": {
+      "table": "Common",
+      "ru-RU": "Пока пусто",
+      "en-US": "Nothing yet"
+    },
+    "SoloPlayEpilogue": {
+      "table": "Common",
+      "ru-RU": "Летопись завершена",
+      "en-US": "Chronicle complete"
+    },
+    "SoloPlayEquipment": {
+      "table": "Common",
+      "ru-RU": "Экипировка",
+      "en-US": "Equipment"
+    },
+    "SoloPlayExhaustionCount": {
+      "table": "Common",
+      "ru-RU": "Истощение {Count}/6",
+      "en-US": "Exhaustion {Count}/6"
+    },
+    "SoloPlayExpertiseDescription": {
+      "table": "Common",
+      "ru-RU": "Компетентность · двойной бонус мастерства",
+      "en-US": "Expertise · double proficiency"
+    },
+    "SoloPlayExport": {
+      "table": "Common",
+      "ru-RU": "Сохранить летопись",
+      "en-US": "Export chronicle"
+    },
+    "SoloPlayFactionStandings": {
+      "table": "Common",
+      "ru-RU": "Отношения с фракциями",
+      "en-US": "Faction standings"
+    },
+    "SoloPlayFailure": {
+      "table": "Common",
+      "ru-RU": "Провал",
+      "en-US": "Failure"
+    },
+    "SoloPlayFate": {
+      "table": "Common",
+      "ru-RU": "Судьба мира",
+      "en-US": "The fate of a world"
+    },
+    "SoloPlayFollowingTradition": {
+      "table": "Common",
+      "ru-RU": "Следуя традиции",
+      "en-US": "Following tradition"
+    },
+    "SoloPlayGiveAid": {
+      "table": "Common",
+      "ru-RU": "Медицина · помощь",
+      "en-US": "Medicine · give aid"
+    },
+    "SoloPlayGo": {
+      "table": "Common",
+      "ru-RU": "Перейти",
+      "en-US": "Travel"
+    },
+    "SoloPlayGold": {
+      "table": "Common",
+      "ru-RU": "Золото",
+      "en-US": "Gold"
+    },
+    "SoloPlayGoodEvil": {
+      "table": "Common",
+      "ru-RU": "Добро / зло",
+      "en-US": "Good / evil"
+    },
+    "SoloPlayGravity": {
+      "table": "Common",
+      "ru-RU": "Гравитация · {Gravity} g",
+      "en-US": "Gravity · {Gravity} g"
+    },
+    "SoloPlayHealth": {
+      "table": "Common",
+      "ru-RU": "Здоровье",
+      "en-US": "Health"
+    },
+    "SoloPlayHealthWithTemporaryHp": {
+      "table": "Common",
+      "ru-RU": "Здоровье +{Count}",
+      "en-US": "Health +{Count}"
+    },
+    "SoloPlayHero": {
+      "table": "Common",
+      "ru-RU": "Герой",
+      "en-US": "Hero"
+    },
+    "SoloPlayHitDice": {
+      "table": "Common",
+      "ru-RU": "Кости хитов",
+      "en-US": "Hit Dice"
+    },
+    "SoloPlayHome": {
+      "table": "Common",
+      "ru-RU": "Главное меню",
+      "en-US": "Main menu"
+    },
+    "SoloPlayInitiative": {
+      "table": "Common",
+      "ru-RU": "Инициатива",
+      "en-US": "Initiative"
+    },
+    "SoloPlayInspiration": {
+      "table": "Common",
+      "ru-RU": "Вдохновение",
+      "en-US": "Inspiration"
+    },
+    "SoloPlayIntelligence": {
+      "table": "Common",
+      "ru-RU": "Интеллект",
+      "en-US": "Intelligence"
+    },
+    "SoloPlayJournal": {
+      "table": "Common",
+      "ru-RU": "Летопись",
+      "en-US": "Chronicle"
+    },
+    "SoloPlayKeeper": {
+      "table": "Common",
+      "ru-RU": "Хранитель миров",
+      "en-US": "Keeper of worlds"
+    },
+    "SoloPlayKnown": {
+      "table": "Common",
+      "ru-RU": "Посещено",
+      "en-US": "Visited"
+    },
+    "SoloPlayLawChaos": {
+      "table": "Common",
+      "ru-RU": "Порядок / хаос",
+      "en-US": "Law / chaos"
+    },
+    "SoloPlayLevel": {
+      "table": "Common",
+      "ru-RU": "Уровень",
+      "en-US": "Level"
+    },
+    "SoloPlayLink": {
+      "table": "Common",
+      "ru-RU": "Связь миров",
+      "en-US": "AETHER LINK"
+    },
+    "SoloPlayListening": {
+      "table": "Common",
+      "ru-RU": "Назови своё действие",
+      "en-US": "Speak your next action"
+    },
+    "SoloPlayLocation": {
+      "table": "Common",
+      "ru-RU": "Локация",
+      "en-US": "Location"
+    },
+    "SoloPlayLoot": {
+      "table": "Common",
+      "ru-RU": "Найденный артефакт",
+      "en-US": "Discovered artifact"
+    },
+    "SoloPlayMap": {
+      "table": "Common",
+      "ru-RU": "Карта",
+      "en-US": "Map"
+    },
+    "SoloPlayMoreActions": {
+      "table": "Common",
+      "ru-RU": "Ещё действия ниже",
+      "en-US": "More actions below"
+    },
+    "SoloPlayMovement": {
+      "table": "Common",
+      "ru-RU": "Ходьба",
+      "en-US": "Move"
+    },
+    "SoloPlayNewWorld": {
+      "table": "Common",
+      "ru-RU": "Создать новый мир",
+      "en-US": "Forge a new world"
+    },
+    "SoloPlayNoTrainedSkills": {
+      "table": "Common",
+      "ru-RU": "Нет обученных навыков",
+      "en-US": "No trained skills"
+    },
+    "SoloPlayNotProficient": {
+      "table": "Common",
+      "ru-RU": "Без владения",
+      "en-US": "Not proficient"
+    },
+    "SoloPlayNpc": {
+      "table": "Common",
+      "ru-RU": "Собеседник",
+      "en-US": "In conversation"
+    },
+    "SoloPlayObjective": {
+      "table": "Common",
+      "ru-RU": "Текущая цель",
+      "en-US": "Current objective"
+    },
+    "SoloPlayOriginTraining": {
+      "table": "Common",
+      "ru-RU": "Подготовка происхождения",
+      "en-US": "Origin training"
+    },
+    "SoloPlayPassivePerception": {
+      "table": "Common",
+      "ru-RU": "Пассивное восприятие",
+      "en-US": "Passive perception"
+    },
+    "SoloPlayPhase": {
+      "table": "Common",
+      "ru-RU": "Фаза",
+      "en-US": "Phase"
+    },
+    "SoloPlayProficiencyBonus": {
+      "table": "Common",
+      "ru-RU": "Бонус мастерства",
+      "en-US": "Proficiency bonus"
+    },
+    "SoloPlayProficient": {
+      "table": "Common",
+      "ru-RU": "Владение",
+      "en-US": "Proficient"
+    },
+    "SoloPlayReaction": {
+      "table": "Common",
+      "ru-RU": "Реакция",
+      "en-US": "Reaction"
+    },
+    "SoloPlayResourcesRecovery": {
+      "table": "Common",
+      "ru-RU": "Ресурсы и восстановление",
+      "en-US": "Resources & recovery"
+    },
+    "SoloPlayRevealRollExplanation": {
+      "table": "Common",
+      "ru-RU": "Покажи результат до применения, чтобы решить, тратить ли Вдохновение.",
+      "en-US": "Reveal the result before applying it to decide whether to spend Inspiration."
+    },
+    "SoloPlayRiskySupplies": {
+      "table": "Common",
+      "ru-RU": "Припасы · риск ранения",
+      "en-US": "Supplies · risk of injury"
+    },
+    "SoloPlayRoll": {
+      "table": "Common",
+      "ru-RU": "Бросить d20",
+      "en-US": "Roll d20"
+    },
+    "SoloPlaySavingThrowProficiency": {
+      "table": "Common",
+      "ru-RU": "Владение добавляет бонус мастерства к спасброску.",
+      "en-US": "Proficiency adds your proficiency bonus to the saving throw."
+    },
+    "SoloPlaySavingThrows": {
+      "table": "Common",
+      "ru-RU": "Спасброски",
+      "en-US": "Saving throws"
+    },
+    "SoloPlaySceneActions": {
+      "table": "Common",
+      "ru-RU": "Сцена и действия",
+      "en-US": "Scene and actions"
+    },
+    "SoloPlaySceneStart": {
+      "table": "Common",
+      "ru-RU": "К началу сцены",
+      "en-US": "Back to scene start"
+    },
+    "SoloPlaySend": {
+      "table": "Common",
+      "ru-RU": "Отправить",
+      "en-US": "Send"
+    },
+    "SoloPlaySettings": {
+      "table": "Common",
+      "ru-RU": "Настройки",
+      "en-US": "Settings"
+    },
+    "SoloPlaySkillChecks": {
+      "table": "Common",
+      "ru-RU": "Проверки навыков · {Count}",
+      "en-US": "Skill checks · {Count}"
+    },
+    "SoloPlaySkills": {
+      "table": "Common",
+      "ru-RU": "Умения",
+      "en-US": "Skills"
+    },
+    "SoloPlaySocialExpectations": {
+      "table": "Common",
+      "ru-RU": "Это ожидания общества, а не личная карма героя. Репутация меняется от ваших поступков.",
+      "en-US": "These are social expectations. Your personal morality and earned reputation follow your deeds."
+    },
+    "SoloPlayStanding": {
+      "table": "Common",
+      "ru-RU": "Репутация",
+      "en-US": "Standing"
+    },
+    "SoloPlayStrength": {
+      "table": "Common",
+      "ru-RU": "Сила",
+      "en-US": "Strength"
+    },
+    "SoloPlaySuccess": {
+      "table": "Common",
+      "ru-RU": "Успех",
+      "en-US": "Success"
+    },
+    "SoloPlaySupplies": {
+      "table": "Common",
+      "ru-RU": "Припасы",
+      "en-US": "Supplies"
+    },
+    "SoloPlayTemporaryHp": {
+      "table": "Common",
+      "ru-RU": "Временные хиты +{Count}",
+      "en-US": "Temporary HP +{Count}"
+    },
+    "SoloPlayTermAcrobatics": {
+      "table": "Common",
+      "ru-RU": "Акробатика",
+      "en-US": "Acrobatics"
+    },
+    "SoloPlayTermAnimalHandling": {
+      "table": "Common",
+      "ru-RU": "Уход за животными",
+      "en-US": "Animal Handling"
+    },
+    "SoloPlayTermArcana": {
+      "table": "Common",
+      "ru-RU": "Магия",
+      "en-US": "Arcana"
+    },
+    "SoloPlayTermAthletics": {
+      "table": "Common",
+      "ru-RU": "Атлетика",
+      "en-US": "Athletics"
+    },
+    "SoloPlayTermBlinded": {
+      "table": "Common",
+      "ru-RU": "Ослеплён",
+      "en-US": "Blinded"
+    },
+    "SoloPlayTermCaster": {
+      "table": "Common",
+      "ru-RU": "Арканист",
+      "en-US": "Caster"
+    },
+    "SoloPlayTermCharmed": {
+      "table": "Common",
+      "ru-RU": "Очарован",
+      "en-US": "Charmed"
+    },
+    "SoloPlayTermDeafened": {
+      "table": "Common",
+      "ru-RU": "Оглохший",
+      "en-US": "Deafened"
+    },
+    "SoloPlayTermDeception": {
+      "table": "Common",
+      "ru-RU": "Обман",
+      "en-US": "Deception"
+    },
+    "SoloPlayTermEngaged": {
+      "table": "Common",
+      "ru-RU": "Вплотную",
+      "en-US": "Engaged"
+    },
+    "SoloPlayTermExhaustion": {
+      "table": "Common",
+      "ru-RU": "Истощение",
+      "en-US": "Exhaustion"
+    },
+    "SoloPlayTermFar": {
+      "table": "Common",
+      "ru-RU": "Далеко",
+      "en-US": "Far"
+    },
+    "SoloPlayTermFrightened": {
+      "table": "Common",
+      "ru-RU": "Испуган",
+      "en-US": "Frightened"
+    },
+    "SoloPlayTermGrappled": {
+      "table": "Common",
+      "ru-RU": "Схвачен",
+      "en-US": "Grappled"
+    },
+    "SoloPlayTermHistory": {
+      "table": "Common",
+      "ru-RU": "История",
+      "en-US": "History"
+    },
+    "SoloPlayTermIncapacitated": {
+      "table": "Common",
+      "ru-RU": "Недееспособен",
+      "en-US": "Incapacitated"
+    },
+    "SoloPlayTermInsight": {
+      "table": "Common",
+      "ru-RU": "Проницательность",
+      "en-US": "Insight"
+    },
+    "SoloPlayTermIntimidation": {
+      "table": "Common",
+      "ru-RU": "Запугивание",
+      "en-US": "Intimidation"
+    },
+    "SoloPlayTermInvestigation": {
+      "table": "Common",
+      "ru-RU": "Анализ",
+      "en-US": "Investigation"
+    },
+    "SoloPlayTermInvisible": {
+      "table": "Common",
+      "ru-RU": "Невидим",
+      "en-US": "Invisible"
+    },
+    "SoloPlayTermMarksman": {
+      "table": "Common",
+      "ru-RU": "Следопыт",
+      "en-US": "Marksman"
+    },
+    "SoloPlayTermMedicine": {
+      "table": "Common",
+      "ru-RU": "Медицина",
+      "en-US": "Medicine"
+    },
+    "SoloPlayTermNature": {
+      "table": "Common",
+      "ru-RU": "Природа",
+      "en-US": "Nature"
+    },
+    "SoloPlayTermNear": {
+      "table": "Common",
+      "ru-RU": "Рядом",
+      "en-US": "Near"
+    },
+    "SoloPlayTermParalyzed": {
+      "table": "Common",
+      "ru-RU": "Парализован",
+      "en-US": "Paralyzed"
+    },
+    "SoloPlayTermPerception": {
+      "table": "Common",
+      "ru-RU": "Восприятие",
+      "en-US": "Perception"
+    },
+    "SoloPlayTermPerformance": {
+      "table": "Common",
+      "ru-RU": "Выступление",
+      "en-US": "Performance"
+    },
+    "SoloPlayTermPersuasion": {
+      "table": "Common",
+      "ru-RU": "Убеждение",
+      "en-US": "Persuasion"
+    },
+    "SoloPlayTermPetrified": {
+      "table": "Common",
+      "ru-RU": "Окаменевший",
+      "en-US": "Petrified"
+    },
+    "SoloPlayTermPoisoned": {
+      "table": "Common",
+      "ru-RU": "Отравлен",
+      "en-US": "Poisoned"
+    },
+    "SoloPlayTermProne": {
+      "table": "Common",
+      "ru-RU": "Сбит с ног",
+      "en-US": "Prone"
+    },
+    "SoloPlayTermReligion": {
+      "table": "Common",
+      "ru-RU": "Религия",
+      "en-US": "Religion"
+    },
+    "SoloPlayTermRestrained": {
+      "table": "Common",
+      "ru-RU": "Опутан",
+      "en-US": "Restrained"
+    },
+    "SoloPlayTermSleightOfHand": {
+      "table": "Common",
+      "ru-RU": "Ловкость рук",
+      "en-US": "Sleight of Hand"
+    },
+    "SoloPlayTermSpecialist": {
+      "table": "Common",
+      "ru-RU": "Теневик",
+      "en-US": "Specialist"
+    },
+    "SoloPlayTermStealth": {
+      "table": "Common",
+      "ru-RU": "Скрытность",
+      "en-US": "Stealth"
+    },
+    "SoloPlayTermStriker": {
+      "table": "Common",
+      "ru-RU": "Воитель",
+      "en-US": "Striker"
+    },
+    "SoloPlayTermStunned": {
+      "table": "Common",
+      "ru-RU": "Ошеломлён",
+      "en-US": "Stunned"
+    },
+    "SoloPlayTermSupport": {
+      "table": "Common",
+      "ru-RU": "Хранитель",
+      "en-US": "Support"
+    },
+    "SoloPlayTermSurvival": {
+      "table": "Common",
+      "ru-RU": "Выживание",
+      "en-US": "Survival"
+    },
+    "SoloPlayTermUnconscious": {
+      "table": "Common",
+      "ru-RU": "Без сознания",
+      "en-US": "Unconscious"
+    },
+    "SoloPlayTermVanguard": {
+      "table": "Common",
+      "ru-RU": "Страж",
+      "en-US": "Vanguard"
+    },
+    "SoloPlayText": {
+      "table": "Common",
+      "ru-RU": "Или напиши своё действие…",
+      "en-US": "Or write your next action…"
+    },
+    "SoloPlayThreat": {
+      "table": "Common",
+      "ru-RU": "Часы угроз",
+      "en-US": "Threat clock"
+    },
+    "SoloPlayTier": {
+      "table": "Common",
+      "ru-RU": "ступень {Level}",
+      "en-US": "tier {Level}"
+    },
+    "SoloPlayTrainedSkills": {
+      "table": "Common",
+      "ru-RU": "Владение навыками",
+      "en-US": "Trained skills"
+    },
+    "SoloPlayUnknown": {
+      "table": "Common",
+      "ru-RU": "Неизведанное",
+      "en-US": "Unexplored"
+    },
+    "SoloPlayUsed": {
+      "table": "Common",
+      "ru-RU": "Потрачено",
+      "en-US": "Spent"
+    },
+    "SoloPlayVoice": {
+      "table": "Common",
+      "ru-RU": "Говорить",
+      "en-US": "Speak"
+    },
+    "SoloPlayWisdom": {
+      "table": "Common",
+      "ru-RU": "Мудрость",
+      "en-US": "Wisdom"
+    },
+    "SoloPlayers": {
+      "table": "Common",
+      "ru-RU": "Игроки",
+      "en-US": "Players"
+    },
+    "SoloPointBudgetExceeded": {
+      "table": "Common",
+      "ru-RU": "Превышен бюджет 27 очков.",
+      "en-US": "The 27-point budget is exceeded."
+    },
+    "SoloPointBuy": {
+      "table": "Common",
+      "ru-RU": "Распределить 27 очков",
+      "en-US": "27-point buy"
+    },
+    "SoloPointsRemaining": {
+      "table": "Common",
+      "ru-RU": "Осталось очков · {Count}",
+      "en-US": "Points remaining · {Count}"
+    },
+    "SoloPrepareStoryExplanation": {
+      "table": "Common",
+      "ru-RU": "После подтверждения Архитектор подготовит карту, угрозы и первую сцену вашей истории.",
+      "en-US": "After you confirm, the Architect will prepare your map, threats and opening scene."
+    },
+    "SoloPreparingWorld": {
+      "table": "Common",
+      "ru-RU": "Архитектор создаёт мир и его народы…",
+      "en-US": "Preparing your world and its people…"
+    },
+    "SoloPrevious": {
+      "table": "Common",
+      "ru-RU": "Предыдущая",
+      "en-US": "Previous"
+    },
+    "SoloProcessing": {
+      "table": "Common",
+      "ru-RU": "Обработка…",
+      "en-US": "Processing…"
+    },
+    "SoloReconnecting": {
+      "table": "Common",
+      "ru-RU": "Восстанавливаю связь",
+      "en-US": "Reconnecting"
+    },
+    "SoloReduceScores": {
+      "table": "Common",
+      "ru-RU": "Снизьте характеристики до бюджета 27 очков.",
+      "en-US": "Reduce your scores to stay within the 27-point budget."
+    },
+    "SoloReturningToPremise": {
+      "table": "Common",
+      "ru-RU": "Возвращаемся к замыслу мира",
+      "en-US": "Returning to your world’s premise"
+    },
+    "SoloReviewCharacter": {
+      "table": "Common",
+      "ru-RU": "Подтвердить персонажа",
+      "en-US": "Review character"
+    },
+    "SoloRollAbilityScores": {
+      "table": "Common",
+      "ru-RU": "Бросить 4d6 × 6",
+      "en-US": "Roll 4d6 × 6"
+    },
+    "SoloRollScoresExplanation": {
+      "table": "Common",
+      "ru-RU": "Сервер бросит 4d6 шесть раз при начале истории. В каждом броске остаются три старшие кости. Лучшие значения получат ключевые характеристики выбранного пути.",
+      "en-US": "The server will roll 4d6 six times when your story begins, keeping the highest three. Your chosen path determines which abilities get the best scores."
+    },
+    "SoloSandbox": {
+      "table": "Common",
+      "ru-RU": "Песочница",
+      "en-US": "Sandbox"
+    },
+    "SoloSaveMissing": {
+      "table": "Common",
+      "ru-RU": "Сохранение не найдено на этом сервере.",
+      "en-US": "Save not found on this server."
+    },
+    "SoloSearchCatalog": {
+      "table": "Common",
+      "ru-RU": "Поиск в каталоге",
+      "en-US": "Search catalog"
+    },
+    "SoloSearchCatalogPlaceholder": {
+      "table": "Common",
+      "ru-RU": "Найти в каталоге",
+      "en-US": "Search the catalog"
+    },
+    "SoloSelected": {
+      "table": "Common",
+      "ru-RU": "Выбрано",
+      "en-US": "Selected"
+    },
+    "SoloSeparateScreens": {
+      "table": "Common",
+      "ru-RU": "У каждого свой экран",
+      "en-US": "Everyone has their own screen"
+    },
+    "SoloSeparateScreensHint": {
+      "table": "Common",
+      "ru-RU": "2–4 игрока · разные устройства · приглашение по ссылке",
+      "en-US": "2–4 players · different devices · join by link"
+    },
+    "SoloServerRollsScores": {
+      "table": "Common",
+      "ru-RU": "Сервер бросит 4d6 × 6",
+      "en-US": "Server rolls 4d6 × 6"
+    },
+    "SoloSessionZero": {
+      "table": "Common",
+      "ru-RU": "НУЛЕВАЯ СЕССИЯ",
+      "en-US": "SESSION ZERO"
+    },
+    "SoloSetting": {
+      "table": "Common",
+      "ru-RU": "Сеттинг",
+      "en-US": "Setting"
+    },
+    "SoloSettingExample": {
+      "table": "Common",
+      "ru-RU": "Например: нуар, космоопера",
+      "en-US": "For example: noir, space opera"
+    },
+    "SoloSettings": {
+      "table": "Common",
+      "ru-RU": "Настройки",
+      "en-US": "Settings"
+    },
+    "SoloSharedPhone": {
+      "table": "Common",
+      "ru-RU": "Один телефон на столе",
+      "en-US": "One phone at the table"
+    },
+    "SoloSharedPhoneHint": {
+      "table": "Common",
+      "ru-RU": "1–4 игрока · своя кнопка речи у каждого",
+      "en-US": "1–4 players · a talk button for every hero"
+    },
+    "SoloShortRestDuration": {
+      "table": "Common",
+      "ru-RU": "Короткий отдых · 1 час",
+      "en-US": "Short rest · 1 hour"
+    },
+    "SoloSignatureFeatures": {
+      "table": "Common",
+      "ru-RU": "Знаковые способности",
+      "en-US": "Signature features"
+    },
+    "SoloSkills": {
+      "table": "Common",
+      "ru-RU": "Навыки",
+      "en-US": "Skills"
+    },
+    "SoloSkillsAbilities": {
+      "table": "Common",
+      "ru-RU": "Навыки и характеристики",
+      "en-US": "Skills & abilities"
+    },
+    "SoloSolo": {
+      "table": "Common",
+      "ru-RU": "Соло",
+      "en-US": "Solo"
+    },
+    "SoloSourceOfPower": {
+      "table": "Common",
+      "ru-RU": "Источник силы",
+      "en-US": "Source of power"
+    },
+    "SoloSpecialist": {
+      "table": "Common",
+      "ru-RU": "Теневик",
+      "en-US": "Specialist"
+    },
+    "SoloSpecializations": {
+      "table": "Common",
+      "ru-RU": "Четыре специализации · с 3-го уровня",
+      "en-US": "Four specializations · from level 3"
+    },
+    "SoloStaleWorld": {
+      "table": "Common",
+      "ru-RU": "Мир изменился. Вернитесь к замыслу и создайте актуальный каталог.",
+      "en-US": "The world has changed. Return to its premise and prepare a fresh catalog."
+    },
+    "SoloStandardArray": {
+      "table": "Common",
+      "ru-RU": "Стандартный набор",
+      "en-US": "Standard array"
+    },
+    "SoloStartingEquipment": {
+      "table": "Common",
+      "ru-RU": "Начальное снаряжение",
+      "en-US": "Starting equipment"
+    },
+    "SoloStartingMicrophone": {
+      "table": "Common",
+      "ru-RU": "Включаю микрофон…",
+      "en-US": "Starting microphone…"
+    },
+    "SoloStoryScope": {
+      "table": "Common",
+      "ru-RU": "Масштаб истории",
+      "en-US": "Story scope"
+    },
+    "SoloStoryStartStep": {
+      "table": "Common",
+      "ru-RU": "Начало истории",
+      "en-US": "Begin your story"
+    },
+    "SoloStoryTone": {
+      "table": "Common",
+      "ru-RU": "Тон истории",
+      "en-US": "Story tone"
+    },
+    "SoloStoryteller": {
+      "table": "Common",
+      "ru-RU": "Рассказчик",
+      "en-US": "The Storyteller"
+    },
+    "SoloStorytellerListening": {
+      "table": "Common",
+      "ru-RU": "Этерион обдумывает ответ",
+      "en-US": "Aetherion is considering your answer"
+    },
+    "SoloStorytellerVoice": {
+      "table": "Common",
+      "ru-RU": "Голос рассказчика",
+      "en-US": "Storyteller voice"
+    },
+    "SoloStrangerAttitude": {
+      "table": "Common",
+      "ru-RU": "Первое отношение незнакомцев",
+      "en-US": "Initial stranger attitude"
+    },
+    "SoloStrengthShort": {
+      "table": "Common",
+      "ru-RU": "СИЛ",
+      "en-US": "STR"
+    },
+    "SoloStrictMode": {
+      "table": "Common",
+      "ru-RU": "Строгий режим D&D 2024",
+      "en-US": "Strict D&D 2024 mode"
+    },
+    "SoloStrictProfile": {
+      "table": "Common",
+      "ru-RU": "Строгий профиль D&D 2024",
+      "en-US": "Strict D&D 2024 profile"
+    },
+    "SoloStrictProfileDescription": {
+      "table": "Common",
+      "ru-RU": "Без оберега соло, искусственного лимита зелий и коротких отдыхов. Мгновенная смерть применяется по правилам. Долгий отдых — не чаще раза в 24 часа.",
+      "en-US": "No solo ward or extra limits on healing consumables and short rests. Instant death applies. One long rest per 24 hours."
+    },
+    "SoloStriker": {
+      "table": "Common",
+      "ru-RU": "Воитель",
+      "en-US": "Striker"
+    },
+    "SoloSupport": {
+      "table": "Common",
+      "ru-RU": "Хранитель",
+      "en-US": "Support"
+    },
+    "SoloSuppression": {
+      "table": "Common",
+      "ru-RU": "Подавление силы",
+      "en-US": "Suppression"
+    },
+    "SoloSwapScoresExplanation": {
+      "table": "Common",
+      "ru-RU": "При выборе значения характеристики меняются местами.",
+      "en-US": "Select a score to swap the two attributes."
+    },
+    "SoloTextMode": {
+      "table": "Common",
+      "ru-RU": "Текстовый режим",
+      "en-US": "Text mode"
+    },
+    "SoloTranscribing": {
+      "table": "Common",
+      "ru-RU": "Распознаю…",
+      "en-US": "Transcribing…"
+    },
+    "SoloTypeOrSpeak": {
+      "table": "Common",
+      "ru-RU": "Можно написать или рассказать голосом",
+      "en-US": "Type or describe it in your own voice"
+    },
+    "SoloUnavailableAbility": {
+      "table": "Common",
+      "ru-RU": "Эта способность сейчас недоступна вашему герою. Выберите доступное действие.",
+      "en-US": "This ability is currently unavailable to your hero. Choose an available action."
+    },
+    "SoloVanguard": {
+      "table": "Common",
+      "ru-RU": "Страж",
+      "en-US": "Vanguard"
+    },
+    "SoloVoiceDirectionHint": {
+      "table": "Common",
+      "ru-RU": "Ваш голос задаёт направление. Выбор всегда за вами.",
+      "en-US": "Your voice sets the direction. The choice is always yours."
+    },
+    "SoloVoiceOfWorlds": {
+      "table": "Common",
+      "ru-RU": "Голос миров",
+      "en-US": "Voice of Worlds"
+    },
+    "SoloWeaponsGear": {
+      "table": "Common",
+      "ru-RU": "Оружие и снаряжение",
+      "en-US": "Weapons & gear"
+    },
+    "SoloWisdomShort": {
+      "table": "Common",
+      "ru-RU": "МДР",
+      "en-US": "WIS"
+    },
+    "SoloWorldBeforeHeroes": {
+      "table": "Common",
+      "ru-RU": "Сначала мир. Затем его герои.",
+      "en-US": "First the world. Then its heroes."
+    },
+    "SoloWorldCatalog": {
+      "table": "Common",
+      "ru-RU": "Каталог мира",
+      "en-US": "World catalog"
+    },
+    "SoloWorldCreateWelcome": {
+      "table": "Common",
+      "ru-RU": "Я — Этерион, голос миров. Расскажите, какой мир вы хотите сотворить. Всё начинается с вашей идеи.",
+      "en-US": "I am Aetherion, the voice of worlds. Tell me the world you want to create. Everything begins with your idea."
+    },
+    "SoloWorldHeroTitle": {
+      "table": "Common",
+      "ru-RU": "Мир и ваш герой",
+      "en-US": "Your world. Your hero."
+    },
+    "SoloWorldInspirationHint": {
+      "table": "Common",
+      "ru-RU": "Эпоха, необычный закон, источник силы, главный конфликт — начните с того, что вас вдохновляет.",
+      "en-US": "An era, an extraordinary law, a source of power, a central conflict — start with what inspires you."
+    },
+    "SoloWorldLawsCulture": {
+      "table": "Common",
+      "ru-RU": "Законы и устройство мира",
+      "en-US": "World laws & culture"
+    },
+    "SoloWorldNotReady": {
+      "table": "Common",
+      "ru-RU": "Сначала создайте мир, затем выберите персонажа.",
+      "en-US": "Create your world before choosing a character."
+    },
+    "SoloWorldPremise": {
+      "table": "Common",
+      "ru-RU": "Замысел мира",
+      "en-US": "World premise"
+    },
+    "SoloWorldPromptExample": {
+      "table": "Common",
+      "ru-RU": "Город над облаками, где каждый звук меняет реальность. Кто хранит тишину — и почему?",
+      "en-US": "A city above the clouds, where every sound changes reality. Who guards the silence — and why?"
+    },
+    "SoloWorldQuestion": {
+      "table": "Common",
+      "ru-RU": "Каким будет ваш мир?",
+      "en-US": "What is your world like?"
+    },
+    "SoloWorldReady": {
+      "table": "Common",
+      "ru-RU": "Ваш мир создан",
+      "en-US": "Your world is ready"
+    },
+    "SoloWorldReadyWelcome": {
+      "table": "Common",
+      "ru-RU": "Мир обрёл форму. Кем вы станете в этой истории? Изучите пути, народы и предыстории этого мира.",
+      "en-US": "Your world has taken shape. Who will you become? Explore its paths, peoples and backgrounds."
+    },
+    "SoloWorldRequired": {
+      "table": "Common",
+      "ru-RU": "Сначала создайте мир.",
+      "en-US": "Create a world first."
+    },
+    "SoloWorldValidationFailed": {
+      "table": "Common",
+      "ru-RU": "Каталог мира не прошёл проверку. Черновик сохранён; измените замысел или повторите создание.",
+      "en-US": "World catalog validation failed. Your draft is preserved; revise the premise or prepare it again."
+    },
+    "SoloYourCharacter": {
+      "table": "Common",
+      "ru-RU": "Ваш персонаж",
+      "en-US": "Your character"
+    },
+    "SoloYourCulturalPath": {
+      "table": "Common",
+      "ru-RU": "Ваш путь в культуре",
+      "en-US": "Your cultural path"
+    },
+    "SoloYourPremise": {
+      "table": "Common",
+      "ru-RU": "Ваш замысел",
+      "en-US": "Your premise"
+    },
+    "SpeakingSeat": {
+      "table": "SharedPhone",
+      "ru-RU": "Слово → Место {SeatIndex} · {HeroName}",
+      "en-US": "Speaking → Seat {SeatIndex} · {HeroName}"
+    },
+    "SpeciesLabel": {
+      "table": "Lobby",
+      "ru-RU": "Вид",
+      "en-US": "Species"
+    },
+    "SpellSlotsRemaining": {
+      "table": "Combat",
+      "pluralArg": "Count",
+      "ru-RU": {
+        "one": "{Count} ячейка",
+        "few": "{Count} ячейки",
+        "many": "{Count} ячеек",
+        "other": "{Count} ячейки"
+      },
+      "en-US": {
+        "one": "{Count} slot",
+        "other": "{Count} slots"
+      },
+      "context": "CLDR Russian fractional 'other' uses genitive singular (1,5 ячейки)",
+      "nativeUse": "FormatSpellSlots and FormatUiCount"
+    },
+    "StageArchive": {
+      "table": "Common",
+      "ru-RU": "Архив",
+      "en-US": "Archive"
+    },
+    "StageBranch": {
+      "table": "Common",
+      "ru-RU": "Обходной путь",
+      "en-US": "Side path"
+    },
+    "StageEmpty": {
+      "table": "Common",
+      "ru-RU": "Пустой игровой стол.",
+      "en-US": "The tabletop is empty."
+    },
+    "StageForge": {
+      "table": "Common",
+      "ru-RU": "Промышленный пост",
+      "en-US": "Industrial checkpoint"
+    },
+    "StageGate": {
+      "table": "Common",
+      "ru-RU": "Затопленные каменные ворота",
+      "en-US": "Flooded stone gate"
+    },
+    "StageHarbor": {
+      "table": "Common",
+      "ru-RU": "Площадь прибытия",
+      "en-US": "Arrival plaza"
+    },
+    "StageMarket": {
+      "table": "Common",
+      "ru-RU": "Место встреч и обмена",
+      "en-US": "Meeting and exchange"
+    },
+    "StageObservatory": {
+      "table": "Common",
+      "ru-RU": "Наблюдательный узел",
+      "en-US": "Observation station"
+    },
+    "StageSanctuary": {
+      "table": "Common",
+      "ru-RU": "Убежище",
+      "en-US": "Refuge"
+    },
+    "StageSpire": {
+      "table": "Common",
+      "ru-RU": "Узел управления",
+      "en-US": "Control tower"
+    },
+    "StageUnavailable": {
+      "table": "Common",
+      "ru-RU": "Визуальная сцена недоступна.",
+      "en-US": "The visual scene is unavailable."
+    },
+    "StoryComplete": {
+      "table": "SharedPhone",
+      "ru-RU": "История завершена",
+      "en-US": "Story complete"
+    },
+    "StorytellerSpeaking": {
+      "table": "SharedPhone",
+      "ru-RU": "Слово у ведущего",
+      "en-US": "The storyteller has the floor"
+    },
+    "StrictDnd2024": {
+      "table": "Lobby",
+      "ru-RU": "Строгий D&D 2024",
+      "en-US": "Strict D&D 2024"
+    },
+    "TableChanged": {
+      "table": "SharedPhone",
+      "ru-RU": "Стол обновился. Проверьте действие ещё раз.",
+      "en-US": "The table changed. Check the action again."
+    },
+    "TextPane": {
+      "table": "SharedPhone",
+      "ru-RU": "Текст",
+      "en-US": "Text"
+    },
+    "TranscribingNotice": {
+      "table": "SharedPhone",
+      "ru-RU": "Распознаю речь…",
+      "en-US": "Transcribing…"
+    },
+    "TranscriptTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Вы сказали",
+      "en-US": "You said"
+    },
+    "Trio": {
+      "table": "SharedPhone",
+      "ru-RU": "Трио",
+      "en-US": "Trio"
+    },
+    "TurnBanner": {
+      "table": "Combat",
+      "ru-RU": "Ход: {PlayerName} · {HeroName} ({DiegeticClass})",
+      "en-US": "Turn: {PlayerName} · {HeroName} ({DiegeticClass})",
+      "nativeUse": "BuildTurnBanner, full title for the PC table"
+    },
+    "TurnPaused": {
+      "table": "Combat",
+      "ru-RU": "Ход приостановлен",
+      "en-US": "Turn paused"
+    },
+    "TurnSeat": {
+      "table": "Combat",
+      "ru-RU": "Ход → Место {SeatIndex} · {HeroName}",
+      "en-US": "Turn → Seat {SeatIndex} · {HeroName}"
+    },
+    "TurnSpoken": {
+      "table": "Combat",
+      "ru-RU": "Сейчас ходит {HeroName}.",
+      "en-US": "It is now {HeroName}’s turn."
+    },
+    "Unconscious": {
+      "table": "Combat",
+      "ru-RU": "Без сознания",
+      "en-US": "Unconscious"
+    },
+    "UntilTime": {
+      "table": "SharedPhone",
+      "ru-RU": "До {Time}",
+      "en-US": "Until {Time}"
+    },
+    "VoiceDraftHint": {
+      "table": "SharedPhone",
+      "ru-RU": "Текст в черновике. Проверьте его перед отправкой.",
+      "en-US": "Draft filled. Review it before sending."
+    },
+    "VoiceEnableReadAloud": {
+      "table": "Common",
+      "ru-RU": "Нажмите кнопку озвучивания для включения голоса.",
+      "en-US": "Press read aloud to enable speech."
+    },
+    "VoiceHoldInfo": {
+      "table": "Common",
+      "ru-RU": "Удерживайте, чтобы говорить. Звук обрабатывается на компьютере ведущего.",
+      "en-US": "Hold to talk. Audio is processed on the host computer."
+    },
+    "VoiceLanguageMissing": {
+      "table": "Common",
+      "ru-RU": "Локальный голос выбранного языка не установлен.",
+      "en-US": "A local voice for this language is not installed."
+    },
+    "VoiceMicrophoneUnavailable": {
+      "table": "Common",
+      "ru-RU": "Микрофон недоступен. Проверьте устройство или используйте текст.",
+      "en-US": "The microphone is unavailable. Check the device or use text."
+    },
+    "VoiceNotRecognized": {
+      "table": "Common",
+      "ru-RU": "Речь не распознана. Попробуйте ещё раз или используйте текст.",
+      "en-US": "No speech was recognized. Retry or use text."
+    },
+    "VoicePermissionDenied": {
+      "table": "Common",
+      "ru-RU": "Доступ к микрофону запрещён. Разрешите его в настройках сайта.",
+      "en-US": "Microphone permission was denied. Allow it in site settings."
+    },
+    "VoicePlaybackFailed": {
+      "table": "Common",
+      "ru-RU": "Локальное озвучивание не ответило. Текст остаётся на экране.",
+      "en-US": "Local speech playback failed. Text remains on screen."
+    },
+    "VoiceRecognitionUnavailable": {
+      "table": "Common",
+      "ru-RU": "Локальное распознавание недоступно. Используйте текст.",
+      "en-US": "Local speech recognition is unavailable. Use text."
+    },
+    "VoiceRecordingFailed": {
+      "table": "Common",
+      "ru-RU": "Не удалось записать голос. Можно ввести текст.",
+      "en-US": "Microphone recording failed. Use text."
+    },
+    "VoiceSecureContext": {
+      "table": "Common",
+      "ru-RU": "Микрофону нужен защищённый адрес и поддержка записи в браузере. Можно ввести текст.",
+      "en-US": "Microphone access requires HTTPS or localhost and recording support. Use text."
+    },
+    "VoiceServiceFailure": {
+      "table": "Common",
+      "ru-RU": "Локальное распознавание не ответило. Используйте текст.",
+      "en-US": "Local recognition failed. Use text."
+    },
+    "VoiceTextOnly": {
+      "table": "Common",
+      "ru-RU": "Локальный голос недоступен. Текст остаётся на экране.",
+      "en-US": "Local speech is unavailable. Read the text on screen."
+    },
+    "VoiceToggle": {
+      "table": "SharedPhone",
+      "ru-RU": "Озвучка ведущего",
+      "en-US": "Storyteller voice"
+    },
+    "VoiceUnavailable": {
+      "table": "Common",
+      "ru-RU": "Голос сейчас недоступен. Напишите заявку или выберите действие.",
+      "en-US": "Voice is unavailable. Type a proposal or select an action."
+    },
+    "WaitForHeroes": {
+      "table": "Lobby",
+      "ru-RU": "Продолжим, когда каждый герой будет готов.",
+      "en-US": "We will begin when every hero is ready."
+    },
+    "WaitWithoutTimer": {
+      "table": "SharedPhone",
+      "ru-RU": "Без таймера · ждём решения",
+      "en-US": "No timer · wait for a decision"
+    },
+    "WorldClasses": {
+      "table": "Lobby",
+      "ru-RU": "Классы этого мира",
+      "en-US": "Classes of this world"
+    },
+    "WorldCreateTitle": {
+      "table": "Lobby",
+      "ru-RU": "Создать мир",
+      "en-US": "Create a world",
+      "context": "Session 0 creation command"
+    },
+    "WorldIntro": {
+      "table": "Lobby",
+      "ru-RU": "Положите телефон в центр стола. У каждого игрока своя кнопка. Удерживайте её, чтобы обратиться к ведущему.",
+      "en-US": "Place the phone in the middle of the table. Each player has a button. Hold it to speak to the storyteller."
+    },
+    "WorldPromptLabel": {
+      "table": "Lobby",
+      "ru-RU": "Какой мир вы хотите создать?",
+      "en-US": "What world do you want to create?"
+    },
+    "WorldPromptPlaceholder": {
+      "table": "Lobby",
+      "ru-RU": "Жанр, необычный закон, главная угроза…",
+      "en-US": "Genre, an extraordinary law, the central threat…"
+    },
+    "WorldReady": {
+      "table": "Lobby",
+      "ru-RU": "Мир готов к встрече",
+      "en-US": "A world waiting to meet you"
+    },
+    "WorldReviewTitle": {
+      "table": "Lobby",
+      "ru-RU": "Обсудим ваш мир",
+      "en-US": "Review your world"
+    },
+    "WorldSectionTitle": {
+      "table": "Lobby",
+      "ru-RU": "Мир",
+      "en-US": "World",
+      "context": "World overview, not a command"
+    },
+    "WorldSetupTitle": {
+      "table": "Lobby",
+      "ru-RU": "Один телефон.\nЦелый мир.",
+      "en-US": "One phone.\nA whole world."
+    },
+    "YourTurn": {
+      "table": "SharedPhone",
+      "ru-RU": "Ваш ход",
+      "en-US": "Your turn"
+    }
+  }
+}

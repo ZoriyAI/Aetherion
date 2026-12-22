@@ -1,3 +1,4 @@
+import {tableText} from './shared-locale.js'
 import {createVoice} from './voice.js';
 
 /** Per-attempt ownership over the existing local voice transport. Nothing is
@@ -24,7 +25,7 @@ export function createSharedVoice({onText=()=>{},onError=()=>{},onLevel=()=>{},o
   onLevel(0);publish('idle');return !!op;
  }
  function fail(op,message){if(!owns(op))return;finish(op);onError(message);}
- function unavailable(locale){return locale==='ru-RU'?'Локальный голос недоступен. Используйте текст.':'Local voice is unavailable. Use text.';}
+ function unavailable(locale){return tableText(locale,'LocalVoiceUnavailable')}
  // The transport intentionally exposes bind() rather than raw microphone methods.
  // A detached button exercises that public interface without mounting extra UI.
  function key(op,type){
