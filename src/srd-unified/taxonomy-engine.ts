@@ -8,7 +8,8 @@ export const CANONICAL_TAXONOMY = {
     'aberration', 'beast', 'celestial', 'construct', 'dragon', 'elemental',
     'fey', 'fiend', 'giant', 'humanoid', 'monstrosity', 'ooze', 'plant', 'undead'
   ],
-  rule_taxonomy: ['weapon_mastery', 'condition', 'damage_type', 'skill', 'language'],
+  rule_taxonomy: ['weapon_mastery', 'condition', 'damage_type', 'skill', 'language',
+    'ability', 'action', 'alignment', 'area_of_effect', 'attitude', 'background', 'carrying_capacity', 'class', 'class_feature', 'crafting', 'creature_profile', 'currency', 'currency_reference', 'daily_food', 'daily_water', 'feat', 'food_and_drink', 'hazard', 'hireling', 'illumination_reference', 'lifestyle', 'lodging', 'magical_contagion', 'object_damage_rule', 'object_interaction', 'object_material_ac', 'object_size_hp', 'poison', 'rest_rule', 'rule', 'scroll_crafting_cost', 'service_rule', 'species', 'spellcasting_service', 'subclass', 'subclass_feature', 'transport_service', 'trap', 'travel_pace', 'travel_rule', 'vision_rule', 'weapon_property'],
   bastion_facility: ['basic_facility', 'special_facility_l5', 'special_facility_l9', 'special_facility_l13', 'special_facility_l17'],
   hazard: ['trap', 'environmental_hazard', 'magic_zone'],
 } as const;
@@ -17,7 +18,7 @@ export type EntityDomain = keyof typeof CANONICAL_TAXONOMY;
 
 export const ALLOWED_BIOMES = [
   'arctic', 'coastal', 'desert', 'forest', 'grassland', 'hill',
-  'mountain', 'planar', 'swamp', 'underdark', 'underwater', 'urban'
+  'mountain', 'planar', 'swamp', 'underdark', 'underwater', 'urban', 'any'
 ] as const;
 
 /** Official PHB/DMG 2024 RUS terminology drift detector (forbidden machine-translation calques). */

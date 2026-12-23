@@ -1,3 +1,5 @@
+import {excludedItems,reviewedMonster} from '../srd-catalog/book-corrections.ts';
+import type {MonsterEntry} from '../srd-catalog/schema.ts';
 import type Database from 'better-sqlite3';
 import {extractTargetPhrase,normalizeLookupText,detectIntentDomain,resolveCandidatesWithDisambiguation,type LookupResolution,type SrdCandidate,type SrdEntityType} from './srd-lookup-disambiguator.ts';
 import type {NativeSpell,NativeMonster} from './combat-contract-gate.ts';
@@ -21,21 +23,23 @@ function pick(value:Row,fields:readonly string[]):Row{
  return Object.fromEntries(fields.filter(field=>Object.hasOwn(value,field)).map(field=>[field,withoutInternal(value[field])]));
 }
 const shared=['id','kind','executionScope','effectExecutable','weaponProfiles','area','castingTimeMinutes'] as const;
-const spellFields=[...shared,'en','ru','level','range','area','rangeKind','cost','combatCastable','castingTimeMinutes','reactionTrigger','castingTimeRaw','components','classes','ritual','concentrationRequired','concentration','duration','dice','sides','flat','type','ability','diceFormulaRaw'];
+const spellFields=[...shared,'en','ru','level','range','area','rangeKind','durationKind','castingModes','cost','combatCastable','castingTimeMinutes','reactionTrigger','castingTimeRaw','components','classes','ritual','concentrationRequired','concentration','duration','dice','sides','flat','type','ability','diceFormulaRaw'];
 const monsterFields=[...shared,'name','source','creatureType','size','armorClass','maxHitPoints','abilities','savingThrows','initiativeBonus','speeds','damageImmunities','damageResistances','damageVulnerabilities','conditionImmunities','traits','actions','attacks','unsupportedEffects'];
 const equipmentFields=[...shared,'weapon','armor','shield','market','marketIssues','properties','thrownRange','donTime','doffTime'];
 const publicCommon=['slug','nameEn','nameRu','descriptionEn','descriptionRu','summaryEn','summaryRu','sourceDocument','license','category','subcategory'];
 const publicItem=['costCp','weightLb','damageDice','damageType','mastery','properties','rangeNormalFt','rangeLongFt','versatileDice','baseAc','isBonusAc','addsDexMod','dexModCap','strMinimum','stealthDisadvantage','donTime','doffTime','rarity','requiresAttunement','attunementNote'];
 const publicSpell=['level','school','castingTime','range','components','materialComponent','ritual','concentration','duration','classes','higherLevelEn'];
-const publicMonster=['creatureType','size','alignment','cr','xp','ac','hp','hitDice','abilities','speeds','damageImmunities','damageResistances','damageVulnerabilities','conditionImmunities','actions','bonusActions','reactions','senses','languages','environments'];
+const publicMonster=['creatureType','size','sizeOptions','alignment','cr','xp','lairXp','ac','hp','hitDice','abilities','speeds','damageImmunities','damageResistances','damageVulnerabilities','conditionImmunities','actions','bonusActions','reactions','senses','languages','environments'];
 function isHidden(value:Row):boolean{return value.hidden===true||value.private===true||value.visibility==='hidden'||value.visibility==='private'||value.public===false;}
 function trueRu(ru:string,en:string):string{return ru&&(/[а-яё]/iu.test(ru)||normalizeLookupText(ru)!==normalizeLookupText(en))?ru:'';}
 type PublicIndex={candidates:SrdCandidate[];terms:Map<string,SrdCandidate[]>};
+const classLabels:Record<string,string>={barbarian:'Варвар',bard:'Бард',cleric:'Жрец',druid:'Друид',fighter:'Воин',monk:'Монах',paladin:'Паладин',ranger:'Следопыт',rogue:'Плут',sorcerer:'Чародей',warlock:'Колдун',wizard:'Волшебник'}
+const scopes:Record<string,string>={класс:'class',class:'class',подкласс:'subclass',subclass:'subclass',черта:'feat',feat:'feat',навык:'skill',skill:'skill',действие:'action',action:'action',вид:'species',species:'species',язык:'language',language:'language',предыстория:'background',background:'background',способность:'feature',умение:'feature',feature:'feature',ловушка:'trap',trap:'trap',опасность:'hazard',hazard:'hazard',характеристика:'ability',ability:'ability'}
 const cache=new WeakMap<Database.Database,PublicIndex>();
 function normalizedNames(candidate:SrdCandidate,aliases:string[]):string[]{
  const names=[candidate.nameEn,candidate.nameRu,candidate.slug,...aliases].filter(Boolean);
- const baseNames=names.map(name=>name.replace(/\s*\((?:spell|заклинание|cantrip|заговор|armor|armour|броня|доспех|equipment|снаряжение|предмет|weapon|оружие|monster|монстр|creature|существо)\)\s*$/iu,''));
- return [...new Set([...names,...baseNames].map(normalizeLookupText))];
+ const baseNames=names.map(name=>name.replace(/\s*\((?:spell|заклинание|cantrip|заговор|armor|armour|броня|доспех|equipment|снаряжение|предмет|weapon|оружие|monster|монстр|creature|существо|language|язык)\)\s*$/iu,''));
+ return [...new Set([...names,...baseNames].map(normalizeLookupText).filter(Boolean))];
 }
 
 /** Reads one already-open immutable catalog; ownership of its handle stays with
@@ -66,12 +70,13 @@ export class NativeRepository {
   const existing=cache.get(this.db);if(existing)return existing;
   const entries=new Map<string,SrdCandidate>(),aliases=new Map<string,string[]>();
   const add=(key:string,kind:SrdEntityType,slug:string,en:string,ru:string,payload:Row,hintRu='',hintEn='')=>{
-   if(!kinds.has(kind)||isHidden(payload))return;
+   if(!kinds.has(kind)||isHidden(payload)||excludedItems.has(slug))return;
    entries.set(key,{entityKey:key,entityType:kind,slug,nameEn:en,nameRu:trueRu(ru,en),shortHintRu:hintRu,shortHintEn:hintEn,payload});
   };
   for(const table of ['items','spells','monsters','taxonomies'] as const)for(const row of this.rows(table)){
    if(row.license!=='CC-BY-4.0')continue;
-   const data=parse(row.payload_json);if(isHidden(data))continue;
+   const raw=parse(row.payload_json);if(isHidden(raw)||excludedItems.has(string(row.slug)))continue;
+   const data=table==='monsters'?reviewedMonster(raw as MonsterEntry):raw;
    const kind=(table==='items'?string(row.kind):table==='spells'?'spell':table==='monsters'?'monster':'rule_taxonomy') as SrdEntityType;
    const slug=string(row.slug),en=string(row.name_en),ru=string(row.name_ru),taxonomyKind=table==='taxonomies'?string(row.kind):'';
    const key=kind==='rule_taxonomy'?`rule_taxonomy:${taxonomyKind}:${slug}`:`${kind}:${slug}`;
@@ -93,10 +98,17 @@ export class NativeRepository {
    const approved=(field:string,value:unknown)=>prov[field]==='local-ru-glossary'||object(object(prov._fields)[field]).sourceId==='local-ru-glossary'||journal.some(j=>j.entity_key===row.entity_key&&j.field===field&&JSON.stringify(JSON.parse(string(j.value_json)))===JSON.stringify(value));
    const en=existing?.nameEn??string(row.name_en),ru=approved('nameRu',row.name_ru)?string(row.name_ru):existing?.nameRu??'';
    const descRu=approved('descRu',row.desc_ru)?string(row.desc_ru):string(base.descriptionRu??base.summaryRu);
-   const payload={...base,kind,slug,nameEn:en,nameRu:trueRu(ru,en),descriptionEn:string(row.desc_en)||string(base.descriptionEn??base.summaryEn),descriptionRu:descRu,category:row.category,subcategory:row.subcategory,license:row.license};
+   const tags=typeof row.tags_json==='string'?JSON.parse(row.tags_json):[]
+   const reference=kind==='rule_taxonomy'&&Array.isArray(tags)&&tags.includes('reference-only')
+   const payload={...base,...(reference?{referenceOnly:true,tags:tags.filter((t:unknown)=>typeof t==='string')}:{}),kind,slug,nameEn:en,nameRu:trueRu(ru,en),descriptionEn:string(row.desc_en)||string(base.descriptionEn??base.summaryEn),descriptionRu:descRu,category:row.category,subcategory:row.subcategory,license:row.license};
    // Unified mechanics is a source/merge record, never a public payload.
    add(key,kind,slug,en,ru,payload,existing?.shortHintRu,existing?.shortHintEn);
-   if(approved('nameRu',row.name_ru))aliases.set(key,[string(row.name_ru)]);
+   aliases.set(key,[...(aliases.get(key)??[]),string(row.name_en),existing?.nameEn??'',existing?.nameRu??'',
+    ...(approved('nameRu',row.name_ru)?[string(row.name_ru)]:[])].filter(Boolean));
+   if(reference){
+    const actor=tags.find((t:string)=>Object.hasOwn(classLabels,t))
+    if(actor)aliases.set(key,[...(aliases.get(key)??[]),actor+' '+en,classLabels[actor]+' '+ru])
+   }
   }
   // Native-only admitted values remain discoverable in a legitimate snapshot
   // even when a legacy reference table is absent. Internal fields are omitted.
@@ -125,7 +137,7 @@ export class NativeRepository {
     if(entries.has(related))key=related;
    }
    const existing=entries.get(key),base=existing?.payload??{},effectiveKind=existing?.entityType??kind;
-   const en=string(row.name_en)||existing?.nameEn||'',rawRu=string(row.name_ru),ru=bookKey==='rule:light'&&taxonomy.l2==='weapon_property'?'Лёгкое':rawRu;
+   const en=string(row.name_en)||existing?.nameEn||'',rawRu=string(row.name_ru),ru=bookKey==='rule:light'&&taxonomy.l2==='weapon_property'?'Лёгкое':trueRu(rawRu,en)||existing?.nameRu||'';
    const slug=existing?.slug??bookSlug;
    // Preserve old source labels as exact aliases, including the owner's
    // compatibility alias Свет for the weapon property actually named Лёгкое.
@@ -145,18 +157,37 @@ export class NativeRepository {
  lookup(rawQuery:string,locale:NativeRepositoryLocale='ru-RU'):LookupResolution{
   if(!['ru-RU','en-US'].includes(locale))throw new RangeError('Unsupported repository locale');
   if(typeof rawQuery!=='string'||rawQuery.length>512)throw new RangeError('Invalid catalog lookup query');
-  const target=extractTargetPhrase(rawQuery),intent=detectIntentDomain(rawQuery);
+  const index=this.publicIndex();
+  let literal=normalizeLookupText(rawQuery);
+  // Strip a wrapper only while it isn't itself part of an exact catalog name.
+  // "Справочник …", "Ability Check", "Action Surge" and "Язык пламени"
+  // must not lose words merely because a word also denotes a search command.
+  const wrapper=/^(?:срд|srd|справочник|покажи|найди|открой|что делает|what does|lookup|find|show)\s+/u;
+  while(!index.terms.has(literal)&&wrapper.test(literal))literal=literal.replace(wrapper,'');
+  const head=literal.split(' ')[0];
+  const wholeName=index.terms.has(literal);
+  const scope=!wholeName&&literal.includes(' ')&&Object.hasOwn(scopes,head)?scopes[head]:undefined;
+  // Consume an explicit intent once; do not then strip meaningful suffixes
+  // from the remaining name (for example Rust Monster or Animated Armor).
+  const prefix=!wholeName&&!scope?/^(monster action|magic item|market item|кастую|кастовать|сотворяю|сотворить|колдую|заклинание|заговор|надеваю|надеть|экипирую|экипировать|покупаю|купить|куплю|продаю|продать|товар|рынок|беру в руку|в руке|броня|доспехи|снаряжение|предмет|оружие|монстр|существо|статблок|cast|spell|cantrip|equip|equipment|gear|item|don|doff|wear|buy|sell|purchase|market|armor|armour|weapon|monster|creature|statblock|rule|property)\s+(.+)$/u.exec(literal):null;
+  const intent=prefix?detectIntentDomain(prefix[1]):wholeName||scope?null:detectIntentDomain(rawQuery);
+  const target=scope?literal.slice(head.length+1):prefix?prefix[2]:wholeName?literal:extractTargetPhrase(rawQuery);
   if(!target)return resolveCandidatesWithDisambiguation(rawQuery,[],[]);
   const explicitMonster=intent==='monster'||intent==='monster_action';
-  const index=this.publicIndex(),visible=(candidate:SrdCandidate)=>explicitMonster||candidate.entityType!=='monster';
-  const exact=(index.terms.get(target)??[]).filter(visible);
+  const visible=(candidate:SrdCandidate)=>explicitMonster||candidate.entityType!=='monster';
+  const named=wholeName?(index.terms.get(literal)??[]).filter(visible):[];
+  const scoped=(c:SrdCandidate)=>c.entityType==='rule_taxonomy'&&(scope==='feature'?['class_feature','subclass_feature'].includes(string(c.payload.category)):c.payload.category===scope)
+  const exact=scope?(index.terms.get(target)??[]).filter(scoped):named.length?named:(index.terms.get(target)??[]).filter(visible);
   const fallbackKeys=new Set<string>();
-  if(!exact.length)for(const [term,matches] of index.terms)if(term.startsWith(target)||term.includes(' '+target)||term.includes('-'+target))for(const match of matches)if(visible(match))fallbackKeys.add(match.entityKey);
+  if(!exact.length)for(const [term,matches] of index.terms)if(term.startsWith(target)||term.includes(' '+target)||term.includes('-'+target))for(const match of matches)if(scope?scoped(match):visible(match))fallbackKeys.add(match.entityKey);
   const fallback=exact.length?[]:index.candidates.filter(candidate=>fallbackKeys.has(candidate.entityKey)).slice(0,10);
   const localized=(candidate:SrdCandidate):SrdCandidate=>{
    const ru=locale==='ru-RU',descriptionRu=string(candidate.payload.descriptionRu??candidate.payload.summaryRu),descriptionEn=string(candidate.payload.descriptionEn??candidate.payload.summaryEn);
    return {...candidate,payload:{...candidate.payload,displayName:ru?candidate.nameRu||candidate.nameEn:candidate.nameEn,description:ru?descriptionRu||descriptionEn:descriptionEn,translationMissing:ru&&(!candidate.nameRu||!descriptionRu)}};
   };
-  return structuredClone(resolveCandidatesWithDisambiguation(rawQuery,exact.map(localized),fallback.map(localized)));
+  const resolutionQuery=scope||wholeName?'catalog-entry':prefix?prefix[1]:rawQuery;
+  const result=resolveCandidatesWithDisambiguation(resolutionQuery,exact.map(localized),fallback.map(localized))
+  if(result.status==='not_found')result.normalizedQuery=target
+  return structuredClone(result);
  }
 }

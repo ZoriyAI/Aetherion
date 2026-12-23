@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import Database from 'better-sqlite3';
 import {compileNative,writeNativeIndex} from './srd-native-projection.mjs';
+import {excludedItems} from '../src/srd-catalog/book-corrections.ts';
 import {reviewedSpells} from './srd-reviewed-fields.mjs';
 import {WeaponSchema,ArmorSchema,GearSchema,MagicItemSchema,SpellSchema,MonsterSchema,TaxonomyEntrySchema,canonicalCatalogJson} from '../src/srd-catalog/schema.ts';
 import {verifyNativeIndex} from '../src/srd-catalog/native-index.ts';
@@ -115,9 +116,18 @@ export function migrateSqliteDatabase(dbPath,quarantineOutPath=null){
  const reviewedCastingTimeChanges=reviewed.spells.filter(row=>row.castingTime!==source.rawRows.get(`spell:${row.slug}`).castingTime).map(row=>({slug:row.slug,...row.provenance.castingTimeCorrection}));
  const compiled=compileNative(reviewed,source.lookup,source.meta.snapshotSha256,{rawRows:source.rawRows});
  const stats={processed:compiled.rows.length,insertedOrUpdated:0,unchangedSkipped:0,quarantined:compiled.summary.notAdmitted,rejected:compiled.summary.rejected,retired:0,totalChanges:0};
+ // Keep the ten independently reviewed unsupported variants quarantined. A new
+ // rejection or even an edited payload with the same slug still blocks rollout.
+ const excluded=compiled.rows.filter(r=>r.kind==='magic_item'&&excludedItems.has(r.slug)&&
+  r.status==='rejected'&&r.value_json===null&&r.issues_json==='["BOOK_MELEE_ONLY"]');
+ const prior=excluded.map(r=>source.rawRows.get('magic_item:'+r.slug));
+ const knownSet=prior.length===10&&sha(canonicalCatalogJson({excluded:prior}))==='5c61a09f994260f1d37e88b0f3d16a286d10bc8c36ff894253072add60a6b30f';
+ stats.reviewedExclusions=knownSet?excluded.length:0;
+ const exclusions=excluded.map(({kind,slug,status,issues_json})=>({kind,slug,status,issues:JSON.parse(issues_json)}));
+ stats.quarantined+=exclusions.length;
  const quarantinePath=reportPath(quarantineOutPath,offline.filename);
- const report={...compiled.report,stats,migration:{sourceSha256:source.meta.snapshotSha256,sourceFileSha256:fileSha256,sourceUnchanged:true,reviewedCastingTimeChanges,backupPath:null,status:'blocked'},quarantine:compiled.report.nonAdmitted};
- if(compiled.summary.rejected>0){saveReport(quarantinePath,report);return {status:'blocked',stats,quarantine:report.quarantine,corrections:report.corrections,quarantinePath,backupPath:null};}
+ const report={...compiled.report,stats,migration:{sourceSha256:source.meta.snapshotSha256,sourceFileSha256:fileSha256,sourceUnchanged:true,reviewedCastingTimeChanges,backupPath:null,status:'blocked'},quarantine:[...compiled.report.nonAdmitted,...exclusions]};
+ if(compiled.summary.rejected!==stats.reviewedExclusions){saveReport(quarantinePath,report);return {status:'blocked',stats,quarantine:report.quarantine,corrections:report.corrections,quarantinePath,backupPath:null};}
  assertOffline(offline.filename);
  if(sha(fs.readFileSync(offline.filename))!==fileSha256)fail('SOURCE_CHANGED_DURING_VALIDATION');
  const backupPath=`${offline.filename}.pre-native-${crypto.randomUUID()}.sqlite`;

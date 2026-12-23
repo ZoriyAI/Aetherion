@@ -51,9 +51,32 @@ test('offline existing typed snapshot: reviewed metadata, untouched sources, exa
  const {directory,dbPath}=copy();mutateSpell(dbPath,'awaken',{castingTime:'1hour'});
  const originalBytes=fs.readFileSync(dbPath),originalSource=sourceRows(dbPath);
  const first=migrateSqliteDatabase(dbPath,path.join(directory,'quarantine.json'));
- assert.equal(first.status,'migrated');assert.ok(first.stats.processed>0);assert.equal(first.stats.rejected,0);
+ assert.equal(first.status,'migrated');assert.ok(first.stats.processed>0);const denied=originalSource.catalog_sync_rows.filter(r=>r.entity_type==='magic_item'&&/^defender-(blowgun|dart|hand-crossbow|heavy-crossbow|light-crossbow|longbow|musket|pistol|shortbow|sling)$/.test(r.slug)&&r.active);
+ assert.equal(first.stats.rejected,denied.length);
+ assert.equal(first.stats.reviewedExclusions,denied.length);
+ for(const item of denied){
+  assert.ok(first.quarantine.some(q=>q.slug===item.slug&&q.status==='rejected'&&q.issues.includes('BOOK_MELEE_ONLY')));
+  const row=dbRun(dbPath,db=>db.prepare("SELECT status,value_json FROM srd_native WHERE kind='magic_item' AND slug=?").get(item.slug),true);
+  assert.deepEqual(row,{status:'rejected',value_json:null});
+ }
  assert.deepEqual(fs.readFileSync(first.backupPath),originalBytes);
  assert.deepEqual(sourceRows(dbPath),originalSource);
+ if(denied.length){
+  const tampered=copy();
+  dbRun(tampered.dbPath,db=>{
+   const raw=JSON.parse(denied[0].payload_json);
+   db.prepare("UPDATE catalog_sync_rows SET payload_json=? WHERE entity_type='magic_item' AND slug=?")
+    .run(JSON.stringify({...raw,nameEn:raw.nameEn+' altered'}),raw.slug);
+  });
+  // Recompute the aggregate digest too. Identical slugs alone must never suffice.
+  mutateSpell(tampered.dbPath,'awaken',{castingTime:'1hour'});
+  const before=sha(fs.readFileSync(tampered.dbPath));
+  const blocked=migrateSqliteDatabase(tampered.dbPath,path.join(tampered.directory,'review.json'));
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.stats.reviewedExclusions,0);
+  assert.equal(blocked.stats.totalChanges,0);
+  assert.equal(sha(fs.readFileSync(tampered.dbPath)),before);
+ }
  const correction=first.corrections.find(row=>row.slug==='awaken');assert.equal(correction.original,'1hour');assert.equal(correction.corrected,'8 hours');
  dbRun(dbPath,db=>{
   const row=db.prepare("SELECT * FROM srd_native WHERE kind='spell' AND slug='awaken'").get();

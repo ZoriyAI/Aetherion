@@ -1,0 +1,6 @@
+# Checksums and migration fixtures require byte-for-byte checkout on every OS.
+docs/srd-review/* -text
+docs/srd-review/index.csv -text whitespace=cr-at-eol
+data/srd-2024/reviewed/*.json -text
+data/aetherion-canonical-books2024.json -text
+tests/fixtures/canonical-books-alpha5.json -text

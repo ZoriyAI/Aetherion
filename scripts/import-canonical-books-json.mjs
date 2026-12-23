@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import Database from 'better-sqlite3';
 import {CANONICAL_BOOKS_SOURCE_PATH,CANONICAL_BOOKS_SOURCE_SHA256,readCanonicalBooksSource,canonicalBookJson,canonicalBookPayloadHash,canonicalBookProjection,assertCanonicalBookRow,assertCanonicalBooksIntegrity} from '../src/srd-adapter/books-integrity.ts';
+import {CANONICAL_BOOKS_V1_TO_V2,assertCanonicalBookV1ToV2Transition} from './srd-book-transition.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 export {assertCanonicalBooksIntegrity};
@@ -48,7 +49,7 @@ export function ensureCanonicalBooksSchema(db){
 export function upsertCanonicalBooks(db,bundle){
  const trusted=readCanonicalBooksSource();validateInput(bundle,trusted);
  const stats={totalInBundle:bundle.records.length,inserted:0,overwrittenLowerPriority:0,updatedSamePriority:0,unchangedSkipped:0,protectedHigherPriority:0,rejectedByGate:0,changedRows:0};
- const overwrittenKeys=[];
+ const overwrittenKeys=[],transitionedKeys=[];
  if(!db.inTransaction){db.pragma('journal_mode=PERSIST');db.pragma('temp_store=MEMORY');db.pragma('foreign_keys=ON');}
  db.transaction(()=>{
   const existing=hasTable(db,'aetherion_native_entities')?new Map(db.prepare('SELECT * FROM aetherion_native_entities').all().map(row=>[row.entity_key,row])):new Map();
@@ -58,7 +59,15 @@ export function upsertCanonicalBooks(db,bundle){
    if(old&&(!Object.hasOwn(trusted.source_priority_table,old.source_system)||old.source_priority!==trusted.source_priority_table[old.source_system]))throw new Error('BOOK_STORED_PRIORITY_CONFLICT');
    if(old&&old.source_priority>record.source_priority){stats.protectedHigherPriority++;continue;}
    if(record.source_system!=='canonical-books-2024')throw new Error('BOOK_UNTRUSTED_SOURCE_WRITE');
-   if(old&&old.source_priority===record.source_priority){assertCanonicalBookRow(old,record);stats.unchangedSkipped++;continue;}
+   if(old&&old.source_priority===record.source_priority){
+    try{assertCanonicalBookRow(old,record);stats.unchangedSkipped++;continue;}
+    catch(error){
+     if(!error.message.startsWith('CANONICAL_STORED_FACT_CONFLICT:'))throw error;
+     transitionedKeys.push(assertCanonicalBookV1ToV2Transition(old,record));
+     stats.updatedSamePriority++;
+    }
+    decisions.push(record);continue;
+   }
    if(old){stats.overwrittenLowerPriority++;overwrittenKeys.push({entity_key:record.entity_key,previousSource:old.source_system,previousPriority:old.source_priority,newSource:record.source_system,newPriority:record.source_priority});}
    else stats.inserted++;
    decisions.push(record);
@@ -71,7 +80,7 @@ export function upsertCanonicalBooks(db,bundle){
   }
   if(bundle.records.some(record=>record.source_system==='canonical-books-2024'))assertCanonicalBooksIntegrity(db);
  })();
- return {stats,overwrittenKeys,rejected:[],sourceSha256:CANONICAL_BOOKS_SOURCE_SHA256,referenceOnly:true,hashCoverage:{content_hash:'payload JSON in original property order',record_hash:'complete immutable source record, sorted object keys'}};
+ return {stats,overwrittenKeys,transitionedKeys,sourceTransition:transitionedKeys.length?CANONICAL_BOOKS_V1_TO_V2:null,rejected:[],sourceSha256:CANONICAL_BOOKS_SOURCE_SHA256,referenceOnly:true,hashCoverage:{content_hash:'payload JSON in original property order',record_hash:'complete immutable source record, sorted object keys'}};
 }
 function assertOfflineFile(filename){
  const resolved=path.resolve(filename),root=path.parse(resolved).root;let current=root;

@@ -44,11 +44,12 @@ const AUTHORED_WEAPONS:Record<WeaponId,WeaponDefinition>={
 export const CHARACTER_WEAPONS=catalogMechanicsRecord(AUTHORED_WEAPONS,(id,value)=>{
  const resolved=nativeFields('weapon',id)?.weapon;
  if(!resolved)return value;
+ if(resolved.count===0||resolved.sides===null||resolved.fixedDamage!==undefined)throw new RangeError(`Fixed damage cannot replace authored dice-based weapon: ${id}`);
  for(const field of ['name','count','sides','type','mastery','category','ranged','ability','grip','range','longRange'] as const)assertSrdOverlap(id,field,resolved[field],value[field]);
  assertSrdOverlap(id,'finesse',!!resolved.finesse,!!value.finesse);
  assertSrdOverlap(id,'light',!!resolved.light,!!value.light);
  assertSrdOverlap(id,'versatileSides',resolved.versatileSides??null,value.versatileSides??null);
- return resolved;
+ return {...resolved,sides:resolved.sides};
 });
 export type MaterialEquipment={kind:'arcane-focus'|'druidic-focus'|'holy-symbol'|'musical-instrument'|'component-pouch';form:'crystal'|'orb'|'quarterstaff'|'amulet'|'mistletoe'|'lute'|'pouch';access:'held'|'worn'|'carried';valueGp:number};
 export const HANDHELD_SUPPLIES=['potion','torch','tinderbox','oil','thieves-tools','pearl'] as const;

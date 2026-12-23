@@ -71,7 +71,7 @@ export class UnifiedSrdCatalogService {
     if (digest !== meta.snapshotSha256) throw new Error('Unified catalog snapshot digest mismatch');
     for (const entity of entities) {
       const indexed = this.db.prepare('SELECT * FROM entities_fts WHERE entity_key=?').all(entity.entityKey) as Record<string,unknown>[];
-      if (indexed.length !== 1 || indexed[0].name_en !== entity.nameEn || indexed[0].name_ru !== entity.nameRu || indexed[0].tags !== entity.tags.join(' ')) throw new Error(`Unified FTS identity mismatch: ${entity.entityKey}`);
+      if (indexed.length !== 1 || indexed[0].name_en !== entity.nameEn || indexed[0].name_ru !== entity.nameRu || indexed[0].desc_ru !== entity.descRu || indexed[0].desc_en !== entity.descEn || indexed[0].tags !== entity.tags.join(' ')) throw new Error(`Unified FTS identity mismatch: ${entity.entityKey}`);
     }
     return {license:meta.license,snapshotSha256:meta.snapshotSha256,entityCount:entities.length};
   }

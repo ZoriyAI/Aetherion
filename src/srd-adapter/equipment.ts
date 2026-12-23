@@ -4,7 +4,7 @@ import type {DamageType} from '../../packages/rules-engine/damage.ts';
 import type {WeaponMastery} from '../../packages/rules-engine/index.ts';
 
 export type NativeWeapon = {
- name:string;count:number;sides:number;ability:'str'|'dex';range:number;longRange:number;
+ name:string;count:number;sides:number|null;fixedDamage?:number;ability:'str'|'dex';range:number;longRange:number;
  type:DamageType;ranged:boolean;grip:'one'|'two'|'versatile';versatileSides?:number;
  finesse:boolean;light:boolean;mastery:WeaponMastery;category:'simple'|'martial';
 };
@@ -83,25 +83,32 @@ export function toNativeEquipment(record:unknown):NativeEquipmentResult {
  }
  if(entry.properties.some(property=>!WEAPON_PROPERTIES.has(property)))return reference('UNSUPPORTED_WEAPON_PROPERTY');
  if(new Set(entry.properties).size!==entry.properties.length)return reject('DUPLICATE_WEAPON_PROPERTY');
- if(/^[1-9]\d*$/.test(entry.damageDice.trim()))return reference('UNSUPPORTED_FIXED_DAMAGE');
- let damage:{count:number;sides:number}|null,versatile:{count:number;sides:number}|null=null;
- try {
-  damage=dice(entry.damageDice);
-  if(entry.versatileDice!==null)versatile=dice(entry.versatileDice);
- }catch(error){if(error instanceof SyntaxError||error instanceof RangeError||error instanceof TypeError)return reject('INVALID_WEAPON_DICE');throw error;}
+ let damage:{count:number;sides:number|null;fixedDamage?:number}|null,versatile:{count:number;sides:number}|null=null;
+ if(/^[1-9]\d*$/.test(entry.damageDice.trim())){
+  const fixedDamage=Number(entry.damageDice.trim());
+  if(!Number.isSafeInteger(fixedDamage))return reject('INVALID_WEAPON_DICE');
+  damage={count:0,sides:null,fixedDamage};
+  if(entry.versatileDice!==null)return reject('INCONSISTENT_VERSATILE_DICE');
+ }else{
+  try {
+   damage=dice(entry.damageDice);
+   if(entry.versatileDice!==null)versatile=dice(entry.versatileDice);
+  }catch(error){if(error instanceof SyntaxError||error instanceof RangeError||error instanceof TypeError)return reject('INVALID_WEAPON_DICE');throw error;}
+ }
  if(!damage)return reference('UNSUPPORTED_WEAPON_DICE');
  const properties=new Set(entry.properties),ranged=entry.category.endsWith('_ranged'),finesse=properties.has('finesse');
  if(properties.has('two-handed')&&properties.has('versatile'))return reject('CONFLICTING_WEAPON_GRIP');
  if(properties.has('versatile')!==(entry.versatileDice!==null))return reject('INCONSISTENT_VERSATILE_DICE');
  if(entry.versatileDice!==null&&(!versatile||versatile.count!==1||damage.count!==1))return reference('UNSUPPORTED_VERSATILE_DICE');
- if(versatile&&versatile.sides<damage.sides)return reject('INVALID_VERSATILE_DAMAGE');
+ if(versatile&&(damage.sides===null||versatile.sides<damage.sides))return reject('INVALID_VERSATILE_DAMAGE');
  if((ranged||properties.has('thrown'))&&(entry.rangeNormalFt===null||entry.rangeLongFt===null))return reference('MISSING_WEAPON_RANGE');
  if((entry.rangeNormalFt!==null&&entry.rangeNormalFt<=0)||(entry.rangeLongFt!==null&&entry.rangeLongFt<=0)||entry.rangeNormalFt!==null&&entry.rangeLongFt!==null&&entry.rangeLongFt<entry.rangeNormalFt)return reject('INVALID_WEAPON_RANGE');
  if(ranged&&properties.has('reach'))return reject('CONFLICTING_WEAPON_RANGE');
+ if(!ranged&&!properties.has('thrown')&&(entry.rangeNormalFt!==null||entry.rangeLongFt!==null))return reject('CONFLICTING_WEAPON_RANGE');
  // SRD standard melee reach is five feet; Reach adds five. A Thrown range
  // belongs to a different attack mode and never replaces ordinary melee reach.
  const reach=properties.has('reach')?10:5;
- const weapon:NativeWeapon={name:entry.nameEn,count:damage.count,sides:damage.sides,ability:ranged||finesse?'dex':'str',
+ const weapon:NativeWeapon={name:entry.nameEn,count:damage.count,sides:damage.sides,...(damage.fixedDamage!==undefined?{fixedDamage:damage.fixedDamage}:{}),ability:ranged||finesse?'dex':'str',
   range:ranged?entry.rangeNormalFt!:reach,longRange:ranged?entry.rangeLongFt!:reach,type:entry.damageType,ranged,
   grip:properties.has('two-handed')?'two':properties.has('versatile')?'versatile':'one',
   ...(versatile?{versatileSides:versatile.sides}:{}),finesse,light:properties.has('light'),mastery:entry.mastery,category:entry.category.startsWith('simple_')?'simple':'martial'};

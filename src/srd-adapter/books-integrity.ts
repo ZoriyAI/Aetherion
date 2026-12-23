@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import type Database from 'better-sqlite3';
 
 /** Immutable input identity. This grants storage precedence, never rule activation. */
-export const CANONICAL_BOOKS_SOURCE_SHA256='66c552f6ff9109b25bfb3c92335fadb3ccebf3f10603ab0a3b890a9d4be6bd71';
+export const CANONICAL_BOOKS_SOURCE_SHA256='6692dfbc7761fea9fb3abf55e8330be2c2ac783420c53d277f7d78233eb35ced';
 export const CANONICAL_BOOKS_SOURCE_PATH=new URL('../../data/aetherion-canonical-books2024.json',import.meta.url);
 export interface CanonicalBookRecord {
  entity_key:string;entity_type:string;slug:string;name_en:string;name_ru:string;name_en_norm:string;name_ru_norm:string;

@@ -1,0 +1,4596 @@
+{
+  "schema_version": "aetherion-srd2024-native-v1",
+  "target_repo_commit": "1449e07d156a7ad18af62cab4161e1eb2b335299",
+  "source_priority_table": {
+    "canonical-books-2024": 100,
+    "phb-2024-errata-v1": 95,
+    "srd-5.2.1": 90,
+    "dnd5eapi-2024": 70,
+    "open5e-v2": 50
+  },
+  "generated_at": "2026-12-23T13:07:29.603Z",
+  "total_records": 110,
+  "counts_by_type": {
+    "spell": 30,
+    "armor": 13,
+    "weapon": 13,
+    "market": 14,
+    "monster": 4,
+    "rule": 36
+  },
+  "records": [
+    {
+      "entity_key": "spell:shield",
+      "entity_type": "spell",
+      "slug": "shield",
+      "name_en": "Shield",
+      "name_ru": "Щит",
+      "name_en_norm": "shield",
+      "name_ru_norm": "щит",
+      "short_hint_ru": "1-й круг, реакция",
+      "short_hint_en": "level 1, reaction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "reaction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shield",
+        "en": "Shield",
+        "ru": "Щит",
+        "level": 1,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "reaction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "force"
+      },
+      "content_hash": "2e9e1a1f308b5b6d724c81400df71ab57391e63ec90c9e87e33b38d96f38c0ed"
+    },
+    {
+      "entity_key": "spell:counterspell",
+      "entity_type": "spell",
+      "slug": "counterspell",
+      "name_en": "Counterspell",
+      "name_ru": "Контрзаклинание",
+      "name_en_norm": "counterspell",
+      "name_ru_norm": "контрзаклинание",
+      "short_hint_ru": "3-й круг, реакция",
+      "short_hint_en": "level 3, reaction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_3",
+        "l3": "reaction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "counterspell",
+        "en": "Counterspell",
+        "ru": "Контрзаклинание",
+        "level": 3,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "reaction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "warlock"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "force"
+      },
+      "content_hash": "3d593d8ac81bd6f32bbae9f6f2e88baf6392eecea754cadb3d480519e7ba6c7b"
+    },
+    {
+      "entity_key": "spell:divine-smite",
+      "entity_type": "spell",
+      "slug": "divine-smite",
+      "name_en": "Divine Smite",
+      "name_ru": "Божественная кара",
+      "name_en_norm": "divine smite",
+      "name_ru_norm": "божественная кара",
+      "short_hint_ru": "1-й круг, бон. действие",
+      "short_hint_en": "level 1, bonusAction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "bonusAction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "divine-smite",
+        "en": "Divine Smite",
+        "ru": "Божественная кара",
+        "level": 1,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "bonusAction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V"
+        ],
+        "classes": [
+          "paladin"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 8,
+        "type": "radiant"
+      },
+      "content_hash": "685b9a58952ffb019e1b54252e8fe879f85c47fd0e0c0d64f6b1ec0e7a353835"
+    },
+    {
+      "entity_key": "spell:fire-bolt",
+      "entity_type": "spell",
+      "slug": "fire-bolt",
+      "name_en": "Fire Bolt",
+      "name_ru": "Огненный снаряд",
+      "name_en_norm": "fire bolt",
+      "name_ru_norm": "огненный снаряд",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "fire-bolt",
+        "en": "Fire Bolt",
+        "ru": "Огненный снаряд",
+        "level": 0,
+        "range": 120,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 10,
+        "type": "fire"
+      },
+      "content_hash": "3212b07834cdcc62f7a2988698c1075c504b60f9caaecea139ab719fa645136e"
+    },
+    {
+      "entity_key": "spell:ray-of-frost",
+      "entity_type": "spell",
+      "slug": "ray-of-frost",
+      "name_en": "Ray of Frost",
+      "name_ru": "Луч холода",
+      "name_en_norm": "ray of frost",
+      "name_ru_norm": "луч холода",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "ray-of-frost",
+        "en": "Ray of Frost",
+        "ru": "Луч холода",
+        "level": 0,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 8,
+        "type": "cold"
+      },
+      "content_hash": "fbaeadc778e8049c9e335bc787c07db1d35eef5700a45f45daa4b381a760963d"
+    },
+    {
+      "entity_key": "spell:eldritch-blast",
+      "entity_type": "spell",
+      "slug": "eldritch-blast",
+      "name_en": "Eldritch Blast",
+      "name_ru": "Потусторонний разряд",
+      "name_en_norm": "eldritch blast",
+      "name_ru_norm": "потусторонний разряд",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "eldritch-blast",
+        "en": "Eldritch Blast",
+        "ru": "Потусторонний разряд",
+        "level": 0,
+        "range": 120,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "warlock"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 10,
+        "type": "force"
+      },
+      "content_hash": "33e48a89f2e2d73b6cfe13b92a075dbf075835353c4355064b4d486505adc4c6"
+    },
+    {
+      "entity_key": "spell:sacred-flame",
+      "entity_type": "spell",
+      "slug": "sacred-flame",
+      "name_en": "Sacred Flame",
+      "name_ru": "Священное пламя",
+      "name_en_norm": "sacred flame",
+      "name_ru_norm": "священное пламя",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "sacred-flame",
+        "en": "Sacred Flame",
+        "ru": "Священное пламя",
+        "level": 0,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "cleric"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 8,
+        "type": "radiant",
+        "ability": "dex"
+      },
+      "content_hash": "c80af2b11296f18bedfc460a60479c8e4e05504183db84e335c91e8b1e2a6ed7"
+    },
+    {
+      "entity_key": "spell:vicious-mockery",
+      "entity_type": "spell",
+      "slug": "vicious-mockery",
+      "name_en": "Vicious Mockery",
+      "name_ru": "Злая насмешка",
+      "name_en_norm": "vicious mockery",
+      "name_ru_norm": "злая насмешка",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "vicious-mockery",
+        "en": "Vicious Mockery",
+        "ru": "Злая насмешка",
+        "level": 0,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V"
+        ],
+        "classes": [
+          "bard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 6,
+        "type": "psychic",
+        "ability": "wis"
+      },
+      "content_hash": "80108276f45346ee30c30456eb7830f29e044206d34765a8e3d3c13682def614"
+    },
+    {
+      "entity_key": "spell:magic-missile",
+      "entity_type": "spell",
+      "slug": "magic-missile",
+      "name_en": "Magic Missile",
+      "name_ru": "Волшебная стрела",
+      "name_en_norm": "magic missile",
+      "name_ru_norm": "волшебная стрела",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "magic-missile",
+        "en": "Magic Missile",
+        "ru": "Волшебная стрела",
+        "level": 1,
+        "range": 120,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 3,
+        "sides": 4,
+        "type": "force"
+      },
+      "content_hash": "a17dcae52f06a82ef7696fe7395309573777215c9fb9aae04333d678908e7cc2"
+    },
+    {
+      "entity_key": "spell:guiding-bolt",
+      "entity_type": "spell",
+      "slug": "guiding-bolt",
+      "name_en": "Guiding Bolt",
+      "name_ru": "Направляющий снаряд",
+      "name_en_norm": "guiding bolt",
+      "name_ru_norm": "направляющий снаряд",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "guiding-bolt",
+        "en": "Guiding Bolt",
+        "ru": "Направляющий снаряд",
+        "level": 1,
+        "range": 120,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "cleric"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 4,
+        "sides": 6,
+        "type": "radiant"
+      },
+      "content_hash": "4bfcbcdafc793156d166297962e86b9c897a43b72536f1a4702cdfbcaa60ad38"
+    },
+    {
+      "entity_key": "spell:healing-word",
+      "entity_type": "spell",
+      "slug": "healing-word",
+      "name_en": "Healing Word",
+      "name_ru": "Лечащее слово",
+      "name_en_norm": "healing word",
+      "name_ru_norm": "лечащее слово",
+      "short_hint_ru": "1-й круг, бон. действие",
+      "short_hint_en": "level 1, bonusAction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "bonusAction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "healing-word",
+        "en": "Healing Word",
+        "ru": "Лечащее слово",
+        "level": 1,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "bonusAction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V"
+        ],
+        "classes": [
+          "bard",
+          "cleric",
+          "druid"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 4,
+        "type": "radiant"
+      },
+      "content_hash": "fd1ac452e77f41d37b2e3558f5e9fecfcfe6b2581e9ba52822ba52a8bbb4ce5b"
+    },
+    {
+      "entity_key": "spell:cure-wounds",
+      "entity_type": "spell",
+      "slug": "cure-wounds",
+      "name_en": "Cure Wounds",
+      "name_ru": "Лечение ран",
+      "name_en_norm": "cure wounds",
+      "name_ru_norm": "лечение ран",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "cure-wounds",
+        "en": "Cure Wounds",
+        "ru": "Лечение ран",
+        "level": 1,
+        "range": 5,
+        "rangeKind": "touch",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "bard",
+          "cleric",
+          "druid",
+          "paladin",
+          "ranger"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 8,
+        "type": "radiant"
+      },
+      "content_hash": "f2733f094fcf0c9e045dbc01a61597c511af7e470f6aee23c2ab570b52307f92"
+    },
+    {
+      "entity_key": "spell:acid-splash",
+      "entity_type": "spell",
+      "slug": "acid-splash",
+      "name_en": "Acid Splash",
+      "name_ru": "Кислотные брызги",
+      "name_en_norm": "acid splash",
+      "name_ru_norm": "кислотные брызги",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "acid-splash",
+        "en": "Acid Splash",
+        "ru": "Кислотные брызги",
+        "level": 0,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 6,
+        "type": "acid",
+        "ability": "dex",
+        "area": {
+          "shape": "sphere",
+          "size": 5
+        }
+      },
+      "content_hash": "948b9929a64572c3b6eee59318e68189d2b3b66e51a0940226d7055d7cf82e9d"
+    },
+    {
+      "entity_key": "spell:poison-spray",
+      "entity_type": "spell",
+      "slug": "poison-spray",
+      "name_en": "Poison Spray",
+      "name_ru": "Ядовитые брызги",
+      "name_en_norm": "poison spray",
+      "name_ru_norm": "ядовитые брызги",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "poison-spray",
+        "en": "Poison Spray",
+        "ru": "Ядовитые брызги",
+        "level": 0,
+        "range": 30,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "druid",
+          "warlock"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 12,
+        "type": "poison"
+      },
+      "content_hash": "c03153de279dfb486f0855f7e729087c88b762b9cbe0438592d9340a8de57271"
+    },
+    {
+      "entity_key": "spell:chill-touch",
+      "entity_type": "spell",
+      "slug": "chill-touch",
+      "name_en": "Chill Touch",
+      "name_ru": "Леденящее прикосновение",
+      "name_en_norm": "chill touch",
+      "name_ru_norm": "леденящее прикосновение",
+      "short_hint_ru": "заговор, действие",
+      "short_hint_en": "cantrip, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "cantrip",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "chill-touch",
+        "en": "Chill Touch",
+        "ru": "Леденящее прикосновение",
+        "level": 0,
+        "range": 5,
+        "rangeKind": "touch",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "warlock"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 1,
+        "sides": 10,
+        "type": "necrotic"
+      },
+      "content_hash": "609de21bad98dfe3607744b7a8f723b5fb202fb607394be6c87e655a2fa31fac"
+    },
+    {
+      "entity_key": "spell:inflict-wounds",
+      "entity_type": "spell",
+      "slug": "inflict-wounds",
+      "name_en": "Inflict Wounds",
+      "name_ru": "Нанесение ран",
+      "name_en_norm": "inflict wounds",
+      "name_ru_norm": "нанесение ран",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "inflict-wounds",
+        "en": "Inflict Wounds",
+        "ru": "Нанесение ран",
+        "level": 1,
+        "range": 5,
+        "rangeKind": "touch",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "cleric"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 10,
+        "type": "necrotic",
+        "ability": "con"
+      },
+      "content_hash": "2fb81373451bb31ba21b76346dd7701f36915de1bccf8536d71eb20bf3691325"
+    },
+    {
+      "entity_key": "spell:ray-of-sickness",
+      "entity_type": "spell",
+      "slug": "ray-of-sickness",
+      "name_en": "Ray of Sickness",
+      "name_ru": "Луч болезни",
+      "name_en_norm": "ray of sickness",
+      "name_ru_norm": "луч болезни",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "ray-of-sickness",
+        "en": "Ray of Sickness",
+        "ru": "Луч болезни",
+        "level": 1,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 8,
+        "type": "poison"
+      },
+      "content_hash": "9c0d7a43a5eb037a29423e8d5d11e580fefb14dc612a1c1fd301283d6915cc6b"
+    },
+    {
+      "entity_key": "spell:burning-hands",
+      "entity_type": "spell",
+      "slug": "burning-hands",
+      "name_en": "Burning Hands",
+      "name_ru": "Огненные ладони",
+      "name_en_norm": "burning hands",
+      "name_ru_norm": "огненные ладони",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "burning-hands",
+        "en": "Burning Hands",
+        "ru": "Огненные ладони",
+        "level": 1,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 3,
+        "sides": 6,
+        "type": "fire",
+        "ability": "dex",
+        "area": {
+          "shape": "cone",
+          "size": 15
+        }
+      },
+      "content_hash": "2bae20cb19fd1cdc45487075a4909a1ed141161bd8bdc53433323ae24c8e950f"
+    },
+    {
+      "entity_key": "spell:thunderwave",
+      "entity_type": "spell",
+      "slug": "thunderwave",
+      "name_en": "Thunderwave",
+      "name_ru": "Волна грома",
+      "name_en_norm": "thunderwave",
+      "name_ru_norm": "волна грома",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "thunderwave",
+        "en": "Thunderwave",
+        "ru": "Волна грома",
+        "level": 1,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "bard",
+          "druid"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 8,
+        "type": "thunder",
+        "ability": "con",
+        "area": {
+          "shape": "cube",
+          "size": 15
+        }
+      },
+      "content_hash": "e1445fc8f18548a06acc8fc0f655283dbaffbf873fa614c53e4d5ed10d59e898"
+    },
+    {
+      "entity_key": "spell:shatter",
+      "entity_type": "spell",
+      "slug": "shatter",
+      "name_en": "Shatter",
+      "name_ru": "Дребезги",
+      "name_en_norm": "shatter",
+      "name_ru_norm": "дребезги",
+      "short_hint_ru": "2-й круг, действие",
+      "short_hint_en": "level 2, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_2",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shatter",
+        "en": "Shatter",
+        "ru": "Дребезги",
+        "level": 2,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "bard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 3,
+        "sides": 8,
+        "type": "thunder",
+        "ability": "con",
+        "area": {
+          "shape": "sphere",
+          "size": 10
+        }
+      },
+      "content_hash": "86cd44e1e180dd4080abb86596ca206de928718796bd8e7ea8028e8b1d18ed34"
+    },
+    {
+      "entity_key": "spell:fireball",
+      "entity_type": "spell",
+      "slug": "fireball",
+      "name_en": "Fireball",
+      "name_ru": "Огненный шар",
+      "name_en_norm": "fireball",
+      "name_ru_norm": "огненный шар",
+      "short_hint_ru": "3-й круг, действие",
+      "short_hint_en": "level 3, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_3",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "fireball",
+        "en": "Fireball",
+        "ru": "Огненный шар",
+        "level": 3,
+        "range": 150,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 8,
+        "sides": 6,
+        "type": "fire",
+        "ability": "dex",
+        "area": {
+          "shape": "sphere",
+          "size": 20
+        }
+      },
+      "content_hash": "b35c3a7ca3d3db2efa35bc96fe823e22300168fb410ca2851dc384e8b1a2d3e3"
+    },
+    {
+      "entity_key": "spell:lightning-bolt",
+      "entity_type": "spell",
+      "slug": "lightning-bolt",
+      "name_en": "Lightning Bolt",
+      "name_ru": "Молния",
+      "name_en_norm": "lightning bolt",
+      "name_ru_norm": "молния",
+      "short_hint_ru": "3-й круг, действие",
+      "short_hint_en": "level 3, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_3",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "lightning-bolt",
+        "en": "Lightning Bolt",
+        "ru": "Молния",
+        "level": 3,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 8,
+        "sides": 6,
+        "type": "lightning",
+        "ability": "dex",
+        "area": {
+          "shape": "line",
+          "size": 100
+        }
+      },
+      "content_hash": "f0d4510ef88b920479c5fb26f85efb7e9f78d0fe151c40edcecdd71ee8a07ec4"
+    },
+    {
+      "entity_key": "spell:mass-healing-word",
+      "entity_type": "spell",
+      "slug": "mass-healing-word",
+      "name_en": "Mass Healing Word",
+      "name_ru": "Множественное лечащее слово",
+      "name_en_norm": "mass healing word",
+      "name_ru_norm": "множественное лечащее слово",
+      "short_hint_ru": "3-й круг, бон. действие",
+      "short_hint_en": "level 3, bonusAction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_3",
+        "l3": "bonusAction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mass-healing-word",
+        "en": "Mass Healing Word",
+        "ru": "Множественное лечащее слово",
+        "level": 3,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "bonusAction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V"
+        ],
+        "classes": [
+          "bard",
+          "cleric"
+        ],
+        "ritual": false,
+        "duration": 0,
+        "dice": 2,
+        "sides": 4,
+        "type": "radiant"
+      },
+      "content_hash": "6ded2be17a38da39777ac7247f700f9181dbfdcc4a0240bf83b51429fa7c5ff4"
+    },
+    {
+      "entity_key": "spell:bless",
+      "entity_type": "spell",
+      "slug": "bless",
+      "name_en": "Bless",
+      "name_ru": "Благословение",
+      "name_en_norm": "bless",
+      "name_ru_norm": "благословение",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bless",
+        "en": "Bless",
+        "ru": "Благословение",
+        "level": 1,
+        "range": 30,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "cleric",
+          "paladin"
+        ],
+        "ritual": false,
+        "concentration": 1,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "radiant"
+      },
+      "content_hash": "437cc92300bee6783857391e9a26f70d1353a86fe2705db5e4d41c3598c8dbdc"
+    },
+    {
+      "entity_key": "spell:bane",
+      "entity_type": "spell",
+      "slug": "bane",
+      "name_en": "Bane",
+      "name_ru": "Порча",
+      "name_en_norm": "bane",
+      "name_ru_norm": "порча",
+      "short_hint_ru": "1-й круг, действие",
+      "short_hint_en": "level 1, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bane",
+        "en": "Bane",
+        "ru": "Порча",
+        "level": 1,
+        "range": 30,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "bard",
+          "cleric",
+          "warlock"
+        ],
+        "ritual": false,
+        "concentration": 1,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "necrotic",
+        "ability": "cha"
+      },
+      "content_hash": "85406988a6584c617725b4c48e414ece11ddfd4bd6f0ef554ff386503aab4462"
+    },
+    {
+      "entity_key": "spell:hold-person",
+      "entity_type": "spell",
+      "slug": "hold-person",
+      "name_en": "Hold Person",
+      "name_ru": "Удержание личности",
+      "name_en_norm": "hold person",
+      "name_ru_norm": "удержание личности",
+      "short_hint_ru": "2-й круг, действие",
+      "short_hint_en": "level 2, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_2",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "hold-person",
+        "en": "Hold Person",
+        "ru": "Удержание личности",
+        "level": 2,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "bard",
+          "cleric",
+          "druid",
+          "warlock"
+        ],
+        "ritual": false,
+        "concentration": 1,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "psychic",
+        "ability": "wis"
+      },
+      "content_hash": "e75169a139b12a7c336f36b8079bb79e202d735830cf12dfe475c98da94a000e"
+    },
+    {
+      "entity_key": "spell:hold-monster",
+      "entity_type": "spell",
+      "slug": "hold-monster",
+      "name_en": "Hold Monster",
+      "name_ru": "Удержание чудовища",
+      "name_en_norm": "hold monster",
+      "name_ru_norm": "удержание чудовища",
+      "short_hint_ru": "5-й круг, действие",
+      "short_hint_en": "level 5, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_5",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "hold-monster",
+        "en": "Hold Monster",
+        "ru": "Удержание чудовища",
+        "level": 5,
+        "range": 90,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "bard",
+          "warlock"
+        ],
+        "ritual": false,
+        "concentration": 1,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "psychic",
+        "ability": "wis"
+      },
+      "content_hash": "5d45c33e0fe007eaa1569093b401509d2bf607c51b92a5834eef5c398c8fba4a"
+    },
+    {
+      "entity_key": "spell:shield-of-faith",
+      "entity_type": "spell",
+      "slug": "shield-of-faith",
+      "name_en": "Shield of Faith",
+      "name_ru": "Щит веры",
+      "name_en_norm": "shield of faith",
+      "name_ru_norm": "щит веры",
+      "short_hint_ru": "1-й круг, бон. действие",
+      "short_hint_en": "level 1, bonusAction",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_1",
+        "l3": "bonusAction"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shield-of-faith",
+        "en": "Shield of Faith",
+        "ru": "Щит веры",
+        "level": 1,
+        "range": 60,
+        "rangeKind": "ranged",
+        "cost": "bonusAction",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "cleric",
+          "paladin"
+        ],
+        "ritual": false,
+        "concentration": 10,
+        "duration": 0,
+        "dice": 0,
+        "sides": 4,
+        "type": "radiant"
+      },
+      "content_hash": "bc71585eebe4baf18b38f4eb24fad0c3e8a6d728cf487e64ebb5b62ed2d814ae"
+    },
+    {
+      "entity_key": "spell:spirit-guardians",
+      "entity_type": "spell",
+      "slug": "spirit-guardians",
+      "name_en": "Spirit Guardians",
+      "name_ru": "Духовные стражи",
+      "name_en_norm": "spirit guardians",
+      "name_ru_norm": "духовные стражи",
+      "short_hint_ru": "3-й круг, действие",
+      "short_hint_en": "level 3, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_3",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "spirit-guardians",
+        "en": "Spirit Guardians",
+        "ru": "Духовные стражи",
+        "level": 3,
+        "range": 0,
+        "rangeKind": "self",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V",
+          "S",
+          "M"
+        ],
+        "classes": [
+          "cleric"
+        ],
+        "ritual": false,
+        "concentration": 10,
+        "duration": 0,
+        "dice": 3,
+        "sides": 8,
+        "type": "radiant",
+        "ability": "wis"
+      },
+      "content_hash": "24f81365d702f1de3ee47c0b78b73971c81106122e4fef89e0714dea09ca513c"
+    },
+    {
+      "entity_key": "spell:blindness-deafness",
+      "entity_type": "spell",
+      "slug": "blindness-deafness",
+      "name_en": "Blindness/Deafness",
+      "name_ru": "Слепота/глухота",
+      "name_en_norm": "blindness/deafness",
+      "name_ru_norm": "слепота/глухота",
+      "short_hint_ru": "2-й круг, действие",
+      "short_hint_en": "level 2, action",
+      "taxonomy": {
+        "l1": "magic",
+        "l2": "spell_level_2",
+        "l3": "action"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 7, стр. 242+)",
+          "SRD_CC_v5.2.pdf (Spells)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "blindness-deafness",
+        "en": "Blindness/Deafness",
+        "ru": "Слепота/глухота",
+        "level": 2,
+        "range": 120,
+        "rangeKind": "ranged",
+        "cost": "action",
+        "combatCastable": true,
+        "castingTimeMinutes": 0,
+        "components": [
+          "V"
+        ],
+        "classes": [
+          "sorcerer",
+          "wizard",
+          "bard",
+          "cleric"
+        ],
+        "ritual": false,
+        "duration": 1,
+        "dice": 0,
+        "sides": 4,
+        "type": "necrotic",
+        "ability": "con"
+      },
+      "content_hash": "5a79203cc79895a63a21a44c91d3eb35704ddf5d0ba0c4591831f827b88a3e9a"
+    },
+    {
+      "entity_key": "armor:padded",
+      "entity_type": "armor",
+      "slug": "padded",
+      "name_en": "Padded",
+      "name_ru": "Стёганый доспех",
+      "name_en_norm": "padded",
+      "name_ru_norm": "стеганый доспех",
+      "short_hint_ru": "light, КД 11 + ЛОВ",
+      "short_hint_en": "light, AC 11 + DEX",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "light"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "padded",
+        "en": "Padded",
+        "ru": "Стёганый доспех",
+        "training": "light",
+        "base": 11,
+        "dexCap": null
+      },
+      "content_hash": "f4abb7c52342b4f21a758a411cfebd9acf21ef2046af8c48ab4cf24478c5ac19"
+    },
+    {
+      "entity_key": "armor:leather",
+      "entity_type": "armor",
+      "slug": "leather",
+      "name_en": "Leather",
+      "name_ru": "Кожаный доспех",
+      "name_en_norm": "leather",
+      "name_ru_norm": "кожаный доспех",
+      "short_hint_ru": "light, КД 11 + ЛОВ",
+      "short_hint_en": "light, AC 11 + DEX",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "light"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "leather",
+        "en": "Leather",
+        "ru": "Кожаный доспех",
+        "training": "light",
+        "base": 11,
+        "dexCap": null
+      },
+      "content_hash": "add29ef9f771f280a479f77bc75bd713a5f5e2d52f6e45c38c14ca5934d006e7"
+    },
+    {
+      "entity_key": "armor:studded-leather",
+      "entity_type": "armor",
+      "slug": "studded-leather",
+      "name_en": "Studded Leather",
+      "name_ru": "Проклёпанная кожа",
+      "name_en_norm": "studded leather",
+      "name_ru_norm": "проклепанная кожа",
+      "short_hint_ru": "light, КД 12 + ЛОВ",
+      "short_hint_en": "light, AC 12 + DEX",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "light"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "studded-leather",
+        "en": "Studded Leather",
+        "ru": "Проклёпанная кожа",
+        "training": "light",
+        "base": 12,
+        "dexCap": null
+      },
+      "content_hash": "df3f36b5baab8691a733e230c6fe0d36b8427cda7217927b761d63382a3aa751"
+    },
+    {
+      "entity_key": "armor:hide",
+      "entity_type": "armor",
+      "slug": "hide",
+      "name_en": "Hide",
+      "name_ru": "Шкурный доспех",
+      "name_en_norm": "hide",
+      "name_ru_norm": "шкурный доспех",
+      "short_hint_ru": "medium, КД 12 + ЛОВ (макс +2)",
+      "short_hint_en": "medium, AC 12 + DEX (max +2)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "hide",
+        "en": "Hide",
+        "ru": "Шкурный доспех",
+        "training": "medium",
+        "base": 12,
+        "dexCap": 2
+      },
+      "content_hash": "622dee4a434bfab7bbdd5c492a50abe2c238a43f583b5ead21b6f77d2f32c863"
+    },
+    {
+      "entity_key": "armor:chain-shirt",
+      "entity_type": "armor",
+      "slug": "chain-shirt",
+      "name_en": "Chain Shirt",
+      "name_ru": "Кольчужная рубаха",
+      "name_en_norm": "chain shirt",
+      "name_ru_norm": "кольчужная рубаха",
+      "short_hint_ru": "medium, КД 13 + ЛОВ (макс +2)",
+      "short_hint_en": "medium, AC 13 + DEX (max +2)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "chain-shirt",
+        "en": "Chain Shirt",
+        "ru": "Кольчужная рубаха",
+        "training": "medium",
+        "base": 13,
+        "dexCap": 2
+      },
+      "content_hash": "5eb4b2c0262858772cf1666573ded37c119ad9c54930f2b6343dad874bf185b4"
+    },
+    {
+      "entity_key": "armor:scale-mail",
+      "entity_type": "armor",
+      "slug": "scale-mail",
+      "name_en": "Scale Mail",
+      "name_ru": "Чешуйчатый доспех",
+      "name_en_norm": "scale mail",
+      "name_ru_norm": "чешуйчатый доспех",
+      "short_hint_ru": "medium, КД 14 + ЛОВ (макс +2)",
+      "short_hint_en": "medium, AC 14 + DEX (max +2)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "scale-mail",
+        "en": "Scale Mail",
+        "ru": "Чешуйчатый доспех",
+        "training": "medium",
+        "base": 14,
+        "dexCap": 2
+      },
+      "content_hash": "951f922045567e5b0a11f48876bc3f6678ad730276fd1d7ace611ce5f5b019c3"
+    },
+    {
+      "entity_key": "armor:breastplate",
+      "entity_type": "armor",
+      "slug": "breastplate",
+      "name_en": "Breastplate",
+      "name_ru": "Кираса",
+      "name_en_norm": "breastplate",
+      "name_ru_norm": "кираса",
+      "short_hint_ru": "medium, КД 14 + ЛОВ (макс +2)",
+      "short_hint_en": "medium, AC 14 + DEX (max +2)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "breastplate",
+        "en": "Breastplate",
+        "ru": "Кираса",
+        "training": "medium",
+        "base": 14,
+        "dexCap": 2
+      },
+      "content_hash": "d175bbff0a3f6330bcee1148773b42e0051134c62ed61637133c084c2ac670b2"
+    },
+    {
+      "entity_key": "armor:half-plate",
+      "entity_type": "armor",
+      "slug": "half-plate",
+      "name_en": "Half Plate",
+      "name_ru": "Полулаты",
+      "name_en_norm": "half plate",
+      "name_ru_norm": "полулаты",
+      "short_hint_ru": "medium, КД 15 + ЛОВ (макс +2)",
+      "short_hint_en": "medium, AC 15 + DEX (max +2)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "half-plate",
+        "en": "Half Plate",
+        "ru": "Полулаты",
+        "training": "medium",
+        "base": 15,
+        "dexCap": 2
+      },
+      "content_hash": "e5d6c175fa7fc594d146c01d5de7e340a99896f8a03bdb78e908b6f98226b440"
+    },
+    {
+      "entity_key": "armor:ring-mail",
+      "entity_type": "armor",
+      "slug": "ring-mail",
+      "name_en": "Ring Mail",
+      "name_ru": "Колечный доспех",
+      "name_en_norm": "ring mail",
+      "name_ru_norm": "колечный доспех",
+      "short_hint_ru": "heavy, КД 14",
+      "short_hint_en": "heavy, AC 14",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "heavy"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "ring-mail",
+        "en": "Ring Mail",
+        "ru": "Колечный доспех",
+        "training": "heavy",
+        "base": 14,
+        "dexCap": 0
+      },
+      "content_hash": "889aa7ead15e8585ecdb133ed9ca7c0232cb5a53556c685b999252441dc64256"
+    },
+    {
+      "entity_key": "armor:chain-mail",
+      "entity_type": "armor",
+      "slug": "chain-mail",
+      "name_en": "Chain Mail",
+      "name_ru": "Кольчуга",
+      "name_en_norm": "chain mail",
+      "name_ru_norm": "кольчуга",
+      "short_hint_ru": "heavy, КД 16",
+      "short_hint_en": "heavy, AC 16",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "heavy"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "chain-mail",
+        "en": "Chain Mail",
+        "ru": "Кольчуга",
+        "training": "heavy",
+        "base": 16,
+        "dexCap": 0
+      },
+      "content_hash": "d7f07ef89a48fe9a5f112d33b6e148221a85c4297268bfc6921a71f0e1a10551"
+    },
+    {
+      "entity_key": "armor:splint",
+      "entity_type": "armor",
+      "slug": "splint",
+      "name_en": "Splint",
+      "name_ru": "Наборный доспех",
+      "name_en_norm": "splint",
+      "name_ru_norm": "наборный доспех",
+      "short_hint_ru": "heavy, КД 17",
+      "short_hint_en": "heavy, AC 17",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "heavy"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "splint",
+        "en": "Splint",
+        "ru": "Наборный доспех",
+        "training": "heavy",
+        "base": 17,
+        "dexCap": 0
+      },
+      "content_hash": "7db8ef92355d533d9ca805f34f28085bbdc89c90bc32a1feff9597c30ef87179"
+    },
+    {
+      "entity_key": "armor:plate",
+      "entity_type": "armor",
+      "slug": "plate",
+      "name_en": "Plate",
+      "name_ru": "Латы",
+      "name_en_norm": "plate",
+      "name_ru_norm": "латы",
+      "short_hint_ru": "heavy, КД 18",
+      "short_hint_en": "heavy, AC 18",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "heavy"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62/83/92)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "plate",
+        "en": "Plate",
+        "ru": "Латы",
+        "training": "heavy",
+        "base": 18,
+        "dexCap": 0
+      },
+      "content_hash": "a1237f732d3d472159e8c3af12c5fb6ffeaccbc01efeb353fa595acd90dedf2e"
+    },
+    {
+      "entity_key": "armor:shield",
+      "entity_type": "armor",
+      "slug": "shield",
+      "name_en": "Shield",
+      "name_ru": "Щит",
+      "name_en_norm": "shield",
+      "name_ru_norm": "щит",
+      "short_hint_ru": "+2 к КД, надевание/снятие 1 действие (Errata PHB 2024)",
+      "short_hint_en": "+2 AC, don/doff 1 Action (PHB 2024 Errata v1.0)",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "armor",
+        "l3": "shield"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 + Errata v1.0 (Apr 16, 2025)",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 62)",
+          "PHB-2024_v1.pdf (Shield don/doff = 1 Action)"
+        ],
+        "status": "RAW_ERRATA"
+      },
+      "payload": {
+        "id": "shield",
+        "en": "Shield",
+        "ru": "Щит",
+        "training": "shield",
+        "base": 0,
+        "bonusAc": 2,
+        "dexCap": null,
+        "donTime": "1 Action",
+        "doffTime": "1 Action",
+        "cp": 1000,
+        "lb": 6
+      },
+      "content_hash": "6e417d9f8afbef33a35cebb99d82acfe8cd5921f27ddfcac0f09b156bb9d5c2e"
+    },
+    {
+      "entity_key": "weapon:greataxe",
+      "entity_type": "weapon",
+      "slug": "greataxe",
+      "name_en": "Greataxe",
+      "name_ru": "Секира",
+      "name_en_norm": "greataxe",
+      "name_ru_norm": "секира",
+      "short_hint_ru": "martial, 1к12 slashing, мастерство: cleave",
+      "short_hint_en": "martial, 1d12 slashing, mastery: cleave",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "greataxe",
+        "en": "Greataxe",
+        "ru": "Секира",
+        "name": "Greataxe",
+        "count": 1,
+        "sides": 12,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "slashing",
+        "ranged": false,
+        "grip": "two",
+        "mastery": "cleave",
+        "category": "martial"
+      },
+      "content_hash": "aa8be91a860842ab620e1b6c243e50142f7bf208d3d8860bf549b8d829b1a11d"
+    },
+    {
+      "entity_key": "weapon:greatsword",
+      "entity_type": "weapon",
+      "slug": "greatsword",
+      "name_en": "Greatsword",
+      "name_ru": "Двуручный меч",
+      "name_en_norm": "greatsword",
+      "name_ru_norm": "двуручный меч",
+      "short_hint_ru": "martial, 2к6 slashing, мастерство: graze",
+      "short_hint_en": "martial, 2d6 slashing, mastery: graze",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "greatsword",
+        "en": "Greatsword",
+        "ru": "Двуручный меч",
+        "name": "Greatsword",
+        "count": 2,
+        "sides": 6,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "slashing",
+        "ranged": false,
+        "grip": "two",
+        "mastery": "graze",
+        "category": "martial"
+      },
+      "content_hash": "d47d489e68235e30df7b7098be6637834d69f362a8c9794e2dc2f6796ceb1e47"
+    },
+    {
+      "entity_key": "weapon:longsword",
+      "entity_type": "weapon",
+      "slug": "longsword",
+      "name_en": "Longsword",
+      "name_ru": "Длинный меч",
+      "name_en_norm": "longsword",
+      "name_ru_norm": "длинный меч",
+      "short_hint_ru": "martial, 1к8 slashing, мастерство: sap",
+      "short_hint_en": "martial, 1d8 slashing, mastery: sap",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "longsword",
+        "en": "Longsword",
+        "ru": "Длинный меч",
+        "name": "Longsword",
+        "count": 1,
+        "sides": 8,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "slashing",
+        "ranged": false,
+        "grip": "versatile",
+        "versatileSides": 10,
+        "mastery": "sap",
+        "category": "martial"
+      },
+      "content_hash": "8c4f2393621da04deddfa33c2dc1e81f4cd443f1ca121df4bc0ac616da697bf9"
+    },
+    {
+      "entity_key": "weapon:longbow",
+      "entity_type": "weapon",
+      "slug": "longbow",
+      "name_en": "Longbow",
+      "name_ru": "Длинный лук",
+      "name_en_norm": "longbow",
+      "name_ru_norm": "длинный лук",
+      "short_hint_ru": "martial, 1к8 piercing, мастерство: slow",
+      "short_hint_en": "martial, 1d8 piercing, mastery: slow",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "longbow",
+        "en": "Longbow",
+        "ru": "Длинный лук",
+        "name": "Longbow",
+        "count": 1,
+        "sides": 8,
+        "ability": "dex",
+        "range": 150,
+        "longRange": 600,
+        "type": "piercing",
+        "ranged": true,
+        "grip": "two",
+        "mastery": "slow",
+        "category": "martial"
+      },
+      "content_hash": "8a899f95e935aa9d4eb420e01ae716ac0b78b482d89f84f78353d9568e0e56af"
+    },
+    {
+      "entity_key": "weapon:shortbow",
+      "entity_type": "weapon",
+      "slug": "shortbow",
+      "name_en": "Shortbow",
+      "name_ru": "Короткий лук",
+      "name_en_norm": "shortbow",
+      "name_ru_norm": "короткий лук",
+      "short_hint_ru": "simple, 1к6 piercing, мастерство: vex",
+      "short_hint_en": "simple, 1d6 piercing, mastery: vex",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shortbow",
+        "en": "Shortbow",
+        "ru": "Короткий лук",
+        "name": "Shortbow",
+        "count": 1,
+        "sides": 6,
+        "ability": "dex",
+        "range": 80,
+        "longRange": 320,
+        "type": "piercing",
+        "ranged": true,
+        "grip": "two",
+        "mastery": "vex",
+        "category": "simple"
+      },
+      "content_hash": "7b5ecebd677017bdba89f668e315284ac414ab84fab9a8796cd6b2db9d5a83db"
+    },
+    {
+      "entity_key": "weapon:rapier",
+      "entity_type": "weapon",
+      "slug": "rapier",
+      "name_en": "Rapier",
+      "name_ru": "Рапира",
+      "name_en_norm": "rapier",
+      "name_ru_norm": "рапира",
+      "short_hint_ru": "martial, 1к8 piercing, мастерство: vex",
+      "short_hint_en": "martial, 1d8 piercing, mastery: vex",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "rapier",
+        "en": "Rapier",
+        "ru": "Рапира",
+        "name": "Rapier",
+        "count": 1,
+        "sides": 8,
+        "ability": "dex",
+        "range": 5,
+        "longRange": 5,
+        "type": "piercing",
+        "ranged": false,
+        "grip": "one",
+        "finesse": true,
+        "mastery": "vex",
+        "category": "martial"
+      },
+      "content_hash": "1028c64ef84d005ff6d9ba08690375a3f4dfe9bcaac699cd357f6a2ee69e5b64"
+    },
+    {
+      "entity_key": "weapon:shortsword",
+      "entity_type": "weapon",
+      "slug": "shortsword",
+      "name_en": "Shortsword",
+      "name_ru": "Короткий меч",
+      "name_en_norm": "shortsword",
+      "name_ru_norm": "короткий меч",
+      "short_hint_ru": "martial, 1к6 piercing, мастерство: vex",
+      "short_hint_en": "martial, 1d6 piercing, mastery: vex",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "martial"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shortsword",
+        "en": "Shortsword",
+        "ru": "Короткий меч",
+        "name": "Shortsword",
+        "count": 1,
+        "sides": 6,
+        "ability": "dex",
+        "range": 5,
+        "longRange": 5,
+        "type": "piercing",
+        "ranged": false,
+        "grip": "one",
+        "finesse": true,
+        "mastery": "vex",
+        "category": "martial",
+        "light": true
+      },
+      "content_hash": "c9c05cbd1e0051247eb308f1121f2a63c9280e6a10366e595088763e2e815ed8"
+    },
+    {
+      "entity_key": "weapon:quarterstaff",
+      "entity_type": "weapon",
+      "slug": "quarterstaff",
+      "name_en": "Quarterstaff",
+      "name_ru": "Боевой посох",
+      "name_en_norm": "quarterstaff",
+      "name_ru_norm": "боевой посох",
+      "short_hint_ru": "simple, 1к6 bludgeoning, мастерство: topple",
+      "short_hint_en": "simple, 1d6 bludgeoning, mastery: topple",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "quarterstaff",
+        "en": "Quarterstaff",
+        "ru": "Боевой посох",
+        "name": "Quarterstaff",
+        "count": 1,
+        "sides": 6,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "bludgeoning",
+        "ranged": false,
+        "grip": "versatile",
+        "versatileSides": 8,
+        "mastery": "topple",
+        "category": "simple"
+      },
+      "content_hash": "b800d9b6b7c46ea77a3b70aa82636c1c64d86f15e79ebf858bd358bf4d29a4b5"
+    },
+    {
+      "entity_key": "weapon:spear",
+      "entity_type": "weapon",
+      "slug": "spear",
+      "name_en": "Spear",
+      "name_ru": "Копьё",
+      "name_en_norm": "spear",
+      "name_ru_norm": "копье",
+      "short_hint_ru": "simple, 1к6 piercing, мастерство: sap",
+      "short_hint_en": "simple, 1d6 piercing, mastery: sap",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "spear",
+        "en": "Spear",
+        "ru": "Копьё",
+        "name": "Spear",
+        "count": 1,
+        "sides": 6,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "piercing",
+        "ranged": false,
+        "grip": "versatile",
+        "versatileSides": 8,
+        "mastery": "sap",
+        "category": "simple"
+      },
+      "content_hash": "81a566a3f3e5c3f010c2ccd7053450cc4917156d1065468d5930b93ef3fd28dc"
+    },
+    {
+      "entity_key": "weapon:dagger",
+      "entity_type": "weapon",
+      "slug": "dagger",
+      "name_en": "Dagger",
+      "name_ru": "Кинжал",
+      "name_en_norm": "dagger",
+      "name_ru_norm": "кинжал",
+      "short_hint_ru": "simple, 1к4 piercing, мастерство: nick",
+      "short_hint_en": "simple, 1d4 piercing, mastery: nick",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "dagger",
+        "en": "Dagger",
+        "ru": "Кинжал",
+        "name": "Dagger",
+        "count": 1,
+        "sides": 4,
+        "ability": "dex",
+        "range": 5,
+        "longRange": 5,
+        "type": "piercing",
+        "ranged": false,
+        "grip": "one",
+        "finesse": true,
+        "mastery": "nick",
+        "category": "simple",
+        "light": true
+      },
+      "content_hash": "7b6cd3977205a6acc3954f6699a4d98a73069af065a2e353953ed735671ed9f1"
+    },
+    {
+      "entity_key": "weapon:mace",
+      "entity_type": "weapon",
+      "slug": "mace",
+      "name_en": "Mace",
+      "name_ru": "Mace",
+      "name_en_norm": "mace",
+      "name_ru_norm": "mace",
+      "short_hint_ru": "simple, 1к6 bludgeoning, мастерство: sap",
+      "short_hint_en": "simple, 1d6 bludgeoning, mastery: sap",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mace",
+        "en": "Mace",
+        "ru": "Mace",
+        "name": "Mace",
+        "count": 1,
+        "sides": 6,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "bludgeoning",
+        "ranged": false,
+        "grip": "one",
+        "mastery": "sap",
+        "category": "simple"
+      },
+      "content_hash": "73901600125896e3fac1e9576f9aa94181e8c6a9ac1dca837bd8b044b5845b2c"
+    },
+    {
+      "entity_key": "weapon:sickle",
+      "entity_type": "weapon",
+      "slug": "sickle",
+      "name_en": "Sickle",
+      "name_ru": "Sickle",
+      "name_en_norm": "sickle",
+      "name_ru_norm": "sickle",
+      "short_hint_ru": "simple, 1к4 slashing, мастерство: nick",
+      "short_hint_en": "simple, 1d4 slashing, mastery: nick",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "sickle",
+        "en": "Sickle",
+        "ru": "Sickle",
+        "name": "Sickle",
+        "count": 1,
+        "sides": 4,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "slashing",
+        "ranged": false,
+        "grip": "one",
+        "mastery": "nick",
+        "category": "simple",
+        "light": true
+      },
+      "content_hash": "2a54077daa5cb9db8366f60bb156ca1a93f6e638e26255d4be20489e21ad0464"
+    },
+    {
+      "entity_key": "weapon:greatclub",
+      "entity_type": "weapon",
+      "slug": "greatclub",
+      "name_en": "Greatclub",
+      "name_ru": "Greatclub",
+      "name_en_norm": "greatclub",
+      "name_ru_norm": "greatclub",
+      "short_hint_ru": "simple, 1к8 bludgeoning, мастерство: push",
+      "short_hint_en": "simple, 1d8 bludgeoning, mastery: push",
+      "taxonomy": {
+        "l1": "equipment",
+        "l2": "weapon",
+        "l3": "simple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (Weapon Mastery, p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "greatclub",
+        "en": "Greatclub",
+        "ru": "Greatclub",
+        "name": "Greatclub",
+        "count": 1,
+        "sides": 8,
+        "ability": "str",
+        "range": 5,
+        "longRange": 5,
+        "type": "bludgeoning",
+        "ranged": false,
+        "grip": "two",
+        "mastery": "push",
+        "category": "simple"
+      },
+      "content_hash": "2a6cbc613b4217766a92619a654c00f1f62d6282c5308e959d181d39b94ebac2"
+    },
+    {
+      "entity_key": "market:potion",
+      "entity_type": "market",
+      "slug": "potion",
+      "name_en": "Potion of Healing",
+      "name_ru": "Зелье лечения",
+      "name_en_norm": "potion of healing",
+      "name_ru_norm": "зелье лечения",
+      "short_hint_ru": "5000 мм, 0.5 фнт",
+      "short_hint_en": "5000 cp, 0.5 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "potion",
+        "ru": "Зелье лечения",
+        "en": "Potion of Healing",
+        "cp": 5000,
+        "lb": 0.5
+      },
+      "content_hash": "8f4581b5f5f920171d42f4a59f12ba2676288147d3349d34cd9456bbfe247886"
+    },
+    {
+      "entity_key": "market:dagger",
+      "entity_type": "market",
+      "slug": "dagger",
+      "name_en": "Dagger",
+      "name_ru": "Кинжал",
+      "name_en_norm": "dagger",
+      "name_ru_norm": "кинжал",
+      "short_hint_ru": "200 мм, 1 фнт",
+      "short_hint_en": "200 cp, 1 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "dagger",
+        "ru": "Кинжал",
+        "en": "Dagger",
+        "cp": 200,
+        "lb": 1
+      },
+      "content_hash": "08d0bd20a8ef9ab3fded2eaaca41256b401b0f1f98518dac370d1ea309419839"
+    },
+    {
+      "entity_key": "market:greatclub",
+      "entity_type": "market",
+      "slug": "greatclub",
+      "name_en": "Greatclub",
+      "name_ru": "Большая дубина",
+      "name_en_norm": "greatclub",
+      "name_ru_norm": "большая дубина",
+      "short_hint_ru": "20 мм, 10 фнт",
+      "short_hint_en": "20 cp, 10 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "greatclub",
+        "ru": "Большая дубина",
+        "en": "Greatclub",
+        "cp": 20,
+        "lb": 10
+      },
+      "content_hash": "469a7b1a782969f676210430a90100cedb0c815d5e5d6d94f6776f067d5cedd3"
+    },
+    {
+      "entity_key": "market:sickle",
+      "entity_type": "market",
+      "slug": "sickle",
+      "name_en": "Sickle",
+      "name_ru": "Серп",
+      "name_en_norm": "sickle",
+      "name_ru_norm": "серп",
+      "short_hint_ru": "100 мм, 2 фнт",
+      "short_hint_en": "100 cp, 2 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "sickle",
+        "ru": "Серп",
+        "en": "Sickle",
+        "cp": 100,
+        "lb": 2
+      },
+      "content_hash": "d350692e097f4336fc2d92300ef9abc6058a477f430e065667668f65b0676643"
+    },
+    {
+      "entity_key": "market:shortsword",
+      "entity_type": "market",
+      "slug": "shortsword",
+      "name_en": "Shortsword",
+      "name_ru": "Короткий меч",
+      "name_en_norm": "shortsword",
+      "name_ru_norm": "короткий меч",
+      "short_hint_ru": "1000 мм, 2 фнт",
+      "short_hint_en": "1000 cp, 2 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shortsword",
+        "ru": "Короткий меч",
+        "en": "Shortsword",
+        "cp": 1000,
+        "lb": 2
+      },
+      "content_hash": "ef4679179914a6418ef713e8e27125a9b5277e17d1ff62993055b488d5ff4dfc"
+    },
+    {
+      "entity_key": "market:longsword",
+      "entity_type": "market",
+      "slug": "longsword",
+      "name_en": "Longsword",
+      "name_ru": "Длинный меч",
+      "name_en_norm": "longsword",
+      "name_ru_norm": "длинный меч",
+      "short_hint_ru": "1500 мм, 3 фнт",
+      "short_hint_en": "1500 cp, 3 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "longsword",
+        "ru": "Длинный меч",
+        "en": "Longsword",
+        "cp": 1500,
+        "lb": 3
+      },
+      "content_hash": "5a49466da905f7ce3ff874cde313a9201f66d14340707937bc887ab38a5ad988"
+    },
+    {
+      "entity_key": "market:leather",
+      "entity_type": "market",
+      "slug": "leather",
+      "name_en": "Leather Armor",
+      "name_ru": "Кожаный доспех",
+      "name_en_norm": "leather armor",
+      "name_ru_norm": "кожаный доспех",
+      "short_hint_ru": "1000 мм, 10 фнт",
+      "short_hint_en": "1000 cp, 10 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "leather",
+        "ru": "Кожаный доспех",
+        "en": "Leather Armor",
+        "cp": 1000,
+        "lb": 10
+      },
+      "content_hash": "6bd58dbd80c3101e67c4dec69de70e08811cf4bb1a1af6a0b0cec08522580334"
+    },
+    {
+      "entity_key": "market:chain-mail",
+      "entity_type": "market",
+      "slug": "chain-mail",
+      "name_en": "Chain Mail",
+      "name_ru": "Кольчуга",
+      "name_en_norm": "chain mail",
+      "name_ru_norm": "кольчуга",
+      "short_hint_ru": "7500 мм, 55 фнт",
+      "short_hint_en": "7500 cp, 55 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "chain-mail",
+        "ru": "Кольчуга",
+        "en": "Chain Mail",
+        "cp": 7500,
+        "lb": 55
+      },
+      "content_hash": "f48edbd1b369a3ca2a9e3f5fde7e27d92f250791454cfa93061086bd7a9cb783"
+    },
+    {
+      "entity_key": "market:shield",
+      "entity_type": "market",
+      "slug": "shield",
+      "name_en": "Shield",
+      "name_ru": "Щит",
+      "name_en_norm": "shield",
+      "name_ru_norm": "щит",
+      "short_hint_ru": "1000 мм, 6 фнт",
+      "short_hint_en": "1000 cp, 6 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "shield",
+        "ru": "Щит",
+        "en": "Shield",
+        "cp": 1000,
+        "lb": 6
+      },
+      "content_hash": "82d78594bccaad70f6fa4cf895ebb38ccd41eeafd401ea09e77eac496c525226"
+    },
+    {
+      "entity_key": "market:torch",
+      "entity_type": "market",
+      "slug": "torch",
+      "name_en": "Torch",
+      "name_ru": "Факел",
+      "name_en_norm": "torch",
+      "name_ru_norm": "факел",
+      "short_hint_ru": "1 мм, 1 фнт",
+      "short_hint_en": "1 cp, 1 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "torch",
+        "ru": "Факел",
+        "en": "Torch",
+        "cp": 1,
+        "lb": 1
+      },
+      "content_hash": "278b6d946285c3719b337686b41949a6bbea3386716a8a6d2503b58db0efd462"
+    },
+    {
+      "entity_key": "market:tinderbox",
+      "entity_type": "market",
+      "slug": "tinderbox",
+      "name_en": "Tinderbox",
+      "name_ru": "Трутница",
+      "name_en_norm": "tinderbox",
+      "name_ru_norm": "трутница",
+      "short_hint_ru": "50 мм, 1 фнт",
+      "short_hint_en": "50 cp, 1 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "tinderbox",
+        "ru": "Трутница",
+        "en": "Tinderbox",
+        "cp": 50,
+        "lb": 1
+      },
+      "content_hash": "0174874eedea3afa59d9bbf89c762065d3761834873b666aadcedab961c85771"
+    },
+    {
+      "entity_key": "market:oil",
+      "entity_type": "market",
+      "slug": "oil",
+      "name_en": "Oil, Flask",
+      "name_ru": "Масло, фляга",
+      "name_en_norm": "oil flask",
+      "name_ru_norm": "масло фляга",
+      "short_hint_ru": "10 мм, 1 фнт",
+      "short_hint_en": "10 cp, 1 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "oil",
+        "ru": "Масло, фляга",
+        "en": "Oil, Flask",
+        "cp": 10,
+        "lb": 1
+      },
+      "content_hash": "03c412eadb968f89af89ba72215ab7368385dbd11c3f20002d6bb35e29da6361"
+    },
+    {
+      "entity_key": "market:thieves-tools",
+      "entity_type": "market",
+      "slug": "thieves-tools",
+      "name_en": "Thieves’ Tools",
+      "name_ru": "Воровские инструменты",
+      "name_en_norm": "thieves’ tools",
+      "name_ru_norm": "воровские инструменты",
+      "short_hint_ru": "2500 мм, 1 фнт",
+      "short_hint_en": "2500 cp, 1 lb",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "adventuring_gear"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "thieves-tools",
+        "ru": "Воровские инструменты",
+        "en": "Thieves’ Tools",
+        "cp": 2500,
+        "lb": 1
+      },
+      "content_hash": "9f5fb3a63c3acaf365f6450d0b1f0074a9248bb5cae4be659cc88575a7f2759f"
+    },
+    {
+      "entity_key": "market:pearl",
+      "entity_type": "market",
+      "slug": "pearl",
+      "name_en": "Pearl worth 100 GP",
+      "name_ru": "Жемчужина ценностью 100 зм",
+      "name_en_norm": "pearl worth 100 gp",
+      "name_ru_norm": "жемчужина ценностью 100 зм",
+      "short_hint_ru": "10000 мм",
+      "short_hint_en": "10000 cp",
+      "taxonomy": {
+        "l1": "economy",
+        "l2": "market_item",
+        "l3": "valuable_gem"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, снаряжение)",
+          "SRD_CC_v5.2.pdf (Equipment)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "pearl",
+        "ru": "Жемчужина ценностью 100 зм",
+        "en": "Pearl worth 100 GP",
+        "cp": 10000,
+        "lb": null
+      },
+      "content_hash": "341e585799e2a753f07793e67a467ff8006f4594013ac8ab0987cef668d0f19f"
+    },
+    {
+      "entity_key": "monster:goblin-warrior",
+      "entity_type": "monster",
+      "slug": "goblin-warrior",
+      "name_en": "Goblin Warrior",
+      "name_ru": "Гоблин-воин",
+      "name_en_norm": "goblin warrior",
+      "name_ru_norm": "гоблин-воин",
+      "short_hint_ru": "Fey, КД 15, ХП 10, скор. 30 фт",
+      "short_hint_en": "Fey, AC 15, HP 10, Walk 30 ft",
+      "taxonomy": {
+        "l1": "bestiary",
+        "l2": "fey",
+        "l3": "small"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 SRD 5.2.1",
+        "books": [
+          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "source": "SRD 5.2.1",
+        "id": "goblin-warrior",
+        "name": "Goblin Warrior",
+        "creatureType": "Fey",
+        "size": "Small",
+        "armorClass": 15,
+        "maxHitPoints": 10,
+        "abilities": {
+          "str": 8,
+          "dex": 15,
+          "con": 10,
+          "int": 10,
+          "wis": 8,
+          "cha": 8
+        },
+        "speeds": {
+          "Walk": 30
+        },
+        "actions": [
+          {
+            "name": "Scimitar",
+            "count": 1,
+            "sides": 6,
+            "flat": 2,
+            "bonus": 4,
+            "range": 5,
+            "longRange": 5,
+            "type": "slashing",
+            "ranged": false
+          },
+          {
+            "name": "Shortbow",
+            "count": 1,
+            "sides": 6,
+            "flat": 2,
+            "bonus": 4,
+            "range": 80,
+            "longRange": 320,
+            "type": "piercing",
+            "ranged": true
+          }
+        ]
+      },
+      "content_hash": "360e630529fa7187581a666dcf9297c9b8c064395c5cd693893fb1848f2f9350"
+    },
+    {
+      "entity_key": "monster:goblin",
+      "entity_type": "monster",
+      "slug": "goblin",
+      "name_en": "Goblin",
+      "name_ru": "Гоблин",
+      "name_en_norm": "goblin",
+      "name_ru_norm": "гоблин",
+      "short_hint_ru": "Fey, КД 15, ХП 10, скор. 30 фт",
+      "short_hint_en": "Fey, AC 15, HP 10, Walk 30 ft",
+      "taxonomy": {
+        "l1": "bestiary",
+        "l2": "fey",
+        "l3": "small"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 SRD 5.2.1",
+        "books": [
+          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "source": "SRD 5.2.1",
+        "id": "goblin",
+        "name": "Goblin",
+        "creatureType": "Fey",
+        "size": "Small",
+        "armorClass": 15,
+        "maxHitPoints": 10,
+        "abilities": {
+          "str": 8,
+          "dex": 15,
+          "con": 10,
+          "int": 10,
+          "wis": 8,
+          "cha": 8
+        },
+        "speeds": {
+          "Walk": 30
+        },
+        "actions": [
+          {
+            "name": "Scimitar",
+            "count": 1,
+            "sides": 6,
+            "flat": 2,
+            "bonus": 4,
+            "range": 5,
+            "longRange": 5,
+            "type": "slashing",
+            "ranged": false
+          },
+          {
+            "name": "Shortbow",
+            "count": 1,
+            "sides": 6,
+            "flat": 2,
+            "bonus": 4,
+            "range": 80,
+            "longRange": 320,
+            "type": "piercing",
+            "ranged": true
+          }
+        ]
+      },
+      "content_hash": "74d823c6b1a337cb97d6c62e98ff80847ed54970f341a8a80548fb298215f08b"
+    },
+    {
+      "entity_key": "monster:giant-spider",
+      "entity_type": "monster",
+      "slug": "giant-spider",
+      "name_en": "Giant Spider",
+      "name_ru": "Гигантский паук",
+      "name_en_norm": "giant spider",
+      "name_ru_norm": "гигантский паук",
+      "short_hint_ru": "Beast, КД 14, ХП 26, скор. 30 фт",
+      "short_hint_en": "Beast, AC 14, HP 26, Walk 30 ft",
+      "taxonomy": {
+        "l1": "bestiary",
+        "l2": "beast",
+        "l3": "large"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 SRD 5.2.1",
+        "books": [
+          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "source": "SRD 5.2.1",
+        "id": "giant-spider",
+        "name": "Giant Spider",
+        "creatureType": "Beast",
+        "size": "Large",
+        "armorClass": 14,
+        "maxHitPoints": 26,
+        "abilities": {
+          "str": 14,
+          "dex": 16,
+          "con": 12,
+          "int": 2,
+          "wis": 11,
+          "cha": 4
+        },
+        "speeds": {
+          "Walk": 30,
+          "Climb": 30
+        },
+        "actions": [
+          {
+            "name": "Bite",
+            "count": 1,
+            "sides": 8,
+            "flat": 3,
+            "bonus": 5,
+            "range": 5,
+            "longRange": 5,
+            "type": "piercing",
+            "ranged": false
+          }
+        ]
+      },
+      "content_hash": "794b6b91c895d189f10f963102c7986363b8dd1a00f18634cb6f3b85c1305c88"
+    },
+    {
+      "entity_key": "monster:skeleton",
+      "entity_type": "monster",
+      "slug": "skeleton",
+      "name_en": "Skeleton",
+      "name_ru": "Скелет",
+      "name_en_norm": "skeleton",
+      "name_ru_norm": "скелет",
+      "short_hint_ru": "Undead, КД 14, ХП 13, скор. 30 фт",
+      "short_hint_en": "Undead, AC 14, HP 13, Walk 30 ft",
+      "taxonomy": {
+        "l1": "bestiary",
+        "l2": "undead",
+        "l3": "medium"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 SRD 5.2.1",
+        "books": [
+          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "source": "SRD 5.2.1",
+        "id": "skeleton",
+        "name": "Skeleton",
+        "creatureType": "Undead",
+        "size": "Medium",
+        "armorClass": 14,
+        "maxHitPoints": 13,
+        "abilities": {
+          "str": 10,
+          "dex": 16,
+          "con": 15,
+          "int": 6,
+          "wis": 8,
+          "cha": 5
+        },
+        "speeds": {
+          "Walk": 30
+        },
+        "actions": [
+          {
+            "name": "Shortsword",
+            "count": 1,
+            "sides": 6,
+            "flat": 3,
+            "bonus": 5,
+            "range": 5,
+            "longRange": 5,
+            "type": "piercing",
+            "ranged": false
+          },
+          {
+            "name": "Shortbow",
+            "count": 1,
+            "sides": 6,
+            "flat": 3,
+            "bonus": 5,
+            "range": 80,
+            "longRange": 320,
+            "type": "piercing",
+            "ranged": true
+          }
+        ]
+      },
+      "content_hash": "1064d22186989bef88060a3be490bd3668beed75542be21946068d9f2a0f7912"
+    },
+    {
+      "entity_key": "rule:mastery-cleave",
+      "entity_type": "rule",
+      "slug": "mastery-cleave",
+      "name_en": "Cleave",
+      "name_ru": "Прорубание",
+      "name_en_norm": "cleave",
+      "name_ru_norm": "прорубание",
+      "short_hint_ru": "мастерство оружия: Доп. атака по второму существу в 5 фт (без мод. характеристики)",
+      "short_hint_en": "weapon mastery: Cleave",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "cleave"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-cleave",
+        "kind": "weapon_mastery",
+        "en": "Cleave",
+        "ru": "Прорубание",
+        "summaryRu": "Доп. атака по второму существу в 5 фт (без мод. характеристики)"
+      },
+      "content_hash": "5f50bb5aae757c507fb50228d8294ae8dd33d94045f8e81e463dc50c76d5a0fe"
+    },
+    {
+      "entity_key": "rule:mastery-graze",
+      "entity_type": "rule",
+      "slug": "mastery-graze",
+      "name_en": "Graze",
+      "name_ru": "Задевание",
+      "name_en_norm": "graze",
+      "name_ru_norm": "задевание",
+      "short_hint_ru": "мастерство оружия: При промахе наносит урон, равный модификатору характеристики",
+      "short_hint_en": "weapon mastery: Graze",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "graze"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-graze",
+        "kind": "weapon_mastery",
+        "en": "Graze",
+        "ru": "Задевание",
+        "summaryRu": "При промахе наносит урон, равный модификатору характеристики"
+      },
+      "content_hash": "226fd052893ff9e4902dde4f17d38e6c35e27a9a3c7a4435654111255be41206"
+    },
+    {
+      "entity_key": "rule:mastery-nick",
+      "entity_type": "rule",
+      "slug": "mastery-nick",
+      "name_en": "Nick",
+      "name_ru": "Выпад",
+      "name_en_norm": "nick",
+      "name_ru_norm": "выпад",
+      "short_hint_ru": "мастерство оружия: Доп. атака Лёгким оружием переносится в действие Атака",
+      "short_hint_en": "weapon mastery: Nick",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "nick"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-nick",
+        "kind": "weapon_mastery",
+        "en": "Nick",
+        "ru": "Выпад",
+        "summaryRu": "Доп. атака Лёгким оружием переносится в действие Атака"
+      },
+      "content_hash": "cc70703ddbf4ba4694d972cebb00563570215d336eaa54b63dd59c0bc33d7ddf"
+    },
+    {
+      "entity_key": "rule:mastery-push",
+      "entity_type": "rule",
+      "slug": "mastery-push",
+      "name_en": "Push",
+      "name_ru": "Отталкивание",
+      "name_en_norm": "push",
+      "name_ru_norm": "отталкивание",
+      "short_hint_ru": "мастерство оружия: Отталкивает цель размера до Большого на 10 фт по прямой",
+      "short_hint_en": "weapon mastery: Push",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "push"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-push",
+        "kind": "weapon_mastery",
+        "en": "Push",
+        "ru": "Отталкивание",
+        "summaryRu": "Отталкивает цель размера до Большого на 10 фт по прямой"
+      },
+      "content_hash": "fc3da75c32b6142f50012f95ea774af97da66cede90cf649c604de143441402a"
+    },
+    {
+      "entity_key": "rule:mastery-sap",
+      "entity_type": "rule",
+      "slug": "mastery-sap",
+      "name_en": "Sap",
+      "name_ru": "Ослабление",
+      "name_en_norm": "sap",
+      "name_ru_norm": "ослабление",
+      "short_hint_ru": "мастерство оружия: Помеха на следующий бросок атаки цели до начала твоего след. хода",
+      "short_hint_en": "weapon mastery: Sap",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "sap"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-sap",
+        "kind": "weapon_mastery",
+        "en": "Sap",
+        "ru": "Ослабление",
+        "summaryRu": "Помеха на следующий бросок атаки цели до начала твоего след. хода"
+      },
+      "content_hash": "951834b5734357846d76825155475c23407d5520cd8796fa73ce0d945846e5ae"
+    },
+    {
+      "entity_key": "rule:mastery-slow",
+      "entity_type": "rule",
+      "slug": "mastery-slow",
+      "name_en": "Slow",
+      "name_ru": "Замедление",
+      "name_en_norm": "slow",
+      "name_ru_norm": "замедление",
+      "short_hint_ru": "мастерство оружия: Снижает скорость цели на 10 фт до начала твоего след. хода",
+      "short_hint_en": "weapon mastery: Slow",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "slow"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-slow",
+        "kind": "weapon_mastery",
+        "en": "Slow",
+        "ru": "Замедление",
+        "summaryRu": "Снижает скорость цели на 10 фт до начала твоего след. хода"
+      },
+      "content_hash": "555f2ba918017b9494d9ae049f2d2f80776a29829c642d99a44049cff2bba1ca"
+    },
+    {
+      "entity_key": "rule:mastery-topple",
+      "entity_type": "rule",
+      "slug": "mastery-topple",
+      "name_en": "Topple",
+      "name_ru": "Опрокидывание",
+      "name_en_norm": "topple",
+      "name_ru_norm": "опрокидывание",
+      "short_hint_ru": "мастерство оружия: Спасбросок ТЕЛ или состояние Сбит с ног",
+      "short_hint_en": "weapon mastery: Topple",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "topple"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-topple",
+        "kind": "weapon_mastery",
+        "en": "Topple",
+        "ru": "Опрокидывание",
+        "summaryRu": "Спасбросок ТЕЛ или состояние Сбит с ног"
+      },
+      "content_hash": "2761e0e1739b845066a376a24e332fec2278dd8fa6b730c91da7f8c57109c11e"
+    },
+    {
+      "entity_key": "rule:mastery-vex",
+      "entity_type": "rule",
+      "slug": "mastery-vex",
+      "name_en": "Vex",
+      "name_ru": "Досаждение",
+      "name_en_norm": "vex",
+      "name_ru_norm": "досаждение",
+      "short_hint_ru": "мастерство оружия: Преимущество на следующий бросок атаки по той же цели",
+      "short_hint_en": "weapon mastery: Vex",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_mastery",
+        "l3": "vex"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (гл. 6, стр. 52/70)",
+          "SRD_CC_v5.2.pdf (p. 28-29)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "mastery-vex",
+        "kind": "weapon_mastery",
+        "en": "Vex",
+        "ru": "Досаждение",
+        "summaryRu": "Преимущество на следующий бросок атаки по той же цели"
+      },
+      "content_hash": "61a17b02b2452c4f6f51d5e69a9307df52299b587d0a59b9434c9124e7a42e77"
+    },
+    {
+      "entity_key": "rule:light",
+      "entity_type": "rule",
+      "slug": "light",
+      "name_en": "Light",
+      "name_ru": "Свет",
+      "name_en_norm": "light",
+      "name_ru_norm": "свет",
+      "short_hint_ru": "свойство оружия (Лёгкое): позволяет доп. атаку бонусным действием",
+      "short_hint_en": "weapon_property: Light",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "weapon_property",
+        "l3": "light"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил)",
+          "SRD_CC_v5.2.pdf"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "light",
+        "kind": "weapon_property",
+        "en": "Light",
+        "ru": "Свет",
+        "hintRu": "свойство оружия (Лёгкое): позволяет доп. атаку бонусным действием"
+      },
+      "content_hash": "b508d3c8e825c669231456efab522cbcc58330c3bb3b49bd0a09b41272816d4f"
+    },
+    {
+      "entity_key": "rule:fly",
+      "entity_type": "rule",
+      "slug": "fly",
+      "name_en": "Fly",
+      "name_ru": "Полёт",
+      "name_en_norm": "fly",
+      "name_ru_norm": "полет",
+      "short_hint_ru": "тип скорости перемещения (speeds.Fly)",
+      "short_hint_en": "movement_type: Fly",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "movement_type",
+        "l3": "fly"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил)",
+          "SRD_CC_v5.2.pdf"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "fly",
+        "kind": "movement_type",
+        "en": "Fly",
+        "ru": "Полёт",
+        "hintRu": "тип скорости перемещения (speeds.Fly)"
+      },
+      "content_hash": "4577ee1e3d69f1f2bd3df8c79813e4d7a3dd11ed4a6e186168b403d96e4382e1"
+    },
+    {
+      "entity_key": "rule:condition-blinded",
+      "entity_type": "rule",
+      "slug": "condition-blinded",
+      "name_en": "Blinded",
+      "name_ru": "Ослеплённый",
+      "name_en_norm": "blinded",
+      "name_ru_norm": "ослепленный",
+      "short_hint_ru": "состояние (Blinded)",
+      "short_hint_en": "condition (Blinded)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "blinded"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-blinded",
+        "kind": "condition",
+        "en": "Blinded",
+        "ru": "Ослеплённый"
+      },
+      "content_hash": "a487cbd7bc1c18923a633595804269b9c02c93353f039b232b725a87d6a3a007"
+    },
+    {
+      "entity_key": "rule:condition-charmed",
+      "entity_type": "rule",
+      "slug": "condition-charmed",
+      "name_en": "Charmed",
+      "name_ru": "Очарованный",
+      "name_en_norm": "charmed",
+      "name_ru_norm": "очарованный",
+      "short_hint_ru": "состояние (Charmed)",
+      "short_hint_en": "condition (Charmed)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "charmed"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-charmed",
+        "kind": "condition",
+        "en": "Charmed",
+        "ru": "Очарованный"
+      },
+      "content_hash": "0055c2176206033a3a8e44bb91c97dd91d7fa1e6a4ab5bea4947eaa116ab6e6b"
+    },
+    {
+      "entity_key": "rule:condition-deafened",
+      "entity_type": "rule",
+      "slug": "condition-deafened",
+      "name_en": "Deafened",
+      "name_ru": "Оглохший",
+      "name_en_norm": "deafened",
+      "name_ru_norm": "оглохший",
+      "short_hint_ru": "состояние (Deafened)",
+      "short_hint_en": "condition (Deafened)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "deafened"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-deafened",
+        "kind": "condition",
+        "en": "Deafened",
+        "ru": "Оглохший"
+      },
+      "content_hash": "19a4ebde5c3fd1d18fddab73b37a101b80981c59cdeb35494dabf54c34bf88be"
+    },
+    {
+      "entity_key": "rule:condition-exhaustion",
+      "entity_type": "rule",
+      "slug": "condition-exhaustion",
+      "name_en": "Exhaustion",
+      "name_ru": "Истощение",
+      "name_en_norm": "exhaustion",
+      "name_ru_norm": "истощение",
+      "short_hint_ru": "состояние (Exhaustion)",
+      "short_hint_en": "condition (Exhaustion)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "exhaustion"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-exhaustion",
+        "kind": "condition",
+        "en": "Exhaustion",
+        "ru": "Истощение"
+      },
+      "content_hash": "e11e5af1557b9dcac22a132264d747f67ac9f71f94f64316227c8b2d0dca42c2"
+    },
+    {
+      "entity_key": "rule:condition-frightened",
+      "entity_type": "rule",
+      "slug": "condition-frightened",
+      "name_en": "Frightened",
+      "name_ru": "Испуганный",
+      "name_en_norm": "frightened",
+      "name_ru_norm": "испуганный",
+      "short_hint_ru": "состояние (Frightened)",
+      "short_hint_en": "condition (Frightened)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "frightened"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-frightened",
+        "kind": "condition",
+        "en": "Frightened",
+        "ru": "Испуганный"
+      },
+      "content_hash": "d4ab53bb99d04262d387054450329e7f24639eb0f6d9bedd14f3192888ee43f1"
+    },
+    {
+      "entity_key": "rule:condition-grappled",
+      "entity_type": "rule",
+      "slug": "condition-grappled",
+      "name_en": "Grappled",
+      "name_ru": "Схваченный",
+      "name_en_norm": "grappled",
+      "name_ru_norm": "схваченный",
+      "short_hint_ru": "состояние (Grappled)",
+      "short_hint_en": "condition (Grappled)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "grappled"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-grappled",
+        "kind": "condition",
+        "en": "Grappled",
+        "ru": "Схваченный"
+      },
+      "content_hash": "7cad6492eda78d60ef341a9e96952d221481ec9b1547fcce1698985ee76ee08a"
+    },
+    {
+      "entity_key": "rule:condition-incapacitated",
+      "entity_type": "rule",
+      "slug": "condition-incapacitated",
+      "name_en": "Incapacitated",
+      "name_ru": "Недееспособный",
+      "name_en_norm": "incapacitated",
+      "name_ru_norm": "недееспособный",
+      "short_hint_ru": "состояние (Incapacitated)",
+      "short_hint_en": "condition (Incapacitated)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "incapacitated"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-incapacitated",
+        "kind": "condition",
+        "en": "Incapacitated",
+        "ru": "Недееспособный"
+      },
+      "content_hash": "56019f13f9d40d6faf8634c1b127301d20a76d7ed077b454cf932b52551fa8a0"
+    },
+    {
+      "entity_key": "rule:condition-invisible",
+      "entity_type": "rule",
+      "slug": "condition-invisible",
+      "name_en": "Invisible",
+      "name_ru": "Невидимый",
+      "name_en_norm": "invisible",
+      "name_ru_norm": "невидимый",
+      "short_hint_ru": "состояние (Invisible)",
+      "short_hint_en": "condition (Invisible)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "invisible"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-invisible",
+        "kind": "condition",
+        "en": "Invisible",
+        "ru": "Невидимый"
+      },
+      "content_hash": "aeebd4b85055878449ad211749a2d1b4c61c94cc07f54ef2308d2a43e99bf11c"
+    },
+    {
+      "entity_key": "rule:condition-paralyzed",
+      "entity_type": "rule",
+      "slug": "condition-paralyzed",
+      "name_en": "Paralyzed",
+      "name_ru": "Парализованный",
+      "name_en_norm": "paralyzed",
+      "name_ru_norm": "парализованный",
+      "short_hint_ru": "состояние (Paralyzed)",
+      "short_hint_en": "condition (Paralyzed)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "paralyzed"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-paralyzed",
+        "kind": "condition",
+        "en": "Paralyzed",
+        "ru": "Парализованный"
+      },
+      "content_hash": "b8bb75a3bfd52f6c050b062a9dc63445e9d4d5fcef7d3e6830ab406c3f58c637"
+    },
+    {
+      "entity_key": "rule:condition-petrified",
+      "entity_type": "rule",
+      "slug": "condition-petrified",
+      "name_en": "Petrified",
+      "name_ru": "Окаменевший",
+      "name_en_norm": "petrified",
+      "name_ru_norm": "окаменевший",
+      "short_hint_ru": "состояние (Petrified)",
+      "short_hint_en": "condition (Petrified)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "petrified"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-petrified",
+        "kind": "condition",
+        "en": "Petrified",
+        "ru": "Окаменевший"
+      },
+      "content_hash": "6b4c5c9e0b2e53d8801c14636491a4bd9e7fbed0dce59ed5e3ca3fa19de0489e"
+    },
+    {
+      "entity_key": "rule:condition-poisoned",
+      "entity_type": "rule",
+      "slug": "condition-poisoned",
+      "name_en": "Poisoned",
+      "name_ru": "Отравленный",
+      "name_en_norm": "poisoned",
+      "name_ru_norm": "отравленный",
+      "short_hint_ru": "состояние (Poisoned)",
+      "short_hint_en": "condition (Poisoned)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "poisoned"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-poisoned",
+        "kind": "condition",
+        "en": "Poisoned",
+        "ru": "Отравленный"
+      },
+      "content_hash": "3998e1335ff5c31394422af0127e08212f416117c379f0ee3261df4fff0049c0"
+    },
+    {
+      "entity_key": "rule:condition-prone",
+      "entity_type": "rule",
+      "slug": "condition-prone",
+      "name_en": "Prone",
+      "name_ru": "Сбитый с ног",
+      "name_en_norm": "prone",
+      "name_ru_norm": "сбитый с ног",
+      "short_hint_ru": "состояние (Prone)",
+      "short_hint_en": "condition (Prone)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "prone"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-prone",
+        "kind": "condition",
+        "en": "Prone",
+        "ru": "Сбитый с ног"
+      },
+      "content_hash": "3787943d1b3df2f6f54cb9e6a1918fa4b63674165fdaf087a1e985db92a44705"
+    },
+    {
+      "entity_key": "rule:condition-restrained",
+      "entity_type": "rule",
+      "slug": "condition-restrained",
+      "name_en": "Restrained",
+      "name_ru": "Опутанный",
+      "name_en_norm": "restrained",
+      "name_ru_norm": "опутанный",
+      "short_hint_ru": "состояние (Restrained)",
+      "short_hint_en": "condition (Restrained)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "restrained"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-restrained",
+        "kind": "condition",
+        "en": "Restrained",
+        "ru": "Опутанный"
+      },
+      "content_hash": "069dabcedeca61e21797667ca3e85e1f8c661e3c685f7494287ba5a6eee333ef"
+    },
+    {
+      "entity_key": "rule:condition-stunned",
+      "entity_type": "rule",
+      "slug": "condition-stunned",
+      "name_en": "Stunned",
+      "name_ru": "Ошеломлённый",
+      "name_en_norm": "stunned",
+      "name_ru_norm": "ошеломленный",
+      "short_hint_ru": "состояние (Stunned)",
+      "short_hint_en": "condition (Stunned)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "stunned"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-stunned",
+        "kind": "condition",
+        "en": "Stunned",
+        "ru": "Ошеломлённый"
+      },
+      "content_hash": "4676a9b9240183f8f03c1bc5dab760bc1d5998a6f4a48a29e1f6ddca1599e657"
+    },
+    {
+      "entity_key": "rule:condition-unconscious",
+      "entity_type": "rule",
+      "slug": "condition-unconscious",
+      "name_en": "Unconscious",
+      "name_ru": "Без сознания",
+      "name_en_norm": "unconscious",
+      "name_ru_norm": "без сознания",
+      "short_hint_ru": "состояние (Unconscious)",
+      "short_hint_en": "condition (Unconscious)",
+      "taxonomy": {
+        "l1": "rules",
+        "l2": "condition",
+        "l3": "unconscious"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024",
+        "books": [
+          "PHB_2024_RUS.pdf (Глоссарий правил, состояния)",
+          "SRD_CC_v5.2.pdf (Rules Glossary)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "condition-unconscious",
+        "kind": "condition",
+        "en": "Unconscious",
+        "ru": "Без сознания"
+      },
+      "content_hash": "7141a7638c272fb0a175673c185f1c93a15c27eb7da46aaa41589ba08a4c3dd4"
+    },
+    {
+      "entity_key": "rule:bastion-event-01-50",
+      "entity_type": "rule",
+      "slug": "bastion-event-01-50",
+      "name_en": "Bastion Event 01-50: All Is Well",
+      "name_ru": "Событие Бастиона 01-50: Всё спокойно",
+      "name_en_norm": "bastion event 01-50 all is well",
+      "name_ru_norm": "событие бастиона 01-50 все спокойно",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 01-50 → all-is-well",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 01-50 → all-is-well",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "all-is-well"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-01-50",
+        "kind": "bastion_event",
+        "rollRange": "01-50",
+        "eventKey": "all-is-well",
+        "en": "All Is Well",
+        "ru": "Всё спокойно"
+      },
+      "content_hash": "3b75f0eb69e020a236b3f975cb0f19209b03d3ce15acfec431988c1a796078b6"
+    },
+    {
+      "entity_key": "rule:bastion-event-51-55",
+      "entity_type": "rule",
+      "slug": "bastion-event-51-55",
+      "name_en": "Bastion Event 51-55: Attack",
+      "name_ru": "Событие Бастиона 51-55: Нападение",
+      "name_en_norm": "bastion event 51-55 attack",
+      "name_ru_norm": "событие бастиона 51-55 нападение",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 51-55 → attack",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 51-55 → attack",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "attack"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-51-55",
+        "kind": "bastion_event",
+        "rollRange": "51-55",
+        "eventKey": "attack",
+        "en": "Attack",
+        "ru": "Нападение"
+      },
+      "content_hash": "74befc60aa38ea2b6330dfa2f2aca2f2dfd3738eca823c2fa8c3b18b37a6707b"
+    },
+    {
+      "entity_key": "rule:bastion-event-56-58",
+      "entity_type": "rule",
+      "slug": "bastion-event-56-58",
+      "name_en": "Bastion Event 56-58: Criminal Hireling",
+      "name_ru": "Событие Бастиона 56-58: Наёмник-преступник",
+      "name_en_norm": "bastion event 56-58 criminal hireling",
+      "name_ru_norm": "событие бастиона 56-58 наемник-преступник",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 56-58 → criminal-hireling",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 56-58 → criminal-hireling",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "criminal-hireling"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-56-58",
+        "kind": "bastion_event",
+        "rollRange": "56-58",
+        "eventKey": "criminal-hireling",
+        "en": "Criminal Hireling",
+        "ru": "Наёмник-преступник"
+      },
+      "content_hash": "67fa013a6b80659d5ad4ac41f7d21c77196fe47fae62815a1b72d40f7c45b1c8"
+    },
+    {
+      "entity_key": "rule:bastion-event-59-63",
+      "entity_type": "rule",
+      "slug": "bastion-event-59-63",
+      "name_en": "Bastion Event 59-63: Extraordinary Opportunity",
+      "name_ru": "Событие Бастиона 59-63: Исключительная возможность",
+      "name_en_norm": "bastion event 59-63 extraordinary opportunity",
+      "name_ru_norm": "событие бастиона 59-63 исключительная возможность",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 59-63 → extraordinary-opportunity",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 59-63 → extraordinary-opportunity",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "extraordinary-opportunity"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-59-63",
+        "kind": "bastion_event",
+        "rollRange": "59-63",
+        "eventKey": "extraordinary-opportunity",
+        "en": "Extraordinary Opportunity",
+        "ru": "Исключительная возможность"
+      },
+      "content_hash": "6c94106fc5104a640194a7c5594c980d71840d097b2b521685afa1db6323ef77"
+    },
+    {
+      "entity_key": "rule:bastion-event-64-72",
+      "entity_type": "rule",
+      "slug": "bastion-event-64-72",
+      "name_en": "Bastion Event 64-72: Friendly Visitors",
+      "name_ru": "Событие Бастиона 64-72: Дружелюбные гости",
+      "name_en_norm": "bastion event 64-72 friendly visitors",
+      "name_ru_norm": "событие бастиона 64-72 дружелюбные гости",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 64-72 → friendly-visitors",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 64-72 → friendly-visitors",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "friendly-visitors"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-64-72",
+        "kind": "bastion_event",
+        "rollRange": "64-72",
+        "eventKey": "friendly-visitors",
+        "en": "Friendly Visitors",
+        "ru": "Дружелюбные гости"
+      },
+      "content_hash": "01efe54b922c893eb39d8946d97cd7fc19d55f5e1ee6265199efc6128855c7b3"
+    },
+    {
+      "entity_key": "rule:bastion-event-73-76",
+      "entity_type": "rule",
+      "slug": "bastion-event-73-76",
+      "name_en": "Bastion Event 73-76: Guest",
+      "name_ru": "Событие Бастиона 73-76: Гость",
+      "name_en_norm": "bastion event 73-76 guest",
+      "name_ru_norm": "событие бастиона 73-76 гость",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 73-76 → guest",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 73-76 → guest",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "guest"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-73-76",
+        "kind": "bastion_event",
+        "rollRange": "73-76",
+        "eventKey": "guest",
+        "en": "Guest",
+        "ru": "Гость"
+      },
+      "content_hash": "5cf545f8f672ac303296f2de66a34afd972e42d8c27874d9f07f17e2d5024e7d"
+    },
+    {
+      "entity_key": "rule:bastion-event-77-79",
+      "entity_type": "rule",
+      "slug": "bastion-event-77-79",
+      "name_en": "Bastion Event 77-79: Lost Hirelings",
+      "name_ru": "Событие Бастиона 77-79: Пропавшие наёмники",
+      "name_en_norm": "bastion event 77-79 lost hirelings",
+      "name_ru_norm": "событие бастиона 77-79 пропавшие наемники",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 77-79 → lost-hirelings",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 77-79 → lost-hirelings",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "lost-hirelings"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-77-79",
+        "kind": "bastion_event",
+        "rollRange": "77-79",
+        "eventKey": "lost-hirelings",
+        "en": "Lost Hirelings",
+        "ru": "Пропавшие наёмники"
+      },
+      "content_hash": "eb9b338f0454ba0fc9b82cac275f807b233c12d94cf68676528d375b22de06c6"
+    },
+    {
+      "entity_key": "rule:bastion-event-80-83",
+      "entity_type": "rule",
+      "slug": "bastion-event-80-83",
+      "name_en": "Bastion Event 80-83: Magical Discovery",
+      "name_ru": "Событие Бастиона 80-83: Магическое открытие",
+      "name_en_norm": "bastion event 80-83 magical discovery",
+      "name_ru_norm": "событие бастиона 80-83 магическое открытие",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 80-83 → magical-discovery",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 80-83 → magical-discovery",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "magical-discovery"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-80-83",
+        "kind": "bastion_event",
+        "rollRange": "80-83",
+        "eventKey": "magical-discovery",
+        "en": "Magical Discovery",
+        "ru": "Магическое открытие"
+      },
+      "content_hash": "45a3cbba7e76680931acbb38e4f409415037adf5bff6760f31e6c41695fb96f1"
+    },
+    {
+      "entity_key": "rule:bastion-event-84-91",
+      "entity_type": "rule",
+      "slug": "bastion-event-84-91",
+      "name_en": "Bastion Event 84-91: Refugees",
+      "name_ru": "Событие Бастиона 84-91: Беженцы",
+      "name_en_norm": "bastion event 84-91 refugees",
+      "name_ru_norm": "событие бастиона 84-91 беженцы",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 84-91 → refugees",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 84-91 → refugees",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "refugees"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-84-91",
+        "kind": "bastion_event",
+        "rollRange": "84-91",
+        "eventKey": "refugees",
+        "en": "Refugees",
+        "ru": "Беженцы"
+      },
+      "content_hash": "981b607e5eeed0993d9e92ee2c996a049d6f2f139c76c87ff35e583a20f8434a"
+    },
+    {
+      "entity_key": "rule:bastion-event-92-98",
+      "entity_type": "rule",
+      "slug": "bastion-event-92-98",
+      "name_en": "Bastion Event 92-98: Request for Aid",
+      "name_ru": "Событие Бастиона 92-98: Просьба о помощи",
+      "name_en_norm": "bastion event 92-98 request for aid",
+      "name_ru_norm": "событие бастиона 92-98 просьба о помощи",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 92-98 → request-for-aid",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 92-98 → request-for-aid",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "request-for-aid"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-92-98",
+        "kind": "bastion_event",
+        "rollRange": "92-98",
+        "eventKey": "request-for-aid",
+        "en": "Request for Aid",
+        "ru": "Просьба о помощи"
+      },
+      "content_hash": "c16f8ae0edc6feec7fd4c1cb0b7ad12674675fa2b5a409875f919936140aba4f"
+    },
+    {
+      "entity_key": "rule:bastion-event-99-100",
+      "entity_type": "rule",
+      "slug": "bastion-event-99-100",
+      "name_en": "Bastion Event 99-100: Treasure",
+      "name_ru": "Событие Бастиона 99-100: Сокровище",
+      "name_en_norm": "bastion event 99-100 treasure",
+      "name_ru_norm": "событие бастиона 99-100 сокровище",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 99-100 → treasure",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 99-100 → treasure",
+      "taxonomy": {
+        "l1": "dmg_systems",
+        "l2": "bastion_events",
+        "l3": "treasure"
+      },
+      "source_system": "canonical-books-2024",
+      "source_priority": 100,
+      "book_citation": {
+        "edition": "D&D 2024 DMG",
+        "books": [
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+        ],
+        "status": "RAW"
+      },
+      "payload": {
+        "id": "bastion-event-99-100",
+        "kind": "bastion_event",
+        "rollRange": "99-100",
+        "eventKey": "treasure",
+        "en": "Treasure",
+        "ru": "Сокровище"
+      },
+      "content_hash": "7a80d7d190c1af10802322b66b7779c528247f6afba995c7387a3663dad47686"
+    }
+  ]
+}

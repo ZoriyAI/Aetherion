@@ -17,7 +17,8 @@ function source(raw:Dict):{canonical:Dict;upstream:Dict;value:Dict}{
  const upstream=object(object(canonical.provenance).upstream);
  return {canonical,upstream,value:{...upstream,...canonical}};
 }
-export interface NormalizedCastingTime {cost:AetherionSpellCost|null;castingTimeMinutes:number;combatCastable:boolean;reactionTrigger:string|null;raw:string;}
+export type NormalizedCastingMode = {id:string;cost:AetherionSpellCost|null;castingTimeMinutes:number;combatCastable:boolean};
+export interface NormalizedCastingTime {cost:AetherionSpellCost|null;castingTimeMinutes:number;combatCastable:boolean;reactionTrigger:string|null;castingModes?:NormalizedCastingMode[];raw:string;}
 export function normalizeSpellCastingTime(rawInput:unknown):NormalizedCastingTime{
  const raw=text(rawInput),low=raw.toLowerCase().replace(/bonusAction/gi,'bonus action').replace(/[_-]/g,' ').replace(/\s+/g,' ');
  const base=low.replace(/\s+or\s+ritual$/,'');
@@ -32,6 +33,9 @@ export function normalizeSpellCastingTime(rawInput:unknown):NormalizedCastingTim
   const n=Number(duration[1]),u=duration[2],minutes=n*(/^(?:hour|hr|час)/.test(u)?60:/^(?:day|день|дня|дней)/.test(u)?1440:/^(?:round|раунд)/.test(u)?0.1:1);
   // Even one full round is not interchangeable with the Action casting time.
   return result(null,minutes);
+ }
+ if(/^(?:1\s+)?action\s*\(overgrowth\)\s+or\s+8\s*hours?\s*\(enrichment\)$/.test(base)){
+  return {cost:'action',castingTimeMinutes:0.1,combatCastable:true,reactionTrigger:null,castingModes:[{id:'overgrowth',cost:'action',castingTimeMinutes:0.1,combatCastable:true},{id:'enrichment',cost:null,castingTimeMinutes:480,combatCastable:false}],raw};
  }
  throw new RangeError(`Unrecognized casting_time format: ${raw||'<missing>'}`);
 }
@@ -51,6 +55,20 @@ export function normalizeSpellRangeFt(rawInput:unknown):NormalizedRange{
  const distance=/^(\d+(?:\.\d+)?)\s*(feet|foot|ft\.?|фут(?:а|ов)?|фт|miles?|мил(?:я|и|ь)?)$/.exec(low);
  if(distance)return {rangeFt:Number(distance[1])*(/^(?:mile|мил)/.test(distance[2])?5280:1),rangeKind:'ranged'};
  throw new RangeError(`Unrecognized spell range: ${String(rawInput)}`);
+}
+export type NormalizedDurationKind='instantaneous'|'timed'|'until_dispelled'|'until_dispelled_or_triggered'|'special'|'unknown';
+export function classifyDurationKind(rawInput:unknown):NormalizedDurationKind{
+ if(typeof rawInput==='number')return Number.isFinite(rawInput)&&rawInput>=0?(rawInput===0?'instantaneous':'timed'):'unknown';
+ const raw=text(rawInput).toLowerCase();
+ const withoutConcentration=raw.replace(/^(?:concentration|концентрация)[,:]?\s*/,'');
+ const low=withoutConcentration.replace(/^(?:up to|до)\s+/,'');
+ const unbounded=low===withoutConcentration;
+ if(unbounded&&/^(?:instantaneous|мгновенно|мгновенная)$/.test(low))return 'instantaneous';
+ if(unbounded&&/^(?:until dispelled or triggered|пока не рассеяно или не сработает)$/.test(low))return 'until_dispelled_or_triggered';
+ if(unbounded&&/^(?:until dispelled|пока не рассеяно)$/.test(low))return 'until_dispelled';
+ if(unbounded&&/^(?:special|особая)$/.test(low))return 'special';
+ if(/^(\d+)\s*(rounds?|minutes?|mins?|hours?|hrs?|days?|раунд(?:а|ов)?|мин(?:ута|уты|ут)?|час(?:а|ов)?|день|дня|дней)$/.test(low))return 'timed';
+ return 'unknown';
 }
 export function normalizeDurationMinutes(rawInput:unknown,isConcentration=false):{durationMinutes:number|null;concentrationMinutes?:number|null}{
  let durationMinutes:number|null=null;
@@ -138,7 +156,7 @@ export function normalizeSpellToAetherion(raw:Record<string,unknown>){
  const abilityRaw=v.save_ability??v.saving_throw_ability??object(v.dc).dc_type;
  let ability:AetherionAbility|null=null;if(abilityRaw)try{ability=normalizeAbility(abilityRaw);}catch{/* Variable effect ability stays unknown in cast metadata. */}
  const classes=Array.isArray(v.classes)?v.classes.map(c=>id(typeof c==='string'?c:object(c).key??object(c).index??object(c).name).toLowerCase()):[];
- return {id:id(v.slug??v.index??v.key),en:text(v.nameEn??v.name),ru:text(v.nameRu)||null,level,range:range.rangeFt,area:normalizeArea(v),rangeKind:range.rangeKind,cost:ct.cost,combatCastable:ct.combatCastable,castingTimeMinutes:ct.castingTimeMinutes,reactionTrigger:ct.reactionTrigger??(text(v.reaction_condition)||null),castingTimeRaw:ct.raw,components,classes,ritual:bool(v.ritual),concentrationRequired:concentration,concentration:dur.concentrationMinutes??null,duration:dur.durationMinutes,dice:dice.count,sides:dice.sides,flat:dice.flat,type:damageType,ability,diceFormulaRaw:damageFormula??null,raw:structuredClone(raw)};
+ return {id:id(v.slug??v.index??v.key),en:text(v.nameEn??v.name),ru:text(v.nameRu)||null,level,range:range.rangeFt,area:normalizeArea(v),rangeKind:range.rangeKind,cost:ct.cost,combatCastable:ct.combatCastable,castingTimeMinutes:ct.castingTimeMinutes,reactionTrigger:ct.reactionTrigger??(text(v.reaction_condition)||null),castingTimeRaw:ct.raw,...(ct.castingModes?{castingModes:ct.castingModes}:{}),components,classes,ritual:bool(v.ritual),concentrationRequired:concentration,concentration:dur.concentrationMinutes??null,duration:dur.durationMinutes,durationKind:classifyDurationKind(v.duration),dice:dice.count,sides:dice.sides,flat:dice.flat,type:damageType,ability,diceFormulaRaw:damageFormula??null,raw:structuredClone(raw)};
 }
 export type NormalizedAttack={name:string;bonus:number|null;reach:number|null;range:number|null;longRange:number|null;ranged:boolean|null;dice:number|null;sides:number|null;flat:number|null;type:AetherionDamageType|null;extraDamage:Array<{dice:number|null;sides:number|null;flat:number|null;type:AetherionDamageType|null}>;unsupported:string[];raw:Dict};
 function structuredAttack(raw:Dict,desc:string):NormalizedAttack{

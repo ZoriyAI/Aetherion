@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import {nativeTestDb} from './support/native-test-db.ts';
-import { toNative } from '../src/srd-adapter/combat-contract-gate.ts';
+import { toNative, validateAetherionSpellContract } from '../src/srd-adapter/combat-contract-gate.ts';
+import { normalizeSpellToAetherion, normalizeSpellCastingTime, classifyDurationKind } from '../src/srd-adapter/normalizers.ts';
 import { SpellSchema, MonsterSchema, type SrdEntity } from '../src/srd-catalog/schema.ts';
 import { beginSpellCast, completeSpellCast } from '../packages/rules-engine/spells.ts';
 
@@ -16,7 +17,41 @@ function assertCodes(result:ReturnType<typeof toNative>) {assert.notEqual(result
 test('native gate rejects invalid license/schema and refuses unknown casting metadata with short codes',()=>{
   assert.deepEqual(toNative({...spell(),license:'OGL-1.0a'} as unknown as SrdEntity),{status:'rejected',issues:['SRD_LICENSE_INVALID']});
   assertCodes(toNative({...spell(),level:11}));
-  for(const change of [{castingTime:'whenever convenient'},{range:'Special'},{range:'Unlimited'},{duration:'Until dispelled'},{castingTime:'reaction'}])assertCodes(toNative(spell(change)));
+  for(const change of [{castingTime:'whenever convenient'},{castingTime:'reaction'}])assertCodes(toNative(spell(change)));
+  for(const change of [{range:'Special'},{range:'Unlimited'},{duration:'Until dispelled'}])assert.equal(toNative(spell(change)).status,'accepted');
+});
+
+test('spell discriminators cannot excuse invalid numbers, unknown kinds or inconsistent casting modes',()=>{
+ const base=normalizeSpellToAetherion(spell());
+ const invalid:Array<Partial<typeof base>>=[
+  {rangeKind:'special',range:-1},{rangeKind:'sight',range:Infinity},{rangeKind:'unlimited',range:0},
+  {rangeKind:'unknown',range:60},{rangeKind:'self',range:5},{rangeKind:'touch',range:null},
+  {durationKind:'special',duration:-1},{durationKind:'until_dispelled',duration:0},
+  {durationKind:'unknown',duration:0},{durationKind:'instantaneous',duration:1},{durationKind:'timed',duration:0},
+  {castingTimeMinutes:Infinity},{castingTimeMinutes:0},{castingTimeMinutes:1},
+  {combatCastable:false,cost:'action'},{concentrationRequired:true,concentration:null},
+  {castingModes:[]},{castingModes:[{id:'overgrowth',cost:'action',castingTimeMinutes:0.1,combatCastable:true},{id:'overgrowth',cost:null,castingTimeMinutes:480,combatCastable:false}]},
+  {castingModes:[{id:'overgrowth',cost:'action',castingTimeMinutes:0.1,combatCastable:true},{id:'enrichment',cost:'action',castingTimeMinutes:480,combatCastable:true}]},
+ ];
+ for(const change of invalid)assert.ok(validateAetherionSpellContract({...base,...change}).length,JSON.stringify(change));
+ for(const duration of ['Instantaneous','10 minutes','Until dispelled','Until dispelled or triggered','Special']){
+  const normalized=normalizeSpellToAetherion(spell({duration}));
+  assert.equal(normalized.durationKind,classifyDurationKind(duration));
+  assert.deepEqual(validateAetherionSpellContract(normalized),[]);
+ }
+ for(const duration of ['0 minutes','until dispelled and do whatever','special eventually','forever','1 hour or 0 minutes','up to special','up to until dispelled','up to instantaneous'])assertCodes(toNative(spell({duration})));
+ assertCodes(toNative(spell({duration:'Concentration, up to 1 minute',concentration:false})));
+});
+
+test('Plant Growth syntax stays bounded and nested fields cannot replace validated canonical facts',()=>{
+ const castingTime='Action (Overgrowth) or 8 hours (Enrichment)';
+ assert.equal(toNative(spell({slug:'plant-growth',castingTime})).status,'accepted');
+ for(const raw of ['garbage '+castingTime,castingTime+' garbage',castingTime+' and Bonus Action',castingTime.replace('8 hours','9 hours')]){
+  assert.throws(()=>normalizeSpellCastingTime(raw),/casting_time/);
+  assertCodes(toNative(spell({slug:'plant-growth',castingTime:raw})));
+ }
+ for(const field of ['data','mechanics'])assertCodes(toNative(spell({[field]:{level:100,range:'Special',duration:'Until dispelled'}})));
+ for(const raw of [null,undefined,[],1,'spell'])assertCodes(toNative(raw as unknown as SrdEntity));
 });
 
 test('native monster metadata preserves unmapped effects without granting executable actions',()=>{

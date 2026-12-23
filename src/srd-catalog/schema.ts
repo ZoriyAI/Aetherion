@@ -124,6 +124,7 @@ export const SpellSchema = BaseSrdMetaSchema.extend({
 export const MonsterSchema = BaseSrdMetaSchema.extend({
   kind: z.literal('monster'),
   size: z.enum(['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan']),
+  sizeOptions: z.array(z.enum(['tiny','small','medium','large','huge','gargantuan'])).optional(),
   creatureType: z.string().min(1),
   environmentSource: z.string().min(1).optional(),
   proficiencyBonus: z.number().int().nonnegative().optional(),

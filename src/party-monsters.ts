@@ -20,7 +20,7 @@ export function attachPartyMonster(c:PartyCombat,id:string,block:IMonsterStatblo
   assertSrdOverlap(entry.slug,'armorClass',block.armorClass,entry.ac);
   assertSrdOverlap(entry.slug,'maxHitPoints',block.maxHitPoints,entry.hp);
   assertSrdOverlap(entry.slug,'creatureType',block.creatureType,srdCreatureType(entry));
-  assertSrdOverlap(entry.slug,'size',block.size.toLowerCase(),entry.size);
+  if(!entry.sizeOptions?.some(size=>size===block.size.toLowerCase()))assertSrdOverlap(entry.slug,'size',block.size.toLowerCase(),entry.size);
   for(const ability of ['str','dex','con','int','wis','cha'] as const)assertSrdOverlap(entry.slug,ability,block.abilities[ability],entry.abilities[ability]);
   const speeds=Object.fromEntries(Object.entries(block.speeds).map(([key,value])=>[key.toLowerCase(),value]));
   assertSrdOverlap(entry.slug,'speeds',Object.entries(speeds).sort(),Object.entries(entry.speeds).sort());

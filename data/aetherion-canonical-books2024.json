@@ -66,9 +66,10 @@
         "duration": 0,
         "dice": 0,
         "sides": 4,
-        "type": "force"
+        "type": "force",
+        "kind": "buff"
       },
-      "content_hash": "2e9e1a1f308b5b6d724c81400df71ab57391e63ec90c9e87e33b38d96f38c0ed"
+      "content_hash": "c7a5e3e9db148f2cb16a72128902556bb64d3727a5d60a41b096deb1af16c534"
     },
     {
       "entity_key": "spell:counterspell",
@@ -117,9 +118,10 @@
         "duration": 0,
         "dice": 0,
         "sides": 4,
-        "type": "force"
+        "type": "force",
+        "kind": "utility"
       },
-      "content_hash": "3d593d8ac81bd6f32bbae9f6f2e88baf6392eecea754cadb3d480519e7ba6c7b"
+      "content_hash": "0b53a85ac1c5fde4e495bf1c91ec7a2caca5a7d80f62abad64af2e6b3ee51ad8"
     },
     {
       "entity_key": "spell:divine-smite",
@@ -166,9 +168,10 @@
         "duration": 0,
         "dice": 2,
         "sides": 8,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "attack"
       },
-      "content_hash": "685b9a58952ffb019e1b54252e8fe879f85c47fd0e0c0d64f6b1ec0e7a353835"
+      "content_hash": "6d7132ae09e3b1ade4703ecbb03554b48ebc119f22d53193e3601d75640de00f"
     },
     {
       "entity_key": "spell:fire-bolt",
@@ -217,9 +220,10 @@
         "duration": 0,
         "dice": 1,
         "sides": 10,
-        "type": "fire"
+        "type": "fire",
+        "kind": "attack"
       },
-      "content_hash": "3212b07834cdcc62f7a2988698c1075c504b60f9caaecea139ab719fa645136e"
+      "content_hash": "9249e7c05e09b3c3f34789c409f8be10162cdd58ba87a7a0a8b3ab2986188b33"
     },
     {
       "entity_key": "spell:ray-of-frost",
@@ -268,9 +272,10 @@
         "duration": 0,
         "dice": 1,
         "sides": 8,
-        "type": "cold"
+        "type": "cold",
+        "kind": "attack"
       },
-      "content_hash": "fbaeadc778e8049c9e335bc787c07db1d35eef5700a45f45daa4b381a760963d"
+      "content_hash": "fe03d9be97f99187efb6d20b6a13b39022d29031aac45831353044e6560ca413"
     },
     {
       "entity_key": "spell:eldritch-blast",
@@ -318,9 +323,10 @@
         "duration": 0,
         "dice": 1,
         "sides": 10,
-        "type": "force"
+        "type": "force",
+        "kind": "attack"
       },
-      "content_hash": "33e48a89f2e2d73b6cfe13b92a075dbf075835353c4355064b4d486505adc4c6"
+      "content_hash": "650e06f9f697894f7e271b004f5c4eff91c10d30da3f4324a340e716a6a4bb46"
     },
     {
       "entity_key": "spell:sacred-flame",
@@ -369,9 +375,10 @@
         "dice": 1,
         "sides": 8,
         "type": "radiant",
-        "ability": "dex"
+        "ability": "dex",
+        "kind": "save"
       },
-      "content_hash": "c80af2b11296f18bedfc460a60479c8e4e05504183db84e335c91e8b1e2a6ed7"
+      "content_hash": "fa2274943e453a876a9e8fbb6b22a539e67aa9733a4aa67d0deb2a7b9a23683f"
     },
     {
       "entity_key": "spell:vicious-mockery",
@@ -419,9 +426,10 @@
         "dice": 1,
         "sides": 6,
         "type": "psychic",
-        "ability": "wis"
+        "ability": "wis",
+        "kind": "save"
       },
-      "content_hash": "80108276f45346ee30c30456eb7830f29e044206d34765a8e3d3c13682def614"
+      "content_hash": "9c57f4d396bdac6518bd63db07270dcbfdbebdb9b05cb25f57165a979c008cc1"
     },
     {
       "entity_key": "spell:magic-missile",
@@ -470,9 +478,10 @@
         "duration": 0,
         "dice": 3,
         "sides": 4,
-        "type": "force"
+        "type": "force",
+        "kind": "attack"
       },
-      "content_hash": "a17dcae52f06a82ef7696fe7395309573777215c9fb9aae04333d678908e7cc2"
+      "content_hash": "4779748d4fd6107629b3ad470eb9f0b8a699477626e5cd21e612713abca95939"
     },
     {
       "entity_key": "spell:guiding-bolt",
@@ -520,9 +529,10 @@
         "duration": 0,
         "dice": 4,
         "sides": 6,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "attack"
       },
-      "content_hash": "4bfcbcdafc793156d166297962e86b9c897a43b72536f1a4702cdfbcaa60ad38"
+      "content_hash": "e83db75f33bb4f7708234d770046828b3305be55b07b6112a2025c84076b21fb"
     },
     {
       "entity_key": "spell:healing-word",
@@ -571,9 +581,10 @@
         "duration": 0,
         "dice": 2,
         "sides": 4,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "attack"
       },
-      "content_hash": "fd1ac452e77f41d37b2e3558f5e9fecfcfe6b2581e9ba52822ba52a8bbb4ce5b"
+      "content_hash": "13eff7dee56b77bd76ed1c5f53896b799a52b30a04505a4c3df66cff2d8d41ac"
     },
     {
       "entity_key": "spell:cure-wounds",
@@ -625,9 +636,10 @@
         "duration": 0,
         "dice": 2,
         "sides": 8,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "attack"
       },
-      "content_hash": "f2733f094fcf0c9e045dbc01a61597c511af7e470f6aee23c2ab570b52307f92"
+      "content_hash": "374789838e83b605a0db2ebd48ffcb233cc4c7e76f015cf5a08e852652face0d"
     },
     {
       "entity_key": "spell:acid-splash",
@@ -681,9 +693,10 @@
         "area": {
           "shape": "sphere",
           "size": 5
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "948b9929a64572c3b6eee59318e68189d2b3b66e51a0940226d7055d7cf82e9d"
+      "content_hash": "8f8af4c2a36dcf6efff5aab5f7fd00dbdeeb3f215a09a1892ebff1bb760db429"
     },
     {
       "entity_key": "spell:poison-spray",
@@ -734,9 +747,10 @@
         "duration": 0,
         "dice": 1,
         "sides": 12,
-        "type": "poison"
+        "type": "poison",
+        "kind": "attack"
       },
-      "content_hash": "c03153de279dfb486f0855f7e729087c88b762b9cbe0438592d9340a8de57271"
+      "content_hash": "896e96081903ce127dc67aa12b7c46892cb9d68763516f71535d41bd0f14d6a7"
     },
     {
       "entity_key": "spell:chill-touch",
@@ -786,9 +800,10 @@
         "duration": 0,
         "dice": 1,
         "sides": 10,
-        "type": "necrotic"
+        "type": "necrotic",
+        "kind": "attack"
       },
-      "content_hash": "609de21bad98dfe3607744b7a8f723b5fb202fb607394be6c87e655a2fa31fac"
+      "content_hash": "c84b32011674bc6296a5204be87093312addd668c5bf08dc401a157c194a1c9c"
     },
     {
       "entity_key": "spell:inflict-wounds",
@@ -837,9 +852,10 @@
         "dice": 2,
         "sides": 10,
         "type": "necrotic",
-        "ability": "con"
+        "ability": "con",
+        "kind": "save"
       },
-      "content_hash": "2fb81373451bb31ba21b76346dd7701f36915de1bccf8536d71eb20bf3691325"
+      "content_hash": "a6cf7cc3078ddbd25cab266b39722985de12d185a10c4eb69cddebcd48d9b53e"
     },
     {
       "entity_key": "spell:ray-of-sickness",
@@ -888,9 +904,10 @@
         "duration": 0,
         "dice": 2,
         "sides": 8,
-        "type": "poison"
+        "type": "poison",
+        "kind": "attack"
       },
-      "content_hash": "9c0d7a43a5eb037a29423e8d5d11e580fefb14dc612a1c1fd301283d6915cc6b"
+      "content_hash": "5c1b06a9a6939c64722926934e142b0ec68743eac4f1f89f99a7af1b5bce1c35"
     },
     {
       "entity_key": "spell:burning-hands",
@@ -944,9 +961,10 @@
         "area": {
           "shape": "cone",
           "size": 15
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "2bae20cb19fd1cdc45487075a4909a1ed141161bd8bdc53433323ae24c8e950f"
+      "content_hash": "79d73f3c8a6235474d270609e7047262cb3eeff269758f049fe892f6f59fe865"
     },
     {
       "entity_key": "spell:thunderwave",
@@ -1002,9 +1020,10 @@
         "area": {
           "shape": "cube",
           "size": 15
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "e1445fc8f18548a06acc8fc0f655283dbaffbf873fa614c53e4d5ed10d59e898"
+      "content_hash": "2e5571a64bdd02d724919b944b2a58ce221ced156cf3b384b6bc36452e3dbc16"
     },
     {
       "entity_key": "spell:shatter",
@@ -1060,9 +1079,10 @@
         "area": {
           "shape": "sphere",
           "size": 10
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "86cd44e1e180dd4080abb86596ca206de928718796bd8e7ea8028e8b1d18ed34"
+      "content_hash": "eae01ddda60d97e41ba2a7bb50407c030a96b821df10b00ad2e2ed467b51d3b5"
     },
     {
       "entity_key": "spell:fireball",
@@ -1117,9 +1137,10 @@
         "area": {
           "shape": "sphere",
           "size": 20
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "b35c3a7ca3d3db2efa35bc96fe823e22300168fb410ca2851dc384e8b1a2d3e3"
+      "content_hash": "964d5ab89db428b33a09abc1bf646aade16f7528aeff66e0c5d9b10fe9a9af81"
     },
     {
       "entity_key": "spell:lightning-bolt",
@@ -1174,9 +1195,10 @@
         "area": {
           "shape": "line",
           "size": 100
-        }
+        },
+        "kind": "save"
       },
-      "content_hash": "f0d4510ef88b920479c5fb26f85efb7e9f78d0fe151c40edcecdd71ee8a07ec4"
+      "content_hash": "ea83a256633ce6a060d15bafc4cf0150716933db41ebf3055989edb93ec9efde"
     },
     {
       "entity_key": "spell:mass-healing-word",
@@ -1224,9 +1246,10 @@
         "duration": 0,
         "dice": 2,
         "sides": 4,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "attack"
       },
-      "content_hash": "6ded2be17a38da39777ac7247f700f9181dbfdcc4a0240bf83b51429fa7c5ff4"
+      "content_hash": "7bacd4cac3befa5440b7d50e3c8a143938ecccc13fa204453106c4c076842be6"
     },
     {
       "entity_key": "spell:bless",
@@ -1277,9 +1300,10 @@
         "duration": 0,
         "dice": 0,
         "sides": 4,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "buff"
       },
-      "content_hash": "437cc92300bee6783857391e9a26f70d1353a86fe2705db5e4d41c3598c8dbdc"
+      "content_hash": "cd77b7fb09e2aec607a10229deee8759f651bd0bffce75386623039e77139b71"
     },
     {
       "entity_key": "spell:bane",
@@ -1332,9 +1356,10 @@
         "dice": 0,
         "sides": 4,
         "type": "necrotic",
-        "ability": "cha"
+        "ability": "cha",
+        "kind": "save"
       },
-      "content_hash": "85406988a6584c617725b4c48e414ece11ddfd4bd6f0ef554ff386503aab4462"
+      "content_hash": "ab1eb98f2ee85c7edfa003865ac54f772779ee772bb6784f30cf3068546354ed"
     },
     {
       "entity_key": "spell:hold-person",
@@ -1390,9 +1415,10 @@
         "dice": 0,
         "sides": 4,
         "type": "psychic",
-        "ability": "wis"
+        "ability": "wis",
+        "kind": "save"
       },
-      "content_hash": "e75169a139b12a7c336f36b8079bb79e202d735830cf12dfe475c98da94a000e"
+      "content_hash": "33c4a223774bccc9b008deb9e6beb1e6260707c5110eae3bbab57fa393f749cd"
     },
     {
       "entity_key": "spell:hold-monster",
@@ -1446,9 +1472,10 @@
         "dice": 0,
         "sides": 4,
         "type": "psychic",
-        "ability": "wis"
+        "ability": "wis",
+        "kind": "save"
       },
-      "content_hash": "5d45c33e0fe007eaa1569093b401509d2bf607c51b92a5834eef5c398c8fba4a"
+      "content_hash": "7d882c20cdeaa60e3db73985e8efd9c463693363ce9f89ae9618b389fe678113"
     },
     {
       "entity_key": "spell:shield-of-faith",
@@ -1499,9 +1526,10 @@
         "duration": 0,
         "dice": 0,
         "sides": 4,
-        "type": "radiant"
+        "type": "radiant",
+        "kind": "buff"
       },
-      "content_hash": "bc71585eebe4baf18b38f4eb24fad0c3e8a6d728cf487e64ebb5b62ed2d814ae"
+      "content_hash": "bf8f1dd1ef68d3ded5a1c68a1c28c0ff058df9b9247a33f55725432c5e7a83be"
     },
     {
       "entity_key": "spell:spirit-guardians",
@@ -1552,9 +1580,10 @@
         "dice": 3,
         "sides": 8,
         "type": "radiant",
-        "ability": "wis"
+        "ability": "wis",
+        "kind": "save"
       },
-      "content_hash": "24f81365d702f1de3ee47c0b78b73971c81106122e4fef89e0714dea09ca513c"
+      "content_hash": "f7bf72d81d387b19c727855462e7fec31e4f46d01e0c9981cfe973f477895565"
     },
     {
       "entity_key": "spell:blindness-deafness",
@@ -1605,9 +1634,10 @@
         "dice": 0,
         "sides": 4,
         "type": "necrotic",
-        "ability": "con"
+        "ability": "con",
+        "kind": "save"
       },
-      "content_hash": "5a79203cc79895a63a21a44c91d3eb35704ddf5d0ba0c4591831f827b88a3e9a"
+      "content_hash": "db3f1cb3134ff844d7927e3adb5f480f5033817a47072e3ba267deb4ada4e293"
     },
     {
       "entity_key": "armor:padded",
@@ -2037,8 +2067,8 @@
       "name_ru": "Щит",
       "name_en_norm": "shield",
       "name_ru_norm": "щит",
-      "short_hint_ru": "+2 к КД, надевание/снятие 1 действие (Errata PHB 2024)",
-      "short_hint_en": "+2 AC, don/doff 1 Action (PHB 2024 Errata v1.0)",
+      "short_hint_ru": "+2 к КД, надевание/снятие 1 действие Использовать (SRD 5.2.1 с. 92)",
+      "short_hint_en": "+2 AC, don/doff 1 Utilize Action (SRD 5.2.1 p. 92)",
       "taxonomy": {
         "l1": "equipment",
         "l2": "armor",
@@ -2050,7 +2080,7 @@
         "edition": "D&D 2024 + Errata v1.0 (Apr 16, 2025)",
         "books": [
           "PHB_2024_RUS.pdf (гл. 6, стр. 62)",
-          "PHB-2024_v1.pdf (Shield don/doff = 1 Action)"
+          "SRD_CC_v5.2.1.pdf (p. 92: Shield = 1 Utilize Action)"
         ],
         "status": "RAW_ERRATA"
       },
@@ -2062,12 +2092,12 @@
         "base": 0,
         "bonusAc": 2,
         "dexCap": null,
-        "donTime": "1 Action",
-        "doffTime": "1 Action",
+        "donTime": "1 Utilize Action",
+        "doffTime": "1 Utilize Action",
         "cp": 1000,
         "lb": 6
       },
-      "content_hash": "6e417d9f8afbef33a35cebb99d82acfe8cd5921f27ddfcac0f09b156bb9d5c2e"
+      "content_hash": "5f7745487180c7fbdfe1a63b5436388194c4be9975a9de48b6ff98f2c47e5d28"
     },
     {
       "entity_key": "weapon:greataxe",
@@ -3273,7 +3303,7 @@
       "book_citation": {
         "edition": "D&D 2024 SRD 5.2.1",
         "books": [
-          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+          "SRD_CC_v5.2.pdf (Giant Spider, PDF p. 350-351)"
         ],
         "status": "RAW"
       },
@@ -3307,11 +3337,51 @@
             "range": 5,
             "longRange": 5,
             "type": "piercing",
-            "ranged": false
+            "ranged": false,
+            "bonusDamage": {
+              "count": 2,
+              "sides": 6,
+              "flat": 0,
+              "type": "poison"
+            }
+          },
+          {
+            "name": "Web",
+            "recharge": "5-6",
+            "saveAbility": "dex",
+            "saveDc": 13,
+            "range": 60,
+            "inflictsCondition": "restrained",
+            "webObject": {
+              "ac": 10,
+              "hp": 5,
+              "vulnerabilities": [
+                "fire"
+              ],
+              "immunities": [
+                "poison",
+                "psychic"
+              ]
+            }
           }
-        ]
+        ],
+        "skills": {
+          "perception": 4,
+          "stealth": 7
+        },
+        "senses": {
+          "darkvisionFt": 60,
+          "passivePerception": 14
+        },
+        "traits": [
+          "Spider Climb",
+          "Web Walker"
+        ],
+        "cr": 1,
+        "xp": 200,
+        "pb": 2
       },
-      "content_hash": "794b6b91c895d189f10f963102c7986363b8dd1a00f18634cb6f3b85c1305c88"
+      "content_hash": "923da6c9186643012477b8361935ca63568728345190261ab25b3ee2c6be3665"
     },
     {
       "entity_key": "monster:skeleton",
@@ -3333,7 +3403,7 @@
       "book_citation": {
         "edition": "D&D 2024 SRD 5.2.1",
         "books": [
-          "SRD_CC_v5.2.pdf (Monsters A-Z, Goblin p. 269)"
+          "SRD_CC_v5.2.pdf (Skeleton, PDF p. 322-323)"
         ],
         "status": "RAW"
       },
@@ -3379,9 +3449,26 @@
             "type": "piercing",
             "ranged": true
           }
-        ]
+        ],
+        "vulnerabilities": [
+          "bludgeoning"
+        ],
+        "damageImmunities": [
+          "poison"
+        ],
+        "conditionImmunities": [
+          "exhaustion",
+          "poisoned"
+        ],
+        "senses": {
+          "darkvisionFt": 60,
+          "passivePerception": 9
+        },
+        "cr": 0.25,
+        "xp": 50,
+        "pb": 2
       },
-      "content_hash": "1064d22186989bef88060a3be490bd3668beed75542be21946068d9f2a0f7912"
+      "content_hash": "9e480d7fa3b113371b1fceb496fb8b376ea892475ade183e790defca63c13ad4"
     },
     {
       "entity_key": "rule:mastery-cleave",
@@ -4226,8 +4313,8 @@
       "name_ru": "Событие Бастиона 01-50: Всё спокойно",
       "name_en_norm": "bastion event 01-50 all is well",
       "name_ru_norm": "событие бастиона 01-50 все спокойно",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 01-50 → all-is-well",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 01-50 → all-is-well",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 01-50 → all-is-well",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 01-50 → all-is-well",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4238,7 +4325,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4260,8 +4347,8 @@
       "name_ru": "Событие Бастиона 51-55: Нападение",
       "name_en_norm": "bastion event 51-55 attack",
       "name_ru_norm": "событие бастиона 51-55 нападение",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 51-55 → attack",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 51-55 → attack",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 51-55 → attack",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 51-55 → attack",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4272,7 +4359,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4294,8 +4381,8 @@
       "name_ru": "Событие Бастиона 56-58: Наёмник-преступник",
       "name_en_norm": "bastion event 56-58 criminal hireling",
       "name_ru_norm": "событие бастиона 56-58 наемник-преступник",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 56-58 → criminal-hireling",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 56-58 → criminal-hireling",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 56-58 → criminal-hireling",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 56-58 → criminal-hireling",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4306,7 +4393,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4328,8 +4415,8 @@
       "name_ru": "Событие Бастиона 59-63: Исключительная возможность",
       "name_en_norm": "bastion event 59-63 extraordinary opportunity",
       "name_ru_norm": "событие бастиона 59-63 исключительная возможность",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 59-63 → extraordinary-opportunity",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 59-63 → extraordinary-opportunity",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 59-63 → extraordinary-opportunity",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 59-63 → extraordinary-opportunity",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4340,7 +4427,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4362,8 +4449,8 @@
       "name_ru": "Событие Бастиона 64-72: Дружелюбные гости",
       "name_en_norm": "bastion event 64-72 friendly visitors",
       "name_ru_norm": "событие бастиона 64-72 дружелюбные гости",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 64-72 → friendly-visitors",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 64-72 → friendly-visitors",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 64-72 → friendly-visitors",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 64-72 → friendly-visitors",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4374,7 +4461,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4396,8 +4483,8 @@
       "name_ru": "Событие Бастиона 73-76: Гость",
       "name_en_norm": "bastion event 73-76 guest",
       "name_ru_norm": "событие бастиона 73-76 гость",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 73-76 → guest",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 73-76 → guest",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 73-76 → guest",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 73-76 → guest",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4408,7 +4495,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4430,8 +4517,8 @@
       "name_ru": "Событие Бастиона 77-79: Пропавшие наёмники",
       "name_en_norm": "bastion event 77-79 lost hirelings",
       "name_ru_norm": "событие бастиона 77-79 пропавшие наемники",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 77-79 → lost-hirelings",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 77-79 → lost-hirelings",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 77-79 → lost-hirelings",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 77-79 → lost-hirelings",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4442,7 +4529,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4464,8 +4551,8 @@
       "name_ru": "Событие Бастиона 80-83: Магическое открытие",
       "name_en_norm": "bastion event 80-83 magical discovery",
       "name_ru_norm": "событие бастиона 80-83 магическое открытие",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 80-83 → magical-discovery",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 80-83 → magical-discovery",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 80-83 → magical-discovery",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 80-83 → magical-discovery",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4476,7 +4563,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4498,8 +4585,8 @@
       "name_ru": "Событие Бастиона 84-91: Беженцы",
       "name_en_norm": "bastion event 84-91 refugees",
       "name_ru_norm": "событие бастиона 84-91 беженцы",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 84-91 → refugees",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 84-91 → refugees",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 84-91 → refugees",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 84-91 → refugees",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4510,7 +4597,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4532,8 +4619,8 @@
       "name_ru": "Событие Бастиона 92-98: Просьба о помощи",
       "name_en_norm": "bastion event 92-98 request for aid",
       "name_ru_norm": "событие бастиона 92-98 просьба о помощи",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 92-98 → request-for-aid",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 92-98 → request-for-aid",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 92-98 → request-for-aid",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 92-98 → request-for-aid",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4544,7 +4631,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },
@@ -4566,8 +4653,8 @@
       "name_ru": "Событие Бастиона 99-100: Сокровище",
       "name_en_norm": "bastion event 99-100 treasure",
       "name_ru_norm": "событие бастиона 99-100 сокровище",
-      "short_hint_ru": "DMG 2024 гл. 8, стр. 162: d100 99-100 → treasure",
-      "short_hint_en": "DMG 2024 Ch. 8 p. 162: d100 99-100 → treasure",
+      "short_hint_ru": "DMG 2024 гл. 8, стр. 160 (печатная с. 350): d100 99-100 → treasure",
+      "short_hint_en": "DMG 2024 Ch. 8 p. 160 / printed p. 350: d100 99-100 → treasure",
       "taxonomy": {
         "l1": "dmg_systems",
         "l2": "bastion_events",
@@ -4578,7 +4665,7 @@
       "book_citation": {
         "edition": "D&D 2024 DMG",
         "books": [
-          "DMG_2024_RUS.pdf (гл. 8, стр. 160-162)"
+          "DMG_2024_RUS.pdf (гл. 8, стр. 160 / печатная с. 350; подтаблица Сокровища — стр. 162 / с. 352)"
         ],
         "status": "RAW"
       },

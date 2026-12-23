@@ -22,11 +22,29 @@ export function validateAetherionSpellContract(spell: ReturnType<typeof normaliz
   const issues:string[]=[];
   if (!spell.id) issues.push('SPELL_ID_MISSING');
   if (!integer(spell.level,0) || spell.level > 9) issues.push('SPELL_LEVEL_INVALID');
-  if (spell.combatCastable && !['action','bonusAction','reaction'].includes(String(spell.cost))) issues.push('SPELL_ACTION_INVALID');
-  if (!spell.combatCastable && (!finite(spell.castingTimeMinutes) || spell.castingTimeMinutes <= 0)) issues.push('SPELL_CASTING_TIME_UNSUPPORTED');
-  if (!finite(spell.range) || spell.range < 0) issues.push('SPELL_RANGE_UNSUPPORTED');
+  if (typeof spell.combatCastable!=='boolean' || (spell.combatCastable ? !['action','bonusAction','reaction'].includes(String(spell.cost)) : spell.cost!==null)) issues.push('SPELL_ACTION_INVALID');
+  if (!finite(spell.castingTimeMinutes) || spell.castingTimeMinutes <= 0 || spell.combatCastable&&spell.castingTimeMinutes!==0.1) issues.push('SPELL_CASTING_TIME_UNSUPPORTED');
+  const rangeValid=spell.rangeKind==='self'?spell.range===0
+    :spell.rangeKind==='touch'?spell.range===5
+    :spell.rangeKind==='ranged'?finite(spell.range)&&spell.range>=0
+    :['sight','unlimited','special'].includes(spell.rangeKind)&&spell.range===null;
+  if (!rangeValid) issues.push('SPELL_RANGE_UNSUPPORTED');
   if (!Array.isArray(spell.components) || !spell.components.length || spell.components.some(c=>!['V','S','M'].includes(c))) issues.push('SPELL_COMPONENTS_INVALID');
-  if (!finite(spell.duration) || spell.duration < 0) issues.push('SPELL_DURATION_UNSUPPORTED');
+  const durationValid=spell.durationKind==='instantaneous'?spell.duration===0
+    :spell.durationKind==='timed'?finite(spell.duration)&&spell.duration>0
+    :['until_dispelled','until_dispelled_or_triggered','special'].includes(spell.durationKind)&&spell.duration===null;
+  if (!durationValid) issues.push('SPELL_DURATION_UNSUPPORTED');
+  if (spell.concentrationRequired===true && (spell.durationKind!=='timed'||spell.concentration!==spell.duration)) issues.push('SPELL_CONCENTRATION_UNSUPPORTED');
+  if (spell.concentrationRequired===false && spell.concentration!==null) issues.push('SPELL_CONCENTRATION_UNSUPPORTED');
+  if (spell.castingModes!==undefined) {
+    const modes=spell.castingModes;
+    if (!Array.isArray(modes)||modes.length!==2||modes.some(mode=>!mode||typeof mode.id!=='string'||!mode.id||typeof mode.combatCastable!=='boolean')||
+        new Set(modes.map(mode=>mode.id)).size!==modes.length||
+        modes.some(mode=>!finite(mode.castingTimeMinutes)||mode.castingTimeMinutes<=0||mode.combatCastable&&mode.castingTimeMinutes!==0.1||
+          (mode.combatCastable? !['action','bonusAction','reaction'].includes(String(mode.cost)):mode.cost!==null))||
+        !modes.some(mode=>mode.cost===spell.cost&&mode.combatCastable===spell.combatCastable&&mode.castingTimeMinutes===spell.castingTimeMinutes))
+      issues.push('SPELL_CASTING_MODES_INVALID');
+  }
   if (spell.cost === 'reaction' && !spell.reactionTrigger) issues.push('SPELL_REACTION_TRIGGER_MISSING');
   return unique(issues);
 }
@@ -81,12 +99,14 @@ function nativeMonster(record: Extract<SrdEntity,{kind:'monster'}>): NativeGateR
 
 /** Exactly one canonical typed database entity enters this pure adapter. */
 export function toNative(record:SrdEntity):NativeGateResult {
+  if(!record||typeof record!=='object'||Array.isArray(record))return {status:'rejected',issues:['SRD_ENTITY_SCHEMA_INVALID']};
   if(record.license!=='CC-BY-4.0') return {status:'rejected',issues:['SRD_LICENSE_INVALID']};
+  // Wrappers are accepted by the standalone normalizer, not by this gate's
+  // one-canonical-entity contract. They must not override validated top-level facts.
+  if(Object.hasOwn(record,'data')||Object.hasOwn(record,'mechanics'))return {status:'rejected',issues:['SRD_NESTED_ENTITY_UNSUPPORTED']};
   if(record.kind==='spell') {
     const parsed=SpellSchema.safeParse(record);
     if(!parsed.success) return {status:'rejected',issues:['SRD_SPELL_SCHEMA_INVALID']};
-    if (parsed.data.castingTime.includes('Overgrowth')&&parsed.data.slug==='plant-growth')
-      return {status:'reference',issues:['SPELL_CASTING_MODE_REQUIRED']};
     let normalized:ReturnType<typeof normalizeSpellToAetherion>;
     try {normalized=normalizeSpellToAetherion(parsed.data);} catch {return {status:'rejected',issues:['SPELL_NORMALIZATION_FAILED']};}
     const issues=validateAetherionSpellContract(normalized);

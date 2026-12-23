@@ -65,6 +65,17 @@ export function maxSpecialFacilitiesForLevel(level:number){integer(level,1,20,'l
 function integer(value:number,min:number,max:number,name:string){if(!Number.isSafeInteger(value)||value<min||value>max)throw new RangeError('Invalid '+name);return value;}
 export function bastionDie(rng:BastionRng,sides:number,rolls:BastionDie[]){const face=integer(rng(1,sides),1,sides,'Bastion die');rolls.push({sides,value:face});return face;}
 export interface StrictBastionFacility {id:string;name:string;allowedOrders:readonly BastionOrder[];catalogId:string;hirelings:number;defenders:number;disabledUntilDay?:number;stocked?:boolean;gardenType?:'decorative'|'food'|'medicinal'|'poison';project?:{operation:string;dueDay:number}}
+export type BastionTreasureTable='arcana'|'armaments'|'implements'|'relics';
+/** An unresolved rules entitlement is not an item, an inventory ID or a payout.
+ * DMG RUS PDF 161–162 (printed 351–352): choose the actual discovery, or roll
+ * on the selected Chapter 7 table, before any canonical item can be granted. */
+export type BastionContentRequirement=
+ |{kind:'art';valueGp:25|250|750|2500}
+ |{kind:'magic_item';rarity:'common'|'uncommon'|'rare';category?:'potion'|'scroll';table?:BastionTreasureTable};
+export interface BastionDeferredContent {
+ requestId:string;event:'treasure'|'magical_discovery';day:number;status:'awaiting_canonical_item';
+ requirement:BastionContentRequirement;treasureRoll?:number;
+}
 export interface StrictBastionState extends BastionState {
  facilities:StrictBastionFacility[];
  rulesVersion:BastionRulesVersion;name:string;turnDay?:number;issued:string[];extraDefenders:number;fullyWalled:boolean;
@@ -72,6 +83,7 @@ export interface StrictBastionState extends BastionState {
  guest?:{kind:number;dueDay?:number;rewardCp?:number};
  pendingEvent?:{id:BastionEventId;amount?:number;facilityId?:string;treasureRoll?:number};
  researchTopics?:number[];
+ deferredContent?:BastionDeferredContent[];
  rewards:{id:string;quantity:number;day:number;collected?:boolean}[];
  history:{day:number;kind:string;rolls:BastionDie[];moneyCp:number;detail?:string}[];
 }
@@ -110,7 +122,7 @@ export function settleBastionProjects(s:StrictBastionState,day:number,rng:Bastio
   }
   s.history.push({day:dueDay,kind:'completed:'+operation,rolls:rolls.slice(projectRollStart),moneyCp:projectCreditCp});delete f.project;
  }
- if(s.guest?.dueDay!==undefined&&s.guest.dueDay<=day){creditCp+=s.guest.rewardCp??0;if(s.guest.kind===1)s.rewards.push({id:'letter_of_introduction',quantity:1,day:s.guest.dueDay});delete s.guest;}
+ if(s.guest?.dueDay!==undefined&&s.guest.dueDay<=day){const guest=s.guest,payment=guest.rewardCp??0;creditCp+=payment;if(guest.kind===1)s.rewards.push({id:'letter_of_introduction',quantity:1,day:guest.dueDay!});s.history.push({day:guest.dueDay!,kind:'completed:guest',rolls:[],moneyCp:payment});delete s.guest;}
  return creditCp;
 }
 export function canIssueBastionOrder(s:StrictBastionState,day:number){return !s.pendingEvent&&(day-s.lastTurnDay>=7||s.turnDay===day);}
@@ -154,8 +166,19 @@ export function maintainBastion(s:StrictBastionState,day:number,rng:BastionRng){
  const rolls:BastionDie[]=[];const event=rollBastionEvent2024(bastionDie(rng,100,rolls),s.rulesVersion);s.lastTurnDay=day;s.turnDay=day;s.issued=s.facilities.map(f=>f.id);
  const result=resolveEvent(s,day,event.id,rng,rolls);s.history.push({day,kind:event.id,rolls,moneyCp:result.moneyCp,...('detail' in result?{detail:result.detail}:{})});return result.moneyCp;
 }
+export function bastionTreasureRequirement(face:number):BastionContentRequirement{
+ integer(face,1,100,'treasure roll');
+ if(face<=75)return {kind:'art',valueGp:face<=40?25:face<=63?250:face<=73?750:2500};
+ return {kind:'magic_item',rarity:face<=90?'common':face<=98?'uncommon':'rare'};
+}
+function deferBastionContent(s:StrictBastionState,day:number,event:'treasure'|'magical_discovery',requirement:BastionContentRequirement,treasureRoll?:number){
+ const request:BastionDeferredContent={requestId:`${s.id}:content:${day}:${s.history.length}`,event,day,status:'awaiting_canonical_item',requirement,...(treasureRoll===undefined?{}:{treasureRoll})};
+ if(s.deferredContent?.some(saved=>saved.requestId===request.requestId))throw new RangeError('Bastion content request already recorded');
+ (s.deferredContent??=[]).push(request);
+}
 export function resolveBastionChoice(s:StrictBastionState,day:number,choice:string,availableCp:number,rng:BastionRng){
  const e=s.pendingEvent;if(!e)throw new RangeError('No pending Bastion event');const rolls:BastionDie[]=[];let moneyCp=0;
+ integer(day,s.lastTurnDay,Number.MAX_SAFE_INTEGER,'day');integer(availableCp,0,Number.MAX_SAFE_INTEGER,'funds');
  if(e.id==='friendly_visitors'&&(choice==='accept'||choice==='decline'))moneyCp=choice==='accept'?e.amount!:0;
  else if(e.id==='criminal_hireling'&&(choice==='pay'||choice==='arrest')){
   if(choice==='pay'){if(availableCp<e.amount!)throw new RangeError('Insufficient funds');moneyCp=-e.amount!;}
@@ -164,7 +187,16 @@ export function resolveBastionChoice(s:StrictBastionState,day:number,choice:stri
   if(choice==='pay'){if(availableCp<50000)throw new RangeError('Insufficient funds');moneyCp=-50000;delete s.pendingEvent;let id:BastionEventId;let attempts=0;do{if(++attempts>1000)throw new Error('Bastion event reroll did not terminate');id=rollBastionEvent2024(bastionDie(rng,100,rolls),s.rulesVersion).id;}while(id==='extraordinary_opportunity');resolveEvent(s,day,id,rng,rolls);}
  }else if(e.id==='request_for_aid'&&(choice==='decline'||choice.startsWith('send-'))){
   if(choice!=='decline'){const n=Number(choice.slice(5));integer(n,1,bastionDefenders(s),'sent defenders');let sum=0;const armory=s.facilities.find(f=>f.catalogId==='armory'&&f.stocked);for(let i=0;i<n;i++)sum+=bastionDie(rng,armory?8:6,rolls);moneyCp=bastionDie(rng,6,rolls)*10000;if(sum<10){moneyCp/=2;loseDefenders(s,1);}if(armory)armory.stocked=false;}
- }else if(e.id==='refugees'&&(choice==='shelter'||choice==='decline')){if(choice==='shelter'&&!s.refugeeHousingAvailable)throw new RangeError('Explicit basic facility housing is required');if(choice==='shelter')s.rewards.push({id:'refugees_sheltered',quantity:e.amount!,day});}
+ }else if(e.id==='refugees'&&(choice==='shelter'||choice==='decline')){if(choice==='shelter'){moneyCp=bastionDie(rng,6,rolls)*10000;s.rewards.push({id:s.refugeeHousingAvailable?'refugees_sheltered':'refugees_camped_outside',quantity:e.amount!,day});}}
+ else if(e.id==='treasure'&&(choice==='claim'||['table-arcana','table-armaments','table-implements','table-relics'].includes(choice))){
+  const roll=integer(e.treasureRoll??0,1,100,'treasure roll'),requirement=bastionTreasureRequirement(roll);
+  if(choice!=='claim'){
+   if(requirement.kind!=='magic_item')throw new RangeError('Art treasure requires its Chapter 7 art table');
+   requirement.table=choice.slice(6) as BastionTreasureTable;
+  }
+  deferBastionContent(s,day,'treasure',requirement,roll);
+ }
+ else if(e.id==='magical_discovery'&&(choice==='potion'||choice==='scroll')){deferBastionContent(s,day,'magical_discovery',{kind:'magic_item',rarity:'uncommon',category:choice});}
  else throw new RangeError('Bastion event needs a validated DM content choice');
  if(s.pendingEvent===e)delete s.pendingEvent;s.history.push({day,kind:'decision:'+e.id+':'+choice,rolls,moneyCp});return moneyCp;
 }

@@ -27,6 +27,30 @@ test('weapon projection preserves dice, exact English name, grip, mastery and me
  assert.equal(bow.weapon!.range,150);assert.equal(bow.weapon!.longRange,600);assert.equal(bow.weapon!.ability,'dex');assert.equal(bow.weapon!.grip,'two');
 });
 
+test('fixed weapon damage has no die and cannot admit unsafe integer literals or incompatible profiles',()=>{
+ const blowgun=weapon({slug:'blowgun',nameEn:'Blowgun',category:'martial_ranged',damageDice:'1',damageType:'piercing',mastery:'vex',properties:['ammunition','loading'],rangeNormalFt:25,rangeLongFt:100});
+ const profile=accepted(blowgun).weapon!;
+ assert.equal(profile.fixedDamage,1);
+ assert.equal(profile.count,0,'Fixed damage rolls zero dice; this is a known absence of a roll');
+ assert.equal(profile.sides,null,'A fixed-damage weapon has no die size, never a fabricated d0 or d1');
+ assert.equal(profile.range,25);assert.equal(profile.longRange,100);
+ for(const damageDice of ['0','-1','1.5','Infinity','NaN',String(Number.MAX_SAFE_INTEGER+1),'9'.repeat(400)])
+  assert.notEqual(toNativeEquipment({...blowgun,damageDice}).status,'accepted',damageDice);
+ for(const change of [{versatileDice:'1d8'},{properties:['versatile']},{properties:['reach']}])
+  assert.notEqual(toNativeEquipment({...blowgun,...change}).status,'accepted',JSON.stringify(change));
+ assert.equal(toNativeEquipment(weapon({rangeNormalFt:20,rangeLongFt:60})).status,'rejected','A non-Thrown melee weapon must not discard contradictory ranged metadata');
+});
+
+test('all thirteen authored equipped weapon profiles retain real damage dice',()=>{
+ const profiles=Object.entries(CHARACTER_WEAPONS);
+ assert.equal(profiles.length,13);
+ for(const [id,profile] of profiles){
+  assert.ok(Number.isSafeInteger(profile.count)&&profile.count>0,id);
+  assert.ok([4,6,8,10,12,20,100].includes(profile.sides),id);
+  assert.equal(Object.hasOwn(profile,'fixedDamage'),false,id);
+ }
+});
+
 test('armor aliases and native dex formulas preserve unknown timing; Shield requires exact Utilize Action semantics',()=>{
  const leather=accepted(armor());assert.equal(leather.id,'leather');assert.deepEqual(leather.armor,{training:'light',base:11,dexCap:null});
  const medium=accepted(armor({slug:'half-plate-armor',category:'medium',baseAc:15,dexModCap:2,donTime:null,doffTime:null}));
@@ -57,7 +81,7 @@ test('market admits exact positive copper prices, nullable weight and explicit t
 
 test('malformed or unsupported features fail with short codes and never mutate normalized input',()=>{
  const cases=[
-  weapon({damageDice:'1'}),weapon({damageDice:'1d3'}),weapon({damageDice:'1d6 + 2'}),weapon({damageDice:'1d6kh1'}),
+  weapon({damageDice:'1d3'}),weapon({damageDice:'1d6 + 2'}),weapon({damageDice:'1d6kh1'}),
   weapon({properties:['versatile'],versatileDice:null}),weapon({properties:['two-handed','versatile'],versatileDice:'1d10'}),
   weapon({category:'simple_ranged',rangeNormalFt:null,rangeLongFt:null}),weapon({category:'simple_ranged',rangeNormalFt:60,rangeLongFt:20}),
   weapon({properties:['unknown-property']}),weapon({properties:['light','light']}),weapon({license:'OGL-1.0a'}),weapon({mastery:'unknown'}),

@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import {reviewedMonster,excludedItems} from './book-corrections.ts';
 import {assertCanonicalBooksIntegrity} from '../srd-adapter/books-integrity.ts';
 import {NativeRepository} from '../srd-adapter/runtime-repository.ts';
 import {verifyNativeIndex} from './native-index.ts';
@@ -147,6 +148,7 @@ export class SrdCatalogService {
   }
 
   getItemBySlug(slug: string, locale: SupportedLocale = 'ru-RU'): LocalizedItemResult | null {
+    if(excludedItems.has(slug))return null;
     const row = this.db
       .prepare('SELECT slug, kind, name_en, name_ru, payload_json FROM items WHERE slug = ? AND active = 1')
       .get(slug) as { slug: string; kind: AnyItemEntry['kind']; name_en: string; name_ru: string; payload_json: string } | undefined;
@@ -176,6 +178,8 @@ export class SrdCatalogService {
     const clauses: string[] = ['active = 1'];
     const params: unknown[] = [];
 
+    clauses.push(`i.slug NOT IN (${[...excludedItems].map(()=>'?').join(',')})`);
+    params.push(...excludedItems);
     if (filters.kind) { clauses.push('i.kind = ?'); params.push(filters.kind); }
     if (filters.category) { clauses.push('i.category = ?'); params.push(filters.category); }
     if (filters.rarity) { clauses.push('i.rarity = ?'); params.push(filters.rarity); }
@@ -260,6 +264,14 @@ export class SrdCatalogService {
     }));
   }
 
+  private monsterWithEnvironment(row: {slug: string; payload_json: string}): MonsterEntry {
+    const monster = reviewedMonster(MonsterSchema.parse(JSON.parse(row.payload_json)));
+    if (!this.hasBilingualIndex()) return monster;
+    const meta = this.db.prepare("SELECT environments_csv FROM entities WHERE entity_key=? AND active=1")
+      .get('monster:'+row.slug) as {environments_csv: string | null} | undefined;
+    return meta?.environments_csv ? {...monster, environments: meta.environments_csv.split(',').filter(Boolean)} : monster;
+  }
+
   getMonsterBySlug(slug: string, locale: SupportedLocale = 'ru-RU'): LocalizedMonsterResult | null {
     const row = this.db
       .prepare('SELECT slug, name_en, name_ru, payload_json FROM monsters WHERE slug = ? AND active = 1')
@@ -270,7 +282,7 @@ export class SrdCatalogService {
       displayName: locale === 'ru-RU' ? row.name_ru : row.name_en,
       nameEn: row.name_en,
       nameRu: row.name_ru,
-      data: MonsterSchema.parse(JSON.parse(row.payload_json)),
+      data: this.monsterWithEnvironment(row),
     };
   }
 
@@ -295,7 +307,15 @@ export class SrdCatalogService {
     if (typeof filters.minCr === 'number') { clauses.push('cr >= ?'); params.push(filters.minCr); }
     if (typeof filters.maxCr === 'number') { clauses.push('cr <= ?'); params.push(filters.maxCr); }
     if (filters.creatureType) { clauses.push('LOWER(creature_type) = ?'); params.push(filters.creatureType.toLowerCase()); }
-    if (filters.environment) { clauses.push('INSTR(LOWER(environments_csv), ?) > 0'); params.push(`,${filters.environment.toLowerCase()},`); }
+    if (filters.environment) {
+      const environment = filters.environment.trim().toLowerCase();
+      if (!/^[a-z]+$/.test(environment)) return [];
+      const source = this.hasBilingualIndex()
+        ? "COALESCE((SELECT e.environments_csv FROM entities e WHERE e.entity_key='monster:'||monsters.slug AND e.active=1),monsters.environments_csv)"
+        : 'monsters.environments_csv';
+      clauses.push(`INSTR(LOWER(${source}), ?) > 0`);
+      params.push(`,${environment},`);
+    }
 
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = this.db
@@ -307,7 +327,7 @@ export class SrdCatalogService {
       displayName: locale === 'ru-RU' ? row.name_ru : row.name_en,
       nameEn: row.name_en,
       nameRu: row.name_ru,
-      data: MonsterSchema.parse(JSON.parse(row.payload_json)),
+      data: this.monsterWithEnvironment(row),
     }));
   }
 

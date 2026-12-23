@@ -1,6 +1,7 @@
 /** The typed engine and the bilingual index share one physical SQLite snapshot.
  * Never mistake a provider's English fallback for a translated Russian field.
  */
+import {reviewedMonster,excludedItems} from '../src/srd-catalog/book-corrections.ts'
 import {readFileSync} from 'node:fs'
 import {mergeIncomingRecords,replaceUnifiedProjection} from './merge-unified-srd.mjs'
 import {exportApprovedAssistantEdits,replayApprovedAssistantEdits} from './apply-assistant-patches.mjs'
@@ -27,6 +28,7 @@ function taxonomy(row){
 export function projectCanonicalRows(payload,lookup,sourceMode){
  const raw=[]
  for(const row of Object.values(payload).flat()){
+  const ru=lookup(row)
   const [category,subcategory]=taxonomy(row)
   const {kind,slug,sourceDocument,license,nameEn,descriptionEn,summaryEn,srdVersion,
    sourceUrl,sourcePage,sourcePdfSha256,contentScope,provenance,weightLb,costCp,rarity,cr,environments,...facts}=row
@@ -36,13 +38,12 @@ export function projectCanonicalRows(payload,lookup,sourceMode){
   const base={
    ...common,sourceId:sourceMode==='open5e-v2'||sourceDocument==='srd-2024'?'open5e-v2':'wotc-srd-5.2.1',
    rulesetTier:srdVersion==='5.2'?'RAW_SRD_5_2':'RAW_SRD_5_2_1',
-   nameEn,descEn:descriptionEn??summaryEn??'',category,subcategory,weightLb,costCp,rarity,cr,
+   nameEn,descEn:ru?.english??descriptionEn??summaryEn??'',category:ru?.category??category,subcategory,weightLb,costCp,rarity,cr,
    environments:environments??[],tags,mechanics:facts,
    provenance:JSON.parse(JSON.stringify({sourceUrl,sourcePage,sourcePdfSha256,contentScope,...provenance})),
   }
   raw.push(base)
-  const ru=lookup(row)
-  if(ru)raw.push({...common,sourceId:'local-ru-glossary',nameRu:ru.name,descRu:ru.summary??'',mechanics:{}})
+  if(ru)raw.push({...common,sourceId:'local-ru-glossary',nameRu:ru.name,descRu:ru.summary??'',mechanics:{},provenance:ru.evidence})
  }
  return raw
 }
@@ -66,23 +67,25 @@ export function fillReviewedArmorTimings(bundle){
  })}
 }
 
-export function buildBilingualIndex(db,payload,lookup,sourceMode){
- const input=projectCanonicalRows(payload,lookup,sourceMode)
+export function buildBilingualIndex(db,payload,lookup,sourceMode,library){
+ const corrected={...payload,magicItems:payload.magicItems.filter(r=>!excludedItems.has(r.slug)),monsters:payload.monsters.map(reviewedMonster)}
+ const input=projectCanonicalRows(corrected,lookup,sourceMode)
  if(sourceMode==='open5e-v2'){
-  const pdfRows=Object.values(payload).flat().flatMap(row=>{
+  const pdfRows=Object.values(corrected).flat().flatMap(row=>{
    const source=approved.get(row.kind+':'+row.slug)
    return source&&row.nameEn===source.nameEn?[source]:[]
   })
   input.push(...projectCanonicalRows({pdfRows},()=>undefined,'seed'))
  }
+ if(library)input.push(...library.extra,...library.habitats)
  const {merged,rejected}=mergeIncomingRecords(input)
  if(rejected.length)throw new Error('Unified projection rejected licensed record: '+JSON.stringify(rejected[0]).slice(0,350))
  const keys=new Set(merged.map(row=>row.entityKey))
- const sourceRows=Object.values(payload).flat()
- if(keys.size!==sourceRows.length||sourceRows.some(row=>!keys.has(domainOf(row)+':'+row.slug)))throw new Error('Unified projection identity or count mismatch')
+ const sourceRows=Object.values(corrected).flat()
+ if(keys.size!==sourceRows.length+(library?.extra.length??0)/2||sourceRows.some(row=>!keys.has(domainOf(row)+':'+row.slug)))throw new Error('Unified projection identity or count mismatch')
  const matchedPdfRows=input.filter(row=>row.sourceId==='wotc-srd-5.2.1').length
  const journal=exportApprovedAssistantEdits(db)
  const {merged:reviewed,replayed,stale}=replayApprovedAssistantEdits(merged,journal)
  const {entityCount,gapCount,snapshotSha256}=replaceUnifiedProjection(db,reviewed)
- return {entityCount,gapCount,snapshotSha256,matchedPdfRows,replayed:Array.isArray(replayed)?replayed.length:replayed,stale:Array.isArray(stale)?stale.length:stale}
+ return {entityCount,gapCount,snapshotSha256,matchedPdfRows,...(library?{referenceCards:library.extra.length/2,reviewId:library.reviewId}:{}),replayed:Array.isArray(replayed)?replayed.length:replayed,stale:Array.isArray(stale)?stale.length:stale}
 }

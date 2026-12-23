@@ -1,0 +1,19 @@
+{
+ "gear:antitoxin": "As a Bonus Action, you can drink a vial of Antitoxin to gain Advantage on saving throws to avoid or end the Poisoned condition for 1 hour.",
+ "gear:bottle-glass": "A Glass Bottle holds up to 1½ pints.",
+ "gear:gaming-set-dragonchess": "Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20). Each gaming-set variant requires separate proficiency.",
+ "gear:gaming-set-playing-cards": "Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20). Each gaming-set variant requires separate proficiency.",
+ "gear:gaming-set-three-dragon-ante": "Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20). Each gaming-set variant requires separate proficiency.",
+ "gear:herbalism-kit": "Ability: Intelligence. Utilize: Identify a plant (DC 10). Craft: Antitoxin, Candle, Healer's Kit, Potion of Healing.",
+ "gear:musical-instrument-bagpipes": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-drum": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-dulcimer": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-flute": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-horn": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-lute": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-lyre": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-pan-flute": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-shawm": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:musical-instrument-viol": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Each instrument variant requires separate proficiency.",
+ "gear:navigators-tools": "Ability: Wisdom. Utilize: Plot a course (DC 10), or determine position by stargazing (DC 15)."
+}

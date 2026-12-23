@@ -70,7 +70,10 @@ test('actual shared/multi ROOM_SYNC in RU/EN hides grapple DC, NPC modifier and 
    }finally{ws.close();}
   }
  }finally{
-  await new Promise<void>(done=>{server.once('exit',()=>done());server.kill('SIGTERM');});db.close();
+  if(server.exitCode===null&&server.signalCode===null) {
+   await new Promise<void>(done=>{server.once('exit',()=>done());server.kill('SIGTERM');});
+  }
+  db.close();
   writeFileSync(resolve(out,'report.json'),JSON.stringify({scope:'Actual isolated child server ROOM_SYNC; private raw API/save retains full values.',cases:reports},null,2));console.log('Retained party-privacy evidence: '+out);
  }
 });

@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
+import {reviewedLibrary,packBase} from './srd-reviewed-pack.mjs';
 import {reviewedSpells} from './srd-reviewed-fields.mjs';
 import {compileNative,writeNativeIndex} from './srd-native-projection.mjs';
 import {buildBilingualIndex, localeLookup,fillReviewedArmorTimings} from './srd-unified-projection.mjs';
@@ -288,12 +289,14 @@ export function buildSqliteFromCanonical({ outDir, sourceMode, bundle, localeRu 
   if (!['full', 'diff'].includes(mode)) throw new Error(`Unsupported mode: ${mode}`);
   const payload = validateBundle(sourceMode==='open5e-v2'?reviewedSpells(fillReviewedArmorTimings(bundle)):bundle);
   const overlay = LocaleOverlaySchema.parse(localeRu);
-  const lookup = localeLookup(payload,overlay);
+  const baseLookup = localeLookup(payload,overlay);
   let bilingual, books;
   const version = sourceVersion ?? [...new Set(Object.values(payload).flat().filter((row) => row.srdVersion).map((row) => row.srdVersion))][0] ?? '5.2.1';
   if (Object.values(payload).flat().some((row) => row.srdVersion && row.srdVersion !== version)) throw new Error('Mixed SRD versions in canonical bundle');
   const manifest = CatalogManifestSchema.parse({ schemaVersion: 1, srdVersion: version, license: 'CC-BY-4.0', sourceMode,
     syncedAt: new Date().toISOString(), snapshotSha256: hash(payload), counts: Object.fromEntries(Object.entries(payload).map(([group, rows]) => [group, rows.length])) });
+  const library = sourceMode==='open5e-v2'&&manifest.snapshotSha256===packBase?reviewedLibrary(payload,baseLookup):undefined;
+  const lookup = row=>library?.entries[row.kind+':'+row.slug]??baseLookup(row);
   const compiled = compileNative(payload,lookup,manifest.snapshotSha256);
   const native = compiled.summary;
   const dbPath = path.join(outDir, DB_NAME);
@@ -304,6 +307,8 @@ export function buildSqliteFromCanonical({ outDir, sourceMode, bundle, localeRu 
     const previous = new Database(dbPath, { readonly: true, fileMustExist: true });
     try {
       if (previous.pragma('integrity_check', { simple: true }) !== 'ok') throw new Error('Previous database integrity failure');
+      if(!library && previous.prepare("SELECT 1 FROM sqlite_schema WHERE name='sync_meta'").get() &&
+        previous.prepare("SELECT 1 FROM sync_meta WHERE key='reviewId'").get())throw Error('Reviewed catalog pinned: changed provider data requires an isolated --out and a new review');
       fs.writeFileSync(snapshotPath, previous.serialize(), { flag: 'wx' });
     } finally { previous.close(); }
   }
@@ -384,11 +389,12 @@ export function buildSqliteFromCanonical({ outDir, sourceMode, bundle, localeRu 
       upsertCanonicalBooks(db,loadJson(path.join(ROOT,'data/aetherion-canonical-books2024.json')));
       books=assertCanonicalBooksIntegrity(db);
       meta.run('bookSourceSha256',books.sourceSha256);
+      if(library)meta.run('reviewId',library.reviewId);
       for (const [key, value] of Object.entries({ nativeSha256:native.nativeSha256, license: manifest.license, srdVersion: version, sourceMode, syncedAt: now, snapshotSha256: manifest.snapshotSha256, schemaVersion: '1', mode,
         counts: JSON.stringify(manifest.counts), documents: JSON.stringify(documents), changes: JSON.stringify(changes) })) meta.run(key, String(value));
     });
     transaction();
-    bilingual = buildBilingualIndex(db,payload,lookup,sourceMode);
+    bilingual = buildBilingualIndex(db,payload,lookup,sourceMode,library);
     if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw new Error('New database integrity failure');
     const reconstructed = Object.fromEntries(Object.keys(SCHEMAS).map((key) => [key, []]));
     const byKind = { weapon:'weapons',armor:'armor',gear:'gear',magic_item:'magicItems',spell:'spells',monster:'monsters',weapon_mastery:'taxonomies',condition:'taxonomies',damage_type:'taxonomies' };

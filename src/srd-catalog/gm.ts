@@ -9,7 +9,7 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
  if(!catalog)return ru?'Локальный справочник не подключён.':'The local reference is unavailable.'
  const query=match[1].replace(/[?!.]+$/u,'').replace(/\s+do$/iu,'').trim()
  const lookup=catalog.repository.lookup(query,locale)
- const prefix='SRD '+srdSnapshot()!.srdVersion+' · '
+ const prefix=lookup.status==='resolved'&&lookup.entity.entityType==='rule_taxonomy'&&lookup.entity.payload.referenceOnly&&lookup.entity.payload.tags?'SRD 5.2.1 · ':'SRD '+srdSnapshot()!.srdVersion+' · '
  if(lookup.status==='not_found')return ru?'В этом снимке SRD запись не найдена.':'No entry in this SRD snapshot.'
  if(lookup.status==='ambiguous'){
   const choices=lookup.candidates.map(c=>{
@@ -18,6 +18,10 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
     c.entityType==='monster'?(ru?'существо':'creature'):(ru?'предмет':'item')
    const price=c.payload.costCp, dice=c.payload.damageDice
    const details=[type]
+   if(c.entityType==='rule_taxonomy'&&Array.isArray(c.payload.tags)){
+    const hint=ru?c.payload.descriptionRu:c.payload.descriptionEn
+    if(typeof hint==='string')details.push(hint.split(/[.!?]/u)[0].slice(0,96))
+   }
    if(typeof price==='number')details.push(String(price)+(ru?' мм':' cp'))
    if(typeof dice==='string')details.push(dice)
    return name+' ('+details.join(', ')+')'
@@ -35,6 +39,7 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
   if(data.concentration)fields.push(ru?'концентрация':'concentration')
  }else if(entityType==='monster'){
   if(typeof data.ac==='number')fields.push((ru?'КД ':'AC ')+data.ac)
+  if(typeof data.hp==='number')fields.push((ru?'ХП ':'HP ')+data.hp)
  }else if(entityType==='market'){
   if(typeof data.cp==='number')fields.push((ru?'базовая цена ':'base cost ')+data.cp+(ru?' мм':' cp'))
   if(typeof data.lb==='number')fields.push(data.lb+(ru?' фнт':' lb'))
@@ -54,7 +59,7 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
    if(mastery)fields.push(mastery.displayName)
   }
  }
- if(/^что делает\s|^what does\s/iu.test(line.trim())&&entityType!=='rule_taxonomy'){
+ if(/^что делает\s|^what does\s/iu.test(line.trim())&&!['rule_taxonomy','rule'].includes(entityType)){
   const description=ru?data.descriptionRu:data.descriptionEn
   if(typeof description==='string'&&description)fields.push(description)
   else fields.push(ru?'Описания на русском в этом справочнике пока нет.':'No description in this snapshot.')
@@ -77,7 +82,7 @@ export function offeredCatalogAction(view:Pick<View,'actions'|'locale'>,text:str
 }
 
 /** Supply only public facts for legally offered actions. No descriptions or untrusted content go to the model. */
-export function publicRuleFacts(view:Pick<View,'actions'|'locale'>){
+export function publicRuleFacts(view:Pick<View,'actions'|'locale'>,includeNames=false){
  const catalog=srdCatalog()
  if(!catalog)return
  const facts=[]
@@ -85,13 +90,13 @@ export function publicRuleFacts(view:Pick<View,'actions'|'locale'>){
   const spell=/^class:spell:[a-z-]+:([a-z-]+)$/.exec(id)
   if(spell){
    const row=catalog.getSpellBySlug(spell[1],view.locale)
-   if(row)facts.push({action:id,level:row.data.level,ritual:row.data.ritual,concentration:row.data.concentration})
+   if(row)facts.push({action:id,...(includeNames?{catalogName:row.displayName}:{}),level:row.data.level,ritual:row.data.ritual,concentration:row.data.concentration})
   }
   const shop=/^market:buy(?::([a-z-]+))?$/.exec(id)
   if(shop){
    const slug=shop[1]==='leather'?'leather-armor':shop[1]??'potion-of-healing'
    const row=catalog.getItemBySlug(slug,view.locale)
-   if(row&&row.data.kind!=='magic_item')facts.push({action:id,baseCostCp:row.data.costCp,weightLb:row.data.weightLb})
+   if(row&&row.data.kind!=='magic_item')facts.push({action:id,...(includeNames?{catalogName:row.displayName}:{}),baseCostCp:row.data.costCp,weightLb:row.data.weightLb})
   }
   if(facts.length===12)break
  }

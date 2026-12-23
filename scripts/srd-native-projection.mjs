@@ -1,3 +1,4 @@
+import {reviewedMonster,excludedItems} from '../src/srd-catalog/book-corrections.ts'
 import {toNative} from '../src/srd-adapter/combat-contract-gate.ts'
 import {toNativeEquipment} from '../src/srd-adapter/equipment.ts'
 import {nativeContentHash,nativeDigest,verifyNativeIndex} from '../src/srd-catalog/native-index.ts'
@@ -6,9 +7,10 @@ const increment=(bucket,key)=>{bucket[key]=(bucket[key]??0)+1}
 const omitSource=(k,v)=>['raw','provenance','upstream'].includes(k)?undefined:v
 const outside=new Set(['magic_item','weapon_mastery','condition','damage_type'])
 function decide(row,lookup){
+ if(row.kind==='magic_item'&&excludedItems.has(row.slug))return {status:'rejected',issues:['BOOK_MELEE_ONLY']}
  if(outside.has(row.kind))return {status:'reference',issues:['NO_NATIVE_CONTRACT']}
  if(['weapon','armor','gear'].includes(row.kind))return toNativeEquipment({...row,nameRu:lookup(row)?.name??null})
- return toNative(row)
+ return toNative(row.kind==='monster'?reviewedMonster(row):row)
 }
 
 // All decisions are made before opening a writable DB. A missing contract may keep a licensed

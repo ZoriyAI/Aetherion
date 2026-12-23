@@ -1,6 +1,6 @@
 {
  "name": "aetherion-voice-of-worlds",
- "version": "0.1.0-alpha.5",
+ "version": "0.1.0-alpha.6",
  "type": "module",
  "private": true,
  "engines": {
@@ -11,6 +11,8 @@
   "srd:migrate": "node scripts/migrate-existing-sqlite.mjs",
   "srd:tasks": "node scripts/generate-assistant-tasks.mjs",
   "srd:apply": "node scripts/apply-assistant-patches.mjs",
+  "srd:reviewed": "node scripts/srd-rebuild-reviewed.mjs",
+  "srd:export": "node scripts/export-srd-review.mjs",
   "srd:report": "node scripts/srd-readiness.mjs",
   "prestart": "node scripts/ensure-srd-2024.mjs",
   "srd:build:seed": "node scripts/sync-srd-2024.mjs --source=seed --out=data/srd-2024",
@@ -19,7 +21,7 @@
   "test:srd": "node --test tests/native-*.test.ts tests/srd-*.test.ts tests/srd-*.test.mjs tests/unified-*.test.mjs tests/aetherion-native-combat-bridge.test.mjs tests/sqlite-migration-idempotency.test.mjs tests/canonical-books-upsert.test.mjs",
   "start": "node src/server.ts",
   "review:architect": "node scripts/architect-brief.mjs",
-  "test": "node --test tests/*.ts tests/alpha4-strict-regressions.test.mjs tests/srd-*.test.mjs tests/unified-*.test.mjs tests/aetherion-native-combat-bridge.test.mjs tests/sqlite-migration-idempotency.test.mjs tests/canonical-books-upsert.test.mjs",
+  "test": "node --test --test-concurrency=3 tests/*.ts tests/alpha4-strict-regressions.test.mjs tests/srd-*.test.mjs tests/unified-*.test.mjs tests/aetherion-native-combat-bridge.test.mjs tests/sqlite-migration-idempotency.test.mjs tests/canonical-books-upsert.test.mjs",
   "sync:locales": "node scripts/sync-locales.mjs",
   "verify:keeper": "python3 -B scripts/validate_keeper_glb.py web/assets/gm_elder_head.glb",
   "test:keeper-validator": "python3 -B scripts/test_keeper_validator.py",

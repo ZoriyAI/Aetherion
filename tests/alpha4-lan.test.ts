@@ -19,7 +19,12 @@ async function until<T>(fn:()=>T|undefined,label:string):Promise<T>{
   throw new Error('Timed out: '+label)
 }
 async function port(){const s=createServer();await new Promise<void>(r=>s.listen(0,'127.0.0.1',r));const p=(s.address() as {port:number}).port;await new Promise<void>(r=>s.close(()=>r()));return p}
-async function stop(child:ChildProcess){if(child.exitCode!==null)return;child.kill('SIGTERM');await until(()=>child.exitCode!==null?true:undefined,'owned server shutdown')}
+async function stop(child:ChildProcess){
+  const exited=()=>child.exitCode!==null||child.signalCode!==null
+  if(exited())return
+  child.kill('SIGTERM')
+  await until(()=>exited()?true:undefined,'owned server shutdown')
+}
 
 test('LAN configuration fails closed before opening a listener',()=>{
   assert.deepEqual(listenerConfig({},[]),{lan:false,host:'127.0.0.1',port:4387})
