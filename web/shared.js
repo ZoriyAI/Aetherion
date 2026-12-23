@@ -208,7 +208,7 @@ function connect(start){
   if(packet.type==='ERROR'){
    if(request&&request.turn_id!==packet.turn_id)return
    endCommand();draw()
-   const msg={seat_denied:ui('SeatResumeFailed'),not_your_turn:ui('AnotherHeroTurn'),proposal:ui('ResolveProposalFirst'),window_closed:ui('ReactionWindowClosed'),character_choice:ui('CheckHeroFields')}
+   const msg={srd_snapshot_mismatch:ui('SrdSnapshotMismatch'),seat_denied:ui('SeatResumeFailed'),not_your_turn:ui('AnotherHeroTurn'),proposal:ui('ResolveProposalFirst'),window_closed:ui('ReactionWindowClosed'),character_choice:ui('CheckHeroFields')}
    notice(msg[packet.code]??ui('ChoiceFailed'));return
   }
   if(packet.campaign_id!==identity?.campaign)return

@@ -11,10 +11,13 @@ import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
 import {projectSoloPlayerView,playerVisibleText} from './player-visibility.ts'
 import {createAccess,listenerConfig,wifiTransport,type ListenerConfig} from './lan.ts'
+import {initializeSrdCatalog,srdSnapshot,closeSrdCatalog} from './srd-catalog/runtime.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
 const listener=listenerConfig()
 const wifi=wifiTransport(listener)
+initializeSrdCatalog()
+const srdNotice=readFileSync(resolve(root,'LICENSE-SRD-5.2.1-CC-BY-4.0.txt'),'utf8')
 const sockets=new WebSocketServer({noServer:true,maxPayload:16384})
 const db=openStore(process.env.AETHERION_DB||resolve(root,'.local/data/aetherion.sqlite'))
 const mime:Record<string,string>={'.mjs':'text/javascript','.js':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json','.webp':'image/webp','.jpg':'image/jpeg'}
@@ -29,7 +32,11 @@ function transport(config:ListenerConfig,allow?:(ip:string|undefined)=>boolean){
   if(req.url?.startsWith('/audio/')){void speech(req,res).catch(()=>res.destroy());return}
   if(!['GET','HEAD'].includes(req.method||'')){res.writeHead(403).end();return}
   const url=(req.url||'/').split('?')[0]
-  if(url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,version,localAI}));return}
+  if(url==='/licenses/srd'){
+   res.writeHead(200,{'Content-Type':'text/plain;charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'}).end(req.method==='HEAD'?undefined:srdNotice)
+   return
+  }
+  if(url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({ok:true,version,localAI,srd:srdSnapshot()??null}));return}
   let path=url==='/'?'index.html':url.slice(1),dir='web'
   if(path.startsWith('vendor/')) {dir='node_modules';path=path.slice(7)
     if(path!=='@dimforge/rapier3d-compat/dist/rapier.mjs'&&!/^(three\/(build|examples\/jsm)\/.+\.js|@fontsource\/[a-z-]+\/files\/[\w-]+\.woff2)$/.test(path)){res.writeHead(404).end();return}}
@@ -119,7 +126,7 @@ sockets.on('connection',ws=>{
       send({...reply,view:playerView})
       const v=reply.view
       // A generated paraphrase must not override a ruling, risk or reaction window.
-      if(localAI && reply.result==='ok' && !v.pendingRoll && v.phase!=='combat' && v.phase!=='death' && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
+      if(localAI && reply.adjudication?.verdict!=='REFERENCE' && reply.result==='ok' && !v.pendingRoll && v.phase!=='combat' && v.phase!=='death' && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
         const version=reply.state_version
         const scene=v.nodes.find(n=>n.current)?.id
         const started=performance.now()
@@ -131,7 +138,7 @@ sockets.on('connection',ws=>{
           if(text)send({type:'NARRATION',campaign_id:reply.campaign_id,scene_id:scene,state_version:version,text:v.strictDnd2024?playerVisibleText(text,v.locale):text,latency_ms:Math.round(performance.now()-started)})
         }).catch(()=>{})
       }
-    }catch(e){send({type:'ERROR',code:e instanceof Fault?e.message:'invalid',turn_id})}
+    }catch(e){send({type:'ERROR',code:e instanceof Fault?e.message:e instanceof Error&&e.message==='srd_snapshot_mismatch'?'srd_snapshot_mismatch':'invalid',turn_id})}
     finally{active--}
   })
 })
@@ -146,5 +153,5 @@ for(const {config,server} of bindings){
 process.once('SIGTERM',async()=>{
   for(const ws of sockets.clients)ws.terminate()
   await Promise.all(bindings.map(({server})=>new Promise<void>(done=>server.close(()=>done()))))
-  db.close();process.exit(0)
+  closeSrdCatalog();db.close();process.exit(0)
 })

@@ -1,0 +1,145 @@
+[
+  {
+    "slug": "goblin-warrior",
+    "kind": "monster",
+    "nameEn": "Goblin Warrior",
+    "sourceDocument": "srd-5.2.1",
+    "license": "CC-BY-4.0",
+    "srdVersion": "5.2.1",
+    "size": "small",
+    "creatureType": "fey",
+    "alignment": "Chaotic Neutral",
+    "cr": 0.25,
+    "xp": 50,
+    "ac": 15,
+    "hp": 10,
+    "hitDice": "3d6",
+    "speeds": {
+      "walk": 30
+    },
+    "abilities": {
+      "str": 8,
+      "dex": 15,
+      "con": 10,
+      "int": 10,
+      "wis": 8,
+      "cha": 8
+    },
+    "environments": [
+      "forest",
+      "grassland",
+      "hill",
+      "underdark"
+    ],
+    "damageResistances": [],
+    "damageImmunities": [],
+    "conditionImmunities": [],
+    "senses": [
+      "Darkvision 60 ft."
+    ],
+    "languages": [
+      "Common",
+      "Goblin"
+    ],
+    "actions": [
+      {
+        "name": "Scimitar",
+        "desc": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage."
+      },
+      {
+        "name": "Shortbow",
+        "desc": "Ranged Attack Roll: +4, range 80/320 ft. Hit: 5 (1d6 + 2) Piercing damage, plus 2 (1d4) Piercing damage if the attack roll had Advantage."
+      }
+    ],
+    "bonusActions": [
+      {
+        "name": "Nimble Escape",
+        "desc": "The goblin takes the Disengage or Hide action."
+      }
+    ],
+    "reactions": [],
+    "sourcePage": 290,
+    "sourceUrl": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=290",
+    "sourcePdfSha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "contentScope": "structured-excerpt",
+    "environmentSource": "aetherion-editorial-overlay",
+    "editorialNotes": "Environment tags are Aetherion encounter-search suggestions, not habitat facts from the SRD stat block. The record is a structured excerpt; see sourcePage for the authoritative stat block.",
+    "proficiencyBonus": 2,
+    "creatureTags": [
+      "goblinoid"
+    ],
+    "initiativeBonus": 2,
+    "passivePerception": 9,
+    "skills": {
+      "stealth": 6
+    },
+    "gear": [
+      "Leather Armor",
+      "Scimitar",
+      "Shield",
+      "Shortbow"
+    ]
+  },
+  {
+    "slug": "owlbear",
+    "kind": "monster",
+    "nameEn": "Owlbear",
+    "sourceDocument": "srd-5.2.1",
+    "license": "CC-BY-4.0",
+    "srdVersion": "5.2.1",
+    "size": "large",
+    "creatureType": "monstrosity",
+    "alignment": "Unaligned",
+    "cr": 3,
+    "xp": 700,
+    "ac": 13,
+    "hp": 59,
+    "hitDice": "7d10 + 21",
+    "speeds": {
+      "walk": 40,
+      "climb": 40
+    },
+    "abilities": {
+      "str": 20,
+      "dex": 12,
+      "con": 17,
+      "int": 3,
+      "wis": 12,
+      "cha": 7
+    },
+    "environments": [
+      "forest"
+    ],
+    "damageResistances": [],
+    "damageImmunities": [],
+    "conditionImmunities": [],
+    "senses": [
+      "Darkvision 60 ft."
+    ],
+    "languages": [],
+    "actions": [
+      {
+        "name": "Multiattack",
+        "desc": "The owlbear makes two Rend attacks."
+      },
+      {
+        "name": "Rend",
+        "desc": "Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Slashing damage."
+      }
+    ],
+    "bonusActions": [],
+    "reactions": [],
+    "sourcePage": 313,
+    "sourceUrl": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=313",
+    "sourcePdfSha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "contentScope": "structured-excerpt",
+    "environmentSource": "aetherion-editorial-overlay",
+    "editorialNotes": "Environment tags are Aetherion encounter-search suggestions, not habitat facts from the SRD stat block. The record is a structured excerpt; see sourcePage for the authoritative stat block.",
+    "proficiencyBonus": 2,
+    "initiativeBonus": 1,
+    "passivePerception": 15,
+    "skills": {
+      "perception": 5
+    }
+  }
+]

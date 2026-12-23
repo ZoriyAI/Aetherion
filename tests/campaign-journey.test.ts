@@ -82,14 +82,16 @@ test('lifestyle requires explicitly offered downtime, charges exact copper value
  settleJourneyTime(g,0,1440,quiet);assert.equal(g.hero.exhaustion,0);assert.equal(g.hero.gold,gold-1);
 });
 
-test('Bastions require DM-enabled actual facilities, level5, elapsed7days and validated paid orders',()=>{
+test('Bastions require DM authorization, canonical facility selection and real seven-day orders',()=>{
  const g=actor();g.hero.level=5;assert.equal(journeyActions(g).some(a=>a.id.includes('bastion')),false);
- g.journey!.bastionOffer={enabled:true,id:'real-home',facilities:[{id:'study',name:'Study',allowedOrders:['Research']}],turn:{eventId:'dm-event',orders:[{facilityId:'study',order:'Research',costCp:100}]}};
- g.hero.level=4;assert.throws(()=>actJourney(g,'journey:bastion:found',quiet),/unavailable/);
- g.hero.level=5;actJourney(g,'journey:bastion:found',quiet);assert.equal(g.journey!.bastion!.facilities.length,1);
- g.minutes=6*1440;assert.throws(()=>actJourney(g,'journey:bastion:turn',quiet),/unavailable/);
- g.minutes=7*1440;const gold=g.hero.gold;actJourney(g,'journey:bastion:turn',quiet);assert.equal(g.hero.gold,gold-1);assert.equal(g.journey!.bastion!.lastTurnDay,7);
- assert.throws(()=>actJourney(g,'journey:bastion:turn',quiet),/unavailable/);
+ g.journey!.bastionOffer={enabled:true,id:'real-home',present:true,facilities:[]};
+ g.hero.level=4;assert.throws(()=>actJourney(g,'journey:bastion:select:barrack',quiet),/unavailable/);
+ g.hero.level=5;actJourney(g,'journey:bastion:select:barrack',quiet);actJourney(g,'journey:bastion:select:armory',quiet);
+ actJourney(g,'journey:bastion:found',quiet);assert.equal(g.journey!.bastion!.facilities.length,2);
+ g.minutes=6*1440;assert.throws(()=>actJourney(g,'journey:bastion:maintain',quiet),/unavailable/);
+ g.minutes=7*1440;setHeroPurse(g.hero,{cp:0,sp:0,ep:0,gp:100,pp:0});const gold=g.hero.gold;actJourney(g,'journey:bastion:order:armory-2:stock',quiet);
+ assert.equal(g.hero.gold,gold-100);assert.equal(g.journey!.bastion!.lastTurnDay,7);
+ assert.throws(()=>actJourney(g,'journey:bastion:order:armory-2:stock',quiet),/unavailable/);
 });
 
 test('real table route action advances explicit authored time for every actor and records unknown legacy time honestly',()=>{

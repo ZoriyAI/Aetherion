@@ -1,0 +1,99 @@
+import type {View} from '../contract.ts'
+import {srdCatalog,srdSnapshot} from './runtime.ts'
+
+/** A question can never spend an item, action or reaction. */
+export function rulesReference(locale:View['locale'],line:string):string|undefined {
+ const match=/^(?:srd|срд|справка по правилам|rules reference|что делает|what does)\s*[:—-]?\s+(.{1,96})$/iu.exec(line.trim())
+ if(!match)return
+ const catalog=srdCatalog(),ru=locale==='ru-RU'
+ if(!catalog)return ru?'Локальный справочник не подключён.':'The local reference is unavailable.'
+ const query=match[1].replace(/[?!.]+$/u,'').replace(/\s+do$/iu,'').trim()
+ const lookup=catalog.repository.lookup(query,locale)
+ const prefix='SRD '+srdSnapshot()!.srdVersion+' · '
+ if(lookup.status==='not_found')return ru?'В этом снимке SRD запись не найдена.':'No entry in this SRD snapshot.'
+ if(lookup.status==='ambiguous'){
+  const choices=lookup.candidates.map(c=>{
+   const name=(ru&&c.nameRu||c.nameEn).replace(/\s+\((?:предмет|заклинание|item|spell)\)$/iu,'')
+   const type=c.entityType==='market'?(ru?'товар':'market offer'):c.entityType==='spell'?(ru?'заклинание':'spell'):['rule','rule_taxonomy'].includes(c.entityType)?(ru?'правило':'rule'):
+    c.entityType==='monster'?(ru?'существо':'creature'):(ru?'предмет':'item')
+   const price=c.payload.costCp, dice=c.payload.damageDice
+   const details=[type]
+   if(typeof price==='number')details.push(String(price)+(ru?' мм':' cp'))
+   if(typeof dice==='string')details.push(dice)
+   return name+' ('+details.join(', ')+')'
+  })
+  return prefix+(ru?'Уточните запись. ':'Choose an entry. ')+choices.join(', ')
+ }
+ const {entityType,nameRu,nameEn,payload}=lookup.entity
+ if(lookup.matchMode==='fts_fallback')return prefix+(ru?'Возможно, вы имели в виду «'+(nameRu||nameEn)+'»?':'Did you mean “'+nameEn+'”?')
+ const facts=(payload.referenceFacts??{}) as Record<string,unknown>
+ const data:Record<string,unknown>={...facts,...payload}
+ const fields=[prefix+(ru&&nameRu||nameEn)]
+ if(entityType==='spell'){
+  if(typeof data.level==='number')fields.push((ru?'Круг ':'Level ')+data.level)
+  if(data.ritual)fields.push(ru?'ритуал':'ritual')
+  if(data.concentration)fields.push(ru?'концентрация':'concentration')
+ }else if(entityType==='monster'){
+  if(typeof data.ac==='number')fields.push((ru?'КД ':'AC ')+data.ac)
+ }else if(entityType==='market'){
+  if(typeof data.cp==='number')fields.push((ru?'базовая цена ':'base cost ')+data.cp+(ru?' мм':' cp'))
+  if(typeof data.lb==='number')fields.push(data.lb+(ru?' фнт':' lb'))
+ }else if(entityType==='rule'){
+  const hint=ru?lookup.entity.shortHintRu:lookup.entity.shortHintEn
+  if(hint)fields.push(hint)
+ }else if(entityType==='rule_taxonomy'){
+  const detail=ru?data.summaryRu??data.descriptionRu:data.summaryEn??data.descriptionEn
+  if(typeof detail==='string'&&detail)fields.push(detail)
+ }else{
+  if(typeof data.costCp==='number')fields.push((ru?'базовая цена ':'base cost ')+data.costCp+(ru?' мм':' cp'))
+  if(typeof data.weightLb==='number')fields.push(data.weightLb+(ru?' фнт':' lb'))
+  if(entityType==='armor'&&typeof data.baseAc==='number')fields.push((ru?'КД ':'AC ')+(data.isBonusAc?'+':'')+data.baseAc)
+  if(entityType==='weapon'&&typeof data.damageDice==='string'){
+   fields.push(data.damageDice)
+   const mastery=catalog.getTaxonomy('weapon_mastery',locale).find(x=>x.slug===data.mastery)
+   if(mastery)fields.push(mastery.displayName)
+  }
+ }
+ if(/^что делает\s|^what does\s/iu.test(line.trim())&&entityType!=='rule_taxonomy'){
+  const description=ru?data.descriptionRu:data.descriptionEn
+  if(typeof description==='string'&&description)fields.push(description)
+  else fields.push(ru?'Описания на русском в этом справочнике пока нет.':'No description in this snapshot.')
+ }
+ return fields.join(' · ')
+}
+
+/** Resolve a catalog name only to an action the engine already offered.
+ * In particular "cast Shield" cannot equip a shield or start a reaction window. */
+export function offeredCatalogAction(view:Pick<View,'actions'|'locale'>,text:string){
+ if(!/^(?:кастую|сотворяю|надеваю|экипирую|cast|equip|don)\s+[^?;!\n]{1,90}$/iu.test(text))return
+ const result=srdCatalog()?.repository.lookup(text,view.locale)
+ if(!result||result.status!=='resolved'||result.matchMode==='fts_fallback')return
+ const {slug,entityType}=result.entity
+ const actions=view.actions.filter(({id})=>entityType==='spell'?
+   id==='spell:'+slug||id==='cast:'+slug||(id.startsWith('class:spell:')&&id.endsWith(':'+slug))||
+   (slug==='shield'&&id.startsWith('reaction:shield:')):
+   id==='equipment:equip:'+slug||id==='equipment:don:'+slug)
+ return actions.length===1?{id:actions[0].id}:{id:'say',text}
+}
+
+/** Supply only public facts for legally offered actions. No descriptions or untrusted content go to the model. */
+export function publicRuleFacts(view:Pick<View,'actions'|'locale'>){
+ const catalog=srdCatalog()
+ if(!catalog)return
+ const facts=[]
+ for(const {id} of view.actions){
+  const spell=/^class:spell:[a-z-]+:([a-z-]+)$/.exec(id)
+  if(spell){
+   const row=catalog.getSpellBySlug(spell[1],view.locale)
+   if(row)facts.push({action:id,level:row.data.level,ritual:row.data.ritual,concentration:row.data.concentration})
+  }
+  const shop=/^market:buy(?::([a-z-]+))?$/.exec(id)
+  if(shop){
+   const slug=shop[1]==='leather'?'leather-armor':shop[1]??'potion-of-healing'
+   const row=catalog.getItemBySlug(slug,view.locale)
+   if(row&&row.data.kind!=='magic_item')facts.push({action:id,baseCostCp:row.data.costCp,weightLb:row.data.weightLb})
+  }
+  if(facts.length===12)break
+ }
+ return facts.length?facts:undefined
+}

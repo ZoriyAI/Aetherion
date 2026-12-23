@@ -1,3 +1,4 @@
+import {bastionActions,actBastion,settleCampaignBastion} from './campaign-bastion.ts';
 import {readHeroPurse,purseCoinCount,spendHeroCopper,goldToCopper,heroGold} from './economy-purse.ts';
 import {travelPace2024,consumeSupplies2024,encumbrance2024,lifestyleExpense2024,foundBastion2024,bastionTurn2024,type Lifestyle,type BastionState,type BastionFacility,type BastionOrderRequest} from '../packages/rules-engine/journey.ts';
 import type {Game,RNG} from './game.ts';
@@ -11,8 +12,8 @@ export type CampaignJourneyState={
  supplies?:{foodLb:number;waterGallons:number;size:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';daysWithoutFood:number;hungerBlocksRecovery?:boolean;thirstBlocksRecovery?:boolean};
  downtime?:{lifestyles:Lifestyle[];aristocraticDailyCp?:number};
  lifestyle?:{kind:Lifestyle;paidUntilMinute:number};
- bastionOffer?:{enabled:true;id:string;facilities:BastionFacility[];turn?:{eventId:string;orders:BastionOrderRequest[]}};
- bastion?:BastionState;
+ bastionOffer?:{enabled:true;id:string;facilities:BastionFacility[];homeNode?:string;present?:boolean;canSendOrders?:boolean;selectedCatalogIds?:string[];capabilities?:string[];turn?:{eventId:string;orders:BastionOrderRequest[]}};
+ bastion?:BastionState|import('../packages/rules-engine/bastion.ts').StrictBastionState;
  lastTravel?:{pace:JourneyPace;from:string;to:string;minutes:number;distanceMiles:number|null};
  events?:{day:number;foodConsumedLb:number;waterConsumedGallons:number;exhaustionGained:number;foodSave?:{face:number;bonus:number;total:number}}[];
 };
@@ -78,6 +79,7 @@ export function settleJourneyTime(g:JourneyGame,fromMinutes:number,toMinutes:num
   if(exhaustion>=6)break;
  }
  state.accountedMinute=toMinutes;g.journey=state;g.hero.exhaustion=exhaustion;g.chronicle.push(...notices);
+ settleCampaignBastion(g,rng);
  if(lastFoodSave){const save=lastFoodSave;g.lastRoll={label:local(g,'Недоедание · спасбросок Телосложения','Malnutrition · Constitution save'),test:'save',saveSucceeded:save.total>=10,face:save.face,rawFaces:[save.face],bonus:save.bonus,total:save.total,dc:10,success:save.total>=10,dice:[{sides:20,value:save.face}]};}
  if(exhaustion>=6){g.hero.hp=0;g.phase='epilogue';g.outcome=local(g,'Истощение достигло шести уровней. Герой погиб.','Exhaustion reached six levels. The hero died.');}
 }
@@ -89,13 +91,12 @@ export function journeyActions(g:JourneyGame):Action[]{
   add('journey:pace:'+pace,'Темп пути: '+names[0],'Travel pace: '+names[1],`${spec.mph} миль/ч; ${pace==='Fast'?'помеха Внимательности, Выживанию и Скрытности':pace==='Normal'?'помеха Скрытности':'преимущество Внимательности и Выживанию'}.`,`${spec.mph} miles/hour; ${pace==='Fast'?'disadvantage on Perception, Survival and Stealth':pace==='Normal'?'disadvantage on Stealth':'advantage on Perception and Survival'}.`);
  }
  for(const style of (g.journey?.lifestyle&&g.journey.lifestyle.paidUntilMinute>g.minutes?[]:g.journey?.downtime?.lifestyles??[])){const cost=lifestyleExpense2024(style,1,style==='Aristocratic'?g.journey!.downtime!.aristocraticDailyCp:undefined);if(heroGold(g.hero)*100>=cost.totalCp)add('journey:lifestyle:'+style,'Образ жизни на сутки: '+style,'One day lifestyle: '+style,`${cost.totalGp} зм; пища и проживание на 24 часа.`,`${cost.totalGp} GP; food and lodging for24 hours.`);}
- const state=g.journey,offer=state?.bastionOffer;
- if(offer?.enabled&&g.hero.level>=5&&!state?.bastion)add('journey:bastion:found','Основать утверждённый Бастион','Found the approved Bastion','Только сооружения, предоставленные ведущим.','Only facilities supplied by the DM.');
- if(state?.bastion&&offer?.turn&&Math.floor(g.minutes/1440)-state.bastion.lastTurnDay>=7)add('journey:bastion:turn','Выполнить ход Бастиона','Resolve a Bastion turn','Приказы и событие заданы ведущим; затраты проверяются.','DM-provided orders and event; costs are validated.');
+ actions.push(...bastionActions(g));
  return actions;
 }
 export function actJourney(g:JourneyGame,id:string,_rng:RNG):boolean{
  if(!id.startsWith('journey:'))return false;
+ if(id.startsWith('journey:bastion:'))return actBastion(g,id,_rng);
  const offered=journeyActions(g).find(a=>a.id===id);if(!offered)throw new Error('Journey action unavailable');
  const state=ensure(g),[,kind,value]=id.split(':');
  if(kind==='pace')state.pace=value as JourneyPace;
@@ -103,10 +104,6 @@ export function actJourney(g:JourneyGame,id:string,_rng:RNG):boolean{
   const cost=lifestyleExpense2024(value as Lifestyle,1,value==='Aristocratic'?state.downtime!.aristocraticDailyCp:undefined);
   if(state.lifestyle&&state.lifestyle.paidUntilMinute>g.minutes)throw new Error('A paid lifestyle day is already active');
   spendHeroCopper(g.hero,cost.totalCp);state.lifestyle={kind:value as Lifestyle,paidUntilMinute:g.minutes+1440};
- }else if(value==='found')state.bastion=foundBastion2024(state.bastionOffer!.id,g.hero.level,Math.floor(g.minutes/1440),state.bastionOffer!.facilities);
- else if(value==='turn'){
-  const offer=state.bastionOffer!.turn!,result=bastionTurn2024(state.bastion!,{currentDay:Math.floor(g.minutes/1440),availableCp:Math.round(heroGold(g.hero)*100),orders:offer.orders,eventId:offer.eventId});
-  spendHeroCopper(g.hero,goldToCopper(heroGold(g.hero))-result.remainingCp);state.bastion=result.state;
  }
  g.gm=offered.label;
  g.chronicle.push(g.gm);return true;

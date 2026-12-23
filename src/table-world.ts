@@ -1,3 +1,5 @@
+import {bastionView} from './campaign-bastion.ts';
+import {isStrictBastion} from '../packages/rules-engine/bastion.ts';
 import {randomInt} from 'node:crypto'
 import {journeyActions,journeyTravelMinutes} from './campaign-journey.ts'
 import {advance,type RNG} from './game.ts'
@@ -156,4 +158,17 @@ export function resolveTableWorld(s:Scene,choice:'protect'|'expose'){
  s.phase='won';s.floor='';s.requests=[];s.proposal=undefined
  if(s.shared){s.shared.plans=[];s.shared.table.pendingIntents=[]}
  return c.ending
+}
+
+/** Pass a viewer ID only after seat-token authorization. Public boards omit all
+ * event dice, private choices, research, rewards and the personal wallet. */
+export function projectTableBastion(s:Scene,viewerId?:string){
+ const homes=Object.entries(s.actors).flatMap(([ownerId,actor])=>{
+  const home=actor.journey?.bastion;if(!home||!isStrictBastion(home))return [];
+  return [{ownerId,name:home.name,facilities:home.facilities.map(f=>({id:f.id,catalogId:f.catalogId,name:f.name,project:f.project?{dueDay:f.project.dueDay}:undefined}))}];
+ });
+ const actor=viewerId?s.actors[viewerId]:undefined;
+ if(!actor)return homes.length?{role:'other_players',homes,actions:[]}:undefined;
+ const own=bastionView(actor);if(!own)return homes.length?{role:'other_players',homes,actions:[]}:undefined;
+ return {...own,role:s.floor===viewerId?'active_player':'owner',homes,actions:s.floor===viewerId?own.actions:[]};
 }

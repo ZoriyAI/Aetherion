@@ -1,5 +1,5 @@
 import {heroGold} from './economy-purse.ts'
-import {CAMPAIGN_MARKET,campaignMarketQuote,campaignMarketTrade,campaignMarketEquip,campaignMarketState,campaignMarketCount,campaignMarketEquipmentActions,canSellMarketItem,type EquipmentChange,type CampaignMarketState,type CampaignMarketId} from './campaign-market.ts'
+import {CAMPAIGN_MARKET,marketDefinition,campaignMarketQuote,campaignMarketTrade,campaignMarketEquip,campaignMarketState,campaignMarketCount,campaignMarketEquipmentActions,canSellMarketItem,type EquipmentChange,type CampaignMarketState,type CampaignMarketId} from './campaign-market.ts'
 import {resolveBarter,merchantCheckMode,type MerchantAttitude} from '../packages/rules-engine/world10.ts'
 import {evaluateSpeciesMoralReaction} from '../engine/diegetic_world_metamorphosis_v15.ts'
 import type {Game} from './game.ts'
@@ -171,7 +171,8 @@ export function marketActions(g:Game):Action[]{
  }
  if(s.stock&&heroGold(g.hero)>=buy)add('buy',`Купить зелье · ${buy} зм`,`Buy potion · ${buy} GP`,'item')
  if(g.inventory.potion>0)add('sell',`Продать зелье · ${sell} зм`,`Sell potion · ${sell} GP`,'item')
- for(const [key,item] of Object.entries(CAMPAIGN_MARKET)){
+ for(const key of Object.keys(CAMPAIGN_MARKET)){
+  const item=marketDefinition(key as CampaignMarketId)
   const id=key as CampaignMarketId;if(id==='potion')continue
   const price=campaignMarketQuote(g,id,'buy',merchantMood(g)),sale=campaignMarketQuote(g,id,'sell',merchantMood(g))
   if((s.market?.stock[id]??0)>0&&heroGold(g.hero)>=price)add('buy:'+id,`Купить ${item.ru} · ${price} зм`,`Buy ${item.en} · ${price} GP`,'item',item.lb===null?['Вес не указан','Weight unspecified'][i]:`${item.lb} ${['фнт','lb'][i]}`)
@@ -223,7 +224,7 @@ export function tradeAction(g:Game,id:string,total=0){
   if(!s.shop)throw Error('Shop is closed')
   const key=(match[2]??'potion')as CampaignMarketId
   if(!Object.hasOwn(CAMPAIGN_MARKET,key))throw Error('Unknown shop item')
-  const r=campaignMarketTrade(g,key,match[1]as'buy'|'sell',merchantMood(g)),item=CAMPAIGN_MARKET[key]
+  const r=campaignMarketTrade(g,key,match[1]as'buy'|'sell',merchantMood(g)),item=marketDefinition(key)
   return say(`${match[1]==='buy'?'Куплено':'Продано'}: ${item.ru} · ${r.price} зм.`,`${match[1]==='buy'?'Bought':'Sold'}: ${item.en} · ${r.price} GP.`)
  }
  throw Error('Market action unavailable')

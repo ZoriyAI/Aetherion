@@ -1,3 +1,4 @@
+import {bindSrdSnapshot} from './srd-catalog/runtime.ts'
 import {declareTimedRest} from './rest-declaration.ts'
 import {matchesTacticalTurn,sealGrid} from './tactical-lock.ts'
 import {hydrateSoloGrid} from './solo-grid.ts'
@@ -231,7 +232,7 @@ export function openStore(file:string) {
       if(spell?.castId)action=spell.castId
       if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,action))return sync(row,msg,'stale',onView)
       try {
-        if(adjudication&&(adjudication.verdict==='CLARIFY'||adjudication.verdict==='AUTO_FAIL')){
+        if(adjudication&&(adjudication.verdict==='REFERENCE'||adjudication.verdict==='CLARIFY'||adjudication.verdict==='AUTO_FAIL')){
           g=structuredClone(before);g.version++;g.gm=adjudication.reason;g.chronicle.push(g.gm)
         }else if(spell?.castId){
           // Selecting a legal result and paying for it are a single spoken turn.
@@ -251,6 +252,7 @@ export function openStore(file:string) {
         return sync(current,msg,duplicate(current.id,msg.turn_id)?'duplicate':'stale',onView)
       }
       const version=(row?.state_version??0)+1
+      bindSrdSnapshot(g)
       journal.flush(msg.campaign_id,g)
       if(g.enemy)sealGrid(msg.campaign_id,hydrateSoloGrid(g))
       const state=JSON.stringify(g)

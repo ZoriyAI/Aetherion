@@ -4,7 +4,7 @@ import {ensureClassCombat,classKnowsSpell,classSpellComponentsAvailable,type Cla
 import {projectWorldView} from './world-display.ts'
 import {societyView,initializeCulture} from './society.ts'
 import {randomInt} from 'node:crypto'
-import {advance,elapseWorldMinutes,levelHitPointsRequired,modifier,type Game,type RNG} from './game.ts'
+import {legalActions,advance,elapseWorldMinutes,levelHitPointsRequired,modifier,type Game,type RNG} from './game.ts'
 import {localLight} from './campaign-environment.ts'
 import {initPilot,advancePilot,pilotView,syncArtifactProperties} from './progression.ts'
 import {createWorldPhysicsProfile} from './world-physics.ts'
@@ -74,6 +74,9 @@ export function startSession(source:Game):Session{
  }
  return g
 }
+function exclusiveScene(g:Session){
+ return g.bastionOpen||g.crossing?.kind==='jump'||g.crossing?.kind==='fall'||g.frontier?.chase?.status==='ongoing'
+}
 export function sessionView(g:Session){
  const v=pilotView(g),skillSheet=skillList(g,v.rules)
  const rituals=campaignRitualActions(g),items=campaignArtifactActions(g)
@@ -81,7 +84,7 @@ export function sessionView(g:Session){
  else v.actions.push(...rituals,...items)
  const hour=Math.floor(g.minutes/60)%24,{light,source}=localLight(g)
  const lightIcon=source?'spark':light==='bright'?'sun':'moon'
- v.light=source==='torch'?t(g,'Свет факела','Torchlight'):source==='magic'?t(g,'Магический свет','Magical light'):light==='bright'?t(g,'Дневной свет','Daylight'):light==='dim'?t(g,'Тусклый свет','Dim light'):t(g,'Ночная темнота','Night darkness')
+ v.light=source==='lamp'?t(g,'Свет лампы','Lamplight'):source==='torch'?t(g,'Свет факела','Torchlight'):source==='magic'?t(g,'Магический свет','Magical light'):light==='bright'?t(g,'Дневной свет','Daylight'):light==='dim'?t(g,'Тусклый свет','Dim light'):t(g,'Ночная темнота','Night darkness')
  const obj=objectFor(g)
  if(obj&&g.phase==='explore'&&!g.pending&&!g.enemy&&!obj.looted){
   const add=(id:string,ru:string,en:string,detail:string,kind:Action['kind']='skill')=>v.actions.push({id:'object:'+id,label:t(g,ru,en),kind,detail})
@@ -104,6 +107,7 @@ export function sessionView(g:Session){
   if(!levelHitPointsRequired(g)&&g.phase!=='epilogue'&&g.clock<6&&!g.flags.includes('front-escalated'))v.objective=g.personalArc.goal==='open'?g.personalArc.personal_goal+' · '+t(g,'Найдено личных улик: ','Personal clues found: ')+g.personalArc.clues.length:g.personalArc.personal_goal+' · '+t(g,g.personalArc.goalAchieved?'Личная цель достигнута. Продолжите историю мира.':'Личная развязка сохранена. Продолжите историю мира.',g.personalArc.goalAchieved?'Personal goal achieved. Continue the world’s story.':'Personal resolution recorded. Continue the world’s story.')
  }
  if(g.pending?.kind.startsWith('object:')||g.pending?.kind.startsWith('arc:'))v.actions=v.actions.filter(a=>['roll','reveal-roll','accept-roll','inspiration-reroll','inspiration-reroll:2'].includes(a.id))
+ if(exclusiveScene(g))v.actions=legalActions(g)
  if(levelHitPointsRequired(g))v.actions=v.actions.filter(a=>a.id.startsWith('pilot:hp:'))
  const exposed={...v,...(g.campaignRituals?{campaignMagic:{presence:g.campaignRituals.presence,effects:g.campaignRituals.effects?.filter(e=>e.expiresAt>g.minutes),identified:g.campaignRituals.identified,readings:g.campaignRituals.readings,findings:g.campaignRituals.findings}}:{}),hour,lightIcon,skillSheet,society:societyView(g),...(g.personalArc?{personalArc:{hero_name:g.personalArc.hero_name,personal_goal:g.personalArc.personal_goal,goal:g.personalArc.goal,goalAchieved:g.personalArc.goalAchieved,clues:g.personalArc.clues.map(id=>g.personalArc!.contract.clueChain.find(c=>c.id===id)).filter(c=>c!==undefined).map(c=>({id:c.id,text:arcText(g,c.text)}))}}:{}),...(g.turnResolution?{turnResolution:structuredClone(g.turnResolution)}:{})}
  return g.config.worldRoster?projectWorldView(exposed,g.config.worldRoster) as typeof exposed:exposed
@@ -111,6 +115,10 @@ export function sessionView(g:Session){
 export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure):Session{
  source=initPilot(source);
  if(levelHitPointsRequired(source))return finishSession(advancePilot(source,id,text,rng),source)
+ if(exclusiveScene(source)){
+  if(id!=='say'&&!legalActions(source).some(a=>a.id===id))throw new Error('Resolve the current scene first')
+  return finishSession(advancePilot(source,id,text,rng),source)
+ }
  const ritual=campaignRitualAct(source,id,rng);if(ritual)return finishSession(ritual,source)
  const item=campaignArtifactAct(source,id,rng);if(item)return finishSession(item,source)
  if(source.campaignRituals?.casting||source.campaignArtifacts?.conflict)throw new Error('Resolve the current ritual or item conflict first')

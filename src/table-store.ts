@@ -2,6 +2,7 @@ import {ensureHeroPurse} from './economy-purse.ts'
 import {matchesTacticalTurn,sealGrid,verifyGrid} from './tactical-lock.ts'
 import {hydratePartyGrid} from './party-grid.ts'
 import type Database from 'better-sqlite3'
+import {bindSrdSnapshot} from './srd-catalog/runtime.ts'
 import {createHash,randomBytes,randomUUID} from 'node:crypto'
 import type {Config} from './contract.ts'
 import {buildWorldRoster,validateWorldRoster} from './world-roster.ts'
@@ -14,7 +15,7 @@ import {captureTableRitualEvents} from './table-ritual-detail.ts'
 import {tableTradeProposal} from './table-market.ts'
 import {tableRitualProposal,tableRitualView} from './table-rituals.ts'
 import {proposeInfluence,adjudicateInfluenceAction} from './table-influence.ts'
-import {projectTableWorld,tableWorldOpening} from './table-world.ts'
+import {projectTableBastion,projectTableWorld,tableWorldOpening} from './table-world.ts'
 import {prepareTableWorld} from './table-world-content.ts'
 
 import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,directCombatDeclaration,privateInfo,commitPublicNarration,seatObservations} from './shared-device.ts'
@@ -147,6 +148,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   validateWorldRoster(config.worldRoster)
   config.seed=await prepareTableWorld(config,m.offline===true)
   const scene=makeScene(config,level,m.offline===true)
+  bindSrdSnapshot(scene)
   scene.locales={[m.player_id]:config.locale}
   scene.reactionSeconds=m.reaction_seconds??0
   if(shared)prepareDevice(scene,count)
@@ -166,6 +168,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
  }
  function readScene(row:Row):Scene{
   const saved=JSON.parse(row.state) as Scene
+  bindSrdSnapshot(saved)
   for(const actor of Object.values(saved.actors))ensureHeroPurse(actor.hero)
   verifyGrid(row.id,saved.combat?.tacticalScene)
   return saved
@@ -198,7 +201,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    locale,content_locale:contentLocale,player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
    ...(row.owner===player&&!scene.shared?{invite_code:row.invite}:{}),last_public_roll:scene.lastPublicRoll,reaction_seconds:scene.reactionSeconds,
    world:{title:roster.ontology.worldName,prompt:scene.config.worldPrompt,setting:scene.config.setting,classes:list(roster.classes),species:list(roster.species),backgrounds:list(roster.backgrounds)},
-   campaign:projectTableWorld(scene),
+   campaign:projectTableWorld(scene),bastion:projectTableBastion(scene,scene.shared?undefined:player),
    seats:members.map(seat=>{
     const hero=scene.actors[seat.player_id]
     const profile=scene.shared?.table.seats[seat.seat_index-1]

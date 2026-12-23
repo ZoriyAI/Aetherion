@@ -21,3 +21,8 @@ __pycache__/
 
 # Retained local encounter measurements. Publish the sanitized summaries from docs/.
 artifacts/live-*
+
+# Local SRD imports may contain thousands of third-party records. Reviewed seed JSON stays tracked.
+/data/srd-2024/versions/
+/data/srd-2024/canonical
+/data/srd-2024/manifest.json

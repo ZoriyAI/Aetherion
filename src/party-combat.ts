@@ -1,4 +1,5 @@
 import {validateEncounterOpening,type EncounterOpening} from './encounter-opening.ts';
+import {configurePartyEnvironment,partyEnvironmentMagicAllowed,partyEnvironmentSpellCommitted,partyEnvironmentRefresh,partyEnvironmentMovementDestination,partyEnvironmentEnd,type PartyEnvironmentFacts,type PartyEnvironmentState} from './party-environment.ts';
 import {partyGrappleChoices,refreshPartyGrapples,canPartyControl,partyControlDC,rollPartyControl,applyPartyControl,rollPartyEscape,applyPartyEscape,releasePartyGrapple,setPartyControlSize,partyGrappledAttackDisadvantage,partyDragPlan,applyPartyDrag,type PartyGrappleState,type PartyControlEffect,type PartyEscapeEffect} from './party-grapple.ts';
 import {lightingEffects} from './systems.ts';
 import {partyMovementPlan,partyIsSqueezing,partyJumpPlan,partyJumpChoices,setPartyMovementEnvironment,type PartyMovementEnvironment,type PartyMovementEnvironmentState,type PartyJump} from './party-movement-environment.ts';
@@ -39,7 +40,7 @@ type JumpLanding={kind:'jump-landing';from:string;face?:number;bonus?:number;ins
 type Effect=JumpLanding|PartyMasteryEffect|PartyControlEffect|PartyEscapeEffect|Attack|DeathRoll|AreaDamage|DeflectRedirect|CastEffect|{kind:'resume-window';window:PartyWindow}|{kind:'move';from:string;to:number;readied?:boolean;jump?:PartyJump;dragTarget?:string;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string}|{kind:'advance-turn';from:string}|{kind:'monster-strike';from:string;to:string;weapon:PartyWeapon}|{kind:'burning-tick';from:string};
 export type PartyD20Result={actorId:string;kind:'attack'|'death-save'|'saving-throw'|'ability-check';ability?:Ability;face:number;bonus:number;total:number;success:boolean;bardicBonus?:number;spellBonus?:number};
 type ReactionSpellResult={windowId:string;castId:string;spellId:'shield'|'counterspell';outcome:'pending'|'resolved'|'countered'|'lost'};
-export type PartyCombat=PartyMasteryState&PartyGrappleState&PartyMovementEnvironmentState&{schemaVersion:1;readiedSpells?:Record<string,{spellId:string;selection:string;slotLevel:number}>;reactionSpells?:Record<string,ReactionSpellResult>;startHazardOrder?:{actorId:string;turn:number};endHazardOrder?:{actorId:string;turn:number};hazards?:Record<string,PartyActorHazards>;monsters?:Record<string,PartyMonsterRuntime>;sneakAttackUsed?:Record<string,number>;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
+export type PartyCombat=PartyEnvironmentState&PartyMasteryState&PartyGrappleState&PartyMovementEnvironmentState&{schemaVersion:1;readiedSpells?:Record<string,{spellId:string;selection:string;slotLevel:number}>;reactionSpells?:Record<string,ReactionSpellResult>;startHazardOrder?:{actorId:string;turn:number};endHazardOrder?:{actorId:string;turn:number};hazards?:Record<string,PartyActorHazards>;monsters?:Record<string,PartyMonsterRuntime>;sneakAttackUsed?:Record<string,number>;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
 const activeId=(c:PartyCombat)=>c.state.initiative[c.state.activeIndex].actorId;
 const distance=(c:PartyCombat,a:string,b:string)=>Math.abs(c.positions[a]-c.positions[b]);
 const text=(g:Session|undefined,ru:string,en:string)=>g?.config.locale==='en-US'?en:ru;
@@ -69,7 +70,7 @@ function slot(c:PartyCombat,id:string,minimum:number):Extract<SpellPayment,{kind
  if(p.pact.level>=minimum&&p.pact.remaining>0)return {kind:'slot',level:p.pact.level,pool:'pact'};
 }
 function spellsAllowed(c:PartyCombat,actors:Record<string,Session>,id:string){
- const g=actors[id];if(g){const e=characterEquipment(g.pilot!.sheet);if(e.armor&&!g.pilot!.sheet.armorProficiencies.includes(CHARACTER_ARMOR[e.armor].training))return false;if(e.shield&&!g.pilot!.sheet.armorProficiencies.includes('shield'))return false;}return !g||!g.flags.some(v=>['antimagic','emp_antimagic'].includes(v))&&!g.pilot!.sheet.active.rage;
+ const g=actors[id];if(g){const e=characterEquipment(g.pilot!.sheet);if(e.armor&&!g.pilot!.sheet.armorProficiencies.includes(CHARACTER_ARMOR[e.armor].training))return false;if(e.shield&&!g.pilot!.sheet.armorProficiencies.includes('shield'))return false;}return partyEnvironmentMagicAllowed(c)&&(!g||!g.flags.some(v=>['antimagic','emp_antimagic'].includes(v))&&!g.pilot!.sheet.active.rage);
 }
 function spellComponentsAvailable(c:PartyCombat,actors:Record<string,Session>,id:string,spell:PartySpell){
  const g=actors[id];if(!g)return true;
@@ -83,10 +84,12 @@ function settleReaction(c:PartyCombat,id:string,castId:string,outcome:'resolved'
  const entry=c.reactionSpells?.[id];
  if(entry?.castId===castId&&entry.outcome==='pending')entry.outcome=outcome;
 }
-function writeSpell(c:PartyCombat,id:string,s:SpellTurnState){
+function writeSpell(c:PartyCombat,id:string,s:SpellTurnState,rng:RNG,actors:Record<string,Session>){
+ const previous=c.casts[id]?.pendingCast,spent=c.profiles[id].standardSlots.reduce((a,b)=>a+b,0)+c.profiles[id].pact.remaining>s.standardSlots.reduce((a,b)=>a+b,0)+s.pactSlots.remaining;
  c.profiles[id].standardSlots=s.standardSlots.slice(0,c.profiles[id].standardSlots.length);c.profiles[id].pact={...s.pactSlots};
  if(s.slotSpentOnTurn===String(c.state.turn)&&!c.state.slotSpentBy.includes(id))c.state.slotSpentBy.push(id);
  if(s.pendingCast)c.casts[id]=s;else delete c.casts[id];
+ if(previous&&spent)partyEnvironmentSpellCommitted(c,id,previous.castId,true,rng,(target,amount,type,source)=>damage(c,actors,id,target,amount,type,false,rng,{},[],source));
 }
 function sync(c:PartyCombat,actors:Record<string,Session>){
  for(const id of c.players){const g=actors[id],a=c.state.actors[id];g.hero.hp=a.hp;g.hero.exhaustion=a.exhaustion;g.pilot!.sheet.exhaustion=a.exhaustion;g.hero.conditions=[...a.conditions];g.death={...a.death};g.reactionUsed=!a.reactionAvailable;g.ready=!!a.readied;
@@ -346,7 +349,7 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
  if(effect.heldSlotLevel!==undefined){resolvePartySpellEffect(c,actors,effect,rng,effect.heldSlotLevel);return;}
  const cast=spellState(c,actors,from);if(!cast.pendingCast||effect.castId&&cast.pendingCast.castId!==effect.castId)return;
  const ref={actorId:from,castId:cast.pendingCast.castId};effect.castId=ref.castId;
- if(!alive(c,from)){settleReaction(c,from,ref.castId,'lost');writeSpell(c,from,completeSpellCast(cast,ref.castId,'countered').state);if(effect.smiteAttack)c.queue.unshift(effect.smiteAttack);return;}
+ if(!alive(c,from)){settleReaction(c,from,ref.castId,'lost');writeSpell(c,from,completeSpellCast(cast,ref.castId,'countered').state,rng,actors);if(effect.smiteAttack)c.queue.unshift(effect.smiteAttack);return;}
  if(effect.stage!=='effect'){
   effect.stage='effect';c.queue.unshift(effect);
   const options:Record<string,Choice[]>={};
@@ -354,18 +357,18 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
   if(open(c,actors,rng,'spell_cast',options)){c.window!.spellCast=ref;return;}c.queue.shift();
  }
  if(spell.kind==='shield'){
-  settleReaction(c,from,ref.castId,'resolved');writeSpell(c,from,completeSpellCast(cast,ref.castId,'resolved').state);if(!c.shields.includes(from))c.shields.push(from);
+  settleReaction(c,from,ref.castId,'resolved');writeSpell(c,from,completeSpellCast(cast,ref.castId,'resolved').state,rng,actors);if(!c.shields.includes(from))c.shields.push(from);
   say(c,`${c.profiles[from].name}: Щит, +5 КД.`,`${c.profiles[from].name}: Shield, +5 AC.`,actors);return;
  }
  if(spell.kind==='counterspell'){
   const target=effect.counterTarget,targetState=target&&spellState(c,actors,target.actorId);
   if(!target||!targetState?.pendingCast||targetState.pendingCast.castId!==target.castId)throw new RangeError('Counterspell target cast is no longer pending');
   const result=resolveCounterspellWindow({target:targetState,counterspeller:cast,saveDC:c.profiles[from].spells.counterspell.dc,targetConSaveBonus:c.profiles[target.actorId].conSave+partySpellD20Bonus(c,target.actorId,rng),saveAdvantage:!!c.profiles[target.actorId].savingThrowAdvantages?.includes('con'),saveDisadvantage:false},rng);
-  settleReaction(c,from,ref.castId,'resolved');writeSpell(c,from,result.counterspeller.state);
+  settleReaction(c,from,ref.castId,'resolved');writeSpell(c,from,result.counterspeller.state,rng,actors);
   // A successful save leaves the target pending for other eligible responses.
   // Its queued continuation commits the slot once, after that window closes.
   if(result.countered){
-   settleReaction(c,target.actorId,target.castId,'countered');writeSpell(c,target.actorId,result.target.state);
+   settleReaction(c,target.actorId,target.castId,'countered');writeSpell(c,target.actorId,result.target.state,rng,actors);
    if(c.queue.some(e=>e.kind==='cast'&&e.from===target.actorId&&e.castId===target.castId&&e.readyTrigger)){c.state.actors[target.actorId].readied=null;c.state.actors[target.actorId].concentrating=null;}
    c.queue=c.queue.flatMap(e=>e.kind!=='cast'||e.from!==target.actorId||(e.castId??target.castId)!==target.castId?[e]:e.smiteAttack?[e.smiteAttack]:[]);
    say(c,'Контрзаклинание: заклинание прервано, ячейка цели сохранена.','Counterspell: interrupted; target spell slot retained.',actors);
@@ -374,14 +377,14 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
  }
  if(spell.kind==='smite'){
   const attack=effect.smiteAttack;if(!attack||attack.from!==from||!attack.smiteChecked||effect.smiteCritical===undefined)throw new RangeError('Divine Smite has no committed triggering hit');
-  const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state);
+  const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state,rng,actors);
   const level=resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:1;
   attack.smiteDamage=rollDice(rng,smiteDice(c,attack.to,level,effect.smiteCritical),8);
   c.queue.unshift(attack,{kind:'ready',from,trigger:`spell:${from}`});
   say(c,`${c.profiles[from].name}: Божественная кара, ${attack.smiteDamage} излучением к попаданию.`,`${c.profiles[from].name}: Divine Smite adds ${attack.smiteDamage} Radiant damage to the hit.`,actors);return;
  }
  if(effect.readyTrigger){
-  const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state);
+  const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state,rng,actors);
   if(c.state.actors[from].readied?.response.kind!=='spell')throw new RangeError('Readied spell declaration was lost');
   (c.readiedSpells??={})[from]={spellId,selection,slotLevel:resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:0};
   c.state.actors[from].concentrating=`ready:${spellId}`;
@@ -397,7 +400,7 @@ function resolvePartySpellEffect(c:PartyCombat,actors:Record<string,Session>,eff
  const targets=gridAim?partyGridTargets(gridAim,from):partySpellTargets(c,from,spell,selection),to=targets[0];
  if(spellId==='magic-missile'&&!effect.shieldChecked){effect.shieldChecked=true;c.queue.unshift(effect);if(shieldWindow(c,actors,rng,to,'magic_missile'))return;c.queue.shift();}
  let slotLevel=heldSlotLevel;
- if(slotLevel===undefined){const state=spellState(c,actors,from),resolved=completeSpellCast(state,effect.castId!,'resolved');writeSpell(c,from,resolved.state);slotLevel=resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:0;}
+ if(slotLevel===undefined){const state=spellState(c,actors,from),resolved=completeSpellCast(state,effect.castId!,'resolved');writeSpell(c,from,resolved.state,rng,actors);slotLevel=resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:0;}
  const scale=c.profiles[from].level>=17?4:c.profiles[from].level>=11?3:c.profiles[from].level>=5?2:1;
  const count=spell.level?spell.dice+(spell.upcast??0)*(slotLevel-spell.level):spell.dice*scale;
  const castingProfile=c.profiles[from].spells[spellId];
@@ -436,6 +439,7 @@ function resolvePartySpellEffect(c:PartyCombat,actors:Record<string,Session>,eff
  }
 }
 function startCast(c:PartyCombat,actors:Record<string,Session>,from:string,to:string,spellId:string,rng:RNG,readyTrigger?:string){
+ if(!spellsAllowed(c,actors,from))throw new RangeError('Spellcasting is suppressed by the actual environment');
  const spell=PARTY_SPELLS[spellId],gridAim=spellId==='fireball'?partyFireballAim(c,from,to):undefined;
  if(spellId==='fireball'&&!gridAim)throw new RangeError('Fireball origin is blocked or out of range');
  if(spell.concentration||readyTrigger){c.state.actors[from].concentrating=null;c.state.actors[from].readied=null;refreshPartySpellEffects(c);}
@@ -472,6 +476,7 @@ function lastReachablePosition(c:PartyCombat,id:string,to:number){
 function move(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect,{kind:'move'}>,rng:RNG){
  if(!alive(c,effect.from)||movementSpeed(c.state.actors[effect.from].speed,c.state.actors[effect.from].conditions,c.state.actors[effect.from].exhaustion)<=0)return;
  if(effect.dragTarget&&!c.grapples?.some(g=>g.from===effect.from&&g.to===effect.dragTarget))return;
+ if(!effect.jump)effect.to=partyEnvironmentMovementDestination(c,effect.from,effect.to);
  if(effect.readied){const maximum=partyMovementPlan(c,effect.from,0).speedFeet/partyMovementPlan(c,effect.from,1).cost;effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*Math.min(maximum,Math.abs(effect.to-c.positions[effect.from])));}
  if(!c.players.includes(effect.from)){const actor=c.state.actors[effect.from],left=Math.max(0,partyMovementPlan(c,effect.from,0).speedFeet*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent),feet=Math.min(Math.abs(effect.to-c.positions[effect.from]),left/partyMovementPlan(c,effect.from,1).cost);effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*feet);}
  const drag=effect.dragTarget?partyDragPlan(c,actors,effect.from,effect.dragTarget,effect.to-c.positions[effect.from]):undefined;
@@ -530,6 +535,7 @@ function ready(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect
 }
 function nextTurn(c:PartyCombat,actors:Record<string,Session>,rng:RNG,id:string,order?:'hazard-first'|'effects-first'){
  refreshPartyMasteries(c,id);
+ partyEnvironmentEnd(c,actors,id,rng);
  const hazard=c.hazards?.[id];
  if(!order&&c.players.includes(id)&&hazard?.suffocating&&hazard.lastEndTurn!==c.state.turn&&!c.state.actors[id].dead){
   const endSave=c.spellEffects?.some(e=>e.targets.includes(id)&&['hold-person','hold-monster','blindness-deafness'].includes(e.spellId));
@@ -563,6 +569,7 @@ function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
    respond(c,actors,npc,windowChoices(c,actors,w,npc)[0]?.id??'decline',rng);continue;
   }
   refreshPartyMasteries(c);refreshPartySpellEffects(c);refreshPartyGrapples(c);
+  partyEnvironmentRefresh(c,actors,rng,(id,amount,type,source)=>damage(c,actors,id,id,amount,type,false,rng,{},[],source));
   finish(c,actors);if(c.outcome)break;
   const effect=c.queue.shift();if(effect){
    if(effect.kind==='resume-window')resumeWindow(c,actors,effect.window,rng);
@@ -607,7 +614,7 @@ function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
    else if(alive(c,effect.from)&&alive(c,effect.to)){
     const monster=partyMonsterAction(c,effect.from,rng);
     if(monster){if(monster.length){run(c,rng,e=>e.takeAction(effect.from,{action:'Attack'}));c.queue.unshift(...monster.map(weapon=>({kind:'monster-strike' as const,from:effect.from,to:effect.to,weapon})));}}
-    else if(c.profiles[effect.from].spells['magic-missile'])startCast(c,actors,effect.from,effect.to,slot(c,effect.from,1)&&canSee(c,effect.from,effect.to,actors)?'magic-missile':'fire-bolt',rng);
+    else if(c.profiles[effect.from].spells['magic-missile']&&spellsAllowed(c,actors,effect.from))startCast(c,actors,effect.from,effect.to,slot(c,effect.from,1)&&canSee(c,effect.from,effect.to,actors)?'magic-missile':'fire-bolt',rng);
     else {run(c,rng,e=>{e.takeAction(effect.from,{action:'Attack'});e.attack(effect.from,effect.to,{});});}
    }
    continue;
@@ -709,7 +716,7 @@ function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:st
  * Existing encounter main/minion sheets take precedence over the guard's combat values.
  * Initiative tie order is the announced table policy: seat order, then NPC order.
  */
-export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
+export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';environment?:PartyEnvironmentFacts;movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
  if(options.lighting!==undefined&&!['bright','dim','darkness'].includes(options.lighting))throw new RangeError('Unknown ambient lighting');
  const players=Object.keys(actors);if(!players.length||players.length>4||players.some(id=>id.startsWith('npc-')))throw new RangeError('Party requires one to four unique player identities');
  const profiles:Record<string,PartyProfile>={},positions:Record<string,number>={};
@@ -734,6 +741,7 @@ export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng
  for(const [id,facts]of Object.entries(options.movementEnvironment??{}))setPartyMovementEnvironment(c,id,facts);
  for(const [id,hazard] of Object.entries(options.hazards??{}))setPartyHazards(c,actors,id,hazard,hazard.source);
  const scene=hydratePartyGrid(c);if(options.lighting)scene.lighting=options.lighting;
+ if(options.environment)configurePartyEnvironment(c,actors,options.environment);
  startTurn(c,actors,rng);pump(c,actors,rng);return c;
 }
 function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,requestedAction?:string):Choice[]{

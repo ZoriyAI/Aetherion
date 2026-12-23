@@ -1,4 +1,5 @@
 import {levelPanel} from './s4-panel.js'
+import {journeyPanels} from './s4-journey.js'
 import {tableText} from './shared-locale.js'
 import {abilityLabel} from './roster.js'
 import {rulesProfile} from './rules-profile.js'
@@ -67,7 +68,8 @@ export function renderPlay(root,view,api){
    const sub=api.catalog.classId.find(x=>x.id===c.classId)?.subclasses.find(x=>x.id===c.subclassId)
    return [nameFor('classId',c.classId),sub?.name[lang],c.level].filter(Boolean).join(' ')
  }).join(' · '):'')
- const hpPanel=levelPanel(view,display?.className||classLabel)
+ const journeyPanel=journeyPanels(view)
+ const hpPanel=levelPanel(view,display?.className||classLabel)||journeyPanel
  const healthTag=actor=>ui(({unharmed:'S4HealthUnharmed',wounded:'S4HealthWounded',bloodied:'S4HealthBloodied',defeated:'S4HealthDefeated'})[actor.health]??'S4Hidden')
  const inSheet=a=>/^pilot:(?:hp|plan|asi|subclass|proficiency|expertise|origin-skill|origin-feat|origin-tool|attune|unattune):/.test(a.id)
  const heroActions=view.actions.filter(a=>/^pilot:(?:hp|plan|asi|subclass|proficiency|expertise|origin-skill|origin-feat|origin-tool):/.test(a.id))
@@ -134,7 +136,7 @@ export function renderPlay(root,view,api){
  const dial=inBattle?`<div class="ae-turn-dial"><strong>${esc(ui('RoundNumber',{Round:enemy?.round??'—'}))}</strong>${initiative}</div>`:
    `<div class="ae-brand-mini"><span>AETHERION</span><small>${esc(title)}</small></div>`;
  const locationBar=`<div class="ae-location"><div>${icon(combat?'sword':'map')}<span><small>${t.location}</small><strong>${esc(view.location)}</strong></span></div><div>${icon(view.lightIcon??'clock')}<span><small>${esc(view.time)}</small><strong>${esc(view.light)}</strong></span></div><div data-global-clock class="ae-clock" aria-label="${esc(view.clock.name)} ${view.clock.value}/${view.clock.max}"><span class="ae-clock-face" style="--clock:${view.clock.max?view.clock.value/view.clock.max*100:0}%">${view.clock.value}<small>/${view.clock.max}</small></span><span><small>${t.threat}</small><strong>${esc(view.clock.name)}</strong></span></div></div>`;
- root.innerHTML=`<div class="ae-play ${hpPanel?'s4-level':''} ae-mode-${esc(view.phase)} ${declaring?'ae-spell-dialogue':''}">
+ root.innerHTML=`<div class="ae-play ${hpPanel?'s4-level':''} ${journeyPanel?'s4-journey-level':''} ae-mode-${esc(view.phase)} ${declaring?'ae-spell-dialogue':''}">
  <header class="ae-top"><button disabled class="ae-icon-button" data-home aria-label="${t.home}">${icon('home')}</button>${dial}<button disabled class="ae-icon-button" data-settings aria-label="${t.settings}">${icon('gear')}</button></header>
  ${inBattle?'':locationBar}
  <main class="ae-stage" aria-label="${ui('SoloPlaySceneActions')}">

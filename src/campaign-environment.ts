@@ -1,3 +1,5 @@
+import {campaignMarketCount,campaignMarketConsume,campaignMarketState} from './campaign-market.ts';
+import {createWorldPhysicsProfile,resolveElementalInteraction} from './world-physics.ts';
 import type {Game} from './game.ts';
 import type {ClassGame} from './class-actions.ts';
 import {lightingEffects} from './systems.ts';
@@ -8,9 +10,33 @@ import {gridDistanceFt,euclideanDistanceFt,coverBonus,evaluateCover} from '../pa
 export type AmbientLight='bright'|'dim'|'darkness';
 export type CampaignEnvironment={
  // Placed point lights stay at the location, with an explicit end time.
- lights?:Record<string,{kind:'torch'|'magic';expiresAt:number;brightFt:number;dimFt:number}>;
+ placedLamps?:Record<string,boolean>;
+ lights?:Record<string,{kind:'torch'|'magic'|'lamp';expiresAt:number;brightFt:number;dimFt:number}>;
  enemyDarkvisionFt?:Partial<Record<'main'|'minion',number>>;
 };
+/** SRD 5.2, Lamp and Oil. The lamp stays at this location, so it cannot
+ * simultaneously be traded or relit elsewhere. Refueling costs one flask. */
+export function canLightLamp(g:Game){
+ return g.config.strictDnd2024&&!localLight(g).source
+  &&(g.environment?.placedLamps?.[g.node]===true||campaignMarketCount(g,'lamp')>0)
+  &&campaignMarketCount(g,'oil')>0&&campaignMarketCount(g,'tinderbox')>0;
+}
+export function placeLamp(g:Game){
+ if(!canLightLamp(g))throw Error('Lamp, tinderbox and fuel required');
+ const ignition=resolveElementalInteraction(createWorldPhysicsProfile({elementalInteractions:[{id:'fire-fuel'}]}),{damageType:'fire',oil:true});
+ if(!ignition.ignites)throw Error('Oil did not ignite');
+ const e=g.environment??={},placed=e.placedLamps??={},lights=e.lights??={};
+ const held=campaignMarketState(g).held;
+ if(!placed[g.node])held.lamp=campaignMarketCount(g,'lamp')-1;
+ campaignMarketConsume(g,'oil');placed[g.node]=true;
+ lights[g.node]={kind:'lamp',expiresAt:g.minutes+360,brightFt:15,dimFt:30};
+}
+export function takeSpentLamp(g:Game){
+ const placed=g.environment?.placedLamps;
+ if(!placed?.[g.node]||localLight(g).source==='lamp')throw Error('No empty lamp here');
+ campaignMarketState(g).held.lamp=campaignMarketCount(g,'lamp')+1;
+ placed[g.node]=false;
+}
 export function localLight(g:Game,distance=0){
  const hour=Math.floor(g.minutes/60)%24;
  const ambient=g.enemy?.tacticalScene?.lighting??g.graph.find(n=>n.id===g.node)?.lighting??

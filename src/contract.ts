@@ -7,6 +7,8 @@ export type Config = {strictDnd2024?:boolean} & import('./world-contract.ts').Wo
 export type Action = {id:string,label:string,detail?:string,suggested?:boolean,aim?:import('./solo-fireball.ts').FireballAim,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
 export type RollPurpose='test'|'damage'|'healing'|'hit-points'|'concentration'|'inspiration'|'percentile';
 export type View = Config & {
+  crossing?:ReturnType<typeof import('./campaign-crossing.ts').crossingView>,
+  bastion?:ReturnType<typeof import('./campaign-bastion.ts').bastionView>,
   rest?:ReturnType<typeof import('./campaign-rest.ts').longRestView>,
   turnResolution?:import('./personal-arcs.ts').ArcResolution & {action:string},
   society?: ReturnType<typeof import('./society.ts').societyView>,

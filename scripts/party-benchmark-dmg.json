@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aetherion-party-dmg-reference/v1",
+  "verifiedAt": "2026-12-23",
+  "thresholdSource": "https://www.dndbeyond.com/sources/dnd/br-2024/dms-toolbox",
+  "thresholdRule": "Multiply the per-character difficulty budget by the number of characters. Spend the XP printed in admitted monster statblocks; these are encounter design budgets, not universal victory percentages.",
+  "perCharacterXp": {
+    "1": {"low": 50, "moderate": 75, "high": 100},
+    "2": {"low": 100, "moderate": 150, "high": 200},
+    "3": {"low": 150, "moderate": 225, "high": 400},
+    "4": {"low": 250, "moderate": 375, "high": 500},
+    "5": {"low": 500, "moderate": 750, "high": 1100},
+    "6": {"low": 600, "moderate": 1000, "high": 1400},
+    "7": {"low": 750, "moderate": 1300, "high": 1700},
+    "8": {"low": 1000, "moderate": 1700, "high": 2100}
+  },
+  "officialComparisonOnly": {
+    "guard": {"source": "https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks#Guard", "hp": 11, "ac": 16, "attackBonus": 3, "spearDice": "1d6+1", "cr": "1/8", "xp": 25},
+    "mage": {"source": "https://www.dndbeyond.com/monsters/4831023-mage", "hp": 81, "ac": 15, "cr": "6", "xp": 2300}
+  },
+  "runtimeIdentityBoundary": "Shipped npc-guard and npc-mage do not match these official statblocks. Their encounter XP must not be borrowed from these names. Generic statblock admission and verified runtime XP identities remain unavailable."
+}

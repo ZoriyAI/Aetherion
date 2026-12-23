@@ -114,7 +114,7 @@ function connect(){
  connectionStatus()
 }
 function showError(code){
- const errors={character_choice:'PartyErrorCharacterChoice',invalid_text:'PartyErrorInvalidText',not_lobby:'PartyErrorNotLobby',proposal:'PartyErrorProposal',busy:'PartyErrorBusy',invalid:'PartyErrorInvalid',missing:'PartyErrorMissing',invalid_invite:'PartyErrorInvalidInvite',seat_auth:'PartyErrorSeatAuth',not_your_turn:'PartyErrorNotYourTurn',table_full:'PartyErrorTableFull',not_ready:'PartyErrorNotReady',forbidden:'PartyErrorForbidden',reaction_closed:'PartyErrorReactionClosed',stale:'PartyErrorStale'}
+ const errors={srd_snapshot_mismatch:'SrdSnapshotMismatch',character_choice:'PartyErrorCharacterChoice',invalid_text:'PartyErrorInvalidText',not_lobby:'PartyErrorNotLobby',proposal:'PartyErrorProposal',busy:'PartyErrorBusy',invalid:'PartyErrorInvalid',missing:'PartyErrorMissing',invalid_invite:'PartyErrorInvalidInvite',seat_auth:'PartyErrorSeatAuth',not_your_turn:'PartyErrorNotYourTurn',table_full:'PartyErrorTableFull',not_ready:'PartyErrorNotReady',forbidden:'PartyErrorForbidden',reaction_closed:'PartyErrorReactionClosed',stale:'PartyErrorStale'}
  const aliases={seat_denied:'seat_auth',invite_denied:'invalid_invite',full:'table_full',window:'reaction_closed'}
  const key=errors[aliases[code]||code];notice(key?ui(key):ui('PartyActionRejected'),'error')
 }

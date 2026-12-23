@@ -296,6 +296,28 @@ export function breathCapacityRounds(constitutionModifier:number):number {
  integer(constitutionModifier,-5,10,'Constitution modifier');
  return Math.max(5,(1+constitutionModifier)*10);
 }
+export {breathCapacityRounds as breathHoldRounds2024};
+
+/** Adapter for archived trap reports. At a live table supply the natural face
+ * for attacks. An old recorded total alone cannot reveal a natural 1 or 20. */
+export function resolveTrapDefense2024(input:{
+ mode:'save'|'attack';saveAbility?:Extract<TrapDefense,{kind:'save'}>['ability'];
+ dcOrAc:number;rollTotal:number;rawDamage:number;face?:number;
+ halfOnSaveSuccess?:boolean;evasion?:boolean;incapacitated?:boolean;
+}){
+ const {mode,saveAbility,dcOrAc,rollTotal,rawDamage,face}=input;
+ checkTotal(rollTotal,'trap roll total');finite(dcOrAc,0,'trap DC or AC');finite(rawDamage,0,'raw damage');
+ if(mode==='attack'){
+  if(face===undefined){
+   const hit=rollTotal>=dcOrAc;
+   return {hit,saved:null,damage:hit?rawDamage:0,critical:null};
+  }
+  return trapDefenseDamage(rawDamage,{kind:'attack',face,bonus:rollTotal-face,armorClass:dcOrAc});
+ }
+ if(mode!=='save'||!saveAbility||!['str','dex','con','int','wis','cha'].includes(saveAbility))throw new RangeError('Trap save ability required');
+ return trapDefenseDamage(rawDamage,{kind:'save',ability:saveAbility,total:rollTotal,dc:dcOrAc,
+  successDamage:input.halfOnSaveSuccess===false?'none':'half',evasion:input.evasion,incapacitated:input.incapacitated});
+}
 /** One end-of-turn tick. The one-argument call explicitly means breath has
  * already run out; passing the remaining timer preserves the holding phase. */
 export function suffocationEndOfTurn(exhaustion:number,breathRoundsRemaining?:number) {
@@ -316,9 +338,9 @@ export function magicZoneEffects(profile: IWorldPhysicsProfile, input: { expende
  if (zone === 'WildMagic' && input.expendedSpellSlot && input.d20Roll === undefined) throw new Error('Wild magic slot expenditure requires d20Roll');
  return resolveMagicZone2024(zone, input.expendedSpellSlot, input.d20Roll ?? 1);
 }
-export function flightEffects(input: { flying: boolean; prone: boolean; speedFeet: number; hover?: boolean; magicalFlight?: boolean }) {
+export function flightEffects(input: { flying: boolean; prone: boolean; speedFeet: number; hover?: boolean; incapacitated?: boolean; magicalFlight?: boolean }) {
  finite(input.speedFeet, 0, 'speedFeet');
- return { falls: input.flying && doesFlyerFall2024(input.prone, input.speedFeet === 0, !!input.hover || !!input.magicalFlight) };
+ return { falls: input.flying && doesFlyerFall2024(input.prone || !!input.incapacitated, input.speedFeet === 0, !!input.hover) };
 }
 /** The scene retains the rolled ice tolerance; checking weight never rerolls it. */
 export function thinIceEffects(input: { totalWeightLb: number; toleranceLb: number }) {

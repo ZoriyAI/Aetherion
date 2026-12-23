@@ -1,4 +1,5 @@
 import type {Game} from './game.ts'
+import {boundSrdMonster,srdCreatureType,assertSrdOverlap} from './srd-mechanics.ts'
 import type {Ability} from './classes.ts'
 import {modifier,proficiency} from '../packages/rules-engine/index.ts'
 import {CREATURE_TYPES,type CreatureType} from '../packages/rules-engine/events.ts'
@@ -11,7 +12,9 @@ const authoredIdentities:Record<Adversary['role'],CreatureIdentity>={
 }
 export function creatureIdentity(value:CreatureIdentity):CreatureIdentity{
  if(!CREATURE_TYPES.includes(value.creatureType)||!value.source?.trim())throw new RangeError('Creature identity requires a valid type and source')
- return {creatureType:value.creatureType,source:value.source}
+ const entry=boundSrdMonster(value.source)
+ if(entry)assertSrdOverlap(entry.slug,'creatureType',value.creatureType,srdCreatureType(entry))
+ return {creatureType:entry?srdCreatureType(entry):value.creatureType,source:value.source}
 }
 /** Mechanical seed/roster data wins; diegetic names never determine a type. */
 export function encounterIdentity(g:Game,role:Adversary['role']):CreatureIdentity{

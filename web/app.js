@@ -117,6 +117,7 @@ function connect(){
     if(m.code==='missing'&&prev.type==='RESUME'){save=null;write('save',null);home()}
     if(m.code==='missing'&&prev.type==='RESUME_DRAFT'){draftId=null;write('draft',null);home()}
     const errors={
+     srd_snapshot_mismatch:ui('SrdSnapshotMismatch'),
      invalid_world:ui('SoloInvalidWorld'),
      world_not_ready:ui('SoloWorldNotReady'),
      stale_world:ui('SoloStaleWorld'),
@@ -166,6 +167,7 @@ function settings(){
  modal.innerHTML=`<div class="settings"><h2>${ru}</h2>
  ${[['music',ui('SoloMusicEffects')],['speech',ui('SoloStorytellerVoice')]].map(([id,l])=>`<label>${l}<input type="checkbox" name="${id}" ${prefs[id]?'checked':''}></label>`).join('')}
  <p>${ui('SoloMicrophoneInstructions')}</p>
+ <p><a class="srd-license" href="/licenses/srd" target="_blank" rel="noopener noreferrer">${ui('SoloSrdAttribution')}</a></p>
  <button class="gilt" id="full">${ui('SoloFullScreen')}</button>
  <button class="gilt" id="done">${ui('Back')}</button></div>`
  modal.querySelectorAll('input').forEach(el=>el.onchange=()=>{prefs[el.name]=el.checked;write('preferences',prefs);audio.setEnabled(prefs.music);if(!prefs.speech)voice.stop()})

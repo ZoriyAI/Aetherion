@@ -3,15 +3,34 @@
  * https://www.dndbeyond.com/sources/dnd/br-2024/character-classes
  */
 import type {Ability,ClassCharacter,ClassId} from './classes.ts';
+import {catalogMechanicsRecord,nativeFields,assertSrdOverlap} from './srd-mechanics.ts';
 import type {DamageType} from '../packages/rules-engine/damage.ts';
 import type {Session} from './session.ts';
 import {characterMaterial,characterEquipment} from './character-equipment.ts';
 import {areaContainsPoint,type SpellArea} from '../packages/rules-engine/spells.ts';
 export type PartyArea={shape:'sphere'|'cone'|'cube'|'line'|'emanation';size:number};
 export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura'|'smite';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean;ritual?:boolean};
+function catalogSpell(value:PartySpell):PartySpell {
+ const native=nativeFields('spell',value.id)??(value.id==='blindness-deafness'?nativeFields('spell','blindnessdeafness'):undefined);
+ // Legacy and non-admitted catalog records may be read for reference only.
+ if(!native)return value;
+ assertSrdOverlap(value.id,'level',native.level,value.level);
+ assertSrdOverlap(value.id,'components',[...native.components].sort(),[...value.components].sort());
+ assertSrdOverlap(value.id,'classes',[...native.classes].sort(),[...value.classes].sort());
+ assertSrdOverlap(value.id,'ritual',native.ritual,!!value.ritual);
+ assertSrdOverlap(value.id,'concentration',native.concentrationRequired,!!value.concentration);
+ assertSrdOverlap(value.id,'range',native.range,value.range);
+ if(value.concentration!==undefined||value.duration!==undefined)
+  assertSrdOverlap(value.id,'durationMinutes',native.duration,value.concentration??value.duration);
+ if(native.combatCastable)assertSrdOverlap(value.id,'castingTime',native.cost,value.cost);
+ else if(!('minutes' in value))throw new RangeError('Long spell cannot be cast in combat: '+value.id);
+ else assertSrdOverlap(value.id,'castingMinutes',native.castingTimeMinutes,value.minutes);
+ return {...value,level:native.level!,components:[...native.components],classes:[...native.classes] as ClassId[],
+  range:native.range!,cost:native.cost??value.cost,ritual:native.ritual!};
+}
 const arcane:ClassId[]=['sorcerer','wizard'],healers:ClassId[]=['bard','cleric','druid'];
 const spell=(id:string,ru:string,en:string,level:number,range:number,cost:PartySpell['cost'],kind:PartySpell['kind'],dice:number,sides:number,type:DamageType,classes:ClassId[],extra:Partial<PartySpell>={}):PartySpell=>({id,ru,en,level,range,cost,kind,dice,sides,type,classes,components:['V','S'],...extra});
-export const PARTY_SPELLS:Record<string,PartySpell>=Object.fromEntries([
+export const PARTY_SPELLS:Record<string,PartySpell>=catalogMechanicsRecord(Object.fromEntries([
  spell('shield','Щит','Shield',1,0,'reaction','shield',0,4,'force',arcane),
  spell('counterspell','Контрзаклинание','Counterspell',3,60,'reaction','counterspell',0,4,'force',[...arcane,'warlock'],{components:['S'],sight:true}),
  spell('divine-smite','Божественная кара','Divine Smite',1,0,'bonusAction','smite',2,8,'radiant',['paladin'],{upcast:1,components:['V']}),
@@ -42,7 +61,7 @@ export const PARTY_SPELLS:Record<string,PartySpell>=Object.fromEntries([
  spell('shield-of-faith','Щит веры','Shield of Faith',1,60,'bonusAction','buff',0,4,'radiant',['cleric','paladin'],{concentration:10,components:['V','S','M']}),
  spell('spirit-guardians','Духовные стражи','Spirit Guardians',3,0,'action','aura',3,8,'radiant',['cleric'],{ability:'wis',half:true,upcast:1,concentration:10,components:['V','S','M']}),
  spell('blindness-deafness','Слепота/глухота','Blindness/Deafness',2,120,'action','control',0,4,'necrotic',[...arcane,'bard','cleric'],{ability:'con',targets:1,targetUpcast:true,duration:1,condition:'Blinded',components:['V'],sight:true}),
-].map(s=>[s.id,s]));
+].map(s=>[s.id,s])),(_id,value)=>catalogSpell(value));
 /** Full class table caps, with no subclass or feat spell grants inferred. */
 const fullPrepared=[4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22];
 const wizardPrepared=[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25];
@@ -54,11 +73,11 @@ export type PartyMagicSession=Session&{partySpellLoadout?:Partial<Record<ClassId
 export const RITUAL_EXTRA_MINUTES=10;
 export type RitualId='detect-magic'|'identify'|'comprehend-languages';
 export type RitualSpell=PartySpell&{ritual:true;minutes:number;duration:number};
-export const RITUAL_SPELLS:Record<RitualId,RitualSpell>={
+export const RITUAL_SPELLS:Record<RitualId,RitualSpell>=catalogMechanicsRecord({
  'detect-magic':{...spell('detect-magic','Обнаружение магии','Detect Magic',1,0,'action','buff',0,4,'force',[...arcane,...healers,'paladin','ranger','warlock'],{concentration:10}),ritual:true,minutes:0.1,duration:10},
  identify:{...spell('identify','Опознание','Identify',1,5,'action','buff',0,4,'force',['bard','wizard'],{components:['V','S','M']}),ritual:true,minutes:1,duration:0},
  'comprehend-languages':{...spell('comprehend-languages','Понимание языков','Comprehend Languages',1,0,'action','buff',0,4,'force',[...arcane,'bard','warlock'],{components:['V','S','M']}),ritual:true,minutes:0.1,duration:60},
-};
+} as Record<RitualId,RitualSpell>,(_id,value)=>catalogSpell(value) as RitualSpell);
 export function canCastAsRitual(spellId:string,inCombat:boolean):boolean{return !inCombat&&(PARTY_SPELLS[spellId]?.ritual??RITUAL_SPELLS[spellId as RitualId]?.ritual)===true;}
 export function partySpellCaps(classId:ClassId,level:number){
  const index=level-1;

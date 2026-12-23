@@ -1,9 +1,10 @@
 import type {Ability, ClassCharacter, ClassId} from './classes.ts';
 import type {DamageType} from '../packages/rules-engine/damage.ts';
 import {modifier,type WeaponMastery} from '../packages/rules-engine/index.ts';
+import {catalogMechanicsRecord,srdArmor,nativeFields,assertSrdOverlap} from './srd-mechanics.ts';
 
 /** PHB 2024 equipment table; training never grants possession of an item. */
-export const CHARACTER_ARMOR = {
+const AUTHORED_ARMOR = {
  padded:{training:'light',base:11,dexCap:null},leather:{training:'light',base:11,dexCap:null},
  'studded-leather':{training:'light',base:12,dexCap:null},hide:{training:'medium',base:12,dexCap:2},
  'chain-shirt':{training:'medium',base:13,dexCap:2},'scale-mail':{training:'medium',base:14,dexCap:2},
@@ -11,10 +12,21 @@ export const CHARACTER_ARMOR = {
  'ring-mail':{training:'heavy',base:14,dexCap:0},'chain-mail':{training:'heavy',base:16,dexCap:0},
  splint:{training:'heavy',base:17,dexCap:0},plate:{training:'heavy',base:18,dexCap:0},
 } as const;
-export type ArmorId=keyof typeof CHARACTER_ARMOR;
+export type ArmorId=keyof typeof AUTHORED_ARMOR;
+const armorSlug=(id:string)=>['leather','studded-leather','padded','hide','half-plate','splint','plate'].includes(id)?id+'-armor':id;
+export const CHARACTER_ARMOR=catalogMechanicsRecord(AUTHORED_ARMOR,(id,value)=>{
+ const resolved=nativeFields('armor',armorSlug(id))?.armor;
+ if(!resolved)return value;
+ for(const field of ['training','base','dexCap'] as const)assertSrdOverlap(id,field,resolved[field],value[field]);
+ return resolved as typeof value;
+});
+/** Catalog don/doff data; missing records stay unknown. */
+export function equipmentArmorTiming(id:ArmorId|'shield'):{donTime:string|null;doffTime:string|null}|null {
+ const entry=srdArmor(armorSlug(id));return entry?{donTime:entry.donTime,doffTime:entry.doffTime}:null;
+}
 type WeaponDefinition={name:string;count:number;sides:number;ability:Ability;range:number;longRange:number;type:DamageType;ranged:boolean;grip:'one'|'two'|'versatile';versatileSides?:number;finesse?:boolean;mastery:WeaponMastery;category:'simple'|'martial';light?:boolean};
 export type WeaponId='greataxe'|'greatsword'|'longsword'|'longbow'|'shortbow'|'rapier'|'shortsword'|'quarterstaff'|'spear'|'dagger'|'mace'|'sickle'|'greatclub';
-export const CHARACTER_WEAPONS:Record<WeaponId,WeaponDefinition>={
+const AUTHORED_WEAPONS:Record<WeaponId,WeaponDefinition>={
  greataxe:{name:'Greataxe',count:1,sides:12,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two',mastery:'cleave',category:'martial'},
  greatsword:{name:'Greatsword',count:2,sides:6,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two',mastery:'graze',category:'martial'},
  longsword:{name:'Longsword',count:1,sides:8,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'versatile',versatileSides:10,mastery:'sap',category:'martial'},
@@ -29,6 +41,15 @@ export const CHARACTER_WEAPONS:Record<WeaponId,WeaponDefinition>={
  sickle:{name:'Sickle',count:1,sides:4,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'one',mastery:'nick',category:'simple',light:true},
  greatclub:{name:'Greatclub',count:1,sides:8,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'two',mastery:'push',category:'simple'},
 };
+export const CHARACTER_WEAPONS=catalogMechanicsRecord(AUTHORED_WEAPONS,(id,value)=>{
+ const resolved=nativeFields('weapon',id)?.weapon;
+ if(!resolved)return value;
+ for(const field of ['name','count','sides','type','mastery','category','ranged','ability','grip','range','longRange'] as const)assertSrdOverlap(id,field,resolved[field],value[field]);
+ assertSrdOverlap(id,'finesse',!!resolved.finesse,!!value.finesse);
+ assertSrdOverlap(id,'light',!!resolved.light,!!value.light);
+ assertSrdOverlap(id,'versatileSides',resolved.versatileSides??null,value.versatileSides??null);
+ return resolved;
+});
 export type MaterialEquipment={kind:'arcane-focus'|'druidic-focus'|'holy-symbol'|'musical-instrument'|'component-pouch';form:'crystal'|'orb'|'quarterstaff'|'amulet'|'mistletoe'|'lute'|'pouch';access:'held'|'worn'|'carried';valueGp:number};
 export const HANDHELD_SUPPLIES=['potion','torch','tinderbox','oil','thieves-tools','pearl'] as const;
 export type HeldSupplyId=typeof HANDHELD_SUPPLIES[number];
@@ -91,7 +112,9 @@ export function equipCharacter(sheet:ClassCharacter,equipment:CharacterEquipment
  * An untrained shield disables Monk Defense but contributes no shield AC. */
 export function characterArmorClass(sheet:ClassCharacter):number {
  const e=characterEquipment(sheet);validateEquipment(e);
- const dex=modifier(sheet.abilities.dex),shield=e.shield&&sheet.armorProficiencies.includes('shield')?2:0;
+ const dex=modifier(sheet.abilities.dex),catalogShield=e.shield?srdArmor('shield'):null;
+ if(catalogShield){assertSrdOverlap('shield','category',catalogShield.category,'shield');assertSrdOverlap('shield','isBonusAc',catalogShield.isBonusAc,true);assertSrdOverlap('shield','baseAc',catalogShield.baseAc,2);}
+ const shield=e.shield&&sheet.armorProficiencies.includes('shield')?(catalogShield?.baseAc??2):0;
  if(e.armor!==null){const a=CHARACTER_ARMOR[e.armor];return a.base+(a.training==='heavy'?0:a.dexCap===null?dex:Math.min(dex,a.dexCap))+shield;}
  const formulas=sheet.armorClassOptions.filter(option=>!e.shield||option.allowsShield);
  return Math.max(...formulas.map(option=>option.value))+shield;

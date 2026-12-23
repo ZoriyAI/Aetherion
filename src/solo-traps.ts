@@ -1,8 +1,8 @@
 import type {Game,RNG} from './game.ts';
 import type {Action} from './contract.ts';
 import type {ClassCharacter} from './classes.ts';
-import {detectTrap,disarmTrap,triggerTrap,trapSeverityForLevel,type WorldTrap} from './world-physics.ts';
-import {modifier,proficiency} from '../packages/rules-engine/index.ts';
+import {detectTrap,disarmTrap,triggerTrap,trapSeverityForLevel,type WorldTrap,type TrapDefense} from './world-physics.ts';
+import {modifier,proficiency,conditionEffects,savingThrowBonus} from '../packages/rules-engine/index.ts';
 import {visualCheck} from './campaign-environment.ts';
 import {campaignMarketCount} from './campaign-market.ts';
 import type {Text} from './rules-content.ts';
@@ -19,10 +19,31 @@ type TrapHost={
  perception:(g:Game)=>number;
  sleightOfHand:(g:Game)=>number;
  dexteritySave:(g:Game)=>number;
+ armorClass:(g:Game)=>number;
 };
 const label=(ru:string,en:string):Text=>({ru,en});
 const text=(g:Game,ru:string,en:string)=>g.config.locale==='ru-RU'?ru:en;
 const sheet=(g:Game)=>(g as Game&{pilot?:{sheet:ClassCharacter}}).pilot?.sheet;
+export type SoloTrapPolicy={source:string;triggerOnDisarmFailure:boolean;defense:{kind:'save';ability:'str'|'dex'|'con'|'int'|'wis'|'cha';dc:number;successDamage:'none'|'half'}|{kind:'attack';bonus:number}};
+type AuthoredTrap=WorldTrap&{soloPolicy?:SoloTrapPolicy};
+export function setSoloTrapPolicy(g:Game,poiId:string,policy:SoloTrapPolicy){
+ const poi=g.pois.find(p=>p.id===poiId),trap=poi&&bladeTrap(poi,g.hero.level);if(!poi||!trap)throw new RangeError('Unknown authored trap');
+ if(!policy.source?.trim()||typeof policy.triggerOnDisarmFailure!=='boolean')throw new RangeError('Trap policy requires source and failure trigger');
+ if(policy.defense.kind==='save'){if(!['str','dex','con','int','wis','cha'].includes(policy.defense.ability)||!Number.isFinite(policy.defense.dc)||policy.defense.dc<0||!['none','half'].includes(policy.defense.successDamage))throw new RangeError('Invalid authored trap save');}
+ else if(policy.defense.kind!=='attack'||!Number.isFinite(policy.defense.bonus))throw new RangeError('Invalid authored trap attack');
+ poi.bladeTrap={...trap,soloPolicy:structuredClone(policy)} as AuthoredTrap;
+}
+function policyFor(trap:WorldTrap):SoloTrapPolicy{return (trap as AuthoredTrap).soloPolicy??{source:'authored cache blade',triggerOnDisarmFailure:false,defense:{kind:'save',ability:'dex',dc:trap.detectDC,successDamage:'none'}};}
+function queueTrapDefense(g:Game,poi:Cache,rng:RNG,h:TrapHost){
+ const trap=poi.bladeTrap!,policy=policyFor(trap),d=policy.defense;poi.bladeTrap={...trap,armed:false,detected:true};
+ if(d.kind==='attack')h.queue(g,'trap-attack:'+poi.id,label('Ловушка · бросок атаки','Trap · attack roll'),h.armorClass(g),d.bonus,rng);
+ else {
+  const s=sheet(g),bonus=d.ability==='dex'?h.dexteritySave(g):savingThrowBonus(g.hero.stats[d.ability],g.hero.level,Boolean(s?.savingThrows.includes(d.ability)),g.hero.exhaustion);
+  const incapacitated=conditionEffects(g.hero.conditions as Parameters<typeof conditionEffects>[0],g.hero.exhaustion).incapacitated;
+  const advantage=d.ability==='dex'&&Boolean(s?.classes.some(c=>c.classId==='barbarian'&&c.level>=2))&&!incapacitated,disadvantage=d.ability==='dex'&&g.hero.conditions.includes('Restrained');
+  h.queue(g,'trap-save:'+poi.id,label('Ловушка · спасбросок '+d.ability.toUpperCase(),'Trap · '+d.ability.toUpperCase()+' saving throw'),d.dc,bonus,rng,advantage?(disadvantage?0:1):disadvantage?-1:0);
+ }
+}
 
 /** Existing cache hazard: its scene DC and nuisance tier remain adventure data.
  * SRD 5.2 p94 supplies the thieves' tools disarm DC; no XP for finding/disarming. */
@@ -81,11 +102,8 @@ export function beginBladeTrapAction(g:Game,id:string,rng:RNG,h:TrapHost):boolea
  }else if(trap.armed){
   // Opening is the authored trigger. Commit only the required save now;
   // damage is generated after the save has been revealed and accepted.
-  poi.bladeTrap={...trap,armed:false,detected:true};
   h.advance(g,.1);
-  const dangerSense=sheet(g)?.classes.some(c=>c.classId==='barbarian'&&c.level>=2);
-  const restrained=g.hero.conditions.includes('Restrained');
-  h.queue(g,'trap-save:'+poi.id,label(g.config.heroName+' · Лезвие в тайнике · спасбросок Ловкости',g.config.heroName+' · Blade trap · Dexterity saving throw'),trap.detectDC,h.dexteritySave(g),rng,dangerSense?(restrained?0:1):restrained?-1:0);
+  queueTrapDefense(g,poi,rng,h);
   h.narrate(g,'Открытие тайника запускает лезвие. Сделайте спасбросок Ловкости. Содержимое пока не забрано.','Opening the cache releases the blade. Make a Dexterity saving throw. The contents have not been collected.');
  }else {
   poi.state='resolved';g.inventory.potion=(g.inventory.potion||0)+1;
@@ -95,7 +113,7 @@ export function beginBladeTrapAction(g:Game,id:string,rng:RNG,h:TrapHost):boolea
  return true;
 }
 export function resolveBladeTrap(g:Game,kind:string,total:number,success:boolean,rng:RNG,h:TrapHost):boolean {
- if(!g.config.strictDnd2024||!/^trap-(search|disarm|save|concentration):/.test(kind))return false;
+ if(!g.config.strictDnd2024||!/^trap-(search|disarm|save|attack|concentration):/.test(kind))return false;
  const poi=g.pois.find(p=>p.id===kind.slice(kind.indexOf(':')+1));
  if(!poi||poi.state==='resolved'||!poi.bladeTrap)throw new RangeError('Pending trap identity is unavailable');
  if(kind.startsWith('trap-concentration:')){
@@ -107,13 +125,17 @@ export function resolveBladeTrap(g:Game,kind:string,total:number,success:boolean
  }else if(kind.startsWith('trap-disarm:')){
   const result=disarmTrap(poi.bladeTrap,'thieves-tools',total);if(!result.attempted)throw new RangeError('Pending trap is no longer disarmable');
   poi.bladeTrap=result.trap;h.advance(g,.1);
+  if(!result.success&&policyFor(poi.bladeTrap).triggerOnDisarmFailure){queueTrapDefense(g,poi,rng,h);h.narrate(g,'Неудачное обезвреживание запускает ловушку. Требуется отдельный защитный бросок.','Failed disarming triggers this trap. Resolve its separate defense roll.');return true;}
   h.narrate(g,result.success?'Вы обезвредили лезвие. Содержимое тайника ещё не забрано.':'Лезвие осталось взведённым. Тайник не открыт; ловушка не сработала.',result.success?'You disarm the blade. The cache contents remain uncollected.':'The blade remains armed. The cache is unopened; the trap did not trigger.');
  }else {
   const faces:number[]=[];
-  const damage=success?0:triggerTrap({...poi.bladeTrap,armed:true},'open',(lo,hi)=>{const face=rng(lo,hi);faces.push(face);return face;}).damage;
+  const policy=policyFor(poi.bladeTrap),d=policy.defense,s=sheet(g),effects=conditionEffects(g.hero.conditions as Parameters<typeof conditionEffects>[0],g.hero.exhaustion),evasion=Boolean(s?.classes.some(c=>['rogue','monk'].includes(c.classId)&&c.level>=7));
+  const defense:TrapDefense=d.kind==='attack'?{kind:'attack',face:g.lastRoll!.face,bonus:d.bonus,armorClass:g.lastRoll!.dc}:{kind:'save',ability:d.ability,dc:d.dc,total,evasion,incapacitated:effects.incapacitated,successDamage:d.successDamage};
+  const outcome=triggerTrap({...poi.bladeTrap,armed:true},poi.bladeTrap.trigger,(lo,hi)=>{const face=rng(lo,hi);faces.push(face);return face;},defense),damage=outcome.damage;
+  const avoided=damage===0;
   if(g.lastRoll){g.lastRoll.dice=faces.map(value=>({sides:10,value}));g.lastRoll.dicePurposes=faces.map(()=>'damage');}
   const detail=faces.length?`${faces.length}d10 [${faces.join(', ')}] = ${damage}`:'';
-  h.narrate(g,success?'Вы уклонились от лезвия. Одноразовый механизм больше не взведён. Содержимое осталось в тайнике.':'Лезвие наносит рубящий урон: '+detail+'. Одноразовый механизм больше не взведён.',success?'You avoid the blade. The one-use mechanism is no longer armed. The contents remain in the cache.':'The blade deals Slashing damage: '+detail+'. The one-use mechanism is no longer armed.');
+  h.narrate(g,avoided?'Вы уклонились от лезвия. Одноразовый механизм больше не взведён. Содержимое осталось в тайнике.':'Лезвие наносит рубящий урон: '+detail+'. Одноразовый механизм больше не взведён.',avoided?'You avoid the blade. The one-use mechanism is no longer armed. The contents remain in the cache.':'The blade deals Slashing damage: '+detail+'. The one-use mechanism is no longer armed.');
   if(damage>0)h.damage(g,damage,rng,dc=>{
    h.queue(g,'trap-concentration:'+poi.id,label(g.config.heroName+' · Концентрация · спасбросок Телосложения',g.config.heroName+' · Concentration · Constitution saving throw'),dc,h.concentrationSave(g),rng);
    g.gm+=' '+text(g,'Сделайте спасбросок Телосложения для сохранения Концентрации.','Make a Constitution saving throw to maintain Concentration.');

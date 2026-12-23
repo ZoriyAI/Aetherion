@@ -1,0 +1,60 @@
+[
+  {
+    "slug": "rope-50-ft",
+    "kind": "gear",
+    "nameEn": "Rope",
+    "sourceDocument": "srd-5.2.1",
+    "license": "CC-BY-4.0",
+    "srdVersion": "5.2.1",
+    "category": "adventuring_gear",
+    "weightLb": 5,
+    "costCp": 100,
+    "descriptionEn": "As a Utilize action, tie a knot with a successful DC 10 Dexterity (Sleight of Hand) check. A DC 20 Strength (Athletics) check can burst the Rope. An unwilling creature can be bound only while Grappled, Incapacitated, or Restrained. Bound legs impose the Restrained condition until escape. Escaping requires an action and a successful DC 15 Dexterity (Acrobatics) check.",
+    "sourcePage": 99,
+    "sourceUrl": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=99",
+    "sourcePdfSha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "contentScope": "structured-excerpt",
+    "editorialNotes": "The retained legacy slug is an application identifier. SRD 5.2.1 does not specify a 50-foot length.",
+    "additionalSourcePages": [
+      95
+    ]
+  },
+  {
+    "slug": "torch",
+    "kind": "gear",
+    "nameEn": "Torch",
+    "sourceDocument": "srd-5.2.1",
+    "license": "CC-BY-4.0",
+    "srdVersion": "5.2.1",
+    "category": "adventuring_gear",
+    "weightLb": 1,
+    "costCp": 1,
+    "descriptionEn": "Burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. During the Attack action, it can be used as a Simple Melee weapon; a hit deals 1 Fire damage.",
+    "sourcePage": 100,
+    "sourceUrl": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=100",
+    "sourcePdfSha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "contentScope": "structured-excerpt",
+    "additionalSourcePages": [
+      95
+    ]
+  },
+  {
+    "slug": "potion-of-healing",
+    "kind": "gear",
+    "nameEn": "Potion of Healing",
+    "sourceDocument": "srd-5.2.1",
+    "license": "CC-BY-4.0",
+    "srdVersion": "5.2.1",
+    "category": "consumable",
+    "weightLb": 0.5,
+    "costCp": 5000,
+    "descriptionEn": "This potion is a magic item. As a Bonus Action, drink it or administer it to another creature within 5 feet of yourself. The creature that drinks it regains 2d4 + 2 Hit Points.",
+    "sourcePage": 99,
+    "sourceUrl": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=99",
+    "sourcePdfSha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "contentScope": "structured-excerpt",
+    "additionalSourcePages": [
+      95
+    ]
+  }
+]

@@ -99,3 +99,64 @@ button.s4-choice b{font:700 11px/1.24 commissioner,sans-serif;letter-spacing:.55
 /* Shared play uses display:contents. Keep decisions after all four seat microphones. */
 .shared-page .s4-seat-decisions{order:8;min-width:0;margin:4px 6px 12px}
 .shared-page .s4-seat-decisions:empty{display:none}
+
+/* S4-06–08 use the architect's clean plates. Text and legal choices stay live. */
+.s4-journey[data-s4="06"]{--journey-art:url('/assets/s4/06-pc.png');--journey-phone:url('/assets/s4/06-iphone.png')}
+.s4-journey[data-s4="07"]{--journey-art:url('/assets/s4/07-pc.png');--journey-phone:url('/assets/s4/07-iphone.png');--journey-accent:#56afc7}
+.s4-journey[data-s4="08"]{--journey-art:url('/assets/s4/08-pc.png');--journey-phone:url('/assets/s4/08-iphone.png');--journey-accent:#b6873d}
+.s4-journey,.s4-journey *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;text-align:left}
+.s4-journey{--journey-accent:#c79d4a;position:relative;isolation:isolate;width:min(940px,100%);margin:auto;padding:28px 32px 24px;border:1px solid #615037;border-top:2px solid var(--journey-accent);border-radius:18px;background:#13171f;box-shadow:0 22px 50px #0006;color:#f3efe4;font:14px/1.45 commissioner,sans-serif;overflow:hidden}
+.s4-journey:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--journey-art) center center/153.2% 201% no-repeat;mask-image:linear-gradient(to right,#000,transparent 2.5%,transparent 97.5%,#000);pointer-events:none}
+.s4-journey>header{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px}
+.s4-journey-role{color:var(--journey-accent);font:600 11px/1.5 cinzel,Georgia,serif;letter-spacing:.12em}
+.s4-journey-source{border:1px solid #7c673e;border-radius:16px;background:#3c3529;padding:3px 10px;color:#eee0bf;font:600 11px/1.4 commissioner,sans-serif;flex:none;max-width:48%}
+.s4-journey h2{font:700 32px/1.12 cormorant-garamond,Georgia,serif;color:#f4f0e6;margin:0 0 18px}
+.s4-journey-subtitle{font:400 14px/1.5 commissioner,sans-serif;color:#bcb9b0;margin:0 0 16px}
+.s4-journey-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.s4-journey-chips>span{font-size:11px;padding:5px 11px;background:#22262e;border:1px solid #3c4046;border-radius:7px;color:#e0dcd2}
+.s4-journey-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 20px}
+.s4-journey-cards>section{padding:14px 15px;border:1px solid #3e3524;border-radius:12px;background:#0f1319;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.s4-journey h3{font:700 11px/1.35 commissioner,sans-serif;color:#98978f;margin:0;text-transform:uppercase;letter-spacing:.04em}
+.s4-journey-cards strong{font:700 16px/1.3 commissioner,sans-serif;color:#f4efe5;display:block}
+.s4-journey-cards p{font:400 12px/1.4 commissioner,sans-serif;color:#b8b5ad;margin:0}
+.s4-journey-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+.s4-journey-action{min-height:46px;width:100%;padding:11px 14px;border:1px solid #4b4d56;border-radius:10px;background:#20232b;color:#e9e6df;cursor:pointer;font:600 13px/1.35 commissioner,sans-serif;touch-action:manipulation;text-align:center}
+.s4-journey-action.is-primary{border-color:#deb866;background:linear-gradient(#d2a64e,#9f7834);color:#15120c}
+.s4-journey[data-s4="07"] .s4-journey-action.is-primary{background:linear-gradient(#59b2c8,#a4823c)}
+.s4-journey-action strong{display:block;text-align:center;font:700 13px/1.35 commissioner,sans-serif}
+.s4-journey-action small{display:block;margin-top:3px;text-align:center;font:400 11px/1.35 commissioner,sans-serif}
+.s4-journey .s4-journey-action.is-primary :is(strong,small){color:#141008}
+.s4-journey-action:disabled{cursor:wait;opacity:.65}
+.s4-journey :is(button,summary):focus-visible{outline:3px solid #70d9e5;outline-offset:3px}
+.s4-journey-action:not(:disabled):hover{filter:brightness(1.12)}
+.s4-journey-more{margin-top:12px}.s4-journey-more summary{cursor:pointer;min-height:44px;padding:10px 0;color:#d5ba80}.s4-journey-more button{margin-bottom:8px}
+.s4-journey>footer{border-top:1px solid #2b2e34;margin-top:16px;padding-top:10px;color:#92928b;font:400 11px/1.45 commissioner,sans-serif}
+.s4-journey-detail{color:#c8c4bb;font-size:13px}
+.s4-journey-level .ae-table>.s4-journey~*{display:none}
+.s4-journey-level .ae-stage{grid-template-columns:minmax(0,940px);max-width:940px;align-content:center;flex:1;width:100%}
+.s4-journey-level .ae-side,.s4-journey-level .ae-portal,.s4-journey-level .ae-location,.s4-journey-level .ae-vitals{display:none}
+.s4-journey-level.ae-play{background:radial-gradient(ellipse at 18% 15%,#3a302344,transparent 60%),radial-gradient(ellipse at 80% 80%,#1c2c3c77,transparent 60%),#0c0e11}
+@media(max-width:760px){
+ .s4-journey{padding:15px 15px 14px;border-radius:14px}
+ .s4-journey:before{background-image:var(--journey-phone);background-size:109% 148%}
+ .s4-journey>header{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:14px}
+ .s4-journey-role{font-size:9px;letter-spacing:.1em}.s4-journey-source{font-size:10px;max-width:100%;padding:2px 8px}
+ .s4-journey h2{font-size:23px;line-height:1.08;margin-bottom:12px}
+ .s4-journey-subtitle{font-size:12px;margin-bottom:10px}
+ .s4-journey-chips{gap:5px;margin-bottom:10px}.s4-journey-chips>span{font-size:10px;padding:3px 7px}
+ .s4-journey-cards{grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+ .s4-journey-cards>section{padding:10px 11px;min-height:69px;border-radius:11px;gap:3px}
+ .s4-journey h3{font-size:10px}.s4-journey-cards strong{font-size:14px}.s4-journey-cards p{font-size:11px}
+ .s4-journey-actions{grid-template-columns:1fr;gap:7px}.s4-journey-action{padding:9px 10px;min-height:44px}
+ .s4-journey-action strong{font-size:12px}.s4-journey>footer{font-size:10px;padding-top:9px;margin-top:12px}
+ .s4-journey-level .ae-stage{display:flex;align-items:center;overflow:auto}.s4-journey-level .ae-table{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.s4-journey *{animation:none!important;transition:none!important}}
+.s4-journey-close{flex:none;min-height:44px;min-width:44px;padding:8px 12px;border:1px solid #685638;border-radius:8px;background:#1d222c;color:#e8ddc5;cursor:pointer;font:600 12px/1.3 commissioner,sans-serif}
+.s4-journey>header:has(.s4-journey-close){flex-wrap:wrap}
+@media(max-width:760px){.s4-journey>header:has(.s4-journey-close){display:grid;grid-template-columns:minmax(0,1fr) auto}.s4-journey-close{grid-column:2;grid-row:1/3;max-width:112px;overflow-wrap:anywhere;align-self:center;padding:6px}.s4-journey-source{grid-column:1}}
+/* A tall feature card must grow downward inside the stage scrollport.
+   Centered flex items could put its header behind the fixed top bar on iPhone. */
+.s4-journey-level .ae-stage{display:block;overflow:auto;scroll-padding-top:12px}
+.s4-journey-level .ae-table{display:flex;flex-direction:column;justify-content:safe center;min-height:100%;height:auto;overflow:visible;padding:0 0 22px}
+.s4-journey-level .s4-journey{flex:none;margin:auto}

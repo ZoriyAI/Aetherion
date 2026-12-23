@@ -3760,6 +3760,16 @@
       "ru-RU": "Например: нуар, космоопера",
       "en-US": "For example: noir, space opera"
     },
+    "SrdSnapshotMismatch": {
+      "table": "SharedPhone",
+      "ru-RU": "Эта партия начата с другой версией справочника. На компьютере ведущего подключите сохранённый снимок SRD и перезапустите сервер.",
+      "en-US": "This campaign uses another rules snapshot. Select its saved SRD database on the host and restart the server."
+    },
+    "SoloSrdAttribution": {
+      "table": "SharedPhone",
+      "ru-RU": "Об игре · Источники и лицензия SRD",
+      "en-US": "About · SRD sources and license"
+    },
     "SoloSettings": {
       "table": "Common",
       "ru-RU": "Настройки",
@@ -4838,6 +4848,306 @@
       "table": "SharedPhone",
       "ru-RU": "Хранитель миров",
       "en-US": "Keeper of worlds"
+    },
+    "S4RestTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Долгий отдых",
+      "en-US": "Long Rest"
+    },
+    "S4RestInterrupted": {
+      "table": "SharedPhone",
+      "ru-RU": "Долгий отдых прерван",
+      "en-US": "Long Rest interrupted"
+    },
+    "S4RestStatus": {
+      "table": "SharedPhone",
+      "ru-RU": "Статус отдыха",
+      "en-US": "Rest status"
+    },
+    "S4RestResumable": {
+      "table": "SharedPhone",
+      "ru-RU": "Пауза · можно продолжить",
+      "en-US": "Paused · can resume"
+    },
+    "S4RestResting": {
+      "table": "SharedPhone",
+      "ru-RU": "Отдых продолжается",
+      "en-US": "Rest in progress"
+    },
+    "S4RestClock": {
+      "table": "SharedPhone",
+      "ru-RU": "Прошло {Elapsed} из {Total}",
+      "en-US": "{Elapsed} of {Total} elapsed"
+    },
+    "S4RestInterruptions": {
+      "table": "SharedPhone",
+      "ru-RU": "Прерывания: {Count}",
+      "en-US": "Interruptions: {Count}"
+    },
+    "S4RestRemaining": {
+      "table": "SharedPhone",
+      "ru-RU": "Условия завершения",
+      "en-US": "Completion requirements"
+    },
+    "S4RestTimeLeft": {
+      "table": "SharedPhone",
+      "ru-RU": "Ещё {Time} покоя",
+      "en-US": "{Time} rest remaining"
+    },
+    "S4RestShortGranted": {
+      "table": "SharedPhone",
+      "ru-RU": "Короткий отдых засчитан",
+      "en-US": "Short Rest credited"
+    },
+    "S4RestShortPending": {
+      "table": "SharedPhone",
+      "ru-RU": "Полное восстановление ещё не получено",
+      "en-US": "Full recovery not yet granted"
+    },
+    "S4OwnResources": {
+      "table": "SharedPhone",
+      "ru-RU": "Твои ресурсы · приватно",
+      "en-US": "Your resources · private"
+    },
+    "S4RestResources": {
+      "table": "SharedPhone",
+      "ru-RU": "ХП {Hp}/{Max} · кости хитов {Dice}",
+      "en-US": "HP {Hp}/{Max} · Hit Dice {Dice}"
+    },
+    "S4Minutes": {
+      "table": "SharedPhone",
+      "ru-RU": "{Count} мин",
+      "en-US": "{Count} min"
+    },
+    "S4HoursMinutes": {
+      "table": "SharedPhone",
+      "ru-RU": "{Hours} ч {Minutes} мин",
+      "en-US": "{Hours} h {Minutes} min"
+    },
+    "S4DirectAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Ясная заявка применяется сразу, без лишнего подтверждения и прицеливания.",
+      "en-US": "A clear declaration applies immediately, without another confirmation or aiming."
+    },
+    "S4RestSource": {
+      "table": "SharedPhone",
+      "ru-RU": "RAW · PHB 2024, стр. 366 · SRD 5.2",
+      "en-US": "RAW · PHB 2024 p. 366 · SRD 5.2"
+    },
+    "S4CrossingTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Прыжок и падение",
+      "en-US": "Jump and falling"
+    },
+    "S4CrossingJump": {
+      "table": "SharedPhone",
+      "ru-RU": "Прыжок через препятствие",
+      "en-US": "Jump across the obstacle"
+    },
+    "S4CrossingFall": {
+      "table": "SharedPhone",
+      "ru-RU": "Падение · реакция на воду",
+      "en-US": "Falling · liquid-entry Reaction"
+    },
+    "S4CrossingLanded": {
+      "table": "SharedPhone",
+      "ru-RU": "Результат перемещения",
+      "en-US": "Movement result"
+    },
+    "S4CrossingSource": {
+      "table": "SharedPhone",
+      "ru-RU": "RAW · PHB 2024 · SRD 5.2, стр. 182",
+      "en-US": "RAW · PHB 2024 · SRD 5.2 p. 182"
+    },
+    "S4JumpCalculation": {
+      "table": "SharedPhone",
+      "ru-RU": "Расчёт прыжка · RAW",
+      "en-US": "Jump calculation · RAW"
+    },
+    "S4JumpRange": {
+      "table": "SharedPhone",
+      "ru-RU": "С места {Standing} фт · с разбега {Running} фт",
+      "en-US": "Standing {Standing} ft · running {Running} ft"
+    },
+    "S4JumpSpan": {
+      "table": "SharedPhone",
+      "ru-RU": "Препятствие {Span} фт · разбег {Run} фт",
+      "en-US": "Gap {Span} ft · run-up {Run} ft"
+    },
+    "S4Falling": {
+      "table": "SharedPhone",
+      "ru-RU": "Падение",
+      "en-US": "Falling"
+    },
+    "S4FallHeight": {
+      "table": "SharedPhone",
+      "ru-RU": "Высота {Height} фт",
+      "en-US": "Height {Height} ft"
+    },
+    "S4FallRules": {
+      "table": "SharedPhone",
+      "ru-RU": "1d6 дробящего за 10 фт, максимум 20d6; распластанный при уроне",
+      "en-US": "1d6 Bludgeoning per 10 ft, up to 20d6; Prone if damage is taken"
+    },
+    "S4Breath": {
+      "table": "SharedPhone",
+      "ru-RU": "Запас дыхания под водой",
+      "en-US": "Underwater breath"
+    },
+    "S4BreathRounds": {
+      "table": "SharedPhone",
+      "ru-RU": "{Count} раундов",
+      "en-US": "{Count} rounds"
+    },
+    "S4LiquidReaction": {
+      "table": "SharedPhone",
+      "ru-RU": "Вода: доступна Реакция · СЛ 15 Атлетика или Акробатика для половины урона",
+      "en-US": "Liquid entry: Reaction available · DC 15 Athletics or Acrobatics to halve damage"
+    },
+    "S4NoLiquidReaction": {
+      "table": "SharedPhone",
+      "ru-RU": "Результат определяет движок по фактам местности",
+      "en-US": "The engine resolves the result from terrain facts"
+    },
+    "S4BastionTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Бастион · {Name}",
+      "en-US": "Bastion · {Name}"
+    },
+    "S4BastionSource": {
+      "table": "SharedPhone",
+      "ru-RU": "RAW · DMG 2024, глава 8 «Бастионы»",
+      "en-US": "RAW · DMG 2024, Chapter 8 “Bastions”"
+    },
+    "S4BastionFacilities": {
+      "table": "SharedPhone",
+      "ru-RU": "Особые сооружения",
+      "en-US": "Special facilities"
+    },
+    "S4BastionDefenders": {
+      "table": "SharedPhone",
+      "ru-RU": "Защитники и гарнизон",
+      "en-US": "Defenders and garrison"
+    },
+    "S4BastionDefenderCount": {
+      "table": "SharedPhone",
+      "ru-RU": "Защитники: {Count}",
+      "en-US": "Defenders: {Count}"
+    },
+    "S4BastionOrders": {
+      "table": "SharedPhone",
+      "ru-RU": "Приказы Бастиона",
+      "en-US": "Bastion orders"
+    },
+    "S4BastionNext": {
+      "table": "SharedPhone",
+      "ru-RU": "Следующий ход: день {Day}",
+      "en-US": "Next turn: day {Day}"
+    },
+    "S4BastionAwait": {
+      "table": "SharedPhone",
+      "ru-RU": "Ожидается следующий бастионный ход",
+      "en-US": "Awaiting the next Bastion turn"
+    },
+    "S4BastionMaintain": {
+      "table": "SharedPhone",
+      "ru-RU": "Содержание: событие d100",
+      "en-US": "Maintain: d100 event"
+    },
+    "S4BastionPending": {
+      "table": "SharedPhone",
+      "ru-RU": "Событие требует решения владельца",
+      "en-US": "The event awaits the owner’s decision"
+    },
+    "S4BastionPublic": {
+      "table": "SharedPhone",
+      "ru-RU": "Общедоступные сведения Бастиона",
+      "en-US": "Public Bastion information"
+    },
+    "S4OtherActions": {
+      "table": "SharedPhone",
+      "ru-RU": "Другие доступные действия",
+      "en-US": "Other available actions"
+    },
+    "S4NoFacilities": {
+      "table": "SharedPhone",
+      "ru-RU": "Нет доступных сооружений",
+      "en-US": "No facilities available"
+    },
+    "S4BastionDisabled": {
+      "table": "SharedPhone",
+      "ru-RU": "Недоступно на этот ход",
+      "en-US": "Unavailable this turn"
+    },
+    "S4BastionHirelings": {
+      "table": "SharedPhone",
+      "ru-RU": "Наёмники: {Count}",
+      "en-US": "Hirelings: {Count}"
+    },
+    "S4BastionWallet": {
+      "table": "SharedPhone",
+      "ru-RU": "Кошелёк: {Count} мм · приватно",
+      "en-US": "Wallet: {Count} CP · private"
+    },
+    "S4BastionEventAttack": {
+      "table": "SharedPhone",
+      "ru-RU": "Нападение",
+      "en-US": "Attack"
+    },
+    "S4BastionEventRefugees": {
+      "table": "SharedPhone",
+      "ru-RU": "Беженцы",
+      "en-US": "Refugees"
+    },
+    "S4BastionEventAllIsWell": {
+      "table": "SharedPhone",
+      "ru-RU": "Всё спокойно",
+      "en-US": "All Is Well"
+    },
+    "S4BastionEventGuest": {
+      "table": "SharedPhone",
+      "ru-RU": "Гость",
+      "en-US": "Guest"
+    },
+    "S4BastionEventFriendlyVisitors": {
+      "table": "SharedPhone",
+      "ru-RU": "Дружественные посетители",
+      "en-US": "Friendly Visitors"
+    },
+    "S4BastionEventExtraordinaryOpportunity": {
+      "table": "SharedPhone",
+      "ru-RU": "Необычайная возможность",
+      "en-US": "Extraordinary Opportunity"
+    },
+    "S4BastionEventMagicalDiscovery": {
+      "table": "SharedPhone",
+      "ru-RU": "Магическое открытие",
+      "en-US": "Magical Discovery"
+    },
+    "S4BastionEventCriminalHireling": {
+      "table": "SharedPhone",
+      "ru-RU": "Наёмник-преступник",
+      "en-US": "Criminal Hireling"
+    },
+    "S4BastionEventLostHirelings": {
+      "table": "SharedPhone",
+      "ru-RU": "Пропавшие наёмники",
+      "en-US": "Lost Hirelings"
+    },
+    "S4BastionEventRequestForAid": {
+      "table": "SharedPhone",
+      "ru-RU": "Просьба о помощи",
+      "en-US": "Request for Aid"
+    },
+    "S4BastionEventTreasure": {
+      "table": "SharedPhone",
+      "ru-RU": "Сокровище",
+      "en-US": "Treasure"
+    },
+    "S4BastionLastEvent": {
+      "table": "SharedPhone",
+      "ru-RU": "Событие: {Event}",
+      "en-US": "Event: {Event}"
     }
   }
 }

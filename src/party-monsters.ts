@@ -2,6 +2,7 @@
  * The gate is an owner-approved weaker setting variant, never the CR6 Mage.
  */
 import type {PartyCombat} from './party-combat.ts';
+import {boundSrdMonster,nativeFields,srdCreatureType,assertSrdOverlap} from './srd-mechanics.ts';
 import type {PartyWeapon} from './party-combat-rules.ts';
 import {SuddenEventsEngine,type IMonsterStatblock,type MonsterEventState} from '../packages/rules-engine/events.ts';
 import type {RNG} from './game.ts';
@@ -12,6 +13,24 @@ export const SRD_MAGE_CAPABILITIES={source:'SRD5.2 p302',implemented:['Arcane Bu
 export function attachPartyMonster(c:PartyCombat,id:string,block:IMonsterStatblock<PartyWeapon>){
  if(!c.state.actors[id]||c.state.actors[id].side!=='enemy'||block.id!==id)throw new RangeError('Monster block must identify an existing enemy');
  if(!block.actions.length)throw new RangeError('Party monster requires an implemented action');
+ const entry=boundSrdMonster(block.source);
+ if(entry){
+  // A catalog binding verifies authored executable adapters; text cannot grant
+  // attacks, spells, proficiencies, recharge or reactions by name alone.
+  assertSrdOverlap(entry.slug,'armorClass',block.armorClass,entry.ac);
+  assertSrdOverlap(entry.slug,'maxHitPoints',block.maxHitPoints,entry.hp);
+  assertSrdOverlap(entry.slug,'creatureType',block.creatureType,srdCreatureType(entry));
+  assertSrdOverlap(entry.slug,'size',block.size.toLowerCase(),entry.size);
+  for(const ability of ['str','dex','con','int','wis','cha'] as const)assertSrdOverlap(entry.slug,ability,block.abilities[ability],entry.abilities[ability]);
+  const speeds=Object.fromEntries(Object.entries(block.speeds).map(([key,value])=>[key.toLowerCase(),value]));
+  assertSrdOverlap(entry.slug,'speeds',Object.entries(speeds).sort(),Object.entries(entry.speeds).sort());
+  for(const field of ['damageImmunities','damageResistances','conditionImmunities'] as const)assertSrdOverlap(entry.slug,field,[...block[field]].map(v=>v.toLowerCase()).sort(),[...entry[field]].map(v=>v.toLowerCase()).sort());
+  const native=nativeFields('monster',entry.slug);
+  if(native){
+   assertSrdOverlap(entry.slug,'nativeWalk',native.speeds.Walk,block.speeds.Walk);
+   block={...block,speeds:{...native.speeds},armorClass:entry.ac,maxHitPoints:entry.hp,abilities:{...entry.abilities},creatureType:srdCreatureType(entry)};
+  }else if(native===undefined)block={...block,armorClass:entry.ac,maxHitPoints:entry.hp,abilities:{...entry.abilities},creatureType:srdCreatureType(entry)};
+ }
  const state=new SuddenEventsEngine().createMonster(block,false),a=c.state.actors[id],p=c.profiles[id];
  c.monsters??={};c.monsters[id]={block:structuredClone(block),state};
  Object.assign(a,{hp:block.maxHitPoints,maxHp:block.maxHitPoints,strength:block.abilities.str,dexterity:block.abilities.dex,speed:block.speeds.Walk??0,attacksPerAction:Math.max(1,...(block.multiattack??[]).map(m=>m.attacks.reduce((sum,v)=>sum+v.count,0)))});

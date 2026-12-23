@@ -1,3 +1,4 @@
+import {srdCatalog,bilingualSrd} from './srd-catalog/runtime.ts'
 import {goldToCopper,readHeroPurse,purseCoinCount,spendHeroCopper,creditHeroCopper,spendPurse,heroGold} from './economy-purse.ts';
 import {elapseWorldMinutes,type Game} from './game.ts';
 import type {ClassGame} from './class-actions.ts';
@@ -17,6 +18,7 @@ export const CAMPAIGN_MARKET={
  leather:{ru:'Кожаный доспех',en:'Leather Armor',cp:1000,lb:10,armor:'leather'},
  'chain-mail':{ru:'Кольчуга',en:'Chain Mail',cp:7500,lb:55,armor:'chain-mail'},
  shield:{ru:'Щит',en:'Shield',cp:1000,lb:6},
+ lamp:{ru:'Масляная лампа',en:'Lamp',cp:50,lb:1},
  torch:{ru:'Факел',en:'Torch',cp:1,lb:1},
  tinderbox:{ru:'Трутница',en:'Tinderbox',cp:50,lb:1},
  oil:{ru:'Масло, фляга',en:'Oil, Flask',cp:10,lb:1},
@@ -26,6 +28,20 @@ export const CAMPAIGN_MARKET={
  pearl:{ru:'Жемчужина ценностью 100 зм',en:'Pearl worth 100 GP',cp:10000,lb:null},
 } as const;
 export type CampaignMarketId=keyof typeof CAMPAIGN_MARKET;
+// Stock belongs to the merchant. Base cost and mass come from the exact matched
+// record. Incomplete provider fields retain the book values above, never zero.
+import {nativeFields} from './srd-mechanics.ts'
+export function marketDefinition(id:CampaignMarketId){
+ const local=CAMPAIGN_MARKET[id]
+ const slug=id==='potion'?'potion-of-healing':id==='leather'?'leather-armor':id
+ const match=srdCatalog()?.getItemBySlug(slug)
+ if(!match||match.data.kind==='magic_item')return local
+ const native=nativeFields(match.data.kind,slug)
+ if(native===null)return local
+ const costCp=native?.market?.cp??match.data.costCp,weightLb=native?.market?.lb??match.data.weightLb
+ if(costCp!==null&&(!Number.isSafeInteger(costCp)||costCp<=0))throw new RangeError('Invalid SRD market price')
+ return {...local,cp:costCp??local.cp,lb:weightLb??local.lb,ru:bilingualSrd()?.getByKey(match.kind+':'+slug)?.nameRu||local.ru,en:match.nameEn}
+}
 export type CampaignMarketState={held:Partial<Record<CampaignMarketId,number>>;stock:Partial<Record<CampaignMarketId,number>>;baseline?:CharacterEquipment};
 const armorLb:Record<string,number>={padded:8,leather:10,'studded-leather':13,hide:12,'chain-shirt':20,'scale-mail':45,breastplate:20,'half-plate':40,'ring-mail':40,'chain-mail':55,splint:60,plate:65};
 const weaponLb:Record<string,number>={greataxe:7,greatsword:6,longsword:3,longbow:2,shortbow:2,rapier:2,shortsword:2,quarterstaff:4,spear:3,dagger:1,mace:4,sickle:2,greatclub:10};
@@ -56,16 +72,16 @@ export function campaignMarketConsume(g:Game,id:CampaignMarketId,quantity=1){
 }
 export function campaignMarketCarrying(g:Game){
  const state=g.society?.market,baseline=state?.baseline??startingGear(g),unknownIds:string[]=['untracked-starting-pack'];
- let gearWeightLb=campaignMarketCount(g,'potion')*.5;
+ let gearWeightLb=campaignMarketCount(g,'potion')*(marketDefinition('potion').lb??.5);
  if(baseline){if(baseline.armor)gearWeightLb+=armorLb[baseline.armor];if(baseline.weapon)gearWeightLb+=weaponLb[baseline.weapon];if(baseline.offhand)gearWeightLb+=weaponLb[baseline.offhand];if(baseline.shield)gearWeightLb+=6;if(baseline.material&&!(baseline.material.form==='quarterstaff'&&baseline.weapon==='quarterstaff'))gearWeightLb+=focusLb[baseline.material.form];}
  else if(g.inventory.starterArmor||g.inventory.starterWeapon)unknownIds.push('starting-equipment');
- for(const [id,quantity]of Object.entries(state?.held??{})){if(!Object.hasOwn(CAMPAIGN_MARKET,id))throw new RangeError('Unknown held market identity');const weight=CAMPAIGN_MARKET[id as CampaignMarketId].lb,count=integer(quantity!,'Invalid held quantity');if(weight===null){if(count)unknownIds.push(id);}else gearWeightLb+=weight*count;}
+ for(const [id,quantity]of Object.entries(state?.held??{})){if(!Object.hasOwn(CAMPAIGN_MARKET,id))throw new RangeError('Unknown held market identity');const weight=marketDefinition(id as CampaignMarketId).lb,count=integer(quantity!,'Invalid held quantity');if(weight===null){if(count)unknownIds.push(id);}else gearWeightLb+=weight*count;}
  for(const [id,quantity]of Object.entries(g.inventory))if(quantity>0&&!['potion','starterArmor','starterWeapon'].includes(id))unknownIds.push(id);
  const totalCoins=purseCoinCount(readHeroPurse(g.hero));
  return {gearWeightLb,totalCoins,unknownIds,complete:unknownIds.length===0&&totalCoins!==null};
 }
 export function campaignMarketQuote(g:Game,id:CampaignMarketId,direction:'buy'|'sell',attitude:MerchantAttitude){
- const cp=CAMPAIGN_MARKET[id].cp;
+ const cp=marketDefinition(id).cp;
  const quoted=merchantQuoteGp({baseGp:cp/100,direction,attitude,blackMarket:false,barterSucceeded:g.society?.discount??false,composition:'additive'});
  // Retain the established campaign v11 floor/ceiling while settling in whole copper.
  return direction==='buy'?Math.max(Math.ceil(cp*.8),Math.ceil(quoted*100-1e-8))/100:Math.min(Math.floor(cp*.65),Math.floor(quoted*100+1e-8))/100;
@@ -73,6 +89,7 @@ export function campaignMarketQuote(g:Game,id:CampaignMarketId,direction:'buy'|'
 export function campaignMarketTrade(g:Game,id:CampaignMarketId,direction:'buy'|'sell',attitude:MerchantAttitude){
  if(!g.society?.shop||g.enemy||g.pending||g.hero.hp<=0)throw new RangeError('Trade is unavailable');
  const state=campaignMarketState(g),owned=campaignMarketCount(g,id),price=campaignMarketQuote(g,id,direction,attitude),stock=id==='potion'?g.society!.stock:state.stock[id]??0;
+ const weight=marketDefinition(id).lb;
  const carriedGear=g.journey?.carry?Math.max(g.journey.carry.gearWeightLb,campaignMarketCarrying(g).gearWeightLb):null;
  const goldCp=marketCopper(heroGold(g.hero)),unitCp=marketCopper(price);
  const result=trade({direction,quantity:1,unitPriceGp:unitCp,goldGp:goldCp,stockQuantity:stock,ownedQuantity:owned});
@@ -80,11 +97,11 @@ export function campaignMarketTrade(g:Game,id:CampaignMarketId,direction:'buy'|'
   const load=campaignMarketCarrying(g);
   // Include actual change mass and the larger evidenced carried-gear manifest.
   const afterPurse=spendPurse(readHeroPurse(g.hero),unitCp);
-  if(!encumbrance2024(g.hero.stats.str,Math.max(load.gearWeightLb,g.journey?.carry?.gearWeightLb??0)+(CAMPAIGN_MARKET[id].lb??0),purseCoinCount(afterPurse)).pickupAllowed)throw new RangeError('Purchase exceeds carrying capacity');
+  if(!encumbrance2024(g.hero.stats.str,Math.max(load.gearWeightLb,g.journey?.carry?.gearWeightLb??0)+(weight??0),purseCoinCount(afterPurse)).pickupAllowed)throw new RangeError('Purchase exceeds carrying capacity');
  }
  if(direction==='sell'&&!canSellMarketItem(g,id))throw new RangeError('Stow equipped goods before selling');
  if(direction==='buy')spendHeroCopper(g.hero,unitCp);else creditHeroCopper(g.hero,unitCp);
- if(g.journey?.carry&&carriedGear!==null&&CAMPAIGN_MARKET[id].lb!==null)g.journey.carry.gearWeightLb=carriedGear+CAMPAIGN_MARKET[id].lb*(direction==='buy'?1:-1);
+ if(g.journey?.carry&&carriedGear!==null&&weight!==null)g.journey.carry.gearWeightLb=carriedGear+weight*(direction==='buy'?1:-1);
  if(id==='potion'){g.society!.stock=result.stockQuantity;g.inventory.potion=result.ownedQuantity;}
  else{state.stock[id]=result.stockQuantity;state.held[id]=result.ownedQuantity;}
  if(direction==='sell'&&g.classCombat){
@@ -157,7 +174,7 @@ export function campaignMarketEquip(g:Game,id:EquipmentChange){
  }
  sheet.equipment=e;g.hero.ac=characterArmorClass(sheet);if(minutes)elapseWorldMinutes(g,minutes);
 }
-export function campaignMarketInventoryView(g:Game){const ru=g.config.locale==='ru-RU';return Object.entries(g.society?.market?.held??{}).filter(([,q])=>q!>0).map(([key,q])=>{const id=key as CampaignMarketId,item=CAMPAIGN_MARKET[id];return{id:'market:'+id,name:(ru?item.ru:item.en)+(q!>1?' ×'+q:''),detail:item.lb===null?(ru?'Вес не указан':'Weight unspecified'):`${item.lb} ${ru?'фнт':'lb'}`,equipped:marketItemEquipped(g,id),actionId:campaignMarketEquipmentActions(g).find(action=>action.id==='market:equip:'+id)?.id};});}
+export function campaignMarketInventoryView(g:Game){const ru=g.config.locale==='ru-RU';return Object.entries(g.society?.market?.held??{}).filter(([,q])=>q!>0).map(([key,q])=>{const id=key as CampaignMarketId,item=marketDefinition(id);return{id:'market:'+id,name:(ru?item.ru:item.en)+(q!>1?' ×'+q:''),detail:item.lb===null?(ru?'Вес не указан':'Weight unspecified'):`${item.lb} ${ru?'фнт':'lb'}`,equipped:marketItemEquipped(g,id),actionId:campaignMarketEquipmentActions(g).find(action=>action.id==='market:equip:'+id)?.id};});}
 export function campaignMarketEquipmentActions(g:Game):Action[]{
  if(g.enemy||g.pending||g.hero.hp<=0)return[];
  const ru=g.config.locale==='ru-RU',actions:Action[]=[];

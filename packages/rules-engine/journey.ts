@@ -120,3 +120,5 @@ export function bastionTurn2024(state: BastionState, input: { currentDay: number
  return { state: { ...state, lastTurnDay: input.currentDay }, totalCostCp, remainingCp: input.availableCp - totalCostCp,
   orders: input.orders.map(order => ({ ...order })), eventId: input.eventId };
 }
+
+export {rollBastionEvent2024} from './bastion.ts';

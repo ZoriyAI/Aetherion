@@ -33,7 +33,9 @@ test('v14 hover/magical flight and thin ice retain boundary behavior',()=>{
  assert.equal(flightEffects({flying:true,prone:true,speedFeet:30}).falls,true);
  assert.equal(flightEffects({flying:true,prone:false,speedFeet:0}).falls,true);
  assert.equal(flightEffects({flying:true,prone:true,speedFeet:0,hover:true}).falls,false);
- assert.equal(flightEffects({flying:true,prone:true,speedFeet:0,magicalFlight:true}).falls,false);
+ assert.equal(flightEffects({flying:true,prone:true,speedFeet:0,magicalFlight:true}).falls,true); // SRD 5.2 p182: magical origin alone does not grant Hover.
+ assert.equal(flightEffects({flying:true,prone:false,speedFeet:30,incapacitated:true}).falls,true);
+ assert.equal(flightEffects({flying:true,prone:true,speedFeet:30,magicalFlight:true,hover:true}).falls,false);
  assert.equal(thinIceEffects({totalWeightLb:100,toleranceLb:100}).breaks,false);
  assert.equal(thinIceEffects({totalWeightLb:101,toleranceLb:100}).breaks,true);
  assert.throws(()=>flightEffects({flying:true,prone:false,speedFeet:NaN}));

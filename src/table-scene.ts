@@ -1,3 +1,4 @@
+import type {PartyEnvironmentFacts} from './party-environment.ts'
 import type {EncounterOpening} from './encounter-opening.ts'
 import type {SharedDevice} from './shared-device.ts'
 import {randomInt,randomUUID} from 'node:crypto'
@@ -7,7 +8,7 @@ import {createGame} from './game.ts'
 import {startSession, sessionAct, type Session} from './session.ts'
 import {pilotActions} from './progression.ts'
 import {proficiency, testBonus, rollD20, type Skill,type RNG} from '../packages/rules-engine/index.ts'
-import {actJourney} from './campaign-journey.ts'
+import {actJourney,journeyActions} from './campaign-journey.ts'
 import {beginPartyCombat, partyCombatOutcome, partyCombatStep, partyCombatView, type PartyCombat} from './party-combat.ts'
 import {makeTableWorld,currentTableNode,isGateScene,tableWorldActions,tableWorldTravel,completeTableLocation,resolveTableWorld,advanceTableThreat,type TableWorld} from './table-world.ts'
 import {influenceMenu,influenceAction,resolveInfluence,type TableInfluenceState} from './table-influence.ts'
@@ -19,6 +20,8 @@ import {masteryTrainingActions,actMasteryTraining} from './party-mastery.ts'
 export type HeroRequest = Pick<Config, 'heroName'|'classId'|'speciesId'|'backgroundId'> & {playerRealName?:string}
 export type Scene = {
  encounterOpening?:EncounterOpening,
+ /** One encounter of trusted server-authored facts; never populated by a player intent. */
+ encounterEnvironment?:PartyEnvironmentFacts,
  s4RitualEvents?:import('./table-ritual-detail.ts').TableRitualEvent[],
  locales?:Record<string,Config['locale']>,rostersByLocale?:Partial<Record<Config['locale'],NonNullable<Config['worldRoster']>>>,
  campaign?:TableWorld,
@@ -113,7 +116,7 @@ export function sceneActions(s:Scene,id:string):Action[]{
  if(s.phase!=='explore'||s.floor!==id||s.proposal)return []
  const actions:Action[]=tableRitualActions(s,id)
  if(s.actors[id]?.campaignRituals?.casting)return actions
- if(currentTableNode(s)?.role==='market'&&s.actors[id]?.society?.shop)return tableMarketActions(s,id)
+ if(currentTableNode(s)?.role==='market'&&s.actors[id]?.society?.shop)return [...tableMarketActions(s,id),...journeyActions(s.actors[id])]
  actions.push(...tableMarketActions(s,id))
  const activeChecks=locationChecks(s),completed=s.campaign?.completed.includes(s.campaign.current)
  const route=s.privateRoutes?.[id]??s.solution
@@ -214,8 +217,9 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
   // threshold in the non-strict profile; strict play retains consequences and choice.
   if(s.config.strictDnd2024===true||s.alarm<3){nextPlayer(s,ids);return}
  }
- s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:tableAmbientLight(s,id),opening:s.encounterOpening})
+ s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:tableAmbientLight(s,id),opening:s.encounterOpening,environment:s.encounterEnvironment})
  s.encounterOpening=undefined
+ s.encounterEnvironment=undefined
  if(s.campaign){
   // Reducer window IDs restart within each encounter; persistence scopes them by battle too.
   s.campaign.battles++

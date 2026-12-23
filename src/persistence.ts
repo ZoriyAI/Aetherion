@@ -73,8 +73,10 @@ export function openJournal(db:Database.Database){
  return {snapshot,queue,flush}
 }
 
+import {bindSrdSnapshot} from './srd-catalog/runtime.ts'
 export function hydrateState(json:string,campaignId?:string):Game{
  const g:Game=JSON.parse(json)
+ bindSrdSnapshot(g)
  ensureHeroPurse(g.hero)
  if(campaignId)verifyGrid(campaignId,g.enemy?.tacticalScene)
  // Defaults for locally retained early development saves. Never reset a spent resource or reroll.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { runTrial, wilson95, seededRng } from './live-balance.ts';
+import { runTrial, wilson95, seededRng, STABILIZED_SOLO_DEFEAT_REASON } from './live-balance.ts';
 import { createBalanceEncounter, legalActions, act } from '../src/game.ts';
 import type { Game, RNG } from '../src/game.ts';
 const real={create:(rng:RNG)=>createBalanceEncounter('STRIKER',1,'boss',rng),actions:legalActions,act:(g:Game,id:string,rng:RNG)=>act(g,id,undefined,rng)};
@@ -38,4 +38,13 @@ test('reference-legal only repairs the unavailable downed potion and records the
  const pinned=runTrial(death,42,'reference',1),compatible=runTrial(death,42,'reference-legal',1);
  assert.equal(pinned.status,'no-result');assert.equal(pinned.legalDeathFallbacks,0);
  assert.equal(compatible.actions['death-save'],1);assert.equal(compatible.legalDeathFallbacks,1);assert.equal(compatible.status,'timeout');
+});
+
+test('REG-04 stable0HP hostile is lost with exact owner reason at initialization and action limit',()=>{
+ const stable=(g:Game)=>({...g,stable:true,hero:{...g.hero,hp:0}});
+ const atStart={...real,create:(rng:RNG)=>stable(real.create(rng))};
+ const atLimit={...real,act:stable};
+ for(const adapter of [atStart,atLimit])for(const limit of [1,2]){const result=runTrial(adapter,20261223,'live',limit);assert.equal(result.status,'lost');assert.equal(result.reason,STABILIZED_SOLO_DEFEAT_REASON);assert.equal(result.stabilizedDefeat,true);}
+ const replay=runTrial(atStart,20261223,'live',50,'legacy-diversion');assert.equal(replay.status,'diversion');assert.equal(replay.stabilizedDefeat,false);
+ const corrected=runTrial(atStart,20261223,'live',50);assert.deepEqual(replay.initialState,corrected.initialState);assert.equal(replay.traceHash,corrected.traceHash);
 });
