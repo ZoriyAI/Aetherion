@@ -3,7 +3,7 @@ export function validSetting(value:unknown):value is string{
 }
 export const ARCHETYPES = ['VANGUARD','STRIKER','MARKSMAN','CASTER','SUPPORT','SPECIALIST'] as const
 export type Config = {strictDnd2024?:boolean} & import('./world-contract.ts').WorldChoices & {abilityMode?:'standard'|'pointBuy'|'roll',baseScores?:import('../packages/rules-engine/dice.ts').AbilityScores,classId?:import('./classes.ts').ClassId,speciesId?:string,backgroundId?:string,gravityG?:0|0.5|1|1.8,playerConcept?:string,gender?:string,laws?:string[],magicTech?:string,seed?:WorldSeed,scope?:'oneshot'|'campaign'|'sandbox',locale:'ru-RU'|'en-US',setting:string,heroName:string,archetype:typeof ARCHETYPES[number],tone:string,worldPrompt:string,lines:string,veils:string}
-export type Action = {id:string,label:string,detail?:string,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
+export type Action = {id:string,label:string,detail?:string,aim?:import('./solo-fireball.ts').FireballAim,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
 export type View = Config & {
   turnResolution?:import('./personal-arcs.ts').ArcResolution & {action:string},
   society?: ReturnType<typeof import('./society.ts').societyView>,
@@ -21,6 +21,8 @@ export type WorldNodeRole = 'harbor'|'archive'|'market'|'forge'|'observatory'|'s
 export type WorldGraphNode = {id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
 export type WorldGraph = {start:string,nodes:WorldGraphNode[]}
 export type WorldSeed = {
+  /** Server-authored encounter mechanics, independent of translated names. */
+  encounters?:Partial<Record<'main'|'minion'|'boss',import('./encounter-actors.ts').CreatureIdentity>>,
   graph?:WorldGraph,
   nodes:Record<'harbor'|'archive'|'market'|'forge'|'observatory'|'sanctuary'|'spire',{name:Text,desc:Text,secret:Text,poi:Text}>,
   npcs?:{id:string,node:string,name:Text,goal:Text,secret:Text}[],secrets?:Text[],

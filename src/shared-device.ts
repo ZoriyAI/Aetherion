@@ -11,13 +11,13 @@ import {matchCombatAction} from './table-combat-intent.ts'
 import type {TableIntentProposal} from './table-intent.ts'
 
 type Plan={seat:SeatIndex,id:string,action:string,text:string,stake:string}
-export type SharedDevice={table:SharedTableState,plans:Plan[]}
+export type SharedDevice={table:SharedTableState,plans:Plan[],narrationSeq?:number}
 const ru=(s:Scene)=>s.config.locale==='ru-RU'
 export function prepareDevice(s:Scene,count:number){
  const c=s.config
  const table=setHostWorld(createTableSession(count as SeatIndex,'shared_device',c.strictDnd2024!==false),{
   worldId:c.worldId!,settingTag:c.setting,worldPrompt:c.worldPrompt,laws:c.laws,linesAndVeils:[c.lines,c.veils].filter(Boolean).join('\n')})
- s.shared={table,plans:[]}
+ s.shared={table,plans:[],narrationSeq:1}
  s.gm=ru(s)?table.gmLastSpeech:'The world is ready. Player one, introduce your hero and choose a calling.'
 }
 export function seatProfile(s:Scene,p:string,seat:SeatIndex,hero:HeroRequest){
@@ -79,7 +79,20 @@ export function decidePlan(s:Scene,ids:string[],seat:SeatIndex,id:string|undefin
  else return fail('not_your_turn')
  if(s.phase!=='explore'){device.plans=[];device.table.pendingIntents=[]}
 }
-export function publicDevice(s:Scene,ids:string[]){
+/** Legacy scenes start from the durable campaign version, never capped history.
+ * The next public emission persists a dedicated sequence in the same commit. */
+export function publicNarrationSequence(s:Scene,legacyVersion=0):number{
+ const seq=s.shared?.narrationSeq??legacyVersion;
+ if(!Number.isSafeInteger(seq)||seq<0)throw new Error('narration_sequence_invalid');
+ return seq;
+}
+export function commitPublicNarration(s:Scene,legacyVersion:number,emitted:boolean):void{
+ if(!s.shared)return;
+ const seq=publicNarrationSequence(s,legacyVersion);
+ if(emitted&&seq===Number.MAX_SAFE_INTEGER)throw new Error('narration_sequence_exhausted');
+ s.shared.narrationSeq=seq+Number(emitted);
+}
+export function publicDevice(s:Scene,ids:string[],legacyVersion=0){
  const device=s.shared!,table=device.table
  const reactions=ids.flatMap((id,i)=>{
   if(!s.combat?.window||!s.combat.window.eligible.includes(id))return []
@@ -88,7 +101,7 @@ export function publicDevice(s:Scene,ids:string[]){
   return [{seat:i+1,trigger:w.trigger,window_id:w.id,expires_at_ms:s.deadline?.at??null,options:w.options}]
  })
  const spotlight=s.phase==='explore'?findSilentSeatForSpotlight(table,Date.now())?.seatIndex:null
- return {table_mode:'shared_device',reactions,plans:device.plans,conflict:conflict(device.plans),spotlight:spotlight??null,
+ return {table_mode:'shared_device',narration_seq:publicNarrationSequence(s,legacyVersion),reactions,plans:device.plans,conflict:conflict(device.plans),spotlight:spotlight??null,
   actions:device.plans.some(a=>ids[a.seat-1]===s.floor)?[]:deviceActions(s,s.floor)}
 }
 // The private body never enters a ROOM_SYNC, a model prompt or narration.

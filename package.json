@@ -24,6 +24,7 @@
   "verify:balance:strict": "node scripts/strict-balance.mjs",
   "verify:kit:v14": "node scripts/audit-kit.mjs",
   "verify:world": "node scripts/world-first-proof.mjs",
+  "verify:solo-fireball": "node scripts/solo-fireball-proof.mjs",
   "verify:mobile-combat": "node scripts/mobile-combat-proof.mjs",
   "verify:matrix": "python3 -IB scripts/matrix-report.py",
   "verify:rules": "node scripts/check-rules.mjs"

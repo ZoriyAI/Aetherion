@@ -28,11 +28,11 @@ export function partySpellD20Bonus(c:PartyCombat,id:string,rng:RNG){
  let bonus=0;for(const spell of ['bless','bane'])if(c.spellEffects?.some(e=>e.spellId===spell&&e.targets.includes(id)))bonus+=(spell==='bless'?1:-1)*rollDice(rng,1,4);return bonus;
 }
 export function partySpellAC(c:PartyCombat,id:string){return c.profiles[id].ac+(c.shields.includes(id)?5:0)+(c.spellEffects?.some(e=>e.spellId==='shield-of-faith'&&e.targets.includes(id))?2:0);}
-export function partySpellSave(c:PartyCombat,id:string,ability:Ability,dc:number,rng:RNG,spellId?:string){
+export function partySpellSave(c:PartyCombat,id:string,ability:Ability,dc:number,rng:RNG,spellId?:string,saveBonus=0){
  const a=c.state.actors[id],p=c.profiles[id];
  const advantage=ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability);
  const disadvantage=ability==='dex'&&a.conditions.includes('Restrained')||spellId==='shatter'&&p.creatureType==='Construct';
- const face=rollD20(rng,!!advantage,disadvantage),bonus=p.saves[ability]+partySpellD20Bonus(c,id,rng);
+ const face=rollD20(rng,!!advantage,disadvantage),bonus=p.saves[ability]+partySpellD20Bonus(c,id,rng)+saveBonus;
  const save=resolveSavingThrow(face,bonus,dc,ability,a.conditions);
  const name=c.locale==='en-US'?ability.toUpperCase():({str:'СИЛ',dex:'ЛОВ',con:'ТЕЛ',int:'ИНТ',wis:'МДР',cha:'ХАР'} as const)[ability];
  c.log.push(`${p.name}: ${name} ${face}${bonus>=0?'+':''}${bonus} = ${save.total} / ${c.locale==='en-US'?'DC':'СЛ'} ${dc} · ${save.success?'✓':'✗'}`);

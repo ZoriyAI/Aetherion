@@ -46,7 +46,12 @@ test('Eldritch Blast commits two independent L5 beams, no unselected Agonizing B
  const g=game('warlock',5);queueClassCombatAction(g,'class:spell:warlock:eldritch-blast',high,host);assert.ok(g.pending!.secondAttack);resolve(g);assert.equal(g.enemy!.hp,960);assert.equal(g.pilot!.sheet.slots.pact.remaining,g.pilot!.sheet.slots.pact.max);
 });
 test('Produce Flame requires its Bonus Action conjuration and Fireball requires explicit sphere targets',()=>{
- const g=game('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));queueClassCombatAction(g,'class:druid:produce-flame',low,host);assert.ok(ids(g).includes('class:spell:druid:produce-flame'));assert.ok(g.bonusUsed);assert.ok(!ids(game('wizard',5)).includes('class:spell:wizard:fireball'));
+ const g=game('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));queueClassCombatAction(g,'class:druid:produce-flame',low,host);assert.ok(ids(g).includes('class:spell:druid:produce-flame'));assert.ok(g.bonusUsed);
+ const wizard=game('wizard',5),slots=structuredClone(wizard.pilot!.sheet.slots);
+ assert.ok(!ids(wizard).some(id=>id.startsWith('class:aim:fireball:')));
+ queueClassCombatAction(wizard,'class:spell:wizard:fireball',()=>{throw new Error('Aiming cannot roll')},host);
+ assert.ok(ids(wizard).some(id=>id.startsWith('class:aim:fireball:')));
+ assert.equal(wizard.pending,undefined);assert.deepEqual(wizard.pilot!.sheet.slots,slots);
 });
 
 test('Sneak Attack needs a qualifying confirmed hit, obeys advantage cancellation and is once per turn',()=>{

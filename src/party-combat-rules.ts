@@ -29,7 +29,11 @@ export function partyHeroProfile(g:Session):PartyProfile{
  for(const casting of s.spellcasting){
   const defaults=PILOT_CLASS_SPELL_CHOICES[casting.classId]??[];
   const legacy=g.classCombat?.loadout[casting.classId];
-  const unchanged=legacy&&legacy.length===defaults.length&&legacy.every(id=>defaults.includes(id));
+  // Exact historical default signatures are not explicit preparation choices.
+  // Shield was added to the solo defaults after existing characters were saved.
+  const previousDefaults=['wizard','sorcerer'].includes(casting.classId)?defaults.filter(id=>id!=='shield'):defaults;
+  const matches=(choices:string[])=>legacy&&legacy.length===choices.length&&legacy.every(id=>choices.includes(id));
+  const unchanged=matches(defaults)||matches(previousDefaults);
   const explicit=(g as PartyMagicSession).partySpellLoadout?.[casting.classId]??(legacy&&!unchanged?legacy:undefined);
   const ids=selectedPartySpells(s,casting.classId,casting.maxSpellLevel,explicit);
   for(const id of ids)spells[id]={classId:casting.classId,ability:casting.ability,bonus:casting.attackBonus-2*s.exhaustion,dc:casting.saveDC};
@@ -41,3 +45,11 @@ export function partyHeroProfile(g:Session):PartyProfile{
 /** The die is a creature-owned one-hour benefit; it can outlive its grantor's turn. */
 export type PartyBardicInspiration={sourceId:string;sides:number;expiresAtMinute:number};
 export type InspiredSession=Session&{partyBardicInspiration?:PartyBardicInspiration};
+
+/** Deflect uses the source Monk class level and ability modifier, never a save
+ * bonus, proficiency/exhaustion modifier, character level or archetype. */
+export function partyMonkDeflect(g:Session|undefined):{monkLevel:number;dexterityModifier:number;redirectDC:number;martialArtsDie:number}|undefined{
+ const sheet=g?.pilot?.sheet,monkLevel=sheet?.classes.find(c=>c.classId==='monk')?.level??0;
+ if(!sheet||monkLevel<3)return;
+ return {monkLevel,dexterityModifier:modifier(sheet.abilities.dex),redirectDC:8+sheet.proficiencyBonus+modifier(sheet.abilities.wis),martialArtsDie:sheet.mechanics.martialArtsDie};
+}

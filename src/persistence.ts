@@ -1,3 +1,5 @@
+import {verifyGrid} from './tactical-lock.ts'
+import {hydrateSoloGrid} from './solo-grid.ts'
 import type Database from 'better-sqlite3'
 import type {Game} from './game.ts'
 import {roleState} from './rules-roles.ts'
@@ -70,11 +72,13 @@ export function openJournal(db:Database.Database){
  return {snapshot,queue,flush}
 }
 
-export function hydrateState(json:string):Game{
+export function hydrateState(json:string,campaignId?:string):Game{
  const g:Game=JSON.parse(json)
+ if(campaignId)verifyGrid(campaignId,g.enemy?.tacticalScene)
  // Defaults for locally retained early development saves. Never reset a spent resource or reroll.
  if(!g.role){g.role=roleState(g.hero.level);if(g.config.archetype==='SUPPORT')g.role.slots=[Math.min(g.hero.resource,g.role.slots[0]),0,0]}
  g.modifiers??={};g.tempHP??=0;g.potionsUsed??=0;g.shortRests??=0
  g.encountersSinceLongRest??=g.enemy?1:0;g.combatTarget??='main';g.combatCalibration??=0
+ if(g.enemy)hydrateSoloGrid(g)
  return g
 }

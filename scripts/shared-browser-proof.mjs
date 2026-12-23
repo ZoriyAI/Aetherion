@@ -21,6 +21,39 @@ const env={...process.env,PORT:String(port),AETHERION_DB:resolve(out,'test.sqlit
  AETHERION_SPEECH_URL:live?(process.env.AETHERION_SPEECH_URL||'http://127.0.0.1:18388'):''}
 const server=spawn(process.execPath,['src/server.ts'],{cwd:root,env,stdio:['ignore','ignore','inherit']})
 let browser,page
+// Browser text ranges include the actual loaded font, unlike scrollWidth alone.
+const measurePtt=()=>Array.from(document.querySelectorAll('.hero-sector [data-cmd=ptt]'),button=>{
+ const box=button.getBoundingClientRect(),label=button.querySelector('span'),icon=button.querySelector('svg').getBoundingClientRect()
+ const range=document.createRange();range.selectNodeContents(label)
+ const text=range.getBoundingClientRect(),style=getComputedStyle(button),plateStyle=getComputedStyle(button,'::before')
+ const px=value=>Number.parseFloat(value)||0
+ const plate={left:box.left+px(plateStyle.left),right:box.right-px(plateStyle.right),top:box.top+px(plateStyle.top),bottom:box.bottom-px(plateStyle.bottom)}
+ const controls=Array.from(button.parentElement.querySelectorAll('button,a'),control=>{
+  const r=control.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+  return {command:control.dataset.cmd??'reaction',left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,reachable:!!hit&&control.contains(hit)}
+ })
+ return {seat:button.dataset.seat,label:label.textContent,fontSize:px(getComputedStyle(label).fontSize),lines:range.getClientRects().length,
+  width:box.width,height:box.height,textWidth:text.width,textHeight:text.height,privateNote:!!button.parentElement.querySelector('.hero-secret'),
+  direction:style.flexDirection,overflowX:button.scrollWidth-button.clientWidth,
+  clearance:{left:text.left-plate.left,right:plate.right-text.right,top:Math.min(icon.top,text.top)-plate.top,bottom:plate.bottom-Math.max(icon.bottom,text.bottom)},
+  controls,overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)))}
+})
+const assertPtt=(measured,width)=>{
+ assert.equal(measured.length,4)
+ assert.ok(measured.some(b=>b.seat==='2'&&b.privateNote),'exercise the second seat with its private-note control')
+ for(const button of measured){
+  const evidence=JSON.stringify({viewport:width,...button})
+  assert.equal(button.label.toLocaleUpperCase('ru-RU'),'УДЕРЖИВАТЬ',evidence)
+  assert.equal(button.lines,1,evidence)
+  assert.ok(button.fontSize>=12&&button.textWidth>0&&button.textHeight>0&&button.overflowX===0,evidence)
+  assert.ok(Object.values(button.clearance).every(value=>value>=0),evidence)
+  assert.ok(!button.overlap&&button.controls.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.right<=width&&b.top>=0&&b.bottom<=844&&b.reachable),evidence)
+  if(width<=370&&button.privateNote){
+   assert.ok(button.clearance.left>=6&&button.clearance.right>=6,evidence)
+   assert.ok(button.clearance.top>=4&&button.clearance.bottom>=4,evidence)
+  }
+ }
+}
 try{
  for(let i=0;i<150;i++){
   if(server.exitCode!==null)throw Error('Temporary game exited')
@@ -151,13 +184,36 @@ try{
  assert.equal(await curtain.textContent(),'')
  assert.equal(reveals().length,0,'handover cannot disclose the message')
  await button('secret',2).tap()
- await button('reveal-secret').tap()
+ const revealButton=button('reveal-secret')
+ await revealButton.hover()
+ await page.mouse.down()
  await page.waitForFunction(()=>document.querySelector('#curtain[open] h2')?.textContent==='Кассандра')
- assert.ok(await curtain.locator('p').count()>0)
+ assert.ok(await curtain.locator('[data-private-body]').count()>0)
  assert.deepEqual(reveals().map(frame=>frame.seat_index),[2])
- await button('hide-secret').tap()
+ await page.mouse.up()
+ await page.waitForFunction(()=>!document.querySelector('#curtain[open]'))
  assert.equal(await curtain.textContent(),'')
+ await button('secret',2).tap()
+ await button('reveal-secret').focus()
+ await page.keyboard.down('Space')
+ await page.waitForFunction(()=>document.querySelector('#curtain[open] h2')?.textContent==='Кассандра')
+ await page.keyboard.up('Space')
+ await page.waitForFunction(()=>!document.querySelector('#curtain[open]'))
+ assert.equal(await curtain.textContent(),'')
+ assert.deepEqual(reveals().map(frame=>frame.seat_index),[2,2])
  report.privateHandover=true
+ report.pttLayoutByViewport={}
+ for(const width of [320,360,390]){
+  await page.setViewportSize({width,height:844})
+  await page.evaluate(()=>document.fonts.ready)
+  await page.evaluate(()=>scrollTo(0,0))
+  const measured=await page.evaluate(measurePtt)
+  report.pttLayoutByViewport[width]=measured
+  await page.screenshot({path:resolve(out,'ptt-'+width+'.png')})
+  assertPtt(measured,width)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&scrollY===0))
+ }
+ await page.setViewportSize({width:390,height:844})
  // Listening passes the floor. Continue with the current speaker rather than
  // selecting an off-turn seat, whose action panel intentionally hides routes.
  const explorationSeat=await page.locator('.gold-handoff').getAttribute('data-active-seat')
@@ -219,10 +275,15 @@ try{
  assert.equal(await page.getByText('Боевые действия доступны герою, чей сейчас ход.').count(),0)
  report.stakeLayout=fit
  report.stakeLayoutByViewport={}
- for(const width of [320,360]){
+ for(const width of [320,360,390]){
   await page.setViewportSize({width,height:844})
-  report.stakeLayoutByViewport[width]=await page.evaluate(measureStake)
+  await page.evaluate(()=>document.fonts.ready)
+  const layout=await page.evaluate(measureStake)
+  layout.ptt=await page.evaluate(measurePtt)
+  report.stakeLayoutByViewport[width]=layout
   await page.screenshot({path:resolve(out,'intent-'+width+'.jpg')})
+  assert.ok(layout.inside&&layout.visible&&layout.scrollY===0,JSON.stringify({width,...layout}))
+  assertPtt(layout.ptt,width)
  }
  await page.setViewportSize({width:390,height:844})
  await page.screenshot({path:resolve(out,'intent.jpg')})

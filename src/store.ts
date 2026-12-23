@@ -1,3 +1,6 @@
+import {sealGrid} from './tactical-lock.ts'
+import {hydrateSoloGrid} from './solo-grid.ts'
+import {migrateCombatGrids} from './grid-migration.ts'
 import {openPartyTable} from './table-store.ts'
 import {openJournal,hydrateState} from './persistence.ts'
 import Database from 'better-sqlite3'
@@ -22,7 +25,7 @@ import { ARCHETYPES, validSetting } from './contract.ts'
 
 const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),owner:text('owner').notNull(),state_version:integer('state_version').notNull(),state:text('state').notNull()})
 const turns=sqliteTable('processed_turns',{campaign:text('campaign_id').notNull(),turn:text('turn_id').notNull(),player:text('player_id').notNull()})
-type Request = { type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
+type Request = { geometry_digest?:string, type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
 type RecordRow = {id:string,owner:string,state:string,state_version:number}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 export class Fault extends Error {}
@@ -98,6 +101,7 @@ export function openStore(file:string) {
     CREATE INDEX IF NOT EXISTS chronicles_by_game ON chronicle_entries(campaign_id);`)
   const journal=openJournal(db)
   const table=openPartyTable(db,worldOnly,(reason:string):never=>{throw new Fault(reason)})
+  migrateCombatGrids(db)
   const storage=drizzle(db)
   const getRow=(id:string)=>storage.select().from(campaigns).where(eq(campaigns.id,id)).get()
   // turn_logs also contains turns recorded by previous versions.
@@ -110,9 +114,11 @@ export function openStore(file:string) {
     return row
   }
   function sync(row:RecordRow,msg:Request,result='ok'){
-    const safe=view(hydrateState(row.state))
+    const loaded=hydrateState(row.state,row.id)
+    const geometry_digest=loaded.enemy?.tacticalScene?.tacticalLock?.geometry_digest
+    const safe=view(loaded)
     delete safe.seed
-    return {type:'STATE_SYNC',campaign_id:row.id,state_version:row.state_version,turn_id:msg.turn_id,result,view:safe}
+    return {type:'STATE_SYNC',...(geometry_digest?{geometry_digest}:{}),campaign_id:row.id,state_version:row.state_version,turn_id:msg.turn_id,result,view:safe}
   }
   async function draft(msg:Request) {
     check(msg&&uuid.test(msg.campaign_id)&&uuid.test(msg.player_id)&&uuid.test(msg.turn_id))
@@ -198,7 +204,8 @@ export function openStore(file:string) {
       if(!row) throw new Fault('missing')
       check(msg.type==='TURN'&&row.state_version>0)
       if(msg.state_version!==row.state_version)return sync(row,msg,'stale')
-      const before:Game=hydrateState(row.state)
+      const before:Game=hydrateState(row.state,row.id)
+      if(msg.geometry_digest!==undefined&&msg.geometry_digest!==before.enemy?.tacticalScene?.tacticalLock?.geometry_digest)return sync(row,msg,'stale')
       previous=before.chronicle.at(-1)||''
       action=clean(msg.action,100)
       const line=action==='say'?clean(msg.text,500):''
@@ -220,6 +227,7 @@ export function openStore(file:string) {
       }
       const version=(row?.state_version??0)+1
       journal.flush(msg.campaign_id,g)
+      if(g.enemy)sealGrid(msg.campaign_id,hydrateSoloGrid(g))
       const state=JSON.stringify(g)
       if(!row) db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,version,state)
       else check(db.prepare('UPDATE campaigns SET state=?,state_version=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?').run(state,version,row.id,row.state_version).changes===1,'stale')
@@ -238,7 +246,7 @@ export function openStore(file:string) {
    try{
     const row=getRow(campaign) as RecordRow|undefined
     if(!row?.state_version||table.has(campaign))throw new Fault('missing')
-    const g=hydrateState(row.state)
+    const g=hydrateState(row.state,row.id)
     const queued=journal.queue(campaign,proposal)
     const applied=queued&&journal.flush(campaign,g)>0
     if(applied)db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(JSON.stringify(g),campaign)
@@ -249,7 +257,7 @@ export function openStore(file:string) {
   function currentVoice(id:string,version:number,scene:string,text:string){
     const row=getRow(id)
     if(!row||row.state_version!==version)return
-    const g=hydrateState(row.state)
+    const g=hydrateState(row.state,row.id)
     if(g.node!==scene)return
     const roster=g.config.worldRoster
     if(!roster)return text

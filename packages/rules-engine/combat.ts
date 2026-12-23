@@ -64,6 +64,8 @@ export type CombatAdapters = {
  attack?: (context: ResolutionContext) => ActionResolution;
  magic?: (context: ResolutionContext) => ActionResolution;
  utilize?: (context: ResolutionContext) => ActionResolution;
+ /** Non-spell feature reactions retain the same admission and whitelist checks. */
+ reactionFeature?: (context: ResolutionContext & {feature:string}) => ActionResolution | undefined;
  prepareSpell?: (context: ResolutionContext & { spellId: string; slotSpent: boolean }) => ActionResolution;
  releaseSpell?: (context: ResolutionContext & { spellId: string }) => ActionResolution;
  startTurn?: (context: ResolutionContext) => ActionResolution[];
@@ -429,7 +431,9 @@ export class CombatTurnEngine {
    } else if (choice.kind === 'feature') {
     if (!actor.reactionFeatures.includes(choice.feature)) throw new Error('No feature grants this Reaction');
     if (choice.slotSpent) this.spendSlot(state, actorId); if (choice.verbal) this.breakHidden(state, actor, 'verbal-spell');
-    result = this.resolve(state, actor, 'Magic', { feature: choice.feature, payload: choice.payload });
+    const featureResult=this.adapters.reactionFeature?.({...this.context(state,actor,choice.payload),feature:choice.feature});
+    if(featureResult){text(featureResult.kind,'reaction feature resolution');result=featureResult;this.event(state,actorId,result.kind,result.detail);}
+    else result = this.resolve(state, actor, 'Magic', { feature: choice.feature, payload: choice.payload });
    } else {
     const ready = actor.readied; if (!ready || ready.trigger !== window.trigger) throw new Error('Ready trigger does not match');
     if (ready.response.kind === 'spell') {

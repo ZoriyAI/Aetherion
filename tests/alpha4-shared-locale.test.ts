@@ -5,7 +5,7 @@ import {TABLE_TEXT_CATALOG,TABLE_TEXT_KEYS,tableText} from '../web/shared-locale
 const locales=['ru-RU','en-US'] as const;
 const counts=[0,1,2,4,5,11,21];
 const allCounts=[...counts,14,22,25,101,111,1.5];
-const sampleArgs=(Count:number)=>({Count,Total:4,PlayerName:'Анна',HeroName:'Лира',DiegeticClass:'Шлюзовый лазутчик',TriggerActor:'Дозорный',SeatIndex:2,Value:15,Current:9,Max:12,Round:3,Level:5,Action:'Атака',Status:'Доступно',Feet:30,Time:'18:30',ClassName:'Резонансный бард',LocationName:'Плотина',StatusText:'Готов',Gravity:1,Progress:5,Ability:'Сила',Opponent:'Страж'});
+const sampleArgs=(Count:number)=>({Count,Total:4,PlayerName:'Анна',HeroName:'Лира',DiegeticClass:'Шлюзовый лазутчик',TriggerActor:'Дозорный',SeatIndex:2,Value:15,Current:9,Max:12,Round:3,Level:5,Action:'Атака',Status:'Доступно',Feet:30,Radius:20,Range:150,Targets:'Лира · Страж',Time:'18:30',ClassName:'Резонансный бард',LocationName:'Плотина',StatusText:'Готов',Gravity:1,Progress:5,Ability:'Сила',Opponent:'Страж',X:20,Y:5,Z:0,Bonus:2,Damage:14,ReducedDamage:14,TargetName:'Страж',FocusCost:1});
 const patterns=(entry:string|{forms:Record<string,string>})=>typeof entry==='string'?[entry]:Object.values(entry.forms);
 const names=(entry:string|{forms:Record<string,string>})=>[...new Set(patterns(entry).flatMap(pattern=>[...pattern.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map(match=>match[1])))].sort();
 
@@ -99,4 +99,12 @@ test('catalog is immutable, and dynamic argument text is never recursively forma
  }
  assert.equal(tableText('ru-RU','Close'),'Закрыть');assert.equal(tableText('en-US','Close'),'Close');
  assert.equal(tableText('ru-RU','PrivateCurtainTitle',{HeroName:'<Имя> {Count}'}),'Личное сообщение · <Имя> {Count}');
+});
+
+
+test('Deflect decision keys preserve exact resources and readable RU/EN terminology',()=>{
+ assert.equal(tableText('ru-RU','DeflectAttacksReaction',{Damage:14}),'Отражение атак · 14 урона · реакция, без Фокуса');
+ assert.equal(tableText('en-US','DeflectRedirectTarget',{TargetName:'Gate guard',FocusCost:1}),'Redirect: Gate guard · 1 Focus');
+ assert.equal(tableText('ru-RU','DeflectKeepFocus'),'Сохранить Фокус');
+ for(const locale of locales)for(const key of ['DeflectAttacksReaction','DeflectAttacksReduction','DeflectRedirectTarget','DeflectKeepFocus','DeflectAttacksDecisionTitle','DeflectRedirectDecisionTitle'])assert.ok(TABLE_TEXT_KEYS.includes(key));
 });

@@ -25,6 +25,8 @@ const ids=(g:ClassGame)=>legalActions(g).map(a=>a.id)
 const focus=(g:ClassGame)=>g.pilot!.sheet.resources.focus.remaining
 function duel(extra=false){
  const g=game('monk',6)
+ // This Deflect fixture has already expended its independent Sage Shield casting.
+ g.pilot!.sheet.resources['magic-initiate-free'].remaining=0
  const e=g.enemy!
  e.bonus=20;e.damageDice={count:1,sides:4,flat:2}
  if(extra)e.minion={name:{ru:'Страж',en:'Guard'},hp:10,maxHp:10,ac:10,bonus:20,damage:3,stunned:0,damageDice:e.damageDice,adjacentToMain:true}

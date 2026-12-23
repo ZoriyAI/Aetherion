@@ -71,6 +71,7 @@ test('live concentration save sees temp HP absorption; character sync preserves 
  let g=combat(classGame('ranger'));g.hero.hp=g.hero.maxHp;g.tempHP=30;
  g=sessionAct(g,'class:ranger:hunters-mark',undefined,low);assert.equal(g.tempHP,30);assert.equal(sessionView(g).rules!.concentration,true);
  g.enemy!.damage=1;g.enemy!.bonus=100;let calls=0;g=sessionAct(g,'guard',undefined,(min,max)=>max===20&&calls++<2?20:min);
+ if(g.shieldWindow)g=sessionAct(g,'reaction:take-hit',undefined,low);
  assert.equal(g.hero.hp,g.hero.maxHp);assert.ok(g.tempHP<30);assert.equal(sessionView(g).rules!.concentration,false);
 });
 test('strict waiting cannot cure indefinite Paralyzed and raw elapsed time is independent from author front timers',()=>{

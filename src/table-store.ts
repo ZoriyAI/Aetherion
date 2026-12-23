@@ -1,3 +1,5 @@
+import {sealGrid,verifyGrid} from './tactical-lock.ts'
+import {hydratePartyGrid} from './party-grid.ts'
 import type Database from 'better-sqlite3'
 import {createHash,randomBytes,randomUUID} from 'node:crypto'
 import type {Config} from './contract.ts'
@@ -8,10 +10,10 @@ import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
 import {projectTableWorld,tableWorldOpening} from './table-world.ts'
 import {prepareTableWorld} from './table-world-content.ts'
 
-import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,privateInfo} from './shared-device.ts'
+import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,privateInfo,commitPublicNarration} from './shared-device.ts'
 import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
 
-type Packet={locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
+type Packet={geometry_digest?:string,locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
  player_count?:number,config?:Config&{startLevel?:number},offline?:boolean,invite_code?:string,hero?:HeroRequest,
  action?:string,text?:string,mode?:string,target_player_id?:string,window_id?:string,proposal_id?:string,
  accept?:boolean,decision?:string,action_id?:string}
@@ -98,8 +100,10 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   record(m,0)
   return key
  }
- function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string}){
+ function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string},publicEmission=false){
   const previous=JSON.parse(row.state) as Scene,prev=previous.combat?.window
+  commitPublicNarration(state,row.state_version,publicEmission||state.gm!==previous.gm)
+  if(state.combat)sealGrid(row.id,hydratePartyGrid(state.combat))
   const next=state.combat?.window
   // Turn-engine window IDs are local to a battle, not global SQLite identities.
   const key=(windowId:string,scene:Scene)=>row.id+'/'+(scene.campaign?'battle-'+scene.campaign.battles+'/':'')+windowId
@@ -149,10 +153,15 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   return {type:'DRAFT_UPDATED',campaign_id:m.campaign_id,player_id:m.player_id,turn_id:m.turn_id,phase:'session_zero',
    state_version:0,locale:config.locale,content_locale:config.locale,config:publicConfig,...(shared?{}:{invite_code:invite}),seat_token:run.immediate(),player_count:count}
  }
+ function readScene(row:Row):Scene{
+  const saved=JSON.parse(row.state) as Scene
+  verifyGrid(row.id,saved.combat?.tacticalScene)
+  return saved
+ }
  function project(id:string,player:string){
   const row=room(id),members=seats(id)
   if(!members.some(p=>p.player_id===player))fail('seat_denied')
-  const scene:Scene=JSON.parse(row.state)
+  const scene=readScene(row)
   if(scene.shared&&row.owner!==player)fail('seat_denied')
   const contentLocale=scene.config.locale,locale=scene.locales?.[player]??contentLocale
   localizeScene(scene,locale);localizeTableDecisions(scene)
@@ -189,7 +198,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    proposal:scene.proposal?.actor===player?scene.proposal:undefined,
    window:win?.options.length?{...win,expires_at_ms:scene.deadline?.at}:undefined,
    messages:publicMessages.all(id).reverse(),whispers:scene.shared?[]:privateMessages.all(id,player,player).reverse(),
-   ...(scene.shared?publicDevice(scene,members.map(x=>x.player_id)):{})}
+   ...(scene.shared?publicDevice(scene,members.map(x=>x.player_id),row.state_version):{})}
  }
  function line(m:Packet){
   if(typeof m.text!=='string'||!m.text.trim()||m.text.length>500) return fail('invalid_text')
@@ -201,17 +210,20 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
  function elapse(row:Row,s:Scene,windowId:string,now:number){
   if(s.phase!=='combat'||!s.combat||s.deadline?.id!==windowId||s.deadline.at>now)return false
   if(!partyCombatExpire(s.combat,s.actors,windowId))return false
+  const publicLog=s.log
   finishCombatStep(s)
-  save(row,s,true)
+  save(row,s,true,undefined,s.log!==publicLog)
   return true
  }
  const expire=db.transaction((id:string,windowId:string,now:number)=>{
   const row=room(id)
-  return elapse(row,JSON.parse(row.state),windowId,now)
+  return elapse(row,readScene(row),windowId,now)
  })
  function update(m:Packet,proposal?:TableIntentProposal):Update{
-  const row=room(m.campaign_id),s:Scene=JSON.parse(row.state),members=seats(row.id),ids=members.map(x=>x.player_id)
+  const row=room(m.campaign_id),s=readScene(row),members=seats(row.id),ids=members.map(x=>x.player_id)
   const p=s.shared?ids[(m.seat_index??1)-1]:m.player_id
+  // announce replaces this array even when capped history and text are identical.
+  const publicLog=s.log
   if(m.type==='SEAT_JOIN'){
    if(s.shared)fail('invite_denied')
    if(m.invite_code!==row.invite||ids.includes(p))fail('invite_denied')
@@ -242,7 +254,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    record(m,row.state_version)
    return recipient?{result:'ok',audience:'pair',whisper:{from:p,recipient_id:recipient,text,turn_id:m.turn_id}}:{result:'ok',audience:'all'}
   }
-  if(row.state_version!==m.state_version)return {result:'stale',audience:'self'}
+  if(row.state_version!==m.state_version||m.geometry_digest!==undefined&&m.geometry_digest!==s.combat?.tacticalScene?.tacticalLock?.geometry_digest)return {result:'stale',audience:'self'}
   switch(m.type){
    case 'SEAT_READY':{
     if(s.phase!=='lobby'||!m.hero) return fail('not_lobby')
@@ -305,7 +317,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   }
   if(s.shared)s.shared.table.seats[m.seat_index!-1].lastSpokeAtMs=Date.now()
   save(row,s,false,m.type==='REACTION_DECISION'?{player:p,action:m.decision==='use'?m.action_id!:'decline'}:
-    m.type==='DECLINE_ALL'?{player:'all',action:'decline'}:undefined)
+    m.type==='DECLINE_ALL'?{player:'all',action:'decline'}:undefined,s.log!==publicLog||m.type==='SEAT_READY')
   record(m,row.state_version)
   return {result:'ok',audience:'all'}
  }
@@ -315,7 +327,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   let proposal:TableIntentProposal|undefined
   if(m.type==='TABLE_PROPOSE'){
    authorize(m)
-   const row=room(m.campaign_id),s:Scene=JSON.parse(row.state)
+   const row=room(m.campaign_id),s=readScene(row)
    localizeScene(s,m.locale??s.locales?.[m.player_id]??s.config.locale)
    if(!duplicate(m)&&row.state_version===m.state_version){
     const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id

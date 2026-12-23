@@ -16,7 +16,7 @@ const read=(key,store=localStorage)=>{try{return JSON.parse(store.getItem('aethe
 const write=(key,obj,store=localStorage)=>{try{store.setItem('aetherion.'+key,JSON.stringify(obj))}catch{}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 let lang=read('language')||'ru-RU',prefs={music:true,speech:true,...read('preferences')},save=read('save'),draftId=read('draft')
-let catalog={},screen='main',socket,cleanup,keeper,turn=read('pending',sessionStorage),version=0,current,config,timeout,retry=300,online=false,interviewStep=0,localAI=false
+let catalog={},screen='main',socket,cleanup,keeper,turn=read('pending',sessionStorage),version=0,geometryDigest,current,config,timeout,retry=300,online=false,interviewStep=0,localAI=false
 let draftTimer,dirtyDraft=false,quietTurnId=null,afterDraftAction=null,setupStage='world'
 const ui=(key,args={})=>tableText(lang,key,args)
 const audio=createAudio()
@@ -52,6 +52,7 @@ function address(){return {campaign_id:crypto.randomUUID(),player_id:crypto.rand
 function request(type,data={},identity=save){
  if(turn){if(turn.turn_id===quietTurnId&&type!=='DRAFT_ANSWER')afterDraftAction=()=>request(type,data,identity);return}
  turn={...identity,turn_id:crypto.randomUUID(),state_version:version,type,...data}
+ if(type==='TURN'&&geometryDigest)turn.geometry_digest=geometryDigest
  if(type==='DRAFT_ANSWER'&&data.text==='')quietTurnId=turn.turn_id
  write('pending',turn,sessionStorage);waiting()
  transmit()
@@ -148,6 +149,7 @@ function connect(){
   save={campaign_id:m.campaign_id,player_id:prev.player_id};write('save',save)
   if(prev.type==='FORGE'){draftId=null;write('draft',null)}
   version=m.state_version
+  geometryDigest=m.geometry_digest
   if(m.result==='stale')notice(ui('SoloOtherTabSynchronized'))
   play(m.view,prev)
  }

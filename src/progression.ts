@@ -1,3 +1,4 @@
+import {hydrateSoloGrid} from './solo-grid.ts'
 import {characterArmorClass} from './character-equipment.ts';
 import {rollAbilityScores,validateStandardArray} from '../packages/rules-engine/dice.ts'
 import type {AbilityScores,DiceRoll} from '../packages/rules-engine/dice.ts'
@@ -109,7 +110,7 @@ function canPlan(sheet:CharacterState,id:ClassId):boolean {
  try{addClassLevel(sheet,id);return true;}catch(error){if(error instanceof RangeError)return false;throw error;}
 }
 function newActions(g:PilotGame):Action[] {
- const p=g.pilot;if(!p||g.pending||('deflectWindow' in g&&g.deflectWindow)||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
+ const p=g.pilot;if(!p||g.pending||(('deflectWindow' in g&&g.deflectWindow)||g.shieldWindow)||g.classCombat?.fireballAim||g.classCombat?.smiteWindow||g.smiteAttackContinuation||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
  const a:Action[]=[];
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
  if(!g.enemy){
@@ -190,6 +191,7 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  if(action==='short-rest'||action==='long-rest')p.sheet=restCharacter(p.sheet,action==='short-rest'?'short':'long');
  if(action==='long-rest'&&p.originRules==='phb2024'&&p.sheet.origin.speciesId==='human')g.hero.inspiration=true;
  if(!source.enemy&&g.enemy)p.combatSerial++;
+ if(g.enemy)hydrateSoloGrid(g);
  const dawnBefore=Math.floor(source.minutes/1440),dawnAfter=Math.floor(g.minutes/1440);
  if(dawnAfter>dawnBefore)p.gear=rechargeArtifacts(p.gear,{trigger:'dawn',ordinal:dawnAfter},rng);
  if(source.node==='observatory'&&!source.flags.includes('aligned')&&g.flags.includes('aligned'))p.gear=rechargeArtifacts(p.gear,{trigger:'reactor',ordinal:g.version},rng);

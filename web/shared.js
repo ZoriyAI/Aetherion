@@ -6,14 +6,17 @@ import {mountSharedStage} from './shared-stage.js'
 import {mountKeeper} from './keeper.js'
 import {mountDice} from './dice.js'
 import {createSharedVoice} from './shared-voice.js'
+import {createSharedPrivacy} from './shared-privacy.js'
+import {sharedNarration} from './shared-narration.js'
 
 const $=s=>document.querySelector(s)
 const storageKey='aetherion.shared.v16'
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 const save=(key,v)=>{try{localStorage.setItem(key,JSON.stringify(v));return true}catch{return false}}
 const prior=get(storageKey,[])
-let identity=null,connection=null,request=null,reconnectTimer,commandTimer,keeper,stage,disposeDice,lastDie,spoken='',audio
-let captured=null,transcriptSeat=0,transcriptTimer,secretSeat=null,affirm=null
+let identity=null,connection=null,request=null,reconnectTimer,commandTimer,keeper,stage,disposeDice,lastDie,audio
+let captured=null,transcriptSeat=0,transcriptTimer,affirm=null
+const privacy=createSharedPrivacy()
 const draft={}
 // A shared device has one visible editor, but every player owns an unsent draft.
 const intentDrafts=new Map()
@@ -32,7 +35,7 @@ function notice(message=''){
 }
 const voice=createSharedVoice({
  onText(index,text){
-  if(secretSeat!==null||document.hidden||m.armed||m.busy)return
+  if(privacy.seat!==null||document.hidden||m.armed||m.busy)return
   readDraft();m.transcript=text;transcriptSeat=index
   clearTimeout(transcriptTimer);draw()
   $('#transcript')?.scrollIntoView({block:'nearest'})
@@ -51,11 +54,12 @@ const voice=createSharedVoice({
  onError:()=>notice(ui('VoiceUnavailable'))
 })
 function say(text){
- if(!text||!m.voice||document.hidden||secretSeat!==null||captured||m.transcript)return
+ if(!text||!m.voice||document.hidden||privacy.seat!==null||captured||m.transcript)return
  void voice.speak(text,m.locale)
+ return true
 }
 function chime(seat){
- if(!m.voice||!seat||!audio||audio.state!=='running'||document.hidden||secretSeat!==null)return
+ if(!m.voice||!seat||!audio||audio.state!=='running'||document.hidden||privacy.seat!==null)return
  const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain()
  osc.frequency.value=[0,392,493.88,587.33,659.25][seat]
  gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.055,now+.016);gain.gain.exponentialRampToValueAtTime(.0001,now+.55)
@@ -148,30 +152,18 @@ function applyTranscript(){
  const target=m.stage==='play'?'#intent-form':m.stage==='world'?'#world-form':'#hero-form'
  $(target)?.scrollIntoView({block:'nearest'})
 }
-function handoff(prev){
- const r=m.room,a=active(),reaction=r.reactions?.[0],step=r.combat?.turn
- if(r.phase==='lobby'){if(r.gm!==prev?.gm)say(r.gm);return}
- if(reaction){
-  const actor=member(reaction.seat)
-  if(!actor)return
-  const key=reaction.window_id+'-'+reaction.seat
-  if(key!==spoken){spoken=key;chime(reaction.seat)
-   const choices=reaction.options.filter(option=>option.id!=='decline')
-   if(choices.length){
-    const options=choices.length===1?choices[0].label:ui('OptionsCount',{Count:choices.length})
-    say(ui('RespondPrompt',{HeroName:actor.hero_name})+'. '+options)
-   }
-  }
-  return
- }
- if(a&&(!prev||prev.turn_floor!==r.turn_floor||prev.combat?.turn!==step||prev.phase!==r.phase)){
-  const badge=r.combat?.participants.find(p=>p.id===a.player_id)
-  const move=badge?.movementLeft
-  chime(a.seat_index)
-  const line=ui('TurnSpoken',{HeroName:a.hero_name})+(Number.isFinite(move)?' '+ui('MovementAvailable',{Count:move}):'')
-  const publicLine=r.phase==='explore'?r.gm+' ':''
-  say(publicLine+line)
- }else if(r.gm!==prev?.gm)say(r.gm)
+function handoff(prev,resumed=false){
+ const cue=sharedNarration(m.room,prev,m.locale,{resumed,lastNarrationSeq:identity?.narrationSeq});
+ if(cue.chimeSeat)chime(cue.chimeSeat);
+ if(cue.text&&say(cue.text))rememberNarration(cue.narrationSeq);
+}
+// This cursor acknowledges a TTS dispatch, not proof of complete listening.
+// It survives a page/socket restart and contains no narration or private body.
+function rememberNarration(seq){
+ if(!identity?.token||!Number.isSafeInteger(seq)||seq<0)return
+ const previous=Number.isSafeInteger(identity.narrationSeq)&&identity.narrationSeq>=0?identity.narrationSeq:-1
+ if(seq<=previous)return
+ identity.narrationSeq=seq;storeSeat(identity.token)
 }
 function storeSeat(token){
  identity.token=token
@@ -183,6 +175,7 @@ function endCommand(){
  const req=request;request=null;m.busy=false;clearTimeout(commandTimer);return req
 }
 function disconnect(){
+ cancelCapture();voice.stop();conceal()
  clearTimeout(reconnectTimer);endCommand()
  const old=connection;connection=null;old?.close()
 }
@@ -203,9 +196,10 @@ function connect(start){
   }
   if(packet.campaign_id!==identity?.campaign)return
   if(packet.type==='PRIVATE_INFO'){
-   if(packet.turn_id!==request?.turn_id)return
+   if(request?.type!=='PRIVATE_REVEAL'||packet.turn_id!==request.turn_id)return
    endCommand()
-   if(secretSeat===packet.seat_index&&$('#curtain').open&&!document.hidden)reveal(packet.observations)
+   const lines=privacy.accept(packet)
+   if(lines&&$('#curtain').open&&!document.hidden)reveal(lines)
    return
   }
   if(packet.type!=='ROOM_SYNC'||packet.table_mode!=='shared_device'||packet.player_id!==identity?.player)return
@@ -231,14 +225,14 @@ function connect(start){
   }
   draw()
   if(!prev||prev.phase!==packet.phase)scrollTo({top:0,behavior:'instant'})
-  handoff(prev)
+  handoff(prev,req?.type==='SEAT_RESUME')
   if(packet.result==='stale')notice(ui('TableChanged'))
   if(packet.plans.length&&req&&['TABLE_ACTION','TABLE_PROPOSE'].includes(req.type))scrollTo({top:0,behavior:'instant'})
   if(packet.reactions.length&&!prev?.reactions?.length)scrollTo({top:0,behavior:'instant'})
  }
  ws.onclose=()=>{
   if(ws!==connection)return
-  conceal();endCommand();draw()
+  cancelCapture();voice.stop();conceal();endCommand();draw()
   if(identity?.token){
    notice(ui('Reconnecting'))
    reconnectTimer=setTimeout(()=>connect(()=>send('SEAT_RESUME')),1100)
@@ -248,11 +242,12 @@ function connect(start){
 function send(type,body={}){
  if(request||connection?.readyState!==WebSocket.OPEN||!identity)return
  const packet={type,locale:m.locale,campaign_id:identity.campaign,player_id:identity.player,turn_id:crypto.randomUUID(),
-  state_version:m.room?.state_version??0,seat_token:identity.token,seat_index:m.seat,...body}
+  state_version:m.room?.state_version??0,geometry_digest:m.room?.combat?.tacticalScene?.tacticalLock?.geometry_digest,seat_token:identity.token,seat_index:m.seat,...body}
  request=packet;m.busy=true;notice()
  if(type!=='PRIVATE_REVEAL')draw()
  commandTimer=setTimeout(()=>{if(request===packet)connection?.close()},45000)
  connection.send(JSON.stringify(packet))
+ return packet
 }
 function newWorld(){
  disconnect();voice.stop();clearTranscript();disarm();conceal();identity=null
@@ -279,33 +274,45 @@ function curtainButton(cmd,label){
 }
 function curtainText(tag,line){const el=document.createElement(tag);el.textContent=line;return el}
 function secret(index){
- voice.stop();clearTranscript();secretSeat=index
- const el=$('#curtain')
- const target=member(index);el.replaceChildren(curtainText('p',ui('PrivateCurtainHandover',{PlayerName:target.player_name||ui('PlayerNumber',{SeatIndex:index})})),curtainText('h2',ui('PrivateCurtainTitle',{HeroName:target.hero_name})),
-  curtainText('p',ui('PrivateCurtainHint')),
-  curtainButton('reveal-secret',ui('OpenCurtain')),curtainButton('hide-secret',ui('ReturnToTable')))
- el.showModal()
+ const target=member(index);if(!target)return
+ cancelCapture();voice.stop();clearTranscript();privacy.open(index)
+ const el=$('#curtain'),body=document.createElement('div');body.dataset.privateBody=''
+ const revealButton=curtainButton('reveal-secret',ui('SharedHoldToReveal'))
+ revealButton.setAttribute('aria-pressed','false');revealButton.title=ui('OpenCurtain');revealButton.style.touchAction='none'
+ const hint=curtainText('p',ui('SharedHoldToRevealHint'));hint.id='private-hold-hint';revealButton.setAttribute('aria-describedby',hint.id)
+ el.replaceChildren(curtainText('p',ui('PrivateCurtainHandover',{PlayerName:target.player_name||ui('PlayerNumber',{SeatIndex:index})})),curtainText('h2',ui('PrivateCurtainTitle',{HeroName:target.hero_name})),
+  curtainText('p',ui('PrivateCurtainHint')),hint,revealButton,body,curtainButton('hide-secret',ui('ReturnToTable')))
+ el.showModal();revealButton.focus()
 }
 function reveal(lines){
- $('#curtain').replaceChildren(curtainText('h2',member(secretSeat).hero_name),...lines.map(line=>curtainText('p',line)),
-  curtainButton('hide-secret',ui('CloseCurtain')))
- button('hide-secret')?.focus()
+ const el=$('#curtain');el.querySelector('h2').textContent=member(privacy.seat)?.hero_name??''
+ el.querySelector('[data-private-body]').replaceChildren(...lines.map(line=>curtainText('p',line)))
+ button('hide-secret').textContent=ui('CloseCurtain')
 }
 function conceal(){
- secretSeat=null
+ privacy.close()
+ if(request?.type==='PRIVATE_REVEAL')endCommand()
  const el=$('#curtain');el.replaceChildren();if(el.open)el.close()
 }
+function holdSecret(el,key){
+ if(m.busy||captured||document.hidden||!$('#curtain').open||!privacy.hold(key))return false
+ voice.stop();el.setAttribute('aria-pressed','true')
+ const packet=send('PRIVATE_REVEAL',{seat_index:privacy.seat})
+ if(!packet||!privacy.expect(packet.turn_id)){conceal();return false}
+ return true
+}
+function releaseSecret(key){if(privacy.release(key))conceal()}
 $('#curtain').addEventListener('cancel',e=>{e.preventDefault();conceal()})
 function click(cmd,index,id){
  if(cmd==='hide-secret'){conceal();return}
  if(m.busy||captured)return
  if(m.armed&&!['confirm','cancel'].includes(cmd))return
- if(secretSeat!==null&&cmd!=='reveal-secret')return
+ if(privacy.seat!==null&&cmd!=='reveal-secret')return
  readDraft();preloadAudio();notice()
  if(m.transcript&&!['apply-transcript','cancel-transcript'].includes(cmd))clearTranscript()
  const room=m.room
  switch(cmd){
-  case 'voice':m.voice=!m.voice;save('aetherion.shared.sound',m.voice);if(!m.voice)voice.stop();else say($('#subtitle').textContent);break
+  case 'voice':m.voice=!m.voice;save('aetherion.shared.sound',m.voice);if(!m.voice)voice.stop();else if(say($('#subtitle').textContent))rememberNarration(m.room?.narration_seq);break
   case 'locale':
    voice.stop()
    m.locale=m.locale==='ru-RU'?'en-US':'ru-RU'
@@ -344,7 +351,7 @@ function click(cmd,index,id){
   case 'confirm':{const run=affirm;disarm();run?.();return}
   case 'cancel':disarm();break
   case 'secret':secret(index);return
-  case 'reveal-secret':send('PRIVATE_REVEAL',{seat_index:secretSeat});return
+  case 'reveal-secret':return
   case 'cancel-transcript':clearTranscript();break
   case 'apply-transcript':applyTranscript();return
   default:return
@@ -379,7 +386,7 @@ document.addEventListener('submit',e=>{
  if(cmd)click(cmd)
 })
 function press(el,key){
- if(!el||el.disabled||captured||m.busy||m.armed||secretSeat!==null)return
+ if(!el||el.disabled||captured||m.busy||m.armed||privacy.seat!==null)return
  readDraft();clearTranscript()
  const index=Number(el.dataset.seat)
  if(voice.start(index,m.locale))captured={index,key}
@@ -390,25 +397,29 @@ function release(key){
  const {index}=captured;captured=null;voice.release(index)
 }
 document.addEventListener('pointerdown',e=>{
+ const secret=e.target.closest('[data-cmd="reveal-secret"]')
+ if(secret&&e.button===0){e.preventDefault();if(holdSecret(secret,e.pointerId))secret.setPointerCapture(e.pointerId);return}
  const el=e.target.closest('[data-cmd="ptt"]')
  if(!el||e.button!==0)return
  e.preventDefault();press(el,e.pointerId)
  if(captured?.key===e.pointerId)el.setPointerCapture(e.pointerId)
 })
-document.addEventListener('pointerup',e=>release(e.pointerId))
-document.addEventListener('pointercancel',e=>{if(captured?.key===e.pointerId)cancelCapture()})
-document.addEventListener('lostpointercapture',e=>{if(captured?.key===e.pointerId)cancelCapture()})
+document.addEventListener('pointerup',e=>{releaseSecret(e.pointerId);release(e.pointerId)})
+document.addEventListener('pointercancel',e=>{releaseSecret(e.pointerId);if(captured?.key===e.pointerId)cancelCapture()})
+document.addEventListener('lostpointercapture',e=>{releaseSecret(e.pointerId);if(captured?.key===e.pointerId)cancelCapture()})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&m.armed){disarm();draw();return}
+ const secret=e.target.closest('[data-cmd="reveal-secret"]')
+ if(secret&&['Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)holdSecret(secret,e.code);return}
  const el=e.target.closest('[data-cmd="ptt"]')
  if(!el||!['Space','Enter'].includes(e.code))return
  e.preventDefault();if(!e.repeat)press(el,e.code)
 })
-document.addEventListener('keyup',e=>release(e.code))
+document.addEventListener('keyup',e=>{releaseSecret(e.code);release(e.code)})
 function cover(){cancelCapture();voice.stop();clearTranscript();conceal();if($('#transcript'))draw()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cover()})
 window.addEventListener('pagehide',cover)
-window.addEventListener('blur',cancelCapture)
+window.addEventListener('blur',cover)
 setInterval(()=>{for(const el of document.querySelectorAll('[data-until]')){
  const at=Number(el.dataset.until);if(at>0)el.textContent=ui('SecondsCount',{Count:Math.max(0,Math.ceil((at-Date.now())/1000))})
 }},500)

@@ -2084,6 +2084,16 @@
       "ru-RU": "Фэнтези, нуар, космоопера…",
       "en-US": "Fantasy, noir, space opera…"
     },
+    "SharedHoldToReveal": {
+      "table": "SharedPhone",
+      "ru-RU": "Удерживайте, чтобы показать",
+      "en-US": "Hold to reveal"
+    },
+    "SharedHoldToRevealHint": {
+      "table": "SharedPhone",
+      "ru-RU": "Отпустите кнопку, чтобы сразу скрыть сообщение.",
+      "en-US": "Release the button to hide the message immediately."
+    },
     "SharedTable": {
       "table": "SharedPhone",
       "ru-RU": "Общий стол",
@@ -2769,6 +2779,171 @@
       "table": "Common",
       "ru-RU": "Решение после броска",
       "en-US": "After-roll decision"
+    },
+    "SoloPlayAimBack": {
+      "table": "Common",
+      "ru-RU": "Предыдущая доступная точка",
+      "en-US": "Previous available center"
+    },
+    "SoloPlayAimCancelFree": {
+      "table": "Common",
+      "ru-RU": "Без траты действия и ячейки",
+      "en-US": "No action or slot spent"
+    },
+    "SoloPlayAimCenter": {
+      "table": "Common",
+      "ru-RU": "Центр сферы: {Feet} фт",
+      "en-US": "Sphere center: {Feet} ft"
+    },
+    "SoloPlayAimChart": {
+      "table": "Common",
+      "ru-RU": "Сфера: центр {Feet} фт, радиус {Radius} фт. Позиции и цели указаны ниже.",
+      "en-US": "Sphere: center {Feet} ft, radius {Radius} ft. Positions and targets are listed below."
+    },
+    "SoloPlayAimConfirm": {
+      "table": "Common",
+      "ru-RU": "Применить",
+      "en-US": "Cast"
+    },
+    "SoloPlayAimConfirmSelf": {
+      "table": "Common",
+      "ru-RU": "Применить и получить урон",
+      "en-US": "Cast and take damage"
+    },
+    "SoloPlayAimCoordinates": {
+      "table": "Common",
+      "ru-RU": "Центр X {X} · Y {Y} · Z {Z} фт",
+      "en-US": "Center X {X} · Y {Y} · Z {Z} ft"
+    },
+    "SoloPlayAimCover": {
+      "table": "Common",
+      "ru-RU": "Укрытие: +{Bonus} к спасброску",
+      "en-US": "Cover: +{Bonus} to save"
+    },
+    "SoloPlayAimDetails": {
+      "table": "Common",
+      "ru-RU": "Расчёт и эффекты",
+      "en-US": "Resolution and effects"
+    },
+    "SoloPlayAimFeet": {
+      "table": "Common",
+      "ru-RU": "{Feet} фт",
+      "en-US": "{Feet} ft"
+    },
+    "SoloPlayAimFireCount": {
+      "table": "Common",
+      "ru-RU": "Загорится предметов: {Count}",
+      "en-US": "Objects ignited: {Count}"
+    },
+    "SoloPlayAimFireball": {
+      "table": "Common",
+      "ru-RU": "Огненный шар · прицеливание",
+      "en-US": "Fireball · choose the center"
+    },
+    "SoloPlayAimForward": {
+      "table": "Common",
+      "ru-RU": "Следующая доступная точка",
+      "en-US": "Next available center"
+    },
+    "SoloPlayAimFullCover": {
+      "table": "Common",
+      "ru-RU": "Полное укрытие",
+      "en-US": "Total cover"
+    },
+    "SoloPlayAimGeometry": {
+      "table": "Common",
+      "ru-RU": "Радиус {Radius} фт · дальность {Range} фт",
+      "en-US": "Radius {Radius} ft · range {Range} ft"
+    },
+    "SoloPlayAimGrid": {
+      "table": "Common",
+      "ru-RU": "Клетка 5 фт · радиус {Radius} фт",
+      "en-US": "5-ft grid · {Radius}-ft radius"
+    },
+    "SoloPlayAimHeight": {
+      "table": "Common",
+      "ru-RU": "Высота Z · {Feet} фт",
+      "en-US": "Height Z · {Feet} ft"
+    },
+    "SoloPlayAimHint": {
+      "table": "Common",
+      "ru-RU": "Перемещайте центр сферы. Заклинание сработает только после подтверждения.",
+      "en-US": "Move the sphere’s center. The spell is cast only when you confirm."
+    },
+    "SoloPlayAimLateral": {
+      "table": "Common",
+      "ru-RU": "Смещение Y · {Feet} фт",
+      "en-US": "Offset Y · {Feet} ft"
+    },
+    "SoloPlayAimMain": {
+      "table": "Common",
+      "ru-RU": "Основной противник",
+      "en-US": "Main opponent"
+    },
+    "SoloPlayAimMinion": {
+      "table": "Common",
+      "ru-RU": "Второй противник",
+      "en-US": "Second opponent"
+    },
+    "SoloPlayAimNoTargets": {
+      "table": "Common",
+      "ru-RU": "нет целей",
+      "en-US": "no targets"
+    },
+    "SoloPlayAimObstacle": {
+      "table": "Common",
+      "ru-RU": "Преграда",
+      "en-US": "Obstacle"
+    },
+    "SoloPlayAimPactSlot": {
+      "table": "Common",
+      "ru-RU": "{Level} · договор",
+      "en-US": "{Level} · pact"
+    },
+    "SoloPlayAimPoint": {
+      "table": "Common",
+      "ru-RU": "Точка центра · стрелки клавиатуры или ползунок",
+      "en-US": "Center point · arrow keys or slider"
+    },
+    "SoloPlayAimPointUnavailable": {
+      "table": "Common",
+      "ru-RU": "Для этой точки нет выбранной ячейки. Переместите центр или выберите другую ячейку.",
+      "en-US": "This center is unavailable with the selected slot. Move the center or choose another slot."
+    },
+    "SoloPlayAimPositionUnknown": {
+      "table": "Common",
+      "ru-RU": "Положение не уточнено",
+      "en-US": "Position unconfirmed"
+    },
+    "SoloPlayAimSafe": {
+      "table": "Common",
+      "ru-RU": "Герой вне сферы поражения.",
+      "en-US": "You are outside the blast."
+    },
+    "SoloPlayAimSelfWarning": {
+      "table": "Common",
+      "ru-RU": "Вы внутри сферы и тоже получите урон.",
+      "en-US": "You are inside the sphere and will also take damage."
+    },
+    "SoloPlayAimSlot": {
+      "table": "Common",
+      "ru-RU": "Ячейка заклинания",
+      "en-US": "Spell slot"
+    },
+    "SoloPlayAimStandardSlot": {
+      "table": "Common",
+      "ru-RU": "{Level} · обычная",
+      "en-US": "{Level} · standard"
+    },
+    "SoloPlayAimTactical": {
+      "table": "Common",
+      "ru-RU": "Тактическая схема · вид сверху",
+      "en-US": "Tactical map · top view"
+    },
+    "SoloPlayAimTargets": {
+      "table": "Common",
+      "ru-RU": "В сфере: {Targets}",
+      "en-US": "In the sphere: {Targets}"
     },
     "SoloPlayAlignmentCE": {
       "table": "Common",
@@ -4233,6 +4408,36 @@
       "table": "SharedPhone",
       "ru-RU": "Ваш ход",
       "en-US": "Your turn"
+    },
+    "DeflectAttacksReaction": {
+      "table": "SharedPhone",
+      "ru-RU": "Отражение атак · {Damage} урона · реакция, без Фокуса",
+      "en-US": "Deflect Attacks · {Damage} damage · Reaction, no Focus"
+    },
+    "DeflectAttacksReduction": {
+      "table": "SharedPhone",
+      "ru-RU": "{PlayerName}: Отражение атак снижает урон на {ReducedDamage}.",
+      "en-US": "{PlayerName}: Deflect Attacks reduces damage by {ReducedDamage}."
+    },
+    "DeflectRedirectTarget": {
+      "table": "SharedPhone",
+      "ru-RU": "Перенаправить: {TargetName} · {FocusCost} Фокус",
+      "en-US": "Redirect: {TargetName} · {FocusCost} Focus"
+    },
+    "DeflectKeepFocus": {
+      "table": "SharedPhone",
+      "ru-RU": "Сохранить Фокус",
+      "en-US": "Keep Focus"
+    },
+    "DeflectAttacksDecisionTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Отражение атак",
+      "en-US": "Deflect Attacks"
+    },
+    "DeflectRedirectDecisionTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Перенаправить удар или сохранить Фокус",
+      "en-US": "Redirect the attack or keep Focus"
     }
   }
 }

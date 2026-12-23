@@ -111,6 +111,13 @@ export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:numb
    rounds=Math.max(rounds,g.enemy.round);
    const available=adapter.actions(g);
    let choice=policy==='live'?engine.recommendBattleAction(g,available):referenceRecommendation(g,available);
+   if(policy==='reference-legal'&&g.shieldWindow){
+    choice={id:'reaction:take-hit',reason:'Preserve the reference policy without an automatic Shield or slot cost'};
+   }
+   if(policy==='reference-legal'&&g.smiteAttackContinuation&&available.some(a=>a.id.startsWith('smite-retarget:'))){
+    const retarget=available.find(a=>a.id==='smite-retarget:main'||a.id==='smite-retarget:minion');
+    choice={id:retarget?.id??'smite-retarget:decline',reason:'Resolve the remaining weapon attack against a legal target or end it explicitly'};
+   }
    if(policy==='reference-legal'&&g.deflectWindow){
     choice={id:g.deflectWindow.stage==='reduce'?'reaction:deflect':'reaction:keep-focus',reason:'Replicate the old first-hit defense without granting free redirection'};
    }

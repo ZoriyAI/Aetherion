@@ -1,4 +1,7 @@
-import {actor,adversary,distraction,targetSaveBonus,type Adversary} from './encounter-actors.ts'
+import {hydrateSoloGrid,soloGridView} from './solo-grid.ts'
+import {gridDistanceFt,euclideanDistanceFt,evaluateCover,coverBonus} from '../packages/rules-engine/tactical-grid.ts'
+import {actor,adversary,encounterIdentity,distraction,targetSaveBonus,type Adversary,type CreatureIdentity} from './encounter-actors.ts'
+import {shieldPayments,shieldPaymentId,castSoloShield} from './solo-shield.ts'
 import {characterEquipment,CHARACTER_WEAPONS} from './character-equipment.ts'
 import {classDefinition,spendClassResource} from './classes.ts'
 import {classCombatActions,queueClassCombatAction,resolveClassCombatPending,finishClassMainAction,classMainActionAvailable,classWeaponAttackBegan,classWeaponHitBonus,openClassSmiteWindow,isClassCombat,classTurnDefense,canUseMartialArts,consumeClassAttackAdvantage,classMovementLocked,classHexHitDamage,classTargetDropped,classSneakAttackDamage,canDeflectAttack,classDeflectAttack,classAttackAdvantages,classHasConcentration,loseClassConcentration,type ClassActionHost} from './class-actions.ts'
@@ -29,7 +32,7 @@ export const abilityBudget = (shards:string[],tier=1)=>{
 };
 export type HeroModifiers={sourceId:string,weaponMastery?:WeaponMastery,hpBonus?:number,acBonus?:number,attackBonus?:number,damageBonus?:number,saveBonus?:number,hitDie?:6|8|10|12,extraAttacks?:number,uncommonCount?:number,rareCount?:number,wandItems?:number,auraItems?:number};
 type Pending={revealed?:boolean,rawFaces?:number[],kind:string,label:string,dc:number,bonus:number,face:number,damage:number,criticalDamage:number,bonusAction?:boolean,secondAttack?:{advantage?:number,reserveFace?:number,face:number,rawFaces?:number[],damage:number,criticalDamage:number},followUp?:{kind:'nick'|'cleave',target:'main'|'minion',face:number,rawFaces:number[],damage:number,criticalDamage:number},advantage:number};
-type Enemy={actor?:Adversary,damageDice?:DiceSpec,legendaryDice?:DiceSpec,dexMod?:number,hasLairActionInit20?:boolean,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,phase:number,round:number,zone:number,intent:string,stunned:number,mark:number,resistance:number,legendary:number,partialControl:number,difficulty:'low'|'moderate'|'high'|'boss',saveDC:number,cr:number,arena:boolean,phaseGateRound?:number,controlPenalty:number,sapped?:boolean,slowed?:number,prone?:boolean,totalDPR:number,legendaryDamage:number,minion?:{actor?:Adversary,damageDice?:DiceSpec,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,stunned:number,sapped?:boolean,slowed?:number,prone?:boolean,adjacentToMain?:boolean}};
+type Enemy=import('./solo-grid.ts').SoloBoard & {creatureType?:CreatureIdentity["creatureType"],source?:string,actor?:Adversary,damageDice?:DiceSpec,legendaryDice?:DiceSpec,dexMod?:number,hasLairActionInit20?:boolean,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,phase:number,round:number,zone:number,intent:string,stunned:number,mark:number,resistance:number,legendary:number,partialControl:number,difficulty:'low'|'moderate'|'high'|'boss',saveDC:number,cr:number,arena:boolean,phaseGateRound?:number,controlPenalty:number,sapped?:boolean,slowed?:number,prone?:boolean,totalDPR:number,legendaryDamage:number,minion?:{creatureType?:CreatureIdentity["creatureType"],source?:string,actor?:Adversary,damageDice?:DiceSpec,name:Text,hp:number,maxHp:number,ac:number,bonus:number,damage:number,stunned:number,sapped?:boolean,slowed?:number,prone?:boolean,adjacentToMain?:boolean}};
 type POI={id:string,node:string,title:Text,hint:Text,passiveDC:number,activeDC:number,state:'hidden'|'noticed'|'resolved',kind:'clue'|'loot'|'hazard'|'rescue'};
 type NPC={id:string,node:string,name:Text,goal:Text,secret:Text,attitude:number,intelligence:number,voice:string,willing:string[],hesitant:string[],unwilling:string[],blockedUntil:number,talked:boolean,helped:boolean};
 type MapNode={id:string,name:Text,desc:Text,links:string[],secret:Text,poi:Text,role:string};
@@ -37,10 +40,13 @@ import {resolveHideAction2024} from '../engine/world_physics_environment_v14.ts'
 import {type Society, deed, enterMarket, influence, marketActions, activeAllies, supportAtBoss, restPolicy, tradeAction, societyView} from './society.ts'
 type AttackContinuation={after:'main'|'legendary'|'minion'|'opportunity',guard:boolean,controlled:boolean}
 type DeflectWindow=AttackContinuation & {
- stage:'reduce'|'redirect', amount:number, type:'physical'|'radiant', name:string, ranged:boolean
+ stage:'reduce'|'redirect', amount:number, type:'physical'|'radiant', name:string, ranged:boolean, attack?:{face:number;bonus:number;ac:number}
 }
 export type Game={
+ /** Committed attack dice wait here while the player decides on one hit. */
+ smiteAttackContinuation?:{pending:Pending;nextAttack:number;target:"main"|"minion";combatId:number;round:number;retarget?:{index:number;target:'main'|'minion';dc:number;advantage:number}},
  deflectWindow?:DeflectWindow,
+ shieldWindow?:DeflectWindow,shieldActive?:boolean,shieldExpiresAtMinute?:number,
  society?:Society,hideSearchDC?:number,alignFailures?:number,
  /** End timestamp is explicit; lastLongRest remains the legacy start timestamp. */
  lastLongRestEndedAt?:number,shortRestDiceAvailable?:boolean,stable?:boolean,recoveryDueAtMinute?:number,
@@ -168,7 +174,7 @@ function queue(g:Game,kind:string,label:Text,dc:number,b:number,rng:RNG,adv=0,re
  if(kind==='attack'&&attacksPerAction(g)>1){const vex=activeMastery(g)==='vex'&&resolveAttack(face,b,dc).hit;const mode=vex?(repeatAdv<0?0:1):repeatAdv;const second=rolledFaces(rng,mode);g.pending.secondAttack={...second,advantage:mode,...(activeMastery(g)==='topple'&&mode===0?{reserveFace:bounded(rng,1,20)}:{}),damage:sides===1?1:dice(rng,count,sides),criticalDamage:sides===1?0:dice(rng,count,sides)};}
  if(kind==='attack'){const mastery=activeMastery(g);const firstHit=resolveAttack(face,b,dc).hit;const secondHit=g.pending.secondAttack&&resolveAttack(g.pending.secondAttack.face,b,dc).hit;const nick=mastery==='nick'&&!g.masteryState.nickUsed;const cleave=mastery==='cleave'&&!g.masteryState.cleaveUsed&&(firstHit||secondHit)&&g.enemy?.minion?.adjacentToMain&&g.enemy.hp>0&&g.enemy.minion.hp>0;if(nick||cleave){const follow=rolledFaces(rng,repeatAdv);g.pending.followUp={kind:nick?'nick':'cleave',target:nick?g.combatTarget:g.combatTarget==='main'?'minion':'main',...follow,damage:dice(rng,nick?1:count,nick?4:sides),criticalDamage:dice(rng,nick?1:count,nick?4:sides)};}}
 }
-function damageHero(g:Game,amount:number,rng:RNG,type:'physical'|'radiant'|'cold'|'thunder'='physical'){
+function damageHero(g:Game,amount:number,rng:RNG,type:'physical'|'radiant'|'cold'|'thunder'|'fire'='physical'){
  const damageType=type==='physical'?'slashing':type;
  const resistant=Boolean(isClassCombat(g)&&g.pilot!.sheet.originMechanics?.resistances.includes(damageType))||Boolean(g.buffs.resistance)||(g.role.rageRounds>0&&type==='physical');
  const result=applyDamage({
@@ -186,11 +192,12 @@ function startFight(g:Game,boss=false,rng:RNG=secure,stats?:ReturnType<typeof en
  const generated=stats||encounterStats(g,boss?'boss':'high');
  g.flags=g.flags.filter(f=>!f.startsWith('class-dodge:')&&!f.startsWith('class-disengage:'))
  if(g.classCombat){const {loadout,hex}=g.classCombat;g.classCombat={loadout,hex,combatId:-1,round:0,normalActions:1,surgeActions:0}}
- g.enemy={...generated,actor:adversary(boss?'keeper':'warden',g.hero.level,generated.dexMod),name:boss?(g.config.seed?.boss.name||t('Астерион, Хранитель Рассвета','Asterion, Dawnkeeper')):t('Наместник затмения','Eclipse Warden'),
+ g.enemy={...generated,...encounterIdentity(g,boss?'keeper':'warden'),actor:adversary(boss?'keeper':'warden',g.hero.level,generated.dexMod,encounterIdentity(g,boss?'keeper':'warden')),name:boss?(g.config.seed?.boss.name||t('Астерион, Хранитель Рассвета','Asterion, Dawnkeeper')):t('Наместник затмения','Eclipse Warden'),
   hp:generated.maxHp,phase:1,round:1,zone:1,intent:'strike',stunned:0,mark:0,partialControl:0,controlPenalty:0};
  g.encountersSinceLongRest++;
  if(boss)supportAtBoss(g)
  if(has(g,'sabotage')&&!boss)g.enemy.hp-=8;
+ hydrateSoloGrid(g).migratedFrom='native_v2';
  g.initiative={hero:initiative(rng,g.hero.stats.dex,{exhaustion:g.hero.exhaustion,advantage:has(g,'sabotage')&&!boss}).total+(isClassCombat(g)&&g.pilot!.sheet.feats.includes('alert')?g.pilot!.sheet.proficiencyBonus:0),enemy:initiative(rng,10+2*generated.dexMod,{surprised:has(g,'sabotage')&&!boss}).total};g.movementUsed=false;g.reactionUsed=false;
  narrate(g,boss?'{boss} поднимает копьё. Колонны укроют от грядущей вспышки. Цена ритуала уже написана на его лице.':'Наместник опускает забрало. Защититесь, выберите дистанцию или ударьте первым.',boss?'{boss} raises his spear. The pillars can shelter you from the coming flare. The ritual’s price is written on his face.':'The warden lowers his visor. Defend, choose your range, or strike first.');
  if(g.initiative.enemy>g.initiative.hero){g.enemy.round=0;endTurn(g,rng);}
@@ -220,7 +227,7 @@ function endTurn(g:Game,rng:RNG,guard=false){
  }
  g.chronicle.push(L(g,t('Подготовленная атака срабатывает реакцией.','Your readied attack triggers as a reaction.')));if(battleWon(g)){victory(g);return;}}if(e.difficulty==='boss'&&e.phase===2&&e.round%3===0)e.intent='nova';
  if(e.hp>0)enemyPacket(g,e.damage,e.bonus,rng,'physical',L(g,e.name),{after:'main',controlled,guard});
- if(g.deflectWindow)return;
+ if(g.deflectWindow||g.shieldWindow)return;
  } }
  continueEnemyTurn(g,rng,{after:'main',guard,controlled});
 }
@@ -233,11 +240,11 @@ function continueEnemyTurn(g:Game,rng:RNG,{after,guard,controlled}:AttackContinu
  }
  if(after==='main'&&e.phaseGateRound!==e.round){
  if(g.hero.hp>0&&!controlled&&e.hp>0&&e.legendaryDamage>0)enemyPacket(g,e.legendaryDamage,e.bonus,rng,'radiant',L(g,t('Легендарное действие','Legendary action')),{after:'legendary',guard,controlled});
-  if(g.deflectWindow)return;
+  if(g.deflectWindow||g.shieldWindow)return;
  }
  if(after!=='minion'&&g.hero.hp>0&&e.minion&&e.minion.hp>0){if(e.minion.stunned)e.minion.stunned--;else {e.minion.prone=false;enemyPacket(g,e.minion.damage,e.minion.bonus,rng,'physical',L(g,e.minion.name),{after:'minion',guard,controlled});
- if(g.deflectWindow)return;}}
- if(e.controlPenalty)e.controlPenalty--;g.masteryState.nickUsed=false;g.masteryState.cleaveUsed=false;g.role.slotUsed=false;if(g.role.rageRounds)g.role.rageRounds--;if(g.role.concentrationRounds&&!--g.role.concentrationRounds)g.role.concentration=null;g.minutes+=.1;expireConditions(g);e.round++;g.ready=false;g.bonusUsed=false;g.movementUsed=false;g.reactionUsed=false;if(g.buffs.shield)g.buffs.shield--;if(g.buffs.resistance)g.buffs.resistance--;
+ if(g.deflectWindow||g.shieldWindow)return;}}
+ if(e.controlPenalty)e.controlPenalty--;g.masteryState.nickUsed=false;g.masteryState.cleaveUsed=false;g.role.slotUsed=false;if(g.role.rageRounds)g.role.rageRounds--;if(g.role.concentrationRounds&&!--g.role.concentrationRounds)g.role.concentration=null;g.minutes+=.1;expireConditions(g);e.round++;g.shieldActive=false;if(isClassCombat(g))g.pilot!.sheet.slotUsedThisTurn=false;g.ready=false;g.bonusUsed=false;g.movementUsed=false;g.reactionUsed=false;if(g.buffs.shield)g.buffs.shield--;if(g.buffs.resistance)g.buffs.resistance--;
 }
 function shards(g:Game,ids:readonly string[],amount:number,rng:RNG){
  abilityBudget([...ids]);for(const id of ids){switch(id){
@@ -255,7 +262,7 @@ function shards(g:Game,ids:readonly string[],amount:number,rng:RNG){
  case 'light':g.buffs.light=true;break;
  }}
 }
-const classHost:ClassActionHost={damageEnemy:(g,amount,type)=>{
+const classHost:ClassActionHost={continueAttack:continueSmiteAttack,damageEnemy:(g,amount,type)=>{
  // Smite is part of the hit which opened the window. A phase change cannot
  // eat a paid damage packet or redirect it to the minion.
  if(type==='radiant'&&g.classCombat?.smiteWindow?.target===g.combatTarget&&g.enemy?.phaseGateRound===g.enemy?.round&&g.combatTarget==='main'&&g.enemy){
@@ -265,6 +272,7 @@ const classHost:ClassActionHost={damageEnemy:(g,amount,type)=>{
 },damageSelf:damageHero,heal,endTurn,battleWon,victory,narrate,targetSaveBonus}
 const mainActions=new Set(['attack','suppress-arena','study','combat-search','combat-influence','hide','dash','disengage','ready','guard','help','flee'])
 function actions(g:Game):Action[]{
+ if(g.shieldWindow)return shieldChoices(g,g.shieldWindow);
  if(g.deflectWindow)return deflectChoices(g,g.deflectWindow);
  const a:Action[]=[];const add=(id:string,ru:string,en:string,kind:Action['kind']='primary',detail?:string)=>a.push({id,label:L(g,t(ru,en)),kind,detail});
  if(g.phase==='epilogue'){add('restart','Новая кампания','New campaign');return a;}
@@ -282,6 +290,11 @@ function actions(g:Game):Action[]{
  }
  if(g.phase==='death'){if(g.stable){if(!g.enemy)add('stable-recovery','Дождаться естественного восстановления','Wait for natural recovery','rest',L(g,t('Без сознания при 0 ХП. Восстановление 1 ХП через 1d4 часа без нового урона.','Unconscious at 0 HP. Regain 1 HP after 1d4 hours without further damage.')));else add('restart','Новая кампания','New campaign');return a;}add('death-save','Спасбросок от смерти','Death saving throw','danger');return a;}
  if(g.enemy){
+  const retarget=smiteRetargetChoice(g);if(retarget)return [
+   ...(retarget.allowed?[{id:`smite-retarget:${retarget.target}`,label:L(g,t('Продолжить атаку: ','Continue Attack: '))+L(g,retarget.target==='minion'?g.enemy.minion!.name:g.enemy.name),detail:L(g,retarget.reason),kind:'primary' as const}]:[]),
+   {id:'smite-retarget:decline',label:L(g,t('Завершить атаку без смены цели','End the Attack action without retargeting')),detail:L(g,retarget.reason),kind:'skill'},
+  ];
+  if(g.classCombat?.fireballAim&&isClassCombat(g)&&g.classCombat.fireballAim.round===g.enemy.round&&g.classCombat.fireballAim.combatId===g.pilot!.combatSerial)return classCombatActions(g);
   if(g.enemy.minion&&g.enemy.minion.hp>0){if(g.enemy.hp>0)add(g.combatTarget==='minion'?'target-main':'target-minion',g.combatTarget==='minion'?'Цель: командир':'Цель: миньон',g.combatTarget==='minion'?'Target: leader':'Target: minion','skill');add('suppress-arena','Отвлечь миньона на ход','Disrupt minion for one turn','skill');}
   if(!conditionEffects(g.hero.conditions as Condition[],g.hero.exhaustion).canAct){add('recover','Переждать состояние','Wait out the condition','skill');return a;}
   add('attack','Атаковать','Attack','primary',L(g,t('Основное действие. Бросок против КД; крит удваивает кости урона.','Main action. Roll against AC; critical hits double damage dice.')));if(!isClassCombat(g)&&g.hero.resource>0&&(g.config.archetype!=='VANGUARD'||(!g.bonusUsed&&!g.role.rageRounds))&&(g.config.archetype!=='SUPPORT'||(slotAvailable(g.role)&&g.hero.hp<g.hero.maxHp)))add('skill',L(g,cls(g).skill),L(g,cls(g).skill),'skill',L(g,t('1 заряд · ','1 charge · '))+cls(g).shards.map(s=>L(g,SHARDS[s].name)).join(' + '));add('guard',g.enemy.intent==='nova'?'Укрыться от вспышки':'Уклониться / укрытие',g.enemy.intent==='nova'?'Shelter from nova':'Dodge / take cover','skill');
@@ -334,24 +347,78 @@ function readRoll(g:Game,p:Pending){
  const total=p.face+bonus;
  const death=p.kind==='death'?deathSave(p.face,g.death,g.hero.exhaustion):undefined;
  const casting=p.kind.startsWith('class:')?g.classCombat?.pending:undefined
- const success=casting?.kind==='save'?total<p.dc:casting?.kind==='attack'?resolveAttack(p.face,bonus,p.dc).hit:death ? death.revived||death.success>g.death.success :
+ const success=casting?.fireballBurst?!casting.fireballBurst.saves[0].success:casting?.kind==='save'?total<p.dc:casting?.kind==='attack'?resolveAttack(p.face,bonus,p.dc).hit:death ? death.revived||death.success>g.death.success :
   p.kind==='attack'||p.kind==='support:guiding-bolt'||(p.kind==='skill'&&g.config.archetype!=='SUPPORT')?resolveAttack(p.face,bonus,p.dc).hit:total>=p.dc;
  return {...(p.rawFaces?{rawFaces:[...p.rawFaces]}:{}),label:p.label,dc:p.dc,bonus,face:p.face,total,success};
+}
+/** Pause between committed hits so a Bonus Action belongs to exactly one attack.
+ * The serialized cursor retains hidden dice through a save/reconnect. */
+function smiteRetargetChoice(g:Game):{target:'main'|'minion';allowed:boolean;dc?:number;advantage?:number;reason:Text}|undefined{
+ const c=g.smiteAttackContinuation,e=g.enemy;if(!c||!e||g.classCombat?.smiteWindow||c.nextAttack!==1||!c.pending.secondAttack||c.retarget)return;
+ const previous=c.target==='main'?e:e.minion,target=c.target==='main'?'minion':'main',next=target==='main'?e:e.minion;
+ if(previous&&previous.hp>0||!next||next.hp<=0)return;
+ const blocked=(ru:string,en:string):NonNullable<ReturnType<typeof smiteRetargetChoice>>=>({target,allowed:false,reason:t(ru,en)});
+ if(c.round!==e.round||c.combatId!==(isClassCombat(g)?g.pilot!.combatSerial:0)||g.hero.hp<=0||g.phase!=='combat')return blocked('Оставшаяся атака относится к прежнему ходу; продолжение недоступно.','The remaining attack belongs to an earlier turn; continuation is unavailable.');
+ const board=soloGridView(g),from=board.tokens.hero,to=board.tokens[target];
+ if(!from||!to)return blocked('Осталась одна атака, но положение новой цели не подтверждено. Завершите действие или уточните сцену.','One attack remains, but the new target position is unconfirmed. End the action or clarify the scene.');
+ const feet=board.distanceMetric==='euclidean'?euclideanDistanceFt(from,to):gridDistanceFt(from,to),weapon=equippedWeapon(g),melee=meleeWeapon(g);
+ if(melee?feet>5:!weapon||feet>weapon.longRange)return blocked('Осталась одна атака; новая цель находится вне подтверждённой досягаемости оружия.','One attack remains; the new target is beyond the confirmed weapon reach or range.');
+ const cover=evaluateCover(board,from,to,['hero',target]),benefit=coverBonus(cover);
+ if(!benefit.targetable)return blocked('Осталась одна атака, но новая цель за полным укрытием.','One attack remains, but the new target has Total Cover.');
+ const effects=attackAdvantage(g.hero.conditions as Condition[],[...(next.stunned?['Stunned' as Condition]:[]),...(next.prone?['Prone' as Condition]:[])],{distanceFeet:feet});
+ const advantage=effects.advantage||classAttackAdvantages(g,weaponAbility(g)).reckless||Boolean(next.actor?.distracted)||g.buffs.light||Boolean(g.classCombat?.steadyAim?.unused)||Boolean(g.classCombat?.guidingBolt?.target===target&&g.classCombat.guidingBolt.expiresRound>=e.round)||g.masteryState.vexTarget===target&&g.masteryState.vexExpiry>=e.round;
+ const disadvantage=effects.disadvantage||!melee&&(feet<=5||feet>weapon!.range),mode=Boolean(advantage)===Boolean(disadvantage)?0:advantage?1:-1;
+ const queued=c.pending.secondAttack;
+ if((queued.advantage??c.pending.advantage)!==mode||attackModifier(g)!==c.pending.bonus)return blocked('Осталась одна атака. Для новой цели меняются преимущество, помеха или модификатор: сохранённый бросок нельзя автоматически переносить. Завершите действие или уточните сцену.','One attack remains. Advantage, Disadvantage, or the modifier changes for the new target, so the committed roll cannot be transferred automatically. End the action or clarify the scene.');
+ return {target,allowed:true,dc:next.ac+benefit.acBonus!,advantage:mode,reason:t('Осталась одна атака. Выберите новую цель или завершите действие; сохранённые кости не перебрасываются.','One attack remains. Choose the new target or end the action; the committed dice are not rerolled.')};
+}
+function continueSmiteAttack(g:Game,rng:RNG):boolean{
+ const continuation=g.smiteAttackContinuation,e=g.enemy;
+ if(!continuation)return false;
+ if(!e||g.phase!=='combat'||g.hero.hp<=0||continuation.round!==e.round||continuation.combatId!==(isClassCombat(g)?g.pilot!.combatSerial:0))throw new RangeError('Stale Smite attack continuation');
+ const p=continuation.pending;
+ const attacks=[{...p,target:continuation.target,follow:undefined},...(p.secondAttack?[{...p.secondAttack,target:continuation.target,follow:undefined}]:[]),...(p.followUp?[{...p.followUp,target:p.followUp.target,follow:p.followUp.kind}]:[])];
+ while(continuation.nextAttack<attacks.length){
+  const choice=smiteRetargetChoice(g);if(choice){narrate(g,choice.reason.ru,choice.reason.en);return true;}
+  const index=continuation.nextAttack++,attack=attacks[index];if(continuation.retarget?.index===index)attack.target=continuation.retarget.target;g.combatTarget=attack.target;
+  const target:Enemy|NonNullable<Enemy['minion']>|undefined=attack.target==='minion'?e.minion:e;if(!target||target.hp<=0)continue;
+  if(index===1&&!continuation.retarget&&target.prone&&['VANGUARD','STRIKER'].includes(g.config.archetype)&&e.zone===0&&p.secondAttack){
+   const second=p.secondAttack;
+   if((second.advantage??p.advantage)<0)attack.face=second.rawFaces![0];
+   else if((second.advantage??p.advantage)===0&&second.reserveFace!==undefined){second.rawFaces!.push(second.reserveFace);attack.face=Math.max(...second.rawFaces!);}
+  }
+  const redirected=continuation.retarget?.index===index?continuation.retarget:undefined;
+  if(redirected){consumeClassAttackAdvantage(g);if(target.actor)target.actor.distracted=false;g.buffs.light=false;if(g.masteryState.vexTarget===g.combatTarget)g.masteryState.vexTarget=null;}
+  const mode=redirected?.advantage??p.advantage;
+  const beforeHp=target.hp,meleeHit=meleeWeapon(g)&&e.zone===0,result=resolveAttack(attack.face,p.bonus,redirected?.dc??(attack.follow?target.ac:p.dc));
+  const extra=result.hit&&!attack.follow?classWeaponHitBonus(g,rng,result.critical,weaponAbility(g))+classSneakAttackDamage(g,rng,{critical:result.critical,finesseOrRanged:!meleeWeapon(g)||Boolean(equippedWeapon(g)?.finesse),advantage:mode>0,disadvantage:mode<0,allyWithin5Ft:false}):0;
+  const damage=result.hit?damageEnemy(g,attack.damage+extra+(attack.follow?0:hitModifier(g)+(redirected&&g.combatTarget!=='main'?0:e.mark||0))+(result.critical?attack.criticalDamage:0)):0;
+  if(result.hit&&!attack.follow&&target.hp>0){const hex=classHexHitDamage(g,rng,result.critical);if(hex)classHost.damageEnemy(g,hex,'necrotic');}
+  const mastery=activeMastery(g);
+  if(!attack.follow&&mastery){const effect=resolveWeaponMastery({mastery,hit:result.hit,damage,abilityModifier:modifier(g.hero.stats[weaponAbility(g)]),proficiency:proficiency(g.hero.level),targetConSave:mastery==='topple'&&result.hit?d20(rng)+targetSaveBonus(g,'con'):undefined});if(effect.grazeDamage)damageEnemy(g,effect.grazeDamage);if(effect.vex){g.masteryState.vexTarget=g.combatTarget;g.masteryState.vexExpiry=e.round+1;}if(effect.sap)target.sapped=true;if(effect.slowFeet)target.slowed=10;if(effect.prone)target.prone=true;if(effect.pushFeet&&target===e)e.zone=Math.min(2,e.zone+1);}
+  if(attack.follow==='nick')g.masteryState.nickUsed=true;else if(attack.follow==='cleave')g.masteryState.cleaveUsed=true;
+  const dealt=beforeHp-target.hp;narrate(g,dealt>0?`Ваш удар наносит ${dealt} урона.`:result.hit?'Атака попадает.':'Атака не пробивает защиту.',dealt>0?`Your strike deals ${dealt} damage.`:result.hit?'Your attack hits.':'Your attack fails to pierce the defense.');
+  if(result.hit&&target.hp>0&&meleeHit)openClassSmiteWindow(g,result.critical);
+  if(g.classCombat?.smiteWindow)return true;
+ }
+ g.combatTarget=continuation.target;g.smiteAttackContinuation=undefined;
+ if(battleWon(g))victory(g);else if(!finishClassMainAction(g,rng,classHost))endTurn(g,rng);
+ return true;
 }
 function resolve(g:Game,rng:RNG){
  const p=g.pending!;g.pending=undefined;
  g.lastRoll=readRoll(g,p);
  const {total,success,bonus:rollBonus}=g.lastRoll;
- narrate(g,`${p.label}: ${p.face} ${rollBonus>=0?'+':''}${rollBonus} = ${total} / ${p.dc}. ${success?'Успех.':'Осложнение.'}`,`${p.label}: ${p.face} ${rollBonus>=0?'+':''}${rollBonus} = ${total} / ${p.dc}. ${success?'Success.':'Complication.'}`);
+ if(!g.classCombat?.pending?.fireballBurst)narrate(g,`${p.label}: ${p.face} ${rollBonus>=0?'+':''}${rollBonus} = ${total} / ${p.dc}. ${success?'Успех.':'Осложнение.'}`,`${p.label}: ${p.face} ${rollBonus>=0?'+':''}${rollBonus} = ${total} / ${p.dc}. ${success?'Success.':'Complication.'}`);
  if(p.kind==='market:haggle'||p.kind==='market:steal'){tradeAction(g,p.kind,total);return}
  if(p.kind.startsWith('class:')){resolveClassCombatPending(g,p,rng,classHost);return}
  if(p.kind.startsWith('support:')){resolveSupport(g,p,rng);return;}
  if(p.kind==='attack'||p.kind==='skill'){
  const e=g.enemy!;const initialTarget=enemyTarget(g);const beforeHp=initialTarget.hp;const hit=resolveAttack(p.face,p.bonus,p.dc).hit;if(p.kind==='skill'){g.hero.resource--;if(hit||g.config.archetype==='SUPPORT'||g.config.archetype==='SPECIALIST')shards(g,cls(g).shards,p.damage+(p.face===20?p.criticalDamage:0),rng);}
- else {const attackDamage=(face:number,amount:number,crit:number,masteryEligible=true)=>{const target=enemyTarget(g);const meleeHit=meleeWeapon(g)&&e.zone===0;const result=resolveAttack(face,p.bonus,p.dc);const extra=result.hit?classWeaponHitBonus(g,rng,result.critical,weaponAbility(g))+classSneakAttackDamage(g,rng,{critical:result.critical,finesseOrRanged:!meleeWeapon(g)||Boolean(equippedWeapon(g)?.finesse),advantage:p.advantage>0,disadvantage:p.advantage<0,allyWithin5Ft:false}):0;
- const damage=result.hit?damageEnemy(g,amount+extra+hitModifier(g)+(e.mark||0)+(result.critical?crit:0)):0;
- if(result.hit&&target.hp>0){const hex=classHexHitDamage(g,rng,result.critical);if(hex)classHost.damageEnemy(g,hex,'necrotic');}
- if(result.hit&&target.hp>0&&meleeHit)openClassSmiteWindow(g,result.critical);const mastery=activeMastery(g);if(masteryEligible&&mastery){const effect=resolveWeaponMastery({mastery,hit:result.hit,damage,abilityModifier:modifier(g.hero.stats[weaponAbility(g)]),proficiency:proficiency(g.hero.level),targetConSave:mastery==='topple'&&result.hit?d20(rng)+targetSaveBonus(g,'con'):undefined});if(effect.grazeDamage)damageEnemy(g,effect.grazeDamage);if(effect.vex){g.masteryState.vexTarget=g.combatTarget;g.masteryState.vexExpiry=e.round+1;}if(effect.sap)target.sapped=true;if(effect.slowFeet)target.slowed=10;if(effect.prone)target.prone=true;if(effect.pushFeet&&target===e)e.zone=Math.min(2,e.zone+1);}};attackDamage(p.face,p.damage,p.criticalDamage);if(p.secondAttack){if(enemyTarget(g).prone&&['VANGUARD','STRIKER'].includes(g.config.archetype)&&e.zone===0){if((p.secondAttack.advantage??p.advantage)<0)p.secondAttack.face=p.secondAttack.rawFaces![0];else if((p.secondAttack.advantage??p.advantage)===0&&p.secondAttack.reserveFace!==undefined){p.secondAttack.rawFaces!.push(p.secondAttack.reserveFace);p.secondAttack.face=Math.max(...p.secondAttack.rawFaces!);}}attackDamage(p.secondAttack.face,p.secondAttack.damage,p.secondAttack.criticalDamage);}if(p.followUp){const follow=p.followUp;const old=g.combatTarget;g.combatTarget=follow.target;const target=enemyTarget(g);if(target.hp>0&&resolveAttack(follow.face,p.bonus,target.ac).hit)damageEnemy(g,follow.damage+(follow.face===20?follow.criticalDamage:0));g.combatTarget=old;if(follow.kind==='nick')g.masteryState.nickUsed=true;else g.masteryState.cleaveUsed=true;}}
+ else {
+  g.smiteAttackContinuation={pending:p,nextAttack:0,target:g.combatTarget,combatId:isClassCombat(g)?g.pilot!.combatSerial:0,round:e.round};
+  continueSmiteAttack(g,rng);return;
+ }
 
  const dealt=beforeHp-initialTarget.hp;const result=L(g,t(dealt>0?`Ваш удар наносит ${dealt} урона.`:hit?'Способность срабатывает.':'Атака не пробивает защиту.',dealt>0?`Your strike deals ${dealt} damage.`:hit?'Your ability takes effect.':'Your attack fails to pierce the defense.'));g.chronicle.push(result);
  if(battleWon(g))victory(g);else {if(!finishClassMainAction(g,rng,classHost))endTurn(g,rng);g.gm=result+' '+g.gm;}return;
@@ -423,9 +490,20 @@ export function act(source:Game,id:string,text?:string,rng:RNG=secure):Game{
  if(!actions(source).some(a=>a.id===id))throw new Error(`Action unavailable: ${id}`);
  if(id==='restart')return createGame(source.config,rng);
  const g=structuredClone(source);g.version++;
+ if(g.shieldWindow){resolveShield(g,id,rng,g.shieldWindow);return g;}
+ if(g.deflectWindow&&id.startsWith('reaction:shield:')){const w=g.deflectWindow;g.deflectWindow=undefined;resolveShield(g,id,rng,w);return g;}
  if(g.deflectWindow){resolveDeflect(g,id,rng,g.deflectWindow);return g;}
  if(id==='roll'){resolve(g,rng);return g;}
- if(id.startsWith('class:')&&queueClassCombatAction(g,id,rng,classHost))return g;
+ if(id.startsWith('smite-retarget:')){
+  const choice=smiteRetargetChoice(g),continuation=g.smiteAttackContinuation;if(!choice||!continuation)throw new RangeError('No remaining attack to retarget');
+  if(id==='smite-retarget:decline')continuation.nextAttack=1+Number(Boolean(continuation.pending.secondAttack))+Number(Boolean(continuation.pending.followUp));
+  else {if(!choice.allowed||id!==`smite-retarget:${choice.target}`)throw new RangeError('Remaining attack target unavailable');continuation.retarget={index:continuation.nextAttack,target:choice.target,dc:choice.dc!,advantage:choice.advantage!};}
+  continueSmiteAttack(g,rng);return g;
+ }
+ if(id.startsWith('class:')&&queueClassCombatAction(g,id,rng,classHost)){
+  if(id.startsWith('class:aim:fireball:'))clearHide(g);
+  return g;
+ }
  if(['skill','cure','healing-word','combat-influence','move','dash'].includes(id))clearHide(g)
  if(id==='reveal-roll'){
   const p=g.pending!;p.revealed=true;g.lastRoll=readRoll(g,p);
@@ -461,7 +539,7 @@ export function act(source:Game,id:string,text?:string,rng:RNG=secure):Game{
  if(id==='move'){const leaving=g.enemy!.zone===0;if(leaving&&!classTurnDefense(g).disengaging){
   const e=g.enemy!;
   enemyPacket(g,e.damage,e.bonus,rng,'physical',L(g,e.name),{after:'opportunity',guard:false,controlled:false});
-  if(g.deflectWindow||g.phase==='death')return g;
+  if(g.deflectWindow||g.shieldWindow||g.phase==='death')return g;
  }g.enemy!.zone=leaving||g.enemy!.zone===2?1:0;g.profile.tactics++;g.movementUsed=true;narrate(g,'Вы меняете позицию, сохраняя основное действие.','You reposition while keeping your main action.');return g;}
  if(id==='flee'){clearHide(g);g.enemy=undefined;g.phase='explore';g.node=g.node==='spire'?'sanctuary':'market';if(g.node==='market')enterMarket(g,()=>bounded(rng,1,4));advance(g,30,1);narrate(g,'Вы отступаете в укрытие. Враг восстановит силы до следующей встречи.','You retreat to shelter. The enemy will recover before your next encounter.');return g;}
  if(id==='potion'){g.shortRestDiceAvailable=false;g.inventory.potion--;if(g.enemy)g.potionsUsed++;heal(g,rollDiceNotation('2d4+2',{rng}).total);g.bonusUsed=Boolean(g.enemy);narrate(g,'Эликсир возвращает силы.','The elixir restores your strength.');return g;}
@@ -520,9 +598,9 @@ export function view(g:Game):View{
  return {...publicConfig,phase:g.phase,chapter:g.chapter,gm:g.gm,objective:g.phase==='epilogue'?g.outcome||L(g,t('Летопись завершена','Chronicle complete')):L(g,g.clock>=6||has(g,'front-escalated')?t('Начался штурм. Доберитесь до финального узла и остановите врага.','The assault has begun. Reach the final site and stop the enemy.'):finalAvailable(g)?t('Исследуйте мир или найдите источник текущей угрозы. Враг масштабируется под ваш уровень.','Explore the world or confront the current threat. Your enemy scales to your level.'):t('Собирайте улики и закрывайте значимые вехи; новые пути открыты в любом направлении.','Gather clues and resolve meaningful milestones; new routes open in any direction.')),
  location:L(g,node(g).name),light:L(g,t(fantasy?'Лунный свет':'Неоновая полутьма',fantasy?'Moonlight':'Neon twilight')),time:`${L(g,t('День','Day'))} ${Math.floor(g.minutes/1440)+1} · ${String(Math.floor(g.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(g.minutes)%60).padStart(2,'0')}`,
  hero:{bloodied:h.hp>0&&h.hp<=Math.floor(h.maxHp/2),level:h.level,hp:h.hp,maxHp:h.maxHp,ac:heroAC(g),tempHP:g.tempHP,resource:h.resource,maxResource:h.maxResource,resourceName:g.config.archetype==='SUPPORT'?L(g,t('Ячейки','Slots'))+' '+g.role.slots.join('/') :L(g,t(fantasy?'Эфир':'Заряд',fantasy?'Aether':'Charge')),stats:{...h.stats},exhaustion:h.exhaustion,inspiration:h.inspiration,conditions:[...h.conditions],gold:h.gold,supplies:h.supplies},clock:{id:'threat',name:L(g,t('Общая угроза','Overall threat')),value:g.clock,max:6},reputation:g.reputation,clues:[...g.clues],actions:choices,
- inventory:Object.keys(g.inventory).filter(k=>g.inventory[k]>0).map(k=>({id:k,name:L(g,ITEMS[k as keyof typeof ITEMS].name)+(g.inventory[k]>1?` ×${g.inventory[k]}`:''),detail:L(g,ITEMS[k as keyof typeof ITEMS].description),equipped:g.equipped.includes(k),actionId:actions(g).find(a=>a.id==='equip:'+k)?.id})),
- pois:g.pois.filter(p=>p.node===g.node&&p.state!=='hidden').map(p=>({id:p.id,title:L(g,p.title),hint:L(g,p.hint),state:p.state,actionId:actions(g).find(a=>a.id==='poi:'+p.id)?.id})),npcs:g.npcs.filter(n=>n.node===g.node).map(n=>({id:n.id,name:L(g,n.name),attitude:n.attitude>=30?'Friendly':n.attitude<=-30?'Hostile':'Indifferent',goal:L(g,n.goal),actionId:actions(g).find(a=>a.id==='talk-npc:'+n.id)?.id})),fronts:g.fronts.map(f=>({id:f.id,name:L(g,f.title),value:f.clock,max:f.max,resolved:f.resolved})),
- nodes:g.graph.map(n=>({id:n.id,name:L(g,n.name),visited:g.visited.includes(n.id),current:n.id===g.node,links:[...n.links],actionId:actions(g).find(a=>a.id==='travel:'+n.id)?.id})),
+ inventory:Object.keys(g.inventory).filter(k=>g.inventory[k]>0).map(k=>({id:k,name:L(g,ITEMS[k as keyof typeof ITEMS].name)+(g.inventory[k]>1?` ×${g.inventory[k]}`:''),detail:L(g,ITEMS[k as keyof typeof ITEMS].description),equipped:g.equipped.includes(k),actionId:choices.find(a=>a.id==='equip:'+k)?.id})),
+ pois:g.pois.filter(p=>p.node===g.node&&p.state!=='hidden').map(p=>({id:p.id,title:L(g,p.title),hint:L(g,p.hint),state:p.state,actionId:choices.find(a=>a.id==='poi:'+p.id)?.id})),npcs:g.npcs.filter(n=>n.node===g.node).map(n=>({id:n.id,name:L(g,n.name),attitude:n.attitude>=30?'Friendly':n.attitude<=-30?'Hostile':'Indifferent',goal:L(g,n.goal),actionId:choices.find(a=>a.id==='talk-npc:'+n.id)?.id})),fronts:g.fronts.map(f=>({id:f.id,name:L(g,f.title),value:f.clock,max:f.max,resolved:f.resolved})),
+ nodes:g.graph.map(n=>({id:n.id,name:L(g,n.name),visited:g.visited.includes(n.id),current:n.id===g.node,links:[...n.links],actionId:choices.find(a=>a.id==='travel:'+n.id)?.id})),
  ...(g.node==='market'?{npc:{name:L(g,g.config.seed?.npc.name||t('Капитан Илара','Captain Ilara')),attitude:societyView(g).factions[0].attitude}}:{}),
  ...(enemy?{enemy:{bloodied:enemy.hp>0&&enemy.hp<=Math.floor(enemy.maxHp/2),...(enemy.minion?{minion:{name:L(g,enemy.minion.name),hp:Math.max(0,enemy.minion.hp),maxHp:enemy.minion.maxHp,ac:enemy.minion.ac}}:{}),name:L(g,enemy.name),hp:Math.max(0,enemy.hp),maxHp:enemy.maxHp,phase:enemy.phase,zone:['Engaged','Near','Far'][enemy.zone],round:enemy.round,intent:L(g,enemy.intent==='nova'?t('ВСПЫШКА: укройтесь за колонной!','VOID NOVA: take cover behind a pillar!'):t('Готовит удар','Preparing a strike'))}}:{}),
  ...(g.phase==='death'?{death:{...g.death,...(g.stable?{stable:true,recoveryDueAtMinute:g.recoveryDueAtMinute}:{})}}:{}),...(g.pending&&!g.pending.revealed?{pendingRoll:{label:g.pending.label,dc:g.pending.dc,bonus:g.pending.bonus}}:{}),...(g.lastRoll?{lastRoll:{...g.lastRoll}}:{}),rules:{actionAvailable:!g.pending&&g.phase!=='death',bonusAvailable:!g.bonusUsed,reactionAvailable:!g.reactionUsed,movementAvailable:!g.movementUsed,concentration:Boolean(g.buffs.summon||g.role.concentration||classHasConcentration(g)),hitDice:h.hitDice,proficiency:proficiency(h.level),passivePerception:passivePerception(checkBonus(g,'perception')),initiative:g.initiative,skills:trainedSkills(g),saves:[c.key,'con']},chronicle:[...g.chronicle],...(g.outcome?{outcome:g.outcome}:{})};
@@ -609,7 +687,7 @@ export function encounterSheet(g:Game){
 }
 function encounterStats(g:Game,difficulty:Difficulty){
  const [main,side]=spawnEncounterV10(g.hero.level,directorDifficulty[difficulty],g.encountersSinceLongRest,[encounterSheet(g)]);
- const minion=side?{actor:adversary('sentry',g.hero.level,side.dexMod),name:t('Сторожевой дрон / прислужник','Sentry minion'),hp:side.maxHp,maxHp:side.maxHp,ac:side.ac,bonus:side.atkBonus,damage:avgDice(side.damageDice),damageDice:side.damageDice,stunned:0,adjacentToMain:true}:undefined;
+ const minion=side?{...encounterIdentity(g,'sentry'),actor:adversary('sentry',g.hero.level,side.dexMod,encounterIdentity(g,'sentry')),name:t('Сторожевой дрон / прислужник','Sentry minion'),hp:side.maxHp,maxHp:side.maxHp,ac:side.ac,bonus:side.atkBonus,damage:avgDice(side.damageDice),damageDice:side.damageDice,stunned:0,adjacentToMain:true}:undefined;
  const legendaryDice=main.role==='Boss'?{count:1,sides:6,flat:Math.floor(main.damageDice.flat/2)}:undefined;
  // Estimates inform the tactical suggestion only. Every hit rolls damageDice.
  const damage=avgDice(main.damageDice), legendaryDamage=legendaryDice?avgDice(legendaryDice):0;
@@ -625,6 +703,13 @@ function rollEnemyDamage(source:{damage:number,damageDice?:DiceSpec},rng:RNG,cri
 export function applyCombatCalibration(source:Game,eliteSteps:number):Game{if(!Number.isInteger(eliteSteps)||eliteSteps<0||eliteSteps>10)throw new Error('Calibration requires 0..10 verified ten-percent steps');const g=structuredClone(source);g.combatCalibration=eliteSteps;return g;}
 export function recommendBattleAction(g:Game,available:Action[]=actions(g)):{id:string,reason:string}|undefined{
  const legal=(id:string)=>available.some(a=>a.id===id);const pick=(id:string,ru:string,en:string)=>legal(id)?{id,reason:L(g,t(ru,en))}:undefined;
+ if(g.classCombat?.fireballAim&&available.some(a=>a.aim))return;
+ if(g.smiteAttackContinuation&&legal('smite-retarget:decline')){
+  const next=available.find(a=>a.id==='smite-retarget:main'||a.id==='smite-retarget:minion');
+  return next?pick(next.id,'Осталась атака. Выберите следующую цель.','Choose a target for the remaining attack.')
+   :pick('smite-retarget:decline','Нет доступной цели. Завершите атаку.','No target is available. End the Attack action.');
+ }
+ if(g.shieldWindow)return pick('reaction:take-hit','Выберите Щит или сохраните реакцию и заклинание.','Choose Shield or keep your Reaction and spell.');
  if(g.deflectWindow){
   if(g.deflectWindow.stage==='reduce')return pick('reaction:deflect','Бросьте кость для снижения урона. Фокус не требуется.','Roll to reduce damage. No Focus required.')
   const redirect=available.find(a=>a.id==='reaction:redirect:minion')??available.find(a=>a.id==='reaction:redirect:main')
@@ -675,40 +760,58 @@ export function legalActions(game:Game):Action[]{return actions(game);}
 
 function modifierTotal(g:Game,key:'hpBonus'|'acBonus'|'attackBonus'|'damageBonus'|'saveBonus'|'extraAttacks'|'uncommonCount'|'rareCount'|'wandItems'|'auraItems'){return Object.values(g.modifiers||{}).reduce((sum,m)=>sum+(m[key]||0),0);}
 function hitDieFor(g:Game){return Object.values(g.modifiers||{}).map(m=>m.hitDie).filter((n):n is 6|8|10|12=>n!==undefined).at(-1)||cls(g).die;}
-function heroAC(g:Game){return g.hero.ac+(!g.config.strictDnd2024&&g.equipped.includes('cloak')?2:0)+(g.role.concentration==='shield-of-faith'?2:0)+(g.config.strictDnd2024?0:soloWard(g.hero.level,hitDieFor(g)).acBonus)+modifierTotal(g,'acBonus');}
+function heroAC(g:Game){return g.hero.ac+(!g.config.strictDnd2024&&g.equipped.includes('cloak')?2:0)+(g.role.concentration==='shield-of-faith'?2:0)+(g.config.strictDnd2024?0:soloWard(g.hero.level,hitDieFor(g)).acBonus)+modifierTotal(g,'acBonus')+(g.shieldActive&&(g.shieldExpiresAtMinute??0)>g.minutes&&!g.flags.some(f=>['antimagic','emp_antimagic'].includes(f))?5:0);}
 function refreshWard(g:Game){if(g.config.strictDnd2024)return;g.tempHP=soloWard(g.hero.level,hitDieFor(g)).tempHP;}
 function enemyTarget(g:Game){const e=g.enemy!;return g.combatTarget==='minion'&&e.minion?e.minion:e;}
 function battleWon(g:Game){const e=g.enemy;if(!e)return false;if(e.minion&&e.minion.hp<=0)g.combatTarget='main';if(e.hp<=0&&e.minion&&e.minion.hp>0){g.combatTarget='minion';e.intent='defeated';}return e.hp<=0&&(!e.minion||e.minion.hp<=0);}
 function enemyPacket(g:Game,dpr:number,attackBonus:number,rng:RNG,type:'physical'|'radiant',name:string,next:AttackContinuation){
  if(dpr<=0)return;
  const e=g.enemy!;
+ if(isClassCombat(g)&&next.after!=='opportunity')g.pilot!.sheet.slotUsedThisTurn=false;
  const attacker=next.after==='legendary'?undefined:next.after==='minion'?e.minion:e;
  const disadv=Boolean(next.guard||classTurnDefense(g).dodging||g.hideSearchDC!==undefined||attacker?.sapped);
  const adv=classAttackAdvantages(g,weaponAbility(g)).attacksAgainst;
  const face=d20(rng,adv===disadv?0:adv?1:-1);
  if(attacker)attacker.sapped=false;
- if(!resolveAttack(face, attackBonus, heroAC(g)+(g.buffs.shield?2:0)+(next.guard?2:0)).hit){
+ const ac=heroAC(g)+(g.buffs.shield?2:0)+(next.guard?2:0);
+ if(!resolveAttack(face, attackBonus, ac).hit){
   g.gm+=L(g,t(' '+name+' промахивается.',' '+name+' misses.'));return;
  }
  const rolled=rollEnemyDamage(attacker??{damage:dpr,damageDice:e.legendaryDice},rng,face===20);
  const amount=attacker===e&&e.controlPenalty?Math.floor(rolled*.75):rolled;
  if(amount>0&&canDeflectAttack(g,type==='physical'?'slashing':'radiant')){
   // The committed hit and continuation are serializable. Resume never replays a prior attack.
-  g.deflectWindow={...next,stage:'reduce',amount,name,type,ranged:e.zone>0};
+  g.deflectWindow={...next,stage:'reduce',amount,name,type,ranged:e.zone>0,attack:{face,bonus:attackBonus,ac}};
   g.gm+=L(g,t(` ${name} попадает на ${amount} урона. Отклонить удар или сохранить реакцию?`,
     ` ${name} hits for ${amount}. Deflect the attack or keep your Reaction?`));
   return;
  }
+ if(shieldPayments(g,next.after==='opportunity').length){g.shieldWindow={...next,stage:'reduce',amount,name,type,ranged:e.zone>0,attack:{face,bonus:attackBonus,ac}};g.gm+=L(g,t(' Попадание: применить Щит или сохранить реакцию?','Hit: cast Shield or keep your Reaction?'));return;}
  applyEnemyHit(g,amount,type,name,rng);
 }
 function applyEnemyHit(g:Game,amount:number,type:DeflectWindow['type'],name:string,rng:RNG){
  if(amount)damageHero(g,amount,rng,type);
  g.gm+=L(g,t(` ${name} наносит ${amount} урона.`,` ${name} deals ${amount} damage.`));
 }
+function shieldChoices(g:Game,w:DeflectWindow):Action[]{
+ const read=structuredClone(g);
+ return [...shieldPayments(read,w.after==='opportunity').map(p=>({id:shieldPaymentId(p),label:L(g,t('Щит · +5 КД', 'Shield · +5 AC'))+(p.kind==='free'?L(g,t(' · без ячейки',' · no slot')):` · ${p.level}`),kind:'skill' as const})),{id:'reaction:take-hit',label:L(g,t('Сохранить реакцию и заклинание','Keep Reaction and spell')),kind:'primary'}];
+}
+function resolveShield(g:Game,id:string,rng:RNG,w:DeflectWindow){
+ g.shieldWindow=undefined;
+ if(id==='reaction:take-hit')applyEnemyHit(g,w.amount,w.type,w.name,rng);
+ else {
+  castSoloShield(g,id,w.after==='opportunity');
+  g.gm=L(g,t('Щит: +5 КД до начала вашего следующего хода.','Shield: +5 AC until the start of your next turn.'));
+  if(!w.attack||resolveAttack(w.attack.face,w.attack.bonus,w.attack.ac+5).hit)applyEnemyHit(g,w.amount,w.type,w.name,rng);
+ }
+ continueEnemyTurn(g,rng,w);
+}
 function deflectChoices(g:Game,w:DeflectWindow):Action[]{
  if(w.stage==='reduce')return [
   {id:'reaction:deflect',label:L(g,t(`Отклонить удар · ${w.amount}`,`Deflect attack · ${w.amount}`)),kind:'skill'},
-  {id:'reaction:take-hit',label:L(g,t('Сохранить реакцию','Keep Reaction')),kind:'primary'}
+  {id:'reaction:take-hit',label:L(g,t('Сохранить реакцию','Keep Reaction')),kind:'primary'},
+  ...shieldChoices(g,w).filter(a=>a.id!=='reaction:take-hit')
  ];
  const options:Action[]=[];
  const e=g.enemy!;

@@ -241,5 +241,8 @@ body.shared-page[data-stage=play] .shared-cabinet:has(#content[data-count][data-
  .shared-page .shared-cabinet:has(.shared-plans) .shared-play .shared-seat-grid[data-count="4"]{row-gap:6px;padding-block:7px 4px}
 }
 @media(max-width:370px){
- .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .shared-ptt{flex-direction:column;gap:1px;padding:1px;white-space:nowrap}
+ /* Share the sector's side padding with the two controls; keep the full label at 12px. */
+ .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .sector-controls{margin-inline:-6px}
+ .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .shared-ptt{flex-direction:column;gap:1px;padding:4px 7px;white-space:nowrap}
+ .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .shared-ptt:before{inset:0}
 }

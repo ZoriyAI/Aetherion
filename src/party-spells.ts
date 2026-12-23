@@ -5,7 +5,7 @@
 import type {Ability,ClassCharacter,ClassId} from './classes.ts';
 import type {DamageType} from '../packages/rules-engine/damage.ts';
 import type {Session} from './session.ts';
-import {characterMaterial} from './character-equipment.ts';
+import {characterMaterial,characterEquipment} from './character-equipment.ts';
 import {areaContainsPoint,type SpellArea} from '../packages/rules-engine/spells.ts';
 export type PartyArea={shape:'sphere'|'cone'|'cube'|'line'|'emanation';size:number};
 export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean};
@@ -86,6 +86,25 @@ export function hasPartySpellMaterials(g:Session,spell:PartySpell,classId:ClassI
  return material.kind===focus;
 
 }
+export function spellComponentsInHand(g:Session,spell:PartySpell,classId:ClassId,weaponStowed=false):boolean{
+ if(!hasPartySpellMaterials(g,spell,classId))return false;
+ if(!spell.components.includes('S')&&!spell.components.includes('M'))return true;
+ const equipment=characterEquipment(g.pilot!.sheet),weaponHeld=equipment.weapon!==null&&!weaponStowed;
+ // A two-handed weapon can be held in one hand while its other hand gestures.
+ const material=equipment.material;
+ const sharedWeapon=material?.form==='quarterstaff'&&equipment.weapon==='quarterstaff'&&weaponHeld;
+ const heldMaterial=material?.access==='held'&&!sharedWeapon;
+ const freeHands=2-(equipment.shield?1:0)-(weaponHeld?1:0)-(heldMaterial?1:0);
+ if(spell.components.includes('M')){
+  // Held focus and its somatic component share one hand. A worn symbol or
+  // pouch still needs a free hand for the accompanying somatic gesture.
+  if(material?.access==='held')return true;
+  if(material?.kind==='holy-symbol'&&material.access==='worn')return !spell.components.includes('S')||freeHands>0;
+  return material?.kind==='component-pouch'&&freeHands>0;
+ }
+ return !spell.components.includes('S')||freeHands>0;
+}
+
 /** Exact area intersection for the encounter's existing collinear point positions.
  * Self cone/cube/line exclude their origin; spheres include their center and caster.
  */
