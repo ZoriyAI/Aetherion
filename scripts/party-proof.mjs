@@ -182,6 +182,22 @@ async function combatProof(group){
  const used=new Set(),readiedOnTurn=new Set();let restarted=false,declined=false,duplicateChecked=false,closedChecked=false,staleChecked=false,ownershipChecked=false;
  const resources=c=>structuredClone(c.state.combat.self.slots);
  const totalSlots=s=>s.standard.reduce((sum,n)=>sum+n,0)+(s.pact?.remaining??0);
+ // A nested Counterspell can stop Shield or another Counterspell. The
+ // reaction is used on declaration, while slot payment waits for resolution.
+ const pendingPayments=new Map();
+ const verifyPayments=()=>{
+  for(const [client,{windowId,choice,before}] of pendingPayments){
+   const receipt=client.state.combat.self.reactionSpell;
+   assert.equal(receipt?.windowId,windowId,'Receipt belongs to the deciding seat and window');
+   assert.equal(receipt.spellId,choice);
+   const spent=totalSlots(before)-totalSlots(resources(client));
+   if(receipt.outcome==='pending'){assert.equal(spent,0,'No payment before resolution');continue;}
+   check(['resolved','countered','lost'].includes(receipt.outcome),choice+' has a final result');
+   check(spent===(receipt.outcome==='resolved'?1:0),choice+' '+receipt.outcome+' spends the correct number of slots');
+   if(!spent)assert.deepEqual(resources(client),before,'Interrupted cast retains the exact slot pool');
+   pendingPayments.delete(client);
+  }
+ };
  const windowOf=c=>c.state.window??c.state.combat?.window;
  for(let step=0;step<120;step++){
   await synchronized(group,'Combat state sync '+step);
@@ -227,7 +243,10 @@ async function combatProof(group){
     const reply=await c.send(packet);check(reply.type==='ROOM_SYNC'&&reply.result==='ok',c.label+' resolves legal reaction '+choice);
     if(choice!=='decline'){
      used.add(choice);
-     if(['shield','counterspell'].includes(choice))check(totalSlots(before)-totalSlots(resources(c))===1,choice+' uses exactly one owned spell slot');
+     if(['shield','counterspell'].includes(choice)){
+      assert.ok(!pendingPayments.has(c),'Prior reaction resolved before this seat casts again');
+      pendingPayments.set(c,{windowId,choice,before});
+     }
      else check(totalSlots(before)===totalSlots(resources(c)),choice+' consumes no spell slot');
     }
     if(!duplicateChecked){
@@ -264,11 +283,13 @@ async function combatProof(group){
    if(ready)readiedOnTurn.add(readyKey);
    await active.ok('TABLE_ACTION',{action});
   }
-  if(restarted&&declined&&duplicateChecked&&staleChecked&&closedChecked&&ownershipChecked&&['shield','counterspell','ready','opportunity'].every(id=>used.has(id)))break;
+  await synchronized(group,'Reaction slot synchronization '+step);verifyPayments();
+  if(pendingPayments.size===0&&restarted&&declined&&duplicateChecked&&staleChecked&&closedChecked&&ownershipChecked&&['shield','counterspell','ready','opportunity'].every(id=>used.has(id)))break;
   check(!battle().outcome,'Combat remains live until required real reaction proofs execute');
  }
  check(restarted&&declined&&duplicateChecked&&staleChecked&&closedChecked&&ownershipChecked,'Combat restart, decline, ownership and packet-race gates completed');
  check(['shield','counterspell','ready','opportunity'].every(id=>used.has(id)),'Real Shield, Counterspell, Ready and Opportunity Attack reactions all executed');
+ assert.equal(pendingPayments.size,0,'All committed reaction spells reached a final result');
  report.reactionsUsed=[...used];
  for(const c of group){c.disconnect();await c.resume();}
  await synchronized(group,'Combat remains synchronized after final four-client reconnect');

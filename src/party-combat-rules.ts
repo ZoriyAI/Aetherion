@@ -11,8 +11,8 @@ import type {DamageDefense,DamageType} from '../packages/rules-engine/damage.ts'
 import {PARTY_SPELLS,selectedPartySpells,type PartyMagicSession} from './party-spells.ts';
 export {PARTY_SPELLS,type PartySpell} from './party-spells.ts';
 import {characterEquipment,CHARACTER_WEAPONS} from './character-equipment.ts';
-export type PartyWeapon={name:string;count:number;sides:number;flat:number;bonus:number;range:number;longRange:number;type:DamageType;ranged:boolean};
-export type PartyProfile=DamageDefense&{name:string;ac:number;level:number;conSave:number;saves:Record<Ability,number>;weapon:PartyWeapon;dagger:PartyWeapon;spells:Record<string,{classId:ClassId;ability:Ability;bonus:number;dc:number}>;standardSlots:number[];pact:{level:number;remaining:number};resistances:DamageType[];creatureType?:string;savingThrowAdvantages?:string[];evasion?:boolean};
+export type PartyWeapon={name:string;count:number;sides:number;flat:number;bonus:number;range:number;longRange:number;type:DamageType;ranged:boolean;meleeOrRanged?:boolean};
+export type PartyProfile=DamageDefense&{protectiveMagic?:{remaining:number;maximum:3;recharge:'long';source:string};name:string;ac:number;level:number;conSave:number;saves:Record<Ability,number>;weapon:PartyWeapon;dagger:PartyWeapon;spells:Record<string,{classId:ClassId;ability:Ability;bonus:number;dc:number}>;standardSlots:number[];pact:{level:number;remaining:number};resistances:DamageType[];creatureType?:string;savingThrowAdvantages?:string[];evasion?:boolean};
 export function partyHeroProfile(g:Session):PartyProfile{
  const s=g.pilot?.sheet;
  if(!s)throw new RangeError('Party combat requires a persisted class character sheet');

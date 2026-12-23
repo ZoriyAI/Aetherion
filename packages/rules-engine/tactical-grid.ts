@@ -22,6 +22,7 @@ export interface TacticalObstacle{
 }
 export interface FlammableObject{id:string;labelRu:string;labelEn:string;x:number;y:number;z?:number;wornOrCarried:boolean;ignited:boolean}
 export interface UnifiedTacticalScene{
+ lighting?:'bright'|'dim'|'darkness';
  tacticalLock?:{lockedBeforeChoice:true;geometry_digest:string};
  geometryVersion:2;mode:'solo'|'party';gridStepFt:5;tokens:Record<string,GridToken>;
  obstacles:TacticalObstacle[];flammables:FlammableObject[];
@@ -57,6 +58,7 @@ function collection(value:unknown,label:string,max:number):asserts value is unkn
  * migrations guarantee distinct starting cells, while movement owns occupancy. */
 export function validateTacticalScene(value:unknown):asserts value is UnifiedTacticalScene{
  record(value,'scene');if(value.geometryVersion!==2||value.gridStepFt!==5||!['solo','party'].includes(value.mode as string)||!['native_v2','solo_zones_v1','party_1d_v1'].includes(value.migratedFrom as string))fail('Invalid tactical scene version or policy');
+ if(value.lighting!==undefined&&!['bright','dim','darkness'].includes(value.lighting as string))fail('Unknown light');
  if(value.distanceMetric!==undefined&&!['grid_5ft','euclidean'].includes(value.distanceMetric as string))fail('Unknown distance metric');
  const scene=value as unknown as UnifiedTacticalScene;
  if(scene.bounds!==undefined){record(scene.bounds,'bounds');point(scene.bounds.min,'bounds.min');point(scene.bounds.max,'bounds.max');for(const axis of ['x','y','z'] as const)if(scene.bounds.min[axis]>scene.bounds.max[axis])fail('Reversed tactical bounds')}

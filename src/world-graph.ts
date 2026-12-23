@@ -6,7 +6,7 @@ export const WORLD_ROLES=['harbor','archive','market','forge','observatory','san
 const localized=z.strictObject({ru:z.string().trim().min(1).max(600),en:z.string().trim().min(1).max(600)})
 const identity=z.string().regex(/^[a-z][a-z0-9-]{0,79}$/)
 const graphShape=z.strictObject({start:identity,nodes:z.array(z.strictObject({
- id:identity,role:z.enum([...WORLD_ROLES,'branch']),links:z.array(identity).min(1).max(48),
+ lighting:z.enum(['bright','dim','darkness']).optional(),id:identity,role:z.enum([...WORLD_ROLES,'branch']),links:z.array(identity).min(1).max(48),
  name:localized,desc:localized,secret:localized,poi:localized
 })).min(WORLD_ROLES.length).max(48)})
 

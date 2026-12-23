@@ -103,12 +103,12 @@ export function rechargeArtifacts(state:ArtifactState,event:{trigger:'dawn'|'rea
   }next.lastRecharge[event.trigger]=event.ordinal;return next;
 }
 
-export function applyArtifactAuras(state:ArtifactState,context:{level:number;proficiency:number;distanceFt:number;combatId:string;turnId:string;antiMagic?:boolean},existingTempHp:number) {
+export function applyArtifactAuras(state:ArtifactState,context:{level:number;proficiency:number;distanceFt:number;combatId:string;turnId:string;antiMagic?:boolean;suppressedIds?:ReadonlySet<string>},existingTempHp:number) {
   validateState(state);
   character(context.level,context.proficiency);requireRule(Number.isFinite(context.distanceFt)&&context.distanceFt>=0&&integer(existingTempHp)&&identity(context.combatId)&&identity(context.turnId),'invalid-aura-context');
   const next=copy(state);let auraAC=0,auraSave=0,passiveAC=0,passiveSave=0,tempHp=existingTempHp,dimLightFt=0;
   const resistances=new Set<string>(),immunities=new Set<string>();
-  if(!context.antiMagic)for(const item of next.items){validateArtifact(item);if(!active(next,item))continue;
+  if(!context.antiMagic)for(const item of next.items){validateArtifact(item);if(!active(next,item)||context.suppressedIds?.has(item.id))continue;
     if(context.distanceFt===0){passiveAC+=item.passive?.acBonus??0;passiveSave+=item.passive?.saveBonus??0;}
     const a=item.aura;if(!a||context.distanceFt>a.radiusFt)continue;
     auraAC=Math.max(auraAC,a.acBonus??0);auraSave=Math.max(auraSave,a.saveBonus??0);dimLightFt=Math.max(dimLightFt,a.dimLightFt??0);

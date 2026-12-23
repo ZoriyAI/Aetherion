@@ -40,7 +40,7 @@ test('strict unrelated failures keep exploration, information privacy, real cons
   assert.doesNotMatch(s.gm,/Nothing conclusive|Alarm|\/3/)
  }
  assert.equal(s.alarm,0);assert.equal(s.campaign!.front.clock,clock)
- for(const action of ['negotiate','force','sneak','negotiate'])act(s,action)
+ for(const action of ['force','sneak','force','sneak'])act(s,action)
  assert.equal(s.phase,'explore');assert.equal(s.alarm,4);assert.equal(s.campaign!.front.clock,clock+4)
  assert.match(s.gm,/opposition is suspicious/);assert.doesNotMatch(s.gm,/\/3/)
  assert.ok(sceneActions(s,s.floor).some(a=>a.id==='encounter'));assert.ok(sceneActions(s,s.floor).some(a=>a.id.startsWith('travel:')))

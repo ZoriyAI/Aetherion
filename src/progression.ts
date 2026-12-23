@@ -81,6 +81,22 @@ export function initPilot(source:Game):Game {
  return next;
 }
 
+const suppressed=(g:Game,id:string)=>(g.campaignArtifacts?.suppressed?.[id]??0)>g.minutes;
+export function syncArtifactProperties<T extends PilotGame>(source:T):T {
+ if(!source.pilot||!source.campaignArtifacts?.suppressed)return source;
+ const p=source.pilot;
+ const aura=readAuras(source,p);
+ p.gear=aura.state;
+ const prior=source.modifiers['pilot-artifacts'];
+ if(prior){prior.acBonus=aura.acBonus;prior.saveBonus=aura.saveBonus;}
+ source.tempHP=Math.max(source.tempHP,aura.tempHp);
+ return source;
+}
+function readAuras(source:PilotGame,p:PilotState){
+ const suppressedIds=new Set(p.gear.items.filter(item=>suppressed(source,item.id)).map(item=>item.id));
+ return applyArtifactAuras(p.gear,{level:p.sheet.totalLevel,proficiency:p.sheet.proficiencyBonus,distanceFt:0,
+  combatId:`combat-${p.combatSerial}`,turnId:`round-${source.enemy?.round??0}`,antiMagic:antiMagic(source),suppressedIds},source.tempHP);
+}
 function sync(source:PilotGame):PilotGame {
  const p=source.pilot!;
  const leveled=p.sheet.totalLevel<source.hero.level,oldCapacity=source.hero.maxHp,oldHP=source.hero.hp;
@@ -93,7 +109,7 @@ function sync(source:PilotGame):PilotGame {
   const staff={...frostWand('pilot-staff'),templateId:'staff-dawn',name:'Staff of Dawn',recharge:{triggers:['dawn','reactor'] as ('dawn'|'reactor')[],dice:1,sides:6,bonus:1},spell:{...frostWand('staff-template').spell!,id:'dawn-ray',damageType:'radiant',slowFt:0}};
   p.gear.items.push(frostWand('pilot-frost'),dawnAmulet('pilot-amulet'),staff,valorBanner('pilot-banner'));
  }
- const aura=applyArtifactAuras(p.gear,{level:p.sheet.totalLevel,proficiency:p.sheet.proficiencyBonus,distanceFt:0,combatId:`combat-${p.combatSerial}`,turnId:`round-${source.enemy?.round??0}`,antiMagic:antiMagic(source)},source.tempHP);
+ const aura=readAuras(source,p);
  p.gear=aura.state;
  // Replace the chassis contribution rather than stacking it over legacy capacity.
  const hpBase=source.hero.maxHp-Object.values(source.modifiers??{}).reduce((sum,m)=>sum+(m.hpBonus??0),0);
@@ -151,7 +167,7 @@ function newActions(g:PilotGame):Action[] {
    }
   }
  }else if(g.phase==='combat'&&!antiMagic(g)&&conditionEffects(p.sheet.conditions,p.sheet.exhaustion).canAct){
-  for(const item of p.gear.items)if(item.spell&&active(p.gear,item.id))for(let cost=1;cost<=Math.min(item.spell.maxChargesPerCast,item.charges??0);cost++)add(`pilot:cast:${item.id}:${cost}`,`${itemName(g,item.id)} · ${cost} зар.`,`${itemName(g,item.id)} · ${cost} charge${cost>1?'s':''}`,`Магическое действие: ${item.spell.damageDice+cost-1}d${item.spell.dieSides}, ${item.spell.damageType}; затем ход противника. Последний заряд рискует разрушить предмет.`,`Magic action: ${item.spell.damageDice+cost-1}d${item.spell.dieSides} ${item.spell.damageType}; then the enemy turn. The last charge risks destroying the item.`,'skill');
+  for(const item of p.gear.items)if(item.spell&&active(p.gear,item.id)&&!suppressed(g,item.id))for(let cost=1;cost<=Math.min(item.spell.maxChargesPerCast,item.charges??0);cost++)add(`pilot:cast:${item.id}:${cost}`,`${itemName(g,item.id)} · ${cost} зар.`,`${itemName(g,item.id)} · ${cost} charge${cost>1?'s':''}`,`Магическое действие: ${item.spell.damageDice+cost-1}d${item.spell.dieSides}, ${item.spell.damageType}; затем ход противника. Последний заряд рискует разрушить предмет.`,`Magic action: ${item.spell.damageDice+cost-1}d${item.spell.dieSides} ${item.spell.damageType}; then the enemy turn. The last charge risks destroying the item.`,'skill');
  }
  return a;
 }

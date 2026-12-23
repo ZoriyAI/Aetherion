@@ -18,7 +18,7 @@ export type View = Config & {
 }
 type Text={ru:string,en:string}
 export type WorldNodeRole = 'harbor'|'archive'|'market'|'forge'|'observatory'|'sanctuary'|'spire'|'branch'
-export type WorldGraphNode = {id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
+export type WorldGraphNode = {lighting?:'bright'|'dim'|'darkness',id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
 export type WorldGraph = {start:string,nodes:WorldGraphNode[]}
 export type WorldSeed = {
   /** Server-authored encounter mechanics, independent of translated names. */

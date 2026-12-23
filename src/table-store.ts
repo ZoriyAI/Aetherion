@@ -7,6 +7,7 @@ import {buildWorldRoster,validateWorldRoster} from './world-roster.ts'
 import {partyCombatExpire,partyCombatView} from './party-combat.ts'
 import {announce,createActor,finishCombatStep,makeScene,nextPlayer,resolveExploration,sceneActions,stepCombat,localizeTableDecisions,type Scene,type HeroRequest} from './table-scene.ts'
 import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
+import {proposeInfluence} from './table-influence.ts'
 import {projectTableWorld,tableWorldOpening} from './table-world.ts'
 import {prepareTableWorld} from './table-world-content.ts'
 
@@ -358,7 +359,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id
     if(!actor||s.proposal||(!s.shared&&s.floor!==actor))return fail('not_your_turn')
     if((s.shared||s.config.strictDnd2024===true)&&s.phase==='combat'&&s.floor===actor&&!s.combat?.window)proposal=combatProposal(s,actor,line(m))
-    else if(s.phase==='explore')proposal=await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
+    else if(s.phase==='explore')proposal=proposeInfluence(s,actor,line(m))??await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
      actions:s.shared?deviceActions(s,actor):sceneActions(s,actor)})
     else return fail('not_your_turn')
    }

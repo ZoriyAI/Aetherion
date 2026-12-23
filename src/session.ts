@@ -3,13 +3,16 @@ import {projectWorldView} from './world-display.ts'
 import {societyView,initializeCulture} from './society.ts'
 import {randomInt} from 'node:crypto'
 import {advance,elapseWorldMinutes,modifier,type Game,type RNG} from './game.ts'
-import {initPilot,advancePilot,pilotView} from './progression.ts'
+import {localLight} from './campaign-environment.ts'
+import {initPilot,advancePilot,pilotView,syncArtifactProperties} from './progression.ts'
 import {createWorldPhysicsProfile} from './world-physics.ts'
 import {createSkillSheet,createWorldObject,interactWorldObject,type IWorldObject,type SkillId,type Ability} from './systems.ts'
 import type {Action} from './contract.ts'
+import {campaignRitualActions,campaignRitualAct,type CampaignRitualState} from './campaign-rituals.ts'
+import {campaignArtifactActions,campaignArtifactAct,type CampaignArtifactState} from './campaign-artifacts.ts'
 
 import {createPersonalArc,personalArcActions,resolvePersonalArc,noteArcEvent,personalArcEpilogue,type PersonalArcState,type ArcAction,type ArcResolution,type ArcEvidence} from './personal-arcs.ts'
-export type Session=ClassGame & {illusion?:{spellId:'minor-illusion',sourceClass:'wizard',targetNode:string,createdAtMinute:number,expiresAtMinute:number,rangeFeet:30,cubeFeet:5,kind:'image',pattern:'sister-memory'},objects?:Record<string,IWorldObject>,personalArc?:PersonalArcState,turnResolution?:ArcResolution&{action:string}}
+export type Session=ClassGame & {campaignRituals?:CampaignRitualState;campaignArtifacts?:CampaignArtifactState;illusion?:{spellId:'minor-illusion',sourceClass:'wizard',targetNode:string,createdAtMinute:number,expiresAtMinute:number,rangeFeet:30,cubeFeet:5,kind:'image',pattern:'sister-memory'},objects?:Record<string,IWorldObject>,personalArc?:PersonalArcState,turnResolution?:ArcResolution&{action:string}}
 const arcText=(g:Game,text:{ru:string,en:string})=>text[g.config.locale==='ru-RU'?'ru':'en']
 const currentRole=(g:Game)=>g.graph.find(n=>n.id===g.node)?.role||g.node
 const objectFor=(g:Session)=>g.objects?.[g.node]||g.objects?.[currentRole(g)]
@@ -30,7 +33,7 @@ function finishSession(g:Session,source?:Session):Session{
   const personal=arcText(g,personalArcEpilogue(g.personalArc,{victory:g.hero.hp>0,guardianSpared:g.flags.includes('mercy')||g.personalArc.completedActions.includes('arc:song-mercy')}))
   g.outcome=[g.outcome,personal].filter(Boolean).join(' · ');g.gm=personal;g.chronicle.push(personal);g.flags.push('personal-arc-epilogue')
  }
- return g
+ return syncArtifactProperties(g)
 }
 function applyArc(g:Session,action:ArcAction,evidence:ArcEvidence){
  const result=resolvePersonalArc(g.personalArc!,action.id,evidence)
@@ -56,6 +59,7 @@ function skillList(g:Game,rules:ReturnType<typeof pilotView>['rules']){
 export function startSession(source:Game):Session{
  const g:Session=initPilot(source)
  initializeCulture(g)
+ if(g.pilot?.sheet.classes.some(c=>c.classId==='wizard')&&!g.campaignRituals)g.campaignRituals={wizardBook:[],startingBookChoices:6}
  if(g.config.worldRoster&&!g.personalArc)g.personalArc=createPersonalArc(g.config)
  if(g.config.worldRoster&&g.pilot)ensureClassCombat(g)
  if(!g.config.classId)return g
@@ -68,9 +72,12 @@ export function startSession(source:Game):Session{
 }
 export function sessionView(g:Session){
  const v=pilotView(g),skillSheet=skillList(g,v.rules)
- const hour=Math.floor(g.minutes/60)%24,daylight=hour>=6&&hour<18
- const lightIcon=g.buffs.light?'spark':daylight?'sun':'moon'
- v.light=g.buffs.light?t(g,'Магический свет','Magical light'):daylight?t(g,'Дневной свет','Daylight'):g.config.setting==='cyberpunk'?t(g,'Неоновая полутьма','Neon twilight'):t(g,'Ночная темнота','Night darkness')
+ const rituals=campaignRitualActions(g),items=campaignArtifactActions(g)
+ if(g.campaignRituals?.casting||g.campaignArtifacts?.conflict)v.actions=g.campaignRituals?.casting?rituals:items
+ else v.actions.push(...rituals,...items)
+ const hour=Math.floor(g.minutes/60)%24,{light,source}=localLight(g)
+ const lightIcon=source?'spark':light==='bright'?'sun':'moon'
+ v.light=source==='torch'?t(g,'Свет факела','Torchlight'):source==='magic'?t(g,'Магический свет','Magical light'):light==='bright'?t(g,'Дневной свет','Daylight'):light==='dim'?t(g,'Тусклый свет','Dim light'):t(g,'Ночная темнота','Night darkness')
  const obj=objectFor(g)
  if(obj&&g.phase==='explore'&&!g.pending&&!g.enemy&&!obj.looted){
   const add=(id:string,ru:string,en:string,detail:string,kind:Action['kind']='skill')=>v.actions.push({id:'object:'+id,label:t(g,ru,en),kind,detail})
@@ -93,10 +100,13 @@ export function sessionView(g:Session){
   if(g.phase!=='epilogue'&&g.clock<6&&!g.flags.includes('front-escalated'))v.objective=g.personalArc.goal==='open'?g.personalArc.personal_goal+' · '+t(g,'Найдено личных улик: ','Personal clues found: ')+g.personalArc.clues.length:g.personalArc.personal_goal+' · '+t(g,g.personalArc.goalAchieved?'Личная цель достигнута. Продолжите историю мира.':'Личная развязка сохранена. Продолжите историю мира.',g.personalArc.goalAchieved?'Personal goal achieved. Continue the world’s story.':'Personal resolution recorded. Continue the world’s story.')
  }
  if(g.pending?.kind.startsWith('object:')||g.pending?.kind.startsWith('arc:'))v.actions=v.actions.filter(a=>['roll','reveal-roll','accept-roll','inspiration-reroll','inspiration-reroll:2'].includes(a.id))
- const exposed={...v,hour,lightIcon,skillSheet,society:societyView(g),...(g.personalArc?{personalArc:{hero_name:g.personalArc.hero_name,personal_goal:g.personalArc.personal_goal,goal:g.personalArc.goal,goalAchieved:g.personalArc.goalAchieved,clues:g.personalArc.clues.map(id=>g.personalArc!.contract.clueChain.find(c=>c.id===id)).filter(c=>c!==undefined).map(c=>({id:c.id,text:arcText(g,c.text)}))}}:{}),...(g.turnResolution?{turnResolution:structuredClone(g.turnResolution)}:{})}
+ const exposed={...v,...(g.campaignRituals?{campaignMagic:{presence:g.campaignRituals.presence,effects:g.campaignRituals.effects?.filter(e=>e.expiresAt>g.minutes),identified:g.campaignRituals.identified,readings:g.campaignRituals.readings,findings:g.campaignRituals.findings}}:{}),hour,lightIcon,skillSheet,society:societyView(g),...(g.personalArc?{personalArc:{hero_name:g.personalArc.hero_name,personal_goal:g.personalArc.personal_goal,goal:g.personalArc.goal,goalAchieved:g.personalArc.goalAchieved,clues:g.personalArc.clues.map(id=>g.personalArc!.contract.clueChain.find(c=>c.id===id)).filter(c=>c!==undefined).map(c=>({id:c.id,text:arcText(g,c.text)}))}}:{}),...(g.turnResolution?{turnResolution:structuredClone(g.turnResolution)}:{})}
  return g.config.worldRoster?projectWorldView(exposed,g.config.worldRoster) as typeof exposed:exposed
 }
 export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure):Session{
+ const ritual=campaignRitualAct(source,id,rng);if(ritual)return finishSession(ritual,source)
+ const item=campaignArtifactAct(source,id,rng);if(item)return finishSession(item,source)
+ if(source.campaignRituals?.casting||source.campaignArtifacts?.conflict)throw new Error('Resolve the current ritual or item conflict first')
  if(source.deflectWindow&&!id.startsWith('reaction:')&&id!=='say')throw new Error('Resolve the pending reaction first')
  if(id==='say'&&source.personalArc){const action=arcActions(source).find(a=>[a.id,arcText(source,a.label)].some(s=>s.toLocaleLowerCase()===(text||'').trim().toLocaleLowerCase()));if(action)id=action.id}
  if(id==='cast:minor-illusion'){

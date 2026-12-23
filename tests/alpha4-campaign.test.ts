@@ -11,6 +11,7 @@ import {localTableWorld} from '../src/table-world-content.ts'
 import {buildWorldRoster} from '../src/world-roster.ts'
 import {beginPartyCombat} from '../src/party-combat.ts'
 import {proposeTableAction} from '../src/table-intent.ts'
+import {proposeInfluence} from '../src/table-influence.ts'
 import {openStore} from '../src/store.ts'
 import {privateInfo,prepareDevice} from '../src/shared-device.ts'
 
@@ -39,7 +40,14 @@ function resolveLocation(s:Scene,approach='inspect'){
  // Isolated deterministic domain fixture: checks still execute real server crypto RNG;
  // elevated fixture ability removes chance from campaign branching assertions.
  boostFixture(s)
- const actor=s.floor;act(s,approach)
+ const actor=s.floor
+ if(approach==='negotiate'){
+  const npc=s.actors[actor].npcs.find(n=>n.node===s.campaign!.current)!
+  assert.ok(npc,'social campaign branch has an actual current NPC')
+  const proposal=proposeInfluence(s,actor,`I persuade ${npc.name.en} to help the party`)
+  assert.ok(proposal&&'action'in proposal);assert.match(proposal.stake,/DC 15/)
+  act(s,proposal.action);assert.equal(s.influence!.last!.success,true);assert.equal(s.influence!.last!.request,'aid')
+ }else act(s,approach)
  if(s.floor!==actor)s.floor=actor
  assert.ok(sceneActions(s,actor).some(a=>a.id==='open'));act(s,'open')
 }

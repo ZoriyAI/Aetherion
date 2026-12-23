@@ -116,6 +116,8 @@ test('session lighting follows the actual hour and explicit magical light',()=>{
  assert.equal(sessionView(g).lightIcon,'moon')
  assert.equal(sessionView(g).light,'Ночная темнота')
  g.buffs.light=true
+ assert.equal(sessionView(g).lightIcon,'moon','An attack bonus is not illumination')
+ g.environment={lights:{[g.node]:{kind:'magic',brightFt:20,dimFt:20,expiresAt:g.minutes+60}}}
  assert.equal(sessionView(g).lightIcon,'spark')
  assert.equal(sessionView(g).light,'Магический свет')
 })

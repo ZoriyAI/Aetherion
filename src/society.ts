@@ -1,3 +1,5 @@
+import {CAMPAIGN_MARKET,campaignMarketQuote,campaignMarketTrade,campaignMarketEquip,campaignMarketState,campaignMarketCount,campaignMarketEquipmentActions,type CampaignMarketState,type CampaignMarketId} from './campaign-market.ts'
+import {resolveBarter,merchantCheckMode,type MerchantAttitude} from '../packages/rules-engine/world10.ts'
 import {evaluateSpeciesMoralReaction} from '../engine/diegetic_world_metamorphosis_v15.ts'
 import type {Game} from './game.ts'
 import type {Action} from './contract.ts'
@@ -24,6 +26,7 @@ const effects={
  NEMESIS_OR_BOUNTY_ESCALATION:['Преследование','Pursuit']
 }
 export interface Society {
+ market?:CampaignMarketState
  culture?:{name:string,path:'follow'|'defy',bias:Record<string,number>,proved:boolean}
  patron?: 'order_light'|'merchants'|'shadow_guild'
  benefitUsed?:boolean
@@ -62,6 +65,7 @@ export function enterMarket(g:Game,roll:()=>number){
   s.stock=roll()+1
   s.stocked=true
  }
+ campaignMarketState(g)
  s.shop=s.haggled=s.discount=false
 }
 export function deed(g:Game,input:DeedInput){
@@ -154,10 +158,8 @@ export function haggle(g:Game,rollTotal:number){
  return attemptInfluenceHaggle2024({currentHour:(g.minutes-(s.lastHaggle??0))/60,lastHaggleHour:s.lastHaggle===null?null:0,
   haggledThisVisit:s.haggled,npcIntScore:12,attitude:influence(g,1).attitude,rollTotal})
 }
-function quote(g:Game){
- const prices=settlePrices({basePriceGp:50,attitude:influence(g,1).attitude,renownRank:0,haggleSuccess:g.society?.discount??false})
- return g.clock>=2?{...prices,buy:Math.round(prices.buy*115)/100}:prices
-}
+const merchantMood=(g:Game)=>influence(g,1).attitude.toLowerCase() as MerchantAttitude
+function quote(g:Game){return{buy:campaignMarketQuote(g,'potion','buy',merchantMood(g)),sell:campaignMarketQuote(g,'potion','sell',merchantMood(g))}}
 export function marketActions(g:Game):Action[]{
  const s=g.society??initial(),i=g.config.locale==='ru-RU'?0:1
  const a:Action[]=[],add=(id:string,ru:string,en:string,kind:Action['kind'],detail?:string)=>a.push({id:'market:'+id,label:[ru,en][i],kind,detail})
@@ -168,6 +170,13 @@ export function marketActions(g:Game):Action[]{
  }
  if(s.stock&&g.hero.gold>=buy)add('buy',`Купить зелье · ${buy} зм`,`Buy potion · ${buy} GP`,'item')
  if(g.inventory.potion>0)add('sell',`Продать зелье · ${sell} зм`,`Sell potion · ${sell} GP`,'item')
+ for(const [key,item] of Object.entries(CAMPAIGN_MARKET)){
+  const id=key as CampaignMarketId;if(id==='potion')continue
+  const price=campaignMarketQuote(g,id,'buy',merchantMood(g)),sale=campaignMarketQuote(g,id,'sell',merchantMood(g))
+  if((s.market?.stock[id]??0)>0&&g.hero.gold>=price)add('buy:'+id,`Купить ${item.ru} · ${price} зм`,`Buy ${item.en} · ${price} GP`,'item',`${item.lb} ${['фнт','lb'][i]}`)
+  if(campaignMarketCount(g,id)>0)add('sell:'+id,`Продать ${item.ru} · ${sale} зм`,`Sell ${item.en} · ${sale} GP`,'item')
+ }
+ a.push(...campaignMarketEquipmentActions(g))
  if(offer.allowed)add('haggle','Торговаться','Haggle','social',['Убеждение · СЛ 15','Persuasion · DC 15'][i])
  if(s.stock&&!s.social.resolvedDeedIds.includes('market:theft'))add('steal','Украсть зелье','Steal potion','danger',['Ловкость рук · СЛ 12 · штраф 100 зм','Sleight of Hand · DC 12 · 100 GP bounty'][i])
  add('back','Вернуться на рынок','Return to the market','move')
@@ -185,7 +194,11 @@ export function tradeAction(g:Game,id:string,total=0){
  if(id==='market:haggle'){
   const result=haggle(g,total)
   if(!result.allowed)throw Error(result.reason)
-  s.lastHaggle=g.minutes;s.haggled=true;s.discount=result.success
+  const mode=merchantCheckMode(merchantMood(g)),faces=g.lastRoll?.rawFaces??(g.lastRoll?[g.lastRoll.face]:undefined)
+  if(!faces)throw new Error('Barter requires a committed server check')
+  const chosen=mode==='disadvantage'?Math.min(...faces):Math.max(...faces)
+  const barter=resolveBarter({attitude:merchantMood(g),intelligence:12,nowMinutes:g.minutes,blockedUntilMinutes:s.lastHaggle===null?null:s.lastHaggle+1440,skill:'persuasion',check:{faces,mode,modifier:total-chosen}})
+  s.lastHaggle=g.minutes;s.haggled=true;s.discount=barter.status==='success'
   return result.success?say('Торговец уступает в цене до конца визита.','The merchant offers better terms for this visit.'):
    say('Торговец отказывается. Вернитесь в другой раз, не раньше чем через сутки.','The merchant refuses. Return on another visit in at least 24 hours.')
  }
@@ -203,13 +216,14 @@ export function tradeAction(g:Game,id:string,total=0){
   s.stock--;g.inventory.potion++
   return say('Зелье спрятано. Гильдия теней получила знак, стража ничего не заметила.','You pocket the potion. The Shadow Guild gets your signal. The guards saw nothing.')
  }
- if(id==='market:buy'&&s.stock>0&&g.hero.gold>=buy){
-  s.stock--;g.hero.gold-=buy;g.inventory.potion++
-  return say(`Вы купили зелье за ${buy} зм.`,`You buy a potion for ${buy} GP.`)
- }
- if(id==='market:sell'&&g.inventory.potion>0){
-  s.stock++;g.hero.gold+=sell;g.inventory.potion--
-  return say(`Торговец отсчитывает ${sell} зм за зелье.`,`The merchant counts out ${sell} GP for your potion.`)
+ if(id.startsWith('market:equip:')){campaignMarketEquip(g,id.slice(13) as CampaignMarketId|'stow'|'doff-armor');return say('Снаряжение изменено.','Equipment changed.')}
+ const match=/^market:(buy|sell)(?::([a-z-]+))?$/.exec(id)
+ if(match){
+  if(!s.shop)throw Error('Shop is closed')
+  const key=(match[2]??'potion')as CampaignMarketId
+  if(!Object.hasOwn(CAMPAIGN_MARKET,key))throw Error('Unknown shop item')
+  const r=campaignMarketTrade(g,key,match[1]as'buy'|'sell',merchantMood(g)),item=CAMPAIGN_MARKET[key]
+  return say(`${match[1]==='buy'?'Куплено':'Продано'}: ${item.ru} · ${r.price} зм.`,`${match[1]==='buy'?'Bought':'Sold'}: ${item.en} · ${r.price} GP.`)
  }
  throw Error('Market action unavailable')
 }

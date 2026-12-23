@@ -168,7 +168,7 @@ test('SQLite API retains the real starter focus interaction; the restored charac
 test('Shield cancels the hit with no damage RNG, including after reload',()=>{
  const seen:number[]=[];
  const p=act(duel(),'guard',undefined,(a,b)=>{seen.push(b);return hit(a,b)});
- assert.deepEqual(seen,[20,20]);assert.match(p.gm,/d20 12 \+ 0 = 12 vs AC 12/);
+ assert.deepEqual(seen,[20,20]);assert.match(p.gm,/d20 12 \+ 0 = 12 vs AC 10/);
  const blocked=act(JSON.parse(JSON.stringify(p)),'reaction:shield:standard:1',undefined,noRoll);
  assert.equal(blocked.hero.hp,p.hero.hp);assert.equal(blocked.enemy!.round,2);
  const old=structuredClone(p);

@@ -1,0 +1,61 @@
+import type {Game} from './game.ts';
+import type {ClassGame} from './class-actions.ts';
+import {lightingEffects} from './systems.ts';
+import {soloGridView} from './solo-grid.ts';
+import {conditionEffects,type Condition} from '../packages/rules-engine/index.ts';
+import {gridDistanceFt,euclideanDistanceFt,coverBonus,evaluateCover} from '../packages/rules-engine/tactical-grid.ts';
+
+export type AmbientLight='bright'|'dim'|'darkness';
+export type CampaignEnvironment={
+ // Placed point lights stay at the location, with an explicit end time.
+ lights?:Record<string,{kind:'torch'|'magic';expiresAt:number;brightFt:number;dimFt:number}>;
+ enemyDarkvisionFt?:Partial<Record<'main'|'minion',number>>;
+};
+export function localLight(g:Game,distance=0){
+ const hour=Math.floor(g.minutes/60)%24;
+ const ambient=g.enemy?.tacticalScene?.lighting??g.graph.find(n=>n.id===g.node)?.lighting??
+  (hour>=6&&hour<18?'bright':g.config.setting==='cyberpunk'?'dim':'darkness');
+ const source=g.environment?.lights?.[g.node];
+ if(source&&source.expiresAt>g.minutes&&distance<=source.brightFt+source.dimFt){
+  const light:AmbientLight=distance<=source.brightFt||ambient==='bright'?'bright':'dim';
+  return {light,source:source.kind};
+ }
+ return {light:ambient,source:undefined};
+}
+function senses(g:Game){return (g as ClassGame).pilot?.sheet.originMechanics;}
+function visibility(g:Game,feet:number,blocked=false){
+ const darkvision=senses(g)?.darkvisionFt??0;
+ return lightingEffects({light:localLight(g,feet).light,distanceFeet:feet,senses:darkvision?{darkvision}:{},targetBehindTotalCover:blocked});
+}
+export function visualCheck(g:Game){
+ if(!g.config.strictDnd2024)return {visible:true,disadvantage:false};
+ const v=visibility(g,0);
+ return {visible:v.canSeeTarget&&!g.hero.conditions.includes('Blinded'),disadvantage:v.perceptionDisadvantage};
+}
+export function attackContext(g:Game,target:'main'|'minion'=g.combatTarget){
+ const normal={sees:true,seen:true,cover:coverBonus('none')};
+ if(!g.enemy||!g.config.strictDnd2024)return normal;
+ const scene=soloGridView(g),from=scene.tokens.hero,to=scene.tokens[target];
+ if(!to)return normal;
+ const feet=scene.distanceMetric==='euclidean'?euclideanDistanceFt(from,to):gridDistanceFt(from,to);
+ const cover=coverBonus(evaluateCover(scene,from,to,['hero',target]));
+ const darkvision=g.environment?.enemyDarkvisionFt?.[target]??0;
+ // An observer sees the light on the target, not the light at their own feet.
+ const seen=lightingEffects({light:localLight(g).light,distanceFeet:feet,senses:darkvision?{darkvision}:{},
+   targetBehindTotalCover:!cover.targetable,targetInvisible:g.hero.conditions.includes('Invisible')}).canSeeTarget;
+ const sees=visibility(g,feet,!cover.targetable).canSeeTarget&&!g.hero.conditions.includes('Blinded');
+ return {seen,sees,cover};
+}
+export function canHideHere(g:Game){
+ if(!g.config.strictDnd2024)return g.node==='spire'&&g.enemy!.zone!==0;
+ const e=g.enemy!;
+ return (['main','minion'] as const).every(id=>{
+  if((id==='main'?e.hp:e.minion?.hp??0)<=0)return true;
+  const ctx=attackContext(g,id);
+  return !ctx.seen&&(!ctx.cover.targetable||ctx.cover.acBonus===5||localLight(g).light==='darkness');
+ });
+}
+export function canDodge(g:Game){
+ const state=conditionEffects(g.hero.conditions as Condition[],g.hero.exhaustion);
+ return state.canAct&&!state.speedZero&&(senses(g)?.speedFt??30)>state.speedPenaltyFeet;
+}

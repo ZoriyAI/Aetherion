@@ -5,9 +5,11 @@ import type {Config, Action} from './contract.ts'
 import {createGame} from './game.ts'
 import {startSession, sessionAct, type Session} from './session.ts'
 import {pilotActions} from './progression.ts'
-import {proficiency, testBonus, rollD20, type Skill} from '../packages/rules-engine/index.ts'
+import {proficiency, testBonus, rollD20, type Skill,type RNG} from '../packages/rules-engine/index.ts'
+import {actJourney} from './campaign-journey.ts'
 import {beginPartyCombat, partyCombatOutcome, partyCombatStep, partyCombatView, type PartyCombat} from './party-combat.ts'
 import {makeTableWorld,currentTableNode,isGateScene,tableWorldActions,tableWorldTravel,completeTableLocation,resolveTableWorld,advanceTableThreat,type TableWorld} from './table-world.ts'
+import {influenceMenu,influenceAction,resolveInfluence,type TableInfluenceState} from './table-influence.ts'
 
 export type HeroRequest = Pick<Config, 'heroName'|'classId'|'speciesId'|'backgroundId'> & {playerRealName?:string}
 export type Scene = {
@@ -17,6 +19,7 @@ export type Scene = {
  config:Config,level:number,offline:boolean,actors:Record<string,Session>,phase:'lobby'|'explore'|'combat'|'won'|'lost',
  floor:string,requests:string[],gm:string,log:string[],combat?:PartyCombat,
  observations?:Record<string,string[]>,privateRoutes?:Record<string,string>,
+ influence?:TableInfluenceState,
  solution?:string,progress:string[],alarm:number,help?:{ally:string,skill:Skill},
  proposal?:{id:string,actor:string,text:string,stake:string,action:string},
  deadline?:{id:string,at:number}
@@ -106,6 +109,7 @@ export function sceneActions(s:Scene,id:string):Action[]{
  if(s.privateRoutes?.[id]&&!s.solution)actions.push({id:'reveal',label:text(s,'Рассказать о находке','Reveal your discovery'),detail:s.privateRoutes[id]})
  for(const [key,c]of Object.entries(activeChecks)){
   if(completed)break
+  if(key==='negotiate'&&s.config.strictDnd2024===true)continue
   const strict=s.config.strictDnd2024===true
   const risk=strict&&(key==='listen'||key==='inspect')
    ?text(s,'При провале вы не получите определённых сведений.','On failure, you learn nothing conclusive.')
@@ -113,6 +117,7 @@ export function sceneActions(s:Scene,id:string):Action[]{
    :text(s,`Провал поднимет тревогу (${s.alarm}/3).`,`Failure raises the alarm (${s.alarm}/3).`)
   actions.push({id:key,label:text(s,c.ru,c.en),detail:`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. ${risk}`})
  }
+ if(!completed&&s.config.strictDnd2024===true)actions.push(...influenceMenu(s))
  const trained=completed?[]:Object.values(activeChecks).filter(c=>s.actors[id].hero.skillProficiencies?.includes(c.skill))
  for(const [i,check] of trained.entries())actions.push({id:i===0?'help':'help:'+check.skill,
   label:text(s,'Помощь · '+check.ru,'Help · '+check.en),detail:text(s,'Следующий герой получает преимущество на эту проверку.','The next hero gains advantage on this check.')})
@@ -120,10 +125,16 @@ export function sceneActions(s:Scene,id:string):Action[]{
  actions.push(...tableWorldActions(s),{id:'pass',label:text(s,'Передать слово','Pass the floor')})
  return actions
 }
-export function resolveExploration(s:Scene,ids:string[],id:string,action:string){
+export function resolveExploration(s:Scene,ids:string[],id:string,action:string,rng:RNG=(min,max)=>randomInt(min,max+1)){
+ if(action.startsWith('influence:')){
+  if(s.proposal||!influenceAction(s,id,action))throw new Error('unavailable')
+  announce(s,resolveInfluence(s,id,action,rng));nextPlayer(s,ids);return
+ }
  if(!sceneActions(s,id).some(a=>a.id===action))throw new Error('unavailable')
  const hero=s.actors[id].hero, name=s.actors[id].config.heroName
- if(action.startsWith('travel:')){announce(s,tableWorldTravel(s,ids,action.slice(7)));return}
+ if(action.startsWith('social:')){announce(s,text(s,'Опишите просьбу, собеседника и свой подход.','Describe your request, the NPC and your approach.'));return}
+ if(action.startsWith('journey:')){actJourney(s.actors[s.floor],action,rng);announce(s,s.actors[s.floor].gm);return}
+ if(action.startsWith('travel:')){announce(s,tableWorldTravel(s,ids,action.slice(7),rng));return}
  if(action==='resolve:protect'||action==='resolve:expose'){announce(s,resolveTableWorld(s,action.slice(8) as 'protect'|'expose'));return}
  if(action==='pass'){nextPlayer(s,ids);return}
  if(action==='reveal'){
@@ -173,7 +184,7 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string)
   // threshold in the non-strict profile; strict play retains consequences and choice.
   if(s.config.strictDnd2024===true||s.alarm<3){nextPlayer(s,ids);return}
  }
- s.combat=beginPartyCombat(s.actors)
+ s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:currentTableNode(s)?.lighting})
  if(s.campaign){
   // Reducer window IDs restart within each encounter; persistence scopes them by battle too.
   s.campaign.battles++

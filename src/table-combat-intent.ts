@@ -69,6 +69,11 @@ function targetIds(text:string,targets:CombatIntentTarget[],self:string):string[
  return targets.filter(t=>parts.every(w=>nameWords(t).includes(w))).map(t=>t.id)
 }
 const simple:Record<string,RegExp>={
+ 'extinguish-burning':/^(?:тушу огонь на себе|ложусь и тушу огонь|качаюсь по земле чтобы потушить огонь|(?:i )?drop and roll|extinguish myself)$/u,
+ 'end-order:effects-first':/^(?:сначала эффекты|effects first)$/u,
+ 'end-order:hazard-first':/^(?:сначала удушье|suffocation first|hazard first)$/u,
+ 'start-order:death-first':/^(?:сначала спасбросок от смерти|death save first)$/u,
+ 'start-order:burning-first':/^(?:сначала урон от огня|burning first|fire damage first)$/u,
  'end-turn':/^(?:завершаю|завершить|заканчиваю|закончить|пропускаю|пропустить) (?:свой )?ход$|^конец хода$|^(?:i )?(?:end|finish|skip|pass) (?:my |the )?turn$/u,
  dodge:/^(?:уклонение|уклоняюсь|уклониться|(?:i )?dodge)$/u,
  dash:/^(?:рывок|делаю рывок|(?:i )?dash)$/u,

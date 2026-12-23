@@ -8,6 +8,7 @@ import type {Scene,HeroRequest} from './table-scene.ts'
 import {sceneActions,resolveExploration,stepCombat,announce} from './table-scene.ts'
 import {partyCombatView} from './party-combat.ts'
 import {matchCombatAction} from './table-combat-intent.ts'
+import {influenceAction} from './table-influence.ts'
 import type {TableIntentProposal} from './table-intent.ts'
 import {PARTY_SPELLS} from './party-combat-rules.ts'
 
@@ -54,7 +55,7 @@ export function directCombatDeclaration(s:Scene,p:string,proposal:TableIntentPro
  if(s.config.strictDnd2024!==true||s.phase!=='combat'||!s.combat||s.combat.window||s.floor!==p||s.proposal||s.shared?.plans.length||!('action' in proposal))return false
  const action=partyCombatView(s.combat,s.actors,p).actions.find(a=>a.id===proposal.action)
  if(!action)return false
- if(/^(?:end-turn|dodge|dash|disengage|stand|stow-weapon|draw-weapon|stow-focus|draw-focus|end-concentration)$/.test(action.id))return true
+ if(/^(?:end-turn|dodge|dash|disengage|extinguish-burning|start-order:death-first|start-order:burning-first|end-order:effects-first|end-order:hazard-first|stand|stow-weapon|draw-weapon|stow-focus|draw-focus|end-concentration)$/.test(action.id))return true
  const [kind,selection]=action.id.split(':')
  if(kind==='attack'||kind==='throw'){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
  // A specifically named cantrip has no hidden spell-slot or class-use choice.
@@ -69,7 +70,7 @@ export function queuePlan(s:Scene,p:string,seat:SeatIndex,text:string,proposal:T
  const device=s.shared!
  if(device.plans.some(q=>q.seat===seat))return fail('proposal')
  if('clarification' in proposal){announce(s,proposal.clarification);return}
- const action=deviceActions(s,p).find(a=>a.id===proposal.action)
+ const action=deviceActions(s,p).find(a=>a.id===proposal.action)??influenceAction(s,p,proposal.action)
  if(!action)return fail('unavailable')
  const draft=handlePttVoiceIntent(device.table,{seatIndex:seat,transcript:text,nowMs:Date.now(),bargeIn:true})
  device.table=draft.state
@@ -85,7 +86,7 @@ export function decidePlan(s:Scene,ids:string[],seat:SeatIndex,id:string|undefin
  device.plans=device.plans.filter(q=>q!==plan)
  device.table.pendingIntents=device.table.pendingIntents.filter(i=>i.seatIndex!==seat)
  if(!accept){announce(s,ru(s)?'Заявка отменена. Ресурсы сохранены.':'Plan cancelled. No resources spent.');return}
- if(!deviceActions(s,p).some(a=>a.id===plan.action))return fail('unavailable')
+ if(!deviceActions(s,p).some(a=>a.id===plan.action)&&!influenceAction(s,p,plan.action))return fail('unavailable')
  if(s.phase==='explore'){
   if(s.help&&s.help.ally!==p)s.help=undefined
   s.floor=p
