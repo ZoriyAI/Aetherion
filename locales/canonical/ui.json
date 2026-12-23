@@ -4428,6 +4428,56 @@
       "table": "SharedPhone",
       "ru-RU": "Ясную заявку ведущий разрешит по правилам. Если есть риск или не хватает деталей, он уточнит.",
       "en-US": "A clear declaration goes straight to the rules. The GM asks about risks or missing details."
+    },
+    "SneakAttackDecisionTitle": {
+      "table": "Combat",
+      "ru-RU": "Скрытая атака",
+      "en-US": "Sneak Attack"
+    },
+    "SneakAttackUse": {
+      "table": "Combat",
+      "ru-RU": "Применить Скрытую атаку · +{Dice}d6 · без реакции",
+      "en-US": "Use Sneak Attack · +{Dice}d6 · no Reaction"
+    },
+    "SneakAttackDecline": {
+      "table": "Combat",
+      "ru-RU": "Без Скрытой атаки",
+      "en-US": "Without Sneak Attack"
+    },
+    "SneakAttackHelp": {
+      "table": "Combat",
+      "ru-RU": "Попадание уже определено. Добавьте кости Скрытой атаки или сохраните её на другое попадание этого хода. Реакция не тратится.",
+      "en-US": "The hit is determined. Add Sneak Attack dice or preserve it for another hit this turn. This spends no Reaction."
+    },
+    "DivineSmiteDecisionTitle": {
+      "table": "Combat",
+      "ru-RU": "Божественная кара",
+      "en-US": "Divine Smite"
+    },
+    "DivineSmiteHelp": {
+      "table": "Combat",
+      "ru-RU": "Попадание уже определено. Добавить урон излучением? Выберите доступную оплату. Это бонусное действие, а не реакция. Без кары сохраняются бонусное действие и оплата.",
+      "en-US": "The hit is determined. Add Radiant damage? Choose an available payment. This is a Bonus Action, not a Reaction. Declining preserves the Bonus Action and payment."
+    },
+    "DivineSmiteDecline": {
+      "table": "Combat",
+      "ru-RU": "Без Божественной кары",
+      "en-US": "Without Divine Smite"
+    },
+    "DivineSmiteFree": {
+      "table": "Combat",
+      "ru-RU": "Божественная кара · +{Dice}d8 излучением · бесплатное применение класса · бонусное действие",
+      "en-US": "Divine Smite · +{Dice}d8 Radiant · free class use · Bonus Action"
+    },
+    "DivineSmiteSlot": {
+      "table": "Combat",
+      "ru-RU": "Божественная кара · +{Dice}d8 излучением · ячейка {Level} · бонусное действие",
+      "en-US": "Divine Smite · +{Dice}d8 Radiant · spell slot {Level} · Bonus Action"
+    },
+    "DivineSmitePact": {
+      "table": "Combat",
+      "ru-RU": "Божественная кара · +{Dice}d8 излучением · ячейка Магии договора {Level} · бонусное действие",
+      "en-US": "Divine Smite · +{Dice}d8 Radiant · Pact Magic slot {Level} · Bonus Action"
     }
   }
 }

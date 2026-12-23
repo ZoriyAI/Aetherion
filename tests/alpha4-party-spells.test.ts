@@ -31,8 +31,8 @@ function nextCaster(c:PartyCombat,actors:Record<string,Session>,rng:RNG=low){
  }
  assert.fail('Caster turn did not resume');
 }
-test('29 real spell definitions resolve through supported kinds and official 2024 healing/range/save changes',()=>{
- assert.equal(Object.keys(PARTY_SPELLS).length,29);
+test('30 real spell definitions resolve through supported kinds and official 2024 healing/range/save changes',()=>{
+ assert.equal(Object.keys(PARTY_SPELLS).length,30);
  assert.equal(PARTY_SPELLS['poison-spray'].kind,'attack');assert.equal(PARTY_SPELLS['poison-spray'].range,30);
  assert.equal(PARTY_SPELLS['chill-touch'].range,5);assert.equal(PARTY_SPELLS['chill-touch'].sides,10);
  assert.equal(PARTY_SPELLS['inflict-wounds'].ability,'con');assert.equal(PARTY_SPELLS['inflict-wounds'].dice,2);
@@ -42,7 +42,7 @@ test('all twelve class profiles L1–L8 keep actual legal class levels and bound
  const classes:ClassId[]=['barbarian','bard','cleric','druid','fighter','monk','paladin','ranger','rogue','sorcerer','warlock','wizard'];
  for(const cls of classes)for(let level=1;level<=8;level++){
   const g=hero('Legal',cls,level),p=partyHeroProfile(g),caps=partySpellCaps(cls,level),spells=Object.keys(p.spells).map(id=>PARTY_SPELLS[id]);
-  assert.ok(spells.filter(s=>s.level===0).length<=caps.cantrips);assert.ok(spells.filter(s=>s.level>0).length<=caps.prepared);
+  assert.ok(spells.filter(s=>s.level===0).length<=caps.cantrips);assert.ok(spells.filter(s=>s.level>0&&!(cls==='paladin'&&level>=2&&s.id==='divine-smite')).length<=caps.prepared);
   for(const spell of spells){assert.ok(spell.classes.includes(cls));assert.ok(spell.level<=g.pilot!.sheet.spellcasting.find(c=>c.classId===cls)!.maxSpellLevel);}
  }
  assert.equal(partySpellCaps('sorcerer',1).prepared,2);assert.equal(partySpellCaps('wizard',1).prepared,4);
@@ -130,7 +130,7 @@ test('Mass Healing Word uses one shared 2d4+modifier roll, selected visible grou
 });
 test('2024 Inflict Wounds makes a CON save and deals half on success rather than a melee attack',()=>{
  const {actors,c}=encounter('cleric',['inflict-wounds']);partyCombatStep(c,actors,'caster','stow-weapon',low);c.profiles['npc-guard'].saves.con=30;
- partyCombatStep(c,actors,'caster','cast:inflict-wounds:npc-guard',low);assert.equal(c.state.actors['npc-guard'].hp,499);assert.equal(c.lastRoll,undefined);
+ partyCombatStep(c,actors,'caster','cast:inflict-wounds:npc-guard',low);assert.equal(c.state.actors['npc-guard'].hp,499);assert.equal(c.lastRoll?.kind,'saving-throw');assert.equal(c.lastRoll?.ability,'con');assert.equal(c.lastRoll?.success,true);
 });
 test('Chill Touch and Ray of Sickness effects last until caster next turn ends; poison needs no extra save',()=>{
  for(const spell of ['chill-touch','ray-of-sickness']){const {actors,c}=encounter('wizard',[spell]);partyCombatStep(c,actors,'caster',`cast:${spell}:npc-guard`,high);

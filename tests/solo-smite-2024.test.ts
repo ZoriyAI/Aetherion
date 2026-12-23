@@ -16,6 +16,8 @@ import {startSession,sessionAct,sessionView} from '../src/session.ts';
 import type {Config,WorldSeed} from '../src/contract.ts';
 
 const low:RNG=min=>min;
+const noRoll:RNG=()=>{throw new Error('No die is allowed before this decision');};
+function ordered(...expected:[number,number][]){let cursor=0;const rng:RNG=(lo,hi)=>{const die=expected[cursor++];assert.ok(die,`Unexpected d${hi}`);assert.equal(lo,1);assert.equal(hi,die[0]);return die[1];};return {rng,done:()=>assert.equal(cursor,expected.length)};}
 const config:Config={locale:'en-US',setting:'fantasy',heroName:'Smite rules proof',archetype:'STRIKER',classId:'paladin',speciesId:'dwarf',backgroundId:'sage',tone:'heroic',worldPrompt:'A city of crystal',lines:'',veils:'',strictDnd2024:true};
 function fixture(type:CreatureType='Humanoid',side:'main'|'minion'='main',level=2):ClassGame{
  const roster=buildWorldRoster(config,'smite-rules-world');
@@ -36,25 +38,26 @@ function strike(g:ClassGame,face=10):ClassGame{
 const canSmite=(g:ClassGame)=>legalActions(g).some(a=>a.id==='class:paladin:divine-smite');
 const hp=(g:ClassGame,side=g.combatTarget)=>side==='minion'?g.enemy!.minion!.hp:g.enemy!.hp;
 
-for(const accept of [true,false])test(`sessionAct resumes the reserved second hit after ${accept?'using':'declining'} Smite on an undead critical`,()=>{
+for(const accept of [true,false])test(`sessionAct queues a fresh second d20 after ${accept?'using':'declining'} Smite on an undead critical`,()=>{
  let g=startSession(fixture('Undead','main',5));
  g.modifiers.extra={sourceId:'proof-extra',extraAttacks:1};
- g=sessionAct(g,'attack',undefined,low);
- g.pending!.face=20;
- g.pending!.secondAttack!.face=10;
- g=sessionAct(g,'roll',undefined,low);
+ const initial=ordered([20,20]);g=sessionAct(g,'attack',undefined,initial.rng);initial.done();
+ assert.equal(g.pending!.secondAttack,undefined);assert.equal(g.pending!.damage,0);
+ const first=ordered([8,1],[8,1]);g=sessionAct(g,'roll',undefined,first.rng);first.done();
  const response=accept?'class:paladin:divine-smite':'class:end-turn';
  assert.equal(g.classCombat!.smiteWindow!.critical,true);
  assert.ok(sessionView(g).actions.some(a=>a.id===response));
  const before=hp(g);
- let d8=0;
- g=sessionAct(g,response,undefined,(lo,hi)=>{if(hi===8)d8++;return lo});
- assert.equal(d8,accept?6:0);
+ const decision=ordered(...(accept?Array.from({length:6},()=>[8,1] as [number,number]):[]),[20,10]);
+ g=sessionAct(g,response,undefined,decision.rng);decision.done();
+ assert.equal(before-hp(g),accept?6:0);assert.equal(g.pending!.face,10);assert.equal(g.pending!.damage,0);
+ assert.equal(g.pending!.secondAttack,undefined);assert.equal(g.classCombat!.smiteWindow,undefined);
+ const second=ordered([8,1]);g=sessionAct(g,'roll',undefined,second.rng);second.done();
  assert.equal(before-hp(g),accept?9:3);
  assert.equal(g.enemy!.round,1);
- assert.equal(g.classCombat!.smiteWindow?.critical,accept?undefined:false);
+ assert.equal((g as ClassGame).classCombat!.smiteWindow?.critical,accept?undefined:false);
  if(!accept){
-  assert.equal(g.smiteAttackContinuation?.nextAttack,2);
+  assert.equal(g.smiteAttackContinuation?.nextAttack,1);
   const afterSecondHit=hp(g);
   g=sessionAct(g,'class:end-turn',undefined,low);
   assert.equal(hp(g),afterSecondHit);
@@ -104,28 +107,35 @@ test('changed target, changed encounter, stale hit and target or actor death rej
  for(const mutate of mutations){const g=structuredClone(hit);mutate(g);const before=structuredClone(g);assert.equal(canSmite(g),false);assert.throws(()=>act(g,'class:paladin:divine-smite',undefined,low),/unavailable/);assert.deepEqual(g,before);}
 });
 
-test('Extra Attack pauses before its next hit; decline resumes and preserves the next hit critical identity',()=>{
+test('Extra Attack pauses before its next d20; decline queues and separately resolves the next hit critical identity',()=>{
  let g=fixture('Fiend','main',5);g.modifiers['proof-extra']={sourceId:'proof-extra',extraAttacks:1};
- g=act(g,'attack',undefined,low) as ClassGame;g.pending!.face=20;g.pending!.secondAttack!.face=10;
+ g=act(g,'attack',undefined,ordered([20,20]).rng) as ClassGame;assert.equal(g.pending!.secondAttack,undefined);
  g=act(g,'roll',undefined,low) as ClassGame;assert.equal(g.smiteAttackContinuation!.nextAttack,1);assert.equal(g.classCombat!.smiteWindow!.critical,true);
- const firstHp=hp(g);g=act(g,'class:end-turn',undefined,low) as ClassGame;
- assert.ok(hp(g)<firstHp);assert.ok(canSmite(g));assert.equal(g.classCombat!.smiteWindow!.critical,false);assert.equal(g.enemy!.round,1);
+ const firstHp=hp(g);const next=ordered([20,10]);g=act(g,'class:end-turn',undefined,next.rng) as ClassGame;next.done();
+ assert.equal(hp(g),firstHp);assert.equal(g.pending!.face,10);assert.equal(g.pending!.damage,0);
+ const damage=ordered([8,1]);g=act(g,'roll',undefined,damage.rng) as ClassGame;damage.done();
+ assert.equal(hp(g),firstHp-3);assert.ok(canSmite(g));assert.equal(g.classCombat!.smiteWindow!.critical,false);assert.equal(g.enemy!.round,1);
  const before=hp(g);g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;assert.equal(before-hp(g),3);assert.equal(g.enemy!.round,1);
  g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
 test('Smite on the first critical resolves before a later miss; remaining Attack action is spent once',()=>{
  let g=fixture('Undead','main',5);g.modifiers['proof-extra']={sourceId:'proof-extra',extraAttacks:1};
- g=act(g,'attack',undefined,low) as ClassGame;g.pending!.face=20;g.pending!.secondAttack!.face=1;
- g=act(g,'roll',undefined,low) as ClassGame;const before=hp(g);g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;
- assert.equal(before-hp(g),6);assert.equal(g.enemy!.round,1);assert.equal(g.smiteAttackContinuation,undefined);
+ g=act(g,'attack',undefined,ordered([20,20]).rng) as ClassGame;
+ g=act(g,'roll',undefined,ordered([8,1],[8,1]).rng) as ClassGame;const before=hp(g);
+ const decision=ordered([8,1],[8,1],[8,1],[8,1],[8,1],[8,1],[20,1]);g=act(g,'class:paladin:divine-smite',undefined,decision.rng) as ClassGame;decision.done();
+ assert.equal(before-hp(g),6);assert.equal(g.pending!.face,1);assert.equal(g.pending!.damage,0);assert.equal(g.enemy!.round,1);
+ g=act(g,'roll',undefined,noRoll) as ClassGame;assert.equal(before-hp(g),6);assert.equal(g.smiteAttackContinuation,undefined);
  g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
 test('Cleave follow-up binds Smite to its own minion and preserves the main target',()=>{
  let g=fixture('Undead','minion');g.combatTarget='main';g.pilot!.sheet.equipment={armor:null,shield:false,weapon:'greataxe',hands:2};
- g=act(g,'attack',undefined,(_min,max)=>max===20?10:1) as ClassGame;assert.equal(g.pending!.followUp?.target,'minion');
- g=act(g,'roll',undefined,low) as ClassGame;g=act(g,'class:end-turn',undefined,low) as ClassGame;
+ g=act(g,'attack',undefined,ordered([20,10]).rng) as ClassGame;assert.equal(g.pending!.followUp,undefined);
+ g=act(g,'roll',undefined,ordered([12,1]).rng) as ClassGame;
+ const next=ordered([20,10]);g=act(g,'class:end-turn',undefined,next.rng) as ClassGame;next.done();
+ assert.equal(g.pending!.weaponSequence!.follow,'cleave');assert.equal(g.pending!.damage,0);
+ const damage=ordered([12,1]);g=act(g,'roll',undefined,damage.rng) as ClassGame;damage.done();
  assert.equal(g.classCombat!.smiteWindow!.target,'minion');assert.equal(g.combatTarget,'minion');const main=g.enemy!.hp,before=g.enemy!.minion!.hp;
  g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;assert.equal(before-g.enemy!.minion!.hp,3);assert.equal(g.enemy!.hp,main);
 });
@@ -147,7 +157,7 @@ test('roster canonical identity, authored legacy identity and actor-only statblo
  assert.deepEqual(targetCreatureIdentity(actorOnly),{creatureType:'Undead',source:'proof:main-statblock'});assert.ok(canSmite(strike(actorOnly)));
 });
 
-test('SQLite reopen retains exact hit and hidden follow-up dice; duplicate turn never pays twice',async()=>{
+test('SQLite reopen retains exact hit and newly queued next d20; duplicate turn never pays twice',async()=>{
  mkdirSync('.local/alpha4/solo-smite-2024',{recursive:true});const directory=mkdtempSync('.local/alpha4/solo-smite-2024/save-'),file=`${directory}/proof.sqlite3`;
  let g=fixture('Undead','main',5);g.modifiers['proof-extra']={sourceId:'proof-extra',extraAttacks:1};g=strike(g,20);
  let store=openStore(file);store.close();const db=new Database(file);db.pragma('journal_mode = PERSIST');db.pragma('temp_store = MEMORY');
@@ -158,7 +168,8 @@ test('SQLite reopen retains exact hit and hidden follow-up dice; duplicate turn 
   const first=await store.handle(request),duplicate=await store.handle(request);assert.equal(duplicate.result,'duplicate');assert.deepEqual(duplicate.view,first.view);
  }finally{store.close()}
  const saved=new Database(file,{readonly:true});try{const row=saved.prepare('SELECT state FROM campaigns WHERE id=?').get(campaign_id) as {state:string};const restored=JSON.parse(row.state) as ClassGame;
-  assert.equal(restored.pilot!.sheet.resources['divine-smite-free'].remaining,0);assert.equal(restored.smiteAttackContinuation,undefined);assert.equal(restored.enemy!.actor!.creatureType,'Undead');assert.equal(restored.enemy!.source,'proof:main-statblock');assert.equal(restored.enemy!.round,1);assert.ok(legalActions(restored).some(a=>a.id==='class:end-turn'));assert.equal(restored.pilot!.sheet.slotUsedThisTurn,false);
+  assert.equal(restored.pilot!.sheet.resources['divine-smite-free'].remaining,0);assert.equal(restored.smiteAttackContinuation,undefined);assert.equal(restored.enemy!.actor!.creatureType,'Undead');assert.equal(restored.enemy!.source,'proof:main-statblock');assert.equal(restored.enemy!.round,1);assert.deepEqual(legalActions(restored).map(a=>a.id),restored.hero.inspiration?['roll','reveal-roll']:['roll']);assert.equal(restored.pilot!.sheet.slotUsedThisTurn,false);
+  assert.ok(restored.pending);assert.equal(restored.pending.damage,0);assert.equal(restored.pending.criticalDamage,0);assert.equal(restored.pending.secondAttack,undefined);
  }finally{saved.close()}
 });
 
@@ -180,14 +191,17 @@ function remainingAttackFixture(){
 }
 const stableRoll:RNG=(min,max)=>max===20?10:min;
 
-test('a main target killed by the weapon hit preserves Extra Attack behind an explicit minion decision with no player reroll',()=>{
- let g=act(remainingAttackFixture(),'attack',undefined,stableRoll) as ClassGame;const queued=structuredClone(g.pending!.secondAttack!);const minionBefore=g.enemy!.minion!.hp;
- g=act(g,'roll',undefined,()=>{throw new Error('No new die may be rolled before the retarget decision')}) as ClassGame;
- assert.equal(g.enemy!.hp,0);assert.equal(g.enemy!.minion!.hp,minionBefore);assert.equal(g.smiteAttackContinuation!.nextAttack,1);assert.deepEqual(g.smiteAttackContinuation!.pending.secondAttack,queued);
+test('a lethal weapon hit defers the next attack d20 until an explicit minion decision and damage until its roll',()=>{
+ const initial=ordered([20,10]);let g=act(remainingAttackFixture(),'attack',undefined,initial.rng) as ClassGame;initial.done();
+ const formula=structuredClone(g.pending!.weaponSequence!),minionBefore=g.enemy!.minion!.hp;assert.equal(g.pending!.secondAttack,undefined);
+ const damage=ordered([8,1]);g=act(g,'roll',undefined,damage.rng) as ClassGame;damage.done();
+ assert.equal(g.enemy!.hp,0);assert.equal(g.enemy!.minion!.hp,minionBefore);assert.equal(g.smiteAttackContinuation!.nextAttack,1);assert.deepEqual(g.smiteAttackContinuation!.pending.weaponSequence,formula);
  assert.deepEqual(legalActions(g).map(a=>a.id).sort(),['smite-retarget:decline','smite-retarget:minion']);assert.equal(g.combatTarget,'main');
  g=JSON.parse(JSON.stringify(g)) as ClassGame;
- g=act(g,'smite-retarget:minion',undefined,()=>{throw new Error('Retarget must reuse the committed dice')}) as ClassGame;
- assert.equal(g.enemy!.minion!.hp,minionBefore-queued.damage-Math.floor((g.hero.stats.str-10)/2));assert.equal(g.classCombat!.smiteWindow!.target,'minion');assert.equal(g.combatTarget,'minion');assert.equal(g.enemy!.round,1);
+ const next=ordered([20,10]);g=act(g,'smite-retarget:minion',undefined,next.rng) as ClassGame;next.done();
+ assert.equal(g.enemy!.minion!.hp,minionBefore);assert.equal(g.pending!.face,10);assert.equal(g.pending!.damage,0);assert.equal(g.classCombat!.smiteWindow,undefined);
+ const nextDamage=ordered([8,1]);g=act(g,'roll',undefined,nextDamage.rng) as ClassGame;nextDamage.done();
+ assert.equal(g.enemy!.minion!.hp,minionBefore-1-Math.floor((g.hero.stats.str-10)/2));assert.equal(g.classCombat!.smiteWindow!.target,'minion');assert.equal(g.combatTarget,'minion');assert.equal(g.enemy!.round,1);
 });
 
 test('Smite killing main also offers the remaining attack; decline ends the Attack action without hidden transfer',()=>{
@@ -197,11 +211,28 @@ test('Smite killing main also offers the remaining attack; decline ends the Atta
  g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
-test('different target advantage retains the unresolved attack with an explanation and only an explicit end choice',()=>{
+test('a newly chosen target can change Advantage before its fresh d20 without replacing any committed die',()=>{
  let g=remainingAttackFixture();g.enemy!.minion!.prone=true;g=act(act(g,'attack',undefined,stableRoll),'roll',undefined,low) as ClassGame;
- const committed=structuredClone(g.smiteAttackContinuation!.pending.secondAttack),before=g.enemy!.minion!.hp;
- assert.deepEqual(legalActions(g).map(a=>a.id),['smite-retarget:decline']);assert.match(g.gm,/Advantage.*committed roll/);assert.deepEqual(g.smiteAttackContinuation!.pending.secondAttack,committed);
- assert.throws(()=>act(g,'smite-retarget:minion',undefined,low),/unavailable/);assert.equal(g.enemy!.minion!.hp,before);
+ const before=g.enemy!.minion!.hp;assert.equal(g.smiteAttackContinuation!.pending.secondAttack,undefined);
+ assert.deepEqual(legalActions(g).map(a=>a.id).sort(),['smite-retarget:decline','smite-retarget:minion']);
+ const next=ordered([20,4],[20,17]);g=act(g,'smite-retarget:minion',undefined,next.rng) as ClassGame;next.done();
+ assert.deepEqual(g.pending!.rawFaces,[4,17]);assert.equal(g.pending!.face,17);assert.equal(g.pending!.advantage,1);assert.equal(g.enemy!.minion!.hp,before);
+ const damage=ordered([8,1]);g=act(g,'roll',undefined,damage.rng) as ClassGame;damage.done();assert.equal(g.enemy!.minion!.hp,before-3);
+});
+
+test('an old serialized secondAttack retains its exact committed d20 and damage through Smite decline',()=>{
+ let g=act(fixture('Undead','main',5),'attack',undefined,ordered([20,20]).rng) as ClassGame;
+ // Old saves predate weaponSequence: retain their exact faces and packets.
+ g.pending!.weaponSequence=undefined;g.pending!.damage=2;g.pending!.criticalDamage=4;
+ g.pending!.secondAttack={face:10,rawFaces:[10],damage:7,criticalDamage:6,advantage:0};
+ g=JSON.parse(JSON.stringify(g)) as ClassGame;
+ g=act(g,'roll',undefined,noRoll) as ClassGame;assert.equal(g.enemy!.hp,992);assert.equal(g.classCombat!.smiteWindow!.critical,true);
+ const committed=structuredClone(g.smiteAttackContinuation!.pending.secondAttack);
+ g=JSON.parse(JSON.stringify(g)) as ClassGame;
+ g=act(g,'class:end-turn',undefined,noRoll) as ClassGame;
+ assert.equal(g.enemy!.hp,983);assert.equal(g.classCombat!.smiteWindow!.critical,false);
+ assert.deepEqual(g.smiteAttackContinuation!.pending.secondAttack,committed);assert.equal(g.smiteAttackContinuation!.nextAttack,2);
+ g=act(g,'class:end-turn',undefined,noRoll) as ClassGame;assert.equal(g.smiteAttackContinuation,undefined);assert.equal(g.enemy!.round,1);
 });
 
 test('target beyond confirmed weapon reach cannot silently receive the retained Extra Attack',()=>{

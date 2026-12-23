@@ -14,6 +14,13 @@ import {activeAllies} from './society.ts';
 import {targetCreatureIdentity,type CreatureIdentity} from './encounter-actors.ts';
 import { conditionEffects, modifier, resolveAttack, resolveSavingThrow, rollD20, rollDie, rollDice } from '../packages/rules-engine/index.ts';
 import type { DamageType,Condition } from '../packages/rules-engine/index.ts';
+type SpellAttackSequence={
+ index:number;total:number;combatId:number;round:number;
+ dice:{count:number;sides:number;modifier:number};radiantDice:number;innateAdvantage:boolean;
+ awaitingTarget?:boolean;
+ /** Ice Knife's explosion happens after its attack, whether it hits or misses. */
+ iceTargets?:{target:'main'|'minion';bonus:number;automaticFailure:boolean}[];
+};
 export type ClassCombatState={
  loadout:Partial<Record<ClassId,string[]>>;
  combatId:number;round:number;normalActions:number;surgeActions:number;
@@ -31,7 +38,7 @@ export type ClassCombatState={
  steadyAim?:{combatId:number;round:number;unused:boolean};
  sneakAttackUsed?:{combatId:number;turnId:string};
  smiteWindow?:{target:'main'|'minion';critical:boolean;round:number;combatId:number;hitVersion:number;creature:CreatureIdentity};
- pending?:{classId:ClassId;spellId:string;slotLevel:number;target:'main'|'minion';kind:'attack'|'save'|'auto';saveAbility?:Ability;half?:boolean;damageType?:DamageType;fireballBurst?:FireballBurst;areaSaves?:{target:'main'|'minion';face:number;bonus:number}[];extraRolls?:{face:number;damage:number;criticalDamage:number}[];trueStrikeRadiant?:{damage:number;criticalDamage:number};shatterBurst?:{pointFeet:number;damage:number;dc:number;targets:{target:'main'|'minion';face:number;bonus:number}[];self?:{face:number;bonus:number;conditions:Condition[]}};iceBurst?:{damage:number;dc:number;targets:{target:'main'|'minion';face:number;bonus:number;automaticFailure:boolean}[];self?:{face:number;bonus:number;conditions:Condition[]}}};
+ pending?:{classId:ClassId;spellId:string;slotLevel:number;target:'main'|'minion';kind:'attack'|'save'|'auto';attackSequence?:SpellAttackSequence;saveAbility?:Ability;half?:boolean;damageType?:DamageType;fireballBurst?:FireballBurst;areaSaves?:{target:'main'|'minion';face:number;bonus:number}[];extraRolls?:{face:number;damage:number;criticalDamage:number}[];trueStrikeRadiant?:{damage:number;criticalDamage:number};shatterBurst?:{pointFeet:number;damage:number;dc:number;targets:{target:'main'|'minion';face:number;bonus:number}[];self?:{face:number;bonus:number;conditions:Condition[]}};iceBurst?:{damage:number;dc:number;targets:{target:'main'|'minion';face:number;bonus:number;automaticFailure:boolean}[];self?:{face:number;bonus:number;conditions:Condition[]}}};
 };
 export type ClassGame=Game&{pilot?:PilotState;classCombat?:ClassCombatState};
 export type ClassPending=NonNullable<Game['pending']>;
@@ -129,6 +136,18 @@ export function classCombatActions(game:Game):Action[]{
  if(!isClassCombat(game)||!game.enemy||game.pending||game.shieldWindow||game.deflectWindow||game.phase==='death'||game.hero.hp<=0)return [];
  const g=classReadModel(game),state=ensureClassCombat(g),s=sheet(g);
  if(state.fireballAim)return fireballChoices(g);
+ if(state.pending?.attackSequence?.awaitingTarget){
+  const spell=SPELLS[state.pending.spellId],sequence=state.pending.attackSequence;
+  if(sequence.combatId!==state.combatId||sequence.round!==g.enemy!.round)return [];
+  const choices:Action[]=[];
+  for(const id of ['main','minion'] as const){
+   const creature=id==='main'?g.enemy!:g.enemy!.minion;
+   if(!creature||creature.hp<=0||[5,20,50][g.enemy!.zone]>spell.rangeFt)continue;
+   choices.push({id:`class:spell-ray:${id}`,label:name(g,[`Следующий луч: ${creature.name.ru}`,`Next beam: ${creature.name.en}`]),kind:'skill'});
+  }
+  choices.push({id:'class:spell-ray:decline',label:name(g,['Завершить оставшиеся лучи','End remaining beams']),kind:'primary'});
+  return choices;
+ }
  if(!conditionEffects(s.conditions,s.exhaustion).canAct)return [];
  const a:Action[]=[];
  const add=(id:string,pair:[string,string],cost:string,detail:string)=>a.push({id:`class:${id}`,label:name(g,pair),detail:`${cost} · ${detail}`,kind:'skill'});
@@ -203,6 +222,13 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(!isClassCombat(game)||!admitted)throw new RangeError(`Class action unavailable: ${id}`);
  if((id.endsWith(':ice-knife')||id.endsWith(':shatter'))&&game.enemy!.zone===0&&!host.damageSelf)throw new RangeError('Spell self-risk requires the typed self-damage reducer');
  const g=game,state=ensureClassCombat(g),s=sheet(g);const [,owner,feature,spellId,damageChoice]=id.split(':');
+ if(owner==='spell-ray'){
+  const effect=state.pending,sequence=effect?.attackSequence;
+  if(!effect||!sequence?.awaitingTarget||sequence.combatId!==state.combatId||sequence.round!==g.enemy!.round)throw new RangeError('No current spell ray target decision');
+  if(feature==='decline'){state.pending=undefined;endIfDone(g,rng,host);return true;}
+  g.combatTarget=feature as 'main'|'minion';effect.target=g.combatTarget;
+  sequence.awaitingTarget=false;queueSpellRay(g,effect,rng);return true;
+ }
  if(owner==='spell'&&spellId==='fireball'){
   state.fireballAim={classId:feature as ClassId,combatId:state.combatId,round:state.round,...firstFireballPlane(g,feature as ClassId)!};
   g.gm=name(g,['Где вспыхнет огонь? За спинами врагов, в гуще отряда или в другом месте?',
@@ -297,6 +323,10 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  const scale=spell.level?spell.dice+(slotLevel-spell.level)*(spell.upcastDice??0):spell.dice*cantripScale(s.totalLevel);
  if(spellId==='true-strike'){
   const weapon=CHARACTER_WEAPONS.dagger,attack=firstAttackFaces(g,rng),extra=cantripScale(s.totalLevel)-1;
+  if(g.config.strictDnd2024){
+   state.pending={classId,spellId,slotLevel:0,target:g.combatTarget,kind:'attack',damageType:damageChoice==='radiant'?'radiant':weapon.type,attackSequence:{index:0,total:1,combatId:state.combatId,round:state.round,dice:{count:weapon.count,sides:weapon.sides,modifier:modifier(s.abilities[casting.ability])},radiantDice:extra,innateAdvantage:false}};
+   g.pending={kind:'class:true-strike',label:name(g,spell.name),dc:target(g).ac,bonus:casting.attackBonus-2*g.hero.exhaustion,face:attack.face,rawFaces:attack.rawFaces,damage:0,criticalDamage:0,advantage:attack.advantage,spellRayIndex:0};return true;
+  }
   state.pending={classId,spellId,slotLevel:0,target:g.combatTarget,kind:'attack',damageType:damageChoice==='radiant'?'radiant':weapon.type,...(extra?{trueStrikeRadiant:{damage:rollDice(rng,extra,6),criticalDamage:rollDice(rng,extra,6)}}:{})};
   g.pending={kind:'class:true-strike',label:name(g,spell.name),dc:target(g).ac,bonus:casting.attackBonus-2*g.hero.exhaustion,face:attack.face,rawFaces:attack.rawFaces,damage:Math.max(0,rollDice(rng,weapon.count,weapon.sides)+modifier(s.abilities[casting.ability])),criticalDamage:rollDice(rng,weapon.count,weapon.sides),advantage:attack.advantage};return true;
  }
@@ -317,6 +347,10 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  const dice=spellId==='eldritch-blast'?1:scale;
  const spellDC=casting.saveDC+(classId==='sorcerer'&&s.active.innateSorcery?1:0);
  state.pending={classId,spellId,slotLevel,target:g.combatTarget,kind:spell.kind,saveAbility:spell.ability,half:spell.half,damageType:spell.type};
+ if(g.config.strictDnd2024&&spell.kind==='attack'){
+  state.pending.attackSequence={index:0,total:beams,combatId:state.combatId,round:state.round,dice:{count:dice,sides:spell.die,modifier:0},radiantDice:0,innateAdvantage:Boolean(advantage),...(iceTargets?{iceTargets}:{})};
+  g.pending={kind:`class:${spellId}`,label:spellRayLabel(g,state.pending),dc:target(g).ac,bonus:casting.attackBonus-2*g.hero.exhaustion,face,rawFaces,damage:0,criticalDamage:0,advantage:rolled.advantage,spellRayIndex:0};return true;
+ }
  g.pending={kind:`class:${spellId}`,label:name(g,spell.name),dc:spell.kind==='save'?spellDC:target(g).ac,bonus:spell.kind==='save'?saveBonus!:casting.attackBonus-2*g.hero.exhaustion,face,rawFaces,damage:rollDice(rng,dice,spell.die),criticalDamage:spell.kind==='attack'?rollDice(rng,dice,spell.die):0,advantage:rolled.advantage};
  if(beams>=2)g.pending.secondAttack={face:rollDie(rng,20),damage:rollDice(rng,1,10),criticalDamage:rollDice(rng,1,10)};
  if(beams>2)state.pending.extraRolls=Array.from({length:beams-2},()=>({face:rollDie(rng,20),damage:rollDice(rng,1,10),criticalDamage:rollDice(rng,1,10)}));
@@ -334,12 +368,72 @@ function finishFireball(g:ClassGame,burst:FireballBurst,rng:RNG,host:ClassAction
  endIfDone(g,rng,host);
  if(!g.gm.includes(result))g.gm=result+' '+g.gm;
 }
+type PendingSpell=NonNullable<ClassCombatState['pending']>;
+function spellRayLabel(g:ClassGame,effect:PendingSpell):string{
+ const sequence=effect.attackSequence!,label=name(g,SPELLS[effect.spellId].name);
+ return sequence.total>1?`${label} · ${sequence.index+1}/${sequence.total}`:label;
+}
+/** A later ray gets its own committed d20 only after the preceding ray resolves. */
+function queueSpellRay(g:ClassGame,effect:PendingSpell,rng:RNG):void{
+ const sequence=effect.attackSequence!,casting=sheet(g).spellcasting.find(c=>c.classId===effect.classId)!;
+ const attack=firstAttackFaces(g,rng,sequence.innateAdvantage);
+ g.pending={kind:`class:${effect.spellId}`,label:spellRayLabel(g,effect),dc:target(g).ac,bonus:casting.attackBonus-2*g.hero.exhaustion,face:attack.face,rawFaces:attack.rawFaces,advantage:attack.advantage,damage:0,criticalDamage:0,spellRayIndex:sequence.index};
+}
+/** Record actual damage faces, never synthesize a single die from their sum. */
+function spellDamageRng(g:ClassGame,rng:RNG):RNG{
+ return (min,max)=>{const value=rng(min,max);if(g.lastRoll)(g.lastRoll.dice??=[]).push({sides:max,value});return value;};
+}
+function rollIceKnifeBurst(g:ClassGame,effect:PendingSpell,rng:RNG,damageRng:RNG):void{
+ const targets=effect.attackSequence?.iceTargets;if(!targets)return;
+ const s=sheet(g),conditions=[...new Set([...g.hero.conditions,...s.conditions])] as Condition[],effects=conditionEffects(conditions,g.hero.exhaustion);
+ const bonus=modifier(s.abilities.dex)+(s.savingThrows.includes('dex')?s.proficiencyBonus:0)-2*g.hero.exhaustion+Object.values(g.modifiers??{}).reduce((sum,m)=>sum+(m.saveBonus??0),0);
+ const casting=s.spellcasting.find(c=>c.classId===effect.classId)!;
+ effect.iceBurst={damage:rollDice(damageRng,effect.slotLevel+1,6),dc:casting.saveDC,targets:targets.map(t=>({...t,face:rollDie(rng,20)})),...(g.enemy!.zone===0?{self:{face:rollD20(rng,classTurnDefense(g).dodging&&!effects.speedZero,effects.dexteritySaveDisadvantage),bonus,conditions}}:{})};
+}
+function resolveSpellRay(g:ClassGame,p:ClassPending,effect:PendingSpell,rng:RNG,host:ClassActionHost):boolean{
+ const sequence=effect.attackSequence!,state=ensureClassCombat(g);
+ if(sequence.awaitingTarget||sequence.index!==p.spellRayIndex||sequence.combatId!==state.combatId||sequence.round!==g.enemy!.round)throw new RangeError('Stale or already resolved spell ray');
+ const result=resolveAttack(p.face,p.bonus,p.dc),damageRng=spellDamageRng(g,rng);
+ if(result.hit){
+  p.damage=rollDice(damageRng,sequence.dice.count,sequence.dice.sides)+sequence.dice.modifier;
+  p.criticalDamage=result.critical?rollDice(damageRng,sequence.dice.count,sequence.dice.sides):0;
+  const radiant=sequence.radiantDice?rollDice(damageRng,sequence.radiantDice*(result.critical?2:1),6):0;
+  // Capture all components before a lethal base component records the Hex drop.
+  const curse=classHexHitDamage(g,damageRng,result.critical);
+  host.damageEnemy(g,Math.max(0,p.damage+p.criticalDamage),effect.damageType);
+  if(radiant)host.damageEnemy(g,radiant,'radiant');
+  if(curse)host.damageEnemy(g,curse,'necrotic');
+  if(effect.spellId==='guiding-bolt')state.guidingBolt={target:g.combatTarget,combatId:state.combatId,expiresRound:g.enemy!.round+1};
+  if(effect.spellId==='ray-of-frost')target(g).slowed=10;
+ }
+ rollIceKnifeBurst(g,effect,rng,damageRng);
+ if(effect.iceBurst){
+  const burst=effect.iceBurst,original=g.combatTarget;
+  for(const saved of burst.targets){g.combatTarget=saved.target;if(saved.automaticFailure||saved.face+saved.bonus<burst.dc)host.damageEnemy(g,burst.damage,'cold');}
+  g.combatTarget=original;
+  if(burst.self&&!resolveSavingThrow(burst.self.face,burst.self.bonus,burst.dc,'dex',burst.self.conditions).success)host.damageSelf!(g,burst.damage,rng,'cold');
+ }
+ sequence.index++;
+ if(g.hero.hp<=0||g.phase==='death'||g.phase==='epilogue'){state.pending=undefined;return true;}
+ const originalTarget=effect.target,won=host.battleWon(g);
+ // Some hosts select a surviving minion while checking victory. That is not
+ // the player's decision for the spell's remaining beams.
+ g.combatTarget=originalTarget;
+ if(sequence.index<sequence.total&&!won){
+  if(target(g).hp>0)queueSpellRay(g,effect,rng);
+  else {sequence.awaitingTarget=true;host.narrate(g,'Цель повержена. Куда направите следующий луч или завершите заклинание?','The target is down. Where do you direct the next beam, or do you end the spell?');}
+  return true;
+ }
+ state.pending=undefined;endIfDone(g,rng,host);return true;
+}
 export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:ClassActionHost):boolean{
  if(!p.kind.startsWith('class:'))return false;if(!isClassCombat(game))throw new RangeError('Missing class character');const g=game,state=ensureClassCombat(g);
  if(p.kind==='class:rogue-hide'){if(p.face+p.bonus>=p.dc){g.hideSearchDC=p.face+p.bonus;if(!g.hero.conditions.includes('Invisible'))g.hero.conditions.push('Invisible');}return true;}
  if(p.kind==='class:monk-unarmed'){for(const attack of [p,...(p.secondAttack?[p.secondAttack]:[])]){const result=resolveAttack(attack.face,p.bonus,p.dc);if(result.hit){const curse=classHexHitDamage(g,rng,result.critical);host.damageEnemy(g,Math.max(0,attack.damage+(result.critical?attack.criticalDamage:0)),'bludgeoning');if(curse)host.damageEnemy(g,curse,'necrotic');}}if(host.battleWon(g))host.victory(g);return true;}
- const effect=state.pending;if(!effect||p.kind!==`class:${effect.spellId}`)throw new RangeError('Class pending identity mismatch');state.pending=undefined;
+ const effect=state.pending;if(!effect||p.kind!==`class:${effect.spellId}`)throw new RangeError('Class pending identity mismatch');
  if(effect.target!==g.combatTarget)throw new RangeError('The committed class spell target changed');
+ if(effect.attackSequence)return resolveSpellRay(g,p,effect,rng,host);
+ state.pending=undefined;
  if(effect.fireballBurst){
   finishFireball(g,effect.fireballBurst,rng,host);
   return true;

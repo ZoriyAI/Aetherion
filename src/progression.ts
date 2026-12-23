@@ -6,7 +6,7 @@ import { randomInt } from 'node:crypto';
 import { act, applyHeroModifiers, artifactStrike, legalActions, view } from './game.ts';
 import type { Game, RNG } from './game.ts';
 import type { Action, View } from './contract.ts';
-import { CLASS_CATALOG, ORIGIN_FEATS, ORIGIN_TOOL_IDS, originToolName, backgroundDefinition, chooseOriginOptions, addClassLevel, buildCharacter, chooseAbilityScoreImprovement, chooseSubclass, classDefinition, restCharacter } from './classes.ts';
+import { CLASS_CATALOG, ORIGIN_FEATS, ORIGIN_TOOL_IDS, originToolName, backgroundDefinition, chooseOriginOptions, addClassLevel, buildCharacter, chooseLevelHitPoints, chooseAbilityScoreImprovement, chooseSubclass, classDefinition, restCharacter } from './classes.ts';
 import type { ClassCharacter, ClassId, FeatId } from './classes.ts';
 import { ArtifactError, applyArtifactAuras, attuneArtifact, castChargedArtifact, createArtifactState, dawnAmulet, frostWand, rechargeArtifacts, unattuneArtifact, valorBanner } from './artifacts.ts';
 import type { ArtifactState } from './artifacts.ts';
@@ -84,7 +84,7 @@ export function initPilot(source:Game):Game {
 function sync(source:PilotGame):PilotGame {
  const p=source.pilot!;
  const leveled=p.sheet.totalLevel<source.hero.level,oldCapacity=source.hero.maxHp,oldHP=source.hero.hp;
- while(p.sheet.totalLevel<source.hero.level)p.sheet=addClassLevel(p.sheet,p.nextClassId);
+ while(p.sheet.totalLevel<source.hero.level)p.sheet=addClassLevel(p.sheet,p.nextClassId,undefined,source.config.strictDnd2024?'pending':'fixed');
  p.sheet.conditions=[...source.hero.conditions] as CharacterState['conditions'];p.sheet.exhaustion=source.hero.exhaustion;
  source.hero.stats={...p.sheet.abilities};
  if(source.config.strictDnd2024)source.hero.ac=characterArmorClass(p.sheet);
@@ -114,6 +114,11 @@ function newActions(g:PilotGame):Action[] {
  const a:Action[]=[];
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
  if(!g.enemy){
+  if(g.config.strictDnd2024)for(const choice of p.sheet.hitPointChoices??[])if(choice.method==='pending'){
+   const c=classDefinition(choice.classId),con=modifier(p.sheet.abilities.con),fixed=Math.max(1,c.hitDie/2+1+con),identity=`${choice.classId}:${choice.level}`;
+   add(`pilot:hp:${identity}:roll`,`Хиты · ${c.name.ru} ${choice.level}: бросить d${c.hitDie}`,`Hit Points · ${c.name.en} ${choice.level}: roll d${c.hitDie}`,`Бросить кость хитов один раз + модификатор Телосложения (${con>=0?'+':''}${con}); минимум 1 хит. Выбор окончательный.`,`Roll the Hit Point Die once + Constitution modifier (${con>=0?'+':''}${con}); minimum 1 HP. This choice is final.`,'skill');
+   add(`pilot:hp:${identity}:fixed`,`Хиты · ${c.name.ru} ${choice.level}: фиксированно +${fixed}`,`Hit Points · ${c.name.en} ${choice.level}: fixed +${fixed}`,`Взять ${c.hitDie/2+1} + модификатор Телосложения; минимум 1 хит. Без броска.`,`Take ${c.hitDie/2+1} + Constitution modifier; minimum 1 HP. No roll.`,'skill');
+  }
   const learned=g.hero.skillProficiencies??view(g).rules!.skills as Skill[];
   if(p.originRules==='phb2024'){
    const origin=p.sheet.origin;
@@ -167,7 +172,18 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
   if(!newActions(source).some(a=>a.id===action))throw new Error(`Action unavailable: ${action}`);
   const [,kind,id,value]=action.split(':');
   g=structuredClone(source);if(kind!=='attune'&&kind!=='cast')g.version++;
-  if(kind==='origin-feat')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,{humanFeatId:id as FeatId});
+  if(kind==='hp'){
+   const method=action.split(':')[4] as 'roll'|'fixed',sheet=g.pilot!.sheet,classId=id as ClassId,level=Number(value),die=classDefinition(classId).hitDie;
+   const face=method==='roll'?rng(1,die):undefined;
+   const next=chooseLevelHitPoints(sheet,classId,level,method,face),gain=next.maxHp-sheet.maxHp;
+   g.pilot!.sheet=next;
+   if(g.hero.hp>0)g.hero.hp+=gain;
+   const c=classDefinition(classId),con=modifier(sheet.abilities.con),rolled=method==='roll';
+   g.lastRoll=rolled?{hitDie:die,label:local(g,`${g.config.heroName} · Кость хитов`,`${g.config.heroName} · Hit Point Die`),face:face!,rawFaces:[face!],bonus:con,dc:0,total:gain,success:true,dice:[{sides:die,value:face!}]}:undefined;
+   g.gm=local(g,`${g.config.heroName}: ${c.name.ru}, уровень ${level}. ${rolled?`Кость хитов d${die}: ${face}`:`Фиксированные хиты: ${die/2+1}`} + Телосложение (${con>=0?'+':''}${con}); максимум хитов +${gain}.`,`${g.config.heroName}: ${c.name.en}, level ${level}. ${rolled?`Hit Point Die d${die}: ${face}`:`Fixed Hit Points: ${die/2+1}`} + Constitution (${con>=0?'+':''}${con}); Hit Point maximum +${gain}.`);
+   g.chronicle.push(g.gm);
+  }
+  else if(kind==='origin-feat')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,{humanFeatId:id as FeatId});
   else if(kind==='origin-skill')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,id==='species'?{speciesSkill:value as Skill}:{skilledSkills:[...(g.pilot!.sheet.origin.skilledSkills??[]),value as Skill]});
   else if(kind==='origin-tool')g.pilot!.sheet=chooseOriginOptions(g.pilot!.sheet,{skilledTools:[...(g.pilot!.sheet.origin.skilledTools??[]),value]});
   else if(kind==='expertise')g.pilot!.expertiseSelections!.push({classId:id as ClassId,skill:value as Skill});

@@ -119,7 +119,7 @@ export function societyView(g:Game){
 export function activeAllies(g:Game){
  const ids=g.society?.social.pendingConsequences.filter(c=>c.type==='COMBAT_REINFORCEMENT').map(c=>c.factionId)??[]
  const patron=g.society?.patron
- const allies=[...(patron&&patron!=='merchants'?[patron]:[]),...ids,...g.npcs.filter(n=>n.helped).map(n=>'npc:'+n.id)]
+ const allies=[...(patron&&patron!=='merchants'?[patron]:[]),...ids,...g.npcs.filter(n=>n.helped).map(n=>'npc:'+n.id),...(g.equipped.includes('charm')?['order_light']:[])]
  return resolveAllyDeployment2024([...new Set(allies)].filter(id=>!g.supportAllies?.some(a=>a.id===id&&a.dead)))
 }
 // One commitment per front. A save made during a retreat cannot award supplies twice.

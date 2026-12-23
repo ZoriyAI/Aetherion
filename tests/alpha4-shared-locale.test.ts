@@ -5,7 +5,7 @@ import {TABLE_TEXT_CATALOG,TABLE_TEXT_KEYS,tableText} from '../web/shared-locale
 const locales=['ru-RU','en-US'] as const;
 const counts=[0,1,2,4,5,11,21];
 const allCounts=[...counts,14,22,25,101,111,1.5];
-const sampleArgs=(Count:number)=>({Count,Total:4,PlayerName:'Анна',HeroName:'Лира',DiegeticClass:'Шлюзовый лазутчик',TriggerActor:'Дозорный',SeatIndex:2,Value:15,Current:9,Max:12,Round:3,Level:5,Action:'Атака',Status:'Доступно',Feet:30,Radius:20,Range:150,Targets:'Лира · Страж',Time:'18:30',ClassName:'Резонансный бард',LocationName:'Плотина',StatusText:'Готов',Gravity:1,Progress:5,Ability:'Сила',Opponent:'Страж',X:20,Y:5,Z:0,Bonus:2,Damage:14,ReducedDamage:14,TargetName:'Страж',FocusCost:1});
+const sampleArgs=(Count:number)=>({Count,Dice:3,Total:4,PlayerName:'Анна',HeroName:'Лира',DiegeticClass:'Шлюзовый лазутчик',TriggerActor:'Дозорный',SeatIndex:2,Value:15,Current:9,Max:12,Round:3,Level:5,Action:'Атака',Status:'Доступно',Feet:30,Radius:20,Range:150,Targets:'Лира · Страж',Time:'18:30',ClassName:'Резонансный бард',LocationName:'Плотина',StatusText:'Готов',Gravity:1,Progress:5,Ability:'Сила',Opponent:'Страж',X:20,Y:5,Z:0,Bonus:2,Damage:14,ReducedDamage:14,TargetName:'Страж',FocusCost:1});
 const patterns=(entry:string|{forms:Record<string,string>})=>typeof entry==='string'?[entry]:Object.values(entry.forms);
 const names=(entry:string|{forms:Record<string,string>})=>[...new Set(patterns(entry).flatMap(pattern=>[...pattern.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map(match=>match[1])))].sort();
 

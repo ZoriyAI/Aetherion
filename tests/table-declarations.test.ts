@@ -82,6 +82,16 @@ test('ambiguous, negative and compound area declarations never pick a target set
  for(const words of ['У дозорного','Не поджечь ящик','Fireball near the guard or near the mage'])assert.equal(matchCombatAction(words,[a,b],[],'caster'),undefined);
  assert.equal(matchCombatAction('Огненный шар у дозорного',[a],[],'caster')?.id,a.id);
 });
+test('RU/EN weapon declarations validate the effective attack weapon and exact public target before selecting',()=>{
+ const targets=[{id:'guard',name:'Дозорный',side:'enemy'},{id:'mage',name:'Маг',side:'enemy'}];
+ const actions=[{id:'attack:guard',label:'Атака: Дозорный · Greatsword'},{id:'attack:mage',label:'Атака: Маг · Greatsword'}];
+ for(const phrase of ['Я атакую дозорного мечом','Бью стражника мечом','Ударяю стража двуручным мечом','I attack the guard with my sword','Strike the sentry with a greatsword'])assert.equal(matchCombatAction(phrase,actions,targets,'hero')?.id,'attack:guard',phrase);
+ for(const phrase of ['Бью стражника кинжалом','Атакую дозорного длинным мечом','I attack the guard with a longsword','Не бью стражника мечом','I attack the guard without a sword','Бью стражника мечом и кинжалом','Бью стражника или мага мечом','Бью незнакомца мечом','Бью стражника мечом?'])assert.equal(matchCombatAction(phrase,actions,targets,'hero'),undefined,phrase);
+ assert.equal(matchCombatAction('Бью стражника мечом',actions,targets,'hero',{weapon:'Unarmed Strike'}),undefined);
+ assert.equal(matchCombatAction(actions[0].label,actions,targets,'hero',{weapon:'Unarmed Strike'}),undefined);
+ assert.equal(matchCombatAction('Бью стражника кулаком',actions,targets,'hero',{weapon:'Unarmed Strike'})?.id,'attack:guard');
+ assert.equal(matchCombatAction('Бью стражника мечом',actions,[...targets,{id:'other',name:'Стражник',side:'enemy'}],'hero'),undefined);
+});
 test('multi-device packet binds TABLE_ACTION to the current room geometry, ignoring caller or stale cached values',()=>{
  const source=readFileSync('web/table.js','utf8'),start=source.indexOf('function packet('),end=source.indexOf('\nfunction transmit()',start);
  const state={pending:null,online:true,identity:{campaign_id:'table',player_id:'seat'},room:{state_version:4,combat:{tacticalScene:{tacticalLock:{geometry_digest:'current'}}}},ui:(key:string)=>key,notice:()=>{},clearNotice:()=>{},crypto:{randomUUID:()=> 'turn'},boundKey:'',transmit:()=>{},connectionStatus:()=>{}};
@@ -115,7 +125,7 @@ async function retainedDeclarationTable(mode:'shared_device'|'multi_device',loca
 for(const mode of ['shared_device','multi_device'] as const)for(const locale of ['ru-RU','en-US'] as const)test(`${mode} ${locale}: clear attack and end-turn declarations execute real rules once without confirmation`,async()=>{
  const t=await retainedDeclarationTable(mode,locale);
  try{
-  const before=t.read(),request=t.packet('TABLE_PROPOSE',0,{text:locale==='ru-RU'?'Атакую дозорного':'I attack the guard',intent_mode:'declaration'});
+  const before=t.read(),request=t.packet('TABLE_PROPOSE',0,{text:locale==='ru-RU'?'Я атакую дозорного мечом':'I attack the guard with my sword',intent_mode:'declaration'});
   assert.equal((await t.store().table.handle(request)).result,'ok');
   const after=t.read();assert.equal(after.shared?.plans.length??0,0);assert.equal(after.proposal,undefined);assert.equal(after.combat!.state.ledger.attacksMade,before.combat!.state.ledger.attacksMade+1);assert.equal(after.combat!.state.ledger.action,'Attack');
   assert.ok(after.combat!.lastRoll?.kind==='attack');assert.ok(after.combat!.lastRoll.face>=1&&after.combat!.lastRoll.face<=20);
@@ -130,7 +140,7 @@ for(const mode of ['shared_device','multi_device'] as const)test(`${mode}: ambig
  try{
   const before=t.read();await assert.rejects(t.send('TABLE_PROPOSE',1,{text:'Завершаю ход'}),/not_your_turn/);assert.deepEqual(t.read(),before);
   assert.equal((await t.send('TABLE_PROPOSE',0,{text:'Завершаю ход',geometry_digest:'0'.repeat(64)})).result,'stale');assert.deepEqual(t.read(),before);
-  for(const text of ['Атакую дозорного или мага','[неразборчиво]','Не атакую дозорного']){await t.send('TABLE_PROPOSE',0,{text});assert.deepEqual(t.read().combat,before.combat);assert.equal(t.read().shared?.plans.length??0,0);assert.equal(t.read().proposal,undefined);}
+  for(const text of ['Атакую дозорного или мага','[неразборчиво]','Не атакую дозорного','Я атакую дозорного мечом','I attack the guard with my sword']){await t.send('TABLE_PROPOSE',0,{text});assert.deepEqual(t.read().combat,before.combat);assert.equal(t.read().shared?.plans.length??0,0);assert.equal(t.read().proposal,undefined);}
   await t.send('TABLE_PROPOSE',0,{text:'Огненный шар у дозорного'});const pending=t.read();assert.deepEqual(pending.combat,before.combat);
   const plan=pending.shared?.plans[0]??pending.proposal;assert.ok(plan);assert.match(plan.stake,/North|South/);
   await assert.rejects(t.send('TABLE_PROPOSE',0,{text:'Завершаю ход'}),/proposal|not_your_turn/);assert.deepEqual(t.read(),pending);

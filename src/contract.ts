@@ -12,7 +12,7 @@ export type View = Config & {
   clock:{id?:string,name:string,value:number,max:number},reputation:number,clues:string[],
   actions:Action[],inventory:{id:string,name:string,detail:string,equipped:boolean,actionId?:string}[],nodes:{id:string,name:string,visited:boolean,current:boolean,links:string[],actionId?:string}[],
   npc?:{name:string,attitude:string},enemy?:{bloodied?:boolean,minion?:{name:string,hp:number,maxHp:number,ac:number},name:string,hp:number,maxHp:number,phase:number,zone:string,round:number,intent?:string},
-  death?:{success:number,failure:number,stable?:boolean,recoveryDueAtMinute?:number},pendingRoll?:{label:string,dc:number,bonus:number,test?:'attack'|'save'},lastRoll?:{test?:'attack'|'save',saveSucceeded?:boolean,rawFaces?:number[],label:string,dc:number,bonus:number,face:number,total:number,success:boolean},
+  death?:{success:number,failure:number,stable?:boolean,recoveryDueAtMinute?:number},pendingRoll?:{label:string,dc:number,bonus:number,test?:'attack'|'save'},lastRoll?:{hitDie?:number,dice?:{sides:number;value:number}[],test?:'attack'|'save',saveSucceeded?:boolean,rawFaces?:number[],label:string,dc:number,bonus:number,face:number,total:number,success:boolean},
   pois?:{id:string,title:string,hint:string,state:string,actionId?:string}[], npcs?:{id:string,name:string,attitude:string,goal:string,actionId?:string}[], fronts?:{id:string,name:string,value:number,max:number,resolved:boolean}[],
   chronicle:string[],outcome?:string,rules?:Economy
 }

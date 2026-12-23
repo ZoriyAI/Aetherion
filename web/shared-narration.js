@@ -21,16 +21,23 @@ export function sharedNarration(room,previous,locale,{resumed=false,now=Date.now
   const target=room.seats?.find(seat=>seat.seat_index===reaction.seat);
   if(target){
    if(resumed&&actor)append(ui('TurnSpoken',{HeroName:actor.hero_name}));
-   append(ui('ReactionWindow'));
+   append(ui(reaction.trigger==='divine_smite'?'DivineSmiteDecisionTitle':reaction.trigger==='sneak_attack'?'SneakAttackDecisionTitle':'ReactionWindow'));
    if(Number.isFinite(reaction.expires_at_ms))append(ui('SecondsCount',{Count:Math.max(0,Math.ceil((reaction.expires_at_ms-now)/1000))}));
    const choices=reaction.options.filter(option=>option.id!=='decline');
-   append(ui('RespondPrompt',{HeroName:target.hero_name}));
+   if(['sneak_attack','divine_smite'].includes(reaction.trigger)){
+    append(ui('DecisionBelongsToSeat',{SeatIndex:reaction.seat}));
+    append(ui(reaction.trigger==='divine_smite'?'DivineSmiteHelp':'SneakAttackHelp'));
+   }else append(ui('RespondPrompt',{HeroName:target.hero_name}));
    if(choices.length===1){
     const choice=choices[0];
-    if(choice.uiKey==='DeflectAttacksReaction')append(ui('DeflectAttacksReaction',choice.uiArgs));
+    if(['DivineSmiteFree','DivineSmiteSlot','DivineSmitePact'].includes(choice.uiKey))append(ui(choice.uiKey,choice.uiArgs));
+    else if(choice.uiKey==='SneakAttackUse')append(ui('SneakAttackUse',choice.uiArgs));
+    else if(choice.uiKey==='DeflectAttacksReaction')append(ui('DeflectAttacksReaction',choice.uiArgs));
     else if(choice.uiKey==='DeflectRedirectTarget')append(ui('DeflectRedirectTarget',choice.uiArgs));
     else append(choice.label);
    }else if(choices.length>1)append(ui('OptionsCount',{Count:choices.length}));
+   if(reaction.trigger==='divine_smite')append(ui('DivineSmiteDecline'));
+   if(reaction.trigger==='sneak_attack')append(ui('SneakAttackDecline'));
    chimeSeat=reaction.seat;
   }
  }else if(actor&&(resumed||newTurn)&&room.phase!=='lobby'){

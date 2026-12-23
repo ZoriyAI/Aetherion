@@ -7,12 +7,12 @@ import type {Session} from './session.ts';
 import type {Ability,ClassId} from './classes.ts';
 import {PILOT_CLASS_SPELL_CHOICES} from './class-actions.ts';
 import {modifier} from '../packages/rules-engine/index.ts';
-import type {DamageType} from '../packages/rules-engine/damage.ts';
+import type {DamageDefense,DamageType} from '../packages/rules-engine/damage.ts';
 import {PARTY_SPELLS,selectedPartySpells,type PartyMagicSession} from './party-spells.ts';
 export {PARTY_SPELLS,type PartySpell} from './party-spells.ts';
 import {characterEquipment,CHARACTER_WEAPONS} from './character-equipment.ts';
 export type PartyWeapon={name:string;count:number;sides:number;flat:number;bonus:number;range:number;longRange:number;type:DamageType;ranged:boolean};
-export type PartyProfile={name:string;ac:number;level:number;conSave:number;saves:Record<Ability,number>;weapon:PartyWeapon;dagger:PartyWeapon;spells:Record<string,{classId:ClassId;ability:Ability;bonus:number;dc:number}>;standardSlots:number[];pact:{level:number;remaining:number};resistances:DamageType[];creatureType?:string;savingThrowAdvantages?:string[];evasion?:boolean};
+export type PartyProfile=DamageDefense&{name:string;ac:number;level:number;conSave:number;saves:Record<Ability,number>;weapon:PartyWeapon;dagger:PartyWeapon;spells:Record<string,{classId:ClassId;ability:Ability;bonus:number;dc:number}>;standardSlots:number[];pact:{level:number;remaining:number};resistances:DamageType[];creatureType?:string;savingThrowAdvantages?:string[];evasion?:boolean};
 export function partyHeroProfile(g:Session):PartyProfile{
  const s=g.pilot?.sheet;
  if(!s)throw new RangeError('Party combat requires a persisted class character sheet');
@@ -37,6 +37,7 @@ export function partyHeroProfile(g:Session):PartyProfile{
   const explicit=(g as PartyMagicSession).partySpellLoadout?.[casting.classId]??(legacy&&!unchanged?legacy:undefined);
   const ids=selectedPartySpells(s,casting.classId,casting.maxSpellLevel,explicit);
   for(const id of ids)spells[id]={classId:casting.classId,ability:casting.ability,bonus:casting.attackBonus-2*s.exhaustion,dc:casting.saveDC};
+  if(casting.classId==='paladin'&&s.classes.some(c=>c.classId==='paladin'&&c.level>=2))spells['divine-smite']={classId:'paladin',ability:casting.ability,bonus:casting.attackBonus-2*s.exhaustion,dc:casting.saveDC};
  }
  const saves=Object.fromEntries((['str','dex','con','int','wis','cha'] as Ability[]).map(a=>[a,mod(a)+(s.savingThrows.includes(a)?pb:0)-2*s.exhaustion])) as Record<Ability,number>;
  return {name:g.config.heroName,ac:g.hero.ac,level:s.totalLevel,conSave:saves.con,saves,weapon,dagger,spells,standardSlots:[...s.slots.standard],pact:{level:s.slots.pact.level,remaining:s.slots.pact.remaining},resistances:[...s.originMechanics.resistances],creatureType:'Humanoid',savingThrowAdvantages:[...s.originMechanics.savingThrowAdvantages],evasion:s.classes.some(c=>(c.classId==='rogue'||c.classId==='monk')&&c.level>=7)};

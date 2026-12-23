@@ -26,8 +26,11 @@ test('strict boss damage crosses half HP without clamping, control clearing, tel
  let g=encounter('fighter',true,true);g.enemy!.hp=60;g.enemy!.maxHp=100;g.enemy!.stunned=2;g.enemy!.controlPenalty=2;
  g.modifiers.proof={sourceId:'proof',damageBonus:20,extraAttacks:1};
  g=act(g,'attack',undefined,hit) as ClassGame;const pending=copy(g.pending!),flat=Math.floor((g.hero.stats.str-10)/2)+20;
- assert.ok(pending.secondAttack);g=act(g,'roll',undefined,low) as ClassGame;
- assert.equal(g.enemy!.hp,60-pending.damage-pending.secondAttack!.damage-2*flat);
+ assert.equal(pending.secondAttack,undefined);assert.equal(pending.damage,0);assert.equal(pending.criticalDamage,0);assert.equal(pending.weaponSequence!.remaining,1);
+ g=act(g,'roll',undefined,hit) as ClassGame;
+ assert.equal(g.enemy!.hp,60-2-flat);assert.ok(g.pending);assert.equal(g.pending.damage,0);assert.equal(g.pending.criticalDamage,0);assert.equal(g.pending.face,10);assert.equal(g.pending.weaponSequence!.remaining,0);
+ g=act(g,'roll',undefined,low) as ClassGame;
+ assert.equal(g.enemy!.hp,60-4-2*flat);
  assert.ok(g.enemy!.hp<50);assert.equal(g.enemy!.phase,1);assert.equal(g.enemy!.zone,0);assert.equal(g.enemy!.stunned,2);assert.equal(g.enemy!.controlPenalty,2);assert.equal(g.enemy!.phaseGateRound,undefined);assert.equal(g.enemy!.round,1);
 });
 

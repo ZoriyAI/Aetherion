@@ -28,7 +28,7 @@ export const ITEMS = {
  potion:{name:t('Эликсир зари','Dawn elixir'),slot:'consumable',description:t('Восстанавливает 2d4+4 ХП бонусным действием.','Restore 2d4+4 HP as a bonus action.')},
  blade:{name:t('Клинок звёздного железа','Stariron blade'),slot:'weapon',description:t('+1 к атаке и урону.','+1 to attack and damage.')},
  cloak:{name:t('Плащ хранителя','Warden’s cloak'),slot:'armor',description:t('+2 КД; защита от вспышки босса.','+2 AC; protection against the boss flare.')},
- charm:{name:t('Печать Илары','Ilara’s seal'),slot:'charm',description:t('Помощь союзников наносит 3 урона врагу каждый раунд.','Allies deal 3 damage to the enemy each round.')},
+ charm:{name:t('Печать Илары','Ilara’s seal'),slot:'charm',description:t('Если место союзника свободно, в бой вступает жрец ордена.','An order cleric joins the fight if your ally slot is free.')},
  lens:{name:t('Линза звёздочёта','Stargazer lens'),slot:'charm',description:t('+2 к исследованию и изучению.','+2 to Search and Study.')}
 } as const;
 

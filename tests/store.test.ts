@@ -23,7 +23,7 @@ test('duplicate CREATE/TURN returns persisted state before stale-version rejecti
     const again=await store.handle({...create,state_version:-99});
     assert.equal(first.state_version,1);assert.equal(again.result,'duplicate');assert.equal(again.state_version,1);assert.deepEqual(again.view,first.view);
     const turn=request('TURN',{action:'short-rest',state_version:1});const rested=await store.handle(turn);
-    assert.equal(rested.state_version,2);assert.equal(rested.view.rules?.hitDice,0);
+    assert.equal(rested.state_version,2);assert.equal(rested.view.rules?.hitDice,1);
     const duplicate=await store.handle({...turn,state_version:1});assert.equal(duplicate.result,'duplicate');assert.equal(duplicate.state_version,2);assert.deepEqual(duplicate.view,rested.view);
     const stale=await store.handle(request('TURN',{action:'long-rest',state_version:1}));assert.equal(stale.result,'stale');assert.equal(stale.state_version,2);assert.deepEqual(stale.view,rested.view);
     const resume=await store.handle(request('RESUME'));assert.equal(resume.state_version,2);assert.equal(resume.view.phase,rested.view.phase);assert.ok(['camp','combat'].includes(rested.view.phase)); // The simulation can interrupt rest with an ambush.
@@ -60,7 +60,7 @@ test('racing asynchronous intents based on one version commit one rest only',asy
   try {
     await store.handle(request('CREATE',{config}));
     const [a,b]=await Promise.all([store.handle(request('TURN',{action:'say',text:'short-rest',state_version:1})),store.handle(request('TURN',{action:'say',text:'short-rest',state_version:1}))]);
-    assert.deepEqual([a.result,b.result].sort(),['ok','stale']);assert.equal(a.state_version,2);assert.equal(b.state_version,2);assert.deepEqual(a.view,b.view);assert.equal(a.view.rules?.hitDice,0);assert.match(a.view.time,/09:00/);
+    assert.deepEqual([a.result,b.result].sort(),['ok','stale']);assert.equal(a.state_version,2);assert.equal(b.state_version,2);assert.deepEqual(a.view,b.view);assert.equal(a.view.rules?.hitDice,1);assert.match(a.view.time,/09:00/);
     const recovered=await store.handle(request('RESUME'));assert.equal(recovered.state_version,2);assert.deepEqual(recovered.view,a.view);
   } finally {store.close();}
 });
@@ -81,4 +81,16 @@ test('session-zero draft resumes, deduplicates interview answer and forges throu
     await assert.rejects(store.draft(request('RESUME_DRAFT')),(error:Error)=>error instanceof Fault&&error.message==='missing');
     const recovered=await store.handle(request('RESUME'));assert.deepEqual(recovered.view,forged.view);
   } finally {store.close();}
+});
+
+test('New sessions default to strict rules and retain explicit story mode',async()=>{
+ for(const mode of [undefined,true,false]){
+  const {store,request}=fixture();
+  try{
+   const cfg=mode===undefined?config:{...config,strictDnd2024:mode};
+   await store.handle(request('CREATE',{config:cfg}));
+   const rested=await store.handle(request('TURN',{action:'short-rest',state_version:1}));
+   assert.equal(rested.view.rules?.hitDice,mode===false?0:1);
+  }finally{store.close()}
+ }
 });

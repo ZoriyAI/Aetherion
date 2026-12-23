@@ -4,6 +4,8 @@ import {conditionEffects,rollDice,rollD20,resolveSavingThrow,type Condition} fro
 import {combatDodgeBenefits} from '../packages/rules-engine/combat.ts';
 import type {RNG} from './game.ts';
 import type {Ability} from './classes.ts';
+import {hydratePartyGrid} from './party-grid.ts';
+import {evaluateCover,type CoverLevel} from '../packages/rules-engine/tactical-grid.ts';
 export type PartySpellEffect={id:string;sourceId:string;spellId:string;targets:string[];expiresAtMinute:number;dc:number;concentration:boolean;condition?:Condition;endOfSourceTurn?:number;excludedIds?:string[];damageDice?:number;damageType?:'radiant'|'necrotic';lastTriggeredTurn?:Record<string,number>};
 export function partyCombatMinute(c:PartyCombat){return (c.startedAtMinute??0)+(c.state.round-1)/10+c.state.activeIndex/(10*c.state.initiative.length);}
 export function refreshPartySpellEffects(c:PartyCombat){
@@ -45,7 +47,18 @@ export function partySpellSave(c:PartyCombat,id:string,ability:Ability,dc:number
 export function partySpellTargets(c:PartyCombat,from:string,spell:PartySpell,selection:string):string[]{
  if(!spell.area)return selection.replace(/^(blind|deaf)=/,'').split(',');
  const location=Number(selection.split('=')[1]);
- return Object.keys(c.state.actors).filter(id=>!c.state.actors[id].dead&&partyAreaContains(spell.area!,c.positions[from],location,c.positions[id]));
+ if(spell.area.shape==='sphere'){
+  const scene=hydratePartyGrid(c),source=scene.tokens[from],origin={x:location,y:source.y,z:source.z};
+  if(scene.bounds&&(['x','y','z'] as const).some(axis=>origin[axis]<scene.bounds!.min[axis]||origin[axis]>scene.bounds!.max[axis]))return [];
+  if(evaluateCover(scene,source,origin)==='total')return [];
+ }
+ return Object.keys(c.state.actors).filter(id=>!c.state.actors[id].dead&&partyAreaContains(spell.area!,c.positions[from],location,c.positions[id])&&partySpellCover(c,from,spell,selection,id)!=='total');
+}
+/** Non-Fireball areas retain their declared legacy extent; obstruction and
+ * DEX cover still resolve from that area's origin, never from the victim list. */
+export function partySpellCover(c:PartyCombat,from:string,spell:PartySpell,selection:string,target:string):CoverLevel{
+ const scene=hydratePartyGrid(c),source=scene.tokens[from],origin=spell.area?.shape==='sphere'?{x:Number(selection.split('=')[1]),y:source.y,z:source.z}:source;
+ return evaluateCover(scene,origin,scene.tokens[target]);
 }
 export function partySpellTargetGroups(ids:string[],maximum:number):string[][]{
  const groups:string[][]=[];

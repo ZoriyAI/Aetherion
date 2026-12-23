@@ -56,7 +56,7 @@ function parseConfig(c:Config|undefined,draft=false):Config {
    else check(c.baseScores===undefined)
   }catch{throw new Fault('invalid')}
   return {abilityMode:c.abilityMode,baseScores:scores,classId:c.classId,speciesId:c.speciesId,backgroundId:c.backgroundId,gravityG:c.gravityG,playerConcept:clean(c.playerConcept||'',500),gender:clean(c.gender||'',32),magicTech:clean(c.magicTech||'',300),
-    laws:Array.isArray(c.laws)?c.laws.slice(0,8).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting.trim(),locale:c.locale,strictDnd2024:c.strictDnd2024===true,
+    laws:Array.isArray(c.laws)?c.laws.slice(0,8).map(x=>clean(x,250)):[],scope:c.scope??'campaign',heroName,archetype:c.classId?classToArchetype(c.classId):c.archetype,setting:c.setting.trim(),locale:c.locale,strictDnd2024:c.strictDnd2024!==false,
     tone:clean(c.tone,64),worldPrompt:clean(c.worldPrompt,1200),lines:clean(c.lines||'',500),veils:clean(c.veils||'',500)}
 }
 

@@ -2,7 +2,7 @@ import {tableText} from './shared-locale.js'
 import {corridor} from './corridor.js'
 import {crest,rings} from './crest.js'
 import {mountKeeper} from './keeper.js'
-import {mountDice} from './dice.js'
+import {mountDice,mountDiceBatches,normalizePolyhedralResults} from './dice.js'
 import {icon} from './play-icons.js'
 import {createAudio} from './audio.js'
 import {createVoice} from './voice.js'
@@ -360,11 +360,20 @@ function updateReadiness(){
  if(label){const selected=['classId','speciesId','backgroundId'].filter(key=>config[key]).length;label.textContent=ui('SoloChosen',{Count:selected,Total:3,Status:config.heroName?ui('SoloHeroNamed'):ui('SoloNameHero')})}
 }
 function followDie(host,value,roll){
- const target=keeper
- return mountDice(host,value,roll,(position,done)=>{
-  if(target!==keeper)return
-  if(done){target?.diceTarget?.(null);target?.diceResult?.(current.lastRoll?.face);return}
-  target?.diceTarget?.({x:position.x*.36,y:-.85+position.y*.3,z:2+position.z*.12})
+ const entries=normalizePolyhedralResults(value),d20=entries?.filter(entry=>entry.sides===20)||[]
+ const committedFace=d20.some(entry=>entry.value===current?.lastRoll?.face)?current.lastRoll.face:d20.length===1?d20[0].value:undefined
+ let target=keeper
+ const resolveKeeper=()=>{if(!target)target=keeper;return target&&target===keeper?target:undefined}
+ return mountDiceBatches(host,entries,roll,{mountDice,
+  onPose(position,done){
+   const active=resolveKeeper()
+   active?.diceTarget?.(done?null:{x:position.x*.36,y:-.85+position.y*.3,z:2+position.z*.12})
+  },
+  onComplete(){
+   const active=resolveKeeper();active?.diceTarget?.(null)
+   if(committedFace!==undefined)active?.diceResult?.(committedFace)
+  },
+  onDispose(){if(target&&target===keeper)target.diceTarget?.(null)}
  })
 }
 function play(v,prev){

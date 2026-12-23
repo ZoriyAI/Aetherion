@@ -44,7 +44,8 @@ export function combatProposal(s:Scene,p:string,statement:string):TableIntentPro
  const participants=partyCombatView(s.combat,s.actors,p).participants
  const players=Object.keys(s.actors)
  const targets=participants.map(t=>({id:t.id,name:t.name,side:t.side,...(players.includes(t.id)?{seat:players.indexOf(t.id)+1}:{})}))
- const action=matchCombatAction(statement,actions,targets,p)
+ const weapon=s.combat.weaponsStowed?.includes(p)?'Unarmed Strike':s.combat.profiles[p].weapon.name
+ const action=matchCombatAction(statement,actions,targets,p,{weapon})
  return action?{action:action.id,stake:[action.label,action.detail].filter(Boolean).join(' · ')}:decline
 }
 /** A declaration already names the ordinary action and its target. Optional
@@ -112,7 +113,7 @@ export function publicDevice(s:Scene,ids:string[],legacyVersion=0){
   if(!s.combat?.window||!s.combat.window.eligible.includes(id))return []
   const w=partyCombatView(s.combat,s.actors,id).window
   if(!w?.options.length)return []
-  return [{seat:i+1,trigger:w.trigger,window_id:w.id,expires_at_ms:s.deadline?.at??null,options:w.options}]
+  return [{seat:i+1,trigger:w.trigger,kind:w.kind,consumesReaction:w.consumesReaction,window_id:w.id,expires_at_ms:s.deadline?.at??null,options:w.options}]
  })
  const spotlight=s.phase==='explore'?findSilentSeatForSpotlight(table,Date.now())?.seatIndex:null
  return {table_mode:'shared_device',narration_seq:publicNarrationSequence(s,legacyVersion),reactions,plans:device.plans,conflict:conflict(device.plans),spotlight:spotlight??null,

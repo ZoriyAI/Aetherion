@@ -107,9 +107,11 @@ export type SlotState={casterLevel:number;standard:number[];standardMax:number[]
 export type BalanceBudget={hitDie:number;armorProf:number;casterTier:number;featureBudget:number};
 export type MetaClass={name:Name;baseClassId:ClassId;subclassShardId:string;settingPhysicsTag:string;budget:BalanceBudget};
 export type FeatSelection={classId:ClassId;level:number;abilityBonuses:Partial<AbilityScores>};
+/** Missing entries are historical fixed HP, not unresolved choices in legacy saves. */
+export type HitPointChoice={classId:ClassId;level:number}&({method:'pending';face?:never;constitutionModifier?:never}|{method:'fixed';face?:never;constitutionModifier?:number}|{method:'roll';face:number;constitutionModifier?:number});
 export type ClassCharacter={
  schemaVersion:1;classId:ClassId;level:number;totalLevel:number;classes:ClassLevel[];equipment?:CharacterEquipment;
- baseAbilities:AbilityScores;abilities:AbilityScores;origin:Origin;feats:FeatId[];featSelections:FeatSelection[];
+ baseAbilities:AbilityScores;abilities:AbilityScores;origin:Origin;feats:FeatId[];featSelections:FeatSelection[];hitPointChoices?:HitPointChoice[];
  skillProficiencies:Skill[];toolProficiencies:string[];originMechanics:OriginMechanics;
  proficiencyBonus:number;maxHp:number;hitDice:Record<string,number>;savingThrows:Ability[];armorProficiencies:Armor[];
  armorClassOptions:{id:string;value:number;allowsShield:boolean}[];features:Feature[];pendingSubclass:ClassId[];
@@ -119,7 +121,7 @@ export type ClassCharacter={
  active:{rage:boolean;innateSorcery:boolean};metaClass:MetaClass|null;
  mechanics:{attacksPerAction:number;sneakAttackDice:number;martialArtsDie:number;bardicInspirationDie:number;rageDamage:number;auraProtectionBonus:number;initiativeBonus:number;weaponMasteries:number;wildShapeTempHp:number};
 };
-export type CharacterInput={equipment?:CharacterEquipment;classId:ClassId;level?:number;classes?:ClassLevel[];abilities?:AbilityScores;origin?:OriginInput;subclassId?:string;metaClass?:MetaClass;featSelections?:FeatSelection[]};
+export type CharacterInput={equipment?:CharacterEquipment;classId:ClassId;level?:number;classes?:ClassLevel[];abilities?:AbilityScores;origin?:OriginInput;subclassId?:string;metaClass?:MetaClass;featSelections?:FeatSelection[];hitPointChoices?:HitPointChoice[]};
 const int=(v:number,min:number,max:number,label:string)=>{if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError(`${label} must be ${min}..${max}`);return v;};
 const levelOf=(classes:readonly ClassLevel[],id:ClassId)=>classes.find(c=>c.classId===id)?.level??0;
 const unique=<T>(values:T[])=>[...new Set(values)];
@@ -218,16 +220,38 @@ export function buildCharacter(input:CharacterInput):ClassCharacter{
  if(defenseClass==='barbarian')acOptions.push({id:'barbarian-unarmored-defense',value:10+modifier(abilities.dex)+modifier(abilities.con),allowsShield:true});
  if(defenseClass==='monk')acOptions.push({id:'monk-unarmored-defense',value:10+modifier(abilities.dex)+modifier(abilities.wis),allowsShield:false});
  const features=classes.flatMap(c=>{const def=classDefinition(c.classId),features=def.features.filter(f=>f.level<=c.level).map(f=>({...f,name:{...f.name}}));const selected=def.subclasses.find(s=>s.id===c.subclassId);if(selected)features.push({id:`subclass:${c.classId}:${selected.id}`,name:{...selected.name},level:3});return features;});
- let maxHp=0;const hitDice:Record<string,number>={};for(const [i,c]of classes.entries()){const die=classDefinition(c.classId).hitDie;hitDice[`d${die}`]=(hitDice[`d${die}`]??0)+c.level;maxHp+=(i===0?Math.max(1,die+con):0)+(c.level-(i===0?1:0))*Math.max(1,die/2+1+con);}
+ const hitPointChoices=input.hitPointChoices?.map(choice=>({...choice}));
+ const hpChoices=new Map<string,HitPointChoice>();
+ for(const choice of hitPointChoices??[]){
+  const c=classes.find(c=>c.classId===choice.classId),key=`${choice.classId}:${choice.level}`;
+  if(!c||!Number.isInteger(choice.level)||choice.level<1||choice.level>c.level||choice.classId===main.id&&choice.level===1||hpChoices.has(key)||!['pending','fixed','roll'].includes(choice.method))throw new RangeError('Invalid or duplicate Hit Point choice');
+  if(choice.method==='roll')int(choice.face,1,classDefinition(choice.classId).hitDie,'Hit Point Die result');
+  else if(choice.face!==undefined)throw new RangeError('Only a rolled Hit Point choice can have a face');
+  const snapshot=(choice as {constitutionModifier?:number}).constitutionModifier;
+  if(snapshot!==undefined){if(choice.method==='pending')throw new RangeError('Pending Hit Points cannot have a Constitution snapshot');int(snapshot,-5,5,'Hit Point Constitution modifier');}
+  hpChoices.set(key,choice);
+ }
+ let maxHp=0;const hitDice:Record<string,number>={};
+ for(const [i,c]of classes.entries()){
+  const die=classDefinition(c.classId).hitDie;hitDice[`d${die}`]=(hitDice[`d${die}`]??0)+c.level;
+  for(let level=1;level<=c.level;level++){
+   const choice=hpChoices.get(`${c.classId}:${level}`);
+   if(i===0&&level===1)maxHp+=Math.max(1,die+con);
+   else if(choice?.method!=='pending'){
+    const base=choice?.method==='roll'?choice.face:die/2+1,atSelection=choice?.constitutionModifier??con;
+    maxHp+=Math.max(1,base+atSelection)+con-atSelection;
+   }
+  }
+ }
  if(feats.includes('tough'))maxHp+=totalLevel*2;
  const speciesMechanics=originMechanics(origin.speciesId);maxHp+=totalLevel*speciesMechanics.dwarfHpPerLevel;
  if(input.metaClass){validateMetaClass(input.metaClass);if(input.metaClass.baseClassId!==input.classId)throw new RangeError('Meta-class base must match starting chassis');const selected=classes[0].subclassId;if(selected&&selected!==input.metaClass.subclassShardId)throw new RangeError('Meta-class shard differs from selected subclass');}
- return {schemaVersion:1,equipment,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,skillProficiencies:unique([...backgroundDefinition(origin.backgroundId).skills,...(origin.speciesSkill?[origin.speciesSkill]:[]),...(origin.skilledSkills??[])]),toolProficiencies:unique([...(backgroundDefinition(origin.backgroundId).tool.endsWith('-choice')?[]:[backgroundDefinition(origin.backgroundId).tool]),...(origin.skilledTools??[])]),originMechanics:speciesMechanics,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
+ return {schemaVersion:1,equipment,classId:main.id,level:totalLevel,totalLevel,classes,baseAbilities,abilities,origin,feats,featSelections,...(hitPointChoices?{hitPointChoices}:{}),skillProficiencies:unique([...backgroundDefinition(origin.backgroundId).skills,...(origin.speciesSkill?[origin.speciesSkill]:[]),...(origin.skilledSkills??[])]),toolProficiencies:unique([...(backgroundDefinition(origin.backgroundId).tool.endsWith('-choice')?[]:[backgroundDefinition(origin.backgroundId).tool]),...(origin.skilledTools??[])]),originMechanics:speciesMechanics,proficiencyBonus:pb,maxHp,hitDice,savingThrows:[...main.savingThrows],armorProficiencies:armor,armorClassOptions:acOptions,features,pendingSubclass:classes.filter(c=>c.level>=3&&!c.subclassId).map(c=>c.classId),pendingFeats:available.filter(f=>!seen.has(`${f.classId}:${f.level}`)),
   spellcasting:classes.flatMap(c=>{const def=classDefinition(c.classId),ability=thirdCaster(c)?'int':def.spellAbility;if(!ability)return [];const own=spellSlotsFor([c]);return [{classId:c.classId,ability,saveDC:8+pb+modifier(abilities[ability]),attackBonus:pb+modifier(abilities[ability]),maxSpellLevel:Math.max(own.standardMax.findLastIndex(n=>n>0)+1,own.pact.level)}];}),slots,resources,slotUsedThisTurn:false,conditions:[],exhaustion:0,active:{rage:false,innateSorcery:false},metaClass:input.metaClass?structuredClone(input.metaClass):null,
   mechanics:{attacksPerAction:fighter>=20?4:fighter>=11?3:classes.some(c=>['barbarian','fighter','monk','paladin','ranger'].includes(c.classId)&&c.level>=5)?2:1,sneakAttackDice:rogue?Math.ceil(rogue/2):0,martialArtsDie:monk?(monk>=17?12:monk>=11?10:monk>=5?8:6):0,bardicInspirationDie:bard?(bard>=15?12:bard>=10?10:bard>=5?8:6):0,rageDamage:barb?(barb>=16?4:barb>=9?3:2):0,auraProtectionBonus:paladin>=6?Math.max(1,modifier(abilities.cha)):0,initiativeBonus:modifier(abilities.dex)+(feats.includes('alert')?pb:0),weaponMasteries:main.id==='barbarian'?2:main.id==='fighter'?3:['rogue','paladin','ranger'].includes(main.id)?2:0,wildShapeTempHp:druid>=2?druid:0}};
 }
 function rebuild(state:ClassCharacter,classes=state.classes,featSelections=state.featSelections):ClassCharacter{
- const next=buildCharacter({equipment:characterEquipment(state),classId:state.classId,classes,abilities:state.baseAbilities,origin:state.origin,featSelections,...(state.metaClass?{metaClass:state.metaClass}:{})});
+ const next=buildCharacter({equipment:characterEquipment(state),classId:state.classId,classes,abilities:state.baseAbilities,origin:state.origin,featSelections,hitPointChoices:state.hitPointChoices,...(state.metaClass?{metaClass:state.metaClass}:{})});
  next.conditions=[...state.conditions];next.exhaustion=state.exhaustion;next.active={...state.active};next.slotUsedThisTurn=state.slotUsedThisTurn;
  next.slots.standard=next.slots.standardMax.map((max,i)=>Math.max(0,max-(state.slots.standardMax[i]-state.slots.standard[i])));
  next.slots.pact.remaining=Math.max(0,next.slots.pact.max-(state.slots.pact.max-state.slots.pact.remaining));
@@ -238,10 +262,20 @@ export function chooseSubclass(state:ClassCharacter,classId:ClassId,subclassId:s
  const c=state.classes.find(c=>c.classId===classId);if(!c||c.level<3)throw new RangeError('Subclass requires class level 3');if(c.subclassId)throw new RangeError('Subclass already chosen');
  return rebuild(state,state.classes.map(c=>c.classId===classId?{...c,subclassId}:c));
 }
-export function addClassLevel(state:ClassCharacter,classId:ClassId,subclassId?:string):ClassCharacter{
+export function addClassLevel(state:ClassCharacter,classId:ClassId,subclassId?:string,hitPoints:'fixed'|'pending'='fixed'):ClassCharacter{
  classDefinition(classId);const classes=state.classes.map(c=>({...c})),existing=classes.find(c=>c.classId===classId);
  if(existing){existing.level++;if(subclassId){if(existing.subclassId&&existing.subclassId!==subclassId)throw new RangeError('Subclass cannot change');existing.subclassId=subclassId;}}else classes.push({classId,level:1,subclassId:subclassId??null});
- return rebuild(state,classes);
+ const next=hitPoints==='pending'?{...state,hitPointChoices:[...(state.hitPointChoices??[]),{classId,level:classes.find(c=>c.classId===classId)!.level,method:'pending' as const}]}:state;
+ return rebuild(next,classes);
+}
+/** Settle one earned class level once. Randomness is supplied by the server boundary. */
+export function chooseLevelHitPoints(state:ClassCharacter,classId:ClassId,level:number,method:'fixed'|'roll',face?:number):ClassCharacter{
+ const choice=state.hitPointChoices?.find(c=>c.classId===classId&&c.level===level);
+ if(choice?.method!=='pending')throw new RangeError('Hit Point choice is not pending');
+ if(method!=='fixed'&&method!=='roll')throw new RangeError('Unknown Hit Point choice');
+ if(method==='fixed'&&face!==undefined)throw new RangeError('Fixed Hit Points cannot have a die result');
+ const selected:HitPointChoice=method==='roll'?{classId,level,method,face:int(face!,1,classDefinition(classId).hitDie,'Hit Point Die result'),constitutionModifier:modifier(state.abilities.con)}:{classId,level,method,constitutionModifier:modifier(state.abilities.con)};
+ return rebuild({...state,hitPointChoices:state.hitPointChoices!.map(c=>c===choice?selected:c)});
 }
 export function chooseAbilityScoreImprovement(state:ClassCharacter,classId:ClassId,level:number,abilityBonuses:Partial<AbilityScores>):ClassCharacter{return rebuild(state,state.classes,[...state.featSelections,{classId,level,abilityBonuses}]);}
 export function beginCharacterTurn(state:ClassCharacter):ClassCharacter{return {...structuredClone(state),slotUsedThisTurn:false};}

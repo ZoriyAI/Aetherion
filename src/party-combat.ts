@@ -10,24 +10,24 @@ import type {RNG} from './game.ts';
 import {spendClassResource,type Ability} from './classes.ts';
 import {CombatTurnEngine,createCombatState,makeCombatant,combatDodgeBenefits,type CombatState,type CombatAdapters} from '../packages/rules-engine/combat.ts';
 import {attackAdvantage,conditionEffects,modifier,movementSpeed,resolveAttack,rollD20,rollDice,type Condition} from '../packages/rules-engine/index.ts';
-import {applyDamage,type DamageType} from '../packages/rules-engine/damage.ts';
+import {applyDamage,type DamageComponent,type DamageInput,type DamageType} from '../packages/rules-engine/damage.ts';
 import {cryptoRng} from '../packages/rules-engine/dice.ts';
 import {beginSpellCast,completeSpellCast,openCounterspellWindow,resolveCounterspellWindow,type SpellTurnState,type SpellPayment} from '../packages/rules-engine/spells.ts';
 import {PARTY_SPELLS,partyHeroProfile,partyMonkDeflect,type PartyProfile,type PartyWeapon,type PartyBardicInspiration,type InspiredSession} from './party-combat-rules.ts';
 import {spellComponentsInHand,type PartySpell,type PartyMagicSession} from './party-spells.ts';
-import {characterEquipment,CHARACTER_ARMOR} from './character-equipment.ts';
-import {addPartySpellEffect,partySpellD20Bonus,partySpellAC,partySpellSave,partySpellTargets,partySpellTargetGroups,partySpellEndTurn,refreshPartySpellEffects,partyCombatMinute,partyGuardiansTriggers,refreshPartyAuraSpeeds,type PartySpellEffect} from './party-spell-effects.ts';
+import {characterEquipment,CHARACTER_ARMOR,CHARACTER_WEAPONS} from './character-equipment.ts';
+import {addPartySpellEffect,partySpellD20Bonus,partySpellAC,partySpellSave,partySpellTargets,partySpellCover,partySpellTargetGroups,partySpellEndTurn,refreshPartySpellEffects,partyCombatMinute,partyGuardiansTriggers,refreshPartyAuraSpeeds,type PartySpellEffect} from './party-spell-effects.ts';
 type Choice={id:string;label:string;detail?:string;declarations?:string[];confirmation?:string;uiKey?:string;uiArgs?:Record<string,string|number>};
-type Attack={kind:'attack';from:string;to:string;weapon:PartyWeapon;face?:number;shieldChecked?:boolean;rolledDamage?:number;deflectChecked?:boolean;damageReduction?:number;spellId?:string;inspirationChecked?:boolean;inspirationBonus?:number;spellBonus?:number};
+type Attack={kind:'attack';from:string;to:string;weapon:PartyWeapon;attackerConditions?:Condition[];face?:number;advantageMode?:-1|0|1;shieldChecked?:boolean;smiteChecked?:boolean;smiteDamage?:number;sneakChecked?:boolean;sneakDice?:number;rolledDamage?:number;deflectChecked?:boolean;damageReduction?:number;spellId?:string;inspirationChecked?:boolean;inspirationBonus?:number;spellBonus?:number};
 type DeathRoll={kind:'death-roll';from:string;face:number;previous:{success:number;failure:number};inspirationChecked?:boolean;inspirationBonus?:number;spellBonus?:number};
-type AreaDamage={kind:'area-damage';from:string;spellId:'fireball';amount:number;dc:number;cursor:number;targets:{target:string;save:{face:number;total:number;success:boolean;automaticFailure:boolean};evasion:boolean}[];inspirationChecked?:boolean;inspirationBonus?:number};
+type AreaDamage={kind:'area-damage';from:string;spellId:string;selection?:string;amount:number;dc:number;cursor:number;targets:{target:string;save:{face:number;total:number;success:boolean;automaticFailure:boolean};evasion:boolean}[];inspirationChecked?:boolean;inspirationBonus?:number};
 type DeflectRedirect={kind:'deflect-redirect';from:string;damageType:DamageType;ranged:boolean;reducedDamage:number;checked?:boolean};
 type CastRef={actorId:string;castId:string};
 type PartyWindow={id:string;trigger:string;eligible:string[];options:Record<string,Choice[]>;spellCast?:CastRef};
-type CastEffect={kind:'cast';from:string;to:string;spellId:string;castId?:string;stage?:'effect';shieldChecked?:boolean;gridAim?:PartyGridAim;counterTarget?:CastRef};
+type CastEffect={kind:'cast';from:string;to:string;spellId:string;castId?:string;stage?:'effect';shieldChecked?:boolean;gridAim?:PartyGridAim;counterTarget?:CastRef;smiteAttack?:Attack;smiteCritical?:boolean};
 type Effect=Attack|DeathRoll|AreaDamage|DeflectRedirect|CastEffect|{kind:'resume-window';window:PartyWindow}|{kind:'move';from:string;to:number;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string};
 export type PartyD20Result={actorId:string;kind:'attack'|'death-save'|'saving-throw';ability?:Ability;face:number;bonus:number;total:number;success:boolean;bardicBonus?:number;spellBonus?:number};
-export type PartyCombat={schemaVersion:1;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
+export type PartyCombat={schemaVersion:1;sneakAttackUsed?:Record<string,number>;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
 const activeId=(c:PartyCombat)=>c.state.initiative[c.state.activeIndex].actorId;
 const distance=(c:PartyCombat,a:string,b:string)=>Math.abs(c.positions[a]-c.positions[b]);
 const text=(g:Session|undefined,ru:string,en:string)=>g?.config.locale==='en-US'?en:ru;
@@ -39,7 +39,7 @@ function actorsForUnarmed(c:PartyCombat,id:string):PartyWeapon{const a=c.state.a
 function run(c:PartyCombat,rng:RNG,operation:(e:CombatTurnEngine)=>void){
  const adapters:CombatAdapters={
   attack:ctx=>{const to=ctx.targetId!;const payload=ctx.payload as {dagger?:boolean;melee?:boolean}|undefined;const weapon=structuredClone(payload?.dagger?c.profiles[ctx.actor.id].dagger:c.profiles[ctx.actor.id].weapon);if(c.weaponsStowed?.includes(ctx.actor.id)){const g=actorsForUnarmed(c,ctx.actor.id);Object.assign(weapon,g);}
- if(payload?.melee){weapon.ranged=false;weapon.range=5;weapon.longRange=5;}c.queue.unshift({kind:'attack',from:ctx.actor.id,to,weapon});return {kind:'party-attack-pending',detail:{targetId:to}};},
+ if(payload?.melee){weapon.ranged=false;weapon.range=5;weapon.longRange=5;}c.queue.unshift({kind:'attack',from:ctx.actor.id,to,weapon,attackerConditions:[...ctx.actor.conditions]});return {kind:'party-attack-pending',detail:{targetId:to}};},
   magic:ctx=>({kind:'party-spell-admitted',detail:ctx.payload??null}),
   reactionFeature:ctx=>ctx.feature==='deflect-attacks'?{kind:'party-deflect-attacks',detail:ctx.payload??null}:undefined,
   utilize:ctx=>({kind:'party-equipment-interaction',detail:ctx.payload??null}),
@@ -80,9 +80,9 @@ function open(c:PartyCombat,actors:Record<string,Session>,rng:RNG,trigger:string
  let id='';run(c,rng,e=>{id=opportunity?e.openOpportunityWindow({moverId:opportunity.moverId,attackerId:opportunity.attackerId,distanceBefore:distance(c,opportunity.moverId,opportunity.attackerId),distanceAfter:Math.abs(opportunity.to-c.positions[opportunity.attackerId]),reach:5,canSeeMover:!c.state.actors[opportunity.attackerId].conditions.includes('Blinded')&&!c.state.actors[opportunity.moverId].conditions.includes('Invisible'),movement:'speed'})??'':e.openReactionWindow(trigger,eligible,trigger==='ready_trigger'?'after':'before');});
  if(!id)return false;c.window={id,trigger,eligible,options};say(c,'Окно реакции: '+trigger,'Reaction window: '+trigger,actors);return true;
 }
-function damage(c:PartyCombat,actors:Record<string,Session>,from:string,to:string,amount:number,type:DamageType,critical:boolean,rng:RNG){
+function damage(c:PartyCombat,actors:Record<string,Session>,from:string,to:string,amount:number,type:DamageType,critical:boolean,rng:RNG,save:Pick<DamageInput,'saveForHalfSucceeded'|'evasion'>={},extra:DamageComponent[]=[]){
  const a=c.state.actors[to],g=actors[to],p=c.profiles[to];
- const result=applyDamage({target:{hp:a.hp,maxHp:a.maxHp,tempHP:g?.tempHP??0,death:a.death,stable:a.stable,dead:a.dead,concentrating:!!a.concentrating,level:p.level,partySize:c.players.length},components:[{type,amount}],defenses:{resistances:p.resistances},critical,strictDnd2024:g?.config.strictDnd2024===true});
+ const result=applyDamage({target:{hp:a.hp,maxHp:a.maxHp,tempHP:g?.tempHP??0,death:a.death,stable:a.stable,dead:a.dead,concentrating:!!a.concentrating,level:p.level,partySize:c.players.length},components:[{type,amount},...extra],defenses:{immunities:p.immunities,resistances:p.resistances,vulnerabilities:p.vulnerabilities,flatReductions:p.flatReductions,flatModifiers:p.flatModifiers},...save,critical,strictDnd2024:g?.config.strictDnd2024===true});
  a.hp=result.target.hp;a.death=result.target.death;a.stable=result.target.stable;a.dead=result.target.dead||(a.side==='enemy'&&a.hp===0);
  if(g)g.tempHP=result.target.tempHP;
  if(a.hp===0){a.conditions=[...new Set([...a.conditions,'Unconscious' as Condition,'Prone' as Condition])];a.concentrating=null;a.readied=null;}
@@ -94,7 +94,7 @@ function guardians(c:PartyCombat,actors:Record<string,Session>,rng:RNG,mode:'cre
  const triggers=partyGuardiansTriggers(c,mode,mover,previous),amounts:Record<string,number>={};
  const saved=triggers.map(t=>{amounts[t.effectId]??=rollDice(rng,t.dice,8);return {t,save:partySpellSave(c,t.targetId,'wis',t.dc,rng,'spirit-guardians')};});
  for(const {t,save} of saved){if(!c.spellEffects?.some(e=>e.id===t.effectId))continue;
-  const amount=amounts[t.effectId];damage(c,actors,t.sourceId,t.targetId,save.success?Math.floor(amount/2):amount,t.type,false,rng);
+  const amount=amounts[t.effectId];damage(c,actors,t.sourceId,t.targetId,amount,t.type,false,rng,{saveForHalfSucceeded:save.success});
  }
  refreshPartyAuraSpeeds(c);
 }
@@ -107,7 +107,8 @@ function finish(c:PartyCombat,actors:Record<string,Session>){
  // An unconscious party continues death saves; zero HP alone is not an invented death result.
  if(c.outcome){c.queue=[];c.window=undefined;c.state.windows=[];}
 }
-function canSee(c:PartyCombat,observer:string,target:string){return !c.state.actors[observer].conditions.includes('Blinded')&&!c.state.actors[target].conditions.includes('Invisible');}
+function targetable(c:PartyCombat,from:string,to:string){const scene=hydratePartyGrid(c);return evaluateCover(scene,scene.tokens[from],scene.tokens[to])!=='total';}
+function canSee(c:PartyCombat,observer:string,target:string){return !c.state.actors[observer].conditions.includes('Blinded')&&!c.state.actors[target].conditions.includes('Invisible')&&targetable(c,observer,target);}
 function reactionSpellAvailable(c:PartyCombat,actors:Record<string,Session>,id:string,spellId:'shield'|'counterspell'){
  const spell=PARTY_SPELLS[spellId];
  return canReact(c,id)&&!!c.profiles[id].spells[spellId]&&c.state.actors[id].reactionFeatures.includes(spellId)&&!!slot(c,id,spell.level)&&spellsAllowed(c,actors,id)&&spellComponentsAvailable(c,actors,id,spell);
@@ -157,13 +158,19 @@ function deathRoll(c:PartyCombat,actors:Record<string,Session>,effect:DeathRoll,
  a.stable=a.death.success>=3;a.dead=a.death.failure>=3;
 }
 function areaDamage(c:PartyCombat,actors:Record<string,Session>,effect:AreaDamage,rng:RNG){
+ const spell=PARTY_SPELLS[effect.spellId];
  while(effect.cursor<effect.targets.length){
   const row=effect.targets[effect.cursor],id=row.target;
   if(!effect.inspirationChecked){effect.inspirationChecked=true;if(!row.save.success&&!row.save.automaticFailure&&inspirationWindow(c,actors,rng,id,effect))return;}
   const bardic=effect.inspirationBonus??0,total=row.save.total+bardic,success=!row.save.automaticFailure&&total>=effect.dc;
-  if(!row.save.automaticFailure)c.lastRoll={actorId:id,kind:'saving-throw',ability:'dex',face:row.save.face,bonus:row.save.total-row.save.face,total,success,...(bardic?{bardicBonus:bardic}:{})};
-  const dealt=row.evasion?(success?0:Math.floor(effect.amount/2)):success?Math.floor(effect.amount/2):effect.amount;
-  if(dealt>0)damage(c,actors,effect.from,id,dealt,'fire',false,rng);
+  if(!row.save.automaticFailure)c.lastRoll={actorId:id,kind:'saving-throw',ability:spell.ability,face:row.save.face,bonus:row.save.total-row.save.face,total,success,...(bardic?{bardicBonus:bardic}:{})};
+  // Keep the raw shared roll intact: flat reductions precede saves/Evasion,
+  // then resistance and vulnerability in the common damage authority.
+  if(!success||spell.half)damage(c,actors,effect.from,id,effect.amount,spell.type,false,rng,{saveForHalfSucceeded:success,evasion:row.evasion});
+  if(!success&&effect.spellId==='thunderwave'){
+   const previous={...c.positions};partyGridPosition(c,id,lastReachablePosition(c,id,c.positions[id]+10*(Math.sign(c.positions[id]-c.positions[effect.from])||Number(effect.selection!.split('=')[1]))));guardians(c,actors,rng,'move',id,previous);
+  }
+  if(!success&&effect.spellId==='vicious-mockery')c.mockery[id]={from:effect.from,turn:c.state.turn};
   effect.cursor++;effect.inspirationChecked=false;effect.inspirationBonus=undefined;
  }
 }
@@ -183,19 +190,32 @@ function startTurn(c:PartyCombat,actors:Record<string,Session>,rng:RNG,ender?:st
 function attackRoll(c:PartyCombat,actors:Record<string,Session>,effect:Attack,rng:RNG){
  const {from,to,weapon}=effect;if(effect.face===undefined&&!alive(c,from)||c.state.actors[to].dead)return;
  const a=c.state.actors[from],b=c.state.actors[to],d=distance(c,from,to);if(d>weapon.longRange)return;
- if(effect.face===undefined){const advantage=attackAdvantage(a.conditions,b.conditions,{distanceFeet:d});const nearEnemy=weapon.ranged&&Object.values(c.state.actors).some(v=>v.side!==a.side&&alive(c,v.id)&&distance(c,from,v.id)<=5&&canSee(c,v.id,from));
-  effect.face=rollD20(rng,advantage.advantage||!!c.guiding[to],advantage.disadvantage||combatDodgeBenefits(b,canSee(c,to,from)).attackDisadvantage||d>weapon.range||nearEnemy||!!c.mockery[from]);
+ const scene=hydratePartyGrid(c),cover=evaluateCover(scene,scene.tokens[from],scene.tokens[to]),coverAC=coverBonus(cover).acBonus??0;
+ if(cover==='total'){say(c,`${c.profiles[from].name}: цель за полным укрытием.`,`${c.profiles[from].name}: target has Total Cover.`,actors);return;}
+ if(effect.face===undefined){const advantage=attackAdvantage(effect.attackerConditions??a.conditions,b.conditions,{distanceFeet:d});const nearEnemy=weapon.ranged&&Object.values(c.state.actors).some(v=>v.side!==a.side&&alive(c,v.id)&&distance(c,from,v.id)<=5&&canSee(c,v.id,from));
+  const hasAdvantage=advantage.advantage||!!c.guiding[to],hasDisadvantage=advantage.disadvantage||combatDodgeBenefits(b,canSee(c,to,from)).attackDisadvantage||d>weapon.range||nearEnemy||!!c.mockery[from];
+  effect.advantageMode=hasAdvantage===hasDisadvantage?0:hasAdvantage?1:-1;
+  effect.face=rollD20(rng,hasAdvantage,hasDisadvantage);
   delete c.guiding[to];delete c.mockery[from];
  }
  effect.spellBonus??=partySpellD20Bonus(c,from,rng);
- const hit=resolveAttack(effect.face,weapon.bonus+(effect.inspirationBonus??0)+(effect.spellBonus??0),partySpellAC(c,to),{targetConditions:b.conditions,distanceFeet:d});
+ const hit=resolveAttack(effect.face,weapon.bonus+(effect.inspirationBonus??0)+(effect.spellBonus??0),partySpellAC(c,to)+coverAC,{targetConditions:b.conditions,distanceFeet:d});
  c.lastRoll={actorId:from,kind:'attack',face:effect.face,bonus:weapon.bonus+(effect.spellBonus??0),...(effect.spellBonus?{spellBonus:effect.spellBonus}:{}),total:hit.total,success:hit.hit,...(effect.inspirationBonus?{bardicBonus:effect.inspirationBonus}:{})};
  if(!hit.hit&&!effect.inspirationChecked){effect.inspirationChecked=true;if(inspirationWindow(c,actors,rng,from,effect))return;}
  if(hit.hit&&!effect.shieldChecked){effect.shieldChecked=true;c.queue.unshift(effect);if(shieldWindow(c,actors,rng,to,'attack_hit'))return;c.queue.shift();}
- const final=resolveAttack(effect.face,weapon.bonus+(effect.inspirationBonus??0)+(effect.spellBonus??0),partySpellAC(c,to),{targetConditions:b.conditions,distanceFeet:d});
+ const final=resolveAttack(effect.face,weapon.bonus+(effect.inspirationBonus??0)+(effect.spellBonus??0),partySpellAC(c,to)+coverAC,{targetConditions:b.conditions,distanceFeet:d});
  c.lastRoll.success=final.hit;
  if(final.hit){
-  effect.rolledDamage??=Math.max(0,rollDice(rng,weapon.count*(final.critical?2:1),weapon.sides)+weapon.flat);
+  if(!effect.sneakChecked){
+   effect.sneakChecked=true;
+   const dice=partySneakAttackDice(c,actors,effect);
+   if(dice){c.queue.unshift(effect);if(open(c,actors,rng,'sneak_attack',{[from]:[{id:'sneak-attack',uiKey:'SneakAttackUse',uiArgs:{Dice:dice},label:text(actors[from],`Скрытая атака · +${dice}d6 · без реакции`,`Sneak Attack · +${dice}d6 · no Reaction`)}]}))return;c.queue.shift();}
+  }
+  if(!effect.smiteChecked){
+   effect.smiteChecked=true;const options=partySmiteChoices(c,actors,effect,final.critical);
+   if(options.length){c.queue.unshift(effect);if(open(c,actors,rng,'divine_smite',{[from]:options}))return;c.queue.shift();}
+  }
+  effect.rolledDamage??=Math.max(0,rollDice(rng,weapon.count*(final.critical?2:1),weapon.sides)+rollDice(rng,(effect.sneakDice??0)*(final.critical?2:1),6)+weapon.flat);
   if(!effect.deflectChecked){effect.deflectChecked=true;
    const monk=partyMonkDeflect(actors[to]);
    if(effect.rolledDamage>0&&canReact(c,to)&&monk&&(monk.monkLevel>=13||['bludgeoning','piercing','slashing'].includes(weapon.type))){
@@ -204,11 +224,47 @@ function attackRoll(c:PartyCombat,actors:Record<string,Session>,effect:Attack,rn
     c.queue.shift();
    }
   }
-  damage(c,actors,from,to,Math.max(0,effect.rolledDamage-(effect.damageReduction??0)),weapon.type,final.critical,rng);
+  damage(c,actors,from,to,Math.max(0,effect.rolledDamage-(effect.damageReduction??0)),weapon.type,final.critical,rng,{},effect.smiteDamage===undefined?[]:[{type:'radiant',amount:effect.smiteDamage}]);
   if(effect.spellId==='ray-of-sickness'||effect.spellId==='chill-touch')addPartySpellEffect(c,{id:`${effect.spellId}:${c.state.turn}:${from}:${to}`,sourceId:from,spellId:effect.spellId,targets:[to],dc:0,concentration:false,expiresAtMinute:combatMinute(c)+1,endOfSourceTurn:c.state.turn,...(effect.spellId==='ray-of-sickness'?{condition:'Poisoned' as Condition}:{})});
   if(effect.spellId==='guiding-bolt')c.guiding[to]={from,turn:c.state.turn};
   if(effect.spellId==='ray-of-frost'){if(!c.slow[to])b.speed=Math.max(0,b.speed-10);c.slow[to]=from;}
  }else say(c,`${c.profiles[from].name}: промах (${final.total}).`,`${c.profiles[from].name}: miss (${final.total}).`,actors);
+}
+function partySneakAttackDice(c:PartyCombat,actors:Record<string,Session>,effect:Attack):number{
+ const g=actors[effect.from],sheet=g?.pilot?.sheet,mode=effect.advantageMode;
+ // A legacy suspended attack without its original advantage mode cannot
+ // manufacture eligibility; its already committed result still resolves.
+ if(!sheet||effect.spellId||mode===undefined||mode<0||c.sneakAttackUsed?.[effect.from]===c.state.turn||c.weaponsStowed?.includes(effect.from))return 0;
+ const equipped=characterEquipment(sheet).weapon,weapon=equipped&&CHARACTER_WEAPONS[equipped],dice=sheet.mechanics.sneakAttackDice;
+ if(!dice||!weapon||!weapon.finesse&&!weapon.ranged)return 0;
+ const scene=hydratePartyGrid(c),near=(id:string)=>(scene.distanceMetric==='euclidean'?euclideanDistanceFt(scene.tokens[id],scene.tokens[effect.to]):gridDistanceFt(scene.tokens[id],scene.tokens[effect.to]))<=5;
+ const ally=Object.values(c.state.actors).some(a=>a.id!==effect.from&&a.side===c.state.actors[effect.from].side&&alive(c,a.id)&&conditionEffects(a.conditions,a.exhaustion).canAct&&near(a.id));
+ return mode===1||ally?dice:0;
+}
+function smitePayment(action:string):SpellPayment|undefined{
+ if(action==='divine-smite:free')return {kind:'slotless'};
+ const match=/^divine-smite:(standard|pact):([1-9])$/.exec(action);return match?{kind:'slot',pool:match[1] as 'standard'|'pact',level:Number(match[2])}:undefined;
+}
+function smiteDice(c:PartyCombat,target:string,level:number,critical:boolean){return (2+Math.max(0,level-1)+(['Fiend','Undead'].includes(c.profiles[target].creatureType??'')?1:0))*(critical?2:1);}
+function partySmiteChoices(c:PartyCombat,actors:Record<string,Session>,effect:Attack,critical:boolean):Choice[]{
+ const id=effect.from,g=actors[id],sheet=g?.pilot?.sheet,paladin=sheet?.classes.find(v=>v.classId==='paladin'),casting=sheet?.spellcasting.find(v=>v.classId==='paladin');
+ if(!g||!sheet||!paladin||!casting||activeId(c)!==id||effect.spellId||!alive(c,id)||!conditionEffects(c.state.actors[id].conditions,c.state.actors[id].exhaustion).canAct||c.state.ledger.bonusAction!==null||c.casts[id]?.pendingCast||!spellsAllowed(c,actors,id)||g.flags.includes('silence')||!spellComponentsAvailable(c,actors,id,PARTY_SPELLS['divine-smite']))return [];
+ if(paladin.level<2&&!c.profiles[id].spells['divine-smite'])return [];
+ const equipped=characterEquipment(sheet).weapon;
+ // The 2024 trigger names a Melee weapon category, not a melee attack:
+ // throwing a Spear or Dagger qualifies, a Bow and a spell attack do not.
+ if(effect.weapon.name!=='Unarmed Strike'&&(!equipped||CHARACTER_WEAPONS[equipped].ranged))return [];
+ const options:Choice[]=[],payments:SpellPayment[]=[];
+ if(paladin.level>=2&&(sheet.resources['divine-smite-free']?.remaining??0)>0)payments.push({kind:'slotless'});
+ if(slot(c,id,1)){
+  c.profiles[id].standardSlots.forEach((remaining,index)=>{if(remaining>0)payments.push({kind:'slot',pool:'standard',level:index+1});});
+  const pact=c.profiles[id].pact;if(pact.remaining>0&&pact.level>=1)payments.push({kind:'slot',pool:'pact',level:pact.level});
+ }
+ for(const payment of payments){
+  const free=payment.kind==='slotless',level=payment.kind==='slot'?payment.level:1,Dice=smiteDice(c,effect.to,level,critical);
+  options.push({id:free?'divine-smite:free':`divine-smite:${payment.pool}:${level}`,uiKey:free?'DivineSmiteFree':payment.pool==='pact'?'DivineSmitePact':'DivineSmiteSlot',uiArgs:{Dice,Level:level},label:text(g,`Божественная кара · +${Dice}d8 излучением · ${free?'бесплатное применение класса':payment.pool==='pact'?`ячейка Магии договора ${level}`:`ячейка ${level}`} · бонусное действие`,`Divine Smite · +${Dice}d8 Radiant · ${free?'free class use':payment.pool==='pact'?`Pact Magic slot ${level}`:`spell slot ${level}`} · Bonus Action`)});
+ }
+ return options;
 }
 function deflectRedirectOptions(c:PartyCombat,actors:Record<string,Session>,effect:DeflectRedirect):Choice[]{
  const monk=partyMonkDeflect(actors[effect.from]);
@@ -232,7 +288,7 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
  const {from,to:selection,spellId}=effect,spell=PARTY_SPELLS[spellId];
  const cast=spellState(c,actors,from);if(!cast.pendingCast||effect.castId&&cast.pendingCast.castId!==effect.castId)return;
  const ref={actorId:from,castId:cast.pendingCast.castId};effect.castId=ref.castId;
- if(!alive(c,from)){writeSpell(c,from,completeSpellCast(cast,ref.castId,'countered').state);return;}
+ if(!alive(c,from)){writeSpell(c,from,completeSpellCast(cast,ref.castId,'countered').state);if(effect.smiteAttack)c.queue.unshift(effect.smiteAttack);return;}
  if(effect.stage!=='effect'){
   effect.stage='effect';c.queue.unshift(effect);
   const options:Record<string,Choice[]>={};
@@ -252,10 +308,18 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
   // Its queued continuation commits the slot once, after that window closes.
   if(result.countered){
    writeSpell(c,target.actorId,result.target.state);
-   c.queue=c.queue.filter(e=>e.kind!=='cast'||e.from!==target.actorId||(e.castId??target.castId)!==target.castId);
+   c.queue=c.queue.flatMap(e=>e.kind!=='cast'||e.from!==target.actorId||(e.castId??target.castId)!==target.castId?[e]:e.smiteAttack?[e.smiteAttack]:[]);
    say(c,'Контрзаклинание: заклинание прервано, ячейка цели сохранена.','Counterspell: interrupted; target spell slot retained.',actors);
   }else say(c,'Контрзаклинание: цель преуспела в спасброске Телосложения.','Counterspell: target succeeded on its Constitution save.',actors);
   return;
+ }
+ if(spell.kind==='smite'){
+  const attack=effect.smiteAttack;if(!attack||attack.from!==from||!attack.smiteChecked||effect.smiteCritical===undefined)throw new RangeError('Divine Smite has no committed triggering hit');
+  const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state);
+  const level=resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:1;
+  attack.smiteDamage=rollDice(rng,smiteDice(c,attack.to,level,effect.smiteCritical),8);
+  c.queue.unshift(attack,{kind:'ready',from,trigger:`spell:${from}`});
+  say(c,`${c.profiles[from].name}: Божественная кара, ${attack.smiteDamage} излучением к попаданию.`,`${c.profiles[from].name}: Divine Smite adds ${attack.smiteDamage} Radiant damage to the hit.`,actors);return;
  }
  const gridAim=spellId==='fireball'?(effect.gridAim??partyFireballAim(c,from,selection)):undefined;
  if(spellId==='fireball'&&!gridAim)throw new RangeError('Fireball origin is blocked or outside the tactical scene');
@@ -283,19 +347,9 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
  }else if(spell.kind==='save'){
   // One simultaneous area damage roll, independent saves, then canonical defenses.
   const amount=targets.length?rollDice(rng,count,spell.sides):0;
-  const savedTargets=targets.map(target=>({target,save:partySpellSave(c,target,spell.ability!,castingProfile.dc,rng,spellId,gridAim&&spell.ability==='dex'?(coverBonus(gridAim.evaluation.coverByTarget[target]??'none').dexSaveBonus??0):0)}));
-  if(gridAim){
-   ignitePartyGridObjects(c,gridAim);
-   c.queue.unshift({kind:'area-damage',from,spellId:'fireball',amount,dc:castingProfile.dc,cursor:0,targets:savedTargets.map(({target,save})=>({target,save,evasion:Boolean(c.profiles[target].evasion&&conditionEffects(c.state.actors[target].conditions,c.state.actors[target].exhaustion).canAct)}))});
-   return;
-  }
-  for(const {target,save} of savedTargets){
-   const evasion=spell.half&&spell.ability==='dex'&&c.profiles[target].evasion&&conditionEffects(c.state.actors[target].conditions,c.state.actors[target].exhaustion).canAct;
-   const dealt=evasion?(save.success?0:Math.floor(amount/2)):save.success?(spell.half?Math.floor(amount/2):0):amount;
-   if(dealt>0)damage(c,actors,from,target,dealt,spell.type,false,rng);
-   if(!save.success&&spellId==='thunderwave'){const previous={...c.positions};partyGridPosition(c,target,lastReachablePosition(c,target,c.positions[target]+10*(Math.sign(c.positions[target]-c.positions[from])||Number(selection.split('=')[1]))));guardians(c,actors,rng,'move',target,previous);}
-   if(!save.success&&spellId==='vicious-mockery')c.mockery[target]={from,turn:c.state.turn};
-  }
+  const savedTargets=targets.map(target=>({target,save:partySpellSave(c,target,spell.ability!,castingProfile.dc,rng,spellId,spell.ability==='dex'&&spellId!=='sacred-flame'?(coverBonus(gridAim?gridAim.evaluation.coverByTarget[target]??'none':partySpellCover(c,from,spell,selection,target)).dexSaveBonus??0):0)}));
+  if(gridAim)ignitePartyGridObjects(c,gridAim);
+  c.queue.unshift({kind:'area-damage',from,spellId,selection,amount,dc:castingProfile.dc,cursor:0,targets:savedTargets.map(({target,save})=>({target,save,evasion:Boolean(spell.half&&spell.ability==='dex'&&c.profiles[target].evasion&&conditionEffects(c.state.actors[target].conditions,c.state.actors[target].exhaustion).canAct)}))});
  }else if(spell.kind==='aura'){
   const id=`spell:${from}:${c.state.turn}:${spellId}`,alignment=(actors[from] as PartyMagicSession).partySpellAlignment!;
   c.state.actors[from].concentrating=id;c.state.actors[from].readied=null;
@@ -403,6 +457,29 @@ function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:st
  if(action!=='decline'&&!w.options[id]?.some(o=>o.id===action))throw new RangeError('Reaction choice unavailable');
  const before=spellState(c,actors,id);let reactionCast=false;
  if(action==='decline')run(c,rng,e=>e.react(id,w.id,{kind:'pass'}));
+ else if(action.startsWith('divine-smite:')){
+  const effect=c.queue[0],payment=smitePayment(action);
+  if(effect?.kind!=='attack'||effect.from!==id||!effect.smiteChecked||effect.face===undefined||!payment)throw new RangeError('Divine Smite hit is no longer pending');
+  const critical=resolveAttack(effect.face,effect.weapon.bonus,0,{targetConditions:c.state.actors[effect.to].conditions,distanceFeet:distance(c,id,effect.to)}).critical;
+  if(!partySmiteChoices(c,actors,effect,critical).some(choice=>choice.id===action))throw new RangeError('Divine Smite payment or Bonus Action unavailable');
+  const begun=beginSpellCast(before,{castId:`smite:${w.id}:${id}`,turnId:String(c.state.turn),spellId:'divine-smite',spellLevel:1,cost:'bonusAction',payment,components:['V']});
+  run(c,rng,e=>{e.react(id,w.id,{kind:'pass'});e.closeReactionWindow(w.id);});c.window=undefined;
+  // Existing saved encounters may predate the earned L2 always-prepared spell.
+  // Migrate only this verified class grant; retain exact resources and loadout.
+  const casting=actors[id].pilot!.sheet.spellcasting.find(v=>v.classId==='paladin')!;
+  c.profiles[id].spells['divine-smite']??={classId:'paladin',ability:casting.ability,bonus:casting.attackBonus-2*c.state.actors[id].exhaustion,dc:casting.saveDC};
+  if(!c.state.actors[id].bonusActions.includes('divine-smite'))c.state.actors[id].bonusActions.push('divine-smite');
+  run(c,rng,e=>e.bonusAction(id,'divine-smite',{verbal:true,payload:{targetId:effect.to}}));
+  if(payment.kind==='slotless')actors[id].pilot!.sheet=spendClassResource(actors[id].pilot!.sheet,'divine-smite-free');
+  c.casts[id]=begun;c.queue.shift();c.queue.unshift({kind:'cast',from:id,to:effect.to,spellId:'divine-smite',castId:begun.pendingCast!.castId,smiteAttack:effect,smiteCritical:critical});return;
+ }
+ else if(action==='sneak-attack'){
+  const effect=c.queue[0];if(effect?.kind!=='attack'||effect.from!==id||!effect.sneakChecked)throw new RangeError('Sneak Attack hit is no longer pending');
+  const dice=partySneakAttackDice(c,actors,effect);if(!dice)throw new RangeError('Sneak Attack unavailable');
+  effect.sneakDice=dice;c.sneakAttackUsed??={};c.sneakAttackUsed[id]=c.state.turn;
+  run(c,rng,e=>e.react(id,w.id,{kind:'pass'}));
+  say(c,`${c.profiles[id].name}: Скрытая атака +${dice}d6.`,`${c.profiles[id].name}: Sneak Attack +${dice}d6.`,actors);
+ }
  else if(action==='bardic-inspiration'){
   const effect=c.queue[0];if(!effect||!('inspirationChecked' in effect))throw new RangeError('Inspired roll is no longer pending');
   const token=inspirationToken(c,id);if(!token)throw new RangeError('Bardic Inspiration expired');
@@ -476,7 +553,7 @@ export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng
 function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,requestedAction?:string):Choice[]{
  if(!actors[id]||c.outcome)return [];
  if(c.window){const w=c.state.windows.at(-1)!;if(!w.eligible.includes(id)||w.responded.includes(id))return [];
-  return [...windowChoices(c,actors,c.window,id),{id:'decline',...(c.window.trigger==='deflect_redirect'?{uiKey:'DeflectKeepFocus'}:{}),label:c.window.trigger==='deflect_redirect'?text(actors[id],'Сохранить Фокус','Keep Focus'):text(actors[id],'Пропустить реакцию','Decline reaction')}];
+  return [...windowChoices(c,actors,c.window,id),{id:'decline',...(c.window.trigger==='divine_smite'?{uiKey:'DivineSmiteDecline'}:c.window.trigger==='sneak_attack'?{uiKey:'SneakAttackDecline'}:c.window.trigger==='deflect_redirect'?{uiKey:'DeflectKeepFocus'}:{}),label:c.window.trigger==='divine_smite'?text(actors[id],'Без Божественной кары','Without Divine Smite'):c.window.trigger==='sneak_attack'?text(actors[id],'Без Скрытой атаки','Without Sneak Attack'):c.window.trigger==='deflect_redirect'?text(actors[id],'Сохранить Фокус','Keep Focus'):text(actors[id],'Пропустить реакцию','Decline reaction')}];
  }
  if(activeId(c)!==id)return [];
  const a=c.state.actors[id],g=actors[id],p=c.profiles[id];
@@ -487,7 +564,7 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
  if(left>=stepCost)for(const n of [-5,5])if(partyGridMove(c,id,c.positions[id]+n).allowed)choices.push({id:`move:${n}`,label:text(g,`Движение ${n>0?'к воротам':'от ворот'} · 5 фт`,`Move ${n>0?'toward gate':'away from gate'} · 5 ft`)});
  const enemies=Object.keys(c.state.actors).filter(to=>opposing(c,id,to)&&alive(c,to));
  if(!c.weaponsStowed?.includes(id)&&!(characterEquipment(g.pilot!.sheet).hands===2&&characterEquipment(g.pilot!.sheet).material?.access==='held'&&characterEquipment(g.pilot!.sheet).material?.form!=='quarterstaff')&&(c.state.ledger.action===null||c.state.ledger.attacksRemaining>0)){
-  for(const to of enemies){if(distance(c,id,to)<=p.weapon.longRange)choices.push({id:`attack:${to}`,label:text(g,`Атака: ${c.profiles[to].name} · ${p.weapon.name}`,`Attack ${c.profiles[to].name} · ${p.weapon.name}`)});
+  for(const to of enemies){if(!targetable(c,id,to))continue;if(distance(c,id,to)<=p.weapon.longRange)choices.push({id:`attack:${to}`,label:text(g,`Атака: ${c.profiles[to].name} · ${p.weapon.name}`,`Attack ${c.profiles[to].name} · ${p.weapon.name}`)});
    if(p.dagger.longRange>0&&distance(c,id,to)<=p.dagger.longRange)choices.push({id:`throw:${to}`,label:text(g,`Метнуть оружие: ${c.profiles[to].name}`,`Throw weapon at ${c.profiles[to].name}`)});
   }
  }
@@ -507,7 +584,7 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
  if(a.concentrating)choices.push({id:'end-concentration',label:text(g,'Прекратить концентрацию','End Concentration')});
  if(spellsAllowed(c,actors,id))for(const [spellId] of Object.entries(p.spells)){
   const spell=PARTY_SPELLS[spellId],payment=spell.level?slot(c,id,spell.level):undefined;
-  if(spell.cost==='reaction'||spell.level&&!payment||(spell.cost==='action'?c.state.ledger.action!==null:c.state.ledger.bonusAction!==null)||!spellComponentsAvailable(c,actors,id,spell))continue;
+  if(spell.cost==='reaction'||spell.kind==='smite'||spell.level&&!payment||(spell.cost==='action'?c.state.ledger.action!==null:c.state.ledger.bonusAction!==null)||!spellComponentsAvailable(c,actors,id,spell))continue;
   if(spell.kind==='aura'){
    if(!(g as PartyMagicSession).partySpellAlignment)continue;
    const candidates=Object.keys(c.state.actors).filter(t=>t!==id&&!c.state.actors[t].dead);
@@ -537,7 +614,7 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
    }continue;
   }
   const friendly=spell.kind==='heal'||spell.kind==='buff';
-  const targets=(friendly?c.players.filter(t=>!c.state.actors[t].dead):enemies).filter(to=>distance(c,id,to)<=spell.range&&(!spell.sight||canSee(c,id,to))&&(spellId!=='hold-person'||c.profiles[to].creatureType==='Humanoid'));
+  const targets=(friendly?c.players.filter(t=>!c.state.actors[t].dead):enemies).filter(to=>distance(c,id,to)<=spell.range&&targetable(c,id,to)&&(!spell.sight||canSee(c,id,to))&&(spellId!=='hold-person'||c.profiles[to].creatureType==='Humanoid'));
   const maximum=(spell.targets??1)+(spell.targetUpcast&&payment?payment.level-spell.level:0);
   for(const group of partySpellTargetGroups(targets,maximum))for(const mode of spellId==='blindness-deafness'?['blind=','deaf=']:[''])choices.push({id:`cast:${spellId}:${mode}${group.join(',')}`,label:text(g,`${spell.ru}${mode==='deaf='?' (глухота)':mode==='blind='?' (слепота)':''}: ${group.map(t=>c.profiles[t].name).join(', ')}`,`${spell.en}${mode==='deaf='?' (deafness)':mode==='blind='?' (blindness)':''}: ${group.map(t=>c.profiles[t].name).join(', ')}`)});
  }
@@ -601,6 +678,6 @@ export function partyCombatView(combat:PartyCombat,actors:Record<string,Session>
   initiative:c.state.initiative.map(i=>({actorId:i.actorId,playerId:c.players.includes(i.actorId)?i.actorId:null,side:c.state.actors[i.actorId].side,name:c.profiles[i.actorId].name,total:i.total,active:i.actorId===activeId(c)})),
   participants:Object.values(c.state.actors).map(v=>({id:v.id,name:c.profiles[v.id].name,side:v.side,position:c.positions[v.id],conditions:[...v.conditions],dead:v.dead,bloodied:v.hp>0&&v.hp<=v.maxHp/2,...(v.side==='party'?publicPartyActor(c,actors,v.id):{} )})),
   self:{...publicPartyActor(c,actors,playerId),abilities:{...own.pilot!.sheet.abilities},abilityModifiers:Object.fromEntries(Object.entries(own.pilot!.sheet.abilities).map(([key,value])=>[key,modifier(value)])),savingThrows:[...own.pilot!.sheet.savingThrows],resources:structuredClone(own.pilot!.sheet.resources),bardicInspiration:inspirationToken(c,playerId)?structuredClone(inspirationToken(c,playerId)):null,hp:a.hp,maxHp:a.maxHp,tempHP:own.tempHP,reactionUsed:!a.reactionAvailable,death:{...a.death},slots:{standard:[...c.profiles[playerId].standardSlots],pact:{...c.profiles[playerId].pact}},concentrating:a.concentrating??null,concentratingSpellId:c.spellEffects?.find(e=>e.id===a.concentrating)?.spellId??null,spellEffects:(c.spellEffects??[]).filter(e=>e.targets.includes(playerId)).map(e=>({spellId:e.spellId,sourceId:e.sourceId,expiresAtMinute:e.expiresAtMinute})),weaponStowed:!!c.weaponsStowed?.includes(playerId),preparedSpells:Object.keys(c.profiles[playerId].spells),equipment:{weapon:c.profiles[playerId].weapon.name,readyWeapon:c.profiles[playerId].dagger.name},movementLeft:publicPartyActor(c,actors,playerId).movementLeft},
-  ...(c.window?{window:{id:c.window.id,trigger:c.window.trigger,eligible:[...c.window.eligible],kind:['bardic_inspiration','deflect_redirect'].includes(c.window.trigger)?'decision':'reaction',consumesReaction:!['bardic_inspiration','deflect_redirect'].includes(c.window.trigger),options:actions}}:{}),...(c.outcome?{outcome:c.outcome}:{})};
+  ...(c.window?{window:{id:c.window.id,trigger:c.window.trigger,eligible:[...c.window.eligible],kind:['bardic_inspiration','deflect_redirect','sneak_attack','divine_smite'].includes(c.window.trigger)?'decision':'reaction',consumesReaction:!['bardic_inspiration','deflect_redirect','sneak_attack','divine_smite'].includes(c.window.trigger),options:actions}}:{}),...(c.outcome?{outcome:c.outcome}:{})};
 }
 export function partyCombatOutcome(combat:PartyCombat):'won'|'lost'|undefined{return combat.outcome;}

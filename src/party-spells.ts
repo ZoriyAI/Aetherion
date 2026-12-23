@@ -8,12 +8,13 @@ import type {Session} from './session.ts';
 import {characterMaterial,characterEquipment} from './character-equipment.ts';
 import {areaContainsPoint,type SpellArea} from '../packages/rules-engine/spells.ts';
 export type PartyArea={shape:'sphere'|'cone'|'cube'|'line'|'emanation';size:number};
-export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean};
+export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura'|'smite';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean};
 const arcane:ClassId[]=['sorcerer','wizard'],healers:ClassId[]=['bard','cleric','druid'];
 const spell=(id:string,ru:string,en:string,level:number,range:number,cost:PartySpell['cost'],kind:PartySpell['kind'],dice:number,sides:number,type:DamageType,classes:ClassId[],extra:Partial<PartySpell>={}):PartySpell=>({id,ru,en,level,range,cost,kind,dice,sides,type,classes,components:['V','S'],...extra});
 export const PARTY_SPELLS:Record<string,PartySpell>=Object.fromEntries([
  spell('shield','Щит','Shield',1,0,'reaction','shield',0,4,'force',arcane),
  spell('counterspell','Контрзаклинание','Counterspell',3,60,'reaction','counterspell',0,4,'force',[...arcane,'warlock'],{components:['S'],sight:true}),
+ spell('divine-smite','Божественная кара','Divine Smite',1,0,'bonusAction','smite',2,8,'radiant',['paladin'],{upcast:1,components:['V']}),
  spell('fire-bolt','Огненный снаряд','Fire Bolt',0,120,'action','attack',1,10,'fire',arcane),
  spell('ray-of-frost','Луч холода','Ray of Frost',0,60,'action','attack',1,8,'cold',arcane),
  spell('eldritch-blast','Потусторонний разряд','Eldritch Blast',0,120,'action','attack',1,10,'force',['warlock']),
@@ -71,7 +72,7 @@ export function selectedPartySpells(sheet:ClassCharacter,classId:ClassId,maxLeve
   if(!s||!s.classes.includes(listClass as ClassId)||s.level>maxLevel){if(explicit)throw new RangeError(`Illegal or unsupported prepared spell: ${classId}/${id}`);continue;}
   if(result.includes(id))throw new RangeError('Duplicate prepared spell');
   if(s.level===0){if(cantrips>=caps.cantrips){if(explicit)throw new RangeError('Cantrip selection exceeds class level');continue;}cantrips++;}
-  else {if(prepared>=caps.prepared){if(explicit)throw new RangeError('Prepared spell selection exceeds class level');continue;}prepared++;}
+  else if(!(classId==='paladin'&&level>=2&&id==='divine-smite')){if(prepared>=caps.prepared){if(explicit)throw new RangeError('Prepared spell selection exceeds class level');continue;}prepared++;}
   result.push(id);
  }
  return result;

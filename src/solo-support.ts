@@ -1,14 +1,32 @@
 import type {Game,RNG} from './game.ts';
 import {buildCharacter} from './classes.ts';
-import {characterArmorClass} from './character-equipment.ts';
+import {characterArmorClass,CHARACTER_WEAPONS} from './character-equipment.ts';
 import {applyDamage,type DamageDefense} from '../packages/rules-engine/damage.ts';
-import {deathSave,rollDie,savingThrowBonus,type DeathState} from '../packages/rules-engine/index.ts';
+import {deathSave,modifier,rollDie,savingThrowBonus,type DeathState} from '../packages/rules-engine/index.ts';
 
 export type SupportProfile={
  id:string;statSource:'migrated_support_v2';role:'cleric'|'rogue'|'fighter';level:number;
  hp:number;maxHp:number;ac:number;dexSaveBonus:number;death:DeathState;stable:boolean;dead:boolean;
- defenses?:DamageDefense;recoveryDueAtMinute?:number;
+ strike?:Strike;defenses?:DamageDefense;recoveryDueAtMinute?:number;
 };
+
+function supportSheet(role:SupportProfile['role'],level:number){
+ return buildCharacter({classId:role,level,origin:{speciesId:'human',backgroundId:role==='rogue'?'criminal':role==='cleric'?'acolyte':'soldier'}});
+}
+
+type Strike={count:number;sides:number;reach:number;bonus:number;flat:number};
+function equippedStrike(sheet:ReturnType<typeof supportSheet>):Strike|undefined{
+ const key=sheet.equipment?.weapon;
+ if(!key)return;
+ const w=CHARACTER_WEAPONS[key];
+ if(w.ranged)return;
+ const flat=modifier(sheet.abilities[w.ability]);
+ return {count:w.count,sides:w.sides,reach:w.range,bonus:flat+sheet.proficiencyBonus,flat};
+}
+export function supportStrike(a:SupportProfile){
+ // Saves predating equipment retain the level at which the ally joined.
+ return a.strike??=equippedStrike(supportSheet(a.role,a.level));
+}
 
 /** This is a table choice for old support records, never a claim about the
  * NPC's past stats. Use the existing class sheets and freeze the result once.
@@ -19,9 +37,9 @@ export function bindSupport(g:Game,id:string){
  let profile=profiles.find(a=>a.id===id);
  if(!profile){
   const role=id==='order_light'?'cleric':id==='shadow_guild'?'rogue':'fighter';
-  const sheet=buildCharacter({classId:role,level:g.hero.level,origin:{speciesId:'human',backgroundId:role==='rogue'?'criminal':role==='cleric'?'acolyte':'soldier'}});
+  const sheet=supportSheet(role,g.hero.level);
   const dexSaveBonus=savingThrowBonus(sheet.abilities.dex,sheet.totalLevel,sheet.savingThrows.includes('dex'));
-  profile={id,statSource:'migrated_support_v2',role,level:sheet.totalLevel,ac:characterArmorClass(sheet),
+  profile={id,statSource:'migrated_support_v2',role,level:sheet.totalLevel,ac:characterArmorClass(sheet),strike:equippedStrike(sheet),
    hp:sheet.maxHp,maxHp:sheet.maxHp,dexSaveBonus,death:{success:0,failure:0},dead:false,stable:false};
   profiles.push(profile);
  }

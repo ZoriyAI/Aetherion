@@ -34,7 +34,17 @@ test('damage can break concentration; a short rest does not restore Support spel
 });
 test('martial fifth-level attacks and level-four ASI apply to real progression',()=>{
  for(const archetype of ['VANGUARD','STRIKER','MARKSMAN'] as const){const g=createBalanceEncounter(archetype,5,'low',low);const p=act(g,'attack',undefined,high).pending!;assert.ok(p.secondAttack);assert.equal(Math.max(...Object.values(g.hero.stats)),17);}
- const caster=createBalanceEncounter('SUPPORT',5,'low',low);const p=act(caster,'attack',undefined,high).pending!;assert.equal(p.damage,16);
+ const caster=createBalanceEncounter('SUPPORT',5,'low',low);
+ caster.enemy!.maxHp=caster.enemy!.hp=200;
+ for(const save of [low,high]){
+  const pending=act(caster,'attack',undefined,(a,b)=>{assert.equal(b,20);return save(a,b)});
+  assert.equal(pending.pending!.damage,0);
+  assert.deepEqual(pending.pending!.supportFormula,{count:2,sides:8});
+  const rolls:number[]=[];
+  const result=act(pending,'roll',undefined,(a,b)=>{if(b===20)return a;rolls.push(b);return b});
+  assert.deepEqual(rolls,save===low?[8,8]:[]);
+  assert.equal(result.enemy!.hp,save===low?184:200);
+ }
 });
 test('v4 boss gate truncates an entire multiattack action and advertises the next-turn nova',()=>{
  let g=createBalanceEncounter('STRIKER',5,'boss',low);g.enemy!.hp=Math.ceil(g.enemy!.maxHp/2)+1;g.enemy!.stunned=1;const hp=g.hero.hp;g=act(g,'attack',undefined,high);g=act(g,'roll',undefined,low);assert.equal(g.enemy!.hp,Math.ceil(g.enemy!.maxHp/2));assert.equal(g.enemy!.phase,2);assert.equal(g.enemy!.stunned,0);assert.equal(g.enemy!.zone,2);assert.equal(g.enemy!.intent,'nova');assert.equal(g.hero.hp,hp);assert.ok(view(g).enemy!.intent!.includes('NOVA'));

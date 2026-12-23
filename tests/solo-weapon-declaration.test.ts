@@ -90,3 +90,27 @@ test('Omitting the injection uses real server dice and still leaves resolution p
  assert.equal(result.pending?.kind,'attack');assert.ok(Number.isInteger(result.pending.face)&&result.pending.face>=1&&result.pending.face<=20);
  assert.equal(result.enemy!.minion!.hp,before.enemy!.minion!.hp);
 });
+
+test('Explicit RU/EN weapon speech names a current weapon family without changing equipment or asking again',()=>{
+ for(const phrase of ['Я атакую дозорного мечом.','Бью стражника мечом','Ударяю стража двуручным мечом','Рублю дозорного клинком','I attack the sentry with my sword','Hit the guard with a greatsword','Strike the sentry with the blade']){
+  const g=duel(),before=structuredClone(g),result=game(declareSoloWeapon(g,phrase,low));
+  assert.equal(result.combatTarget,'main',phrase);assert.equal(result.pending?.kind,'attack',phrase);
+  assert.equal(result.version,g.version+1);assert.deepEqual(g,before);assert.deepEqual(result.pilot!.sheet.equipment,g.pilot!.sheet.equipment);
+ }
+ for(const [weapon,ru,en,hands] of [['dagger','кинжалом','dagger',1],['longbow','из длинного лука','longbow',2],['mace','булавой','mace',1],['quarterstaff','посохом','staff',1]] as const){
+  const g=duel();g.pilot!.sheet.equipment={armor:null,shield:false,weapon,hands};
+  for(const phrase of [`Атакую прислужника ${ru}`,`I attack the henchman with my ${en}`])assert.equal(game(declareSoloWeapon(g,phrase,low)).combatTarget,'minion',phrase);
+ }
+});
+
+test('A wrong explicit weapon, negation, conflicting specification or namesake never falls back to another solo attack',()=>{
+ const g=duel(),before=structuredClone(g);
+ for(const phrase of ['Бью стражника кинжалом','Атакую дозорного длинным мечом','Атакую дозорного луком','I attack the sentry with my dagger','Attack the sentry with a longsword','Бью стражника мечом и кинжалом','Бью стражника не мечом','I do not attack the sentry with my sword','I attack the sentry without my sword','Бью дозорного мечом или клинком','Бью стражника мечом?']){
+  assert.deepEqual(declareSoloWeapon(g,phrase,noRoll),{error:'clarification'},phrase);assert.deepEqual(g,before);
+ }
+ g.pilot!.sheet.equipment={armor:null,shield:false,weapon:null,hands:1};
+ assert.deepEqual(declareSoloWeapon(g,'Бью дозорного мечом',noRoll),{error:'clarification'});
+ assert.equal(game(declareSoloWeapon(g,'Бью дозорного кулаком',low)).pending?.kind,'attack');
+ const ambiguous=duel();ambiguous.enemy!.minion!.name={ru:'Стражник',en:'Guard'};
+ assert.deepEqual(declareSoloWeapon(ambiguous,'Бью стражника мечом',noRoll),{error:'clarification'});
+});

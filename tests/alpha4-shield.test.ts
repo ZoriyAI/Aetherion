@@ -49,7 +49,10 @@ test('Shield is voluntary; decline commits original packet and preserves slot an
  assert.equal(p.hero.hp,g.hero.hp);assert.equal(p.enemy!.round,1);assert.ok(ids(p).includes('reaction:shield:standard:1'));
  assert.throws(()=>act(p,'attack',undefined,hit),/unavailable/);
  assert.ok(!pilotView(p).actions.some(a=>a.id.startsWith('pilot:')));assert.throws(()=>advancePilot(p,'pilot:plan:rogue'),/unavailable/);
- const q=act(JSON.parse(JSON.stringify(p)),'reaction:take-hit',undefined,noRoll);
+ assert.equal(p.shieldWindow!.amount,0);assert.ok(p.shieldWindow!.deferred);
+ const dice:number[]=[];
+ const q=act(JSON.parse(JSON.stringify(p)),'reaction:take-hit',undefined,(lo,hi)=>{dice.push(hi);return lo});
+ assert.deepEqual(dice,[4]);
  assert.equal(q.hero.hp,g.hero.hp-3);assert.deepEqual(q.pilot!.sheet.slots,g.pilot!.sheet.slots);assert.equal(q.reactionUsed,false);assert.equal(q.enemy!.round,2);
 });
 test('Shield applies +5 to original hit and remaining legendary/minion attacks, then expires at next turn',()=>{
@@ -60,7 +63,9 @@ test('Shield applies +5 to original hit and remaining legendary/minion attacks, 
  const next=act(q,'guard',undefined,hit);assert.ok(next.shieldWindow);assert.throws(()=>act(next,'reaction:shield:standard:9',undefined,hit),/unavailable/);
 });
 test('A natural20 remains critical after Shield and doubles dice only',()=>{
- const g=duel(),p=act(g,'guard',undefined,crit),q=act(p,'reaction:shield:standard:1',undefined,noRoll);
+ const dice:number[]=[];
+ const g=duel(),p=act(g,'guard',undefined,crit),q=act(p,'reaction:shield:standard:1',undefined,(lo,hi)=>{dice.push(hi);return lo});
+ assert.deepEqual(dice,[4,4]);
  assert.equal(q.hero.hp,g.hero.hp-4);assert.equal(q.pilot!.sheet.slots.standard[0],g.pilot!.sheet.slots.standard[0]-1);
 });
 test('Own-turn Opportunity Shield spends this turn allowance; foreign turn permits Shield after own slot',()=>{
@@ -158,4 +163,41 @@ test('SQLite API retains the real starter focus interaction; the restored charac
  assert.ok(shieldPayments(saved,false).some(p=>p.kind==='slot'));
  const pending=sessionAct(saved,'guard',undefined,(min,max)=>max===20?19:min);assert.ok(pending.shieldWindow);assert.ok(sessionIds(pending).includes('reaction:shield:standard:1'));
  const cast=sessionAct(pending,'reaction:shield:standard:1',undefined,low);assert.equal(cast.pilot!.sheet.slots.standard[0],initial.pilot!.sheet.slots.standard[0]-1);
+});
+
+test('Shield cancels the hit with no damage RNG, including after reload',()=>{
+ const seen:number[]=[];
+ const p=act(duel(),'guard',undefined,(a,b)=>{seen.push(b);return hit(a,b)});
+ assert.deepEqual(seen,[20,20]);assert.match(p.gm,/d20 12 \+ 0 = 12 vs AC 12/);
+ const blocked=act(JSON.parse(JSON.stringify(p)),'reaction:shield:standard:1',undefined,noRoll);
+ assert.equal(blocked.hero.hp,p.hero.hp);assert.equal(blocked.enemy!.round,2);
+ const old=structuredClone(p);
+ old.shieldWindow={...p.shieldWindow!,amount:3,deferred:undefined};
+ const legacy=act(old,'reaction:take-hit',undefined,noRoll);
+ assert.equal(legacy.hero.hp,p.hero.hp-3);assert.equal(legacy.enemy!.round,2);
+});
+test('An eligible Monk may consider Shield before seeing damage and Deflect only after declining',()=>{
+ const g=game('monk',5);
+ g.pilot!.sheet=buildCharacter({classId:'monk',level:5,origin:{speciesId:'dwarf',backgroundId:'sage',magicInitiate:{list:'wizard',ability:'int',cantrips:['light','mage-hand'],spell:'shield'}}});
+ g.pilot!.sheet.equipment={armor:null,shield:false,weapon:null,hands:1};
+ g.hero.ac=10;g.enemy!.damageDice={count:1,sides:4,flat:2};
+ const p=act(g,'guard',undefined,(a,b)=>{assert.equal(b,20);return 12});
+ assert.ok(p.shieldWindow);assert.ok(!p.deflectWindow);
+ assert.ok(ids(p).some(id=>id.startsWith('reaction:shield:free:')));
+ const dice:number[]=[];
+ const q=act(p,'reaction:take-hit',undefined,(a,b)=>{dice.push(b);return a});
+ assert.deepEqual(dice,[4]);assert.equal(q.deflectWindow?.amount,3);
+ assert.deepEqual(ids(q),['reaction:deflect','reaction:take-hit']);
+ assert.equal(act(q,'reaction:take-hit',undefined,noRoll).hero.hp,g.hero.hp-3);
+});
+test('Legendary action follows the hero turn, never round zero or the monster’s own turn',()=>{
+ for(const round of [0,1]){
+  const g=duel();g.enemy!.round=round;g.enemy!.legendaryDamage=4;g.enemy!.legendaryDice={count:1,sides:6,flat:1};
+  const p=act(g,'guard',undefined,hit);
+  assert.equal(p.shieldWindow?.after,round===0?'main':'hero-boundary');
+  assert.equal(p.shieldWindow?.deferred?.dice.sides,round===0?4:6);
+  const q=act(p,'reaction:shield:standard:1',undefined,(a,b)=>{assert.equal(b,20);return hit(a,b)});
+  assert.equal(q.chronicle.filter(s=>s.includes('Legendary action: d20')).length,round);
+  assert.equal(q.enemy!.round,round+1);assert.equal(q.hero.hp,g.hero.hp);
+ }
 });

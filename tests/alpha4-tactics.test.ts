@@ -120,8 +120,16 @@ test('Hex Pact upcasting uses the official duration bands and never increases it
 })
 
 test('Hex adds a separately typed Necrotic component on each Eldritch Blast hit and doubles only dice on criticals',()=>{
- const h=harness(),g=game('warlock',5);h.act(g,'class:warlock:hex:str');h.act(g,'class:spell:warlock:eldritch-blast',high);h.resolve(g,low)
+ const h=harness(),g=game('warlock',5),rolls:number[]=[]
+ const rng:RNG=(_lo,hi)=>{rolls.push(hi);return hi===6?1:hi}
+ h.act(g,'class:warlock:hex:str');h.act(g,'class:spell:warlock:eldritch-blast',rng)
+ assert.deepEqual(rolls,[20]);assert.deepEqual(h.packets,[]);assert.equal(g.pending!.damage,0);assert.equal(g.pending!.secondAttack,undefined)
+ h.resolve(g,rng)
+ assert.deepEqual(h.packets,[{amount:20,type:'force'},{amount:2,type:'necrotic'}],'only the first beam resolves before committing the second attack')
+ assert.equal(g.pending!.spellRayIndex,1);assert.equal(g.pending!.damage,0)
+ h.resolve(g,rng)
  assert.deepEqual(h.packets,[{amount:20,type:'force'},{amount:2,type:'necrotic'},{amount:20,type:'force'},{amount:2,type:'necrotic'}])
+ assert.deepEqual(rolls,[20,10,10,6,6,20,10,10,6,6]);assert.equal(g.pending,undefined)
  const miss=harness(),w=game('warlock');miss.act(w,'class:warlock:hex:cha');miss.act(w,'class:spell:warlock:eldritch-blast',low);miss.resolve(w)
  assert.deepEqual(miss.packets,[],'misses gain no Hex damage')
 })
@@ -156,21 +164,27 @@ test('Ice Knife bursts on a miss, including the main target, adjacent minion and
  const h=harness(),g=game('druid');minion(g);g.enemy!.zone=0
  assert.match(classCombatActions(g).find(a=>a.id==='class:spell:druid:ice-knife')!.detail!,/YOU are in the burst/)
  const hp=g.hero.hp,slots=g.pilot!.sheet.slots.standard[0]
- h.act(g,'class:spell:druid:ice-knife',low)
+ const rolls:number[]=[],rng:RNG=(lo,hi)=>{rolls.push(hi);return lo}
+ h.act(g,'class:spell:druid:ice-knife',rng)
  assert.equal(g.pilot!.sheet.slots.standard[0],slots-1)
- assert.ok(g.classCombat!.pending!.iceBurst!.self)
- const restored=JSON.parse(JSON.stringify(g)) as ClassGame;h.resolve(restored)
+ assert.equal(g.classCombat!.pending!.iceBurst,undefined,'the burst waits for the attack outcome')
+ assert.deepEqual(g.classCombat!.pending!.attackSequence!.iceTargets!.map(t=>t.target),['main','minion'])
+ assert.equal(g.pending!.damage,0);assert.deepEqual(rolls,[20]);assert.deepEqual(h.packets,[]);assert.deepEqual(h.selfPackets,[])
+ const restored=JSON.parse(JSON.stringify(g)) as ClassGame;h.resolve(restored,rng)
+ assert.deepEqual(rolls,[20,6,6,20,20,20],'a missed knife rolls no piercing damage; shared Cold then three independent saves')
  assert.deepEqual(h.packets,[{amount:2,type:'cold'},{amount:2,type:'cold'}])
  assert.deepEqual(h.selfPackets,[{amount:2,type:'cold'}]);assert.equal(restored.hero.hp,hp-2)
 })
 
 test('Ice Knife critical doubles piercing only; higher slots add only burst Cold dice',()=>{
  const h=harness(),g=game('druid');minion(g);g.pilot!.sheet.slots.standard[0]=0
- let d20=0;const rng:RNG=(lo,hi)=>hi===20?(d20++===0?20:1):hi
+ const rolls:number[]=[];let d20=0;const rng:RNG=(_lo,hi)=>{rolls.push(hi);return hi===20?(d20++===0?20:1):hi}
  h.act(g,'class:spell:druid:ice-knife',rng)
- assert.equal(g.pending!.damage,10);assert.equal(g.pending!.criticalDamage,10)
- assert.equal(g.classCombat!.pending!.iceBurst!.damage,18)
- h.resolve(g)
+ const attack=g.pending!;assert.deepEqual(rolls,[20]);assert.equal(attack.damage,0);assert.equal(attack.criticalDamage,0)
+ assert.equal(g.classCombat!.pending!.iceBurst,undefined);assert.equal(g.classCombat!.pending!.slotLevel,2)
+ h.resolve(g,rng)
+ assert.equal(attack.damage,10);assert.equal(attack.criticalDamage,10)
+ assert.deepEqual(rolls,[20,10,10,6,6,6,20,20],'piercing crit dice precede one shared upcast burst and independent saves')
  assert.deepEqual(h.packets,[{amount:20,type:'piercing'},{amount:18,type:'cold'},{amount:18,type:'cold'}])
  assert.deepEqual(h.selfPackets,[],'Near caster is outside the 5-foot burst')
 })
@@ -178,7 +192,8 @@ test('Ice Knife critical doubles piercing only; higher slots add only burst Cold
 test('Ice Knife saving throws are independent, successful save negates all burst damage, no invented half damage',()=>{
  const h=harness(),g=game('druid');minion(g);g.enemy!.zone=0
  let d20=0;const rng:RNG=(lo,hi)=>hi===20?([1,20,1,20][d20++]??20):lo
- h.act(g,'class:spell:druid:ice-knife',rng);h.resolve(g)
+ h.act(g,'class:spell:druid:ice-knife',rng);assert.equal(d20,1);assert.deepEqual(h.packets,[])
+ h.resolve(g,rng);assert.equal(d20,4,'the committed attack is not rerolled; main, minion and caster each save once')
  assert.deepEqual(h.packets,[{amount:2,type:'cold'}]);assert.equal(g.enemy!.hp,1000);assert.equal(g.enemy!.minion!.hp,998)
  assert.deepEqual(h.selfPackets,[])
 })
@@ -207,8 +222,11 @@ test('live game: Steady Aim blocks movement, feeds the weapon roll and opens rea
  g=act(g,'attack',undefined,high) as ClassGame
  assert.equal(g.pending!.advantage,1);assert.equal(g.pending!.rawFaces!.length,2)
  assert.equal(classMovementLocked(g),true)
- const hp=g.enemy!.hp;g=act(g,'roll',undefined,low) as ClassGame
- assert.ok(g.enemy!.hp<hp-12,'weapon critical includes the legal once-per-turn Sneak Attack dice')
+ const hp=g.enemy!.hp,dex=Math.floor((g.hero.stats.dex-10)/2),sneakDice=g.pilot!.sheet.mechanics.sneakAttackDice,rolls:number[]=[]
+ assert.equal(g.pending!.damage,0);assert.equal(g.pending!.criticalDamage,0)
+ g=act(g,'roll',undefined,(_lo,hi)=>{rolls.push(hi);return hi}) as ClassGame
+ assert.equal(hp-g.enemy!.hp,12+dex+sneakDice*2*6,'shortsword and Sneak Attack critical double only dice; DEX is added once')
+ assert.deepEqual(rolls,Array(2+sneakDice*2).fill(6),'damage waits for the already committed advantageous critical')
  assert.equal(classMovementLocked(g),true,'spending the Attack action does not end the turn or release Speed lock')
  g=act(g,'class:end-turn',undefined,low) as ClassGame
  assert.equal(classMovementLocked(g),false,'the real enemy turn advances and releases Speed lock')
@@ -249,23 +267,25 @@ test('Bard True Strike requires the real equipped dagger within 5 ft, and uses C
  g.enemy!.zone=0;assert.ok(ids(g).includes('class:spell:bard:true-strike'))
  h.act(g,'class:spell:bard:true-strike',high)
  assert.equal(g.pending!.bonus,g.pilot!.sheet.spellcasting[0].attackBonus)
- assert.equal(g.pending!.damage,4+Math.floor((g.pilot!.sheet.abilities.cha-10)/2))
- assert.equal(g.pending!.criticalDamage,4);assert.equal(g.pending!.secondAttack,undefined)
+ const attack=g.pending!,cha=Math.floor((g.pilot!.sheet.abilities.cha-10)/2)
+ assert.equal(attack.damage,0);assert.equal(attack.criticalDamage,0);assert.equal(attack.secondAttack,undefined)
+ assert.deepEqual(g.classCombat!.pending!.attackSequence!.dice,{count:1,sides:4,modifier:cha})
  assert.deepEqual(g.pilot!.sheet.slots,slots)
- h.resolve(g);assert.equal(h.packets[0].type,'piercing')
+ h.resolve(g,high);assert.equal(attack.damage,4+cha);assert.equal(attack.criticalDamage,4)
+ assert.deepEqual(h.packets,[{amount:8+cha,type:'piercing'}]);assert.deepEqual(g.pilot!.sheet.slots,slots)
  const disarmed=game('bard');disarmed.enemy!.zone=0;disarmed.pilot!.sheet.equipment!.weapon=null
  assert.ok(!ids(disarmed).some(a=>a.includes('true-strike')))
 })
 
 test('True Strike damage-type choice and Radiant upgrade use separate typed components and double only their dice on criticals',()=>{
  const h=harness(),g=game('bard',5);g.enemy!.zone=0
- h.act(g,'class:spell:bard:true-strike',high);h.resolve(g)
+ h.act(g,'class:spell:bard:true-strike',high);assert.deepEqual(h.packets,[]);assert.equal(g.pending!.damage,0);h.resolve(g,high)
  const cha=Math.floor((g.pilot!.sheet.abilities.cha-10)/2)
  assert.deepEqual(h.packets,[{amount:8+cha,type:'piercing'},{amount:12,type:'radiant'}])
  const radiant=harness(),w=game('bard',5);w.enemy!.zone=0
- radiant.act(w,'class:spell:bard:true-strike:radiant',high);radiant.resolve(w)
+ radiant.act(w,'class:spell:bard:true-strike:radiant',high);radiant.resolve(w,high)
  assert.deepEqual(radiant.packets,[{amount:8+cha,type:'radiant'},{amount:12,type:'radiant'}])
- const miss=harness(),m=game('bard',5);m.enemy!.zone=0;miss.act(m,'class:spell:bard:true-strike',low);miss.resolve(m)
+ const miss=harness(),m=game('bard',5);m.enemy!.zone=0;miss.act(m,'class:spell:bard:true-strike',low);miss.resolve(m,()=>{throw Error('A True Strike miss must not roll damage')})
  assert.deepEqual(miss.packets,[])
 })
 
@@ -334,8 +354,9 @@ test('Disabled Martial Arts preserves a selected Tavern Brawler d4 and one-time 
 test('live Bard: True Strike makes a real in-range CHA dagger attack; Shatter delivers real typed Thunder self-risk',()=>{
  let g=game('bard',5);g.enemy!.zone=0
  g=act(g,'class:spell:bard:true-strike:radiant',undefined,high) as ClassGame
- const before=g.enemy!.hp;g=act(g,'roll',undefined,low) as ClassGame
- assert.ok(g.enemy!.hp<before-12)
+ const before=g.enemy!.hp,cha=Math.floor((g.pilot!.sheet.abilities.cha-10)/2)
+ assert.equal(g.pending!.damage,0);g=act(g,'roll',undefined,high) as ClassGame
+ assert.equal(before-g.enemy!.hp,8+cha+12,'critical dagger and Radiant upgrade dice are rolled only on reveal, with CHA once')
  let w=game('bard');w.enemy!.zone=0;w.hero.hp=1
  w=act(w,'class:spell:bard:shatter',undefined,low) as ClassGame
  w=act(w,'roll',undefined,low) as ClassGame

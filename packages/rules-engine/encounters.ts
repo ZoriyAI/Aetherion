@@ -113,10 +113,10 @@ export function legendaryComponent(source: Pick<EncounterEnemy, 'dmg_dice' | 'le
 
 export function bossPhaseThreshold(maxHP: number): number { integer(maxHP, 1, 'Максимум HP'); return Math.trunc(maxHP * 0.5); }
 
-/** Author's first-crossing phase gate; the excess hit is absorbed exactly once. */
+/** Notify the encounter on first crossing without cancelling any damage. */
 export function applyBossPhaseGate(source: Pick<EncounterEnemy, 'role' | 'max_hp' | 'hp' | 'phase2_triggered'>, damage: number) {
  integer(source.max_hp, 1, 'Максимум HP'); integer(source.hp, 0, 'Текущие HP'); integer(damage, 0, 'Урон');
  if (source.hp > source.max_hp) throw new RangeError('HP выше максимума');
  const triggered = source.role === 'Boss' && !source.phase2_triggered && source.hp > source.max_hp * 0.5 && source.hp - damage <= source.max_hp * 0.5;
- return { hp: triggered ? bossPhaseThreshold(source.max_hp) : source.hp - damage, phase2_triggered: source.phase2_triggered || triggered, triggered };
+ return { hp: Math.max(0, source.hp - damage), phase2_triggered: source.phase2_triggered || triggered, triggered };
 }

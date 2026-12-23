@@ -3,6 +3,8 @@ const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith(
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, createPolyhedralManifest, polyhedralGeometry, polyhedralAtlas, engravedFaceLabel } from './dice-polyhedra.js';
+export { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, diceResultBatches, mountDiceBatches, createPolyhedralManifest, polyhedralGeometry, engravedFaceLabel } from './dice-polyhedra.js';
 
 // One shared geometric authority drives collision, markings and server-result pose.
 export function createD20Manifest(radius = .64) {
@@ -29,13 +31,13 @@ export function createD20Manifest(radius = .64) {
     opposite.value = 21 - low++;
   }
   geometry.dispose();
-  return { vertices, faces, radius, inradius: faces[0].center.length() };
+  return { vertices, faces, sides: 20, readDirection: 1, radius, inradius: faces[0].center.length() };
 }
 
 export function orientationForValue(manifest, value) {
   const face = manifest.faces.find(f => f.value === value);
-  if (!face) throw new RangeError('d20 result must be an integer from 1 to 20');
-  const q = new THREE.Quaternion().setFromUnitVectors(face.normal, new THREE.Vector3(0, 1, 0));
+  if (!face) throw new RangeError('Result must name a face of the supplied die');
+  const q = new THREE.Quaternion().setFromUnitVectors(face.normal, new THREE.Vector3(0, manifest.readDirection ?? 1, 0));
   const top = manifest.vertices[face.ids[0]].clone().sub(face.center).applyQuaternion(q);
   // Keep the engraved numeral upright from the tray camera.
   const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(top.x, top.z) + Math.PI);
@@ -43,7 +45,8 @@ export function orientationForValue(manifest, value) {
 }
 
 export function faceUp(manifest, quaternion) {
-  return manifest.faces.reduce((a, b) => b.normal.clone().applyQuaternion(quaternion).y > a.normal.clone().applyQuaternion(quaternion).y ? b : a).value;
+  const direction = manifest.readDirection ?? 1;
+  return manifest.faces.reduce((a, b) => b.normal.clone().applyQuaternion(quaternion).y * direction > a.normal.clone().applyQuaternion(quaternion).y * direction ? b : a).value;
 }
 
 let rapierInitialization, livePhysicsWorlds = 0, pendingPhysicsWorlds = 0;
@@ -57,15 +60,18 @@ export async function createDicePhysics(manifest, options = {}) {
   const world = new RAPIER.World({ x: 0, y: -14, z: 0 });
   const events = new RAPIER.EventQueue(true);
   world.timestep = 1 / 120; world.integrationParameters.maxCcdSubsteps = 4;
-  const hull = RAPIER.ColliderDesc.convexHull(new Float32Array(manifest.vertices.flatMap(v => v.toArray())));
-  if (!hull) { events.free(); world.free(); throw new Error('Rapier could not construct the exact d20 convex hull'); }
-  const count = options.count ?? 1;
-  if (count !== 1 && count !== 2) { events.free(); world.free(); throw new RangeError('One or two d20 bodies are supported'); }
+  const manifests = options.manifests ?? Array.from({ length: options.count ?? 1 }, () => manifest);
+  const count = manifests.length;
+  if (!count || count > DICE_BATCH_SIZE) { events.free(); world.free(); throw new RangeError('Dice physics supports one to eight physical bodies'); }
+  const hull = RAPIER.ColliderDesc.convexHull(new Float32Array(manifests[0].vertices.flatMap(v => v.toArray())));
+  if (!hull) { events.free(); world.free(); throw new Error('Rapier could not construct the exact polyhedral convex hull'); }
   const bodies = [];
   for (let i = 0; i < count; i++) {
     const attempt = options.attempt ?? 0, side = i === 0 ? -1 : 1;
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(side * .85, 1.65 + i * .08, -.1 + i * .2).setLinvel(-side * (1.7 + attempt * .17), 1.3, .5 - i * .8).setAngvel({ x: 8 + attempt * 1.7 + i * 2, y: 11 - i * 3, z: 5 + attempt * .8 }).setLinearDamping(.5).setAngularDamping(.55).setCcdEnabled(true));
-    const shape = i === 0 ? hull : RAPIER.ColliderDesc.convexHull(new Float32Array(manifest.vertices.flatMap(v => v.toArray())));
+    const angle = i * Math.PI * 2 / count;
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(count > 2 ? Math.cos(angle) * 1.4 : side * .85, 1.65 + i * .08, count > 2 ? Math.sin(angle) * 1.4 : -.1 + i * .2).setLinvel(-side * (1.7 + attempt * .17), 1.3, .5 - i * .8).setAngvel({ x: 8 + attempt * 1.7 + i * 2, y: 11 - i * 3, z: 5 + attempt * .8 }).setLinearDamping(.5).setAngularDamping(.55).setCcdEnabled(true));
+    const shape = i === 0 ? hull : RAPIER.ColliderDesc.convexHull(new Float32Array(manifests[i].vertices.flatMap(v => v.toArray())));
+    if (!shape) { events.free(); world.free(); throw new Error('Rapier could not construct a polyhedral convex hull'); }
     world.createCollider(shape.setMass(1).setRestitution(.48).setFriction(.5).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(30), body);
     bodies.push(body);
   }
@@ -101,20 +107,21 @@ export function normalizeDiceResults(value) {
   return results;
 }
 
-/** A rigid symmetry permutes all20 markings together; opposite faces still sum21. */
+/** A rigid symmetry permutes the entire engraving together without changing the solid. */
 export function createFaceRemap(manifest, landingQuaternion, desiredValue) {
   const source = manifest.faces.find(f => f.value === desiredValue);
-  if (!source) throw new RangeError('Invalid desired d20 result');
+  if (!source) throw new RangeError('Desired result is not a face of the supplied die');
   const destination = manifest.faces.find(f => f.value === faceUp(manifest, landingQuaternion));
-  const basis = face => { const x = manifest.vertices[face.ids[0]].clone().sub(face.center).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, face.normal.clone().cross(x).normalize(), face.normal)); };
-  const rotation = basis(destination).multiply(basis(source).invert());
-  const inverse = rotation.clone().invert();
-  const values = manifest.faces.map(face => {
-    const originalNormal = face.normal.clone().applyQuaternion(inverse);
-    const original = manifest.faces.find(f => f.normal.dot(originalNormal) > .99999);
-    if (!original) throw new Error('d20 remap must be an exact icosahedron symmetry');
-    return original.value;
-  });
+  const basis = (face, id) => { const x = manifest.vertices[id].clone().sub(face.center).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, face.normal.clone().cross(x).normalize(), face.normal)); };
+  let rotation, values;
+  for (const id of destination.ids) {
+    const candidate = basis(destination, id).multiply(basis(source, source.ids[0]).invert());
+    const inverse = candidate.clone().invert();
+    const mapped = manifest.faces.map(face => manifest.faces.find(original => original.normal.dot(face.normal.clone().applyQuaternion(inverse)) > .99999)?.value);
+    const cornersMatch = manifest.vertices.every(vertex => manifest.vertices.some(original => original.distanceToSquared(vertex.clone().applyQuaternion(inverse)) < 1e-9));
+    if (mapped.every(value => value !== undefined) && cornersMatch) { rotation = candidate; values = mapped; break; }
+  }
+  if (!rotation) throw new Error('Dice marking remap must be an exact rigid polyhedral symmetry');
   return { rotation, values, topFaceIndex: manifest.faces.indexOf(destination), desiredValue };
 }
 
@@ -135,11 +142,12 @@ export function remapDieGeometry(source, manifest, remap) {
 
 /** Precompute real trajectories, then remap markings before the first visible frame. */
 export async function preSimulateDice(manifest, values) {
-  const results = normalizeDiceResults(values);
-  if (!results) throw new RangeError('Pre-simulation requires fixed server results');
+  const manifests = Array.isArray(manifest) ? manifest : Array.from({ length: Array.isArray(values) ? values.length : 1 }, () => manifest);
+  const results = Array.isArray(values) ? [...values] : [values];
+  if (!results.length || results.length !== manifests.length || results.some((value, i) => !Number.isInteger(value) || !manifests[i].faces.some(face => face.value === value))) throw new RangeError('Pre-simulation requires fixed server results matching every physical die');
   const startedAt = performance.now();
   for (let attempt = 0; attempt < 6; attempt++) {
-    const physics = await createDicePhysics(manifest, { count: results.length, attempt });
+    const physics = await createDicePhysics(manifests[0], { manifests, attempt });
     const frames = []; let stableFrames = 0;
     const capture = () => physics.bodies.map(body => ({ position: { ...body.translation() }, quaternion: { ...body.rotation() } }));
     frames.push({ poses: capture(), impacts: 0 });
@@ -151,12 +159,12 @@ export async function preSimulateDice(manifest, values) {
         if (stableFrames >= 24) break;
       }
       const last = frames[frames.length - 1].poses;
-      const dots = last.map(pose => { const q = new THREE.Quaternion().copy(pose.quaternion); return Math.max(...manifest.faces.map(f => f.normal.clone().applyQuaternion(q).y)); });
+      const dots = last.map((pose, i) => { const q = new THREE.Quaternion().copy(pose.quaternion), m = manifests[i]; return Math.max(...m.faces.map(f => f.normal.clone().applyQuaternion(q).y * (m.readDirection ?? 1))); });
       if (stableFrames < 24 || dots.some(dot => dot < .96)) continue;
-      return { frames, remaps: last.map((pose, i) => createFaceRemap(manifest, new THREE.Quaternion().copy(pose.quaternion), results[i])), duration: Math.min(3.4, (frames.length - 1) / 120), metrics: { ...physics.metrics, attempts: attempt + 1, settledDots: dots, preSimMs: performance.now() - startedAt }, results };
+      return { frames, remaps: last.map((pose, i) => createFaceRemap(manifests[i], new THREE.Quaternion().copy(pose.quaternion), results[i])), duration: Math.min(3.4, (frames.length - 1) / 120), metrics: { ...physics.metrics, attempts: attempt + 1, settledDots: dots, preSimMs: performance.now() - startedAt }, results };
     } finally { physics.dispose(); }
   }
-  throw new Error('d20 remained cocked or unsettled after six deterministic pre-simulations');
+  throw new Error('Dice remained cocked or unsettled after six deterministic pre-simulations');
 }
 
 export function sampleDiceReplay(replay, elapsed) {
@@ -196,21 +204,25 @@ function engravingAtlas(manifest) {
   return texture;
 }
 
-function makeDie(manifest) {
+function makeDie(manifest, percentile) {
   const root = new THREE.Group(); root.name = 'engraved-obsidian-d20';
-  const positions = [], uv = [];
-  manifest.faces.forEach((face, i) => {
-    face.ids.forEach(id => positions.push(...manifest.vertices[id].toArray()));
-    const x = i % 5, y = Math.floor(i / 5);
-    uv.push((x + .5) / 5, 1 - y / 4, x / 5, 1 - (y + 1) / 4, (x + 1) / 5, 1 - (y + 1) / 4);
-  });
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.computeVertexNormals();
-  const shell = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ map: engravingAtlas(manifest), metalness: .62, roughness: .36, clearcoat: .5, clearcoatRoughness: .3 }));
+  let geometry;
+  if (manifest.sides === 20) {
+    const positions = [], uv = [];
+    manifest.faces.forEach((face, i) => {
+      face.ids.forEach(id => positions.push(...manifest.vertices[id].toArray()));
+      const x = i % 5, y = Math.floor(i / 5);
+      uv.push((x + .5) / 5, 1 - y / 4, x / 5, 1 - (y + 1) / 4, (x + 1) / 5, 1 - (y + 1) / 4);
+    });
+    geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.computeVertexNormals();
+  } else geometry = polyhedralGeometry(manifest);
+  root.name = `engraved-obsidian-d${manifest.sides}`;
+  const shell = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ map: manifest.sides === 20 ? engravingAtlas(manifest) : polyhedralAtlas(manifest, percentile), metalness: .62, roughness: .36, clearcoat: .5, clearcoatRoughness: .3 }));
   shell.castShadow = true; root.add(shell);
   const edgePairs = new Set();
-  for (const face of manifest.faces) for (let i = 0; i < 3; i++) edgePairs.add([face.ids[i], face.ids[(i + 1) % 3]].sort((a, b) => a - b).join(','));
+  for (const face of manifest.faces) for (let i = 0; i < face.ids.length; i++) edgePairs.add([face.ids[i], face.ids[(i + 1) % face.ids.length]].sort((a, b) => a - b).join(','));
   const edges = new THREE.InstancedMesh(new THREE.CylinderGeometry(.012, .012, 1, 6), new THREE.MeshStandardMaterial({ color: '#d4a359', metalness: .86, roughness: .22 }), edgePairs.size);
   const dummy = new THREE.Object3D(); let n = 0;
   for (const pair of edgePairs) {
@@ -251,8 +263,11 @@ function fallback(host, value, activate, error) {
   const panel = document.createElement(value == null ? 'button' : 'div');
   if (value == null) { panel.type = 'button'; panel.addEventListener('click', activate); }
   panel.style.cssText = 'width:100%;height:100%;min-height:140px;border:0;background:radial-gradient(ellipse, #14313c77,transparent 65%);color:#f5c77a;display:grid;place-items:center;cursor:pointer;';
-  panel.innerHTML = `<svg viewBox="0 0 300 160" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke="#287b88"><ellipse cx="150" cy="115" rx="112" ry="30"/><ellipse cx="150" cy="115" rx="100" ry="25"/><ellipse cx="150" cy="115" rx="76" ry="19"/></g><path d="M150 22 193 49 186 100 150 123 113 100 107 49Z M150 22 128 62 171 62Z M128 62 113 100 150 123 171 62 193 49 M128 62 107 49 M128 62 171 62 150 103Z M150 103 186 100" fill="#0e1b28" stroke="#d4a359" stroke-width="1.4"/><text x="150" y="83" text-anchor="middle" fill="#f5c77a" font-family="Georgia" font-size="24">${value ?? '20'}</text></svg>`;
-  panel.setAttribute('aria-label', value == null ? localLabel('DiceRollD20') : localLabel('DiceResultD20',{Value:value}));
+  const entries = normalizePolyhedralResults(value), d20Label = entries?.map(entry => entry.value).join(' / ') ?? '20';
+  if (!entries || entries.every(entry => entry.sides === 20)) {
+    panel.innerHTML = `<svg viewBox="0 0 300 160" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke="#287b88"><ellipse cx="150" cy="115" rx="112" ry="30"/><ellipse cx="150" cy="115" rx="100" ry="25"/><ellipse cx="150" cy="115" rx="76" ry="19"/></g><path d="M150 22 193 49 186 100 150 123 113 100 107 49Z M150 22 128 62 171 62Z M128 62 113 100 150 123 171 62 193 49 M128 62 107 49 M128 62 171 62 150 103Z M150 103 186 100" fill="#0e1b28" stroke="#d4a359" stroke-width="1.4"/><text x="150" y="83" text-anchor="middle" fill="#f5c77a" font-family="Georgia" font-size="24">${d20Label}</text></svg>`;
+  } else panel.textContent = entries.map(entry => `d${entry.sides}: ${entry.value}`).join(' · ');
+  panel.setAttribute('aria-label', entries ? entries.map(entry => `d${entry.sides}: ${entry.value}`).join(' · ') : localLabel('DiceRollD20'));
   if (error) host.dataset.diceFallbackReason = 'webgl-unavailable';
   host.append(panel);
   return () => { panel.removeEventListener('click', activate); panel.remove(); delete host.dataset.diceRenderer; delete host.dataset.diceFallbackReason; };
@@ -261,7 +276,8 @@ function fallback(host, value, activate, error) {
 /** Renders a server-owned result; null is an accessible tap-to-roll preview. */
 export function mountDice(host, value, onRoll = () => {}, onPose) {
   let reported = false;
-  const results = normalizeDiceResults(value), resultLabel = results?.join(' / ');
+  const entries = normalizePolyhedralResults(value), physical = expandPolyhedralResults(value);
+  const results = physical?.map(entry => entry.value), resultLabel = entries?.map(entry => `d${entry.sides}: ${entry.value}`).join(' / ');
   let requested = false, disposed = false, fallbackDispose;
   const activate = () => { if (value === null && !requested && !disposed) { requested = true; onRoll(); } };
   let renderer;
@@ -274,7 +290,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline-offset:-4px;touch-action:pan-y;';
-  canvas.setAttribute('aria-label', value === null ? localLabel('DiceTapD20') : localLabel('DiceValueD20',{Value:value}));
+  canvas.setAttribute('aria-label', value === null ? localLabel('DiceTapD20') : entries.every(entry => entry.sides === 20) ? localLabel('DiceValueD20', {Value: results.join(' / ')}) : resultLabel);
   canvas.setAttribute('role', value === null ? 'button' : 'img');
   canvas.tabIndex = value === null ? 0 : -1; canvas.style.cursor = value === null ? 'pointer' : 'default';
   host.append(canvas);
@@ -293,24 +309,29 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 6, 96), new THREE.MeshStandardMaterial({ color: col, metalness: .75, roughness: .3, emissive: col, emissiveIntensity: r === 1.66 ? .45 : .08 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .012; tray.add(ring);
   }
   const sigil = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: circleTexture(), transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); sigil.rotation.x = -Math.PI / 2; sigil.position.y = .017; tray.add(sigil);
-  const manifest = createD20Manifest();
-  const pairs = (results ?? [20]).map((result, index) => {
-    const die = makeDie(manifest), target = orientationForValue(manifest, result); scene.add(die);
-    die.quaternion.copy(target); die.position.set(results?.length === 2 ? (index === 0 ? -.8 : .8) : 0, manifest.inradius + .02, 0);
+  const bodies = physical ?? [{ sides: 20, value: 20 }];
+  const radius = bodies.length > 2 ? .43 : .64;
+  const pairs = bodies.map((entry, index) => {
+    const manifest = entry.sides === 20 ? createD20Manifest(radius) : createPolyhedralManifest(entry.sides, radius);
+    const die = makeDie(manifest, entry.percentile), target = orientationForValue(manifest, entry.value); scene.add(die);
+    const floorSupport = -Math.min(...manifest.vertices.map(vertex => vertex.clone().applyQuaternion(target).y));
+    die.quaternion.copy(target); die.position.set(bodies.length > 2 ? (index % 4 - 1.5) * .85 : bodies.length === 2 ? (index === 0 ? -.8 : .8) : 0, floorSupport + .02, bodies.length > 4 ? (index < 4 ? -.5 : .5) : 0);
     const reflection = die.clone(true); reflection.name = 'tray-reflection'; reflection.scale.y = -1;
     reflection.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .13; o.material.depthWrite = false; o.material.side = THREE.DoubleSide; } }); scene.add(reflection);
-    return { die, reflection, target, remap: null };
+    return { die, reflection, target, remap: null, manifest, entry };
   });
   host.dataset.diceCount = String(pairs.length);
-  host.dataset.diceAsset = 'loading';
-  new GLTFLoader().load(new URL('./assets/dice-body.glb', import.meta.url).href, gltf => {
+  host.dataset.diceSides = bodies.map(entry => entry.percentile ? `d100-${entry.percentile}` : `d${entry.sides}`).join(',');
+  host.dataset.diceAsset = bodies.some(entry => entry.sides === 20) ? 'loading' : 'procedural-polyhedra';
+  if (bodies.some(entry => entry.sides === 20)) new GLTFLoader().load(new URL('./assets/dice-body.glb', import.meta.url).href, gltf => {
     gltf.scene.updateMatrixWorld(true);
     let authored;
     gltf.scene.traverse(o => { if (o.isMesh && !authored) authored = o; });
     if (authored && !disposed) {
       const source = authored.geometry.clone().applyMatrix4(authored.matrixWorld);
-      for (const pair of pairs) {
-        const geometry = pair.remap ? remapDieGeometry(source, manifest, pair.remap) : source.clone();
+      for (const pair of pairs.filter(pair => pair.manifest.sides === 20)) {
+        const scaled = source.clone().scale(radius / .64, radius / .64, radius / .64);
+        const geometry = pair.remap ? remapDieGeometry(scaled, pair.manifest, pair.remap) : scaled.clone(); scaled.dispose();
         const previous = pair.die.children[0].geometry;
         pair.die.children[0].geometry = geometry; pair.reflection.children[0].geometry = geometry; previous.dispose();
       }
@@ -332,15 +353,15 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
   const beginPhysics = () => {
     if (value === null || motion.matches || replay || replayPending || disposed) return;
     replayPending = true; host.dataset.dicePhysics = 'loading';
-    preSimulateDice(manifest, results).then(ready => {
+    preSimulateDice(pairs.map(pair => pair.manifest), results).then(ready => {
       if (disposed) return;
       replay = ready;
       for (let i = 0; i < pairs.length; i++) {
         const pair = pairs[i]; pair.remap = ready.remaps[i];
-        const previous = pair.die.children[0].geometry, geometry = remapDieGeometry(previous, manifest, pair.remap);
+        const previous = pair.die.children[0].geometry, geometry = pair.manifest.sides === 20 ? remapDieGeometry(previous, pair.manifest, pair.remap) : polyhedralGeometry(pair.manifest, pair.remap);
         pair.die.children[0].geometry = geometry; pair.reflection.children[0].geometry = geometry; previous.dispose();
       }
-      started = performance.now(); host.dataset.dicePhysics = 'rapier'; host.dataset.diceCcd = 'true';
+      started = null; host.dataset.dicePhysics = 'rapier'; host.dataset.diceCcd = 'true';
       host.dataset.diceReplay = 'presim-remap'; host.dataset.dicePreSimMs = String(ready.metrics.preSimMs);
       host.dataset.diceCockedDot = String(Math.min(...ready.metrics.settledDots));
       host.dataset.diceSteps = String(ready.metrics.steps); host.dataset.diceImpacts = String(ready.metrics.impacts);
@@ -358,6 +379,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
   let frame = 0;
   const paint = now => {
     if (disposed) return;
+    if (replay && started === null) started = now;
     const elapsed = started === null ? 0 : (now - started) / 1000;
     let settled = value === null || motion.matches;
     if (replay) {
@@ -377,10 +399,17 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
       reported = settled;
     }
     renderer.render(scene, camera);
-    const visibleValues = pairs.map(pair => { const topIndex = manifest.faces.findIndex(f => f.value === faceUp(manifest, pair.die.quaternion)); return pair.remap ? pair.remap.values[topIndex] : manifest.faces[topIndex].value; });
+    const visibleValues = pairs.map(pair => { const manifest = pair.manifest, topIndex = manifest.faces.findIndex(f => f.value === faceUp(manifest, pair.die.quaternion)); return pair.remap ? pair.remap.values[topIndex] : manifest.faces[topIndex].value; });
+    const logicalValues = [];
+    for (let i = 0; i < pairs.length; i++) {
+      if (pairs[i].entry.percentile === 'tens') logicalValues.push((visibleValues[i] % 10 * 10 + visibleValues[++i] % 10) || 100);
+      else logicalValues.push(visibleValues[i]);
+    }
+    host.dataset.diceResults = logicalValues.join(',');
+    host.dataset.diceLabels = visibleValues.map((number, i) => engravedFaceLabel(number, bodies[i].percentile)).join(',');
     host.dataset.diceFace = visibleValues.join(',');
     host.dataset.diceSettled = String(settled);
-    if (value !== null && settled) canvas.setAttribute('aria-label', localLabel('DiceResultD20',{Value:resultLabel}));
+    if (value !== null && settled) canvas.setAttribute('aria-label', entries.every(entry => entry.sides === 20) ? localLabel('DiceResultD20', {Value: results.join(' / ')}) : resultLabel);
     host.dataset.diceCalls = String(renderer.info.render.calls);
     frame = requestAnimationFrame(paint);
   };
@@ -393,7 +422,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { materials.add(m); for (const v of Object.values(m)) if (v?.isTexture) textures.add(v); } });
     for (const t of textures) t.dispose(); for (const m of materials) m.dispose(); for (const g of geometries) g.dispose(); environment.dispose(); renderer.dispose(); canvas.remove();
-    for (const k of ['diceRenderer', 'diceFace', 'diceSettled', 'diceCalls', 'diceAsset', 'dicePhysics', 'diceCcd', 'diceSteps', 'diceImpacts', 'diceCount', 'diceReplay', 'dicePreSimMs', 'diceCockedDot']) delete host.dataset[k];
+    for (const k of ['diceRenderer', 'diceFace', 'diceSettled', 'diceCalls', 'diceAsset', 'dicePhysics', 'diceCcd', 'diceSteps', 'diceImpacts', 'diceCount', 'diceReplay', 'dicePreSimMs', 'diceCockedDot', 'diceSides', 'diceResults', 'diceLabels']) delete host.dataset[k];
   }
   return dispose;
 }

@@ -93,8 +93,9 @@ test('lair, legendary component and one-time boss phase threshold retain author 
  assert.deepEqual(legendaryComponent(boss), { actions: 1, dice: [1, 6, Math.floor(boss.dmg_dice[2] / 2)] });
  assert.equal(bossPhaseThreshold(101), 50);
  const phase = applyBossPhaseGate({ role: 'Boss', max_hp: 101, hp: 80, phase2_triggered: false }, 200);
- assert.deepEqual(phase, { hp: 50, phase2_triggered: true, triggered: true });
- assert.deepEqual(applyBossPhaseGate({ role: 'Boss', max_hp: 101, hp: phase.hp, phase2_triggered: phase.phase2_triggered }, 60), { hp: -10, phase2_triggered: true, triggered: false });
+ assert.deepEqual(phase, { hp: 0, phase2_triggered: true, triggered: true });
+ assert.deepEqual(applyBossPhaseGate({role:'Boss',max_hp:101,hp:80,phase2_triggered:false},42),{hp:38,phase2_triggered:true,triggered:true});
+ assert.deepEqual(applyBossPhaseGate({ role: 'Boss', max_hp: 101, hp: phase.hp, phase2_triggered: phase.phase2_triggered }, 60), { hp: 0, phase2_triggered: true, triggered: false });
  assert.equal(applyBossPhaseGate({ role: 'Elite', max_hp: 100, hp: 80, phase2_triggered: false }, 60).hp, 20);
 });
 

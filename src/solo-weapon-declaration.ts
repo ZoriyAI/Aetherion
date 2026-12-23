@@ -4,6 +4,7 @@ import {isClassCombat} from './class-actions.ts';
 import {CHARACTER_WEAPONS,characterEquipment} from './character-equipment.ts';
 import {PARTY_SPELLS} from './party-spells.ts';
 import {soloGridView} from './solo-grid.ts';
+import {weaponDeclarationTarget} from './table-combat-intent.ts';
 import {coverBonus,evaluateCover,euclideanDistanceFt,gridDistanceFt} from '../packages/rules-engine/tactical-grid.ts';
 
 type Clarification={error:'clarification'};
@@ -19,7 +20,7 @@ function containsName(value:string,label:string){
  const input=tokens(value),name=tokens(label);
  return name.length>0&&input.some((_word,index)=>sameName(input.slice(index,index+name.length).join(' '),label));
 }
-const ordinaryAttack=/^(?:(?:я|i)\s+)?(?:(?:не|not|do not|don't|никогда не|never)\s+)?(?:атакую|атаковать|бью|ударяю|наношу удар|attack|hit|strike)(?:\s+|$)/u;
+const ordinaryAttack=/^(?:(?:я|i)\s+)?(?:(?:не|not|do not|don't|никогда не|never)\s+)?(?:атакую|атаковать|бью|ударяю|ударить|рублю|наношу удар|attack|hit|strike)(?:\s+|$)/u;
 const unsafe=/\?|\b(?:if|when|unless|would|could|not|no|never|don't|and|or|both|then|except|without)\b|(?:^|\s)(?:не|нет|ни|если|когда|вдруг|либо|или|и|всех|обоих|двух|затем|потом|кроме|без)(?:\s|$)/u;
 const endTurn=/^(?:(?:я|i)\s+)?(?:завершаю ход|заканчиваю ход|завершить ход|закончить ход|end (?:my |the )?turn|finish (?:my |the )?turn)$/u;
 
@@ -41,21 +42,25 @@ export function declareSoloWeapon(source:Game,text:string,rng?:RNG):Game|Clarifi
   source.classCombat?.fireballAim||source.classCombat?.smiteWindow||source.smiteAttackContinuation)return clarify();
  const legal=sessionView(source as Session).actions;
  if(ending)return legal.some(a=>a.id==='class:end-turn')?sessionAct(source as Session,'class:end-turn',undefined,rng):clarify();
- const phrase=value.replace(ordinaryAttack,'').replace(/^(?:по|the|a|an)\s+/u,'').trim();
+ if(!isClassCombat(source))return clarify();
+ const equipment=characterEquipment(source.pilot!.sheet),weapon=equipment.weapon?CHARACTER_WEAPONS[equipment.weapon]:undefined;
+ const phrase=weaponDeclarationTarget(value.replace(ordinaryAttack,'').replace(/^(?:по|the|a|an)\s+/u,'').trim(),weapon?.name??'Unarmed Strike');
+ if(phrase===undefined)return clarify();
  const candidates:('main'|'minion')[]=[];
  const aliases={main:['командир','главарь','главный враг','leader','commander','main enemy'],minion:['прислужник','миньон','minion','henchman']};
  const generic=!phrase||['враг','противник','enemy','opponent'].some(alias=>sameName(phrase,alias));
  for(const id of ['main','minion'] as const){
   const actor=id==='main'?source.enemy:source.enemy.minion;
   if(!actor||actor.hp<=0)continue;
-  if(generic||sameName(phrase,actor.name.ru)||sameName(phrase,actor.name.en)||aliases[id].some(alias=>sameName(phrase,alias)))candidates.push(id);
+  const guards=['дозорный','страж','стражник','guard','sentry'];
+  const guardName=guards.some(alias=>sameName(alias,actor.name.ru)||sameName(alias,actor.name.en));
+  if(generic||sameName(phrase,actor.name.ru)||sameName(phrase,actor.name.en)||aliases[id].some(alias=>sameName(phrase,alias))||guardName&&guards.some(alias=>sameName(phrase,alias)))candidates.push(id);
  }
  if(candidates.length!==1||!isClassCombat(source))return clarify();
  const target=candidates[0],switchId=target==='main'?'target-main':'target-minion';
  if(target!==source.combatTarget&&!legal.some(a=>a.id===switchId))return clarify();
  const board=soloGridView(source),from=board.tokens.hero,to=board.tokens[target];
  if(!from||!to?.alive)return clarify();
- const equipment=characterEquipment(source.pilot!.sheet),weapon=equipment.weapon?CHARACTER_WEAPONS[equipment.weapon]:undefined;
  const feet=board.distanceMetric==='euclidean'?euclideanDistanceFt(from,to):gridDistanceFt(from,to);
  if(feet>(weapon?.longRange??5)||!coverBonus(evaluateCover(board,from,to,['hero',target])).targetable)return clarify();
  const targetState=target===source.combatTarget?source as Session:sessionAct(source as Session,switchId,undefined,()=>{throw new RangeError('Selecting a weapon target cannot roll dice');});
