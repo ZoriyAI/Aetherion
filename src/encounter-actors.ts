@@ -29,6 +29,8 @@ export function encounterIdentity(g:Game,role:Adversary['role']):CreatureIdentit
 /** Authored pilot adversaries. The encounter director owns HP, AC, attack, damage
  * and Dexterity. Save proficiencies and temperament belong to the actor sheet. */
 export type Adversary = {
+ size:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+ athleticsProficient?:boolean;
  defenses?:import('../packages/rules-engine/damage.ts').DamageDefense
  creatureType?:CreatureType
  source?:string
@@ -48,7 +50,9 @@ export function adversary(role:Adversary['role'],level:number,dexMod:number,iden
   warden:{str:14,dex,con:14,int:10,wis:12,cha:10},
   sentry:{str:10,dex,con:10,int:3,wis:8,cha:3}
  }[role]
- return {...creatureIdentity(identity),role,abilities:sheet,trained:role==='keeper'?['wis','con']:role==='warden'?['str']:[],
+ const catalogSize=boundSrdMonster(identity.source)?.size;
+ const size=(catalogSize?catalogSize[0].toUpperCase()+catalogSize.slice(1):'Medium') as Adversary['size'];
+ return {...creatureIdentity(identity),size,role,abilities:sheet,trained:role==='keeper'?['wis','con']:role==='warden'?['str']:[],
   pb:proficiency(level),understandsParty:role!=='sentry',sentient:role!=='sentry'}
 }
 export function targetCreatureIdentity(g:Game,side=g.combatTarget):CreatureIdentity{

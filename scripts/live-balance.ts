@@ -93,7 +93,10 @@ export function createClassBalanceAdapter(classId:ClassId,level:number,difficult
     g=sessionAct(g,setup.id,undefined,rng);
    }
    if(strictDnd2024&&(g.config.strictDnd2024!==true||g.tempHP!==0))throw new Error('Strict cohort requires strict config and no Solo Ward at initialization');
-   return initializeEncounter?engine.beginEncounter(g,difficulty,rng):g;
+   if(!initializeEncounter)return g;
+   // Benchmark scene selection belongs to this fixture, never to the combat reducer.
+   g.node=difficulty==='boss'?'spire':'forge';
+   return engine.beginEncounter(g,difficulty,rng);
   },
   actions:g=>[...engine.legalActions(g),...pilotActions(g)],
   act:(g,id,rng)=>sessionAct(g,id,undefined,rng)

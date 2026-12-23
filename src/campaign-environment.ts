@@ -1,3 +1,4 @@
+import {activeMoonbeam,moonbeamContains} from './solo-moonbeam.ts';
 import {campaignMarketCount,campaignMarketConsume,campaignMarketState} from './campaign-market.ts';
 import {createWorldPhysicsProfile,resolveElementalInteraction} from './world-physics.ts';
 import type {Game} from './game.ts';
@@ -5,7 +6,7 @@ import type {ClassGame} from './class-actions.ts';
 import {lightingEffects} from './systems.ts';
 import {soloGridView} from './solo-grid.ts';
 import {conditionEffects,type Condition} from '../packages/rules-engine/index.ts';
-import {gridDistanceFt,euclideanDistanceFt,coverBonus,evaluateCover} from '../packages/rules-engine/tactical-grid.ts';
+import {directTargetGeometry,coverBonus} from '../packages/rules-engine/tactical-grid.ts';
 
 export type AmbientLight='bright'|'dim'|'darkness';
 export type CampaignEnvironment={
@@ -37,10 +38,12 @@ export function takeSpentLamp(g:Game){
  campaignMarketState(g).held.lamp=campaignMarketCount(g,'lamp')+1;
  placed[g.node]=false;
 }
-export function localLight(g:Game,distance=0){
+export function localLight(g:Game,distance=0,point?:import('../packages/rules-engine/tactical-grid.ts').GridPoint){
  const hour=Math.floor(g.minutes/60)%24;
- const ambient=g.enemy?.tacticalScene?.lighting??g.graph.find(n=>n.id===g.node)?.lighting??
+ let ambient=g.enemy?.tacticalScene?.lighting??g.graph.find(n=>n.id===g.node)?.lighting??
   (hour>=6&&hour<18?'bright':g.config.setting==='cyberpunk'?'dim':'darkness');
+ const beam=activeMoonbeam(g),position=point??g.enemy?.tacticalScene?.tokens.hero;
+ if(beam&&position&&ambient==='darkness'&&moonbeamContains(beam.origin,position)&&!g.flags.some(f=>['antimagic','emp_antimagic'].includes(f)))ambient='dim';
  const source=g.environment?.lights?.[g.node];
  if(source&&source.expiresAt>g.minutes&&distance<=source.brightFt+source.dimFt){
   const light:AmbientLight=distance<=source.brightFt||ambient==='bright'?'bright':'dim';
@@ -49,9 +52,9 @@ export function localLight(g:Game,distance=0){
  return {light:ambient,source:undefined};
 }
 function senses(g:Game){return (g as ClassGame).pilot?.sheet.originMechanics;}
-function visibility(g:Game,feet:number,blocked=false){
+function visibility(g:Game,feet:number,blocked=false,point?:import('../packages/rules-engine/tactical-grid.ts').GridPoint){
  const darkvision=senses(g)?.darkvisionFt??0;
- return lightingEffects({light:localLight(g,feet).light,distanceFeet:feet,senses:darkvision?{darkvision}:{},targetBehindTotalCover:blocked});
+ return lightingEffects({light:localLight(g,feet,point).light,distanceFeet:feet,senses:darkvision?{darkvision}:{},targetBehindTotalCover:blocked});
 }
 export function visualCheck(g:Game){
  if(!g.config.strictDnd2024)return {visible:true,disadvantage:false};
@@ -63,13 +66,13 @@ export function attackContext(g:Game,target:'main'|'minion'=g.combatTarget){
  if(!g.enemy||!g.config.strictDnd2024)return normal;
  const scene=soloGridView(g),from=scene.tokens.hero,to=scene.tokens[target];
  if(!to)return normal;
- const feet=scene.distanceMetric==='euclidean'?euclideanDistanceFt(from,to):gridDistanceFt(from,to);
- const cover=coverBonus(evaluateCover(scene,from,to,['hero',target]));
+ const {distanceFeet:feet,cover:grade}=directTargetGeometry(scene,'hero',target);
+ const cover=coverBonus(grade);
  const darkvision=g.environment?.enemyDarkvisionFt?.[target]??0;
  // An observer sees the light on the target, not the light at their own feet.
  const seen=lightingEffects({light:localLight(g).light,distanceFeet:feet,senses:darkvision?{darkvision}:{},
    targetBehindTotalCover:!cover.targetable,targetInvisible:g.hero.conditions.includes('Invisible')}).canSeeTarget;
- const sees=visibility(g,feet,!cover.targetable).canSeeTarget&&!g.hero.conditions.includes('Blinded');
+ const sees=visibility(g,feet,!cover.targetable,to).canSeeTarget&&!g.hero.conditions.includes('Blinded');
  return {seen,sees,cover};
 }
 export function canHideHere(g:Game){

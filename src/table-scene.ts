@@ -227,7 +227,7 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
   ?{srdEncounter:buildSrdEncounter(s.actors,node.role==='spire'?'high':node.role==='sanctuary'?'low':'moderate',
     node.role==='market'||node.role==='branch'?'raiders':'watch')}
   :{mageProfile:'gate-protective-v1' as const}
- s.combat=beginPartyCombat(s.actors,undefined,{...encounter,lighting:tableAmbientLight(s,id),opening:s.encounterOpening,environment:s.encounterEnvironment})
+ s.combat=beginPartyCombat(s.actors,undefined,{...encounter,terrain:node?.terrain,lighting:tableAmbientLight(s,id),opening:s.encounterOpening,environment:s.encounterEnvironment})
  s.encounterOpening=undefined
  s.encounterEnvironment=undefined
  if(s.campaign){

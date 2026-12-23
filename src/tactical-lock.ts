@@ -29,7 +29,7 @@ export function verifyGrid(campaignId:string,scene?:UnifiedTacticalScene){
  * prove it was previewed against this exact board, including after resuming. */
 export function matchesTacticalTurn(scene:UnifiedTacticalScene|undefined,provided:string|undefined,action?:string){
  const expected=scene?.tacticalLock?.geometry_digest;
- const committing=typeof action==='string'&&(action.startsWith('class:aim:fireball:')||action.startsWith('cast:fireball:'));
+ const committing=typeof action==='string'&&(action.startsWith('class:aim:fireball:')||action.startsWith('cast:fireball:')||action.startsWith('class:entangle:')||action.startsWith('class:moonbeam:'));
  if(committing&&(!expected||provided===undefined))return false;
  return provided===undefined||provided===expected;
 }

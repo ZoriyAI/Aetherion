@@ -4,7 +4,7 @@ export function validSetting(value:unknown):value is string{
 }
 export const ARCHETYPES = ['VANGUARD','STRIKER','MARKSMAN','CASTER','SUPPORT','SPECIALIST'] as const
 export type Config = {strictDnd2024?:boolean} & import('./world-contract.ts').WorldChoices & {abilityMode?:'standard'|'pointBuy'|'roll',baseScores?:import('../packages/rules-engine/dice.ts').AbilityScores,classId?:import('./classes.ts').ClassId,speciesId?:string,backgroundId?:string,gravityG?:0|0.5|1|1.8,playerConcept?:string,gender?:string,laws?:string[],magicTech?:string,seed?:WorldSeed,scope?:'oneshot'|'campaign'|'sandbox',locale:'ru-RU'|'en-US',setting:string,heroName:string,archetype:typeof ARCHETYPES[number],tone:string,worldPrompt:string,lines:string,veils:string}
-export type Action = {id:string,label:string,detail?:string,suggested?:boolean,aim?:import('./solo-fireball.ts').FireballAim,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
+export type Action = {id:string,spellId?:string,label:string,detail?:string,suggested?:boolean,aim?:import('./solo-fireball.ts').FireballAim,kind?:'primary'|'danger'|'skill'|'social'|'move'|'rest'|'item'|'poi'}
 export type RollPurpose='test'|'damage'|'healing'|'hit-points'|'concentration'|'inspiration'|'percentile';
 export type View = Config & {
   crossing?:ReturnType<typeof import('./campaign-crossing.ts').crossingView>,
@@ -23,7 +23,7 @@ export type View = Config & {
 }
 type Text={ru:string,en:string}
 export type WorldNodeRole = 'harbor'|'archive'|'market'|'forge'|'observatory'|'sanctuary'|'spire'|'branch'
-export type WorldGraphNode = {lighting?:'bright'|'dim'|'darkness',id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
+export type WorldGraphNode = {terrain?:import('../packages/rules-engine/tactical-grid.ts').EncounterTerrain,lighting?:'bright'|'dim'|'darkness',id:string,role:WorldNodeRole,links:string[],name:Text,desc:Text,secret:Text,poi:Text}
 export type WorldGraph = {start:string,nodes:WorldGraphNode[]}
 export type WorldSeed = {
   /** Server-authored encounter mechanics, independent of translated names. */

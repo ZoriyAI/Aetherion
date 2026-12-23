@@ -16,7 +16,7 @@ import {configurePartyMage,partyMonsterStart,partyMonsterAction,partyMonsterLege
  * https://www.dndbeyond.com/spells/2619019-shield
  */
 import {hydratePartyGrid,approachStep,partyGridMove,partyGridPosition,partyFireballAim,partyFireballSelections,partyFireballDeclaration,partyFireballDeclarations,partyGridTargets,ignitePartyGridObjects,type PartyGridAim} from './party-grid.ts';
-import {coverBonus,evaluateCover,gridDistanceFt,euclideanDistanceFt,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
+import {installEncounterTerrain,type EncounterTerrain,directTargetGeometry,coverBonus,evaluateCover,gridDistanceFt,euclideanDistanceFt,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
 import type {Session} from './session.ts';
 import type {RNG} from './game.ts';
 import {spendClassResource,type Ability} from './classes.ts';
@@ -163,11 +163,12 @@ function finish(c:PartyCombat,actors:Record<string,Session>){
  // An unconscious party continues death saves; zero HP alone is not an invented death result.
  if(c.outcome){c.queue=[];c.window=undefined;c.state.windows=[];}
 }
-function targetable(c:PartyCombat,from:string,to:string){const scene=hydratePartyGrid(c);return evaluateCover(scene,scene.tokens[from],scene.tokens[to])!=='total';}
+function targetable(c:PartyCombat,from:string,to:string){return directTargetGeometry(hydratePartyGrid(c),from,to).targetable;}
 function canSee(c:PartyCombat,observer:string,target:string,actors:Record<string,Session>){
- if(c.state.actors[observer].conditions.includes('Blinded')||!targetable(c,observer,target))return false;
+ if(c.state.actors[observer].conditions.includes('Blinded'))return false;
+ const {distanceFeet:feet,targetable:clear}=directTargetGeometry(hydratePartyGrid(c),observer,target);
+ if(!clear)return false;
  const light=c.tacticalScene?.lighting;if(!light)return !c.state.actors[target].conditions.includes('Invisible');
- const scene=hydratePartyGrid(c),feet=scene.distanceMetric==='euclidean'?euclideanDistanceFt(scene.tokens[observer],scene.tokens[target]):gridDistanceFt(scene.tokens[observer],scene.tokens[target]);
  const darkvision=actors[observer]?.pilot?.sheet.originMechanics.darkvisionFt;
  return lightingEffects({light,distanceFeet:feet,senses:darkvision?{darkvision}:{},targetInvisible:c.state.actors[target].conditions.includes('Invisible')}).canSeeTarget;
 }
@@ -269,7 +270,7 @@ function startTurn(c:PartyCombat,actors:Record<string,Session>,rng:RNG,ender?:st
 function attackRoll(c:PartyCombat,actors:Record<string,Session>,effect:Attack,rng:RNG){
  const {from,to,weapon}=effect;if(effect.face===undefined&&!alive(c,from)||c.state.actors[to].dead)return;
  const a=c.state.actors[from],b=c.state.actors[to],d=distance(c,from,to);if(d>weapon.longRange)return;
- const scene=hydratePartyGrid(c),cover=evaluateCover(scene,scene.tokens[from],scene.tokens[to]),coverAC=coverBonus(cover).acBonus??0;
+ const {cover,acBonus}=directTargetGeometry(hydratePartyGrid(c),from,to),coverAC=acBonus??0;
  if(cover==='total'){say(c,`${c.profiles[from].name}: цель за полным укрытием.`,`${c.profiles[from].name}: target has Total Cover.`,actors);return;}
  if(effect.face===undefined){const advantage=attackAdvantage(effect.attackerConditions??a.conditions,b.conditions,{distanceFeet:d,targetIsGrappler:!partyGrappledAttackDisadvantage(c,from,to)});const nearEnemy=weapon.ranged&&Object.values(c.state.actors).some(v=>v.side!==a.side&&alive(c,v.id)&&distance(c,from,v.id)<=5&&canSee(c,v.id,from,actors));
   const lighting=c.tacticalScene?.lighting?{sees:canSee(c,from,to,actors),seen:canSee(c,to,from,actors)}:undefined;
@@ -782,7 +783,7 @@ function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:st
  * Existing encounter main/minion sheets take precedence over the guard's combat values.
  * Initiative tie order is the announced table policy: seat order, then NPC order.
  */
-export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{srdEncounter?:SrdEncounter;opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';environment?:PartyEnvironmentFacts;movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
+export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{terrain?:EncounterTerrain;srdEncounter?:SrdEncounter;opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';environment?:PartyEnvironmentFacts;movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
  if(options.lighting!==undefined&&!['bright','dim','darkness'].includes(options.lighting))throw new RangeError('Unknown ambient lighting');
  const players=Object.keys(actors);if(!players.length||players.length>4||players.some(id=>id.startsWith('npc-')))throw new RangeError('Party requires one to four unique player identities');
  const profiles:Record<string,PartyProfile>={},positions:Record<string,number>={};
@@ -820,7 +821,7 @@ export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng
  if(options.mageProfile)configurePartyMage(c,options.mageProfile);
  for(const [id,facts]of Object.entries(options.movementEnvironment??{}))setPartyMovementEnvironment(c,id,facts);
  for(const [id,hazard] of Object.entries(options.hazards??{}))setPartyHazards(c,actors,id,hazard,hazard.source);
- const scene=hydratePartyGrid(c);if(options.lighting)scene.lighting=options.lighting;
+ const scene=hydratePartyGrid(c);if(options.terrain)installEncounterTerrain(scene,options.terrain);if(options.lighting)scene.lighting=options.lighting;
  if(options.environment)configurePartyEnvironment(c,actors,options.environment);
  startTurn(c,actors,rng);pump(c,actors,rng);return c;
 }

@@ -113,6 +113,45 @@ export function coverBonus(cover:CoverLevel):{acBonus:number|null;dexSaveBonus:n
  if(cover==='total')return {acBonus:null,dexSaveBonus:null,targetable:false};
  const bonus=cover==='half'?2:cover==='three_quarters'?5:0;return {acBonus:bonus,dexSaveBonus:bonus,targetable:true};
 }
+/** Derive direct targeting only from the current board. Cover is a physical
+ * barrier. Light, senses and a spell's sight requirement remain separate. */
+export function directTargetGeometry(scene:UnifiedTacticalScene, sourceId:string, targetId:string) {
+ id(sourceId); id(targetId);
+ if(!own(scene.tokens,sourceId)||!own(scene.tokens,targetId))throw new RangeError('Missing direct target or source');
+ const from=scene.tokens[sourceId],to=scene.tokens[targetId];
+ const cover=evaluateCover(scene,from,to,[sourceId,targetId]);
+ const distanceFeet=scene.distanceMetric==='euclidean'?euclideanDistanceFt(from,to):gridDistanceFt(from,to);
+ return {distanceFeet,cover,...coverBonus(cover)};
+}
+/** Mechanical scene facts supplied before play. A generator cannot set a
+ * target, a bonus or a result. Table policy fixes the interpretation of cover. */
+export type EncounterTerrain = {
+ distanceMetric?: 'grid_5ft'|'euclidean';
+ obstacles: Omit<TacticalObstacle, 'blocksLineOfEffect'>[];
+}
+export function terrainObstacles(terrain:EncounterTerrain):TacticalObstacle[] {
+ return terrain.obstacles.map(o=>({...o,blocksLineOfEffect:o.cover==='total'}));
+}
+export function installEncounterTerrain(scene:UnifiedTacticalScene,terrain:EncounterTerrain) {
+ const obstacles=terrainObstacles(terrain);
+ const candidate={...scene,obstacles,distanceMetric:terrain.distanceMetric??scene.distanceMetric};
+ validateTacticalScene(candidate);
+ for(const t of Object.values(scene.tokens)){
+  if(obstacles.some(o=>o.blocksLineOfEffect&&Math.abs(o.x-t.x)<(t.sizeFt+o.widthFt)/2&&
+   Math.abs(o.y-t.y)<(t.sizeFt+o.heightFt)/2&&(o.z??0)<t.z+t.sizeFt&&
+   (o.verticalHeightFt===undefined||(o.z??0)+o.verticalHeightFt>t.z)))throw new RangeError('Solid terrain overlaps a starting token');
+ }
+ scene.obstacles=obstacles;
+ scene.distanceMetric=candidate.distanceMetric;
+}
+/** The same rule applies when previewing or committing an area in any mode.
+ * Generated options can extend off an edge. Omit those candidates only. */
+export function canPlaceArea(scene:UnifiedTacticalScene,source:GridPoint,origin:GridPoint,rangeFt:number) {
+ validateTacticalScene(scene);point(source);point(origin);
+ if(!Number.isFinite(rangeFt)||rangeFt<0)throw new RangeError('Invalid area range');
+ if(!insideBounds(scene,source)||!insideBounds(scene,origin))return false;
+ return distance(scene,source,origin)<=rangeFt&&checkedCover(scene,source,origin,[])!=='total';
+}
 export type TacticalMoveAdmission={allowed:true}|{allowed:false;reason:'invalid_destination'|'outside_bounds'|'occupied'|'solid_obstacle';blockerId?:string};
 /** Validate a straight move without mutating its source. A creature cannot end
  * its move in another living creature's space. Passing through creatures is
@@ -135,16 +174,16 @@ export function evaluateTacticalMove(scene:UnifiedTacticalScene,actorId:string,d
 function hp(value:unknown,label:string){if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)fail(`Invalid ${label}`)}
 function token(id:string,name:string,side:GridToken['side'],p:GridPoint,alive:boolean):GridToken{return {id,name,side,...p,sizeFt:5,alive}}
 function overlapsObstacle(p:GridPoint,obstacle:TacticalObstacle){return Math.abs(p.x-obstacle.x)<(5+obstacle.widthFt)/2&&Math.abs(p.y-obstacle.y)<(5+obstacle.heightFt)/2}
-export function migrateSoloZonesToGrid(input:{heroName:string;heroHp:number;heroDead?:boolean;enemy:LegacySoloEnemy}):UnifiedTacticalScene{
+export function migrateSoloZonesToGrid(input:{heroName:string;heroHp:number;heroDead?:boolean;terrain?:EncounterTerrain;enemy:LegacySoloEnemy}):UnifiedTacticalScene{
  record(input,'solo migration');text(input.heroName,'hero name');hp(input.heroHp,'hero HP');record(input.enemy,'enemy');text(input.enemy.name,'enemy name');hp(input.enemy.hp,'enemy HP');if(![0,1,2].includes(input.enemy.zone))fail('Unknown legacy solo zone');
  if(input.heroDead!==undefined)bool(input.heroDead,'hero dead');
  const mainX=[5,20,50][input.enemy.zone],tokens:Record<string,GridToken>={hero:token('hero',input.heroName,'party',{x:0,y:0,z:0},input.heroDead!==true),main:token('main',input.enemy.name,'enemy',{x:mainX,y:0,z:0},input.enemy.hp>0)};
- const obstacles:TacticalObstacle[]=input.enemy.arena==='spire'?[{id:'spire-pillar-1',kind:'pillar',x:10,y:5,widthFt:5,heightFt:5,cover:'total',blocksLineOfEffect:true}]:[];
+ const obstacles:TacticalObstacle[]=input.terrain?terrainObstacles(input.terrain):input.enemy.arena==='spire'?[{id:'spire-pillar-1',kind:'pillar',x:10,y:5,widthFt:5,heightFt:5,cover:'total',blocksLineOfEffect:true}]:[];
  if(input.enemy.minion){const minion=input.enemy.minion;text(minion.name,'minion name');hp(minion.hp,'minion HP');if(minion.adjacentToMain!==undefined)bool(minion.adjacentToMain,'adjacentToMain');const adjacent=minion.adjacentToMain!==false;
   const candidates=adjacent?[{x:mainX,y:5,z:0},{x:mainX,y:-5,z:0},{x:mainX+5,y:0,z:0},{x:mainX-5,y:0,z:0}]:[{x:mainX+15,y:0,z:0},{x:mainX+15,y:5,z:0},{x:mainX+15,y:-5,z:0}];
   const p=candidates.find(p=>!Object.values(tokens).some(t=>same(t,p))&&!obstacles.some(o=>overlapsObstacle(p,o)));if(!p)fail('No unoccupied legacy minion placement');tokens.minion=token('minion',minion.name,'enemy',p,minion.hp>0);
  }
- const scene:UnifiedTacticalScene={geometryVersion:2,mode:'solo',gridStepFt:5,distanceMetric:'grid_5ft',tokens,obstacles,flammables:[],migratedFrom:'solo_zones_v1'};validateTacticalScene(scene);return scene;
+ const scene:UnifiedTacticalScene={geometryVersion:2,mode:'solo',gridStepFt:5,distanceMetric:'grid_5ft',tokens,obstacles,flammables:[],migratedFrom:'solo_zones_v1'};if(input.terrain)installEncounterTerrain(scene,input.terrain);else validateTacticalScene(scene);return scene;
 }
 export function migrateParty1DToGrid(input:{positions:Record<string,number>;profiles:Record<string,{name:string;side:'party'|'enemy';alive:boolean}>}):UnifiedTacticalScene{
  record(input,'party migration');record(input.positions,'legacy positions');record(input.profiles,'legacy profiles');if(Object.keys(input.positions).length>TACTICAL_GRID_LIMITS.maxTokens)fail('Too many legacy tokens');

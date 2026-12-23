@@ -1,3 +1,4 @@
+import {gainExhaustion2024} from '../packages/rules-engine/journey.ts';
 /** Scene-authored environment facts. No action declaration creates terrain,
  * a creature's weight, a breathing state, or a wild-magic result table.
  * SRD5.2 pp178,182,195; world profile zone policy: project specification21.
@@ -61,7 +62,7 @@ export function partyEnvironmentEnd(c:PartyCombat,actors:Record<string,Session>,
   env.lastExposureTurn[iceKey]=c.state.turn;immersion.ownTurns++;const score=actors[id]?.pilot?.sheet.abilities.con??env.facts.actors?.[id]?.constitutionScore;
   if(score===undefined)throw new RangeError('Frigid water requires actual Constitution score');
   const p=c.profiles[id],immune=p.resistances.includes('cold')||p.immunities?.includes('cold')||env.facts.actors?.[id]?.adaptedToFrigidWater;
-  if(immersion.ownTurns%10===0&&immersion.ownTurns>score*10&&!immune){const save=partySpellSave(c,id,'con',10,rng);if(!save.success)setExhaustion(c,actors,id,Math.min(6,a.exhaustion+1));}
+  if(immersion.ownTurns%10===0&&immersion.ownTurns>score*10&&!immune){const save=partySpellSave(c,id,'con',10,rng);if(!save.success)setExhaustion(c,actors,id,gainExhaustion2024(a.exhaustion,1,a.speed).level);}
  }
  for(const e of env.facts.exposures??[]){const key=`${e.id}:${id}`;if(!e.actorIds.includes(id)||env.lastExposureTurn[key]===c.state.turn)continue;env.lastExposureTurn[key]=c.state.turn;const count=(env.exposureTurns[key]??0)+1;env.exposureTurns[key]=count;if(count%e.everyOwnTurns)continue;
   const save=partySpellSave(c,id,'con',e.saveDC,rng),result=resolveHazardExposure(e.hazard,{exhaustion:a.exhaustion,saveTotal:save.total,saveDC:e.saveDC,levels:e.levels});if(result.failed)setExhaustion(c,actors,id,result.exhaustion);

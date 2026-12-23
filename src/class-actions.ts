@@ -1,3 +1,6 @@
+import {attackContext} from './campaign-environment.ts';
+import {moonbeamChoices,queueMoonbeam,resolveMoonbeam,continueMoonbeamMove,activeMoonbeam,type MoonbeamArea,type MoonbeamBurst,type MoonbeamMove,type MoonbeamResume} from './solo-moonbeam.ts';
+import {entangleChoices,queueEntangle,resolveEntangle,activeEntangle,entangleRestrained,type EntangleArea,type EntanglePending} from './solo-entangle.ts';
 /** PHB2024 class action adapter. Roles never confer a feature or a spell.
  * Rules: official Basic Rules /character-classes and /spell-descriptions.
  * Spell choices below are an explicit legal pilot loadout, not the class spell list.
@@ -13,7 +16,7 @@ import type { ClassCharacter, ClassId, Ability } from './classes.ts';
 import {characterEquipment,CHARACTER_WEAPONS,CHARACTER_ARMOR,type WeaponId} from './character-equipment.ts';
 import {PARTY_SPELLS,freeSpellHands,spellComponentsInHand,type PartySpell} from './party-spells.ts';
 import {activeAllies} from './society.ts';
-import {targetCreatureIdentity,type CreatureIdentity} from './encounter-actors.ts';
+import {actor,targetCreatureIdentity,type CreatureIdentity} from './encounter-actors.ts';
 import { conditionEffects, modifier, resolveAttack, resolveSavingThrow, rollD20, rollDie, rollDice } from '../packages/rules-engine/index.ts';
 import type { DamageType,Condition } from '../packages/rules-engine/index.ts';
 type SpellAttackSequence={
@@ -24,6 +27,8 @@ type SpellAttackSequence={
  iceTargets?:{target:'main'|'minion';bonus:number;automaticFailure:boolean}[];
 };
 export type ClassCombatState={
+ moonbeam?:MoonbeamArea;moonbeamPending?:MoonbeamBurst;moonbeamMove?:MoonbeamMove;moonbeamResume?:MoonbeamResume;
+ entangle?:EntangleArea;entanglePending?:EntanglePending;
  loadout:Partial<Record<ClassId,string[]>>;
  combatId:number;round:number;normalActions:number;surgeActions:number;
  /** One ordinary free object interaction on the actor's own turn. */
@@ -37,7 +42,8 @@ export type ClassCombatState={
  fireballAim?:{classId:ClassId;combatId:number;round:number;sideFt:number;heightFt:number;suggestedActionId?:string};
  /** Explicit typed encounter evidence; never infer Construct from a diegetic name. */
  shatterConstructTargets?:('main'|'minion')[];
- huntersMark?:{target:'main'|'minion';expiresMinute:number};
+ huntersMark?:{target:'main'|'minion';targetCombatId?:number;expiresMinute:number;dropped?:boolean};
+ ensnaringStrike?:{target:'main'|'minion';combatId:number;expiresMinute:number;dc:number;dice:number};
  hex?:{target:'main'|'minion';targetCombatId:number;ability:Ability;expiresMinute:number;droppedAt?:{combatId:number;round:number}};
  guidingBolt?:{target:'main'|'minion';combatId:number;expiresRound:number};
  steadyAim?:{combatId:number;round:number;unused:boolean};
@@ -59,7 +65,8 @@ export type ClassActionHost={
  /** The actual selected monster's saving throw; no archetype-derived or invented fallback. */
  targetSaveBonus:(g:Game,ability:Ability)=>number;
  /** Preserve typed self-damage, concentration and death through the actual game reducer. */
- damageSelf?:(g:Game,amount:number,rng:RNG,type:'cold'|'thunder'|'fire')=>void;
+ damageSelf?:(g:Game,amount:number,rng:RNG,type:'cold'|'thunder'|'fire'|'radiant',deferConcentration?:(dc:number)=>void)=>void;
+ resumeAreaMovement?:(g:Game,zone:number,endTurn:boolean,guard:boolean,rng:RNG)=>void;
 };
 type Spell={id:string;name:[string,string];level:number;cost:'action'|'bonus'|'reaction';kind:'attack'|'save'|'auto'|'heal'|'utility';ability?:Ability;die:number;dice:number;type?:DamageType;half?:boolean;upcastDice?:number;rangeFt:number};
 const SPELLS:Record<string,Spell>={
@@ -86,7 +93,7 @@ const SPELLS:Record<string,Spell>={
  * reuse PARTY_SPELLS. PHB2024 /spell-descriptions supplies these components. */
 const SOLO_SPELL_COMPONENTS:Record<string,PartySpell['components']>={
  'minor-illusion':['S','M'],'produce-flame':['V','S'],hex:['V','S','M'],
- 'ice-knife':['S','M'],'true-strike':['S','M'],'hunters-mark':['V'],
+ 'moonbeam':['V','S','M'],'entangle':['V','S'],'ice-knife':['S','M'],'true-strike':['S','M'],'hunters-mark':['V'],'ensnaring-strike':['V'],
 };
 export function classSpellComponentsAvailable(game:Game,classId:ClassId,spellId:string):boolean{
  if(!isClassCombat(game))return false;
@@ -102,7 +109,7 @@ export function classSpellComponentsAvailable(game:Game,classId:ClassId,spellId:
 }
 /** Declared choices are visible and serializable, rather than inferred from a role. */
 export const PILOT_CLASS_SPELL_CHOICES:Partial<Record<ClassId,string[]>>={
- bard:['vicious-mockery','healing-word','true-strike','shatter'],cleric:['sacred-flame','guiding-bolt','healing-word','cure-wounds'],druid:['produce-flame','healing-word','cure-wounds','ice-knife'],paladin:['cure-wounds'],ranger:['cure-wounds'],sorcerer:['fire-bolt','ray-of-frost','magic-missile','shield','fireball'],warlock:['eldritch-blast','hex'],wizard:['fire-bolt','ray-of-frost','minor-illusion','magic-missile','shield','fireball'],
+ bard:['vicious-mockery','healing-word','true-strike','shatter'],cleric:['sacred-flame','guiding-bolt','healing-word','cure-wounds'],druid:['produce-flame','healing-word','cure-wounds','ice-knife','entangle','moonbeam'],paladin:['cure-wounds'],ranger:['cure-wounds','ensnaring-strike'],sorcerer:['fire-bolt','ray-of-frost','magic-missile','shield','fireball'],warlock:['eldritch-blast','hex'],wizard:['fire-bolt','ray-of-frost','minor-illusion','magic-missile','shield','fireball'],
 };
 const sheet=(g:ClassGame):ClassCharacter=>{if(!g.pilot)throw new RangeError('Class combat requires the persisted character sheet');return g.pilot.sheet;};
 const level=(g:ClassGame,id:ClassId)=>sheet(g).classes.find(c=>c.classId===id)?.level??0;
@@ -111,7 +118,7 @@ const name=(g:Game,pair:[string,string])=>pair[ru(g)?0:1];
 const target=(g:Game)=>g.combatTarget==='minion'&&g.enemy?.minion?g.enemy.minion:g.enemy!;
 /** Only the first admitted attack roll consumes the selected actor's distraction. */
 function consumeDistraction(g:Game):boolean{const actor=(target(g) as ReturnType<typeof target>&{actor?:{distracted?:boolean}}).actor;if(!actor?.distracted)return false;actor.distracted=false;return true;}
-function firstAttackFaces(g:Game,rng:RNG,advantage=false){const nextRoll=consumeClassAttackAdvantage(g),distraction=consumeDistraction(g);const enabled=nextRoll||distraction||advantage;const rawFaces=[rollDie(rng,20),...(enabled?[rollDie(rng,20)]:[])];return {face:Math.max(...rawFaces),rawFaces,advantage:enabled?1:0};}
+function firstAttackFaces(g:Game,rng:RNG,advantage=false){const nextRoll=consumeClassAttackAdvantage(g),distraction=consumeDistraction(g);const enabled=nextRoll||distraction||advantage||classEnsnaringRestrained(g,g.combatTarget);const rawFaces=[rollDie(rng,20),...(enabled?[rollDie(rng,20)]:[])];return {face:Math.max(...rawFaces),rawFaces,advantage:enabled?1:0};}
 const cantripScale=(n:number)=>n>=17?4:n>=11?3:n>=5?2:1;
 const magicBlocked=(g:ClassGame)=>sheet(g).active.rage||g.flags.includes('antimagic')||g.flags.includes('emp_antimagic');
 /** Divine Smite has only V: no free hand/focus is required, but Silence stops
@@ -131,6 +138,8 @@ export function ensureClassCombat(g:ClassGame):ClassCombatState{
  if(state.steadyAim&&(state.steadyAim.combatId!==combatId||state.steadyAim.round!==round))state.steadyAim=undefined;
  if(state.guidingBolt&&(state.guidingBolt.combatId!==combatId||round>state.guidingBolt.expiresRound))state.guidingBolt=undefined;
  if(state.hex&&state.hex.expiresMinute<=g.minutes)state.hex=undefined;
+ if(state.huntersMark&&state.huntersMark.expiresMinute<=g.minutes)state.huntersMark=undefined;
+ if(state.ensnaringStrike&&(state.ensnaringStrike.expiresMinute<=g.minutes||state.ensnaringStrike.combatId!==combatId))state.ensnaringStrike=undefined;
  return state;
 }
 /** Copy only the mutable class state for read-only action queries, never the world or chronicle. */
@@ -172,12 +181,13 @@ export function classCombatActions(game:Game):Action[]{
   return choices;
  }
  if(!conditionEffects(s.conditions,s.exhaustion).canAct)return [];
- const a:Action[]=[];
- const add=(id:string,pair:[string,string],cost:string,detail:string)=>a.push({id:`class:${id}`,label:name(g,pair),detail:`${cost} · ${detail}`,kind:'skill'});
+ const a:Action[]=[...entangleChoices(g),...moonbeamChoices(g)];
+ const add=(id:string,pair:[string,string],cost:string,detail:string,spellId?:string)=>a.push({...(spellId?{spellId}:{}),id:`class:${id}`,label:name(g,pair),detail:`${cost} · ${detail}`,kind:'skill'});
  if(g.config.strictDnd2024||state.normalActions===0&&state.surgeActions===0)add('end-turn',['Завершить ход','End turn'],'','');
  if(state.smiteWindow&&state.smiteWindow.round===g.enemy!.round){
   if(!a.some(v=>v.id==='class:end-turn'))add('end-turn',['Продолжить после попадания','Continue after hit'],'','');
   if(validClassSmiteWindow(g)&&!g.bonusUsed&&smitePreparedAndVerbal(g)&&(remaining(g,'divine-smite-free')||slotPayment(g,'paladin',1)))add('paladin:divine-smite',['Божественная кара','Divine Smite'],'Bonus','Immediately after a hit; 2d8 Radiant; +1d8 vs Fiend/Undead');
+  if(validClassSmiteWindow(g)&&ensnaringAvailable(g)){add('ranger:ensnaring-strike',['Опутывающий удар','Ensnaring Strike'],'Bonus','Immediately after a weapon hit; STR save; Concentration','ensnaring-strike');if(!s.slotUsedThisTurn)s.slots.standard.forEach((count,index)=>{if(count&&index>0)add(`ranger:ensnaring-strike:${index+1}`,[`Опутывающий удар · ячейка ${index+1}`,`Ensnaring Strike · slot ${index+1}`],'Bonus',`${index+1}d6 Piercing each target turn`,'ensnaring-strike');});}
   return a;
  }
  // A material focus is a held possession, not a mandatory hand occupancy.
@@ -207,7 +217,9 @@ export function classCombatActions(game:Game):Action[]{
   if(level(g,'barbarian')&&!s.active.rage&&remaining(g,'rage'))add('barbarian:rage',['Ярость','Rage'],'Bonus','Resistance B/P/S; STR weapon damage');
   if(level(g,'fighter')&&remaining(g,'second-wind')&&g.hero.hp<g.hero.maxHp)add('fighter:second-wind',['Второе дыхание','Second Wind'],'Bonus',`1d10 + ${level(g,'fighter')} HP`);
   if(level(g,'paladin')&&remaining(g,'lay-on-hands')&&g.hero.hp<g.hero.maxHp)add('paladin:lay-on-hands',['Наложение рук','Lay on Hands'],'Bonus',`${Math.min(remaining(g,'lay-on-hands'),g.hero.maxHp-g.hero.hp)} HP`);
-  if(level(g,'ranger')&&(remaining(g,'hunters-mark-free')||slotPayment(g,'ranger',1))&&!magicBlocked(g)&&!state.huntersMark&&classSpellComponentsAvailable(g,'ranger','hunters-mark'))add('ranger:hunters-mark',['Метка охотника','Hunter’s Mark'],'Bonus','Concentration; +1d6 Force on a weapon hit');
+  if(level(g,'ranger')&&(remaining(g,'hunters-mark-free')||slotPayment(g,'ranger',1))&&!magicBlocked(g)&&visibleClassTarget(g)&&classSpellComponentsAvailable(g,'ranger','hunters-mark'))add('ranger:hunters-mark',['Метка охотника','Hunter’s Mark'],'Bonus','Concentration; +1d6 Force on each attack-roll hit','hunters-mark');
+  if(level(g,'ranger')&&!magicBlocked(g)&&visibleClassTarget(g)&&classSpellComponentsAvailable(g,'ranger','hunters-mark')&&!s.slotUsedThisTurn)s.slots.standard.forEach((count,index)=>{if(count)add(`ranger:hunters-mark:${index+1}`,[`Метка охотника · ячейка ${index+1}`,`Hunter’s Mark · slot ${index+1}`],'Bonus','Cast using this slot; preserve Favored Enemy uses','hunters-mark');});
+  if(activeHuntersMark(g)?.dropped&&visibleClassTarget(g)&&!magicBlocked(g))add('ranger:hunters-mark-transfer',['Перенести метку охотника','Transfer Hunter’s Mark'],'Bonus','No new spell slot or free use');
   if(level(g,'druid')&&!magicBlocked(g)&&classSpellComponentsAvailable(g,'druid','produce-flame')&&(!state.produceFlameExpiresMinute||state.produceFlameExpiresMinute<=g.minutes))add('druid:produce-flame',['Создать пламя','Conjure Flame'],'Bonus','Produce Flame; duration 10 minutes');
   if(level(g,'sorcerer')&&remaining(g,'innate-sorcery')&&!s.active.innateSorcery)add('sorcerer:innate-sorcery',['Врождённое чародейство','Innate Sorcery'],'Bonus','1 minute; sorcerer spell attacks advantage; +1 DC');
   if(level(g,'monk')&&g.enemy!.zone===0){if(canUseMartialArts(g))add('monk:unarmed',['Безоружный удар','Unarmed Strike'],'Bonus',`1d${s.mechanics.martialArtsDie} + STR/DEX`);if(level(g,'monk')>=2&&remaining(g,'focus'))add('monk:flurry-of-blows',['Шквал ударов','Flurry of Blows'],'Bonus',canUseMartialArts(g)?'1 Focus; two Martial Arts Unarmed Strikes':'1 Focus; two ordinary STR Unarmed Strikes (no Martial Arts die)');}
@@ -223,7 +235,7 @@ export function classCombatActions(game:Game):Action[]{
  }
  if(level(g,'fighter')>=2&&remaining(g,'action-surge')&&state.actionSurgeRound!==g.enemy!.round)add('fighter:action-surge',['Всплеск действий','Action Surge'],'Free','One extra action; cannot take Magic');
  if(level(g,'barbarian')>=2&&classMainActionAvailable(g)&&state.recklessRound!==g.enemy!.round)add('barbarian:reckless-attack',['Безрассудная атака','Reckless Attack'],'Free','STR attack advantage; attacks against you advantage until next turn');
- if(activeHex(g)||state.huntersMark)add('concentration:drop',['Прекратить концентрацию','Drop Concentration'],'Free','End your active concentration without spending an action');
+ if(activeHex(g)||activeHuntersMark(g)||state.ensnaringStrike||activeEntangle(g)||activeMoonbeam(g))add('concentration:drop',['Прекратить концентрацию','Drop Concentration'],'Free','End your active concentration without spending an action');
  if(level(g,'cleric')>=2&&remaining(g,'cleric-channel-divinity')&&classMainActionAvailable(g,true)&&g.enemy!.zone<=1&&visibleClassTarget(g)&&!g.flags.includes('antimagic')&&!g.flags.includes('emp_antimagic')){
   add('cleric:divine-spark:radiant',['Божественная искра: сияние','Divine Spark: radiant'],'Magic','Channel Divinity; CON save for half; d8 + WIS');
   add('cleric:divine-spark:necrotic',['Божественная искра: некротическая','Divine Spark: necrotic'],'Magic','Channel Divinity; CON save for half; d8 + WIS');
@@ -261,6 +273,8 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(!isClassCombat(game)||!admitted)throw new RangeError(`Class action unavailable: ${id}`);
  if((id.endsWith(':ice-knife')||id.endsWith(':shatter'))&&game.enemy!.zone===0&&!host.damageSelf)throw new RangeError('Spell self-risk requires the typed self-damage reducer');
  const g=game,state=ensureClassCombat(g),s=sheet(g);const [,owner,feature,spellId,damageChoice]=id.split(':');
+ if(owner==='moonbeam'){queueMoonbeam(g,id,rng,host);return true;}
+ if(owner==='entangle'){queueEntangle(g,id,rng);return true;}
  if(owner==='spell-ray'){
   const effect=state.pending,sequence=effect?.attackSequence;
   if(!effect||!sequence?.awaitingTarget||sequence.combatId!==state.combatId||sequence.round!==g.enemy!.round)throw new RangeError('No current spell ray target decision');
@@ -302,7 +316,7 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
   return true;
  }
  const declinedSmite=owner==='end-turn'&&Boolean(state.smiteWindow);
- state.smiteWindow=owner==='paladin'&&feature==='divine-smite'?state.smiteWindow:undefined;
+ state.smiteWindow=(owner==='paladin'&&feature==='divine-smite'||owner==='ranger'&&feature==='ensnaring-strike')?state.smiteWindow:undefined;
  if(owner==='end-turn'){if(declinedSmite&&host.continueAttack?.(g,rng))return true;host.endTurn(g,rng);return true;}
  if(owner==='equipment'){
   const equipment=characterEquipment(s),material=equipment.material;
@@ -340,12 +354,21 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(owner==='warlock'&&feature==='hex-transfer'){const curse=state.hex!;curse.target=g.combatTarget;curse.targetCombatId=state.combatId;curse.droppedAt=undefined;g.bonusUsed=true;return true;}
  if(owner==='fighter'&&feature==='action-surge'){g.pilot!.sheet=spendClassResource(s,'action-surge');state.surgeActions++;state.actionSurgeRound=g.enemy!.round;return true;}
  if(owner==='barbarian'&&feature==='reckless-attack'){state.recklessRound=g.enemy!.round;return true;}
- if(owner==='barbarian'&&feature==='rage'){g.pilot!.sheet=activateClassFeature(s,'rage');state.rageExpiresRound=g.enemy!.round+2;state.rageMaxRound=g.enemy!.round+100;g.role.rageRounds=2;g.bonusUsed=true;return true;}
+ if(owner==='barbarian'&&feature==='rage'){loseClassConcentration(g);g.role.concentration=null;g.role.concentrationRounds=0;g.buffs.summon=0;g.pilot!.sheet=activateClassFeature(s,'rage');state.rageExpiresRound=g.enemy!.round+2;state.rageMaxRound=g.enemy!.round+100;g.role.rageRounds=2;g.bonusUsed=true;return true;}
  if(owner==='druid'&&feature==='produce-flame'){state.produceFlameExpiresMinute=g.minutes+10;g.bonusUsed=true;return true;}
  if(owner==='sorcerer'&&feature==='innate-sorcery'){g.pilot!.sheet=activateClassFeature(s,'innate-sorcery');state.innateExpiresRound=g.enemy!.round+10;g.bonusUsed=true;return true;}
  if(owner==='fighter'&&feature==='second-wind'){g.pilot!.sheet=spendClassResource(s,'second-wind');host.heal(g,recordEffectRoll(g,'healing',name(g,['Второе дыхание','Second Wind']),rng,r=>rollDie(r,10)+level(g,'fighter')));g.bonusUsed=true;return true;}
  if(owner==='paladin'&&feature==='lay-on-hands'){const amount=Math.min(remaining(g,'lay-on-hands'),g.hero.maxHp-g.hero.hp);g.pilot!.sheet=spendClassResource(s,'lay-on-hands',amount);host.heal(g,amount);g.bonusUsed=true;return true;}
- if(owner==='ranger'&&feature==='hunters-mark'){if(remaining(g,'hunters-mark-free'))g.pilot!.sheet=spendClassResource(s,'hunters-mark-free');else {const pay=slotPayment(g,'ranger',1)!;g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);}loseClassConcentration(g);state.huntersMark={target:g.combatTarget,expiresMinute:g.minutes+60};g.bonusUsed=true;g.role.concentration=null;return true;}
+ if(owner==='ranger'&&feature==='hunters-mark-transfer'){const mark=activeHuntersMark(g)!;mark.target=g.combatTarget;mark.targetCombatId=g.pilot!.combatSerial;mark.dropped=false;g.bonusUsed=true;return true;}
+ if(owner==='ranger'&&feature==='hunters-mark'){let slot=1;if(!spellId&&remaining(g,'hunters-mark-free'))g.pilot!.sheet=spendClassResource(s,'hunters-mark-free');else {const pay=spellId?{level:Number(spellId),pool:'standard' as const}:slotPayment(g,'ranger',1)!;slot=pay.level;g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);}loseClassConcentration(g);state.huntersMark={target:g.combatTarget,targetCombatId:g.pilot!.combatSerial,expiresMinute:g.minutes+(slot>=5?1440:slot>=3?480:60)};g.bonusUsed=true;g.role.concentration=null;g.buffs.summon=0;return true;}
+ if(owner==='ranger'&&feature==='ensnaring-strike'){
+  const pay=spellId?{level:Number(spellId),pool:'standard' as const}:slotPayment(g,'ranger',1)!,bonus=host.targetSaveBonus(g,'str');
+  if(!Number.isSafeInteger(bonus))throw new RangeError('Ensnaring Strike requires the actual target STR save');
+  g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);loseClassConcentration(g);g.role.concentration=null;g.buffs.summon=0;g.bonusUsed=true;state.smiteWindow=undefined;
+  state.ensnaringStrike={target:g.combatTarget,combatId:g.pilot!.combatSerial,expiresMinute:g.minutes+1,dc:s.spellcasting.find(c=>c.classId==='ranger')!.saveDC,dice:pay.level};
+  const large=['Large','Huge','Gargantuan'].includes(actor(g).size),rawFaces=[rollDie(rng,20),...(large?[rollDie(rng,20)]:[])];
+  g.pending={roller:'other',kind:'class:ensnaring-strike',label:name(g,['Опутывающий удар · Сила','Ensnaring Strike · Strength']),dc:state.ensnaringStrike.dc,bonus,face:Math.max(...rawFaces),rawFaces,damage:0,criticalDamage:0,advantage:large?1:0};return true;
+ }
  if(owner==='paladin'&&feature==='divine-smite'){const hit=state.smiteWindow!;let dice=2+(['Fiend','Undead'].includes(hit.creature.creatureType)?1:0);if(remaining(g,'divine-smite-free'))g.pilot!.sheet=spendClassResource(s,'divine-smite-free');else {const pay=slotPayment(g,'paladin',1)!;g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);dice+=pay.level-1;}host.damageEnemy(g,rollDice(rng,dice*(hit.critical?2:1),8),'radiant');g.bonusUsed=true;state.smiteWindow=undefined;if(!host.continueAttack?.(g,rng))endIfDone(g,rng,host);return true;}
  if(owner==='monk'&&(feature==='step-of-the-wind'||feature==='patient-defense')||owner==='rogue'&&['dash','disengage'].includes(feature)){if(feature==='patient-defense')g.pilot!.sheet=spendClassResource(s,'focus');g.bonusUsed=true;g.movementUsed=false;if(feature==='disengage'||feature==='patient-defense')g.flags.push('class-disengage:'+g.enemy!.round);if(feature==='patient-defense')g.flags.push('class-dodge:'+g.enemy!.round);return true;}
  if(owner==='rogue'&&feature==='hide'){g.bonusUsed=true;const face=rollDie(rng,20),bonus=modifier(s.abilities.dex)+(g.hero.skillProficiencies?.includes('stealth')?s.proficiencyBonus*(g.hero.expertiseSkills?.includes('stealth')?2:1):0)-2*g.hero.exhaustion;g.pending={kind:'class:rogue-hide',label:name(g,['Хитрое действие: засада','Cunning Action: Hide']),dc:15,bonus,face,rawFaces:[face],damage:0,criticalDamage:0,advantage:0,bonusAction:true};return true;}
@@ -395,7 +418,7 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(spell.kind==='auto'){// All missiles strike simultaneously; one damage roll is shared by the darts.
   const damage=recordEffectRoll(g,'damage',name(g,spell.name),rng,r=>(rollDie(r,4)+1)*scale);host.damageEnemy(g,damage,spell.type);endIfDone(g,rng,host);return true;}
  const advantage=spell.kind==='attack'&&classId==='sorcerer'&&s.active.innateSorcery;
- const rolled=spell.kind==='attack'?firstAttackFaces(g,rng,advantage):{face:rollDie(rng,20),rawFaces:[] as number[],advantage:0};
+ const rolled=spell.kind==='attack'?firstAttackFaces(g,rng,advantage):{face:rollD20(rng,false,spell.ability==='dex'&&soloRestrained(g,g.combatTarget)),rawFaces:[] as number[],advantage:0};
  const face=rolled.face,rawFaces=rolled.rawFaces.length?rolled.rawFaces:[rolled.face];
  const beams=spellId==='eldritch-blast'?cantripScale(s.totalLevel):1;
  const dice=spellId==='eldritch-blast'?1:scale;
@@ -411,7 +434,7 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(iceTargets){
   const conditions=[...new Set([...g.hero.conditions,...s.conditions])] as Condition[],effects=conditionEffects(conditions,g.hero.exhaustion);
   const saveBonus=modifier(s.abilities.dex)+(s.savingThrows.includes('dex')?s.proficiencyBonus:0)-2*g.hero.exhaustion+Object.values(g.modifiers??{}).reduce((total,m)=>total+(m.saveBonus??0),0);
-  state.pending.iceBurst={damage:rollDice(rng,slotLevel+1,6),dc:spellDC,targets:iceTargets.map(t=>({...t,face:rollDie(rng,20)})),...(g.enemy!.zone===0?{self:{face:rollD20(rng,classTurnDefense(g).dodging&&!effects.speedZero,effects.dexteritySaveDisadvantage),bonus:saveBonus,conditions}}:{})};
+  state.pending.iceBurst={damage:rollDice(rng,slotLevel+1,6),dc:spellDC,targets:iceTargets.map(t=>({...t,face:rollD20(rng,false,soloRestrained(g,t.target))})),...(g.enemy!.zone===0?{self:{face:rollD20(rng,classTurnDefense(g).dodging&&!effects.speedZero,effects.dexteritySaveDisadvantage),bonus:saveBonus,conditions}}:{})};
  }
  return true;
 }
@@ -442,7 +465,7 @@ function rollIceKnifeBurst(g:ClassGame,effect:PendingSpell,rng:RNG,damageRng:RNG
  const s=sheet(g),conditions=[...new Set([...g.hero.conditions,...s.conditions])] as Condition[],effects=conditionEffects(conditions,g.hero.exhaustion);
  const bonus=modifier(s.abilities.dex)+(s.savingThrows.includes('dex')?s.proficiencyBonus:0)-2*g.hero.exhaustion+Object.values(g.modifiers??{}).reduce((sum,m)=>sum+(m.saveBonus??0),0);
  const casting=s.spellcasting.find(c=>c.classId===effect.classId)!;
- effect.iceBurst={damage:rollDice(damageRng,effect.slotLevel+1,6),dc:casting.saveDC,targets:targets.map(t=>({...t,face:rollDie(rng,20)})),...(g.enemy!.zone===0?{self:{face:rollD20(rng,classTurnDefense(g).dodging&&!effects.speedZero,effects.dexteritySaveDisadvantage),bonus,conditions}}:{})};
+ effect.iceBurst={damage:rollDice(damageRng,effect.slotLevel+1,6),dc:casting.saveDC,targets:targets.map(t=>({...t,face:rollD20(rng,false,soloRestrained(g,t.target))})),...(g.enemy!.zone===0?{self:{face:rollD20(rng,classTurnDefense(g).dodging&&!effects.speedZero,effects.dexteritySaveDisadvantage),bonus,conditions}}:{})};
 }
 function resolveSpellRay(g:ClassGame,p:ClassPending,effect:PendingSpell,rng:RNG,host:ClassActionHost):boolean{
  const sequence=effect.attackSequence!,state=ensureClassCombat(g);
@@ -453,10 +476,11 @@ function resolveSpellRay(g:ClassGame,p:ClassPending,effect:PendingSpell,rng:RNG,
   p.criticalDamage=result.critical?rollDice(damageRng,sequence.dice.count,sequence.dice.sides):0;
   const radiant=sequence.radiantDice?rollDice(damageRng,sequence.radiantDice*(result.critical?2:1),6):0;
   // Capture all components before a lethal base component records the Hex drop.
+  const mark=classHuntersMarkHitDamage(g,damageRng,result.critical);
   const curse=classHexHitDamage(g,damageRng,result.critical);
   host.damageEnemy(g,Math.max(0,p.damage+p.criticalDamage),effect.damageType);
   if(radiant)host.damageEnemy(g,radiant,'radiant');
-  if(curse)host.damageEnemy(g,curse,'necrotic');
+  if(curse)host.damageEnemy(g,curse,'necrotic');if(mark)host.damageEnemy(g,mark,'force');
   if(effect.spellId==='guiding-bolt')state.guidingBolt={target:g.combatTarget,combatId:state.combatId,expiresRound:g.enemy!.round+1};
   if(effect.spellId==='ray-of-frost')target(g).slowed=10;
  }
@@ -482,8 +506,12 @@ function resolveSpellRay(g:ClassGame,p:ClassPending,effect:PendingSpell,rng:RNG,
 }
 export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:ClassActionHost):boolean{
  if(!p.kind.startsWith('class:'))return false;if(!isClassCombat(game))throw new RangeError('Missing class character');const g=game,state=ensureClassCombat(g);
+ if(p.kind==='class:ensnaring-strike'){if(p.face+p.bonus>=p.dc)state.ensnaringStrike=undefined;if(!host.continueAttack?.(g,rng))endIfDone(g,rng,host);return true;}
+ if(p.kind==='class:moonbeam-concentration'){const resume=g.classCombat!.moonbeamResume;if(p.face+p.bonus<p.dc)loseClassConcentration(g);resumeMoonbeamWorkflow(g,resume,rng,host);return true;}
+ if(p.kind==='class:moonbeam'){const b=g.classCombat!.moonbeamPending;if(!b)throw new RangeError('Missing persisted Moonbeam burst');g.classCombat!.moonbeamPending=undefined;if(b.saves[0]?.target==='self'){b.saves[0].face=p.face;b.saves[0].success=p.face+b.saves[0].bonus>=p.dc;}resolveMoonbeam(g,b,rng,host);if(g.pending)return true;resumeMoonbeamWorkflow(g,g.classCombat!.moonbeamResume,rng,host);return true;}
+ if(p.kind==='class:entangle'){resolveEntangle(g);return true;}
  if(p.kind==='class:rogue-hide'){if(p.face+p.bonus>=p.dc){g.hideSearchDC=p.face+p.bonus;if(!g.hero.conditions.includes('Invisible'))g.hero.conditions.push('Invisible');}return true;}
- if(p.kind==='class:monk-unarmed'){for(const attack of [p,...(p.secondAttack?[p.secondAttack]:[])]){const result=resolveAttack(attack.face,p.bonus,p.dc);if(result.hit){const curse=classHexHitDamage(g,rng,result.critical);host.damageEnemy(g,Math.max(0,attack.damage+(result.critical?attack.criticalDamage:0)),'bludgeoning');if(curse)host.damageEnemy(g,curse,'necrotic');}}if(host.battleWon(g))host.victory(g);return true;}
+ if(p.kind==='class:monk-unarmed'){for(const attack of [p,...(p.secondAttack?[p.secondAttack]:[])]){const result=resolveAttack(attack.face,p.bonus,p.dc);if(result.hit){const mark=classHuntersMarkHitDamage(g,rng,result.critical);const curse=classHexHitDamage(g,rng,result.critical);host.damageEnemy(g,Math.max(0,attack.damage+(result.critical?attack.criticalDamage:0)),'bludgeoning');if(curse)host.damageEnemy(g,curse,'necrotic');if(mark)host.damageEnemy(g,mark,'force');}}if(host.battleWon(g))host.victory(g);return true;}
  const effect=state.pending;if(!effect||p.kind!==`class:${effect.spellId}`)throw new RangeError('Class pending identity mismatch');
  if(effect.target!==g.combatTarget)throw new RangeError('The committed class spell target changed');
  if(effect.attackSequence)return resolveSpellRay(g,p,effect,rng,host);
@@ -501,7 +529,7 @@ export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:
  }
  else if(effect.areaSaves){const original=g.combatTarget;for(const savedTarget of effect.areaSaves){g.combatTarget=savedTarget.target;const saved=savedTarget.target===effect.target?p.face+p.bonus>=p.dc:savedTarget.face+savedTarget.bonus>=p.dc;host.damageEnemy(g,saved?Math.floor(p.damage/2):p.damage,effect.damageType);}g.combatTarget=original;}
  else if(effect.kind==='save'){const saved=p.face+p.bonus>=p.dc;if(!saved||effect.half)host.damageEnemy(g,saved?Math.floor(p.damage/2):p.damage,effect.damageType);if(!saved&&effect.spellId==='vicious-mockery')target(g).sapped=true;}
- else for(const attack of [p,...(p.secondAttack?[p.secondAttack]:[]),...(effect.extraRolls??[])]){const result=resolveAttack(attack.face,p.bonus,p.dc);if(result.hit){const curse=classHexHitDamage(g,rng,result.critical);host.damageEnemy(g,attack.damage+(result.critical?attack.criticalDamage:0),effect.damageType);if(effect.trueStrikeRadiant)host.damageEnemy(g,effect.trueStrikeRadiant.damage+(result.critical?effect.trueStrikeRadiant.criticalDamage:0),'radiant');if(curse)host.damageEnemy(g,curse,'necrotic');if(effect.spellId==='guiding-bolt')state.guidingBolt={target:g.combatTarget,combatId:state.combatId,expiresRound:g.enemy!.round+1};if(effect.spellId==='ray-of-frost')target(g).slowed=10;}}
+ else for(const attack of [p,...(p.secondAttack?[p.secondAttack]:[]),...(effect.extraRolls??[])]){const result=resolveAttack(attack.face,p.bonus,p.dc);if(result.hit){const mark=classHuntersMarkHitDamage(g,rng,result.critical);const curse=classHexHitDamage(g,rng,result.critical);host.damageEnemy(g,attack.damage+(result.critical?attack.criticalDamage:0),effect.damageType);if(effect.trueStrikeRadiant)host.damageEnemy(g,effect.trueStrikeRadiant.damage+(result.critical?effect.trueStrikeRadiant.criticalDamage:0),'radiant');if(curse)host.damageEnemy(g,curse,'necrotic');if(mark)host.damageEnemy(g,mark,'force');if(effect.spellId==='guiding-bolt')state.guidingBolt={target:g.combatTarget,combatId:state.combatId,expiresRound:g.enemy!.round+1};if(effect.spellId==='ray-of-frost')target(g).slowed=10;}}
  if(effect.iceBurst){
   const burst=effect.iceBurst,original=g.combatTarget;
   for(const saved of burst.targets){g.combatTarget=saved.target;if(saved.automaticFailure||saved.face+saved.bonus<burst.dc)host.damageEnemy(g,burst.damage,'cold');}
@@ -515,7 +543,7 @@ export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:
 export function classWeaponHitBonus(game:Game,rng:RNG,critical:boolean,ability?:Ability):number{
  if(!isClassCombat(game))return 0;const g=game,state=ensureClassCombat(g),s=sheet(g);let amount=0;
  if(s.active.rage&&(ability??classDefinition(s.classId).key)==='str')amount+=s.mechanics.rageDamage;
- if(state.huntersMark&&state.huntersMark.target===g.combatTarget&&g.minutes<state.huntersMark.expiresMinute)amount+=rollDice(rng,critical?2:1,6);
+
  return amount;
 }
 /** Call immediately after a melee weapon/unarmed hit, before finishing the Attack action. */
@@ -534,10 +562,10 @@ export function classWeaponAttackBegan(game:Game){if(isClassCombat(game)){const 
 export const CLASS_ACTION_SUPPORT_GAPS={
  bard:['ally-targeting:bardic-inspiration','spell:sleep','spell:dissonant-whispers'],
  cleric:['channel-divinity:ally-divine-spark','channel-divinity:turn-undead','spell:spirit-guardians'],
- druid:['wild-shape:beast-statblocks','spell:entangle','spell:moonbeam'],
+ druid:['wild-shape:beast-statblocks'],
  fighter:['feature:tactical-mind'],monk:['focus:heightened-focus-L10'],
  paladin:['subclass:sacred-weapon'],
- ranger:['spell:ensnaring-strike'],rogue:['feature:cunning-strike'],
+ ranger:[],rogue:['feature:cunning-strike'],
  sorcerer:['metamagic:selections-and-intents'],warlock:['invocation:explicit-selection'],
  wizard:['spell:hold-person','feature:arcane-recovery'],
  spatial:['spell:fireball-unpositioned-allies','spell:fireball-scenery-only-aim','spell:fireball-unseen-origin-relocation'],
@@ -558,8 +586,8 @@ export function classAttackAdvantages(game:Game,ability:Ability):{reckless:boole
 export function classTurnDefense(game:Game):{dodging:boolean;disengaging:boolean}{
  return isClassCombat(game)&&game.enemy?{dodging:game.flags.includes(`class-dodge:${game.enemy.round}`),disengaging:game.flags.includes(`class-disengage:${game.enemy.round}`)}:{dodging:false,disengaging:false};
 }
-export function loseClassConcentration(game:Game){if(isClassCombat(game)&&game.classCombat){game.classCombat.huntersMark=undefined;game.classCombat.hex=undefined;}}
-export function classHasConcentration(game:Game):boolean{return Boolean(activeHex(game)||isClassCombat(game)&&game.classCombat?.huntersMark&&game.classCombat.huntersMark.expiresMinute>game.minutes);}
+export function loseClassConcentration(game:Game){if(isClassCombat(game)&&game.classCombat){game.classCombat.huntersMark=undefined;game.classCombat.hex=undefined;game.classCombat.ensnaringStrike=undefined;game.classCombat.moonbeam=undefined;game.classCombat.moonbeamMove=undefined;game.classCombat.moonbeamResume=undefined;game.classCombat.moonbeamPending=undefined;game.classCombat.entangle=undefined;game.classCombat.entanglePending=undefined;}}
+export function classHasConcentration(game:Game):boolean{return Boolean(activeMoonbeam(game)||activeEntangle(game)||activeHex(game)||activeHuntersMark(game)||classEnsnaringRestrained(game,'main')||classEnsnaringRestrained(game,'minion'));}
 
 /** PHB2024: simple melee or Light martial melee weapon; no worn armor or wielded shield. */
 export function canUseMartialArts(game:Game):boolean{
@@ -569,7 +597,7 @@ export function canUseMartialArts(game:Game):boolean{
 }
 
 /** Current solo scene distances are 5/20/50 ft; visible opponents are represented by enemy/minion. */
-function visibleClassTarget(g:Game):boolean{return Boolean(g.enemy&&target(g).hp>0&&!g.hero.conditions.includes('Blinded')&&(!isClassCombat(g)||!sheet(g).conditions.includes('Blinded')));}
+function visibleClassTarget(g:Game):boolean{return Boolean(g.enemy&&target(g).hp>0&&attackContext(g).sees&&!g.hero.conditions.includes('Blinded')&&(!isClassCombat(g)||!sheet(g).conditions.includes('Blinded')));}
 function activeHex(g:Game):ClassCombatState['hex']{
  if(!isClassCombat(g)||!g.classCombat?.hex||g.classCombat.hex.expiresMinute<=g.minutes||g.hero.hp<=0||!conditionEffects([...new Set([...sheet(g).conditions,...g.hero.conditions])] as Condition[],g.hero.exhaustion).canConcentrate)return;
  return g.classCombat.hex;
@@ -582,7 +610,7 @@ export function classMovementLocked(game:Game):boolean{
 /** Call once for each attack roll, before combining all Advantage/Disadvantage sources. */
 export function consumeClassAttackAdvantage(game:Game):boolean{
  if(!isClassCombat(game)||!game.enemy)return false;
- const state=ensureClassCombat(game);let advantage=false;
+ const state=ensureClassCombat(game),mark=activeHuntersMark(game);let advantage=soloRestrained(game,game.combatTarget)||Boolean(mark&&mark.targetCombatId===game.pilot!.combatSerial&&mark.target===game.combatTarget&&!mark.dropped&&level(game,'ranger')>=17);
  if(state.steadyAim?.unused){state.steadyAim.unused=false;advantage=true;}
  const bolt=state.guidingBolt;
  if(bolt&&bolt.target===game.combatTarget){state.guidingBolt=undefined;advantage=true;}
@@ -596,6 +624,7 @@ export function classHexHitDamage(game:Game,rng:RNG,critical:boolean):number{
 }
 /** Record at the original target's 0-HP transition, before victory/target switching. */
 export function classTargetDropped(game:Game,targetId:'main'|'minion'):void{
+ const mark=activeHuntersMark(game);if(mark&&isClassCombat(game)&&mark.targetCombatId===game.pilot!.combatSerial&&mark.target===targetId)mark.dropped=true;
  const curse=activeHex(game);
  if(!curse||!isClassCombat(game)||!game.enemy||curse.targetCombatId!==game.pilot!.combatSerial||curse.target!==targetId)return;
  const creature=targetId==='minion'?game.enemy.minion:game.enemy;
@@ -627,4 +656,48 @@ export function classDeflectAttack(game:Game,amount:number,type:DamageType,rng:R
  if(!isClassCombat(game)||!canDeflectAttack(game,type))return {damage:amount,reduced:0};
  const reduced=Math.min(amount,rollDie(rng,10)+modifier(sheet(game).abilities.dex)+level(game,'monk'));
  game.reactionUsed=true;return {damage:amount-reduced,reduced};
+}
+
+/** PHB2024 Hunter's Mark: exact creature identity survives target switches and encounters. */
+function activeHuntersMark(g:Game):ClassCombatState['huntersMark']{
+ if(!isClassCombat(g)||!g.classCombat?.huntersMark||g.classCombat.huntersMark.expiresMinute<=g.minutes||g.hero.hp<=0||!conditionEffects([...new Set([...sheet(g).conditions,...g.hero.conditions])] as Condition[],g.hero.exhaustion).canConcentrate)return;
+ return g.classCombat.huntersMark;
+}
+export function classHuntersMarkHitDamage(g:Game,rng:RNG,critical:boolean):number{
+ const mark=activeHuntersMark(g);if(!mark||!isClassCombat(g)||mark.targetCombatId!==g.pilot!.combatSerial||mark.target!==g.combatTarget||mark.dropped)return 0;
+ return rollDice(rng,critical?2:1,level(g,'ranger')>=20?10:6);
+}
+function ensnaringAvailable(g:ClassGame):boolean{return Boolean(level(g,'ranger')&&g.classCombat?.loadout.ranger?.includes('ensnaring-strike')&&!g.bonusUsed&&!magicBlocked(g)&&slotPayment(g,'ranger',1)&&classSpellComponentsAvailable(g,'ranger','ensnaring-strike'));}
+export function openClassEnsnaringWindow(g:Game,critical:boolean):void{
+ if(isClassCombat(g)&&g.phase==='combat'&&g.hero.hp>0&&target(g)?.hp>0&&characterEquipment(sheet(g)).weapon&&ensnaringAvailable(g))ensureClassCombat(g).smiteWindow={target:g.combatTarget,critical,round:g.enemy!.round,combatId:g.pilot!.combatSerial,hitVersion:g.version,creature:targetCreatureIdentity(g)};
+}
+export function classEnsnaringRestrained(g:Game,targetId:'main'|'minion'):boolean{
+ const effect=g.classCombat?.ensnaringStrike;
+ return Boolean(isClassCombat(g)&&effect&&effect.target===targetId&&effect.combatId===g.pilot!.combatSerial&&effect.expiresMinute>g.minutes&&g.hero.hp>0&&conditionEffects([...sheet(g).conditions,...g.hero.conditions] as Condition[],g.hero.exhaustion).canConcentrate);
+}
+/** The authored solo adversary chooses to spend its Action attempting escape.
+ * Damage precedes that check; escaping uses Athletics, not a STR saving throw. */
+export function classEnsnaringEnemyStart(g:Game,targetId:'main'|'minion',rng:RNG,host:ClassActionHost):boolean{
+ if(!classEnsnaringRestrained(g,targetId))return false;
+ const effect=g.classCombat!.ensnaringStrike!,original=g.combatTarget;g.combatTarget=targetId;
+ const damage=recordEffectRoll(g,'damage',name(g,['Опутывающий удар','Ensnaring Strike']),rng,r=>rollDice(r,effect.dice,6));host.damageEnemy(g,damage,'piercing');
+ const creature=target(g);if(creature.hp<=0){g.classCombat!.ensnaringStrike=undefined;g.combatTarget=original;return true;}
+ if(!creature.stunned){const face=rollDie(rng,20),bonus=modifier(actor(g).abilities.str)+(actor(g).athleticsProficient?actor(g).pb:0);host.narrate(g,`Враг тратит действие, чтобы вырваться: Атлетика ${face} + ${bonus} против ${effect.dc}.`,`The enemy spends its Action escaping: Athletics ${face} + ${bonus} vs ${effect.dc}.`);if(face+bonus>=effect.dc)g.classCombat!.ensnaringStrike=undefined;}
+ g.combatTarget=original;return !creature.stunned;
+}
+
+export function classHuntersMarkDamageProtected(g:Game):boolean{return Boolean(activeHuntersMark(g)&&isClassCombat(g)&&level(g,'ranger')>=13);}
+
+
+function resumeMoonbeamWorkflow(g:ClassGame,resume:MoonbeamResume|undefined,rng:RNG,host:ClassActionHost){
+ if(g.hero.hp<=0||g.phase==='death'||g.phase==='epilogue')return;
+ if(host.battleWon(g)){host.victory(g);return;}
+ g.classCombat!.moonbeamResume=undefined;
+ if(resume?.kind==='hero-end'){host.endTurn(g,rng,resume.guard);return;}
+ if(resume?.kind==='hero-move'){if(!host.resumeAreaMovement)throw new RangeError('Missing area movement continuation reducer');host.resumeAreaMovement(g,resume.zone,resume.endTurn,resume.guard,rng);return;}
+ continueMoonbeamMove(g,rng,host);
+}
+
+export function soloRestrained(g: Game, targetId: 'main' | 'minion' | 'ally'): boolean {
+ return entangleRestrained(g, targetId) || (targetId !== 'ally' && classEnsnaringRestrained(g, targetId));
 }

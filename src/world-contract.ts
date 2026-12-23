@@ -2,6 +2,8 @@ import type {WorldOntology,WorldClassCard,WorldSpeciesCard,DiegeticEntry} from '
 import type {Ability} from './classes.ts'
 
 export type WorldProfile = WorldOntology & {
+ /** Shared presentation suffix authored by the builder. Legacy rosters omit it. */
+ worldQualifier?:string
  corePremise:string
  materialCulture:string
  skillAliases: Record<string,string>

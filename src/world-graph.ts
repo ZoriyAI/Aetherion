@@ -16,8 +16,21 @@ export function authorLocalFootRoutes(config:Config,graph:WorldGraph):Record<str
 export const WORLD_ROLES=['harbor','archive','market','forge','observatory','sanctuary','spire'] as const
 const localized=z.strictObject({ru:z.string().trim().min(1).max(600),en:z.string().trim().min(1).max(600)})
 const identity=z.string().regex(/^[a-z][a-z0-9-]{0,79}$/)
+// Strict data boundary for generated cover. No executable actions, token
+// overrides, arbitrary defense bonuses or client-selected exclusions.
+const coord=z.number().int().min(-500).max(500).multipleOf(5)
+const extent=z.number().int().min(5).max(100).multipleOf(5)
+const terrainSchema=z.strictObject({
+ distanceMetric:z.enum(['grid_5ft','euclidean']).optional(),
+ obstacles:z.array(z.strictObject({
+  id:identity.refine(key=>key!=='constructor'&&key!=='prototype'),
+  kind:z.enum(['pillar','wall','low_wall','arrow_slit','barricade']),
+  x:coord,y:coord,z:coord.optional(),widthFt:extent,heightFt:extent,verticalHeightFt:extent.optional(),
+  cover:z.enum(['half','three_quarters','total'])
+ })).max(64).refine(rows=>new Set(rows.map(o=>o.id)).size===rows.length)
+})
 const graphShape=z.strictObject({start:identity,nodes:z.array(z.strictObject({
- lighting:z.enum(['bright','dim','darkness']).optional(),id:identity,role:z.enum([...WORLD_ROLES,'branch']),links:z.array(identity).min(1).max(48),
+ terrain:terrainSchema.optional(),lighting:z.enum(['bright','dim','darkness']).optional(),id:identity,role:z.enum([...WORLD_ROLES,'branch']),links:z.array(identity).min(1).max(48),
  name:localized,desc:localized,secret:localized,poi:localized
 })).min(WORLD_ROLES.length).max(48)})
 

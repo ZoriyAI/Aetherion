@@ -1,3 +1,4 @@
+import {soloRestrained} from './class-actions.ts';
 import {coverBonus,evaluateSphereAoE,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
 import {burnSupport,combatSupport} from './solo-support.ts';
 import {hydrateSoloGrid,soloGridView} from './solo-grid.ts';
@@ -194,13 +195,13 @@ export function rollFireball(g:ClassGame,aim:FireballAim,rng:RNG,host:ClassActio
    const ally=combatSupport(g);
    if(!ally||ally.dead)throw new RangeError('Missing live support profile');
    const conditions:Condition[]=ally.hp===0?['Unconscious']:[];
-   return {target,bonus:ally.dexSaveBonus+(aim.cover.ally??0),conditions,advantage:false,disadvantage:false};
+   return {target,bonus:ally.dexSaveBonus+(aim.cover.ally??0),conditions,advantage:false,disadvantage:soloRestrained(g,target)};
   }
   const actor=target==='main'?g.enemy!:g.enemy!.minion!;
   const bonus=host.targetSaveBonus({...g,combatTarget:target},'dex')+(aim.cover[target]??0);
   if(!Number.isSafeInteger(bonus))throw new RangeError('Missing Dexterity saving throw');
   const conditions:Condition[]=actor.stunned>0?['Stunned']:[];
-  return {target,bonus,conditions,advantage:false,disadvantage:false};
+  return {target,bonus,conditions,advantage:false,disadvantage:soloRestrained(g,target)};
  });
  const rolls=actors.map(a=>{
   // No d20 is consumed for an automatic failure. Zero is an internal

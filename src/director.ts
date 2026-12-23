@@ -64,8 +64,9 @@ export async function compressChronicle(view:View):Promise<string[]> {
 function offlineRoute(view:View,text:string):Decision {
   const value=normalize(affirmativeIntentText(text))
   if(!value)return {id:'say',text:text.trim().slice(0,2000)}
-  const exact=view.actions.find(a=>normalize(a.label)===value||normalize(a.id)===value)
-  if(exact)return {id:exact.id}
+  const exact=view.actions.filter(a=>normalize(a.label)===value||normalize(a.id)===value)
+  if(exact.length===1)return {id:exact[0].id}
+  if(exact.length>1)return {id:'say',text:text.trim().slice(0,2000)}
   // Explicit verb families only; low confidence stays an improvisation for engine validation.
   const families:[RegExp,RegExp][]=[
     [/\battack\b|атак|удар|бью/,/attack|strike|melee|атак|удар/],
@@ -116,8 +117,13 @@ function spokenTrap(view:View,clean:string):Decision|undefined {
   const offered=prefix?view.actions.filter(a=>a.id.startsWith(prefix)):[]
   return offered.length===1?{id:offered[0].id}:clarify
 }
+function ambiguousLabel(view:View,text:string){
+ const key=normalize(affirmativeIntentText(text))
+ return Boolean(key)&&view.actions.filter(a=>normalize(a.label)===key||normalize(a.id)===key).length>1
+}
 export async function routeSpeech(view:View,text:string):Promise<Decision> {
   const clean=String(text??'').trim().slice(0,2000)
+  if(ambiguousLabel(view,clean))return {id:'say',text:clean}
   const explicit=spokenHitPoints(view,clean)??spokenTrap(view,clean)
   if(explicit)return explicit
   const entry=!hasIntentNegation(clean)&&offeredCatalogAction(view,clean)
@@ -137,6 +143,7 @@ export async function adjudicateDeclaration(view:View,text:string,source?:Game&{
  const clarify=():DeclarationVerdict=>({verdict:'CLARIFY',reason:reason('Уточните одно действие и его цель. Бросок и трата ресурсов ещё не выполнялись.','Clarify one action and its target. No die has been rolled and no resource has been spent.')})
  const reference=rulesReference(view.locale,clean)
  if(reference)return {verdict:'REFERENCE',reason:reference}
+ if(ambiguousLabel(view,clean))return clarify()
  const exact=view.actions.some(a=>normalize(a.label)===value||normalize(a.id)===value)
  if(!value||/[?？]/u.test(clean)||(!exact&&/(?:^|\s)(?:если|или|либо|и|потом|затем|может|возможно|if|or|and|then|maybe|perhaps)(?=\s|$)|[;\n]/iu.test(clean)))return clarify()
  const affirmative=affirmativeIntentText(clean)
@@ -195,7 +202,7 @@ export function offlineWorld(config:Config):WorldSeed {
 export async function forge(config:Config,options?:{mode?:'offline'|'local'}):Promise<Config & {seed:WorldSeed}> {
   const fallback=offlineWorld(config)
   if(options?.mode==='offline')return {...config,seed:fallback}
-  const result=await ask('worldkeeper','Generate a NEW playable world based faithfully on worldPrompt, genre, tone and scope. No fixed act count. Return compact JSON: {"nodes":[["RU name","EN name","RU scene","EN scene","RU clue","EN clue","RU POI","EN POI"],...7 rows],"npc":["RU name","EN name"],"boss":["RU name","EN name"],"front":["RU threat name","EN threat name","RU threat goal","EN threat goal"]}. Rows are functional roles only, reskin freely: arrival,strong opening; evidence archive; social witness; guarded passage; investigation mechanism; rest refuge; antagonist lair. Each scene is ONE short sentence <=9 words; clues <=7 words; names/POIs <=3 words. CRITICAL: Use idiomatic grammatical place names. Each scene ends with an immediately actionable, specific event, not background alone. RU fields use ONLY Russian Cyrillic words; EN fields use ONLY English Latin words. Translate names too. NEVER mix languages inside a field. Give three independent leads across arrival/archive/social nodes, a living threat and a noncombat option. All locations and names must fit PLAYER prompt, not default fantasy. Lines prohibited; veils offscreen: never describe either. Also return graph:null or graph:{start:"harbor",nodes:[{id,role,links,content}]}. Use exactly one canonical landmark per role with id equal to role (harbor,archive,market,forge,observatory,sanctuary,spire), content:null there; add any setting-specific branch nodes with unique ids, role:"branch", and content as the same eight RU/EN fields. Create varied connected topology with return routes and at least three non-lair links from harbor. No self-links. Follow the author supplied world laws and magicTech. No dice, HP, actions, rewards, coordinates or mechanical stats. Fit output within 2200 tokens.',{locale:config.locale,worldPrompt:config.worldPrompt,setting:config.setting,tone:config.tone,scope:config.scope||'campaign',laws:config.laws||[],magicTech:config.magicTech||'',lines:config.lines,veils:config.veils},WORLD_SCHEMA)
+  const result=await ask('worldkeeper','Graph nodes may include lighting (bright, dim, darkness) and terrain {obstacles:[{id,kind,x,y,widthFt,heightFt,cover}]}. Only author supported physical facts. Kind is pillar, wall, low_wall, arrow_slit or barricade. Cover is half, three_quarters or total. Use distinct lowercase slug ids, local coordinates and positive sizes in multiples of five feet. Leave deployment cells and movement lanes clear. If unknown omit terrain. Never supply attack bonuses, targets, stats or outcomes. Generate a NEW playable world based faithfully on worldPrompt, genre, tone and scope. No fixed act count. Return compact JSON: {"nodes":[["RU name","EN name","RU scene","EN scene","RU clue","EN clue","RU POI","EN POI"],...7 rows],"npc":["RU name","EN name"],"boss":["RU name","EN name"],"front":["RU threat name","EN threat name","RU threat goal","EN threat goal"]}. Rows are functional roles only, reskin freely: arrival,strong opening; evidence archive; social witness; guarded passage; investigation mechanism; rest refuge; antagonist lair. Each scene is ONE short sentence <=9 words; clues <=7 words; names/POIs <=3 words. CRITICAL: Use idiomatic grammatical place names. Each scene ends with an immediately actionable, specific event, not background alone. RU fields use ONLY Russian Cyrillic words; EN fields use ONLY English Latin words. Translate names too. NEVER mix languages inside a field. Give three independent leads across arrival/archive/social nodes, a living threat and a noncombat option. All locations and names must fit PLAYER prompt, not default fantasy. Lines prohibited; veils offscreen: never describe either. Also return graph:null or graph:{start:"harbor",nodes:[{id,role,links,content}]}. Use exactly one canonical landmark per role with id equal to role (harbor,archive,market,forge,observatory,sanctuary,spire), content:null there; add any setting-specific branch nodes with unique ids, role:"branch", and content as the same eight RU/EN fields. Create varied connected topology with return routes and at least three non-lair links from harbor. No self-links. Follow the author supplied world laws and magicTech. No dice, HP, actions, rewards, coordinates or mechanical stats. Fit output within 2200 tokens.',{locale:config.locale,worldPrompt:config.worldPrompt,setting:config.setting,tone:config.tone,scope:config.scope||'campaign',laws:config.laws||[],magicTech:config.magicTech||'',lines:config.lines,veils:config.veils},WORLD_SCHEMA)
   const good=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s.length<=420&&respectsBoundaries(config,s)
   const localized=(row:unknown[],length:number)=>row.length===length&&row.every((s,i)=>good(s)&&(i%2===0?/[а-яё]/i.test(s)&&!/[a-z]/i.test(s):/[a-z]/i.test(s)&&!/[а-яё]/i.test(s)))
   const shaped=(row:unknown,length:number):row is string[]=>Array.isArray(row)&&row.length===length&&row.every(s=>typeof s==='string')
@@ -219,7 +226,7 @@ export async function forge(config:Config,options?:{mode?:'offline'|'local'}):Pr
       const graph=result.graph
       if(!isObject(graph)||!Array.isArray(graph.nodes)||Object.keys(graph).some(k=>!['start','nodes'].includes(k)))throw new Error('Invalid graph shape')
       const planned=graph.nodes.map((entry:unknown)=>{
-        if(!isObject(entry)||Object.keys(entry).some(k=>!['id','role','links','content'].includes(k)))throw new Error('Invalid graph node')
+        if(!isObject(entry)||Object.keys(entry).some(k=>!['id','role','links','content','lighting','terrain'].includes(k)))throw new Error('Invalid graph node')
         const {content,...identity}=entry
         if(entry.role==='branch'){
           if(!shaped(content,8)||!localized(content,8))throw new Error('Invalid branch localization')

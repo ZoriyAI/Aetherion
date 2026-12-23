@@ -1,6 +1,6 @@
 import {bastionActions,actBastion,settleCampaignBastion} from './campaign-bastion.ts';
 import {readHeroPurse,purseCoinCount,spendHeroCopper,goldToCopper,heroGold} from './economy-purse.ts';
-import {travelPace2024,consumeSupplies2024,encumbrance2024,lifestyleExpense2024,foundBastion2024,bastionTurn2024,type Lifestyle,type BastionState,type BastionFacility,type BastionOrderRequest} from '../packages/rules-engine/journey.ts';
+import {exhaustion2024,gainExhaustion2024,travelPace2024,consumeSupplies2024,encumbrance2024,lifestyleExpense2024,foundBastion2024,bastionTurn2024,type Lifestyle,type BastionState,type BastionFacility,type BastionOrderRequest} from '../packages/rules-engine/journey.ts';
 import type {Game,RNG} from './game.ts';
 import type {ClassCharacter} from './classes.ts';
 import type {Action} from './contract.ts';
@@ -66,13 +66,13 @@ export function settleJourneyTime(g:JourneyGame,fromMinutes:number,toMinutes:num
   if(food<norm/2){
    if(stock.daysWithoutFood>=5)gained++;
    else {const face=rng(1,20);if(!Number.isInteger(face)||face<1||face>20)throw new Error('Invalid malnutrition saving throw');
-    const con=g.hero.stats.con,bonus=Math.floor((con-10)/2)+(g.pilot?.sheet.savingThrows.includes('con')?g.pilot.sheet.proficiencyBonus:0)-2*exhaustion;
+    const con=g.hero.stats.con,bonus=Math.floor((con-10)/2)+(g.pilot?.sheet.savingThrows.includes('con')?g.pilot.sheet.proficiencyBonus:0)+exhaustion2024(exhaustion,0).d20Modifier;
     save={face,bonus,total:face+bonus};if(save.total<10)gained++;
    }
    if(gained)stock.hungerBlocksRecovery=true;
   }
   if(water<norm/2){gained++;stock.thirstBlocksRecovery=true;}
-  exhaustion=Math.min(6,exhaustion+gained);
+  exhaustion=gainExhaustion2024(exhaustion,gained,0).level;
   (state.events??=[]).push({day,foodConsumedLb:food,waterConsumedGallons:water,exhaustionGained:gained,...(save?{foodSave:save}:{})});
   if(save)lastFoodSave=save;
   notices.push(local(g,`День ${day}: съедено ${food} фнт, выпито ${water} галл.; истощение +${gained}.${save?` Спасбросок Телосложения: d20 (${save.face}) ${save.bonus>=0?'+':''}${save.bonus} = ${save.total}, СЛ10.`:''}`,`Day ${day}: consumed ${food} lb food and ${water} gallons water; Exhaustion +${gained}.${save?` Constitution save: d20 (${save.face}) ${save.bonus>=0?'+':''}${save.bonus} = ${save.total}, DC10.`:''}`));

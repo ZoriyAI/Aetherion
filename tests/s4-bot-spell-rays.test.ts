@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createClassBalanceAdapter,runTrial,seededRng,tableBotSpellRay} from '../scripts/live-balance.ts';
-import {recommendBattleAction} from '../src/game.ts';
+import {beginEncounter,recommendBattleAction} from '../src/game.ts';
 import type {Action} from '../src/contract.ts';
 import type {Game} from '../src/game.ts';
 
@@ -18,8 +18,18 @@ test('the simulated caster selects only an offered beam target or explicit decli
  assert.deepEqual(offered,before,'Selecting a test-bot decision must not alter the offered commands');
 });
 
+// These seeds exercise retargeting after the first ray kills the minion.
+// Preserve both the actual occluded board and the unobstructed line of fire.
+function openBoard(level:number){
+ const adapter=createClassBalanceAdapter('warlock',level,'boss',true,true,false);
+ return {...adapter,create:(rng:Parameters<typeof adapter.create>[0])=>{
+  const g=adapter.create(rng);
+  g.graph.find(n=>n.id===g.node)!.terrain={obstacles:[]};
+  return beginEncounter(g,'boss',rng);
+ }};
+}
 function awaitingBeam(){
- const adapter=createClassBalanceAdapter('warlock',5,'boss',true,true),rng=seededRng(4240546759);
+ const adapter=openBoard(5),rng=seededRng(4240546759);
  let game=adapter.create(rng);
  for(let step=0;step<10;step++){
   if(game.classCombat?.pending?.attackSequence?.awaitingTarget)return {adapter,game,rng};
@@ -49,11 +59,18 @@ test('a real sequential spell still waits for a player decision before committin
 test('retained no-result seeds complete reproducibly through the real strict engine',()=>{
  const cases=[{level:5,seed:4240546759},{level:6,seed:2113472568},{level:7,seed:682657716},{level:8,seed:3006395288}];
  for(const {level,seed} of cases){
-  const adapter=createClassBalanceAdapter('warlock',level,'boss',true,true);
+  const actual=createClassBalanceAdapter('warlock',level,'boss',true,true);
+  const closed=runTrial(actual,seed,'live',300);
+  assert.deepEqual(closed,runTrial(actual,seed,'live',300));
+  assert.ok(['won','lost'].includes(closed.status));
+  const adapter=openBoard(level);
   const first=runTrial(adapter,seed,'live',300),again=runTrial(adapter,seed,'live',300);
   assert.deepEqual(first,again,'Equal seeds must preserve complete results and RNG traces');
   assert.ok(['won','lost','diversion'].includes(first.status),JSON.stringify({level,seed,reason:first.reason}));
-  assert.ok(first.actions['class:spell-ray:main']>0,'A formerly missing beam decision must be submitted as an ordinary action');
+  // Death or a miss can now legitimately prevent a retarget. Use the same
+  // observed first-ray kill across all four levels to exercise that branch.
+  const retarget=runTrial(adapter,4240546759,'live',300);
+  assert.ok(retarget.actions['class:spell-ray:main']>0,'A formerly missing beam decision must be submitted as an ordinary action');
  }
 });
 

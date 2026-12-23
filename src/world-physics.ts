@@ -1,3 +1,4 @@
+import {exhaustion2024,gainExhaustion2024} from '../packages/rules-engine/journey.ts';
 import { doesFlyerFall2024, resolveMagicZone2024, resolveThinIce2024, getTrapSeverityByLevel2024,computeJumpDistances2024 } from '../engine/world_physics_environment_v14.ts';
 import { getCoverBonus2024, getFallingDamageDiceCount2024, resolveSuffocationTick2024 } from '../engine/dnd2024_core_mechanics_v13.ts';
 /** v6 world rules. Pure, serializable transitions: callers persist returned state once.
@@ -215,14 +216,15 @@ export function triggerTrap(trap: WorldTrap, trigger: string, rng: WorldRng,defe
 export type EnvironmentalHazard = 'extreme-cold' | 'extreme-heat' | 'toxic-fog' | 'suffocation';
 export function exhaustionEffects(level: number, baseSpeedFeet = 30) {
  integer(level, 0, 6, 'exhaustion'); finite(baseSpeedFeet, 0, 'baseSpeedFeet');
- return { d20Penalty: level * 2, speedPenaltyFeet: level * 5, speedFeet: level === 6 ? 0 : Math.max(0, baseSpeedFeet - level * 5), dead: level === 6 };
+ const {d20Modifier,speedPenaltyFeet,dead}=exhaustion2024(level,0);
+ return { d20Penalty: Math.abs(d20Modifier), speedPenaltyFeet, speedFeet: dead ? 0 : Math.max(0,baseSpeedFeet-speedPenaltyFeet), dead };
 }
 /** Exposure cadence and save DC belong to the scene; apply one failed exposure once. */
 export function resolveHazardExposure(hazard: EnvironmentalHazard, input: { exhaustion: number; saveTotal: number; saveDC: number; immune?: boolean; levels?: number }) {
  integer(input.exhaustion, 0, 6, 'exhaustion'); checkTotal(input.saveTotal, 'saveTotal'); finite(input.saveDC, 0, 'saveDC');
  const levels = integer(input.levels ?? 1, 1, 6, 'hazard levels');
  const failed = !input.immune && input.saveTotal < input.saveDC;
- const exhaustion = Math.min(6, input.exhaustion + (failed ? levels : 0));
+ const exhaustion = gainExhaustion2024(input.exhaustion, failed ? levels : 0, 0).level;
  return { hazard, failed, exhaustion, ...exhaustionEffects(exhaustion) };
 }
 /** Pure zone projection: EMP gates spending; other zones drive scene exposure/events. */
@@ -252,7 +254,7 @@ export function chaseStep(state: ChaseState, input: ChaseStepInput) {
  let exhaustion = state.exhaustion;
  if (input.dash && state.dashesUsed >= freeDashes) {
   if (input.conSaveTotal === undefined) throw new Error('CON save DC 10 required for this Dash');
-  if (checkTotal(input.conSaveTotal, 'conSaveTotal') < 10) exhaustion = Math.min(6, exhaustion + 1);
+  if (checkTotal(input.conSaveTotal, 'conSaveTotal') < 10) exhaustion = gainExhaustion2024(exhaustion, 1, 0).level;
  }
  const face = input.complicationFace === undefined ? null : integer(input.complicationFace, 1, 20, 'complicationFace');
  const table = input.complications ?? [];

@@ -1,7 +1,7 @@
 import {bindSupport} from './solo-support.ts';
 import {activeAllies} from './society.ts';
 import type {Game} from './game.ts';
-import {migrateSoloZonesToGrid,validateTacticalScene,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
+import {evaluateTacticalMove,migrateSoloZonesToGrid,validateTacticalScene,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
 
 export type SoloBoard={supportId?:string;tacticalScene?:UnifiedTacticalScene;gridZoneSnapshot?:number};
 const zoneFeet=[5,20,50];
@@ -15,9 +15,10 @@ export function hydrateSoloGrid(g:Game):UnifiedTacticalScene{
  const language=g.config.locale==='ru-RU'?'ru':'en';
  const heroDead=g.death.failure>=3||(g.phase==='epilogue'&&g.hero.hp===0);
  const create=()=>migrateSoloZonesToGrid({
-  heroName:g.config.heroName,heroHp:g.hero.hp,heroDead,
+  heroName:g.config.heroName,heroHp:g.hero.hp,heroDead,terrain:g.graph.find(n=>n.id===g.node)?.terrain,
   enemy:{zone:e.zone,hp:e.hp,name:e.name[language],
-   arena:g.node==='spire'?'spire':undefined,
+   // Only pre-graph campaigns use the historical arena layout.
+   arena:!g.config.seed?.graph&&g.node==='spire'?'spire':undefined,
    minion:e.minion&&{name:e.minion.name[language],hp:e.minion.hp,adjacentToMain:e.minion.adjacentToMain}}
  });
  const scene=e.tacticalScene??=create();
@@ -53,5 +54,28 @@ export function hydrateSoloGrid(g:Game):UnifiedTacticalScene{
 
 /** Read-only menu projection, including for an in-memory pre-grid save. */
 export function soloGridView(g:Game){
- return hydrateSoloGrid({...g,enemy:structuredClone(g.enemy),supportAllies:structuredClone(g.supportAllies)});
+ return hydrateSoloGrid({...g,enemy:structuredClone(g.enemy),classCombat:structuredClone(g.classCombat),supportAllies:structuredClone(g.supportAllies)});
+}
+
+/** Straight zone commands describe one path. Never jump through a solid
+ * obstacle merely because the abstract destination zone is reachable. */
+export function soloRouteAllowed(g:Game,id:string){
+ if(!g.enemy||!g.config.strictDnd2024||!['move','dash','disengage'].includes(id))return true;
+ const old=g.enemy.zone,next=id==='dash'?0:id==='disengage'?1:old===1?0:1;
+ const scene=soloGridView(g),hero=scene.tokens.hero;
+ return evaluateTacticalMove(scene,'hero',{x:hero.x+zoneFeet[old]-zoneFeet[next],y:hero.y,z:hero.z}).allowed;
+}
+
+/** The legacy plane follows the hero. Rebase fixed positions by the same
+ * delta as the main enemy, once, only after movement has actually resolved.
+ * Enemy movement alone must never drag a wall or a stationary ally. */
+export function shiftSoloScenery(g:Game,delta:number){
+ if(!delta||!g.enemy)return;
+ const scene=hydrateSoloGrid(g);
+ for(const item of [...scene.obstacles,...scene.flammables])item.x+=delta;
+ if(scene.bounds){scene.bounds.min.x+=delta;scene.bounds.max.x+=delta;}
+ for(const token of Object.values(scene.tokens)){
+  if(token.id==='hero'||token.id==='main'||(token.id==='minion'&&g.enemy.minion?.adjacentToMain!==false))continue;
+  token.x+=delta;
+ }
 }

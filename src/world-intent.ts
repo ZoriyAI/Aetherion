@@ -27,7 +27,7 @@ function positiveClauses(text:string){return clauses(text).filter(clause=>{
 })}
 function actionsFor(entry:DiegeticEntry,available:Action[]):Action[]{
  const [kind,...segments]=entry.canonicalId.split(':'),id=segments.join(':')
- if(kind==='spell')return available.filter(a=>a.id===id||a.id===`class:${id}`||a.id===`spell:${id}`||a.id===`cast:${id}`||a.id.startsWith('class:spell:')&&a.id.endsWith(`:${id}`))
+ if(kind==='spell')return available.filter(a=>a.spellId===(id==='hunter-mark'?'hunters-mark':id)||a.id===id||a.id===`class:${id}`||a.id===`spell:${id}`||a.id===`cast:${id}`||a.id.startsWith('class:spell:')&&a.id.endsWith(`:${id}`))
  if(kind==='feat')return available.filter(a=>a.id===id||a.id.startsWith('class:')&&!a.id.startsWith('class:spell:')&&a.id.endsWith(`:${id}`))
  if(kind==='item'){
   if(id==='potion'||id==='potion_healing')return available.filter(a=>a.id==='potion')

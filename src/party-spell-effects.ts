@@ -8,7 +8,7 @@ import {combatDodgeBenefits} from '../packages/rules-engine/combat.ts';
 import type {RNG} from './game.ts';
 import type {Ability} from './classes.ts';
 import {hydratePartyGrid} from './party-grid.ts';
-import {evaluateCover,type CoverLevel} from '../packages/rules-engine/tactical-grid.ts';
+import {canPlaceArea,evaluateCover,type CoverLevel} from '../packages/rules-engine/tactical-grid.ts';
 export type PartySpellEffect={id:string;sourceId:string;spellId:string;targets:string[];expiresAtMinute:number;dc:number;concentration:boolean;condition?:Condition;endOfSourceTurn?:number;excludedIds?:string[];damageDice?:number;damageType?:'radiant'|'necrotic';lastTriggeredTurn?:Record<string,number>};
 export function partyCombatMinute(c:PartyCombat){return (c.startedAtMinute??0)+(c.state.round-1)/10+c.state.activeIndex/(10*c.state.initiative.length);}
 export function refreshPartySpellEffects(c:PartyCombat){
@@ -52,8 +52,7 @@ export function partySpellTargets(c:PartyCombat,from:string,spell:PartySpell,sel
  const location=Number(selection.split('=')[1]);
  if(spell.area.shape==='sphere'){
   const scene=hydratePartyGrid(c),source=scene.tokens[from],origin={x:location,y:source.y,z:source.z};
-  if(scene.bounds&&(['x','y','z'] as const).some(axis=>origin[axis]<scene.bounds!.min[axis]||origin[axis]>scene.bounds!.max[axis]))return [];
-  if(evaluateCover(scene,source,origin)==='total')return [];
+  if(!canPlaceArea(scene,source,origin,spell.range))return [];
  }
  return Object.keys(c.state.actors).filter(id=>!c.state.actors[id].dead&&partyAreaContains(spell.area!,c.positions[from],location,c.positions[id])&&partySpellCover(c,from,spell,selection,id)!=='total');
 }

@@ -5,7 +5,7 @@ import type { ClassId } from '../src/classes.ts';
 import { createGame,act as gameAct } from '../src/game.ts';
 import { initPilot, type PilotState } from '../src/progression.ts';
 import { buildWorldRoster } from '../src/world-roster.ts';
-import { classCombatActions, queueClassCombatAction, resolveClassCombatPending, ensureClassCombat, classMainActionAvailable, finishClassMainAction, classWeaponHitBonus, openClassSmiteWindow, classKnowsSpell, classSneakAttackDamage, classDeflectAttack, type ClassGame, type ClassActionHost } from '../src/class-actions.ts';
+import { classCombatActions, queueClassCombatAction, resolveClassCombatPending, ensureClassCombat, classMainActionAvailable, finishClassMainAction, classWeaponHitBonus, classHuntersMarkHitDamage, openClassSmiteWindow, classKnowsSpell, classSneakAttackDamage, classDeflectAttack, type ClassGame, type ClassActionHost } from '../src/class-actions.ts';
 import type { Config } from '../src/contract.ts';
 const low=(min:number)=>min,high=(_min:number,max:number)=>max;
 function game(id:ClassId,level=1):ClassGame{
@@ -37,8 +37,8 @@ test('Healing Word uses caster CHA, 2d4 at base slot, Bonus Action and one slot 
 test('Action Surge preserves an extra non-Magic action and can be used only once in the turn',()=>{
  const g=game('fighter',3);queueClassCombatAction(g,'class:fighter:action-surge',low,host);finishClassMainAction(g,low,host);assert.equal(g.enemy!.round,1);assert.ok(classMainActionAvailable(g));finishClassMainAction(g,low,host);assert.equal(g.enemy!.round,2);assert.ok(!ids(g).includes('class:fighter:action-surge'));
 });
-test('Hunters Mark contributes only on a confirmed weapon hit, expends free class use, and never grants Rogue a summon',()=>{
- const g=game('ranger');queueClassCombatAction(g,'class:ranger:hunters-mark',low,host);assert.equal(g.pilot!.sheet.resources['hunters-mark-free'].remaining,1);assert.equal(g.enemy!.hp,1000);assert.equal(classWeaponHitBonus(g,low,false),1);assert.equal(classWeaponHitBonus(g,low,true),2);assert.equal(game('rogue').buffs.summon,0);
+test('Hunters Mark contributes separately on a confirmed attack-roll hit, expends free class use, and never grants Rogue a summon',()=>{
+ const g=game('ranger');queueClassCombatAction(g,'class:ranger:hunters-mark',low,host);assert.equal(g.pilot!.sheet.resources['hunters-mark-free'].remaining,1);assert.equal(g.enemy!.hp,1000);assert.equal(classHuntersMarkHitDamage(g,low,false),1);assert.equal(classHuntersMarkHitDamage(g,low,true),2);assert.equal(game('rogue').buffs.summon,0);
 });
 test('Divine Smite is available only in a committed hit window and doubles dice on a critical',()=>{
  const g=game('paladin',2);assert.ok(!ids(g).includes('class:paladin:divine-smite'));openClassSmiteWindow(g,true);assert.ok(ids(g).includes('class:paladin:divine-smite'));queueClassCombatAction(g,'class:paladin:divine-smite',low,host);assert.equal(g.enemy!.hp,996);assert.equal(g.pilot!.sheet.resources['divine-smite-free'].remaining,0);assert.ok(g.bonusUsed);
