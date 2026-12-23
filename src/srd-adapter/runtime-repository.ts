@@ -1,7 +1,8 @@
 import {excludedItems,reviewedMonster} from '../srd-catalog/book-corrections.ts';
 import type {MonsterEntry} from '../srd-catalog/schema.ts';
 import type Database from 'better-sqlite3';
-import {extractTargetPhrase,normalizeLookupText,detectIntentDomain,resolveCandidatesWithDisambiguation,type LookupResolution,type SrdCandidate,type SrdEntityType} from './srd-lookup-disambiguator.ts';
+import {extractTargetPhrase,normalizeLookupText,detectIntentDomain,matchesLookupIntent,resolveCandidatesWithDisambiguation,type LookupResolution,type SrdCandidate,type SrdEntityType} from './srd-lookup-disambiguator.ts';
+import {domainPrefix} from '../catalog-v2/registry.ts';
 import type {NativeSpell,NativeMonster} from './combat-contract-gate.ts';
 import type {NativeEquipmentValue} from './equipment.ts';
 
@@ -170,22 +171,24 @@ export class NativeRepository {
   // Consume an explicit intent once; do not then strip meaningful suffixes
   // from the remaining name (for example Rust Monster or Animated Armor).
   const prefix=!wholeName&&!scope?/^(monster action|magic item|market item|кастую|кастовать|сотворяю|сотворить|колдую|заклинание|заговор|надеваю|надеть|экипирую|экипировать|покупаю|купить|куплю|продаю|продать|товар|рынок|беру в руку|в руке|броня|доспехи|снаряжение|предмет|оружие|монстр|существо|статблок|cast|spell|cantrip|equip|equipment|gear|item|don|doff|wear|buy|sell|purchase|market|armor|armour|weapon|monster|creature|statblock|rule|property)\s+(.+)$/u.exec(literal):null;
-  const intent=prefix?detectIntentDomain(prefix[1]):wholeName||scope?null:detectIntentDomain(rawQuery);
-  const target=scope?literal.slice(head.length+1):prefix?prefix[2]:wholeName?literal:extractTargetPhrase(rawQuery);
+  const category=!wholeName&&!scope?domainPrefix(literal):undefined;
+  const intent=wholeName||scope?null:category?detectIntentDomain(literal):prefix?detectIntentDomain(prefix[1]):detectIntentDomain(rawQuery);
+  const target=scope?literal.slice(head.length+1):category?category.target:prefix?prefix[2]:wholeName?literal:extractTargetPhrase(rawQuery);
   if(!target)return resolveCandidatesWithDisambiguation(rawQuery,[],[]);
   const explicitMonster=intent==='monster'||intent==='monster_action';
   const visible=(candidate:SrdCandidate)=>explicitMonster||candidate.entityType!=='monster';
   const named=wholeName?(index.terms.get(literal)??[]).filter(visible):[];
   const scoped=(c:SrdCandidate)=>c.entityType==='rule_taxonomy'&&(scope==='feature'?['class_feature','subclass_feature'].includes(string(c.payload.category)):c.payload.category===scope)
-  const exact=scope?(index.terms.get(target)??[]).filter(scoped):named.length?named:(index.terms.get(target)??[]).filter(visible);
+  const eligible=(candidate:SrdCandidate)=>(scope?scoped(candidate):visible(candidate))&&matchesLookupIntent(candidate,intent);
+  const exact=(named.length?named:index.terms.get(target)??[]).filter(eligible);
   const fallbackKeys=new Set<string>();
-  if(!exact.length)for(const [term,matches] of index.terms)if(term.startsWith(target)||term.includes(' '+target)||term.includes('-'+target))for(const match of matches)if(scope?scoped(match):visible(match))fallbackKeys.add(match.entityKey);
+  if(!exact.length)for(const [term,matches] of index.terms)if(term.startsWith(target)||term.includes(' '+target)||term.includes('-'+target))for(const match of matches)if(eligible(match))fallbackKeys.add(match.entityKey);
   const fallback=exact.length?[]:index.candidates.filter(candidate=>fallbackKeys.has(candidate.entityKey)).slice(0,10);
   const localized=(candidate:SrdCandidate):SrdCandidate=>{
    const ru=locale==='ru-RU',descriptionRu=string(candidate.payload.descriptionRu??candidate.payload.summaryRu),descriptionEn=string(candidate.payload.descriptionEn??candidate.payload.summaryEn);
    return {...candidate,payload:{...candidate.payload,displayName:ru?candidate.nameRu||candidate.nameEn:candidate.nameEn,description:ru?descriptionRu||descriptionEn:descriptionEn,translationMissing:ru&&(!candidate.nameRu||!descriptionRu)}};
   };
-  const resolutionQuery=scope||wholeName?'catalog-entry':prefix?prefix[1]:rawQuery;
+  const resolutionQuery=scope||wholeName?'catalog-entry':category?literal:prefix?prefix[1]:rawQuery;
   const result=resolveCandidatesWithDisambiguation(resolutionQuery,exact.map(localized),fallback.map(localized))
   if(result.status==='not_found')result.normalizedQuery=target
   return structuredClone(result);

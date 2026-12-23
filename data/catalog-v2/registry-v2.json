@@ -1,0 +1,1635 @@
+{
+  "registryVersion": "2.0.0",
+  "axes": [
+    {
+      "axis_id": "domain",
+      "name_en": "Domain",
+      "name_ru": "Домен",
+      "is_hierarchical": 0,
+      "allows_multiple": 0,
+      "mechanical_contract": 1,
+      "description_ru": "Верхнеуровневый функциональный домен сущности"
+    },
+    {
+      "axis_id": "object_type",
+      "name_en": "Object Type",
+      "name_ru": "Тип объекта",
+      "is_hierarchical": 1,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Иерархия ролей и типов физических объектов и снаряжения"
+    },
+    {
+      "axis_id": "wear_slot",
+      "name_en": "Wear Slot",
+      "name_ru": "Место ношения",
+      "is_hierarchical": 0,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Анатомический слот экипировки персонажа"
+    },
+    {
+      "axis_id": "material",
+      "name_en": "Material",
+      "name_ru": "Материал",
+      "is_hierarchical": 1,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Иерархия материалов, волокон, металлов и покрытий"
+    },
+    {
+      "axis_id": "part_role",
+      "name_en": "Part Role",
+      "name_ru": "Роль части объекта",
+      "is_hierarchical": 0,
+      "allows_multiple": 1,
+      "mechanical_contract": 0,
+      "description_ru": "Составная часть физического предмета (наружный слой, подкладка, застёжка и т.д.)"
+    },
+    {
+      "axis_id": "environment",
+      "name_en": "Environment",
+      "name_ru": "Среда обитания",
+      "is_hierarchical": 1,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Биом, водная или подземная среда"
+    },
+    {
+      "axis_id": "climate",
+      "name_en": "Climate",
+      "name_ru": "Климат",
+      "is_hierarchical": 0,
+      "allows_multiple": 1,
+      "mechanical_contract": 0,
+      "description_ru": "Температурно-погодный режим среды"
+    },
+    {
+      "axis_id": "creature_type",
+      "name_en": "Creature Type",
+      "name_ru": "Тип существа",
+      "is_hierarchical": 0,
+      "allows_multiple": 0,
+      "mechanical_contract": 1,
+      "description_ru": "Официальный тип существа D&D 2024"
+    },
+    {
+      "axis_id": "size",
+      "name_en": "Size",
+      "name_ru": "Размер",
+      "is_hierarchical": 0,
+      "allows_multiple": 0,
+      "mechanical_contract": 1,
+      "description_ru": "Категория размера D&D 2024"
+    },
+    {
+      "axis_id": "rarity",
+      "name_en": "Rarity",
+      "name_ru": "Редкость",
+      "is_hierarchical": 0,
+      "allows_multiple": 0,
+      "mechanical_contract": 1,
+      "description_ru": "Редкость магического предмета DMG 2024"
+    },
+    {
+      "axis_id": "spell_school",
+      "name_en": "Spell School",
+      "name_ru": "Школа магии",
+      "is_hierarchical": 0,
+      "allows_multiple": 0,
+      "mechanical_contract": 1,
+      "description_ru": "Школа заклинания или магической ауры"
+    },
+    {
+      "axis_id": "damage_type",
+      "name_en": "Damage Type",
+      "name_ru": "Тип урона",
+      "is_hierarchical": 0,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Официальный тип урона D&D 2024"
+    },
+    {
+      "axis_id": "rule_kind",
+      "name_en": "Rule Kind",
+      "name_ru": "Вид правила",
+      "is_hierarchical": 1,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Классификация правил, действий, классов, видов, черт, навыков, состояний, бастионов"
+    },
+    {
+      "axis_id": "habitat_relation",
+      "name_en": "Habitat Relation",
+      "name_ru": "Связь со средой",
+      "is_hierarchical": 0,
+      "allows_multiple": 1,
+      "mechanical_contract": 1,
+      "description_ru": "Разделение: обитает / может выжить / может передвигаться / сюжетное появление / разрешено правилами"
+    }
+  ],
+  "concepts": [
+    {
+      "concept_id": "domain:weapon",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "weapon",
+      "is_mechanical": 1,
+      "en": "Weapon",
+      "ru": "Оружие",
+      "abbr_ru": [
+        "ор",
+        "оруж"
+      ],
+      "abbr_en": [
+        "wpn"
+      ],
+      "syn_ru": [
+        "клинок"
+      ],
+      "syn_en": [
+        "melee",
+        "ranged"
+      ]
+    },
+    {
+      "concept_id": "domain:armor",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "armor",
+      "is_mechanical": 1,
+      "en": "Armor",
+      "name_ru_alt": "Доспехи",
+      "ru": "Броня",
+      "abbr_ru": [
+        "досп",
+        "брон"
+      ],
+      "abbr_en": [
+        "arm"
+      ],
+      "syn_ru": [
+        "доспех",
+        "доспехи"
+      ],
+      "syn_en": [
+        "armour"
+      ]
+    },
+    {
+      "concept_id": "domain:gear",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "gear",
+      "is_mechanical": 1,
+      "en": "Adventuring Gear",
+      "ru": "Снаряжение",
+      "abbr_ru": [
+        "снар",
+        "предм"
+      ],
+      "abbr_en": [
+        "eq",
+        "equip"
+      ],
+      "syn_ru": [
+        "предмет",
+        "вещь"
+      ],
+      "syn_en": [
+        "equipment",
+        "item"
+      ]
+    },
+    {
+      "concept_id": "domain:magic_item",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "magic_item",
+      "is_mechanical": 1,
+      "en": "Magic Item",
+      "ru": "Магический предмет",
+      "abbr_ru": [
+        "магпредм",
+        "маг"
+      ],
+      "abbr_en": [
+        "mi",
+        "mag"
+      ],
+      "syn_ru": [
+        "артефакт",
+        "волшебный предмет"
+      ],
+      "syn_en": [
+        "magical item"
+      ]
+    },
+    {
+      "concept_id": "domain:spell",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "spell",
+      "is_mechanical": 1,
+      "en": "Spell",
+      "ru": "Заклинание",
+      "abbr_ru": [
+        "закл",
+        "зкл"
+      ],
+      "abbr_en": [
+        "sp",
+        "spl"
+      ],
+      "syn_ru": [
+        "заговор",
+        "чары"
+      ],
+      "syn_en": [
+        "cantrip"
+      ]
+    },
+    {
+      "concept_id": "domain:monster",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "monster",
+      "is_mechanical": 1,
+      "en": "Creature",
+      "ru": "Существо",
+      "abbr_ru": [
+        "сущ",
+        "монстр"
+      ],
+      "abbr_en": [
+        "cr",
+        "mon"
+      ],
+      "syn_ru": [
+        "монстр",
+        "противник",
+        "статблок"
+      ],
+      "syn_en": [
+        "monster",
+        "statblock",
+        "enemy"
+      ]
+    },
+    {
+      "concept_id": "domain:rule_taxonomy",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "rule_taxonomy",
+      "is_mechanical": 1,
+      "en": "Rule",
+      "ru": "Правило",
+      "abbr_ru": [
+        "прав",
+        "пр"
+      ],
+      "abbr_en": [
+        "rl"
+      ],
+      "syn_ru": [
+        "свойство",
+        "состояние",
+        "умение"
+      ],
+      "syn_en": [
+        "property",
+        "condition",
+        "feature"
+      ]
+    },
+    {
+      "concept_id": "domain:market_offer",
+      "axis_id": "domain",
+      "parent": null,
+      "code": "market_offer",
+      "is_mechanical": 0,
+      "en": "Market Offer",
+      "ru": "Торговое предложение",
+      "abbr_ru": [
+        "тов",
+        "рын"
+      ],
+      "abbr_en": [
+        "mkt"
+      ],
+      "syn_ru": [
+        "товар",
+        "рынок",
+        "лот"
+      ],
+      "syn_en": [
+        "market",
+        "market item",
+        "offer"
+      ]
+    },
+    {
+      "concept_id": "obj:physical_object",
+      "axis_id": "object_type",
+      "parent": null,
+      "code": "physical_object",
+      "is_mechanical": 1,
+      "en": "Physical Object",
+      "ru": "Физический объект"
+    },
+    {
+      "concept_id": "obj:wearable",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "wearable",
+      "is_mechanical": 1,
+      "en": "Wearable",
+      "ru": "Носимый предмет"
+    },
+    {
+      "concept_id": "obj:clothing",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "code": "clothing",
+      "is_mechanical": 1,
+      "en": "Clothing",
+      "ru": "Одежда"
+    },
+    {
+      "concept_id": "obj:cloak",
+      "axis_id": "object_type",
+      "parent": "obj:clothing",
+      "code": "cloak",
+      "is_mechanical": 0,
+      "en": "Cloak",
+      "ru": "Плащ",
+      "syn_ru": [
+        "мантия",
+        "накидка"
+      ],
+      "syn_en": [
+        "cape",
+        "mantle"
+      ]
+    },
+    {
+      "concept_id": "obj:armor_piece",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "code": "armor_piece",
+      "is_mechanical": 1,
+      "en": "Armor",
+      "ru": "Доспех"
+    },
+    {
+      "concept_id": "obj:shield",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "code": "shield",
+      "is_mechanical": 1,
+      "en": "Shield",
+      "ru": "Щит"
+    },
+    {
+      "concept_id": "obj:weapon",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "weapon",
+      "is_mechanical": 1,
+      "en": "Weapon",
+      "ru": "Оружие"
+    },
+    {
+      "concept_id": "obj:container",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "container",
+      "is_mechanical": 1,
+      "en": "Container",
+      "ru": "Контейнер"
+    },
+    {
+      "concept_id": "obj:consumable",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "consumable",
+      "is_mechanical": 1,
+      "en": "Consumable",
+      "ru": "Расходник"
+    },
+    {
+      "concept_id": "obj:tool",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "tool",
+      "is_mechanical": 1,
+      "en": "Tool",
+      "ru": "Инструмент"
+    },
+    {
+      "concept_id": "obj:trade_good",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "trade_good",
+      "is_mechanical": 0,
+      "en": "Trade Good",
+      "ru": "Товарный ресурс"
+    },
+    {
+      "concept_id": "obj:ingredient",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "ingredient",
+      "is_mechanical": 0,
+      "en": "Ingredient",
+      "ru": "Ингредиент"
+    },
+    {
+      "concept_id": "obj:obstacle",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "obstacle",
+      "is_mechanical": 1,
+      "en": "Obstacle",
+      "ru": "Препятствие"
+    },
+    {
+      "concept_id": "obj:door",
+      "axis_id": "object_type",
+      "parent": "obj:obstacle",
+      "code": "door",
+      "is_mechanical": 1,
+      "en": "Door",
+      "ru": "Дверь"
+    },
+    {
+      "concept_id": "obj:light_source",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "code": "light_source",
+      "is_mechanical": 1,
+      "en": "Light Source",
+      "ru": "Источник света"
+    },
+    {
+      "concept_id": "slot:shoulders",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "shoulders",
+      "is_mechanical": 1,
+      "en": "Shoulders / Back",
+      "ru": "Плечи / Спина"
+    },
+    {
+      "concept_id": "slot:body",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "body",
+      "is_mechanical": 1,
+      "en": "Body / Torso",
+      "ru": "Торс / Тело"
+    },
+    {
+      "concept_id": "slot:hand_main",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "hand_main",
+      "is_mechanical": 1,
+      "en": "Main Hand",
+      "ru": "Основная рука"
+    },
+    {
+      "concept_id": "slot:hand_off",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "hand_off",
+      "is_mechanical": 1,
+      "en": "Off Hand",
+      "ru": "Вторая рука"
+    },
+    {
+      "concept_id": "slot:head",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "head",
+      "is_mechanical": 1,
+      "en": "Head",
+      "ru": "Голова"
+    },
+    {
+      "concept_id": "slot:feet",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "feet",
+      "is_mechanical": 1,
+      "en": "Feet",
+      "ru": "Ноги"
+    },
+    {
+      "concept_id": "slot:finger",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "finger",
+      "is_mechanical": 1,
+      "en": "Finger",
+      "ru": "Палец"
+    },
+    {
+      "concept_id": "slot:neck",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "code": "neck",
+      "is_mechanical": 1,
+      "en": "Neck",
+      "ru": "Шея"
+    },
+    {
+      "concept_id": "mat:organic",
+      "axis_id": "material",
+      "parent": null,
+      "code": "organic",
+      "is_mechanical": 0,
+      "en": "Organic",
+      "ru": "Органика"
+    },
+    {
+      "concept_id": "mat:textile",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "code": "textile",
+      "is_mechanical": 1,
+      "en": "Cloth / Textile",
+      "ru": "Ткань",
+      "syn_ru": [
+        "тканевый",
+        "материя"
+      ],
+      "syn_en": [
+        "cloth",
+        "fabric"
+      ]
+    },
+    {
+      "concept_id": "mat:wool",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "code": "wool",
+      "is_mechanical": 0,
+      "en": "Wool",
+      "ru": "Шерсть",
+      "syn_ru": [
+        "шерстяной"
+      ]
+    },
+    {
+      "concept_id": "mat:silk",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "code": "silk",
+      "is_mechanical": 0,
+      "en": "Silk",
+      "ru": "Шёлк",
+      "syn_ru": [
+        "шёлковый"
+      ]
+    },
+    {
+      "concept_id": "mat:linen",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "code": "linen",
+      "is_mechanical": 0,
+      "en": "Linen",
+      "ru": "Лён"
+    },
+    {
+      "concept_id": "mat:leather",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "code": "leather",
+      "is_mechanical": 1,
+      "en": "Leather",
+      "ru": "Кожа"
+    },
+    {
+      "concept_id": "mat:wood",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "code": "wood",
+      "is_mechanical": 1,
+      "en": "Wood",
+      "ru": "Дерево",
+      "syn_ru": [
+        "деревянный"
+      ]
+    },
+    {
+      "concept_id": "mat:metal",
+      "axis_id": "material",
+      "parent": null,
+      "code": "metal",
+      "is_mechanical": 1,
+      "en": "Metal",
+      "ru": "Металл",
+      "syn_ru": [
+        "металлический"
+      ]
+    },
+    {
+      "concept_id": "mat:iron",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "code": "iron",
+      "is_mechanical": 1,
+      "en": "Iron",
+      "ru": "Железо"
+    },
+    {
+      "concept_id": "mat:steel",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "code": "steel",
+      "is_mechanical": 1,
+      "en": "Steel",
+      "ru": "Сталь"
+    },
+    {
+      "concept_id": "mat:silver",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "code": "silver",
+      "is_mechanical": 1,
+      "en": "Silver",
+      "ru": "Серебро",
+      "syn_ru": [
+        "серебряный"
+      ]
+    },
+    {
+      "concept_id": "mat:gold",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "code": "gold",
+      "is_mechanical": 0,
+      "en": "Gold",
+      "ru": "Золото"
+    },
+    {
+      "concept_id": "mat:stone",
+      "axis_id": "material",
+      "parent": null,
+      "code": "stone",
+      "is_mechanical": 1,
+      "en": "Stone",
+      "ru": "Камень"
+    },
+    {
+      "concept_id": "mat:glass",
+      "axis_id": "material",
+      "parent": null,
+      "code": "glass",
+      "is_mechanical": 1,
+      "en": "Glass",
+      "ru": "Стекло"
+    },
+    {
+      "concept_id": "part:outer_layer",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "outer_layer",
+      "is_mechanical": 0,
+      "en": "Outer Layer",
+      "ru": "Наружный слой"
+    },
+    {
+      "concept_id": "part:lining",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "lining",
+      "is_mechanical": 0,
+      "en": "Lining",
+      "ru": "Подкладка"
+    },
+    {
+      "concept_id": "part:clasp",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "clasp",
+      "is_mechanical": 0,
+      "en": "Clasp / Fastener",
+      "ru": "Застёжка"
+    },
+    {
+      "concept_id": "part:blade",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "blade",
+      "is_mechanical": 1,
+      "en": "Blade",
+      "ru": "Клинок"
+    },
+    {
+      "concept_id": "part:hilt",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "hilt",
+      "is_mechanical": 0,
+      "en": "Hilt / Grip",
+      "ru": "Рукоять"
+    },
+    {
+      "concept_id": "part:coating",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "coating",
+      "is_mechanical": 1,
+      "en": "Surface Coating",
+      "ru": "Покрытие"
+    },
+    {
+      "concept_id": "part:core",
+      "axis_id": "part_role",
+      "parent": null,
+      "code": "core",
+      "is_mechanical": 1,
+      "en": "Structural Core",
+      "ru": "Основа / Каркас"
+    },
+    {
+      "concept_id": "env:any",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "any",
+      "is_mechanical": 0,
+      "en": "Any",
+      "ru": "Любая среда"
+    },
+    {
+      "concept_id": "env:aquatic",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "aquatic",
+      "is_mechanical": 1,
+      "en": "Aquatic",
+      "ru": "Водная среда"
+    },
+    {
+      "concept_id": "env:freshwater",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "code": "freshwater",
+      "is_mechanical": 1,
+      "en": "Freshwater",
+      "ru": "Пресная вода"
+    },
+    {
+      "concept_id": "env:swamp",
+      "axis_id": "environment",
+      "parent": "env:freshwater",
+      "code": "swamp",
+      "is_mechanical": 1,
+      "en": "Swamp",
+      "ru": "Болото",
+      "syn_ru": [
+        "пресноводное болото",
+        "топь"
+      ]
+    },
+    {
+      "concept_id": "env:underwater",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "code": "underwater",
+      "is_mechanical": 1,
+      "en": "Underwater",
+      "ru": "Под водой"
+    },
+    {
+      "concept_id": "env:coastal",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "code": "coastal",
+      "is_mechanical": 0,
+      "en": "Coastal",
+      "ru": "Побережье"
+    },
+    {
+      "concept_id": "env:arctic",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "arctic",
+      "is_mechanical": 1,
+      "en": "Arctic",
+      "ru": "Арктика"
+    },
+    {
+      "concept_id": "env:desert",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "desert",
+      "is_mechanical": 1,
+      "en": "Desert",
+      "ru": "Пустыня"
+    },
+    {
+      "concept_id": "env:forest",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "forest",
+      "is_mechanical": 0,
+      "en": "Forest",
+      "ru": "Лес"
+    },
+    {
+      "concept_id": "env:grassland",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "grassland",
+      "is_mechanical": 0,
+      "en": "Grassland",
+      "ru": "Равнины"
+    },
+    {
+      "concept_id": "env:hill",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "hill",
+      "is_mechanical": 0,
+      "en": "Hill",
+      "ru": "Холмы"
+    },
+    {
+      "concept_id": "env:mountain",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "mountain",
+      "is_mechanical": 0,
+      "en": "Mountain",
+      "ru": "Горы"
+    },
+    {
+      "concept_id": "env:underdark",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "underdark",
+      "is_mechanical": 0,
+      "en": "Underdark",
+      "ru": "Подземье"
+    },
+    {
+      "concept_id": "env:urban",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "urban",
+      "is_mechanical": 0,
+      "en": "Urban",
+      "ru": "Город"
+    },
+    {
+      "concept_id": "env:planar",
+      "axis_id": "environment",
+      "parent": null,
+      "code": "planar",
+      "is_mechanical": 0,
+      "en": "Planar",
+      "ru": "Иные планы"
+    },
+    {
+      "concept_id": "climate:cold",
+      "axis_id": "climate",
+      "parent": null,
+      "code": "cold",
+      "is_mechanical": 1,
+      "en": "Cold",
+      "ru": "Холодный"
+    },
+    {
+      "concept_id": "climate:temperate",
+      "axis_id": "climate",
+      "parent": null,
+      "code": "temperate",
+      "is_mechanical": 0,
+      "en": "Temperate",
+      "ru": "Умеренный"
+    },
+    {
+      "concept_id": "climate:tropical",
+      "axis_id": "climate",
+      "parent": null,
+      "code": "tropical",
+      "is_mechanical": 0,
+      "en": "Tropical",
+      "ru": "Тропический"
+    },
+    {
+      "concept_id": "climate:arid",
+      "axis_id": "climate",
+      "parent": null,
+      "code": "arid",
+      "is_mechanical": 0,
+      "en": "Arid",
+      "ru": "Засушливый"
+    },
+    {
+      "concept_id": "habrel:inhabits",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "code": "inhabits",
+      "is_mechanical": 0,
+      "en": "Inhabits",
+      "ru": "Обитает"
+    },
+    {
+      "concept_id": "habrel:can_survive",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "code": "can_survive",
+      "is_mechanical": 1,
+      "en": "Can Survive",
+      "ru": "Может выжить"
+    },
+    {
+      "concept_id": "habrel:can_traverse",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "code": "can_traverse",
+      "is_mechanical": 1,
+      "en": "Can Traverse",
+      "ru": "Может передвигаться"
+    },
+    {
+      "concept_id": "habrel:story_visit",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "code": "story_visit",
+      "is_mechanical": 0,
+      "en": "Story Visit",
+      "ru": "Может появиться по сюжету"
+    },
+    {
+      "concept_id": "habrel:ruleset_allowed",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "code": "ruleset_allowed",
+      "is_mechanical": 1,
+      "en": "Ruleset Allowed",
+      "ru": "Разрешено набором правил"
+    },
+    {
+      "concept_id": "ctype:aberration",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "aberration",
+      "is_mechanical": 1,
+      "en": "Aberration",
+      "ru": "Аберрация"
+    },
+    {
+      "concept_id": "ctype:beast",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "beast",
+      "is_mechanical": 1,
+      "en": "Beast",
+      "ru": "Зверь"
+    },
+    {
+      "concept_id": "ctype:celestial",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "celestial",
+      "is_mechanical": 1,
+      "en": "Celestial",
+      "ru": "Небожитель"
+    },
+    {
+      "concept_id": "ctype:construct",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "construct",
+      "is_mechanical": 1,
+      "en": "Construct",
+      "ru": "Конструкт"
+    },
+    {
+      "concept_id": "ctype:dragon",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "dragon",
+      "is_mechanical": 1,
+      "en": "Dragon",
+      "ru": "Дракон"
+    },
+    {
+      "concept_id": "ctype:elemental",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "elemental",
+      "is_mechanical": 1,
+      "en": "Elemental",
+      "ru": "Элементаль"
+    },
+    {
+      "concept_id": "ctype:fey",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "fey",
+      "is_mechanical": 1,
+      "en": "Fey",
+      "ru": "Фея"
+    },
+    {
+      "concept_id": "ctype:fiend",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "fiend",
+      "is_mechanical": 1,
+      "en": "Fiend",
+      "ru": "Исчадие"
+    },
+    {
+      "concept_id": "ctype:giant",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "giant",
+      "is_mechanical": 1,
+      "en": "Giant",
+      "ru": "Великан"
+    },
+    {
+      "concept_id": "ctype:humanoid",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "humanoid",
+      "is_mechanical": 1,
+      "en": "Humanoid",
+      "ru": "Гуманоид"
+    },
+    {
+      "concept_id": "ctype:monstrosity",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "monstrosity",
+      "is_mechanical": 1,
+      "en": "Monstrosity",
+      "ru": "Чудовище"
+    },
+    {
+      "concept_id": "ctype:ooze",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "ooze",
+      "is_mechanical": 1,
+      "en": "Ooze",
+      "ru": "Слизь"
+    },
+    {
+      "concept_id": "ctype:plant",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "plant",
+      "is_mechanical": 1,
+      "en": "Plant",
+      "ru": "Растение"
+    },
+    {
+      "concept_id": "ctype:undead",
+      "axis_id": "creature_type",
+      "parent": null,
+      "code": "undead",
+      "is_mechanical": 1,
+      "en": "Undead",
+      "ru": "Нежить"
+    },
+    {
+      "concept_id": "size:tiny",
+      "axis_id": "size",
+      "parent": null,
+      "code": "tiny",
+      "is_mechanical": 1,
+      "en": "Tiny",
+      "ru": "Крошечный"
+    },
+    {
+      "concept_id": "size:small",
+      "axis_id": "size",
+      "parent": null,
+      "code": "small",
+      "is_mechanical": 1,
+      "en": "Small",
+      "ru": "Маленький"
+    },
+    {
+      "concept_id": "size:medium",
+      "axis_id": "size",
+      "parent": null,
+      "code": "medium",
+      "is_mechanical": 1,
+      "en": "Medium",
+      "ru": "Средний"
+    },
+    {
+      "concept_id": "size:large",
+      "axis_id": "size",
+      "parent": null,
+      "code": "large",
+      "is_mechanical": 1,
+      "en": "Large",
+      "ru": "Большой"
+    },
+    {
+      "concept_id": "size:huge",
+      "axis_id": "size",
+      "parent": null,
+      "code": "huge",
+      "is_mechanical": 1,
+      "en": "Huge",
+      "ru": "Огромный"
+    },
+    {
+      "concept_id": "size:gargantuan",
+      "axis_id": "size",
+      "parent": null,
+      "code": "gargantuan",
+      "is_mechanical": 1,
+      "en": "Gargantuan",
+      "ru": "Громадный"
+    },
+    {
+      "concept_id": "rarity:common",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "common",
+      "is_mechanical": 1,
+      "en": "Common",
+      "ru": "Обычный"
+    },
+    {
+      "concept_id": "rarity:uncommon",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "uncommon",
+      "is_mechanical": 1,
+      "en": "Uncommon",
+      "ru": "Необычный"
+    },
+    {
+      "concept_id": "rarity:rare",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "rare",
+      "is_mechanical": 1,
+      "en": "Rare",
+      "ru": "Редкий"
+    },
+    {
+      "concept_id": "rarity:very_rare",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "very_rare",
+      "is_mechanical": 1,
+      "en": "Very Rare",
+      "ru": "Очень редкий"
+    },
+    {
+      "concept_id": "rarity:legendary",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "legendary",
+      "is_mechanical": 1,
+      "en": "Legendary",
+      "ru": "Легендарный"
+    },
+    {
+      "concept_id": "rarity:artifact",
+      "axis_id": "rarity",
+      "parent": null,
+      "code": "artifact",
+      "is_mechanical": 1,
+      "en": "Artifact",
+      "ru": "Артефакт"
+    },
+    {
+      "concept_id": "school:abjuration",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "abjuration",
+      "is_mechanical": 1,
+      "en": "Abjuration",
+      "ru": "Ограждение"
+    },
+    {
+      "concept_id": "school:conjuration",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "conjuration",
+      "is_mechanical": 1,
+      "en": "Conjuration",
+      "ru": "Вызов"
+    },
+    {
+      "concept_id": "school:divination",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "divination",
+      "is_mechanical": 1,
+      "en": "Divination",
+      "ru": "Прорицание"
+    },
+    {
+      "concept_id": "school:enchantment",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "enchantment",
+      "is_mechanical": 1,
+      "en": "Enchantment",
+      "ru": "Очарование"
+    },
+    {
+      "concept_id": "school:evocation",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "evocation",
+      "is_mechanical": 1,
+      "en": "Evocation",
+      "ru": "Воплощение"
+    },
+    {
+      "concept_id": "school:illusion",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "illusion",
+      "is_mechanical": 1,
+      "en": "Illusion",
+      "ru": "Иллюзия"
+    },
+    {
+      "concept_id": "school:necromancy",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "necromancy",
+      "is_mechanical": 1,
+      "en": "Necromancy",
+      "ru": "Некромантия"
+    },
+    {
+      "concept_id": "school:transmutation",
+      "axis_id": "spell_school",
+      "parent": null,
+      "code": "transmutation",
+      "is_mechanical": 1,
+      "en": "Transmutation",
+      "ru": "Преобразование"
+    },
+    {
+      "concept_id": "dmg:acid",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "acid",
+      "is_mechanical": 1,
+      "en": "Acid",
+      "ru": "Кислота"
+    },
+    {
+      "concept_id": "dmg:bludgeoning",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "bludgeoning",
+      "is_mechanical": 1,
+      "en": "Bludgeoning",
+      "ru": "Дробящий"
+    },
+    {
+      "concept_id": "dmg:cold",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "cold",
+      "is_mechanical": 1,
+      "en": "Cold",
+      "ru": "Холод"
+    },
+    {
+      "concept_id": "dmg:fire",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "fire",
+      "is_mechanical": 1,
+      "en": "Fire",
+      "ru": "Огонь"
+    },
+    {
+      "concept_id": "dmg:force",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "force",
+      "is_mechanical": 1,
+      "en": "Force",
+      "ru": "Силовое поле"
+    },
+    {
+      "concept_id": "dmg:lightning",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "lightning",
+      "is_mechanical": 1,
+      "en": "Lightning",
+      "ru": "Электричество"
+    },
+    {
+      "concept_id": "dmg:necrotic",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "necrotic",
+      "is_mechanical": 1,
+      "en": "Necrotic",
+      "ru": "Некротический"
+    },
+    {
+      "concept_id": "dmg:piercing",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "piercing",
+      "is_mechanical": 1,
+      "en": "Piercing",
+      "ru": "Колющий"
+    },
+    {
+      "concept_id": "dmg:poison",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "poison",
+      "is_mechanical": 1,
+      "en": "Poison",
+      "ru": "Яд"
+    },
+    {
+      "concept_id": "dmg:psychic",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "psychic",
+      "is_mechanical": 1,
+      "en": "Psychic",
+      "ru": "Психический"
+    },
+    {
+      "concept_id": "dmg:radiant",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "radiant",
+      "is_mechanical": 1,
+      "en": "Radiant",
+      "ru": "Излучение"
+    },
+    {
+      "concept_id": "dmg:slashing",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "slashing",
+      "is_mechanical": 1,
+      "en": "Slashing",
+      "ru": "Рубящий"
+    },
+    {
+      "concept_id": "dmg:thunder",
+      "axis_id": "damage_type",
+      "parent": null,
+      "code": "thunder",
+      "is_mechanical": 1,
+      "en": "Thunder",
+      "ru": "Звук"
+    },
+    {
+      "concept_id": "rulekind:action",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "action",
+      "is_mechanical": 1,
+      "en": "Action",
+      "ru": "Действие"
+    },
+    {
+      "concept_id": "rulekind:class",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "class",
+      "is_mechanical": 1,
+      "en": "Class",
+      "ru": "Класс"
+    },
+    {
+      "concept_id": "rulekind:subclass",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "subclass",
+      "is_mechanical": 1,
+      "en": "Subclass",
+      "ru": "Подкласс"
+    },
+    {
+      "concept_id": "rulekind:class_feature",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "class_feature",
+      "is_mechanical": 1,
+      "en": "Class Feature",
+      "ru": "Умение класса"
+    },
+    {
+      "concept_id": "rulekind:species",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "species",
+      "is_mechanical": 1,
+      "en": "Species",
+      "ru": "Вид"
+    },
+    {
+      "concept_id": "rulekind:background",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "background",
+      "is_mechanical": 1,
+      "en": "Background",
+      "ru": "Предыстория"
+    },
+    {
+      "concept_id": "rulekind:feat",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "feat",
+      "is_mechanical": 1,
+      "en": "Feat",
+      "ru": "Черта"
+    },
+    {
+      "concept_id": "rulekind:skill",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "skill",
+      "is_mechanical": 1,
+      "en": "Skill",
+      "ru": "Навык"
+    },
+    {
+      "concept_id": "rulekind:condition",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "condition",
+      "is_mechanical": 1,
+      "en": "Condition",
+      "ru": "Состояние"
+    },
+    {
+      "concept_id": "rulekind:weapon_mastery",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "weapon_mastery",
+      "is_mechanical": 1,
+      "en": "Weapon Mastery",
+      "ru": "Мастерство оружия"
+    },
+    {
+      "concept_id": "rulekind:weapon_property",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "weapon_property",
+      "is_mechanical": 1,
+      "en": "Weapon Property",
+      "ru": "Свойство оружия"
+    },
+    {
+      "concept_id": "rulekind:language",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "language",
+      "is_mechanical": 1,
+      "en": "Language",
+      "ru": "Язык"
+    },
+    {
+      "concept_id": "rulekind:bastion_facility",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "bastion_facility",
+      "is_mechanical": 1,
+      "en": "Bastion Facility",
+      "ru": "Помещение бастиона"
+    },
+    {
+      "concept_id": "rulekind:hazard",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "hazard",
+      "is_mechanical": 1,
+      "en": "Hazard",
+      "ru": "Опасность"
+    },
+    {
+      "concept_id": "rulekind:trap",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "code": "trap",
+      "is_mechanical": 1,
+      "en": "Trap",
+      "ru": "Ловушка"
+    }
+  ],
+  "relations_spec": [
+    {
+      "relation_type": "is_a",
+      "direction": "child -> parent",
+      "cardinality": "N:M (DAG)",
+      "inherits": "domain capabilities, default compatibility",
+      "exceptions": "specific override on child",
+      "acyclic": true
+    },
+    {
+      "relation_type": "part_of",
+      "direction": "part -> whole",
+      "cardinality": "N:1 (DAG)",
+      "inherits": "location/container transitively, NOT material of whole",
+      "exceptions": "silver clasp does not make wool cloak a silver item",
+      "acyclic": true
+    },
+    {
+      "relation_type": "made_of",
+      "direction": "entity/part -> material",
+      "cardinality": "N:M",
+      "inherits": "material hierarchy (wool -> textile -> organic)",
+      "exceptions": "surface coating does not change structural core",
+      "acyclic": false
+    },
+    {
+      "relation_type": "resembles",
+      "direction": "apparent -> disguised_as",
+      "cardinality": "N:M",
+      "inherits": "visual appearance only, ZERO mechanics",
+      "exceptions": "wood door painted metallic behaves as wood",
+      "acyclic": false
+    },
+    {
+      "relation_type": "owned_by",
+      "direction": "instance -> actor/faction",
+      "cardinality": "N:1",
+      "inherits": "custody/sale authority",
+      "exceptions": "stolen/disputed items",
+      "acyclic": false
+    },
+    {
+      "relation_type": "worn_on",
+      "direction": "instance -> actor:slot",
+      "cardinality": "N:1",
+      "inherits": "active equipment passive effects if proficient/attuned",
+      "exceptions": "suppressed in Antimagic Field",
+      "acyclic": false
+    },
+    {
+      "relation_type": "inside",
+      "direction": "instance -> container_instance",
+      "cardinality": "N:1 (tree)",
+      "inherits": "bulk/weight transport (except extradimensional)",
+      "exceptions": "Bag of Holding weight exception",
+      "acyclic": true
+    },
+    {
+      "relation_type": "occupies_hand",
+      "direction": "instance -> actor:hand",
+      "cardinality": "1..2 hands",
+      "inherits": "blocks S/M casting without free hand or War Caster",
+      "exceptions": "spellcasting focus in same hand for M+S",
+      "acyclic": false
+    },
+    {
+      "relation_type": "targets",
+      "direction": "action/effect -> instance/actor",
+      "cardinality": "N:M",
+      "inherits": "range/line-of-effect validation",
+      "exceptions": "full cover blocks unless stated",
+      "acyclic": false
+    },
+    {
+      "relation_type": "temporarily_grants",
+      "direction": "effect -> instance/actor",
+      "cardinality": "N:M",
+      "inherits": "duration/concentration bound; removable by Dispel Magic",
+      "exceptions": "does not mutate base catalog entity",
+      "acyclic": false
+    },
+    {
+      "relation_type": "used_for",
+      "direction": "entity -> action/recipe",
+      "cardinality": "N:M",
+      "inherits": "tool/component eligibility",
+      "exceptions": "consumed components destroyed on cast",
+      "acyclic": false
+    },
+    {
+      "relation_type": "sold_as",
+      "direction": "trade_offer -> catalog_entity",
+      "cardinality": "N:1",
+      "inherits": "base item identity; price/stock live ONLY on offer",
+      "exceptions": "regional price multiplier does not mutate catalog costCp",
+      "acyclic": false
+    }
+  ]
+}

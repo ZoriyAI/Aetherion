@@ -1,3 +1,4 @@
+import {marketLink} from './catalog-v2/market.ts'
 import {srdCatalog,bilingualSrd} from './srd-catalog/runtime.ts'
 import {goldToCopper,readHeroPurse,purseCoinCount,spendHeroCopper,creditHeroCopper,spendPurse,heroGold} from './economy-purse.ts';
 import {elapseWorldMinutes,type Game} from './game.ts';
@@ -33,9 +34,11 @@ export type CampaignMarketId=keyof typeof CAMPAIGN_MARKET;
 import {nativeFields} from './srd-mechanics.ts'
 export function marketDefinition(id:CampaignMarketId){
  const local=CAMPAIGN_MARKET[id]
- const slug=id==='potion'?'potion-of-healing':id==='leather'?'leather-armor':id
+ const target=marketLink(id)
+ if(!target)return local
+ const {slug}=target
  const match=srdCatalog()?.getItemBySlug(slug)
- if(!match||match.data.kind==='magic_item')return local
+ if(!match||match.data.kind==='magic_item'||match.data.kind!==target.domain)return local
  const native=nativeFields(match.data.kind,slug)
  if(native===null)return local
  const costCp=native?.market?.cp??match.data.costCp,weightLb=native?.market?.lb??match.data.weightLb

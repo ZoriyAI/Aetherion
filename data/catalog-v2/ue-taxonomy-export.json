@@ -1,0 +1,1110 @@
+{
+  "registryVersion": "2.0.0",
+  "registrySha256": "8abe251dd6643620beca2b512bbfd4b7a2715a479743f2081d83003e6d788ec5",
+  "concepts": [
+    {
+      "concept_id": "domain:weapon",
+      "code": "weapon",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Оружие",
+      "en": "Weapon"
+    },
+    {
+      "concept_id": "domain:armor",
+      "code": "armor",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Броня",
+      "en": "Armor"
+    },
+    {
+      "concept_id": "domain:gear",
+      "code": "gear",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Снаряжение",
+      "en": "Adventuring Gear"
+    },
+    {
+      "concept_id": "domain:magic_item",
+      "code": "magic_item",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Магический предмет",
+      "en": "Magic Item"
+    },
+    {
+      "concept_id": "domain:spell",
+      "code": "spell",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Заклинание",
+      "en": "Spell"
+    },
+    {
+      "concept_id": "domain:monster",
+      "code": "monster",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Существо",
+      "en": "Creature"
+    },
+    {
+      "concept_id": "domain:rule_taxonomy",
+      "code": "rule_taxonomy",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Правило",
+      "en": "Rule"
+    },
+    {
+      "concept_id": "domain:market_offer",
+      "code": "market_offer",
+      "axis_id": "domain",
+      "parent": null,
+      "ru": "Торговое предложение",
+      "en": "Market Offer"
+    },
+    {
+      "concept_id": "obj:physical_object",
+      "code": "physical_object",
+      "axis_id": "object_type",
+      "parent": null,
+      "ru": "Физический объект",
+      "en": "Physical Object"
+    },
+    {
+      "concept_id": "obj:wearable",
+      "code": "wearable",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Носимый предмет",
+      "en": "Wearable"
+    },
+    {
+      "concept_id": "obj:clothing",
+      "code": "clothing",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "ru": "Одежда",
+      "en": "Clothing"
+    },
+    {
+      "concept_id": "obj:cloak",
+      "code": "cloak",
+      "axis_id": "object_type",
+      "parent": "obj:clothing",
+      "ru": "Плащ",
+      "en": "Cloak"
+    },
+    {
+      "concept_id": "obj:armor_piece",
+      "code": "armor_piece",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "ru": "Доспех",
+      "en": "Armor"
+    },
+    {
+      "concept_id": "obj:shield",
+      "code": "shield",
+      "axis_id": "object_type",
+      "parent": "obj:wearable",
+      "ru": "Щит",
+      "en": "Shield"
+    },
+    {
+      "concept_id": "obj:weapon",
+      "code": "weapon",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Оружие",
+      "en": "Weapon"
+    },
+    {
+      "concept_id": "obj:container",
+      "code": "container",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Контейнер",
+      "en": "Container"
+    },
+    {
+      "concept_id": "obj:consumable",
+      "code": "consumable",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Расходник",
+      "en": "Consumable"
+    },
+    {
+      "concept_id": "obj:tool",
+      "code": "tool",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Инструмент",
+      "en": "Tool"
+    },
+    {
+      "concept_id": "obj:trade_good",
+      "code": "trade_good",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Товарный ресурс",
+      "en": "Trade Good"
+    },
+    {
+      "concept_id": "obj:ingredient",
+      "code": "ingredient",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Ингредиент",
+      "en": "Ingredient"
+    },
+    {
+      "concept_id": "obj:obstacle",
+      "code": "obstacle",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Препятствие",
+      "en": "Obstacle"
+    },
+    {
+      "concept_id": "obj:door",
+      "code": "door",
+      "axis_id": "object_type",
+      "parent": "obj:obstacle",
+      "ru": "Дверь",
+      "en": "Door"
+    },
+    {
+      "concept_id": "obj:light_source",
+      "code": "light_source",
+      "axis_id": "object_type",
+      "parent": "obj:physical_object",
+      "ru": "Источник света",
+      "en": "Light Source"
+    },
+    {
+      "concept_id": "slot:shoulders",
+      "code": "shoulders",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Плечи / Спина",
+      "en": "Shoulders / Back"
+    },
+    {
+      "concept_id": "slot:body",
+      "code": "body",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Торс / Тело",
+      "en": "Body / Torso"
+    },
+    {
+      "concept_id": "slot:hand_main",
+      "code": "hand_main",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Основная рука",
+      "en": "Main Hand"
+    },
+    {
+      "concept_id": "slot:hand_off",
+      "code": "hand_off",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Вторая рука",
+      "en": "Off Hand"
+    },
+    {
+      "concept_id": "slot:head",
+      "code": "head",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Голова",
+      "en": "Head"
+    },
+    {
+      "concept_id": "slot:feet",
+      "code": "feet",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Ноги",
+      "en": "Feet"
+    },
+    {
+      "concept_id": "slot:finger",
+      "code": "finger",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Палец",
+      "en": "Finger"
+    },
+    {
+      "concept_id": "slot:neck",
+      "code": "neck",
+      "axis_id": "wear_slot",
+      "parent": null,
+      "ru": "Шея",
+      "en": "Neck"
+    },
+    {
+      "concept_id": "mat:organic",
+      "code": "organic",
+      "axis_id": "material",
+      "parent": null,
+      "ru": "Органика",
+      "en": "Organic"
+    },
+    {
+      "concept_id": "mat:textile",
+      "code": "textile",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "ru": "Ткань",
+      "en": "Cloth / Textile"
+    },
+    {
+      "concept_id": "mat:wool",
+      "code": "wool",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "ru": "Шерсть",
+      "en": "Wool"
+    },
+    {
+      "concept_id": "mat:silk",
+      "code": "silk",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "ru": "Шёлк",
+      "en": "Silk"
+    },
+    {
+      "concept_id": "mat:linen",
+      "code": "linen",
+      "axis_id": "material",
+      "parent": "mat:textile",
+      "ru": "Лён",
+      "en": "Linen"
+    },
+    {
+      "concept_id": "mat:leather",
+      "code": "leather",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "ru": "Кожа",
+      "en": "Leather"
+    },
+    {
+      "concept_id": "mat:wood",
+      "code": "wood",
+      "axis_id": "material",
+      "parent": "mat:organic",
+      "ru": "Дерево",
+      "en": "Wood"
+    },
+    {
+      "concept_id": "mat:metal",
+      "code": "metal",
+      "axis_id": "material",
+      "parent": null,
+      "ru": "Металл",
+      "en": "Metal"
+    },
+    {
+      "concept_id": "mat:iron",
+      "code": "iron",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "ru": "Железо",
+      "en": "Iron"
+    },
+    {
+      "concept_id": "mat:steel",
+      "code": "steel",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "ru": "Сталь",
+      "en": "Steel"
+    },
+    {
+      "concept_id": "mat:silver",
+      "code": "silver",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "ru": "Серебро",
+      "en": "Silver"
+    },
+    {
+      "concept_id": "mat:gold",
+      "code": "gold",
+      "axis_id": "material",
+      "parent": "mat:metal",
+      "ru": "Золото",
+      "en": "Gold"
+    },
+    {
+      "concept_id": "mat:stone",
+      "code": "stone",
+      "axis_id": "material",
+      "parent": null,
+      "ru": "Камень",
+      "en": "Stone"
+    },
+    {
+      "concept_id": "mat:glass",
+      "code": "glass",
+      "axis_id": "material",
+      "parent": null,
+      "ru": "Стекло",
+      "en": "Glass"
+    },
+    {
+      "concept_id": "part:outer_layer",
+      "code": "outer_layer",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Наружный слой",
+      "en": "Outer Layer"
+    },
+    {
+      "concept_id": "part:lining",
+      "code": "lining",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Подкладка",
+      "en": "Lining"
+    },
+    {
+      "concept_id": "part:clasp",
+      "code": "clasp",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Застёжка",
+      "en": "Clasp / Fastener"
+    },
+    {
+      "concept_id": "part:blade",
+      "code": "blade",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Клинок",
+      "en": "Blade"
+    },
+    {
+      "concept_id": "part:hilt",
+      "code": "hilt",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Рукоять",
+      "en": "Hilt / Grip"
+    },
+    {
+      "concept_id": "part:coating",
+      "code": "coating",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Покрытие",
+      "en": "Surface Coating"
+    },
+    {
+      "concept_id": "part:core",
+      "code": "core",
+      "axis_id": "part_role",
+      "parent": null,
+      "ru": "Основа / Каркас",
+      "en": "Structural Core"
+    },
+    {
+      "concept_id": "env:any",
+      "code": "any",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Любая среда",
+      "en": "Any"
+    },
+    {
+      "concept_id": "env:aquatic",
+      "code": "aquatic",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Водная среда",
+      "en": "Aquatic"
+    },
+    {
+      "concept_id": "env:freshwater",
+      "code": "freshwater",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "ru": "Пресная вода",
+      "en": "Freshwater"
+    },
+    {
+      "concept_id": "env:swamp",
+      "code": "swamp",
+      "axis_id": "environment",
+      "parent": "env:freshwater",
+      "ru": "Болото",
+      "en": "Swamp"
+    },
+    {
+      "concept_id": "env:underwater",
+      "code": "underwater",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "ru": "Под водой",
+      "en": "Underwater"
+    },
+    {
+      "concept_id": "env:coastal",
+      "code": "coastal",
+      "axis_id": "environment",
+      "parent": "env:aquatic",
+      "ru": "Побережье",
+      "en": "Coastal"
+    },
+    {
+      "concept_id": "env:arctic",
+      "code": "arctic",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Арктика",
+      "en": "Arctic"
+    },
+    {
+      "concept_id": "env:desert",
+      "code": "desert",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Пустыня",
+      "en": "Desert"
+    },
+    {
+      "concept_id": "env:forest",
+      "code": "forest",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Лес",
+      "en": "Forest"
+    },
+    {
+      "concept_id": "env:grassland",
+      "code": "grassland",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Равнины",
+      "en": "Grassland"
+    },
+    {
+      "concept_id": "env:hill",
+      "code": "hill",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Холмы",
+      "en": "Hill"
+    },
+    {
+      "concept_id": "env:mountain",
+      "code": "mountain",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Горы",
+      "en": "Mountain"
+    },
+    {
+      "concept_id": "env:underdark",
+      "code": "underdark",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Подземье",
+      "en": "Underdark"
+    },
+    {
+      "concept_id": "env:urban",
+      "code": "urban",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Город",
+      "en": "Urban"
+    },
+    {
+      "concept_id": "env:planar",
+      "code": "planar",
+      "axis_id": "environment",
+      "parent": null,
+      "ru": "Иные планы",
+      "en": "Planar"
+    },
+    {
+      "concept_id": "climate:cold",
+      "code": "cold",
+      "axis_id": "climate",
+      "parent": null,
+      "ru": "Холодный",
+      "en": "Cold"
+    },
+    {
+      "concept_id": "climate:temperate",
+      "code": "temperate",
+      "axis_id": "climate",
+      "parent": null,
+      "ru": "Умеренный",
+      "en": "Temperate"
+    },
+    {
+      "concept_id": "climate:tropical",
+      "code": "tropical",
+      "axis_id": "climate",
+      "parent": null,
+      "ru": "Тропический",
+      "en": "Tropical"
+    },
+    {
+      "concept_id": "climate:arid",
+      "code": "arid",
+      "axis_id": "climate",
+      "parent": null,
+      "ru": "Засушливый",
+      "en": "Arid"
+    },
+    {
+      "concept_id": "habrel:inhabits",
+      "code": "inhabits",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "ru": "Обитает",
+      "en": "Inhabits"
+    },
+    {
+      "concept_id": "habrel:can_survive",
+      "code": "can_survive",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "ru": "Может выжить",
+      "en": "Can Survive"
+    },
+    {
+      "concept_id": "habrel:can_traverse",
+      "code": "can_traverse",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "ru": "Может передвигаться",
+      "en": "Can Traverse"
+    },
+    {
+      "concept_id": "habrel:story_visit",
+      "code": "story_visit",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "ru": "Может появиться по сюжету",
+      "en": "Story Visit"
+    },
+    {
+      "concept_id": "habrel:ruleset_allowed",
+      "code": "ruleset_allowed",
+      "axis_id": "habitat_relation",
+      "parent": null,
+      "ru": "Разрешено набором правил",
+      "en": "Ruleset Allowed"
+    },
+    {
+      "concept_id": "ctype:aberration",
+      "code": "aberration",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Аберрация",
+      "en": "Aberration"
+    },
+    {
+      "concept_id": "ctype:beast",
+      "code": "beast",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Зверь",
+      "en": "Beast"
+    },
+    {
+      "concept_id": "ctype:celestial",
+      "code": "celestial",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Небожитель",
+      "en": "Celestial"
+    },
+    {
+      "concept_id": "ctype:construct",
+      "code": "construct",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Конструкт",
+      "en": "Construct"
+    },
+    {
+      "concept_id": "ctype:dragon",
+      "code": "dragon",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Дракон",
+      "en": "Dragon"
+    },
+    {
+      "concept_id": "ctype:elemental",
+      "code": "elemental",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Элементаль",
+      "en": "Elemental"
+    },
+    {
+      "concept_id": "ctype:fey",
+      "code": "fey",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Фея",
+      "en": "Fey"
+    },
+    {
+      "concept_id": "ctype:fiend",
+      "code": "fiend",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Исчадие",
+      "en": "Fiend"
+    },
+    {
+      "concept_id": "ctype:giant",
+      "code": "giant",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Великан",
+      "en": "Giant"
+    },
+    {
+      "concept_id": "ctype:humanoid",
+      "code": "humanoid",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Гуманоид",
+      "en": "Humanoid"
+    },
+    {
+      "concept_id": "ctype:monstrosity",
+      "code": "monstrosity",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Чудовище",
+      "en": "Monstrosity"
+    },
+    {
+      "concept_id": "ctype:ooze",
+      "code": "ooze",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Слизь",
+      "en": "Ooze"
+    },
+    {
+      "concept_id": "ctype:plant",
+      "code": "plant",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Растение",
+      "en": "Plant"
+    },
+    {
+      "concept_id": "ctype:undead",
+      "code": "undead",
+      "axis_id": "creature_type",
+      "parent": null,
+      "ru": "Нежить",
+      "en": "Undead"
+    },
+    {
+      "concept_id": "size:tiny",
+      "code": "tiny",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Крошечный",
+      "en": "Tiny"
+    },
+    {
+      "concept_id": "size:small",
+      "code": "small",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Маленький",
+      "en": "Small"
+    },
+    {
+      "concept_id": "size:medium",
+      "code": "medium",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Средний",
+      "en": "Medium"
+    },
+    {
+      "concept_id": "size:large",
+      "code": "large",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Большой",
+      "en": "Large"
+    },
+    {
+      "concept_id": "size:huge",
+      "code": "huge",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Огромный",
+      "en": "Huge"
+    },
+    {
+      "concept_id": "size:gargantuan",
+      "code": "gargantuan",
+      "axis_id": "size",
+      "parent": null,
+      "ru": "Громадный",
+      "en": "Gargantuan"
+    },
+    {
+      "concept_id": "rarity:common",
+      "code": "common",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Обычный",
+      "en": "Common"
+    },
+    {
+      "concept_id": "rarity:uncommon",
+      "code": "uncommon",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Необычный",
+      "en": "Uncommon"
+    },
+    {
+      "concept_id": "rarity:rare",
+      "code": "rare",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Редкий",
+      "en": "Rare"
+    },
+    {
+      "concept_id": "rarity:very_rare",
+      "code": "very_rare",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Очень редкий",
+      "en": "Very Rare"
+    },
+    {
+      "concept_id": "rarity:legendary",
+      "code": "legendary",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Легендарный",
+      "en": "Legendary"
+    },
+    {
+      "concept_id": "rarity:artifact",
+      "code": "artifact",
+      "axis_id": "rarity",
+      "parent": null,
+      "ru": "Артефакт",
+      "en": "Artifact"
+    },
+    {
+      "concept_id": "school:abjuration",
+      "code": "abjuration",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Ограждение",
+      "en": "Abjuration"
+    },
+    {
+      "concept_id": "school:conjuration",
+      "code": "conjuration",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Вызов",
+      "en": "Conjuration"
+    },
+    {
+      "concept_id": "school:divination",
+      "code": "divination",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Прорицание",
+      "en": "Divination"
+    },
+    {
+      "concept_id": "school:enchantment",
+      "code": "enchantment",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Очарование",
+      "en": "Enchantment"
+    },
+    {
+      "concept_id": "school:evocation",
+      "code": "evocation",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Воплощение",
+      "en": "Evocation"
+    },
+    {
+      "concept_id": "school:illusion",
+      "code": "illusion",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Иллюзия",
+      "en": "Illusion"
+    },
+    {
+      "concept_id": "school:necromancy",
+      "code": "necromancy",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Некромантия",
+      "en": "Necromancy"
+    },
+    {
+      "concept_id": "school:transmutation",
+      "code": "transmutation",
+      "axis_id": "spell_school",
+      "parent": null,
+      "ru": "Преобразование",
+      "en": "Transmutation"
+    },
+    {
+      "concept_id": "dmg:acid",
+      "code": "acid",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Кислота",
+      "en": "Acid"
+    },
+    {
+      "concept_id": "dmg:bludgeoning",
+      "code": "bludgeoning",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Дробящий",
+      "en": "Bludgeoning"
+    },
+    {
+      "concept_id": "dmg:cold",
+      "code": "cold",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Холод",
+      "en": "Cold"
+    },
+    {
+      "concept_id": "dmg:fire",
+      "code": "fire",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Огонь",
+      "en": "Fire"
+    },
+    {
+      "concept_id": "dmg:force",
+      "code": "force",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Силовое поле",
+      "en": "Force"
+    },
+    {
+      "concept_id": "dmg:lightning",
+      "code": "lightning",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Электричество",
+      "en": "Lightning"
+    },
+    {
+      "concept_id": "dmg:necrotic",
+      "code": "necrotic",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Некротический",
+      "en": "Necrotic"
+    },
+    {
+      "concept_id": "dmg:piercing",
+      "code": "piercing",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Колющий",
+      "en": "Piercing"
+    },
+    {
+      "concept_id": "dmg:poison",
+      "code": "poison",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Яд",
+      "en": "Poison"
+    },
+    {
+      "concept_id": "dmg:psychic",
+      "code": "psychic",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Психический",
+      "en": "Psychic"
+    },
+    {
+      "concept_id": "dmg:radiant",
+      "code": "radiant",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Излучение",
+      "en": "Radiant"
+    },
+    {
+      "concept_id": "dmg:slashing",
+      "code": "slashing",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Рубящий",
+      "en": "Slashing"
+    },
+    {
+      "concept_id": "dmg:thunder",
+      "code": "thunder",
+      "axis_id": "damage_type",
+      "parent": null,
+      "ru": "Звук",
+      "en": "Thunder"
+    },
+    {
+      "concept_id": "rulekind:action",
+      "code": "action",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Действие",
+      "en": "Action"
+    },
+    {
+      "concept_id": "rulekind:class",
+      "code": "class",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Класс",
+      "en": "Class"
+    },
+    {
+      "concept_id": "rulekind:subclass",
+      "code": "subclass",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Подкласс",
+      "en": "Subclass"
+    },
+    {
+      "concept_id": "rulekind:class_feature",
+      "code": "class_feature",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Умение класса",
+      "en": "Class Feature"
+    },
+    {
+      "concept_id": "rulekind:species",
+      "code": "species",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Вид",
+      "en": "Species"
+    },
+    {
+      "concept_id": "rulekind:background",
+      "code": "background",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Предыстория",
+      "en": "Background"
+    },
+    {
+      "concept_id": "rulekind:feat",
+      "code": "feat",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Черта",
+      "en": "Feat"
+    },
+    {
+      "concept_id": "rulekind:skill",
+      "code": "skill",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Навык",
+      "en": "Skill"
+    },
+    {
+      "concept_id": "rulekind:condition",
+      "code": "condition",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Состояние",
+      "en": "Condition"
+    },
+    {
+      "concept_id": "rulekind:weapon_mastery",
+      "code": "weapon_mastery",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Мастерство оружия",
+      "en": "Weapon Mastery"
+    },
+    {
+      "concept_id": "rulekind:weapon_property",
+      "code": "weapon_property",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Свойство оружия",
+      "en": "Weapon Property"
+    },
+    {
+      "concept_id": "rulekind:language",
+      "code": "language",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Язык",
+      "en": "Language"
+    },
+    {
+      "concept_id": "rulekind:bastion_facility",
+      "code": "bastion_facility",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Помещение бастиона",
+      "en": "Bastion Facility"
+    },
+    {
+      "concept_id": "rulekind:hazard",
+      "code": "hazard",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Опасность",
+      "en": "Hazard"
+    },
+    {
+      "concept_id": "rulekind:trap",
+      "code": "trap",
+      "axis_id": "rule_kind",
+      "parent": null,
+      "ru": "Ловушка",
+      "en": "Trap"
+    }
+  ]
+}

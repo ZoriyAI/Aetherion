@@ -13,7 +13,8 @@ type MigrationWarning={invalidJson:number;invalidCombat:number;diagnostics?:{cam
  * Invalid legacy saves stay byte-for-byte intact and cannot block other tables.
  * SQL errors and unexpected write conflicts still roll back the transaction. */
 export function migrateCombatGrids(db:Database.Database,
- warn:(summary:MigrationWarning)=>void=summary=>console.warn('Tactical migration skipped invalid saves',summary)){
+ warn:(summary:MigrationWarning)=>void=summary=>console.warn('Tactical migration skipped invalid saves',summary),
+ mayMigrate:(campaignId:string)=>boolean=()=>true){
  const backfill=db.transaction(()=>{
   const rows=db.prepare(`SELECT c.id,c.state,c.state_version,r.campaign_id IS NOT NULL AS party,json_valid(c.state) AS valid
    FROM campaigns c LEFT JOIN party_rooms r ON r.campaign_id=c.id
@@ -33,6 +34,8 @@ export function migrateCombatGrids(db:Database.Database,
   const issues:MigrationWarning={invalidJson:0,invalidCombat:0};
   let migrated=0;
   for(const row of rows){
+   // Keep incompatible catalog versions intact without blocking independent saves.
+   if(!mayMigrate(row.id))continue;
    if(!row.valid){issues.invalidJson++;continue;}
    const state=JSON.parse(row.state);
    let scene;

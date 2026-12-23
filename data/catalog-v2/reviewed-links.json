@@ -1,0 +1,142 @@
+{
+  "armor:half-plate": [
+    "armor:half-plate-armor"
+  ],
+  "armor:hide": [
+    "armor:hide-armor"
+  ],
+  "armor:leather": [
+    "armor:leather-armor"
+  ],
+  "armor:padded": [
+    "armor:padded-armor"
+  ],
+  "armor:plate": [
+    "armor:plate-armor"
+  ],
+  "armor:splint": [
+    "armor:splint-armor"
+  ],
+  "armor:studded-leather": [
+    "armor:studded-leather-armor"
+  ],
+  "market:chain-mail": [
+    "armor:chain-mail"
+  ],
+  "market:dagger": [
+    "weapon:dagger"
+  ],
+  "market:greatclub": [
+    "weapon:greatclub"
+  ],
+  "market:leather": [
+    "armor:leather-armor"
+  ],
+  "market:longsword": [
+    "weapon:longsword"
+  ],
+  "market:oil": [
+    "gear:oil"
+  ],
+  "market:potion": [
+    "gear:potion-of-healing"
+  ],
+  "market:shield": [
+    "armor:shield"
+  ],
+  "market:shortsword": [
+    "weapon:shortsword"
+  ],
+  "market:sickle": [
+    "weapon:sickle"
+  ],
+  "market:thieves-tools": [
+    "gear:thieves-tools"
+  ],
+  "market:tinderbox": [
+    "gear:tinderbox"
+  ],
+  "market:torch": [
+    "gear:torch"
+  ],
+  "monster:goblin": [
+    "monster:goblin-boss",
+    "monster:goblin-minion",
+    "monster:goblin-warrior"
+  ],
+  "rule:condition-blinded": [
+    "rule_taxonomy:blinded"
+  ],
+  "rule:condition-charmed": [
+    "rule_taxonomy:charmed"
+  ],
+  "rule:condition-deafened": [
+    "rule_taxonomy:deafened"
+  ],
+  "rule:condition-exhaustion": [
+    "rule_taxonomy:exhaustion"
+  ],
+  "rule:condition-frightened": [
+    "rule_taxonomy:frightened"
+  ],
+  "rule:condition-grappled": [
+    "rule_taxonomy:grappled"
+  ],
+  "rule:condition-incapacitated": [
+    "rule_taxonomy:incapacitated"
+  ],
+  "rule:condition-invisible": [
+    "rule_taxonomy:invisible"
+  ],
+  "rule:condition-paralyzed": [
+    "rule_taxonomy:paralyzed"
+  ],
+  "rule:condition-petrified": [
+    "rule_taxonomy:petrified"
+  ],
+  "rule:condition-poisoned": [
+    "rule_taxonomy:poisoned"
+  ],
+  "rule:condition-prone": [
+    "rule_taxonomy:prone"
+  ],
+  "rule:condition-restrained": [
+    "rule_taxonomy:restrained"
+  ],
+  "rule:condition-stunned": [
+    "rule_taxonomy:stunned"
+  ],
+  "rule:condition-unconscious": [
+    "rule_taxonomy:unconscious"
+  ],
+  "rule:mastery-cleave": [
+    "rule_taxonomy:cleave"
+  ],
+  "rule:mastery-graze": [
+    "rule_taxonomy:graze"
+  ],
+  "rule:mastery-nick": [
+    "rule_taxonomy:nick"
+  ],
+  "rule:mastery-push": [
+    "rule_taxonomy:push"
+  ],
+  "rule:mastery-sap": [
+    "rule_taxonomy:sap"
+  ],
+  "rule:mastery-slow": [
+    "rule_taxonomy:slow"
+  ],
+  "rule:mastery-topple": [
+    "rule_taxonomy:topple"
+  ],
+  "rule:mastery-vex": [
+    "rule_taxonomy:vex"
+  ],
+  "spell:blindness-deafness": [
+    "spell:blindnessdeafness"
+  ],
+  "market:lamp": [
+    "gear:lamp"
+  ]
+}

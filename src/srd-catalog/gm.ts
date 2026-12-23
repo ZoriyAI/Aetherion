@@ -1,3 +1,5 @@
+import {marketLink} from '../catalog-v2/market.ts'
+import {facetedReference} from '../catalog-v2/selection.ts'
 import type {View} from '../contract.ts'
 import {srdCatalog,srdSnapshot} from './runtime.ts'
 
@@ -8,16 +10,21 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
  const catalog=srdCatalog(),ru=locale==='ru-RU'
  if(!catalog)return ru?'Локальный справочник не подключён.':'The local reference is unavailable.'
  const query=match[1].replace(/[?!.]+$/u,'').replace(/\s+do$/iu,'').trim()
+ const filtered=facetedReference(query,locale)
+ if(filtered!==undefined)return filtered
  const lookup=catalog.repository.lookup(query,locale)
  const prefix=lookup.status==='resolved'&&lookup.entity.entityType==='rule_taxonomy'&&lookup.entity.payload.referenceOnly&&lookup.entity.payload.tags?'SRD 5.2.1 · ':'SRD '+srdSnapshot()!.srdVersion+' · '
  if(lookup.status==='not_found')return ru?'В этом снимке SRD запись не найдена.':'No entry in this SRD snapshot.'
  if(lookup.status==='ambiguous'){
   const choices=lookup.candidates.map(c=>{
-   const name=(ru&&c.nameRu||c.nameEn).replace(/\s+\((?:предмет|заклинание|item|spell)\)$/iu,'')
+   const name=ru&&c.nameRu||c.nameEn
    const type=c.entityType==='market'?(ru?'товар':'market offer'):c.entityType==='spell'?(ru?'заклинание':'spell'):['rule','rule_taxonomy'].includes(c.entityType)?(ru?'правило':'rule'):
-    c.entityType==='monster'?(ru?'существо':'creature'):(ru?'предмет':'item')
+    c.entityType==='monster'?(ru?'существо':'creature'):c.entityType==='magic_item'?(ru?'магический предмет':'magic item'):
+    c.entityType==='language'?(ru?'язык':'language'):c.entityType==='hazard'?(ru?'опасность':'hazard'):(ru?'предмет':'item')
    const price=c.payload.costCp, dice=c.payload.damageDice
    const details=[type]
+   const hint=(ru?c.shortHintRu:c.shortHintEn).trim()
+   if(hint&&hint!==type)details.push(hint)
    if(c.entityType==='rule_taxonomy'&&Array.isArray(c.payload.tags)){
     const hint=ru?c.payload.descriptionRu:c.payload.descriptionEn
     if(typeof hint==='string')details.push(hint.split(/[.!?]/u)[0].slice(0,96))
@@ -94,9 +101,11 @@ export function publicRuleFacts(view:Pick<View,'actions'|'locale'>,includeNames=
   }
   const shop=/^market:buy(?::([a-z-]+))?$/.exec(id)
   if(shop){
-   const slug=shop[1]==='leather'?'leather-armor':shop[1]??'potion-of-healing'
+   const target=marketLink(shop[1]??'potion')
+   if(!target)continue
+   const {slug}=target
    const row=catalog.getItemBySlug(slug,view.locale)
-   if(row&&row.data.kind!=='magic_item')facts.push({action:id,...(includeNames?{catalogName:row.displayName}:{}),baseCostCp:row.data.costCp,weightLb:row.data.weightLb})
+   if(row&&row.data.kind!=='magic_item'&&row.data.kind===target.domain)facts.push({action:id,...(includeNames?{catalogName:row.displayName}:{}),baseCostCp:row.data.costCp,weightLb:row.data.weightLb})
   }
   if(facts.length===12)break
  }

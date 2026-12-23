@@ -1,3 +1,5 @@
+import {openCatalogObserver,sceneObjectNames} from './catalog-v2/observer.ts'
+import {openCampaignCatalogPins,type CampaignCatalogPins} from './catalog-v2/campaign-pins.ts'
 import {localizeSrdFoes} from './party-encounter.ts'
 import {ensureHeroPurse} from './economy-purse.ts'
 import {matchesTacticalTurn,sealGrid,verifyGrid} from './tactical-lock.ts'
@@ -38,7 +40,7 @@ const authority=new Set(['PRIVATE_REVEAL','DECLINE_ALL','SEAT_JOIN','SEAT_READY'
  'TABLE_ACTION','TABLE_SAY','TABLE_PROPOSE','STAKE_CONFIRM','REACTION_DECISION'])
 export function isPartyPacket(m:Packet){return authority.has(m.type)||(m.type==='SESSION_CREATE'&&(m.player_count!==1||m.table_mode==='shared_device'))}
 
-export function openPartyTable(db:Database.Database,worldOnly:(config:Config|undefined)=>Config,fail:(reason:string)=>never){
+export function openPartyTable(db:Database.Database,worldOnly:(config:Config|undefined)=>Config,fail:(reason:string)=>never,catalogPins:CampaignCatalogPins=openCampaignCatalogPins(db)){
  db.exec(`
   CREATE TABLE IF NOT EXISTS party_rooms(campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id),invite TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS campaign_seats(campaign_id TEXT NOT NULL REFERENCES party_rooms(campaign_id),
@@ -113,6 +115,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   return key
  }
  function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string},publicEmission=false,declaration?:{actorId:string,action?:string}){
+  catalogPins.verify(row.id)
   const previous=JSON.parse(row.state) as Scene,prev=previous.combat?.window
   const transitions=captureTableRitualEvents(previous,state,declaration)
   if(transitions.length)state.s4RitualEvents=[...(state.s4RitualEvents??[]),...transitions]
@@ -142,6 +145,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   if((m.table_mode!==undefined&&!['multi_device','shared_device'].includes(m.table_mode))||
      (m.reaction_seconds!==undefined&&![0,15,30,60,120].includes(m.reaction_seconds)))fail('invalid')
   if(typeof count!=='number'||!Number.isInteger(count)||count<(shared?1:2)||count>4||!Number.isInteger(level)||level<1||level>8)fail('invalid')
+  const creationIdentity=catalogPins.capture()
   const config=worldOnly(m.config&&m.locale?{...m.config,locale:m.locale}:m.config)
   if(m.config?.strictDnd2024===undefined)config.strictDnd2024=true
   if(!config.worldPrompt)fail('invalid_world')
@@ -159,6 +163,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    if(db.prepare('SELECT 1 FROM campaigns WHERE id=?').get(m.campaign_id))fail('exists')
    db.prepare('INSERT INTO campaigns(id,owner,player_count_target,state_version,state) VALUES(?,?,?,0,?)')
     .run(m.campaign_id,m.player_id,count,JSON.stringify(scene))
+   catalogPins.pinNew(m.campaign_id,creationIdentity)
    db.prepare('INSERT INTO party_rooms VALUES(?,?)').run(m.campaign_id,invite)
    const key=addSeat(m,1)
    if(shared)for(let i=2;i<=count;i++)addSeat({...m,player_id:randomUUID(),turn_id:randomUUID()},i)
@@ -169,12 +174,14 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    state_version:0,locale:config.locale,content_locale:config.locale,config:publicConfig,...(shared?{}:{invite_code:invite}),seat_token:run.immediate(),player_count:count}
  }
  function readScene(row:Row):Scene{
+  catalogPins.verify(row.id)
   const saved=JSON.parse(row.state) as Scene
   bindSrdSnapshot(saved)
   for(const actor of Object.values(saved.actors))ensureHeroPurse(actor.hero)
   verifyGrid(row.id,saved.combat?.tacticalScene)
   return saved
  }
+ const observer=openCatalogObserver(db,id=>catalogPins.verify(id))
  function project(id:string,player:string){
   const row=room(id),members=seats(id)
   if(!members.some(p=>p.player_id===player))fail('seat_denied')
@@ -199,7 +206,8 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    ...(hiddenDecision&&combat.window?{window:{...combat.window,options:[]}}:{})}:combat
   const publicMessages=db.prepare('SELECT player_id AS "from",mode,body AS text,turn_id FROM table_messages WHERE campaign_id=? AND recipient_id IS NULL ORDER BY seq DESC LIMIT 60')
   const privateMessages=db.prepare(`SELECT sender_id AS "from",recipient_id,text,turn_id FROM private_whispers WHERE campaign_id=? AND (sender_id=? OR recipient_id=?) ORDER BY rowid DESC LIMIT 60`)
-  return {type:'ROOM_SYNC',campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
+  const objects=scene.campaign?sceneObjectNames(observer,id,scene.campaign.current,scene.shared?null:player,locale):[]
+  return {type:'ROOM_SYNC',...(objects.length?{sceneObjects:objects}:{}),campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
    locale,content_locale:contentLocale,player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
    ...(row.owner===player&&!scene.shared?{invite_code:row.invite}:{}),last_public_roll:scene.lastPublicRoll,reaction_seconds:scene.reactionSeconds,
    world:{title:roster.ontology.worldName,prompt:scene.config.worldPrompt,setting:scene.config.setting,classes:list(roster.classes),species:list(roster.species),backgrounds:list(roster.backgrounds)},
@@ -235,7 +243,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   return m.text.trim()
  }
  function deadline(id:string):Scene['deadline']{
-  return (JSON.parse(room(id).state) as Scene).deadline
+  return readScene(room(id)).deadline
  }
  function elapse(row:Row,s:Scene,windowId:string,now:number){
   if(s.phase!=='combat'||!s.combat||s.deadline?.id!==windowId||s.deadline.at>now)return false

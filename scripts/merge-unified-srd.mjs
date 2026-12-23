@@ -237,6 +237,12 @@ export function replaceUnifiedProjection(db,merged) {
   const entities=validateMerged(merged),snapshotSha256=crypto.createHash('sha256').update(canonicalUnifiedCatalogJson(entities)).digest('hex'),generation=crypto.randomUUID().replaceAll('-','');
   const historyTables=[],gaps=[];
   db.transaction(()=>{
+    // Only the three legacy tables move together. Never redirect an external
+    // child's FK to a historical parent when rebuilding this projection.
+    const inbound=db.prepare(`SELECT s.name FROM sqlite_schema s JOIN pragma_foreign_key_list(s.name) fk
+      WHERE s.type='table' AND lower(s.name) NOT IN ('quality_gaps','entities_fts','entities')
+      AND lower(fk."table") IN ('quality_gaps','entities_fts','entities') LIMIT 1`).get();
+    if(inbound||existingTable(db,'catalog_meta'))throw new Error('Build a new catalog snapshot: dependent foreign key or v2 schema');
     for (const table of ['quality_gaps','entities_fts','entities']) if (existingTable(db,table)) {
       const retained=`${table}_history_${generation}`;
       db.exec(`ALTER TABLE ${table} RENAME TO ${retained}`);historyTables.push(retained);

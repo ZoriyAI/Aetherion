@@ -93,6 +93,7 @@ export function applyAssistantPatchFile({dbPath,patchPath,offlineCopyOf}){
   const sourceDb=new Database(paths.original,{readonly:true,fileMustExist:true});let sourceFingerprint;
   try{sourceFingerprint=workerSnapshotFingerprint(sourceEntities(readUnifiedEntities(sourceDb),readApprovedEdits(sourceDb)));}finally{sourceDb.close();}
   db=new Database(paths.target,{fileMustExist:true});db.pragma('journal_mode = PERSIST');db.pragma('temp_store = MEMORY');db.pragma('foreign_keys = ON');db.pragma('synchronous = FULL');
+  if(db.pragma('foreign_keys',{simple:true})!==1)throw new Error('Foreign keys disabled for assistant patch copy');
   const apply=db.transaction(()=>{
    assertOfflineAssistantCopy(dbPath,offlineCopyOf);
    if(hasTable(db,'assistant_patch_batches')&&db.prepare('SELECT 1 FROM assistant_patch_batches WHERE batch_id=?').get(batch.batchId))throw new RangeError('Assistant batch replay rejected');

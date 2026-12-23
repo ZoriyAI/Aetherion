@@ -1,3 +1,4 @@
+import {marketLink} from './catalog-v2/market.ts'
 import {purseView,ensureHeroPurse} from './economy-purse.ts'
 import {advance,type RNG} from './game.ts'
 import type {Action} from './contract.ts'
@@ -124,10 +125,19 @@ export function tableMarketView(s:Scene,viewerId?:string){
   actions:tableMarketActions(s,viewerId!).map(a=>({...a}))}}
 }
 
-const goods:Record<string,string>={
- кинжал:'dagger',dagger:'dagger',серп:'sickle',sickle:'sickle','короткий меч':'shortsword',shortsword:'shortsword',
- 'большую дубину':'greatclub',greatclub:'greatclub','длинный меч':'longsword',longsword:'longsword',щит:'shield',shield:'shield',
- факел:'torch',torch:'torch','зелье лечения':'potion','potion of healing':'potion',potion:'potion'
+const tradeName=(value:string)=>value.normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/[’']/gu,'').replace(/[,\s]+/gu,' ').trim()
+function namedOffer(label:string,actions:Action[],prefix:string){
+ const matches=new Set<CampaignMarketId>()
+ for(const a of actions){
+  const id=a.id===prefix?'potion':a.id.startsWith(prefix+':')?a.id.slice(prefix.length+1):''
+  if(!id||!Object.hasOwn(CAMPAIGN_MARKET,id))continue
+  const key=id as CampaignMarketId,base=CAMPAIGN_MARKET[key],link=marketLink(key)
+  const names=[base.ru,base.en,link?.ru,link?.en,key==='potion'?'potion':undefined]
+  // Regular accusative forms of feminine nouns and adjectives.
+  names.push(base.ru.replace(/ая(?= |$)/gu,'ую').replace(/а(?= |$)/gu,'у'))
+  if(names.some(n=>n&&tradeName(n)===tradeName(label)))matches.add(key)
+ }
+ return matches.size===1?[...matches][0]:undefined
 }
 export function tableTradeProposal(s:Scene,id:string,line:string):TableIntentProposal|undefined{
  const value=line.toLowerCase().replace(/ё/g,'е').trim().replace(/[.!]+$/u,'')
@@ -135,9 +145,10 @@ export function tableTradeProposal(s:Scene,id:string,line:string):TableIntentPro
  const match=/^(?:я |i )?(покупаю|купить|продаю|продать|buy|sell) (?:a |the )?(.+?)(?: (в рюкзак|в руку|to (?:my )?pack|to (?:my )?hand))?$/u.exec(value)
  const open=/^(?:покажи товары|посмотреть товары|открываю лавку|browse goods|show (?:me )?the goods|open (?:the )?shop)$/u.test(value)
  if(!match&&!open&&!/(?:покупаю|продаю|купить|продать|лавку|\bbuy\b|\bsell\b|\bopen (?:the )?shop\b)/u.test(value))return
- const item=match&&Object.hasOwn(goods,match[2])?goods[match[2]]:undefined
  const verb=match&&/^(покупаю|купить|buy)$/u.test(match[1])?'buy':'sell'
  const destination=match?.[3]
+ const prefix=destination&&verb==='buy'?'market:buy-'+(/руку|hand/u.test(destination)?'hand':'pack'):'market:'+verb
+ const item=match&&namedOffer(match[2],actions,prefix)
  const key=open?'market:open':item?destination&&verb==='buy'?'market:buy-'+(/руку|hand/u.test(destination)?'hand':'pack')+':'+item:'market:'+verb+(item==='potion'?'':':'+item):null
  const selected=destination&&verb!=='buy'?undefined:actions.find(a=>a.id===key)
  if(!selected||hasIntentNegation(line)||/[?？]/u.test(line))return {clarification:text(s,'Назовите одно доступное действие и товар.','Name one available transaction and item.')}

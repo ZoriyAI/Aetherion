@@ -1,3 +1,5 @@
+import {openCatalogObserver,sceneObjectNames} from './catalog-v2/observer.ts'
+import {openCampaignCatalogPins,type CatalogIdentityProvider} from './catalog-v2/campaign-pins.ts'
 import {bindSrdSnapshot} from './srd-catalog/runtime.ts'
 import {declareTimedRest} from './rest-declaration.ts'
 import {matchesTacticalTurn,sealGrid} from './tactical-lock.ts'
@@ -90,7 +92,7 @@ function selectHero(saved:Config,submitted:Config|undefined,final:boolean):Confi
  const hero=parseConfig(input,!final)
  return {...hero,worldFirst:true,worldId:saved.worldId,worldRoster:roster,culturePath,originBonuses:Object.fromEntries(entries.filter(([,n])=>n>0))}
 }
-export function openStore(file:string) {
+export function openStore(file:string,identityProvider?:CatalogIdentityProvider) {
   if (file!==':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700})
   const db = new Database(file)
   db.exec(`PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY; PRAGMA busy_timeout=5000;
@@ -104,9 +106,11 @@ export function openStore(file:string) {
     CREATE TABLE IF NOT EXISTS chronicle_entries(
       id TEXT PRIMARY KEY,campaign_id TEXT REFERENCES campaigns(id),chapter_or_phase TEXT,summary TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX IF NOT EXISTS chronicles_by_game ON chronicle_entries(campaign_id);`)
+  const catalogPins=openCampaignCatalogPins(db,identityProvider)
+  const observer=openCatalogObserver(db,id=>catalogPins.verify(id))
   const journal=openJournal(db)
-  const table=openPartyTable(db,worldOnly,(reason:string):never=>{throw new Fault(reason)})
-  migrateCombatGrids(db)
+  const table=openPartyTable(db,worldOnly,(reason:string):never=>{throw new Fault(reason)},catalogPins)
+  migrateCombatGrids(db,undefined,catalogPins.isCompatible)
   const storage=drizzle(db)
   const getRow=(id:string)=>storage.select().from(campaigns).where(eq(campaigns.id,id)).get()
   // turn_logs also contains turns recorded by previous versions.
@@ -116,12 +120,16 @@ export function openStore(file:string) {
   const load=(msg:Request)=>{
     const row=getRow(msg.campaign_id) as RecordRow|undefined
     if (row && (row.owner!==msg.player_id||table.has(row.id))) throw new Fault('missing')
+    if(row)catalogPins.verify(row.id)
     return row
   }
   function sync(row:RecordRow,msg:Request,result='ok',onView?:(visible:ReturnType<typeof view>,source:Game)=>void){
+    catalogPins.verify(row.id)
     const loaded=hydrateState(row.state,row.id)
     const geometry_digest=loaded.enemy?.tacticalScene?.tacticalLock?.geometry_digest
     const safe=view(loaded)
+    const objects=sceneObjectNames(observer,row.id,loaded.node,row.owner,safe.locale)
+    if(objects.length)Object.assign(safe,{sceneObjects:objects})
     delete safe.seed
     onView?.(safe,loaded)
     const adjudication=(loaded as AdjudicatedGame).declarationAdjudication
@@ -133,7 +141,11 @@ export function openStore(file:string) {
     let row=load(msg)
     if(msg.type==='SESSION_CREATE'&&!row){
       const d={phase:'session_zero',config:msg.config?.worldFirst===true?worldOnly(msg.config):parseConfig(msg.config,true),question:'',confirm:false}
-      db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,0,JSON.stringify(d))
+      const identity=catalogPins.capture()
+      db.transaction(()=>{
+        db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,0,JSON.stringify(d))
+        catalogPins.pinNew(msg.campaign_id,identity)
+      }).immediate()
       row=load(msg)
     }
     if(!row||row.state_version!==0)throw new Fault('missing')
@@ -178,6 +190,7 @@ export function openStore(file:string) {
           result.question=cfg.locale==='ru-RU'?'Какие законы действуют в этом мире?':'What laws govern this world?'
         }
       }
+      catalogPins.verify(row.id)
       result.turn_id=msg.turn_id
       check(db.prepare('UPDATE campaigns SET state=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state=? AND state_version=0').run(JSON.stringify(result),row.id,row.state).changes===1,'stale')
     }
@@ -188,6 +201,7 @@ export function openStore(file:string) {
     const start=performance.now()
     check(msg&&uuid.test(msg.campaign_id)&&uuid.test(msg.player_id)&&uuid.test(msg.turn_id))
     const row=load(msg)
+    const creationIdentity=!row?catalogPins.capture():undefined
     if(row && duplicate(row.id,msg.turn_id)) return sync(row,msg,'duplicate',onView)
     if(msg.type==='RESUME'){
       check(row?.state_version,'missing')
@@ -231,6 +245,7 @@ export function openStore(file:string) {
       if(line&&action.startsWith('class:aim:fireball:'))throw new Fault('unavailable')
       if(spell?.castId)action=spell.castId
       if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,action))return sync(row,msg,'stale',onView)
+      catalogPins.verify(row.id)
       try {
         if(adjudication&&(adjudication.verdict==='REFERENCE'||adjudication.verdict==='CLARIFY'||adjudication.verdict==='AUTO_FAIL')){
           g=structuredClone(before);g.version++;g.gm=adjudication.reason;g.chronicle.push(g.gm)
@@ -251,12 +266,16 @@ export function openStore(file:string) {
         db.exec('ROLLBACK')
         return sync(current,msg,duplicate(current.id,msg.turn_id)?'duplicate':'stale',onView)
       }
+      if(!row)catalogPins.verifyCaptured(msg.campaign_id,creationIdentity)
       const version=(row?.state_version??0)+1
       bindSrdSnapshot(g)
       journal.flush(msg.campaign_id,g)
       if(g.enemy)sealGrid(msg.campaign_id,hydrateSoloGrid(g))
       const state=JSON.stringify(g)
-      if(!row) db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,version,state)
+      if(!row){
+        db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(msg.campaign_id,msg.player_id,version,state)
+        catalogPins.pinNew(msg.campaign_id,creationIdentity)
+      }
       else check(db.prepare('UPDATE campaigns SET state=?,state_version=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?').run(state,version,row.id,row.state_version).changes===1,'stale')
       const last=g.chronicle.at(-1)
       if(last && last!==previous) db.prepare('INSERT INTO chronicle_entries(id,campaign_id,chapter_or_phase,summary) VALUES(?,?,?,?)').run(randomUUID(),msg.campaign_id,g.chapter||g.phase,last)
@@ -273,6 +292,7 @@ export function openStore(file:string) {
    try{
     const row=getRow(campaign) as RecordRow|undefined
     if(!row?.state_version||table.has(campaign))throw new Fault('missing')
+    catalogPins.verify(row.id)
     const g=hydrateState(row.state,row.id)
     const queued=journal.queue(campaign,proposal)
     const applied=queued&&journal.flush(campaign,g)>0
@@ -284,6 +304,7 @@ export function openStore(file:string) {
   function currentVoice(id:string,version:number,scene:string,text:string){
     const row=getRow(id)
     if(!row||row.state_version!==version)return
+    catalogPins.verify(row.id)
     const g=hydrateState(row.state,row.id)
     if(g.node!==scene)return
     const roster=g.config.worldRoster
@@ -292,7 +313,7 @@ export function openStore(file:string) {
     if(roster.ontology.tabooLexicon.some(w=>w&&projected.toLowerCase().split(/[^\\p{L}]+/u).some(token=>token.startsWith(w.toLowerCase()))))return
     return projected
   }
-  return {table,handle,draft,worldPatch,currentVoice,close:()=>db.close()}
+  return {table,observer,handle,draft,worldPatch,currentVoice,close:()=>db.close()}
 }
 export async function sceneVoice(v:View){
   const facts = v.phase==='epilogue'?await compressChronicle(v):v.chronicle

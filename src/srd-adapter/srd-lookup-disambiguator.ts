@@ -1,3 +1,5 @@
+import {domainPrefix} from '../catalog-v2/registry.ts';
+
 export type SrdEntityType =
   | 'spell'
   | 'monster'
@@ -102,6 +104,11 @@ export function normalizeLookupText(raw: string): string {
 
 export function detectIntentDomain(rawQuery: string): SrdEntityType | null {
   const norm = normalizeLookupText(rawQuery);
+  let categoryText = norm;
+  const wrapper = /^(?:срд|srd|справочник|покажи|найди|открой|что делает|описание|lookup|find|show|what does)\s+/u;
+  while (wrapper.test(categoryText)) categoryText = categoryText.replace(wrapper, '');
+  const prefix = domainPrefix(categoryText);
+  if (prefix && Object.hasOwn(ENTITY_LABEL_EN, prefix.domain)) return prefix.domain as SrdEntityType;
   for (const entry of INTENT_PATTERNS) {
     if (entry.pattern.test(norm)) {
       return entry.type;
@@ -128,7 +135,18 @@ export function extractTargetPhrase(rawQuery: string): string {
       }
     }
   }
+  const prefix = domainPrefix(norm);
+  if (prefix) return prefix.target;
   return norm;
+}
+
+/** The same eligibility boundary applies before exact preference and fallback limits. */
+export function matchesLookupIntent(candidate: SrdCandidate, intent: SrdEntityType | null): boolean {
+  const equipmentTypes: readonly SrdEntityType[] = ['equipment','gear','armor','weapon','magic_item'];
+  return !intent || candidate.entityType === intent ||
+    (intent === 'equipment' && equipmentTypes.includes(candidate.entityType)) ||
+    (intent === 'armor' && candidate.entityType === 'equipment') ||
+    (intent === 'rule' && candidate.entityType === 'rule_taxonomy');
 }
 
 export function formatDisambiguationPrompt(
@@ -155,8 +173,13 @@ export function resolveCandidatesWithDisambiguation(
   const normalizedQuery = extractTargetPhrase(rawQuery);
   const detectedIntent = detectIntentDomain(rawQuery);
 
-  // Rule 1: Prefer exact matches strictly over FTS substrings so "Щит" is never polluted by "Огненный щит"
-  const pool = exactMatches.length > 0 ? exactMatches : ftsFallbackMatches;
+  const exactDistinct = [...new Map(exactMatches.map(candidate => [candidate.entityKey,candidate])).values()];
+  const exactInIntent = exactDistinct.filter(candidate => matchesLookupIntent(candidate, detectedIntent));
+  const fallbackInIntent = [...new Map(ftsFallbackMatches.map(candidate => [candidate.entityKey,candidate])).values()]
+    .filter(candidate => matchesLookupIntent(candidate, detectedIntent));
+  // Exact names outrank suggestions only inside the eligible domain.
+  const usedExact = exactInIntent.length > 0;
+  const pool = usedExact ? exactInIntent : fallbackInIntent;
   if (pool.length === 0) {
     return {
       status: 'not_found',
@@ -167,19 +190,10 @@ export function resolveCandidatesWithDisambiguation(
   }
 
   // Distinct identities inside one domain still require clarification.
-  const distinctCandidates = [...new Map(pool.map(candidate => [candidate.entityKey,candidate])).values()];
-  let candidates = distinctCandidates;
-  if (detectedIntent) {
-    const equipmentTypes: readonly SrdEntityType[] = ['equipment','gear','armor','weapon','magic_item'];
-    candidates = distinctCandidates.filter(candidate => candidate.entityType === detectedIntent ||
-      (detectedIntent === 'equipment' && equipmentTypes.includes(candidate.entityType)) ||
-      (detectedIntent === 'armor' && candidate.entityType === 'equipment') ||
-      (detectedIntent === 'rule' && candidate.entityType === 'rule_taxonomy'));
-    if (!candidates.length) return {status:'not_found',normalizedQuery,detectedIntent,needsClarification:false};
-  }
+  const candidates = pool;
   if (candidates.length === 1) return {
     status:'resolved',
-    matchMode: detectedIntent && distinctCandidates.length > 1 ? 'intent_filtered' : exactMatches.length > 0 ? 'exact' : 'fts_fallback',
+    matchMode: usedExact ? detectedIntent && exactDistinct.length > candidates.length ? 'intent_filtered' : 'exact' : 'fts_fallback',
     detectedIntent,entity:candidates[0],needsClarification:false,
   };
 

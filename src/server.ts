@@ -11,12 +11,15 @@ import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
 import {projectSoloPlayerView,playerVisibleText} from './player-visibility.ts'
 import {createAccess,listenerConfig,wifiTransport,type ListenerConfig} from './lan.ts'
+import {initializeCatalogV2,closeCatalogV2} from './catalog-v2/runtime.ts'
+import {CampaignCatalogPinError} from './catalog-v2/campaign-pins.ts'
 import {initializeSrdCatalog,srdSnapshot,closeSrdCatalog} from './srd-catalog/runtime.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
 const listener=listenerConfig()
 const wifi=wifiTransport(listener)
 initializeSrdCatalog()
+initializeCatalogV2()
 const srdNotice=readFileSync(resolve(root,'LICENSE-SRD-5.2.1-CC-BY-4.0.txt'),'utf8')
 const sockets=new WebSocketServer({noServer:true,maxPayload:16384})
 const db=openStore(process.env.AETHERION_DB||resolve(root,'.local/data/aetherion.sqlite'))
@@ -138,7 +141,7 @@ sockets.on('connection',ws=>{
           if(text)send({type:'NARRATION',campaign_id:reply.campaign_id,scene_id:scene,state_version:version,text:v.strictDnd2024?playerVisibleText(text,v.locale):text,latency_ms:Math.round(performance.now()-started)})
         }).catch(()=>{})
       }
-    }catch(e){send({type:'ERROR',code:e instanceof Fault?e.message:e instanceof Error&&e.message==='srd_snapshot_mismatch'?'srd_snapshot_mismatch':'invalid',turn_id})}
+    }catch(e){send({type:'ERROR',code:e instanceof CampaignCatalogPinError?e.code:e instanceof Fault?e.message:e instanceof Error&&e.message==='srd_snapshot_mismatch'?'srd_snapshot_mismatch':'invalid',turn_id})}
     finally{active--}
   })
 })
@@ -153,5 +156,5 @@ for(const {config,server} of bindings){
 process.once('SIGTERM',async()=>{
   for(const ws of sockets.clients)ws.terminate()
   await Promise.all(bindings.map(({server})=>new Promise<void>(done=>server.close(()=>done()))))
-  closeSrdCatalog();db.close();process.exit(0)
+  closeCatalogV2();closeSrdCatalog();db.close();process.exit(0)
 })
