@@ -69,6 +69,8 @@ test('actual wizard cantrip creates the sister pattern without rolling, and supp
  assert.equal(g.pending,undefined);assert.equal(g.personalArc!.goalAchieved,true);assert.equal(g.illusion!.kind,'image');assert.equal(g.illusion!.sourceClass,'wizard');assert.equal(g.illusion!.expiresAtMinute-g.illusion!.createdAtMinute,1);assert.ok(Math.abs(g.minutes-before-0.1)<1e-8);assert.deepEqual(g.pilot!.sheet.spellcasting,slots)
  const blocked=structuredClone(initial);blocked.flags.push('antimagic');assert.ok(!sessionView(blocked).actions.some(a=>a.id==='cast:minor-illusion'));assert.throws(()=>sessionAct(blocked,'cast:minor-illusion'),/unavailable|Unavailable/)
  const unlearned=structuredClone(initial);unlearned.classCombat!.loadout.wizard=[];assert.throws(()=>sessionAct(unlearned,'cast:minor-illusion'),/unavailable|Unavailable/)
+ const missingMaterial=structuredClone(initial);missingMaterial.pilot!.sheet.equipment!.material=undefined;assert.ok(!sessionView(missingMaterial).actions.some(a=>a.id==='cast:minor-illusion'));assert.throws(()=>sessionAct(missingMaterial,'cast:minor-illusion'),/unavailable|Unavailable/)
+ const silent=structuredClone(initial);silent.flags.push('silence');assert.ok(sessionView(silent).actions.some(a=>a.id==='cast:minor-illusion'),'2024 Minor Illusion has S+M, without V')
  const fighter=travel(fresh('Recover my sister’s memory from a living bridge.','fighter'),'observatory');assert.ok(!sessionView(fighter).actions.some(a=>a.id==='cast:minor-illusion'))
 })
 test('a real lethal encounter yields personal epilogue and clears active personal objectives',()=>{

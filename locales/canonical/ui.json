@@ -4478,6 +4478,366 @@
       "table": "Combat",
       "ru-RU": "Божественная кара · +{Dice}d8 излучением · ячейка Магии договора {Level} · бонусное действие",
       "en-US": "Divine Smite · +{Dice}d8 Radiant · Pact Magic slot {Level} · Bonus Action"
+    },
+    "S4Caster": {
+      "table": "SharedPhone",
+      "ru-RU": "Заклинатель",
+      "en-US": "Caster"
+    },
+    "S4Choose": {
+      "table": "SharedPhone",
+      "ru-RU": "Выбрать",
+      "en-US": "Choose"
+    },
+    "S4ClassTraining": {
+      "table": "SharedPhone",
+      "ru-RU": "Обучение мастерству",
+      "en-US": "Mastery training"
+    },
+    "S4Copper": {
+      "table": "SharedPhone",
+      "ru-RU": "мм",
+      "en-US": "CP"
+    },
+    "S4Count": {
+      "table": "SharedPhone",
+      "ru-RU": "{Name} · Осталось {Count}",
+      "en-US": "{Name} · {Count} left"
+    },
+    "S4Duration": {
+      "table": "SharedPhone",
+      "ru-RU": "Прошло / всего",
+      "en-US": "Elapsed / total"
+    },
+    "S4Electrum": {
+      "table": "SharedPhone",
+      "ru-RU": "эм",
+      "en-US": "EP"
+    },
+    "S4Fixed": {
+      "table": "SharedPhone",
+      "ru-RU": "Фикс",
+      "en-US": "Fixed"
+    },
+    "S4Focus": {
+      "table": "SharedPhone",
+      "ru-RU": "Концентрация",
+      "en-US": "Concentration"
+    },
+    "S4Free": {
+      "table": "SharedPhone",
+      "ru-RU": "Свободна",
+      "en-US": "Free"
+    },
+    "S4Gold": {
+      "table": "SharedPhone",
+      "ru-RU": "зм",
+      "en-US": "GP"
+    },
+    "S4HandOff": {
+      "table": "SharedPhone",
+      "ru-RU": "Передать устройство · {Name}",
+      "en-US": "Hand over to {Name}"
+    },
+    "S4HealthBloodied": {
+      "table": "SharedPhone",
+      "ru-RU": "Окровавлен",
+      "en-US": "Bloodied"
+    },
+    "S4HealthDefeated": {
+      "table": "SharedPhone",
+      "ru-RU": "Повержен",
+      "en-US": "Defeated"
+    },
+    "S4HealthUnharmed": {
+      "table": "SharedPhone",
+      "ru-RU": "Без ран",
+      "en-US": "Unhurt"
+    },
+    "S4HealthWounded": {
+      "table": "SharedPhone",
+      "ru-RU": "Ранен",
+      "en-US": "Wounded"
+    },
+    "S4Hidden": {
+      "table": "SharedPhone",
+      "ru-RU": "За ширмой ведущего",
+      "en-US": "Behind the Keeper’s screen"
+    },
+    "S4HpCon": {
+      "table": "SharedPhone",
+      "ru-RU": "Модификатор Телосложения",
+      "en-US": "Constitution modifier"
+    },
+    "S4HpDie": {
+      "table": "SharedPhone",
+      "ru-RU": "Кость хитов",
+      "en-US": "Hit Point Die"
+    },
+    "S4HpFixed": {
+      "table": "SharedPhone",
+      "ru-RU": "Взять фиксированное значение · +{Gain}",
+      "en-US": "Take the fixed increase · +{Gain}"
+    },
+    "S4HpIntro": {
+      "table": "SharedPhone",
+      "ru-RU": "{Name} достигает уровня {Level}. Выберите, как увеличить максимум хитов.",
+      "en-US": "{Name} reaches level {Level}. Choose how to increase your Hit Point maximum."
+    },
+    "S4HpMin": {
+      "table": "SharedPhone",
+      "ru-RU": "Минимум за уровень",
+      "en-US": "Minimum per level"
+    },
+    "S4HpNow": {
+      "table": "SharedPhone",
+      "ru-RU": "Текущий максимум хитов",
+      "en-US": "Current Hit Point maximum"
+    },
+    "S4HpRange": {
+      "table": "SharedPhone",
+      "ru-RU": "От +{Min} до +{Max} хитов · Один бросок",
+      "en-US": "Gain +{Min} to +{Max} HP · One roll"
+    },
+    "S4HpRoll": {
+      "table": "SharedPhone",
+      "ru-RU": "Бросить {Die} {Bonus}",
+      "en-US": "Roll {Die} {Bonus}"
+    },
+    "S4HpSource": {
+      "table": "SharedPhone",
+      "ru-RU": "Книга игрока 2024 · Гл. 2 · Повышение уровня",
+      "en-US": "Player’s Handbook 2024 · Ch. 2 · Level Advancement"
+    },
+    "S4HpTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Рост уровня · Хиты ({From} → {To})",
+      "en-US": "Level up · Hit Points ({From} → {To})"
+    },
+    "S4HpTotal": {
+      "table": "SharedPhone",
+      "ru-RU": "Новый максимум хитов · {Max}",
+      "en-US": "New Hit Point maximum · {Max}"
+    },
+    "S4InHand": {
+      "table": "SharedPhone",
+      "ru-RU": "В руку",
+      "en-US": "Hand"
+    },
+    "S4Interrupt": {
+      "table": "SharedPhone",
+      "ru-RU": "Прервать",
+      "en-US": "Interrupt"
+    },
+    "S4Journal": {
+      "table": "SharedPhone",
+      "ru-RU": "Летопись",
+      "en-US": "Chronicle"
+    },
+    "S4Keeper": {
+      "table": "SharedPhone",
+      "ru-RU": "Ведущий · Проверка правил",
+      "en-US": "Keeper · Rules review"
+    },
+    "S4KeeperNote": {
+      "table": "SharedPhone",
+      "ru-RU": "Журнал ведущего · Скрытые числа остаются за ширмой.",
+      "en-US": "Keeper’s log · Hidden values stay behind the screen."
+    },
+    "S4Left": {
+      "table": "SharedPhone",
+      "ru-RU": "Левая рука",
+      "en-US": "Left hand"
+    },
+    "S4MarketExtra": {
+      "table": "SharedPhone",
+      "ru-RU": "Прилавок и снаряжение",
+      "en-US": "Counter and equipment"
+    },
+    "S4Masked": {
+      "table": "SharedPhone",
+      "ru-RU": "Личные модификаторы и ресурсы других героев скрыты.",
+      "en-US": "Other heroes’ modifiers and resources are private."
+    },
+    "S4MasterySource": {
+      "table": "SharedPhone",
+      "ru-RU": "Книга игрока 2024 · Гл. 6 · Свойства мастерства",
+      "en-US": "Player’s Handbook 2024 · Ch. 6 · Mastery Properties"
+    },
+    "S4Money": {
+      "table": "SharedPhone",
+      "ru-RU": "Личный кошелёк",
+      "en-US": "Your purse"
+    },
+    "S4NoReaction": {
+      "table": "SharedPhone",
+      "ru-RU": "Реакция не тратится",
+      "en-US": "No Reaction spent"
+    },
+    "S4Now": {
+      "table": "SharedPhone",
+      "ru-RU": "Сразу",
+      "en-US": "Now"
+    },
+    "S4OtherGoods": {
+      "table": "SharedPhone",
+      "ru-RU": "Другие товары и снаряжение",
+      "en-US": "More goods and equipment"
+    },
+    "S4Pack": {
+      "table": "SharedPhone",
+      "ru-RU": "В рюкзак",
+      "en-US": "Pack"
+    },
+    "S4Platinum": {
+      "table": "SharedPhone",
+      "ru-RU": "пм",
+      "en-US": "PP"
+    },
+    "S4Privacy": {
+      "table": "SharedPhone",
+      "ru-RU": "Только вы и ведущий видите ваши варианты и ресурсы.",
+      "en-US": "Only you and the Keeper can see your choices and resources."
+    },
+    "S4Private": {
+      "table": "SharedPhone",
+      "ru-RU": "Действующий игрок · Личный выбор",
+      "en-US": "Active player · Private choice"
+    },
+    "S4PrivatePanel": {
+      "table": "SharedPhone",
+      "ru-RU": "Личные решения",
+      "en-US": "Private choices"
+    },
+    "S4Public": {
+      "table": "SharedPhone",
+      "ru-RU": "Остальные участники · Общий стол",
+      "en-US": "Other players · Public table"
+    },
+    "S4PublicTrade": {
+      "table": "SharedPhone",
+      "ru-RU": "Товары и цены видны всему столу. Свой кошелёк можно открыть на личном экране.",
+      "en-US": "The table can see the stock and prices. Open your private view to see your purse."
+    },
+    "S4Required": {
+      "table": "SharedPhone",
+      "ru-RU": "Требуется",
+      "en-US": "Required"
+    },
+    "S4Right": {
+      "table": "SharedPhone",
+      "ru-RU": "Правая рука",
+      "en-US": "Right hand"
+    },
+    "S4Ritual": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал",
+      "en-US": "Ritual"
+    },
+    "S4RitualComplete": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал завершён",
+      "en-US": "Ritual completed"
+    },
+    "S4RitualEnded": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал окончен",
+      "en-US": "Ritual ended"
+    },
+    "S4RitualExtra": {
+      "table": "SharedPhone",
+      "ru-RU": "Доступные ритуалы",
+      "en-US": "Available rituals"
+    },
+    "S4RitualInterrupted": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал прерван",
+      "en-US": "Ritual interrupted"
+    },
+    "S4RitualRules": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал длится на 10 минут дольше. Требуется концентрация. При прерывании потраченное время не возвращается.",
+      "en-US": "A ritual adds 10 minutes and requires Concentration. Interrupting it does not restore elapsed time."
+    },
+    "S4RitualSource": {
+      "table": "SharedPhone",
+      "ru-RU": "Книга игрока 2024 · Гл. 7 · Время накладывания",
+      "en-US": "Player’s Handbook 2024 · Ch. 7 · Casting Time"
+    },
+    "S4RitualTime": {
+      "table": "SharedPhone",
+      "ru-RU": "{Time} мин",
+      "en-US": "{Time} min"
+    },
+    "S4RitualTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Ритуал · {Name}",
+      "en-US": "Ritual · {Name}"
+    },
+    "S4SaveActor": {
+      "table": "SharedPhone",
+      "ru-RU": "Атакующий",
+      "en-US": "Attacker"
+    },
+    "S4SaveSource": {
+      "table": "SharedPhone",
+      "ru-RU": "Книга игрока 2024 · Глоссарий · Безоружный удар",
+      "en-US": "Player’s Handbook 2024 · Rules Glossary · Unarmed Strike"
+    },
+    "S4Silver": {
+      "table": "SharedPhone",
+      "ru-RU": "см",
+      "en-US": "SP"
+    },
+    "S4Slots": {
+      "table": "SharedPhone",
+      "ru-RU": "Расход ячеек",
+      "en-US": "Spell slots spent"
+    },
+    "S4Start": {
+      "table": "SharedPhone",
+      "ru-RU": "Начать",
+      "en-US": "Start"
+    },
+    "S4Stock": {
+      "table": "SharedPhone",
+      "ru-RU": "На прилавке",
+      "en-US": "On the counter"
+    },
+    "S4Target": {
+      "table": "SharedPhone",
+      "ru-RU": "Цель",
+      "en-US": "Target"
+    },
+    "S4TradeIntro": {
+      "table": "SharedPhone",
+      "ru-RU": "Выберите товар и место для покупки. Занятые руки и остаток на прилавке учитываются сразу.",
+      "en-US": "Choose an item and where to put it. Your hands and the merchant’s stock determine your options."
+    },
+    "S4TradeSource": {
+      "table": "SharedPhone",
+      "ru-RU": "Книга игрока 2024 · Гл. 6 · Снаряжение и монеты",
+      "en-US": "Player’s Handbook 2024 · Ch. 6 · Equipment and Coins"
+    },
+    "S4TradeTitle": {
+      "table": "SharedPhone",
+      "ru-RU": "Общий прилавок · {Name}",
+      "en-US": "Shared counter · {Name}"
+    },
+    "S4Wait": {
+      "table": "SharedPhone",
+      "ru-RU": "Решение принимает {Name}",
+      "en-US": "Waiting for {Name}"
+    },
+    "S4Waiting": {
+      "table": "SharedPhone",
+      "ru-RU": "Ожидание",
+      "en-US": "Pending"
+    },
+    "S4Worlds": {
+      "table": "SharedPhone",
+      "ru-RU": "Хранитель миров",
+      "en-US": "Keeper of worlds"
     }
   }
 }

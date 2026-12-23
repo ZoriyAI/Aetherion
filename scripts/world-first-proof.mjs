@@ -49,7 +49,7 @@ try{
    const file=`${locale}-${mode}-${name}.png`;await page.screenshot({path:resolve(out,file)});test.captures.push({name,file,geometry});
    assert.equal(geometry.width,size.width,name+': no layout autoscaling');assert.ok(geometry.scrollWidth<=size.width+1,name+': no horizontal overflow');
   };
-  const turn=async id=>{const before=sync,errors=test.errors.length,old=await page.locator('.ae-play').elementHandle();await press(page.locator(`[data-action="${id}"]`).first());await wait(()=>{assert.equal(test.errors.length,errors,'action '+id+' errors');return sync>before;},'state sync '+id);await wait(()=>old.evaluate(e=>!e.isConnected),'render '+id);await old.dispose();test.assertions.push('Real action: '+id);};
+  const turn=async (id,selector='data-action')=>{const before=sync,errors=test.errors.length,old=await page.locator('.ae-play').elementHandle();await press(page.locator(`[${selector}="${id}"]`).first());await wait(()=>{assert.equal(test.errors.length,errors,'action '+id+' errors');return sync>before;},'state sync '+id);await wait(()=>old.evaluate(e=>!e.isConnected),'render '+id);await old.dispose();test.assertions.push('Real action: '+id);};
   try{
    await page.goto(report.url);if(locale==='en-US')await page.getByTestId('locale').selectOption(locale);await press(page.getByTestId('world-new'));
    await page.getByTestId('world-prompt').waitFor();await capture('world-only');
@@ -104,6 +104,21 @@ try{
    await turn('reveal-roll');assert.ok(view.lastRoll?.face>=1&&view.lastRoll.face<=20,'real revealed d20');
    if(view.actions.some(a=>a.id==='accept-roll'))await turn('accept-roll');assert.equal(view.pendingRoll,undefined,'revealed roll committed');
    for(const tab of ['hero','skills','bag','map']){await press(page.locator(`[data-tab="${tab}"]`));await page.getByRole('dialog').waitFor();await capture('play-'+tab);await leaks('play '+tab);await press(page.locator('[data-close]'));}
+   // A successful search may earn a level. Resolve the player's choice through
+   // the real sheet, never by forcing XP, a face, or a route in the database.
+   const hp=view.actions.find(a=>a.id.startsWith('pilot:hp:')&&a.id.endsWith(':fixed'));
+   if(hp){
+    assert.ok(view.actions.some(a=>a.id===hp.id.replace(/:fixed$/,':roll')),'level-up also offers the Hit Die');
+    assert.ok(view.actions.every(a=>a.id.startsWith('pilot:hp:')),'travel cannot bypass the unfinished level');
+    const previous=view.hero.maxHp;
+    await capture('level-decision')
+    const offers=page.locator('[data-s4="01"] [data-s4-choice]')
+    assert.deepEqual(await offers.evaluateAll(list=>list.map(n=>n.dataset.s4Choice)),[hp.id.replace(/:fixed$/,':roll'),hp.id])
+    assert.ok((await offers.evaluateAll(list=>list.map(n=>n.getBoundingClientRect().height))).every(h=>h>=44))
+    await turn(hp.id,'data-s4-choice');assert.ok(view.hero.maxHp>previous,'the chosen Hit Points reach the playable hero');
+    if(await page.getByRole('dialog').count())await press(page.locator('[data-close]'));
+    await capture('level-complete');
+   }
    const move=view.actions.find(x=>x.id.startsWith('travel:'));assert.ok(move,'real world has reachable location');await turn(move.id);await capture('travelled');await leaks('after real travel');
    assert.deepEqual(test.errors,[],'browser/server errors');test.status='pass';
   }catch(e){test.status='failed';test.failure=e.stack;report.errors.push(`${locale}/${mode}: ${e.message}`);await page.screenshot({path:resolve(out,`${locale}-${mode}-failure.png`)}).catch(e=>{test.screenshotFailure=e.message;});}

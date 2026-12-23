@@ -359,12 +359,12 @@ function updateReadiness(){
  const label=$('[data-testid=session-readiness]')
  if(label){const selected=['classId','speciesId','backgroundId'].filter(key=>config[key]).length;label.textContent=ui('SoloChosen',{Count:selected,Total:3,Status:config.heroName?ui('SoloHeroNamed'):ui('SoloNameHero')})}
 }
-function followDie(host,value,roll){
+function followDie(host,value,roll,{purpose}={}){
  const entries=normalizePolyhedralResults(value),d20=entries?.filter(entry=>entry.sides===20)||[]
  const committedFace=d20.some(entry=>entry.value===current?.lastRoll?.face)?current.lastRoll.face:d20.length===1?d20[0].value:undefined
  let target=keeper
  const resolveKeeper=()=>{if(!target)target=keeper;return target&&target===keeper?target:undefined}
- return mountDiceBatches(host,entries,roll,{mountDice,
+ return mountDiceBatches(host,entries,roll,{mountDice,purpose,
   onPose(position,done){
    const active=resolveKeeper()
    active?.diceTarget?.(done?null:{x:position.x*.36,y:-.85+position.y*.3,z:2+position.z*.12})

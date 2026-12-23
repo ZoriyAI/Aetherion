@@ -4,6 +4,7 @@ import {isClassCombat, ensureClassCombat} from './class-actions.ts';
 import {spendCharacterSlot,spendClassResource} from './classes.ts';
 import {characterEquipment,CHARACTER_ARMOR} from './character-equipment.ts';
 import {conditionEffects,type Condition} from '../packages/rules-engine/index.ts';
+import {freeSpellHands} from './party-spells.ts';
 export type ShieldPayment={kind:'free';resource:string}|{kind:'slot';level:number;pool:'standard'|'pact'};
 /** The actual global turn is represented by the suspended packet continuation. */
 export function shieldPayments(g:Game,ownTurn:boolean):ShieldPayment[]{
@@ -11,8 +12,7 @@ export function shieldPayments(g:Game,ownTurn:boolean):ShieldPayment[]{
  const s=g.pilot!.sheet,e=characterEquipment(s);
  if(s.active.rage||!conditionEffects([...g.hero.conditions,...s.conditions] as Condition[],Math.max(g.hero.exhaustion,s.exhaustion)).canReact)return [];
  if(e.armor&&!s.armorProficiencies.includes(CHARACTER_ARMOR[e.armor].training)||e.shield&&!s.armorProficiencies.includes('shield'))return [];
- const shared=e.material?.form==='quarterstaff'&&e.weapon==='quarterstaff';
- if(2-Number(e.shield)-Number(e.weapon!==null)-Number(e.material?.access==='held'&&!shared)<1)return [];
+ if(freeSpellHands(g)<1)return [];
  const state=ensureClassCombat(g),payments:ShieldPayment[]=[];
  let known=s.classes.some(c=>['wizard','sorcerer'].includes(c.classId)&&state.loadout[c.classId]?.includes('shield'));
  for(const [choice,resource] of [[s.origin.magicInitiate,'magic-initiate-free'],[s.origin.humanMagicInitiate,`magic-initiate-free:${s.origin.humanMagicInitiate?.list}`]] as const){

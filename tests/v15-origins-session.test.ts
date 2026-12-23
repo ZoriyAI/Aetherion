@@ -24,7 +24,7 @@ test('all twelve real session combats expose their own sources and reject legacy
 });
 test('class-specific spell attacks and saves resolve through committed session rolls with real enemy save bonuses',()=>{
  const cases:[ClassId,string][]=[['bard','vicious-mockery'],['cleric','sacred-flame'],['sorcerer','fire-bolt'],['warlock','eldritch-blast'],['wizard','fire-bolt']];
- for(const [id,spell]of cases){let g=combat(id);const action=`class:spell:${id}:${spell}`;g=doAction(g,action);assert.ok(g.pending);const saved=JSON.parse(JSON.stringify(g)) as Session;assert.deepEqual(sessionView(saved),sessionView(g));
+ for(const [id,spell]of cases){let g=combat(id);if(id!=='bard')g=doAction(g,'class:equipment:stow-weapon');const action=`class:spell:${id}:${spell}`;g=doAction(g,action);assert.ok(g.pending);const saved=JSON.parse(JSON.stringify(g)) as Session;assert.deepEqual(sessionView(saved),sessionView(g));
   if(['bard','cleric'].includes(id)){assert.ok(g.classCombat?.pending?.kind==='save');assert.ok(!ids(g).some(a=>a.startsWith('inspiration-reroll')));assert.ok(!ids(g).includes('reveal-roll'));}
   g=resolve(saved);assert.equal(g.pending,undefined);assert.ok(g.lastRoll);assert.ok(g.enemy||g.phase==='explore');
  }
@@ -36,14 +36,14 @@ test('Barbarian Rage, Ranger mark, Monk bonus attacks and Rogue Cunning Action r
  let rogue=combat('rogue');const round=rogue.enemy!.round;rogue=doAction(rogue,'class:rogue:dash');assert.equal(rogue.enemy!.round,round);assert.ok(rogue.bonusUsed);assert.equal(rogue.buffs.summon,0);
 });
 test('Druid conjures Produce Flame with a Bonus Action before a real spell attack',()=>{
- let g=combat('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));g=doAction(g,'class:druid:produce-flame');assert.ok(g.bonusUsed);g=doAction(g,'class:spell:druid:produce-flame');assert.equal(g.pending!.kind,'class:produce-flame');g=resolve(g);assert.equal(g.pending,undefined);
+ let g=combat('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));g=doAction(g,'class:equipment:stow-weapon');g=doAction(g,'class:druid:produce-flame');assert.ok(g.bonusUsed);g=doAction(g,'class:spell:druid:produce-flame');assert.equal(g.pending!.kind,'class:produce-flame');g=resolve(g);assert.equal(g.pending,undefined);
 });
 test('Fighter and Paladin recover damage from real enemy attacks using their own feature resources',()=>{
  for(const [id,feature,resource]of [['fighter','second-wind','second-wind'],['paladin','lay-on-hands','lay-on-hands']] as const){let g=combat(id);g=doAction(g,'guard',(min,max)=>max===20?19:min);if(g.shieldWindow)g=doAction(g,'reaction:take-hit');assert.ok(g.hero.hp<g.hero.maxHp&&g.hero.hp>0);const before=g.hero.hp,remaining=g.pilot!.sheet.resources[resource].remaining;g=doAction(g,`class:${id}:${feature}`);assert.ok(g.hero.hp>before);assert.ok(g.pilot!.sheet.resources[resource].remaining<remaining);assert.ok(ids(g).includes('attack'));}
 });
 test('Action Surge preserves the first real Attack action and actual slots reset admission on the next turn',()=>{
  let fighter=combat('fighter');const round=fighter.enemy!.round;fighter=doAction(fighter,'class:fighter:action-surge');fighter=resolve(doAction(fighter,'attack'));assert.equal(fighter.enemy!.round,round);fighter=resolve(doAction(fighter,'attack'));assert.equal(fighter.enemy!.round,round+1);
- let cleric=combat('cleric');const slots=cleric.pilot!.sheet.slots.standard[0];cleric=resolve(doAction(cleric,'class:spell:cleric:guiding-bolt'));assert.equal(cleric.pilot!.sheet.slots.standard[0],slots-1);cleric=doAction(cleric,'class:spell:cleric:guiding-bolt');assert.equal(cleric.pilot!.sheet.slots.standard[0],slots-2);assert.ok(cleric.pending);
+ let cleric=combat('cleric');cleric=doAction(cleric,'class:equipment:stow-weapon');const slots=cleric.pilot!.sheet.slots.standard[0];cleric=resolve(doAction(cleric,'class:spell:cleric:guiding-bolt'));assert.equal(cleric.pilot!.sheet.slots.standard[0],slots-1);cleric=doAction(cleric,'class:spell:cleric:guiding-bolt');assert.equal(cleric.pilot!.sheet.slots.standard[0],slots-2);assert.ok(cleric.pending);
 });
 test('a real critical melee hit opens the immediate Divine Smite window through sessionAct',()=>{
  let g=combat('paladin',3,'boss');

@@ -1,3 +1,4 @@
+import {tablePanelMarkup} from './s4-panel.js'
 import {tableText} from './shared-locale.js'
 import {pickSpokenClass} from './spoken-class.js'
 import {aimHandoff} from './tabletop.js'
@@ -5,6 +6,7 @@ import {render} from './shared-render.js'
 import {mountSharedStage} from './shared-stage.js'
 import {mountKeeper} from './keeper.js'
 import {mountDice} from './dice.js'
+import {publicSharedDiceResults} from './dice-polyhedra.js'
 import {createSharedVoice} from './shared-voice.js'
 import {createSharedPrivacy} from './shared-privacy.js'
 import {sharedNarration,createSharedNarrationPlayback} from './shared-narration.js'
@@ -110,14 +112,15 @@ function draw(){
    lastDie=fingerprint
    disposeDice?.()
    // No fabricated random result: until the first check the idle die is decorative.
-   const values=combatRoll?.face??roll?.faces??null
+   const faces=combatRoll?.face??roll?.faces??null
+   const values=publicSharedDiceResults(combatRoll,roll)
    try{
     disposeDice=mountDice($('#dice'),values,()=>{},(p,done)=>{
      keeper?.diceTarget(done?null:{x:p.x*.36,y:-.85+p.y*.3,z:2+p.z*.12})
-     if(done&&values)keeper?.diceResult(Array.isArray(values)?Math.max(...values):values)
+     if(done&&faces)keeper?.diceResult(Array.isArray(faces)?Math.max(...faces):faces)
     })
     if(!values){const el=$('#dice canvas');if(el){el.inert=true;el.setAttribute('aria-hidden','true');el.style.pointerEvents='none'}}
-   }catch{$('#dice').textContent=values?String(values):'d20'}
+   }catch{$('#dice').textContent=faces?String(faces):'d20'}
   }
  }
 }
@@ -212,6 +215,12 @@ function connect(start){
   if(packet.type==='PRIVATE_INFO'){
    if(request?.type!=='PRIVATE_REVEAL'||packet.turn_id!==request.turn_id)return
    endCommand()
+   if(panelRequest===packet.turn_id){
+    panelRequest=null
+    if(packet.seat_index===privacy.seat&&packet.state_version===m.room.state_version&&$('#curtain').open&&!document.hidden)showDecision(packet)
+    else conceal()
+    return
+   }
    const lines=privacy.accept(packet)
    if(lines&&$('#curtain').open&&!document.hidden)reveal(lines)
    return
@@ -223,6 +232,8 @@ function connect(start){
   if(captured)cancelCapture()
   if(prev?.phase!==packet.phase||packet.reactions?.length||packet.plans?.length)clearTranscript()
   if(m.armed)disarm()
+  if(privacy.seat!==null)conceal()
+  if(prev?.turn_floor!==packet.turn_floor||prev?.panels?.market?.nodeId!==packet.panels?.market?.nodeId)m.s4Product=null
   m.count=packet.player_count;m.room=packet
   m.stage=packet.phase==='lobby'?'heroes':'play'
   m.world={...m.world,setting:packet.world.setting,worldPrompt:packet.world.prompt,strictDnd2024:packet.strictDnd2024,
@@ -303,7 +314,46 @@ function reveal(lines){
  el.querySelector('[data-private-body]').replaceChildren(...lines.map(line=>curtainText('p',line)))
  button('hide-secret').textContent=ui('CloseCurtain')
 }
+// One private handoff per server version. No private content enters room state,
+ // storage, messages or speech. Dropping focus, reconnect or an update erases it.
+let panelRequest=null
+function handOver(){
+ const index=m.room?.panel_seat
+ if(!index||m.busy||captured||document.hidden||privacy.seat!==null)return
+ stopNarration()
+ const dialog=$('#curtain')
+ privacy.open(index)
+ dialog.classList.add('s4-curtain')
+ dialog.replaceChildren(curtainText('h2',member(index)?.hero_name),curtainButton('hide-secret',ui('ReturnToTable')))
+ dialog.showModal()
+ const packet=send('PRIVATE_REVEAL',{seat_index:index,mode:'decision'})
+ if(!packet){conceal();return}
+ panelRequest=packet.turn_id
+}
+function showDecision(packet){
+ const dialog=$('#curtain'),body=document.createElement('div')
+ const renderChoices=product=>{
+  body.innerHTML=tablePanelMarkup(m.locale,packet.panels,{actions:packet.panelActions,product})
+  if(!body.textContent)body.append(curtainText('p',ui('ActionUnavailable')))
+ }
+ renderChoices(m.s4Product)
+ body.onclick=e=>{
+  const button=e.target.closest('button[data-s4-choice]')
+  if(!button||button.disabled||!dialog.open||packet.state_version!==m.room?.state_version||privacy.seat!==packet.seat_index)return
+  const id=button.dataset.s4Choice,w=packet.panels?.decision
+  if(id.startsWith('inspect:')){renderChoices(id.slice(8));return}
+  if(w&&!w.choices.some(c=>c.id===id))return
+  const seat_index=packet.seat_index
+  conceal()
+  if(w)send('REACTION_DECISION',{seat_index,window_id:w.id,decision:id==='decline'?'decline':'use',action_id:id})
+  else send('TABLE_ACTION',{seat_index,action:id,intent_mode:'declaration'})
+ }
+ dialog.replaceChildren(body,curtainButton('hide-secret',ui('ReturnToTable')))
+ dialog.querySelector('button:not(:disabled),summary')?.focus({preventScroll:true})
+}
 function conceal(){
+ panelRequest=null
+ if($('#curtain').open)$('#curtain').classList.remove('s4-curtain')
  privacy.close()
  if(request?.type==='PRIVATE_REVEAL')endCommand()
  const el=$('#curtain');el.replaceChildren();if(el.open)el.close()
@@ -353,8 +403,8 @@ function click(cmd,index,id){
   case 'pass':send('FLOOR_PASS',{seat_index:active()?.seat_index,target_player_id:member(index).player_id});return
   case 'propose':
    if(!m.draftText.trim())return
-   send('TABLE_PROPOSE',{text:m.draftText.trim(),intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'});return
-  case 'action':send('TABLE_ACTION',{seat_index:active()?.seat_index,action:id,intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'});return
+   send('TABLE_PROPOSE',{text:m.draftText.trim(),intent_mode:room.strictDnd2024===true?'declaration':'draft'});return
+  case 'action':send('TABLE_ACTION',{seat_index:active()?.seat_index,action:id,intent_mode:room.strictDnd2024===true&&(room.phase==='combat'||/^(?:ritual|mastery|market):/.test(id))?'declaration':'draft'});return
   case 'accept-plan':case 'cancel-plan':send('STAKE_CONFIRM',{seat_index:index,proposal_id:id,accept:cmd==='accept-plan'});return
   case 'react':{
    const w=room.reactions.find(r=>r.seat===index),option=w?.options.find(o=>o.id===id)
@@ -389,6 +439,13 @@ document.addEventListener('click',e=>{
    tab.closest('.grimoire').scrollIntoView({block:'start'})
    if(m.pane==='text')$('#intent-form textarea')?.focus({preventScroll:true})
   }
+  return
+ }
+ const selection=e.target.closest('[data-s4-choice]')
+ if(selection&&!selection.closest('#curtain')&&!m.busy){
+  const id=selection.dataset.s4Choice
+  if(id==='handover')handOver()
+  else if(id.startsWith('inspect:')){m.s4Product=id.slice(8);draw()}
   return
  }
  const el=e.target.closest('button[data-cmd]')

@@ -1,3 +1,4 @@
+import {tablePanelMarkup} from './s4-panel.js'
 import {tableText} from './shared-locale.js'
 import {aimHandoff,corners,tableHero,tableOrder} from './tabletop.js'
 import {tableAtlas} from './table-atlas.js'
@@ -69,6 +70,9 @@ export function render(model){
     </article>`
    }).join('')}</section>`:''
   overlay=reactions||plans
+  const recipient=room.panel_seat&&seats.find(item=>item.seat_index===room.panel_seat)
+  const s4=tablePanelMarkup(model.locale,room.panels,{handover:recipient?ownName(recipient):null,product:model.s4Product})
+  if(room.panels?.decision)overlay=s4
   const actions=room.actions??[]
   const onTurn=activeIndex===seat&&actions.length>0
   const showInput=!overlay&&(isExploration||room.phase==='combat'&&onTurn)
@@ -94,7 +98,7 @@ export function render(model){
     ['log','scroll',ui('Journal'),`<section class="table-record"><ol>${(room.log??[]).map(line=>`<li>${esc(line)}</li>`).join('')}</ol><div class="shared-game-footer">${control(ui('NewWorld'),'new',{kind:'quiet-button',disabled:model.busy})}<a href="/table.html">${ui('DifferentDevices')} ${icon('arrow')}</a></div></section>`]
    ].map(([key,glyph,label,contents])=>`<details data-pane="${key}" ${contents&&model.pane===key?'open':''}><summary ${contents?'':'aria-disabled="true"'}>${icon(glyph)}${label}</summary><div class="page-inset">${contents||''}</div></details>`).join('')}
   </div>`
-  html=`<div class="table-caption"><span>${count===1?ui('Solo'):ui('SharedTable')+' · '+ui('PlayersCount',{Count:count})}</span><h1>${esc(room.campaign?.current.title||room.world?.title)}</h1></div>${initiative}${handoff}${seatGrid()}${tools}`
+  html=`<div class="table-caption"><span>${count===1?ui('Solo'):ui('SharedTable')+' · '+ui('PlayersCount',{Count:count})}</span><h1>${esc(room.campaign?.current.title||room.world?.title)}</h1></div>${initiative}${handoff}${seatGrid()}${!overlay&&s4?`<section class="s4-seat-decisions">${s4}</section>`:''}${tools}`
  }
  const stagePanel=document.querySelector('#encounter-overlay')
  stagePanel.innerHTML=overlay

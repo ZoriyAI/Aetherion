@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCharacter, classToArchetype } from '../src/classes.ts';
 import type { ClassId } from '../src/classes.ts';
-import { createGame } from '../src/game.ts';
+import { createGame,act as gameAct } from '../src/game.ts';
 import { initPilot, type PilotState } from '../src/progression.ts';
 import { buildWorldRoster } from '../src/world-roster.ts';
 import { classCombatActions, queueClassCombatAction, resolveClassCombatPending, ensureClassCombat, classMainActionAvailable, finishClassMainAction, classWeaponHitBonus, openClassSmiteWindow, classKnowsSpell, classSneakAttackDamage, classDeflectAttack, type ClassGame, type ClassActionHost } from '../src/class-actions.ts';
@@ -12,7 +12,8 @@ function game(id:ClassId,level=1):ClassGame{
  const config:Config={locale:'en-US',setting:'fantasy',heroName:'Class',archetype:classToArchetype(id),classId:id,speciesId:'dwarf',backgroundId:'sage',tone:'heroic',worldPrompt:'A city of crystal',lines:'',veils:'',scope:'oneshot'};
  const g=initPilot(createGame({...config,worldRoster:buildWorldRoster(config,'class-action-world')},low)) as ClassGame;
  g.pilot!.sheet=buildCharacter({classId:id,level,origin:{speciesId:'dwarf',backgroundId:'sage'}});g.hero.level=level;g.hero.stats={...g.pilot!.sheet.abilities};g.hero.maxHp=g.pilot!.sheet.maxHp;g.hero.hp=g.hero.maxHp;
- g.enemy={name:{ru:'Цель',en:'Target'},hp:1000,maxHp:1000,ac:15,bonus:0,damage:1,phase:1,round:1,zone:0,intent:'strike',stunned:0,mark:0,resistance:0,legendary:0,partialControl:0,difficulty:'low',saveDC:10,cr:0,arena:false,controlPenalty:0,totalDPR:1,legendaryDamage:0};g.phase='combat';g.pilot!.combatSerial=1;return g;
+ g.enemy={name:{ru:'Цель',en:'Target'},hp:1000,maxHp:1000,ac:15,bonus:0,damage:1,phase:1,round:1,zone:0,intent:'strike',stunned:0,mark:0,resistance:0,legendary:0,partialControl:0,difficulty:'low',saveDC:10,cr:0,arena:false,controlPenalty:0,totalDPR:1,legendaryDamage:0};g.phase='combat';g.pilot!.combatSerial=1;
+ return ['cleric','warlock','wizard','sorcerer'].includes(id)?gameAct(g,'class:equipment:stow-weapon',undefined,low) as ClassGame:g;
 }
 const host:ClassActionHost={damageEnemy:(g,n)=>{g.enemy!.hp-=n;return n;},heal:(g,n)=>{g.hero.hp=Math.min(g.hero.maxHp,g.hero.hp+n);},endTurn:g=>{g.enemy!.round++;g.bonusUsed=false;},battleWon:g=>g.enemy!.hp<=0,victory:g=>{g.phase='epilogue';},narrate:()=>{},targetSaveBonus:()=>7};
 const ids=(g:ClassGame)=>classCombatActions(g).map(a=>a.id);
@@ -46,7 +47,7 @@ test('Eldritch Blast commits two independent L5 beams, no unselected Agonizing B
  const g=game('warlock',5);queueClassCombatAction(g,'class:spell:warlock:eldritch-blast',high,host);assert.ok(g.pending!.secondAttack);resolve(g);assert.equal(g.enemy!.hp,960);assert.equal(g.pilot!.sheet.slots.pact.remaining,g.pilot!.sheet.slots.pact.max);
 });
 test('Produce Flame requires its Bonus Action conjuration and Fireball requires explicit sphere targets',()=>{
- const g=game('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));queueClassCombatAction(g,'class:druid:produce-flame',low,host);assert.ok(ids(g).includes('class:spell:druid:produce-flame'));assert.ok(g.bonusUsed);
+ const g=game('druid');assert.ok(!ids(g).includes('class:spell:druid:produce-flame'));queueClassCombatAction(g,'class:equipment:stow-weapon',low,host);queueClassCombatAction(g,'class:druid:produce-flame',low,host);assert.ok(ids(g).includes('class:spell:druid:produce-flame'));assert.ok(g.bonusUsed);
  const wizard=game('wizard',5),slots=structuredClone(wizard.pilot!.sheet.slots);
  assert.ok(!ids(wizard).some(id=>id.startsWith('class:aim:fireball:')));
  queueClassCombatAction(wizard,'class:spell:wizard:fireball',()=>{throw new Error('Aiming cannot roll')},host);

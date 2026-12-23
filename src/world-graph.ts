@@ -1,5 +1,16 @@
 import {z} from 'zod'
 import type {Config,WorldGraph,WorldSeed} from './contract.ts'
+import {affirmativeIntentText} from './intent-language.ts'
+
+export type AuthoredFootRoute={normalMinutes:number;mode:'foot';provenance:{kind:'server-authored';policy:'local-foot-links-v1'}}
+/** New-world content authoring, never a migration or a measurement of an old map.
+ * The local planner places its ordinary sites half an hour apart on foot.
+ * Interplanetary travel and nonstandard gravity require their own authored data. */
+export function authorLocalFootRoutes(config:Config,graph:WorldGraph):Record<string,AuthoredFootRoute>{
+ const intent=(`${config.setting} ${affirmativeIntentText(config.worldPrompt)}`).toLowerCase()
+ if(config.gravityG!==undefined&&config.gravityG!==1||/косм|орбит|межпланет|spaceship|\bspace\b|orbital|interplanetary|sci-fi|\bscifi\b/u.test(intent))return {}
+ return Object.fromEntries(graph.nodes.flatMap(node=>node.links.map(target=>[node.id+':'+target,{normalMinutes:30,mode:'foot',provenance:{kind:'server-authored',policy:'local-foot-links-v1'}}])))
+}
 
 /** Stable mechanical landmarks are save-compatible; topology and branch content are world data. */
 export const WORLD_ROLES=['harbor','archive','market','forge','observatory','sanctuary','spire'] as const

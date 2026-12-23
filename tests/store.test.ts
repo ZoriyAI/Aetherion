@@ -35,7 +35,7 @@ test('pending d20 survives sync, hides result and reveal is exactly once',async(
   try {
     await store.handle(request('CREATE',{config}));
     const pending=await store.handle(request('TURN',{action:'search',state_version:1}));
-    assert.ok(pending.view.pendingRoll);assert.deepEqual(Object.keys(pending.view.pendingRoll).sort(),['bonus','dc','label']);assert.equal(pending.view.seed,undefined);
+    assert.ok(pending.view.pendingRoll);assert.deepEqual(Object.keys(pending.view.pendingRoll).sort(),['bonus','dc','label','purpose']);assert.equal(pending.view.pendingRoll.purpose,'test');assert.equal(pending.view.seed,undefined);
     const recovered=await store.handle(request('RESUME'));assert.equal(recovered.state_version,2);assert.deepEqual(recovered.view.pendingRoll,pending.view.pendingRoll);assert.equal(recovered.view.lastRoll,undefined);
     await assert.rejects(store.handle(request('TURN',{action:'travel:archive',state_version:2})),(error:Error)=>error instanceof Fault&&error.message==='unavailable');
     const reveal=request('TURN',{action:'roll',state_version:2});const rolled=await store.handle(reveal);

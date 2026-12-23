@@ -83,7 +83,14 @@ test('branch choices, evidence, allies, consequential endings and private discov
  go(restored,'spire');assert.ok(sceneActions(restored,restored.floor).some(a=>a.id==='resolve:protect'))
  assert.ok(!sceneActions(restored,restored.floor).some(a=>a.id==='resolve:expose'))
  act(restored,'resolve:protect');assert.equal(restored.phase,'won');assert.match(restored.gm,/confidential/)
- assert.deepEqual(restored.actors,JSON.parse(JSON.stringify(s.actors)),'travel and resolution preserve all hero resources')
+ const expected=JSON.parse(JSON.stringify(s.actors)) as Scene['actors']
+ for(const member of Object.values(expected)){
+  member.node='spire';member.minutes+=30
+  const journey=(member as typeof member & {journey:import('../src/campaign-journey.ts').CampaignJourneyState}).journey
+  journey.accountedMinute+=30
+  journey.lastTravel={from:'market',to:'spire',minutes:30,pace:'Normal',distanceMiles:null}
+ }
+ assert.deepEqual(restored.actors,expected,'travel updates the clock, route and position while preserving all other hero state')
  const alternate=scene();resolveLocation(alternate);go(alternate,'archive');resolveLocation(alternate);go(alternate,'spire');act(alternate,'resolve:expose')
  assert.equal(alternate.phase,'won');assert.match(alternate.gm,/no longer remain hidden/);assert.notEqual(alternate.gm,restored.gm)
 })

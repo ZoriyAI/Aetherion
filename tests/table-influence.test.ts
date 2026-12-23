@@ -84,7 +84,7 @@ for(const mode of ['shared_device','multi_device'] as const)for(const locale of 
  store.close();const seed=new Database(file);seed.pragma('journal_mode=PERSIST');seed.pragma('temp_store=MEMORY');seed.prepare('UPDATE campaigns SET state=? WHERE id=?').run(JSON.stringify(s),campaign);seed.close();store=openStore(file)
  try{
   for(const [seat,line,roll] of [[0,locale==='ru-RU'?'Прошу Орина рассказать слухи':'I ask Orin to tell a rumor',false],[1,locale==='ru-RU'?'Убеждаю Орина помочь группе':'I persuade Orin to help the party',true]] as const){
-   const before=read();await send('TABLE_PROPOSE',seat,{text:line});const proposed=read(),plan=proposed.shared?.plans[0]??proposed.proposal
+   const before=read();await send('TABLE_PROPOSE',seat,{text:line,intent_mode:'draft'});const proposed=read(),plan=proposed.shared?.plans[0]??proposed.proposal
    assert.ok(plan);assert.deepEqual(proposed.influence!.last,before.influence!.last)
    assert.match(plan.stake,roll?/15/:locale==='ru-RU'?/без броска/:/no roll/)
    const commit=packet('STAKE_CONFIRM',seat,{proposal_id:plan.id,accept:true});assert.equal((await store.table.handle(commit)).result,'ok');version=store.table.project(campaign,players[0]).state_version

@@ -47,13 +47,13 @@ test('An old companion with no weapon data uses the original level on reload',()
  const state=act(JSON.parse(JSON.stringify(g)),'guard',undefined,low);
  assert.deepEqual(combatSupport(state)?.strike,{count:2,sides:6,flat:3,reach:5,bonus:5});
 });
-for(const action of ['sabotage','poi:harbor:cache'] as const){
+for(const action of ['sabotage'] as const){
  const sides=10;
  test(action+' only rolls damage after the triggering failure AND the failed DEX save',()=>{
   for(const level of [3,5])for(const scenario of ['success','avoid','hit','down']){
    const count=level===3?1:2;
    const g=createBalanceHero('VANGUARD',level,low);
-   g.config.strictDnd2024=true;g.tempHP=0;g.node=action==='sabotage'?'forge':'harbor';g.phase='explore';
+   g.config.strictDnd2024=true;g.tempHP=0;g.node='forge';g.phase='explore';
    if(scenario==='down')g.hero.hp=1;
    const rolls:number[]=[];
    const p=act(g,action,undefined,(_a,b)=>{assert.equal(b,20);return scenario==='success'?20:1});
@@ -66,3 +66,16 @@ for(const action of ['sabotage','poi:harbor:cache'] as const){
   }
  });
 }
+test('strict cache opening commits only its Dex save; reveal draws only damage on failure',()=>{
+ for(const level of [3,5])for(const hurt of [false,true]){
+  const g=createBalanceHero('VANGUARD',level,low);g.config.strictDnd2024=true;g.tempHP=0;g.node='harbor';g.phase='explore';
+  const count=level===3?1:2,draws:number[]=[];
+  const pending=act(g,'poi:harbor:cache',undefined,(_a,b)=>{assert.equal(b,20);return hurt?1:20;});
+  assert.equal(pending.pending!.kind,'trap-save:harbor:cache');assert.equal(pending.pending!.damage,0);
+  const result=act(pending,'roll',undefined,(_a,b)=>{draws.push(b);return b;});
+  assert.deepEqual(draws,hurt?Array(count).fill(10):[]);
+  assert.equal(result.hero.hp,g.hero.hp-(hurt?count*10:0));
+  assert.equal(result.inventory.potion,g.inventory.potion);
+  assert.deepEqual(result.lastRoll?.dice,hurt?Array(count).fill({sides:10,value:10}):[]);
+ }
+});

@@ -1,3 +1,4 @@
+import {setHeroPurse,creditHeroCoins} from '../src/economy-purse.ts';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -36,10 +37,10 @@ test('unknown provision and weight histories stay unknown; no inventory is inven
 });
 
 test('complete carried weight uses real canonical coin/capacity boundaries and blocks only evidenced excess',()=>{
- const g=actor();g.hero.stats.str=10;g.journey!.carry={gearWeightLb:149,totalCoins:50};
+ const g=actor();g.hero.stats.str=10;setHeroPurse(g.hero,{cp:50,sp:0,ep:0,gp:0,pp:0});g.journey!.carry={gearWeightLb:149,totalCoins:50};
  assert.equal(journeyEncumbrance(g)?.totalWeightLb,150);assert.equal(assertJourneyPickup(g,0).pickupAllowed,true);
  assert.throws(()=>assertJourneyPickup(g,0,1),/capacity/);assert.throws(()=>assertJourneyPickup(g,-1),/Invalid/);
- g.journey!.carry.totalCoins=51;assert.throws(()=>journeyTravelMinutes(g,'archive'),/capacity/);
+ creditHeroCoins(g.hero,{cp:1,sp:0,ep:0,gp:0,pp:0});assert.throws(()=>journeyTravelMinutes(g,'archive'),/capacity/);
 });
 
 test('elapsed day debits measured food and water once across repeated settlement and JSON reload',()=>{
@@ -93,6 +94,7 @@ test('Bastions require DM-enabled actual facilities, level5, elapsed7days and va
 
 test('real table route action advances explicit authored time for every actor and records unknown legacy time honestly',()=>{
  const s=makeScene(cfg,1,true);s.phase='explore';s.actors={one:actor(),two:actor()};s.floor='one';
+ s.campaign!.routes=undefined; // Retained saves predate new-world route authoring.
  const from=s.campaign!.current,target=s.campaign!.graph.nodes.find(n=>n.id===from)!.links[0];
  assert.ok(tableWorldActions(s).some(a=>a.id==='travel:'+target));
  s.campaign!.routeMinutes={[from+':'+target]:60};actJourney(s.actors.one,'journey:pace:Fast',quiet);

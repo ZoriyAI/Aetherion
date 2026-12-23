@@ -2,6 +2,7 @@ import type {Config,WorldSeed} from './contract.ts'
 import {offlineWorld,forge} from './director.ts'
 import {affirmativeIntentText} from './intent-language.ts'
 import {localWorldGraph,WORLD_ROLES} from './world-graph.ts'
+import {isSpacePremise} from './roster-context.ts'
 
 const pair=(ru:string,en:string)=>({ru,en})
 type Pair=ReturnType<typeof pair>
@@ -20,7 +21,7 @@ const profiles:Record<string,Profile>={
 /** Honest local generation: prompt motifs and setting choose vocabulary and graph topology. */
 export function localTableWorld(config:Config):WorldSeed {
  const seed=offlineWorld(config),intent=affirmativeIntentText(`${config.setting}. ${config.worldPrompt}`).toLowerCase()
- const key=/косм|зв[её]зд|орбит|spaceship|\bspace\b|orbital|\bscifi\b|sci-fi/u.test(intent)?undefined
+ const key=isSpacePremise(intent)?undefined
   :/кибер|cyber/u.test(intent)?'cyber':/нуар|детектив|noir|detective/u.test(intent)?'noir'
   :/хоррор|ужас|horror/u.test(intent)?'horror':/вестерн|western|ковбо|cowboy/u.test(intent)?'western'
   :/стимпанк|steampunk/u.test(intent)?'steam':/постапок|пустош|post.?apoc|wasteland/u.test(intent)?'wasteland':undefined

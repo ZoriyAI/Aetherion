@@ -1,3 +1,4 @@
+import {tablePanelMarkup} from './s4-panel.js'
 import {tableText} from './shared-locale.js'
 import {tableAtlas} from './table-atlas.js'
 import {rulesProfile} from './rules-profile.js'
@@ -153,6 +154,7 @@ function wireCommands(region){for(const control of region.querySelectorAll('[dat
  }
  packet(type,data)
 }}
+let s4Product
 function renderRoom(){
  if(browsingEntrance)return
  const intentDraft=$('#intent-form [name=intent]')?.value
@@ -176,17 +178,30 @@ function renderRoom(){
  const actor=room.self_actor
  $('#self').innerHTML=actor?`<div class="character-heading"><h2>${esc(actor.name)}</h2><span>${ui('PartyHeroLevel',{Level:actor.level})}</span></div><p class="character-facts">${esc(text(room.world.classes.find(item=>item.id===actor.classId)?.name))}<br>${esc(text(room.world.species.find(item=>item.id===actor.speciesId)?.name))} · ${esc(text(room.world.backgrounds.find(item=>item.id===actor.backgroundId)?.name))}</p><dl class="character-vitals"><div><dt>${ui('PartyHitPoints')}</dt><dd>${actor.hp} / ${actor.maxHp}</dd><div class="hp-track"><i style="width:${actor.maxHp>0?Math.min(100,Math.max(0,actor.hp/actor.maxHp*100)):0}%"></i></div></div><div><dt>${ui('PartyArmorClass')}</dt><dd>${actor.ac}</dd></div></dl>${actor.slots?.length?`<p class="character-facts">${ui('PartySpellSlots')}: ${actor.slots.map((value,index)=>`${index+1}: ${value}`).join(' · ')}</p>`:''}${characterDetails(actor)}`:`<h2>${ui('PartyYourHero')}</h2><p class="table-hint">${ui('PartyChooseCharacterHelp')}</p>`
  $('#profile').innerHTML=rulesProfile(room,lang)
- const active=!['lobby','won','lost'].includes(room.phase),actions=room.actions??[]
+ const active=!['lobby','won','lost'].includes(room.phase)
+ const panels=room.panels
+ const actions=(room.actions??[]).filter(a=>!(panels?.market&&a.id.startsWith('market:')||panels?.rituals&&a.id.startsWith('ritual:')))
+ const s4=tablePanelMarkup(lang,panels,{product:s4Product})
+ const bindS4=host=>{for(const button of host.querySelectorAll('[data-s4-choice]'))button.onclick=()=>{
+  const id=button.dataset.s4Choice
+  if(id.startsWith('inspect:')){s4Product=id.slice(8);renderRoom();return}
+  if(panels?.decision){
+   if(!panels.decision.choices.some(c=>c.id===id))return
+   packet('REACTION_DECISION',{window_id:panels.decision.id,decision:id==='decline'?'decline':'use',action_id:id})
+  }else packet('TABLE_ACTION',{action:id,intent_mode:'declaration'})
+ }}
  $('#table-actions').hidden=!active
  $('#table-actions').innerHTML=active?`<h2>${ui('PartyYourTurn')}</h2>${actions.length?availableActions(actions):`<p class="table-hint">${ui('PartyNoActions')}</p>`}${ownFloor&&(room.phase==='explore'||room.phase==='combat'&&room.strictDnd2024===true)&&!room.proposal?`<form class="intent-form" id="intent-form"><label>${ui('PartyCustomAction')}<textarea name="intent" rows="2" maxlength="500" required placeholder="${ui('PartyCustomActionPlaceholder')}"></textarea></label><button data-wire type="submit" class="table-button primary">${ui(room.phase==='combat'?'DeclareAction':'ProposeAction')}</button><p class="table-hint">${ui(room.phase==='combat'?'DirectDeclarationHelp':'PartyProposalHelp')}</p></form>`:''}${ownFloor&&room.phase==='explore'&&room.seats.length>1?`<details class="floor-handoff"><summary>${ui('PartyPassFloor')}</summary><div class="proposal-controls">${room.seats.filter(item=>item.player_id!==identity.player_id).map(item=>button(playerName(item.player_id),'FLOOR_PASS',{target_player_id:item.player_id})).join('')}</div></details>`:''}`:''
+ if(s4&&!panels.decision){$('#table-actions').insertAdjacentHTML('afterbegin',s4);bindS4($('#table-actions'))}
  wireCommands($('#table-actions'))
  if(intentDraft&&$('#intent-form [name=intent]')){$('#intent-form [name=intent]').value=intentDraft;if(focused==='intent')$('#intent-form [name=intent]').focus()}
- if($('#intent-form'))$('#intent-form').onsubmit=event=>{event.preventDefault();const input=event.currentTarget.elements.intent;packet('TABLE_PROPOSE',{text:input.value.trim(),intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'})}
+ if($('#intent-form'))$('#intent-form').onsubmit=event=>{event.preventDefault();const input=event.currentTarget.elements.intent;packet('TABLE_PROPOSE',{text:input.value.trim(),intent_mode:room.strictDnd2024===true?'declaration':'draft'})}
  $('#proposal').hidden=!room.proposal
  $('#proposal').innerHTML=room.proposal?`<span class="table-eyebrow">${ui('PartyProposalEyebrow')}</span><h2>${ui('PartyProposalHeading')}</h2><p>${esc(room.proposal.text)}</p><p><strong>${ui('PartyStakes')}:</strong> ${esc(room.proposal.stake)}</p>${ownFloor?`<div class="proposal-controls">${button(ui('PartyConfirmAction'),'STAKE_CONFIRM',{proposal_id:room.proposal.id,accept:true},'primary')}${button(ui('PartyCancel'),'STAKE_CONFIRM',{proposal_id:room.proposal.id,accept:false},'subtle')}</div>`:`<p class="table-hint">${ui('PartyActingPlayerHelp')}</p>`}`:''
  wireCommands($('#proposal'))
  $('#reaction').hidden=!room.window
  $('#reaction').innerHTML=room.window?`<span class="table-eyebrow">${ui('PartyReactionEyebrow')}</span><h2>${ui(room.window.kind==='decision'?'SoloPlayAfterRollDecision':'PartyReactionHeading')}</h2><p>${esc(reactionLabel(room.window.trigger))}</p><p class="table-hint">${ui(room.window.trigger==='divine_smite'?'DivineSmiteHelp':room.window.trigger==='sneak_attack'?'SneakAttackHelp':'PartyReactionHelp')}</p>${room.window.expires_at_ms?`<p class="table-hint">${esc(ui('PartyReactionDeadline',{Time:new Date(room.window.expires_at_ms).toLocaleTimeString(lang)}))}</p>`:''}<div class="proposal-controls">${room.window.options.filter(option=>option.id!=='decline').map(option=>button(['DivineSmiteFree','DivineSmiteSlot','DivineSmitePact'].includes(option.uiKey)?ui(option.uiKey,option.uiArgs):option.uiKey==='SneakAttackUse'?ui('SneakAttackUse',option.uiArgs):text(option.label),'REACTION_DECISION',{window_id:room.window.id,decision:'use',action_id:option.id},'primary')).join('')}${button(ui(room.window.trigger==='divine_smite'?'DivineSmiteDecline':room.window.trigger==='sneak_attack'?'SneakAttackDecline':'ReactionDecline'),'REACTION_DECISION',{window_id:room.window.id,decision:'decline'},'subtle')}</div>`:''
+ if(panels?.decision){$('#reaction').hidden=false;$('#reaction').innerHTML=s4;bindS4($('#reaction'))}
  wireCommands($('#reaction'))
  $('#events').innerHTML=(room.log??[]).map(item=>`<li>${esc(item)}</li>`).join('')
  const previousRecipient=$('#recipient').value

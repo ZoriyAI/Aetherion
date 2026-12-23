@@ -8,7 +8,7 @@ import type {Session} from './session.ts';
 import {characterMaterial,characterEquipment} from './character-equipment.ts';
 import {areaContainsPoint,type SpellArea} from '../packages/rules-engine/spells.ts';
 export type PartyArea={shape:'sphere'|'cone'|'cube'|'line'|'emanation';size:number};
-export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura'|'smite';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean};
+export type PartySpell={id:string;ru:string;en:string;level:number;range:number;cost:'action'|'bonusAction'|'reaction';kind:'attack'|'auto'|'save'|'heal'|'shield'|'counterspell'|'buff'|'control'|'aura'|'smite';dice:number;sides:number;type:DamageType;ability?:Ability;half?:boolean;upcast?:number;components:('V'|'S'|'M')[];classes:ClassId[];area?:PartyArea;targets?:number;targetUpcast?:boolean;concentration?:number;duration?:number;condition?:'Paralyzed'|'Blinded'|'Deafened';sight?:boolean;melee?:boolean;ritual?:boolean};
 const arcane:ClassId[]=['sorcerer','wizard'],healers:ClassId[]=['bard','cleric','druid'];
 const spell=(id:string,ru:string,en:string,level:number,range:number,cost:PartySpell['cost'],kind:PartySpell['kind'],dice:number,sides:number,type:DamageType,classes:ClassId[],extra:Partial<PartySpell>={}):PartySpell=>({id,ru,en,level,range,cost,kind,dice,sides,type,classes,components:['V','S'],...extra});
 export const PARTY_SPELLS:Record<string,PartySpell>=Object.fromEntries([
@@ -50,6 +50,16 @@ const sorcererPrepared=[2,4,...fullPrepared.slice(2)];
 const warlockPrepared=[2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15];
 const halfPrepared=[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15];
 export type PartyMagicSession=Session&{partySpellLoadout?:Partial<Record<ClassId,string[]>>;partySpellAlignment?:'good'|'neutral'|'evil'};
+/** Shared solo/table authority. Casting time is distinct from effect duration. */
+export const RITUAL_EXTRA_MINUTES=10;
+export type RitualId='detect-magic'|'identify'|'comprehend-languages';
+export type RitualSpell=PartySpell&{ritual:true;minutes:number;duration:number};
+export const RITUAL_SPELLS:Record<RitualId,RitualSpell>={
+ 'detect-magic':{...spell('detect-magic','Обнаружение магии','Detect Magic',1,0,'action','buff',0,4,'force',[...arcane,...healers,'paladin','ranger','warlock'],{concentration:10}),ritual:true,minutes:0.1,duration:10},
+ identify:{...spell('identify','Опознание','Identify',1,5,'action','buff',0,4,'force',['bard','wizard'],{components:['V','S','M']}),ritual:true,minutes:1,duration:0},
+ 'comprehend-languages':{...spell('comprehend-languages','Понимание языков','Comprehend Languages',1,0,'action','buff',0,4,'force',[...arcane,'bard','warlock'],{components:['V','S','M']}),ritual:true,minutes:0.1,duration:60},
+};
+export function canCastAsRitual(spellId:string,inCombat:boolean):boolean{return !inCombat&&(PARTY_SPELLS[spellId]?.ritual??RITUAL_SPELLS[spellId as RitualId]?.ritual)===true;}
 export function partySpellCaps(classId:ClassId,level:number){
  const index=level-1;
  if(['paladin','ranger'].includes(classId))return {cantrips:0,prepared:halfPrepared[index]};
@@ -68,17 +78,20 @@ const selections:Partial<Record<ClassId,string[]>>={
 export function selectedPartySpells(sheet:ClassCharacter,classId:ClassId,maxLevel:number,explicit?:string[]):string[]{
  const level=sheet.classes.find(c=>c.classId===classId)!.level,caps=partySpellCaps(classId,level),listClass=['fighter','rogue'].includes(classId)?'wizard':classId;
  const chosen=explicit??selections[classId]??[],result:string[]=[];let cantrips=0,prepared=0;
- for(const id of chosen){const s=PARTY_SPELLS[id];
+ const seen=new Set<string>();
+ for(const id of chosen){const s=PARTY_SPELLS[id]??RITUAL_SPELLS[id as RitualId];
   if(!s||!s.classes.includes(listClass as ClassId)||s.level>maxLevel){if(explicit)throw new RangeError(`Illegal or unsupported prepared spell: ${classId}/${id}`);continue;}
-  if(result.includes(id))throw new RangeError('Duplicate prepared spell');
+  if(seen.has(id))throw new RangeError('Duplicate prepared spell');seen.add(id);
   if(s.level===0){if(cantrips>=caps.cantrips){if(explicit)throw new RangeError('Cantrip selection exceeds class level');continue;}cantrips++;}
   else if(!(classId==='paladin'&&level>=2&&id==='divine-smite')){if(prepared>=caps.prepared){if(explicit)throw new RangeError('Prepared spell selection exceeds class level');continue;}prepared++;}
-  result.push(id);
+  // Utility rituals count against preparation but are resolved by the campaign
+  // casting lifecycle, never as instantaneous combat buffs.
+  if(PARTY_SPELLS[id])result.push(id);
  }
  return result;
 }
 /** Material ownership is explicit inventory truth, never inferred from knowing a spell. */
-export function hasPartySpellMaterials(g:Session,spell:PartySpell,classId:ClassId):boolean{
+export function hasPartySpellMaterials(g:Session,spell:Pick<PartySpell,'id'|'components'>,classId:ClassId):boolean{
  if(!spell.components.includes('M'))return true;
  const material=characterMaterial(g.pilot!.sheet);if(!material)return false;
  if(spell.id==='bless')return material.kind==='holy-symbol'&&material.valueGp>=5;
@@ -87,19 +100,24 @@ export function hasPartySpellMaterials(g:Session,spell:PartySpell,classId:ClassI
  return material.kind===focus;
 
 }
-export function spellComponentsInHand(g:Session,spell:PartySpell,classId:ClassId,weaponStowed=false):boolean{
- if(!hasPartySpellMaterials(g,spell,classId))return false;
- if(!spell.components.includes('S')&&!spell.components.includes('M'))return true;
+export function freeSpellHands(g:Session,weaponStowed=false,occupiedHands=0):number{
  const equipment=characterEquipment(g.pilot!.sheet),weaponHeld=equipment.weapon!==null&&!weaponStowed;
  // A two-handed weapon can be held in one hand while its other hand gestures.
  const material=equipment.material;
  const sharedWeapon=material?.form==='quarterstaff'&&equipment.weapon==='quarterstaff'&&weaponHeld;
  const heldMaterial=material?.access==='held'&&!sharedWeapon;
- const freeHands=2-(equipment.shield?1:0)-(weaponHeld?1:0)-(heldMaterial?1:0);
+ return 2-Number(equipment.shield)-Number(weaponHeld)-Number(Boolean(equipment.offhand))-Number(heldMaterial)-Number(Boolean(equipment.heldItem))-occupiedHands;
+}
+export function spellComponentsInHand(g:Session,spell:Pick<PartySpell,'id'|'components'>,classId:ClassId,weaponStowed=false,occupiedHands=0):boolean{
+ if(!hasPartySpellMaterials(g,spell,classId))return false;
+ if(!spell.components.includes('S')&&!spell.components.includes('M'))return true;
+ const equipment=characterEquipment(g.pilot!.sheet),material=equipment.material;
+ const freeHands=freeSpellHands(g,weaponStowed,occupiedHands);
+ if(freeHands<0)return false;
  if(spell.components.includes('M')){
   // Held focus and its somatic component share one hand. A worn symbol or
   // pouch still needs a free hand for the accompanying somatic gesture.
-  if(material?.access==='held')return true;
+  if(material?.access==='held'&&material.kind!=='component-pouch')return true;
   if(material?.kind==='holy-symbol'&&material.access==='worn')return !spell.components.includes('S')||freeHands>0;
   return material?.kind==='component-pouch'&&freeHands>0;
  }

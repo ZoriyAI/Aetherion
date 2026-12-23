@@ -1,6 +1,6 @@
 import type {Ability, ClassCharacter, ClassId} from './classes.ts';
 import type {DamageType} from '../packages/rules-engine/damage.ts';
-import {modifier} from '../packages/rules-engine/index.ts';
+import {modifier,type WeaponMastery} from '../packages/rules-engine/index.ts';
 
 /** PHB 2024 equipment table; training never grants possession of an item. */
 export const CHARACTER_ARMOR = {
@@ -12,24 +12,28 @@ export const CHARACTER_ARMOR = {
  splint:{training:'heavy',base:17,dexCap:0},plate:{training:'heavy',base:18,dexCap:0},
 } as const;
 export type ArmorId=keyof typeof CHARACTER_ARMOR;
-type WeaponDefinition={name:string;count:number;sides:number;ability:Ability;range:number;longRange:number;type:DamageType;ranged:boolean;grip:'one'|'two'|'versatile';versatileSides?:number;finesse?:boolean};
-export type WeaponId='greataxe'|'greatsword'|'longsword'|'longbow'|'shortbow'|'rapier'|'shortsword'|'quarterstaff'|'spear'|'dagger'|'mace'|'sickle';
+type WeaponDefinition={name:string;count:number;sides:number;ability:Ability;range:number;longRange:number;type:DamageType;ranged:boolean;grip:'one'|'two'|'versatile';versatileSides?:number;finesse?:boolean;mastery:WeaponMastery;category:'simple'|'martial';light?:boolean};
+export type WeaponId='greataxe'|'greatsword'|'longsword'|'longbow'|'shortbow'|'rapier'|'shortsword'|'quarterstaff'|'spear'|'dagger'|'mace'|'sickle'|'greatclub';
 export const CHARACTER_WEAPONS:Record<WeaponId,WeaponDefinition>={
- greataxe:{name:'Greataxe',count:1,sides:12,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two'},
- greatsword:{name:'Greatsword',count:2,sides:6,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two'},
- longsword:{name:'Longsword',count:1,sides:8,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'versatile',versatileSides:10},
- longbow:{name:'Longbow',count:1,sides:8,ability:'dex',range:150,longRange:600,type:'piercing',ranged:true,grip:'two'},
- shortbow:{name:'Shortbow',count:1,sides:6,ability:'dex',range:80,longRange:320,type:'piercing',ranged:true,grip:'two'},
- rapier:{name:'Rapier',count:1,sides:8,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true},
- shortsword:{name:'Shortsword',count:1,sides:6,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true},
- quarterstaff:{name:'Quarterstaff',count:1,sides:6,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'versatile',versatileSides:8},
- spear:{name:'Spear',count:1,sides:6,ability:'str',range:5,longRange:5,type:'piercing',ranged:false,grip:'versatile',versatileSides:8},
- dagger:{name:'Dagger',count:1,sides:4,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true},
- mace:{name:'Mace',count:1,sides:6,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'one'},
- sickle:{name:'Sickle',count:1,sides:4,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'one'},
+ greataxe:{name:'Greataxe',count:1,sides:12,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two',mastery:'cleave',category:'martial'},
+ greatsword:{name:'Greatsword',count:2,sides:6,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'two',mastery:'graze',category:'martial'},
+ longsword:{name:'Longsword',count:1,sides:8,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'versatile',versatileSides:10,mastery:'sap',category:'martial'},
+ longbow:{name:'Longbow',count:1,sides:8,ability:'dex',range:150,longRange:600,type:'piercing',ranged:true,grip:'two',mastery:'slow',category:'martial'},
+ shortbow:{name:'Shortbow',count:1,sides:6,ability:'dex',range:80,longRange:320,type:'piercing',ranged:true,grip:'two',mastery:'vex',category:'simple'},
+ rapier:{name:'Rapier',count:1,sides:8,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true,mastery:'vex',category:'martial'},
+ shortsword:{name:'Shortsword',count:1,sides:6,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true,mastery:'vex',category:'martial',light:true},
+ quarterstaff:{name:'Quarterstaff',count:1,sides:6,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'versatile',versatileSides:8,mastery:'topple',category:'simple'},
+ spear:{name:'Spear',count:1,sides:6,ability:'str',range:5,longRange:5,type:'piercing',ranged:false,grip:'versatile',versatileSides:8,mastery:'sap',category:'simple'},
+ dagger:{name:'Dagger',count:1,sides:4,ability:'dex',range:5,longRange:5,type:'piercing',ranged:false,grip:'one',finesse:true,mastery:'nick',category:'simple',light:true},
+ mace:{name:'Mace',count:1,sides:6,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'one',mastery:'sap',category:'simple'},
+ sickle:{name:'Sickle',count:1,sides:4,ability:'str',range:5,longRange:5,type:'slashing',ranged:false,grip:'one',mastery:'nick',category:'simple',light:true},
+ greatclub:{name:'Greatclub',count:1,sides:8,ability:'str',range:5,longRange:5,type:'bludgeoning',ranged:false,grip:'two',mastery:'push',category:'simple'},
 };
 export type MaterialEquipment={kind:'arcane-focus'|'druidic-focus'|'holy-symbol'|'musical-instrument'|'component-pouch';form:'crystal'|'orb'|'quarterstaff'|'amulet'|'mistletoe'|'lute'|'pouch';access:'held'|'worn'|'carried';valueGp:number};
-export type CharacterEquipment={armor:ArmorId|null;shield:boolean;weapon:WeaponId|null;hands:1|2;material?:MaterialEquipment|null};
+export const HANDHELD_SUPPLIES=['potion','torch','tinderbox','oil','thieves-tools','pearl'] as const;
+export type HeldSupplyId=typeof HANDHELD_SUPPLIES[number];
+export type HeldSupply={id:HeldSupplyId;hand:'right'|'left'};
+export type CharacterEquipment={heldItem?:HeldSupply|null;armor:ArmorId|null;shield:boolean;weapon:WeaponId|null;hands:1|2;offhand?:'dagger'|'sickle'|'shortsword'|null;material?:MaterialEquipment|null};
 const materialCosts:Record<MaterialEquipment['kind'],Partial<Record<MaterialEquipment['form'],number>>>={
  'arcane-focus':{crystal:10,orb:20,quarterstaff:5},'druidic-focus':{quarterstaff:5,mistletoe:1},
  'holy-symbol':{amulet:5},'musical-instrument':{lute:35},'component-pouch':{pouch:25},
@@ -46,11 +50,17 @@ export function validateEquipment(e:CharacterEquipment):void {
  if(!e||e.armor!==null&&!Object.hasOwn(CHARACTER_ARMOR,e.armor)||typeof e.shield!=='boolean'||![1,2].includes(e.hands)||e.weapon!==null&&!Object.hasOwn(CHARACTER_WEAPONS,e.weapon))throw new RangeError('Invalid equipped item identity or grip');
  const w=e.weapon===null?null:CHARACTER_WEAPONS[e.weapon];
  if(e.shield&&e.hands===2||w?.grip==='two'&&e.hands!==2||w?.grip==='one'&&e.hands!==1||!w&&e.hands!==1)throw new RangeError('Shield and weapon grip require available hands');
+ if(e.offhand&&(!['dagger','sickle','shortsword'].includes(e.offhand)||!w?.light||e.hands!==1||e.shield))throw new RangeError('A second Light weapon requires a wielded Light primary weapon and a free hand');
+ const held=e.heldItem;
+ if(held&&(!HANDHELD_SUPPLIES.includes(held.id)||!['right','left'].includes(held.hand)))throw new RangeError('Invalid held supply');
+ if(held&&(held.hand==='right'&&e.weapon||held.hand==='left'&&(e.shield||e.offhand)||e.weapon&&e.hands===2))throw new RangeError('Held supply requires its own free hand');
+ const occupied=(e.weapon?e.hands:0)+Number(e.shield)+Number(Boolean(e.offhand))+Number(Boolean(held));
+ if(occupied>2)throw new RangeError('Equipment requires available hands');
  const m=e.material;
  if(m){
   if(!Object.hasOwn(materialCosts,m.kind)||!Object.hasOwn(materialCosts[m.kind],m.form)||materialCosts[m.kind][m.form]!==m.valueGp||!['held','worn','carried'].includes(m.access)||m.access==='worn'&&m.form!=='amulet'&&m.form!=='pouch')throw new RangeError('Invalid material component equipment');
   const sharedStaff=m.form==='quarterstaff'&&e.weapon==='quarterstaff';
-  const occupied=(e.weapon?e.hands:0)+(e.shield?1:0)+(m.access==='held'&&!sharedStaff?1:0);
+  const occupied=(e.weapon?e.hands:0)+(e.shield?1:0)+Number(Boolean(e.offhand))+Number(Boolean(held))+(m.access==='held'&&!sharedStaff?1:0);
   if(occupied>2)throw new RangeError('Material focus requires an available hand');
  }
 

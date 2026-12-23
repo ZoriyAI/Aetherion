@@ -1,3 +1,4 @@
+import type {EncounterOpening} from './encounter-opening.ts'
 import type {SharedDevice} from './shared-device.ts'
 import {randomInt,randomUUID} from 'node:crypto'
 import {classToArchetype, CLASS_CATALOG} from './classes.ts'
@@ -10,9 +11,15 @@ import {actJourney} from './campaign-journey.ts'
 import {beginPartyCombat, partyCombatOutcome, partyCombatStep, partyCombatView, type PartyCombat} from './party-combat.ts'
 import {makeTableWorld,currentTableNode,isGateScene,tableWorldActions,tableWorldTravel,completeTableLocation,resolveTableWorld,advanceTableThreat,type TableWorld} from './table-world.ts'
 import {influenceMenu,influenceAction,resolveInfluence,type TableInfluenceState} from './table-influence.ts'
+import {tableRitualActions,resolveTableRitual} from './table-rituals.ts'
+import {tableAmbientLight,tableSight} from './table-visibility.ts'
+import {tableMarketActions,actTableMarket} from './table-market.ts'
+import {masteryTrainingActions,actMasteryTraining} from './party-mastery.ts'
 
 export type HeroRequest = Pick<Config, 'heroName'|'classId'|'speciesId'|'backgroundId'> & {playerRealName?:string}
 export type Scene = {
+ encounterOpening?:EncounterOpening,
+ s4RitualEvents?:import('./table-ritual-detail.ts').TableRitualEvent[],
  locales?:Record<string,Config['locale']>,rostersByLocale?:Partial<Record<Config['locale'],NonNullable<Config['worldRoster']>>>,
  campaign?:TableWorld,
  shared?:SharedDevice,reactionSeconds?:number,lastPublicRoll?:{id:string,faces:number[]},
@@ -32,7 +39,7 @@ export function localizeTableDecisions(s:Scene){
   shield:['Щит · реакция, ячейка ≥ 1, +5 КД','Shield · reaction, slot ≥ 1, +5 AC'],
   counterspell:['Контрзаклинание · реакция, ячейка ≥ 3','Counterspell · reaction, slot ≥ 3'],
   opportunity:['Провоцированная атака · реакция','Opportunity Attack · reaction'],
-  ready:['Выполнить подготовленную атаку · реакция','Release readied attack · reaction']
+  ready:['Выполнить подготовленное действие · реакция','Release readied action · reaction']
  }
  for(const [player,options]of Object.entries(s.combat.window.options))for(const option of options){
   const label=labels[option.id]
@@ -75,6 +82,7 @@ export function createActor(s:Scene,hero:HeroRequest){
 
 const checks:Record<string,{skill:Skill,ability:string,dc:number,ru:string,en:string,success:[string,string]}> = {
  listen:{skill:'perception',ability:'wis',dc:13,ru:'Прислушаться',en:'Listen',success:['За дверью два коротких свистка. Вы узнали сигнал дозора.','Two short whistles behind the door reveal the watch signal.']},
+ look:{skill:'perception',ability:'wis',dc:13,ru:'Искать зацепки глазами',en:'Look for visual clues',success:['У рамы шлюза заметен след, ведущий к обходному проходу.','A trace beside the gate frame points toward a bypass.']},
  inspect:{skill:'investigation',ability:'int',dc:12,ru:'Осмотреть затвор',en:'Inspect the gate',success:['Под слоем ржавчины видна аварийная защёлка.','A concealed release catches the light beneath the rust.']},
  negotiate:{skill:'persuasion',ability:'cha',dc:14,ru:'Убедить дозорного',en:'Negotiate',success:['Дозорный пропускает вас, но просит вывести его напарника.','The guard offers passage if you bring their partner back.']},
  force:{skill:'athletics',ability:'str',dc:15,ru:'Снять дверь с петель',en:'Force the gate',success:['Петля поддаётся. Теперь створку можно сдвинуть.','The hinge gives. You can now move the gate.']},
@@ -85,6 +93,7 @@ function locationChecks(s:Scene):typeof checks {
  const node=currentTableNode(s)!
  return {
   listen:{...checks.listen,ru:'Прислушаться к происходящему',en:'Listen to the surroundings',success:[node.secret.ru,node.secret.en]},
+  look:{...checks.look,success:[node.secret.ru,node.secret.en]},
   inspect:{...checks.inspect,ru:'Исследовать: '+node.poi.ru,en:'Investigate: '+node.poi.en,success:[node.secret.ru,node.secret.en]},
   negotiate:{...checks.negotiate,ru:'Договориться с местными',en:'Negotiate with the locals',success:['Собеседники согласились помочь группе и её свидетелям.','The locals agree to help the party and its witnesses.']},
   force:{...checks.force,ru:'Проложить путь силой',en:'Force a way through',success:['Препятствие устранено, но шум выдаёт группу.','The obstacle gives way, but the noise exposes the party.']},
@@ -102,7 +111,10 @@ export function nextPlayer(s:Scene,ids:string[],target?:string){
 }
 export function sceneActions(s:Scene,id:string):Action[]{
  if(s.phase!=='explore'||s.floor!==id||s.proposal)return []
- const actions:Action[]=[]
+ const actions:Action[]=tableRitualActions(s,id)
+ if(s.actors[id]?.campaignRituals?.casting)return actions
+ if(currentTableNode(s)?.role==='market'&&s.actors[id]?.society?.shop)return tableMarketActions(s,id)
+ actions.push(...tableMarketActions(s,id))
  const activeChecks=locationChecks(s),completed=s.campaign?.completed.includes(s.campaign.current)
  const route=s.privateRoutes?.[id]??s.solution
  if(route&&!completed)actions.push({id:'open',label:isGateScene(s)?text(s,'Провести группу через шлюз','Lead everyone through the gate'):text(s,'Использовать зацепку и помочь группе','Use the lead to help the party'),detail:route})
@@ -111,21 +123,32 @@ export function sceneActions(s:Scene,id:string):Action[]{
   if(completed)break
   if(key==='negotiate'&&s.config.strictDnd2024===true)continue
   const strict=s.config.strictDnd2024===true
-  const risk=strict&&(key==='listen'||key==='inspect')
+  const risk=strict&&(key==='listen'||key==='inspect'||key==='look')
    ?text(s,'При провале вы не получите определённых сведений.','On failure, you learn nothing conclusive.')
    :strict?text(s,'При провале противник насторожится, а угроза продвинется.','On failure, the opposition grows suspicious and the threat advances.')
    :text(s,`Провал поднимет тревогу (${s.alarm}/3).`,`Failure raises the alarm (${s.alarm}/3).`)
-  actions.push({id:key,label:text(s,c.ru,c.en),detail:`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. ${risk}`})
+  const sight=strict&&key==='look'?tableSight(s,id):undefined
+  const visibility=sight?!sight.visible?text(s,'Зрением не различить зацепки; попытка не удастся без броска.','You cannot see the clues; the attempt fails without a roll.'):sight.disadvantage?text(s,'Тусклый свет: помеха Внимательности по зрению.','Dim light: disadvantage on sight-based Perception.'):'':''
+  actions.push({id:key,label:text(s,c.ru,c.en),detail:(sight&&!sight.visible?'':`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. `)+[visibility,risk].filter(Boolean).join(' ')})
  }
  if(!completed&&s.config.strictDnd2024===true)actions.push(...influenceMenu(s))
- const trained=completed?[]:Object.values(activeChecks).filter(c=>s.actors[id].hero.skillProficiencies?.includes(c.skill))
+ const trained=completed?[]:Object.values(activeChecks).filter((c,i,all)=>s.actors[id].hero.skillProficiencies?.includes(c.skill)&&all.findIndex(other=>other.skill===c.skill)===i)
  for(const [i,check] of trained.entries())actions.push({id:i===0?'help':'help:'+check.skill,
   label:text(s,'Помощь · '+check.ru,'Help · '+check.en),detail:text(s,'Следующий герой получает преимущество на эту проверку.','The next hero gains advantage on this check.')})
  if(!completed)actions.push({id:'encounter',label:text(s,'Вступить в бой','Roll initiative'),detail:isGateScene(s)?text(s,'Дозор вступит в бой со всей группой.','The watch engages the whole party.'):text(s,'Охрана отвечает всей группе; последствия боя останутся в кампании.','The opposition engages the whole party; battle consequences persist.')})
- actions.push(...tableWorldActions(s),{id:'pass',label:text(s,'Передать слово','Pass the floor')})
+ actions.push(...tableWorldActions(s),...masteryTrainingActions(s.actors[id]),{id:'pass',label:text(s,'Передать слово','Pass the floor')})
  return actions
 }
 export function resolveExploration(s:Scene,ids:string[],id:string,action:string,rng:RNG=(min,max)=>randomInt(min,max+1)){
+ if(action.startsWith('market:')){
+  if(!sceneActions(s,id).some(a=>a.id===action))throw new Error('unavailable')
+  announce(s,actTableMarket(s,id,action,rng));return
+ }
+ if(action.startsWith('mastery:')){if(!sceneActions(s,id).some(a=>a.id===action))throw new Error('unavailable');actMasteryTraining(s.actors[id],action);announce(s,s.actors[id].gm);return}
+ if(action.startsWith('ritual:')){
+  if(!sceneActions(s,id).some(a=>a.id===action))throw new Error('unavailable')
+  announce(s,resolveTableRitual(s,id,action,rng));return
+ }
  if(action.startsWith('influence:')){
   if(s.proposal||!influenceAction(s,id,action))throw new Error('unavailable')
   announce(s,resolveInfluence(s,id,action,rng));nextPlayer(s,ids);return
@@ -155,14 +178,21 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
  }
  if(action!=='encounter'){
   const c=locationChecks(s)[action],trained=hero.skillProficiencies?.includes(c.skill)??false
+  const sight=s.config.strictDnd2024===true&&action==='look'?tableSight(s,id):undefined
+  if(sight&&!sight.visible){
+   const detail=text(s,sight.reason==='blinded'?'Ослепление не позволяет разглядеть зацепки. Попытка не удалась без броска.':'Без подходящего зрения или света здесь ничего не разглядеть. Попытка не удалась без броска.',sight.reason==='blinded'?'Blinded: you cannot see the clues. The attempt failed without a roll.':'Without suitable vision or light you cannot see the clues. The attempt failed without a roll.')
+   s.observations??={};s.observations[id]=[...s.observations[id]??[],detail].slice(-30);s.lastPublicRoll=undefined
+   announce(s,name+' · '+text(s,c.ru,c.en)+text(s,'. Результат известен только герою.','. The result is known only to this hero.'));nextPlayer(s,ids);return
+  }
   const bonus=testBonus(hero.stats[c.ability],hero.level,trained,hero.exhaustion)+(hero.expertiseSkills?.includes(c.skill)?proficiency(hero.level):0)
    +(!trained&&hero.jackOfAllTrades?Math.floor(proficiency(hero.level)/2):0)
   const aid=s.help?.ally===id&&s.help.skill===c.skill
   const faces:number[]=[]
-  const face=rollD20((min,max)=>{const roll=randomInt(min,max+1);faces.push(roll);return roll},aid)
+  const face=rollD20((min,max)=>{const roll=rng(min,max);faces.push(roll);return roll},aid,sight?.disadvantage??false)
   const total=face+bonus
   const roll=`${name} · ${text(s,c.ru,c.en)} · d20 [${faces.join(', ')}] ${bonus>=0?'+':''}${bonus} = ${total} / ${c.dc}. `
-  if(action==='listen'||action==='inspect'){
+  if(action==='listen'||action==='inspect'||action==='look'){
+   s.lastPublicRoll=undefined
    const detail=total>=c.dc?text(s,...c.success):text(s,'Ничего определённого.','Nothing conclusive.')
    s.observations??={}
    s.observations[id]=[...s.observations[id]??[],roll+detail].slice(-30)
@@ -179,12 +209,13 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
    advanceTableThreat(s)
    announce(s,roll+(s.config.strictDnd2024===true?text(s,'Противник насторожился. Угроза продвинулась.','The opposition is suspicious. The threat advances.'):text(s,'Противник насторожился. Тревога ','The opposition is suspicious. Alarm ')+s.alarm+'/3'))
   }
-  if(action!=='listen'&&action!=='inspect')s.lastPublicRoll={id:randomUUID(),faces}
+  if(action!=='listen'&&action!=='inspect'&&action!=='look')s.lastPublicRoll={id:randomUUID(),faces}
   // A failed check is not a universal combat trigger in D&D. Keep the authored
   // threshold in the non-strict profile; strict play retains consequences and choice.
   if(s.config.strictDnd2024===true||s.alarm<3){nextPlayer(s,ids);return}
  }
- s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:currentTableNode(s)?.lighting})
+ s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:tableAmbientLight(s,id),opening:s.encounterOpening})
+ s.encounterOpening=undefined
  if(s.campaign){
   // Reducer window IDs restart within each encounter; persistence scopes them by battle too.
   s.campaign.battles++
@@ -213,7 +244,8 @@ export function finishCombatStep(s:Scene){
   announce(s,outcome==='won'?text(s,'Дозор отступил. Шлюз свободен.','The watch falls back. The gate is clear.'):text(s,'Дозор обезоружил отряд.','The watch has overcome the party.'));return}
  const visible=partyCombatView(s.combat,s.actors,Object.keys(s.actors)[0])
  const window=s.combat.window
- if(!window||s.reactionSeconds===0)s.deadline=undefined
+ // A defender must choose STR or DEX. A reaction timer cannot choose their save.
+ if(!window||window.trigger==='grapple_defense'||s.reactionSeconds===0)s.deadline=undefined
  else if(s.deadline?.id!==window.id)s.deadline={id:window.id,at:Date.now()+(s.reactionSeconds??120)*1000}
  s.floor=visible.active??''
 }

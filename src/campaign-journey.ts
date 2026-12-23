@@ -1,3 +1,4 @@
+import {readHeroPurse,purseCoinCount,spendHeroCopper,goldToCopper,heroGold} from './economy-purse.ts';
 import {travelPace2024,consumeSupplies2024,encumbrance2024,lifestyleExpense2024,foundBastion2024,bastionTurn2024,type Lifestyle,type BastionState,type BastionFacility,type BastionOrderRequest} from '../packages/rules-engine/journey.ts';
 import type {Game,RNG} from './game.ts';
 import type {ClassCharacter} from './classes.ts';
@@ -25,11 +26,11 @@ export function journeyCheckAdvantage(g:JourneyGame,skill:string):-1|0|1{
  if(name==='perception'||name==='survival')return pace==='Fast'?-1:pace==='Slow'?1:0;
  return 0;
 }
-export function journeyEncumbrance(g:JourneyGame){return g.journey?.carry?encumbrance2024(g.hero.stats.str,g.journey.carry.gearWeightLb,g.journey.carry.totalCoins):null;}
+export function journeyEncumbrance(g:JourneyGame){return g.journey?.carry?encumbrance2024(g.hero.stats.str,g.journey.carry.gearWeightLb,purseCoinCount(readHeroPurse(g.hero))):null;}
 export function assertJourneyPickup(g:JourneyGame,additionalWeightLb:number,additionalCoins=0){
  checked(additionalWeightLb,'additional weight');checked(additionalCoins,'additional coins');
  const carry=g.journey?.carry;if(!carry)throw new Error('Complete carried-weight manifest is required');
- const next=encumbrance2024(g.hero.stats.str,carry.gearWeightLb+additionalWeightLb,carry.totalCoins+additionalCoins);
+ const next=encumbrance2024(g.hero.stats.str,carry.gearWeightLb+additionalWeightLb,purseCoinCount(readHeroPurse(g.hero))+additionalCoins);
  if(!next.pickupAllowed)throw new Error('Carrying capacity exceeded');return next;
 }
 export function journeyTravelMinutes(g:JourneyGame,target:string,normalMinutes=30):number{
@@ -87,7 +88,7 @@ export function journeyActions(g:JourneyGame):Action[]{
   const spec=travelPace2024(pace),names={Fast:['Быстрый','Fast'],Normal:['Нормальный','Normal'],Slow:['Медленный','Slow']}[pace];
   add('journey:pace:'+pace,'Темп пути: '+names[0],'Travel pace: '+names[1],`${spec.mph} миль/ч; ${pace==='Fast'?'помеха Внимательности, Выживанию и Скрытности':pace==='Normal'?'помеха Скрытности':'преимущество Внимательности и Выживанию'}.`,`${spec.mph} miles/hour; ${pace==='Fast'?'disadvantage on Perception, Survival and Stealth':pace==='Normal'?'disadvantage on Stealth':'advantage on Perception and Survival'}.`);
  }
- for(const style of (g.journey?.lifestyle&&g.journey.lifestyle.paidUntilMinute>g.minutes?[]:g.journey?.downtime?.lifestyles??[])){const cost=lifestyleExpense2024(style,1,style==='Aristocratic'?g.journey!.downtime!.aristocraticDailyCp:undefined);if(g.hero.gold*100>=cost.totalCp)add('journey:lifestyle:'+style,'Образ жизни на сутки: '+style,'One day lifestyle: '+style,`${cost.totalGp} зм; пища и проживание на 24 часа.`,`${cost.totalGp} GP; food and lodging for24 hours.`);}
+ for(const style of (g.journey?.lifestyle&&g.journey.lifestyle.paidUntilMinute>g.minutes?[]:g.journey?.downtime?.lifestyles??[])){const cost=lifestyleExpense2024(style,1,style==='Aristocratic'?g.journey!.downtime!.aristocraticDailyCp:undefined);if(heroGold(g.hero)*100>=cost.totalCp)add('journey:lifestyle:'+style,'Образ жизни на сутки: '+style,'One day lifestyle: '+style,`${cost.totalGp} зм; пища и проживание на 24 часа.`,`${cost.totalGp} GP; food and lodging for24 hours.`);}
  const state=g.journey,offer=state?.bastionOffer;
  if(offer?.enabled&&g.hero.level>=5&&!state?.bastion)add('journey:bastion:found','Основать утверждённый Бастион','Found the approved Bastion','Только сооружения, предоставленные ведущим.','Only facilities supplied by the DM.');
  if(state?.bastion&&offer?.turn&&Math.floor(g.minutes/1440)-state.bastion.lastTurnDay>=7)add('journey:bastion:turn','Выполнить ход Бастиона','Resolve a Bastion turn','Приказы и событие заданы ведущим; затраты проверяются.','DM-provided orders and event; costs are validated.');
@@ -101,11 +102,11 @@ export function actJourney(g:JourneyGame,id:string,_rng:RNG):boolean{
  else if(kind==='lifestyle'){
   const cost=lifestyleExpense2024(value as Lifestyle,1,value==='Aristocratic'?state.downtime!.aristocraticDailyCp:undefined);
   if(state.lifestyle&&state.lifestyle.paidUntilMinute>g.minutes)throw new Error('A paid lifestyle day is already active');
-  g.hero.gold-=cost.totalGp;state.lifestyle={kind:value as Lifestyle,paidUntilMinute:g.minutes+1440};
+  spendHeroCopper(g.hero,cost.totalCp);state.lifestyle={kind:value as Lifestyle,paidUntilMinute:g.minutes+1440};
  }else if(value==='found')state.bastion=foundBastion2024(state.bastionOffer!.id,g.hero.level,Math.floor(g.minutes/1440),state.bastionOffer!.facilities);
  else if(value==='turn'){
-  const offer=state.bastionOffer!.turn!,result=bastionTurn2024(state.bastion!,{currentDay:Math.floor(g.minutes/1440),availableCp:Math.round(g.hero.gold*100),orders:offer.orders,eventId:offer.eventId});
-  g.hero.gold=result.remainingCp/100;state.bastion=result.state;
+  const offer=state.bastionOffer!.turn!,result=bastionTurn2024(state.bastion!,{currentDay:Math.floor(g.minutes/1440),availableCp:Math.round(heroGold(g.hero)*100),orders:offer.orders,eventId:offer.eventId});
+  spendHeroCopper(g.hero,goldToCopper(heroGold(g.hero))-result.remainingCp);state.bastion=result.state;
  }
  g.gm=offered.label;
  g.chronicle.push(g.gm);return true;

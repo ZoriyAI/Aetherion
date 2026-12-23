@@ -13,14 +13,14 @@ import {
 const secureRng: RNG = (min, max) => randomInt(min, max + 1);
 export const COMBAT_PHASES = ['initiative', 'start', 'movement', 'action', 'bonus-object', 'reaction', 'end'] as const;
 export type CombatPhase = typeof COMBAT_PHASES[number];
-export type CoreAction = typeof ACTIONS[number];
+export type CoreAction = typeof ACTIONS[number] | 'Escape';
 export type Combatant = {
  id: string; side: string; dexterity: number; strength: number; speed: number;
  hp: number; maxHp: number; conditions: Condition[]; exhaustion: number;
  reactionAvailable: boolean; death: DeathState; stable: boolean; dead: boolean;
  attacksPerAction: number; bonusActions: string[]; bonusActionGrants: Record<string, CoreAction[]>; reactionFeatures: string[];
  stealthBonus: number; checkBonuses: Partial<Record<Skill, number>>;
- alertLevel?: number; surprised?: boolean; concentrating?: string | null;
+ alertLevel?: number; surprised?: boolean; initiativeAdvantage?: boolean; initiativeDisadvantage?: boolean; concentrating?: string | null;
  hidden?: { dc: number; grantsInvisible: boolean } | null;
  dodge?: boolean; disengaged?: boolean;
  readied?: ReadiedResponse | null;
@@ -37,7 +37,7 @@ export type CombatEvent = {
  sequence: number; round: number; turn: number; actorId: string; phase: CombatPhase;
  kind: string; detail: unknown;
 };
-export type HelpBenefit = { helperId: string; allyId: string; targetId?: string; skill?: Skill; tool?: string };
+export type HelpBenefit = { helperId: string; allyId?: string; targetId?: string; skill?: Skill; tool?: string };
 export type ReadiedResponse = {
  trigger: string;
  response: { kind: 'move' } | { kind: 'action'; intent: Exclude<ActionIntent, { action: 'Ready' }>; targetId?: string; payload?: unknown }
@@ -61,6 +61,8 @@ export type ResolutionContext = {
  attackCount: number; readied?: boolean; helpAdvantage: boolean;
 };
 export type CombatAdapters = {
+ /** Queued attacks consume Help when their actual d20 is rolled, including spell attacks. */
+ deferAttackHelpConsumption?: boolean;
  attack?: (context: ResolutionContext) => ActionResolution;
  magic?: (context: ResolutionContext) => ActionResolution;
  utilize?: (context: ResolutionContext) => ActionResolution;
@@ -81,7 +83,7 @@ export type ActionIntent =
  | CheckAction
  | { action: 'Influence'; skill: 'deception' | 'intimidation' | 'performance' | 'persuasion' | 'animalHandling'; targetIntelligence: number; attitude: 'friendly' | 'indifferent' | 'hostile'; willingness: 'willing' | 'unwilling' | 'hesitant'; dc?: number; advantage?: boolean; disadvantage?: boolean }
  | { action: 'Help'; allyId: string; assistancePossible: boolean; kind: 'check'; proficient: boolean; skill?: Skill; tool?: string }
- | { action: 'Help'; allyId: string; assistancePossible: boolean; kind: 'attack'; targetId: string; targetDistance: number }
+ | { action: 'Help'; allyId?: string; assistancePossible: boolean; kind: 'attack'; targetId: string; targetDistance: number }
  | { action: 'Ready'; trigger: string; response: ReadiedResponse['response']; verbal?: boolean };
 export type MoveIntent = {
  feet: number; difficultTerrain?: boolean; climbing?: boolean; swimming?: boolean;
@@ -116,7 +118,7 @@ export function makeCombatant(input: Pick<Combatant, 'id' | 'side' | 'dexterity'
 }
 export function rollCombatInitiative(actors: readonly Combatant[], rng: RNG = secureRng): InitiativeEntry[] {
  return actors.map(actor => {
-  const roll = initiative(rng, actor.dexterity, { surprised: actor.surprised, conditions: actor.conditions, exhaustion: actor.exhaustion });
+  const roll = initiative(rng, actor.dexterity, { surprised: actor.surprised, advantage: actor.initiativeAdvantage, disadvantage: actor.initiativeDisadvantage, conditions: actor.conditions, exhaustion: actor.exhaustion });
   return { actorId: actor.id, face: roll.face, total: roll.total + (actor.alertLevel === undefined ? 0 : proficiency(actor.alertLevel)), surprised: actor.surprised ?? false };
  });
 }
@@ -140,6 +142,21 @@ export function createCombatState(actors: readonly Combatant[], rng: RNG = secur
 export function combatDodgeBenefits(actor: Combatant, canSeeAttacker: boolean) {
  const active = !!actor.dodge && !actor.dead && conditionEffects(actor.conditions, actor.exhaustion).canAct && movementSpeed(actor.speed, actor.conditions, actor.exhaustion) > 0;
  return { attackDisadvantage: active && canSeeAttacker, dexteritySaveAdvantage: active };
+}
+/** Attack Help belongs to the distracted enemy, not a preselected beneficiary.
+ * The helper never benefits from their own distraction. The next allied attack
+ * consumes all applicable sources even when another cause cancels Advantage.
+ * startTurn already expires each helper's benefits at that helper's next start.
+ */
+export function attackHelpAvailable(state: CombatState, actorId: string, targetId: string): boolean {
+ const actor=state.actors[actorId],target=state.actors[targetId];
+ if(!actor||!target)throw new Error('Unknown Help attack participants');
+ return actor.side!==target.side&&state.help.some(h=>h.targetId===targetId&&h.helperId!==actorId&&state.actors[h.helperId]?.side===actor.side);
+}
+export function consumeAttackHelp(state: CombatState, actorId: string, targetId: string): boolean {
+ const available=attackHelpAvailable(state,actorId,targetId);
+ if(available)state.help=state.help.filter(h=>!(h.targetId===targetId&&h.helperId!==actorId&&state.actors[h.helperId]?.side===state.actors[actorId].side));
+ return available;
 }
 export function opportunityProvoked(state: CombatState, context: OpportunityContext): boolean {
  const attacker = state.actors[context.attackerId], mover = state.actors[context.moverId];
@@ -186,14 +203,14 @@ export class CombatTurnEngine {
   actor.hidden = null; this.event(state, actor.id, 'hidden-ended', { reason });
  }
  private context(state: CombatState, actor: Combatant, payload?: unknown, targetId?: string, readied = false): ResolutionContext {
-  return { state, actor, rng: this.rng, payload, targetId, attackCount: readied ? 1 : actor.attacksPerAction, readied, helpAdvantage: targetId !== undefined && state.help.some(h => h.allyId === actor.id && h.targetId === targetId) };
+  return { state, actor, rng: this.rng, payload, targetId, attackCount: readied ? 1 : actor.attacksPerAction, readied, helpAdvantage: targetId !== undefined && attackHelpAvailable(state,actor.id,targetId) };
  }
  private resolve(state: CombatState, actor: Combatant, action: 'Attack' | 'Magic' | 'Utilize', payload?: unknown, targetId?: string, readied = false): ActionResolution {
   const adapter = action === 'Attack' ? this.adapters.attack : action === 'Magic' ? this.adapters.magic : this.adapters.utilize;
   if (!adapter) throw new Error(`Server ${action} resolver is required`);
   const result = adapter(this.context(state, actor, payload, targetId, readied));
   text(result.kind, 'resolution kind');
-  if (action === 'Attack' && targetId !== undefined) state.help = state.help.filter(h => !(h.allyId === actor.id && h.targetId === targetId));
+  if (action === 'Attack' && targetId !== undefined && !this.adapters.deferAttackHelpConsumption) consumeAttackHelp(state,actor.id,targetId);
   this.event(state, actor.id, result.kind, result.detail); return result;
  }
  startTurn(): void {
@@ -324,9 +341,18 @@ export class CombatTurnEngine {
     this.event(state, actor.id, result.kind, result.detail); return result;
    }
    case 'Help': {
-    const ally = this.actor(state, intent.allyId); if (ally.id === actor.id || ally.side !== actor.side || !intent.assistancePossible) throw new Error('Help requires an eligible ally and possible assistance');
-    if (intent.kind === 'attack') { this.actor(state, intent.targetId); if (number(intent.targetDistance, 'Help distance') > 5) throw new Error('Help attack target must be within 5 feet'); state.help.push({ helperId: actor.id, allyId: ally.id, targetId: intent.targetId }); }
-    else { if (!intent.proficient || (!intent.skill && !intent.tool)) throw new Error('Help requires a skill or tool proficiency'); state.help.push({ helperId: actor.id, allyId: ally.id, ...(intent.skill ? { skill: intent.skill } : { tool: text(intent.tool!, 'tool') }) }); }
+    if (!intent.assistancePossible) throw new Error('Help requires possible assistance');
+    if (intent.kind === 'attack') {
+     const target=this.actor(state,intent.targetId);
+     if(target.side===actor.side)throw new Error('Help attack requires an enemy');
+     if(intent.allyId!==undefined){const ally=this.actor(state,intent.allyId);if(ally.id===actor.id||ally.side!==actor.side)throw new Error('Help requires an eligible ally');}
+     if (number(intent.targetDistance, 'Help distance') > 5) throw new Error('Help attack target must be within 5 feet');
+     state.help.push({helperId:actor.id,targetId:target.id});
+    }
+    else {
+     const ally=this.actor(state,intent.allyId);if(ally.id===actor.id||ally.side!==actor.side)throw new Error('Help requires an eligible ally');
+     if (!intent.proficient || (!intent.skill && !intent.tool)) throw new Error('Help requires a skill or tool proficiency'); state.help.push({ helperId: actor.id, allyId: ally.id, ...(intent.skill ? { skill: intent.skill } : { tool: text(intent.tool!, 'tool') }) });
+    }
     return null;
    }
    case 'Ready': {
@@ -351,6 +377,27 @@ export class CombatTurnEngine {
    state.phase = 'action'; state.ledger.attacksRemaining--; state.ledger.attacksMade++;
    // The resolver sees Invisible for this roll; Hide ends immediately after the attack roll.
    const result = this.resolve(state, actor, 'Attack', payload, targetId); this.breakHidden(state, actor, 'attack-roll'); return result;
+  });
+ }
+ /** A save-based Unarmed Strike replaces one attack without an attack roll.
+  * It neither consumes attack Help nor ends Hide's attack-roll benefit. */
+ replaceAttack(actorId: string, targetId: string, payload: unknown): ActionResolution {
+  return this.change(state => {
+   const actor = this.active(state, actorId); this.actor(state, targetId);
+   if (state.ledger.attacksRemaining <= 0) throw new Error('No attacks remaining');
+   state.phase = 'action'; state.ledger.attacksRemaining--; state.ledger.attacksMade++;
+   if (!this.adapters.attack) throw new Error('Attack replacement requires its rules adapter');
+   const result = this.adapters.attack({...this.context(state, actor, payload, targetId), helpAdvantage:false});
+   this.event(state, actorId, result.kind, result.detail); return result;
+  });
+ }
+ /** Escaping a grapple costs an Action, with no Attack or Utilize semantics. */
+ takeSpecialAction(actorId: string, action: 'Escape', payload: unknown): void {
+  this.change(state => {
+   this.active(state, actorId);
+   if(action!=='Escape'||state.ledger.action!==null)throw new Error('Special action unavailable');
+   state.ledger.action=action;state.phase='action';
+   this.event(state,actorId,'special-action',{action,payload});
   });
  }
  bonusAction(actorId: string, feature: string, options: { slotSpent?: boolean; action?: ActionIntent; payload?: unknown; verbal?: boolean } = {}): ActionResolution | null {

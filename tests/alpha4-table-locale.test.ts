@@ -50,8 +50,10 @@ test('top-level creation locale wins; lobby switching preserves drafted hero, wo
   assert.equal(t.view().locale,'ru-RU');assert.equal(t.view().content_locale,'ru-RU')
   assert.equal(t.read().config.worldId,identity);assert.deepEqual(gameplay(t.read()),gameplay(before))
   assert.equal(t.view().seats[0].hero_name,hero.heroName);assert.equal(t.view().seats[0].player_name,hero.playerRealName)
-  assert.ok(t.view().seats[0].ac!>0);assert.ok(t.view().seats[0].slots);assert.ok(t.view().seats[0].resources)
-  assert.deepEqual(t.view().self_actor!.slots,t.view().seats[0].slots!.standard)
+  assert.ok(t.view().seats[0].ac!>0)
+  assert.ok(!('slots' in t.view().seats[0])&&!('resources' in t.view().seats[0]))
+  assert.equal(t.view().self_actor,undefined,'shared public device is not a private seat')
+  assert.ok(t.read().actors[t.view().seats[0].player_id].pilot?.sheet.slots)
   assert.match(t.view().world.classes[0].name,/[а-яё]/i)
   assert.equal(t.read().gm,before.gm,'existing GM statement is not rewritten')
   t.reopen();assert.equal(t.view().locale,'ru-RU');assert.deepEqual(gameplay(t.read()),gameplay(before))
@@ -81,7 +83,7 @@ test('shared live locale switch preserves stakes, world/history/private ownershi
   assert.ok(!JSON.stringify(english).includes(privateBefore.privateInfo!.observations[0]))
   assert.deepEqual((await t.send('PRIVATE_REVEAL',2)).privateInfo!.observations,[])
   assert.equal(english.world.prompt,config.worldPrompt);assert.equal(english.seats[0].hero_name,hero.heroName)
-  assert.deepEqual(english.seats.map(s=>({hp:s.hp,ac:s.ac,slots:s.slots,resources:s.resources})),snapshot.seats.map(s=>({hp:s.hp,ac:s.ac,slots:s.slots,resources:s.resources})))
+  assert.deepEqual(english.seats.map(s=>({hp:s.hp,ac:s.ac,personal:'resources' in s||'slots' in s})),snapshot.seats.map(s=>({hp:s.hp,ac:s.ac,personal:'resources' in s||'slots' in s})))
   t.reopen();assert.deepEqual(t.view(),english)
   await t.send('STAKE_CONFIRM',1,{proposal_id:plan.id,accept:false})
   assert.match(t.view().gm,/Plan cancelled/);assert.deepEqual(t.view().log.slice(0,-1),snapshot.log)
@@ -133,8 +135,11 @@ test('switching during an actual combat window changes available labels, never r
   assert.ok(next.reactions!.flatMap(r=>r.options).some(a=>/Shield|Counterspell|Opportunity|readied/.test(a.label)))
   assert.deepEqual(next.combat!.log,old.combat!.log)
   assert.ok(next.combat!.participants.filter(p=>p.side==='enemy').every(p=>!/Дозорный|Маг у ворот/.test(p.name)))
-  assert.deepEqual(next.combat!.self.slots,old.combat!.self.slots)
-  assert.deepEqual(next.combat!.self.resources,old.combat!.self.resources)
+  assert.equal(next.combat!.self,undefined);assert.equal(old.combat!.self,undefined)
+  for(const id of Object.keys(before.actors)){
+   assert.deepEqual(t.read().actors[id].pilot?.sheet.slots,before.actors[id].pilot?.sheet.slots)
+   assert.deepEqual(t.read().actors[id].pilot?.sheet.resources,before.actors[id].pilot?.sheet.resources)
+  }
  }finally{t.close()}
 })
 

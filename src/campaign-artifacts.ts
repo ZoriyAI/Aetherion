@@ -1,3 +1,5 @@
+import {interruptCampaignLongRest,noteRestExertion} from './campaign-rest.ts';
+import {spendHeroCopper,goldToCopper,heroGold} from './economy-purse.ts';
 import type {Session} from './session.ts';
 import type {Action} from './contract.ts';
 import type {RNG} from './game.ts';
@@ -24,7 +26,7 @@ export function campaignArtifactActions(g:Session):Action[]{
  for(const recipe of s?.recipes??[]){
   const cost=CRAFTING_COSTS[recipe.item.rarity as keyof typeof CRAFTING_COSTS];
   const prepared=Object.values(g.classCombat?.loadout??{}).flat();
-  if(cost&&recipe.toolOwned&&recipe.materialsOwned&&g.pilot!.sheet.toolProficiencies.includes(recipe.tool)&&g.pilot!.sheet.skillProficiencies.includes('arcana')&&recipe.spellIds.every(id=>prepared.includes(id))&&g.hero.gold>=cost.gold&&(s?.downtimeDays??0)>=cost.days&&!g.pilot!.gear.items.some(i=>i.id===recipe.item.id))a.push({id:'campaign-item:craft:'+recipe.item.id,label:t(g,'Изготовить: ','Craft: ')+recipe.item.name,detail:`${cost.gold} GP · ${cost.days} days`});
+  if(cost&&recipe.toolOwned&&recipe.materialsOwned&&g.pilot!.sheet.toolProficiencies.includes(recipe.tool)&&g.pilot!.sheet.skillProficiencies.includes('arcana')&&recipe.spellIds.every(id=>prepared.includes(id))&&heroGold(g.hero)>=cost.gold&&(s?.downtimeDays??0)>=cost.days&&!g.pilot!.gear.items.some(i=>i.id===recipe.item.id))a.push({id:'campaign-item:craft:'+recipe.item.id,label:t(g,'Изготовить: ','Craft: ')+recipe.item.name,detail:`${cost.gold} GP · ${cost.days} days`});
  }
  return a;
 }
@@ -34,8 +36,8 @@ export function campaignArtifactAct(source:Session,id:string,rng:RNG):Session|un
  const g=structuredClone(source);g.version++;g.lastRoll=undefined;const s=g.campaignArtifacts??={};
  if(id.startsWith('campaign-item:craft:')){
   const recipe=s.recipes!.find(r=>r.item.id===id.slice(20))!,cost=CRAFTING_COSTS[recipe.item.rarity as keyof typeof CRAFTING_COSTS];
-  const result=craftArtifact(g.pilot!.gear,recipe.item,{gold:g.hero.gold,days:s.downtimeDays!,toolProficient:true});
-  g.pilot!.gear=result.state;g.hero.gold=result.gold;s.downtimeDays=result.days;recipe.materialsOwned=false;elapseWorldMinutes(g,cost.days*1440);g.gm=t(g,'Изготовление завершено.','Crafting complete.');return g;
+  const result=craftArtifact(g.pilot!.gear,recipe.item,{gold:heroGold(g.hero),days:s.downtimeDays!,toolProficient:true});
+  noteRestExertion(g,cost.days*1440);g.pilot!.gear=result.state;spendHeroCopper(g.hero,goldToCopper(cost.gold));s.downtimeDays=result.days;recipe.materialsOwned=false;elapseWorldMinutes(g,cost.days*1440);g.gm=t(g,'Изготовление завершено.','Crafting complete.');return g;
  }
  if(s.conflict){
   const conflict=s.conflict,item=g.pilot!.gear.items.find(i=>i.id===conflict.itemId&&!i.consumed&&!i.destroyed);if(!item?.sentience)throw new Error('Missing sentient conflict item');
@@ -51,6 +53,7 @@ export function campaignArtifactAct(source:Session,id:string,rng:RNG):Session|un
  const item=g.pilot!.gear.items.find(i=>id.startsWith(`campaign-item:scroll:${i.id}:`))!;
  const tail=id.slice(`campaign-item:scroll:${item.id}:`.length),[classId,...targetParts]=tail.split(':'),c=g.pilot!.sheet.spellcasting.find(c=>c.classId===classId)!;
  const spellId=item.scroll!.spellId as RitualId,minutes=CAMPAIGN_RITUALS[spellId].minutes;
+ interruptCampaignLongRest(g,'leveled-spell');
  if(minutes>=1){clearCampaignRitualConcentration(g);loseClassConcentration(g);g.role.concentration=null;g.role.concentrationRounds=0;(g.campaignRituals??={}).casting={spellId,classId:c.classId,target:targetParts.length?targetParts.join(':'):undefined,startedAt:g.minutes,requiredMinutes:minutes,scrollItemId:item.id};g.gm=t(g,'Начинается чтение свитка. Поддерживайте концентрацию.','You begin reading the scroll. Maintain Concentration.');return g;}
  const result=castArtifactScroll(g.pilot!.gear,item.id,{maxSpellLevel:c.maxSpellLevel,spellAbilityModifier:modifier(g.pilot!.sheet.abilities[c.ability])},rng);
  if(minutes>=1||spellId==='detect-magic'){clearCampaignRitualConcentration(g);loseClassConcentration(g);g.role.concentration=null;g.role.concentrationRounds=0;}

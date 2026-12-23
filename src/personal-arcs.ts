@@ -109,10 +109,16 @@ export function inferArcMotive(text:string):ArcMotive{
  if(/(?:кит|whale)/u.test(positive)&&/(?:песн|пени|напев|мелоди|парус|гром|song|sing|sail|thunder)/u.test(positive))return 'whale-song'
  return 'personal-goal'
 }
+function personalGoalInPrompt(prompt:string):string|undefined{
+ const goal=/^(?:(?:я\s+)?(?:хочу\s+|намерен[а]?\s+|должен[а]?\s+)?(?:вернуть|спасти|найти|добиться|разыскать|освободить|защитить|отомстить|исцелить|стать|научиться)|(?:я\s+)?ищу|(?:i\s+(?:(?:want|need)\s+to\s+|intend\s+to\s+|must\s+|will\s+)?)?(?:find|restore|recover|save|seek|rescue|avenge|protect|reunite|become|learn)\b|i\s+want\s+my\s+.+\s+back\b)/iu
+ return prompt.split(/[.!?\n]/u).map(affirmativeIntentText).map(s=>s.trim()).find(s=>goal.test(s))
+}
 export function createPersonalArc(config:Pick<Config,'heroName'|'worldPrompt'|'playerConcept'|'lines'|'locale'|'worldRoster'>):PersonalArcState{
  const motive=inferArcMotive([config.worldPrompt,config.playerConcept].filter(Boolean).join('. ')),definition=definitions[motive]
  const contract:PersonalArcContract={heroName:config.heroName,motive,personalGoal:structuredClone(definition.goal),forbiddenThemes:[...new Set([...config.lines.split(/[,;\n]+/u).map(x=>x.trim()).filter(Boolean),...(config.worldRoster?.ontology.tabooLexicon||[])])],worldFactBinding:structuredClone(definition.binding),keyNpcs:structuredClone(definition.npcs),clueChain:structuredClone(definition.clues),alternativePaths:definition.steps.map(s=>s.id),epilogueBranches:structuredClone(definition.endings)}
- const personalConcept=config.playerConcept?.trim()||config.worldPrompt.split(/[.!?\n]/u).find(s=>/(?:хочу|ищу|вернуть|спасти|найти|добиться|разыскать|\bi (?:want|seek)|\b(?:find|restore|recover|save|seek)\b)/iu.test(s))?.trim()
+ // A request for a world or campaign is not a hero goal. Look for an
+ // affirmative goal action; the explicit character concept retains priority.
+ const personalConcept=config.playerConcept?.trim()||personalGoalInPrompt(config.worldPrompt)
  if(motive==='personal-goal'&&personalConcept){
   // Preserve the player's own wording only in its language; the other locale keeps
   // the authored goal label instead of pretending an untranslated phrase is English.

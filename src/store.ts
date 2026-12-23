@@ -1,3 +1,4 @@
+import {declareTimedRest} from './rest-declaration.ts'
 import {matchesTacticalTurn,sealGrid} from './tactical-lock.ts'
 import {hydrateSoloGrid} from './solo-grid.ts'
 import {declareSoloWeapon} from './solo-weapon-declaration.ts'
@@ -13,7 +14,7 @@ import {validatePointBuy,validateStandardArray} from '../packages/rules-engine/d
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import type { Game } from './game.ts'
+import {levelHitPointsRequired,type Game} from './game.ts'
 import {CLASS_CATALOG,SPECIES,BACKGROUNDS,classToArchetype} from './classes.ts'
 import {startSession as initPilot,sessionAct as act,sessionView as view} from './session.ts'
 import { updateSessionZeroDraft } from './interview.ts'
@@ -21,7 +22,7 @@ import { buildWorldRoster, validateWorldRoster } from './world-roster.ts'
 import {resolveWorldSelection,resolveWorldCommand} from './world-intent.ts'
 import { projectWorldText } from './world-display.ts'
 import { buildWorld, prepareWorldSeed } from './architect.ts'
-import { routeSpeech, narrate, compressChronicle } from './director.ts'
+import { routeSpeech, adjudicateDeclaration, narrate, compressChronicle,type DeclarationReceipt } from './director.ts'
 import type { Config, View } from './contract.ts'
 import { ARCHETYPES, validSetting } from './contract.ts'
 
@@ -29,6 +30,7 @@ const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),owner:text('
 const turns=sqliteTable('processed_turns',{campaign:text('campaign_id').notNull(),turn:text('turn_id').notNull(),player:text('player_id').notNull()})
 type Request = { geometry_digest?:string, type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
 type RecordRow = {id:string,owner:string,state:string,state_version:number}
+type AdjudicatedGame=Game&{declarationAdjudication?:DeclarationReceipt}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 export class Fault extends Error {}
 const check = (ok:unknown,reason='invalid') => {if (!ok) throw new Fault(reason)}
@@ -115,12 +117,14 @@ export function openStore(file:string) {
     if (row && (row.owner!==msg.player_id||table.has(row.id))) throw new Fault('missing')
     return row
   }
-  function sync(row:RecordRow,msg:Request,result='ok'){
+  function sync(row:RecordRow,msg:Request,result='ok',onView?:(visible:ReturnType<typeof view>,source:Game)=>void){
     const loaded=hydrateState(row.state,row.id)
     const geometry_digest=loaded.enemy?.tacticalScene?.tacticalLock?.geometry_digest
     const safe=view(loaded)
     delete safe.seed
-    return {type:'STATE_SYNC',...(geometry_digest?{geometry_digest}:{}),campaign_id:row.id,state_version:row.state_version,turn_id:msg.turn_id,result,view:safe}
+    onView?.(safe,loaded)
+    const adjudication=(loaded as AdjudicatedGame).declarationAdjudication
+    return {type:'STATE_SYNC',...(geometry_digest?{geometry_digest}:{}),...(adjudication?{adjudication}:{}),campaign_id:row.id,state_version:row.state_version,turn_id:msg.turn_id,result,view:safe}
   }
   async function draft(msg:Request) {
     check(msg&&uuid.test(msg.campaign_id)&&uuid.test(msg.player_id)&&uuid.test(msg.turn_id))
@@ -179,15 +183,15 @@ export function openStore(file:string) {
     const {preparedSeed:privateSeed,...safe}=result
     return {...JSON.parse(JSON.stringify(safe)),type:'DRAFT_UPDATED',turn_id:msg.turn_id,campaign_id:msg.campaign_id}
   }
-  async function handle(msg:Request,progress:(pct:number)=>void=()=>{}) {
+  async function handle(msg:Request,progress:(pct:number)=>void=()=>{},onView?:(visible:ReturnType<typeof view>,source:Game)=>void) {
     const start=performance.now()
     check(msg&&uuid.test(msg.campaign_id)&&uuid.test(msg.player_id)&&uuid.test(msg.turn_id))
     const row=load(msg)
-    if(row && duplicate(row.id,msg.turn_id)) return sync(row,msg,'duplicate')
+    if(row && duplicate(row.id,msg.turn_id)) return sync(row,msg,'duplicate',onView)
     if(msg.type==='RESUME'){
       check(row?.state_version,'missing')
       if(!row)throw new Fault('missing')
-      return sync(row,msg)
+      return sync(row,msg,'ok',onView)
     }
     let g:Game,previous='',action:string
     if(msg.type==='CREATE'||msg.type==='FORGE'){
@@ -205,30 +209,36 @@ export function openStore(file:string) {
     }else{
       if(!row) throw new Fault('missing')
       check(msg.type==='TURN'&&row.state_version>0)
-      if(msg.state_version!==row.state_version)return sync(row,msg,'stale')
+      if(msg.state_version!==row.state_version)return sync(row,msg,'stale',onView)
       const before:Game=hydrateState(row.state,row.id)
-      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,msg.action))return sync(row,msg,'stale')
+      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,msg.action))return sync(row,msg,'stale',onView)
       previous=before.chronicle.at(-1)||''
       action=clean(msg.action,100)
       const line=action==='say'?clean(msg.text,500):''
-      const spell=line?spokenFireball(before,line):undefined
-      const declaration=spell?.game??(line?declareSoloWeapon(before,line):undefined)
+      const choosingHP=levelHitPointsRequired(before)
+      const spell=line&&!choosingHP?spokenFireball(before,line):undefined
+      const declaration=spell?.game??(line&&!choosingHP?declareTimedRest(before,line)??declareSoloWeapon(before,line):undefined)
       if(declaration&&'error' in declaration)throw new Fault(declaration.error)
       const visible=line&&!declaration?view(before):undefined
-      const local=visible&&before.config.worldRoster?resolveWorldCommand(line,before.config.worldRoster,visible.actions):undefined
+      const local=visible&&!choosingHP&&before.config.worldRoster?resolveWorldCommand(line,before.config.worldRoster,visible.actions):undefined
       if(local&&'error' in local)throw new Fault(local.error)
-      const decision=local?{id:local.id,text:undefined}:visible?await routeSpeech(visible,line):{id:action,text:undefined}
+      const adjudication=visible&&!choosingHP?await adjudicateDeclaration(visible,line,before,local?{id:local.id}:undefined):undefined
+      const decision=adjudication&&'decision' in adjudication?adjudication.decision:adjudication?{id:'say',text:undefined}:visible?await routeSpeech(visible,line):{id:action,text:undefined}
       action=decision.id
+      if(choosingHP&&line&&action==='say')throw new Fault('clarification')
       // Free-form model output or a pasted action id must never spend a slot.
       if(line&&action.startsWith('class:aim:fireball:'))throw new Fault('unavailable')
       if(spell?.castId)action=spell.castId
-      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,action))return sync(row,msg,'stale')
+      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,action))return sync(row,msg,'stale',onView)
       try {
-        if(spell?.castId){
+        if(adjudication&&(adjudication.verdict==='CLARIFY'||adjudication.verdict==='AUTO_FAIL')){
+          g=structuredClone(before);g.version++;g.gm=adjudication.reason;g.chronicle.push(g.gm)
+        }else if(spell?.castId){
           // Selecting a legal result and paying for it are a single spoken turn.
           spell.game.version=before.version
           g=act(spell.game,action)
         }else g=declaration??act(before,action,decision.text)
+        ;(g as AdjudicatedGame).declarationAdjudication=adjudication?{verdict:adjudication.verdict,reason:adjudication.reason,...('decision' in adjudication?{action:adjudication.decision.id}:{})}:undefined
       } catch {throw new Fault('unavailable')}
     }
     // Slow generation never holds a SQLite lock. Check both identifiers again inside the write transaction.
@@ -238,7 +248,7 @@ export function openStore(file:string) {
       if(current?.state_version===0&&current.state!==row?.state)throw new Fault('stale_world')
       if(current && (duplicate(current.id,msg.turn_id)||current.state_version!==row?.state_version)){
         db.exec('ROLLBACK')
-        return sync(current,msg,duplicate(current.id,msg.turn_id)?'duplicate':'stale')
+        return sync(current,msg,duplicate(current.id,msg.turn_id)?'duplicate':'stale',onView)
       }
       const version=(row?.state_version??0)+1
       journal.flush(msg.campaign_id,g)
@@ -249,7 +259,7 @@ export function openStore(file:string) {
       const last=g.chronicle.at(-1)
       if(last && last!==previous) db.prepare('INSERT INTO chronicle_entries(id,campaign_id,chapter_or_phase,summary) VALUES(?,?,?,?)').run(randomUUID(),msg.campaign_id,g.chapter||g.phase,last)
       db.prepare('INSERT INTO turn_logs(campaign_id,turn_id,action,state_version,total_latency_ms) VALUES (?,?,?,?,?)').run(msg.campaign_id,msg.turn_id,action,version,Math.round(performance.now()-start))
-      const answer=sync(load(msg)!,msg)
+      const answer=sync(load(msg)!,msg,'ok',onView)
       journal.snapshot(msg.campaign_id,msg.player_id,msg.turn_id,g,answer)
       db.exec('COMMIT')
       return answer

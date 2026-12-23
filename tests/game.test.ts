@@ -21,7 +21,7 @@ test('rules formulas, all six classes, twelve bounded shards',()=>{
 });
 test('hidden result is fixed before reveal and excluded from public state',()=>{
  const original=createGame(config);const g=act(original,'search',undefined,low);assert.ok(g.pending);assert.equal(g.pending!.face,1);assert.equal(original.pending,undefined);assert.equal(g.version,2);
- assert.deepEqual(Object.keys(view(g).pendingRoll!).sort(),['bonus','dc','label']);assert.ok(!JSON.stringify(view(g)).includes('advantage'));
+ assert.deepEqual(Object.keys(view(g).pendingRoll!).sort(),['bonus','dc','label','purpose']);assert.equal(view(g).pendingRoll!.purpose,'test');assert.ok(!Object.hasOwn(view(g).pendingRoll!,'face'));assert.ok(!Object.hasOwn(view(g).pendingRoll!,'rawFaces'));assert.ok(!JSON.stringify(view(g)).includes('advantage'));
  const revealed=act(g,'roll',undefined,high);assert.equal(revealed.lastRoll!.face,1);assert.equal(revealed.hero.level,2);assert.equal(revealed.clock,1);assert.equal(revealed.clues.length,1);assert.equal(g.pending!.face,1);
  assert.throws(()=>act(revealed,'roll'));assert.throws(()=>act(g,'travel:market'));
 });

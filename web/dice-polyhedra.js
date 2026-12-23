@@ -2,17 +2,51 @@ import * as THREE from 'three';
 
 export const DICE_BATCH_SIZE = 8;
 const SIDES = [4, 6, 8, 10, 12, 20, 100];
+const PURPOSES = ['test', 'damage', 'healing', 'hit-points', 'concentration', 'inspiration', 'percentile'];
+export const DICE_PURPOSE_PALETTES = Object.freeze({
+ test: Object.freeze({ name: 'gold', body: ['#c49a4b', '#80612e', '#352711'], line: '#d9b568' }),
+ damage: Object.freeze({ name: 'scarlet', body: ['#ad2424', '#701012', '#29080c'], line: '#bf665b' }),
+ healing: Object.freeze({ name: 'emerald', body: ['#278563', '#16543d', '#08251b'], line: '#66a58a' }),
+ 'hit-points': Object.freeze({ name: 'emerald', body: ['#278563', '#16543d', '#08251b'], line: '#66a58a' }),
+ concentration: Object.freeze({ name: 'sapphire', body: ['#3b65bb', '#253d85', '#101c48'], line: '#7695cb' }),
+ inspiration: Object.freeze({ name: 'sapphire', body: ['#3b65bb', '#253d85', '#101c48'], line: '#7695cb' }),
+ percentile: Object.freeze({ name: 'violet', body: ['#8654b4', '#563178', '#271239'], line: '#ad88ca' }),
+});
+export function dicePurposePalette(entry) {
+  const purpose = entry?.percentile || entry?.sides === 100 ? 'percentile' : entry?.purpose;
+  return Object.hasOwn(DICE_PURPOSE_PALETTES, purpose) ? DICE_PURPOSE_PALETTES[purpose] : undefined;
+}
+
+/** Presentation consumes revealed server metadata; captions never classify dice. */
+export function revealedDiceResults(roll) {
+  if (!roll) return [];
+  const effects = (roll.dice ?? []).map((die, index) => ({ ...die, ...(die.purpose || roll.dicePurposes?.[index] ? { purpose: die.purpose ?? roll.dicePurposes[index] } : {}) }));
+  if (roll.hitDie || roll.diceOnly) return effects;
+  const faces = roll.rawFaces?.length ? roll.rawFaces : [roll.face];
+  const purpose = roll.purpose ?? (roll.test === 'attack' || roll.test === 'save' ? 'test' : undefined);
+  return [...faces.map(value => ({ sides: 20, value, ...(purpose ? { purpose } : {}) })), ...effects];
+}
+
+/** Accept only the already-public roll projection; never inspect actors or logs. */
+export function publicSharedDiceResults(combatRoll, publicRoll) {
+  if (combatRoll?.face !== undefined) {
+    const purpose = combatRoll.purpose ?? (['attack', 'death-save', 'saving-throw', 'ability-check'].includes(combatRoll.kind) ? 'test' : undefined);
+    return normalizePolyhedralResults([{ sides: 20, value: combatRoll.face, purpose }]);
+  }
+  if (!publicRoll?.faces) return null;
+  return normalizePolyhedralResults({ sides: publicRoll.sides ?? 20, results: publicRoll.faces, purpose: publicRoll.purpose });
+}
 
 /** Only committed faces enter this adapter; it never draws a random result. */
 export function normalizePolyhedralResults(input) {
   if (input === null) return null;
   const entries = typeof input === 'number' ? [{ sides: 20, value: input }]
     : Array.isArray(input) ? input.map(entry => typeof entry === 'number' ? { sides: 20, value: entry } : entry)
-      : input && Array.isArray(input.results) ? input.results.map(value => ({ sides: input.sides, value })) : [input];
+      : input && Array.isArray(input.results) ? input.results.map(value => ({ sides: input.sides, value, purpose: input.purpose })) : [input];
   if (!entries.length || entries.some(entry => !entry || !SIDES.includes(entry.sides) || !Number.isInteger(entry.value) || entry.value < 1 || entry.value > entry.sides)) {
     throw new RangeError('Committed dice require supported sides and integer values within 1..sides');
   }
-  return entries.map(({ sides, value }) => ({ sides, value }));
+  return entries.map(({ sides, value, purpose }) => ({ sides, value, ...(PURPOSES.includes(purpose) ? { purpose } : {}) }));
 }
 
 /** Split large damage pools without dropping a die or separating percentile partners. */
@@ -33,7 +67,7 @@ const activeSequences = new WeakMap();
 const sequenceAttributes = ['diceAllResults', 'diceCurrentResults', 'diceBatchIndex', 'diceBatchCount', 'diceComplete', 'diceAnimationState'];
 
 /** Own every batch, pending frame and fallback observation for one mounted tray. */
-export function mountDiceBatches(host, input, roll, { mountDice, onPose, onComplete, onDispose } = {}) {
+export function mountDiceBatches(host, input, roll, { mountDice, onPose, onComplete, onDispose, purpose } = {}) {
   const entries = normalizePolyhedralResults(input), batches = diceResultBatches(entries);
   if (typeof mountDice !== 'function') throw new TypeError('Dice sequence requires the scene renderer');
   activeSequences.get(host)?.();
@@ -69,7 +103,7 @@ export function mountDiceBatches(host, input, roll, { mountDice, onPose, onCompl
       if (!active() || batchIndex !== index || batchDone) return;
       onPose?.(position, settled, { batchIndex: index, batchCount: batches.length, entries: batches[index] });
       if (settled && entries !== null) advance();
-    });
+    }, { purpose });
     fallback();
   };
   function dispose() {
@@ -96,8 +130,8 @@ export function expandPolyhedralResults(input) {
   const entries = normalizePolyhedralResults(input);
   if (!entries) return null;
   const bodies = entries.flatMap((entry, logicalIndex) => entry.sides === 100
-    ? [{ sides: 10, value: Math.floor(entry.value % 100 / 10) || 10, percentile: 'tens', logicalIndex },
-      { sides: 10, value: entry.value % 10 || 10, percentile: 'units', logicalIndex }]
+    ? [{ sides: 10, value: Math.floor(entry.value % 100 / 10) || 10, percentile: 'tens', logicalIndex, purpose: 'percentile' },
+      { sides: 10, value: entry.value % 10 || 10, percentile: 'units', logicalIndex, purpose: 'percentile' }]
     : [{ ...entry, logicalIndex }]);
   if (bodies.length > DICE_BATCH_SIZE) throw new RangeError('Dice batch exceeds eight physical bodies; use diceResultBatches');
   return bodies;
@@ -198,7 +232,7 @@ export function polyhedralGeometry(manifest, remap) {
 
 export const engravedFaceLabel = (value, percentile) => percentile === 'tens' ? String((value % 10) * 10).padStart(2, '0') : percentile === 'units' ? String(value % 10) : String(value);
 
-export function polyhedralAtlas(manifest, percentile) {
+export function polyhedralAtlas(manifest, percentile, palette) {
   const size = 256, canvas = document.createElement('canvas');
   canvas.width = size * manifest.atlasColumns; canvas.height = size * manifest.atlasRows;
   const c = canvas.getContext('2d');
@@ -211,9 +245,10 @@ export function polyhedralAtlas(manifest, percentile) {
   };
   manifest.faces.forEach((face, i) => {
     c.save(); c.translate(i % manifest.atlasColumns * size, Math.floor(i / manifest.atlasColumns) * size);
-    const gradient = c.createLinearGradient(0, 0, size, size); gradient.addColorStop(0, '#1a3341'); gradient.addColorStop(.5, '#112330'); gradient.addColorStop(1, '#030a13');
+    const body = palette?.body ?? ['#1a3341', '#112330', '#030a13'];
+    const gradient = c.createLinearGradient(0, 0, size, size); gradient.addColorStop(0, body[0]); gradient.addColorStop(.5, body[1]); gradient.addColorStop(1, body[2]);
     c.fillStyle = gradient; c.fillRect(0, 0, size, size);
-    c.strokeStyle = '#34505b'; c.lineWidth = .5;
+    c.strokeStyle = palette?.line ?? '#34505b'; c.lineWidth = .5;
     for (let line = -size; line < size * 2; line += 10) { c.beginPath(); c.moveTo(line, 0); c.lineTo(line + size, size); c.stroke(); }
     for (const [inset, color, width] of [[.91, '#dfb875', 3], [.82, '#86633b', 1.7], [.77, '#bd9b60', .8]]) {
       c.beginPath(); face.tilePoints.forEach(([x, y], corner) => c[corner ? 'lineTo' : 'moveTo']((.5 + (x - .5) * inset) * size, (.5 + (y - .5) * inset) * size)); c.closePath(); c.strokeStyle = color; c.lineWidth = width; c.stroke();

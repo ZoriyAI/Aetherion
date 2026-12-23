@@ -92,7 +92,28 @@ export function createClassBalanceAdapter(classId:ClassId,level:number,difficult
   act:(g,id,rng)=>sessionAct(g,id,undefined,rng)
  };
 }
+/** The simulated player (never the server) must finish their area declaration.
+ * Only choose among offered effects. Do not optimize a die or inject victims. */
+export function tableBotFireball(actions:Action[]){
+ const safe=actions.filter(a=>a.aim&&a.id.startsWith('class:aim:fireball:')&&
+  !a.aim.casterHit&&!a.aim.targets.includes('self')&&!a.aim.targets.includes('ally')&&
+  !a.aim.fires&&!a.aim.ignitions?.length&&a.aim.targets.some(t=>t==='main'||t==='minion'))
+ safe.sort((a,b)=>b.aim!.targets.length-a.aim!.targets.length||a.aim!.slotLevel-b.aim!.slotLevel)
+ return safe[0]??actions.find(a=>a.id==='class:aim:cancel')
+}
+/** The simulated caster owns the next beam's target decision. The engine's
+ * offered commands are authoritative; absent commands remain a no-result. */
+export function tableBotSpellRay(actions:Action[]){
+ return actions.find(a=>a.id==='class:spell-ray:main')??
+  actions.find(a=>a.id==='class:spell-ray:minion')??
+  actions.find(a=>a.id==='class:spell-ray:decline')
+}
+/** Explicit choices made only by the simulated Ready actor, never by a server default. */
+export function tableBotReady(actions:Action[]){
+ return ['ready-release','ready:after-main','ready:after-minion','ready-ignore','ready:cancel'].map(id=>actions.find(a=>a.id===id)).find(Boolean)
+}
 export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:number):Trial {
+ let skipFireballOnce=false;
  const trace=createHash('sha256'),counts:Record<string,number>={};let draws=0,initDraws=0,steps=0,rounds=0,potionsAtZero=0,deathEntries=0,roundOneDowns=0,legalDeathFallbacks=0,legalSmiteDeclines=0,legalTurnEnds=0,initialState:unknown;
  const random=seededRng(seed);const rng:RNG=(min,max)=>{const value=random(min,max);draws++;trace.update(JSON.stringify([min,max,value]));return value;};
  const finish=(status:Status,reason?:string):Trial=>({status,seed,steps,rounds,initializationDraws:initDraws,totalDraws:draws,traceHash:trace.digest('hex'),actions:counts,potionsAtZero,deathEntries,roundOneDowns,legalDeathFallbacks,legalSmiteDeclines,legalTurnEnds,initialState,...(reason?{reason}:{})});
@@ -110,7 +131,24 @@ export function runTrial(adapter:Adapter,seed:number,policy:Policy,maxSteps:numb
    if(!g.enemy)return finish('diversion','Encounter ended without victory flag (stabilization/retreat)');
    rounds=Math.max(rounds,g.enemy.round);
    const available=adapter.actions(g);
-   let choice=policy==='live'?engine.recommendBattleAction(g,available):referenceRecommendation(g,available);
+   const advised=skipFireballOnce?available.filter(a=>!a.id.endsWith(':fireball')):available
+   skipFireballOnce=false
+   let choice=policy==='live'?engine.recommendBattleAction(g,advised):referenceRecommendation(g,available);
+   if(policy==='live'&&g.classCombat?.fireballAim){
+    const declared=tableBotFireball(available)
+    if(declared){
+     choice={id:declared.id,reason:'Simulated caster selects a safe offered group of foes or cancels without spending a slot'}
+     skipFireballOnce=declared.id==='class:aim:cancel'
+    }
+   }
+   if(policy==='live'&&(g.readyDeclaration||g.soloReadyWindow)){
+    const declared=tableBotReady(available)
+    if(declared)choice={id:declared.id,reason:'The simulated actor explicitly declares its Ready trigger or chooses its offered Reaction'}
+   }
+   if(policy==='live'&&g.classCombat?.pending?.attackSequence?.awaitingTarget){
+    const declared=tableBotSpellRay(available)
+    if(declared)choice={id:declared.id,reason:'Simulated caster chooses an offered target for the next beam or explicitly ends the remaining beams'}
+   }
    if(policy==='reference-legal'&&g.shieldWindow){
     choice={id:'reaction:take-hit',reason:'Preserve the reference policy without an automatic Shield or slot cost'};
    }
@@ -191,7 +229,7 @@ export async function main(){
  const typed=rows as {verificationComplete:boolean,pointEstimateWithinTarget:boolean}[];
  const measurementStatus=sourceUnchanged&&typed.every(r=>r.verificationComplete)?'PASS':'HOLD';
  const balanceStatus=typed.every(r=>r.pointEstimateWithinTarget)?'WITHIN_TARGET':'OUTSIDE_TARGET';
- const report={schemaVersion:1,measurementStatus,balanceStatus,engine:'actual src/game.ts + session pilot adapter',sourceRevision,node:process.version,generatedAt:new Date().toISOString(),sourceHashes,sourceHashesAfter:sourceUnchanged?undefined:hashesAfter,sourceUnchanged,configuration:{runs,seeds,levels,difficulties,cohorts,classIds,maxSteps,policy,strictDnd2024},policyBoundary:'reference-legal preserves all frozen attack choices. It replaces an unavailable downed potion request with a legal death-save and explicitly declines an optional Divine Smite hit window via class:end-turn, retaining the weapon-only strategy. Move or Dash closes out-of-range melee attacks. When no frozen choice remains, it explicitly ends the retained strict turn without another attack or bonus expenditure; legalTurnEnds counts these compatibility decisions separately from Smite declines. Monks choose Deflect on the first eligible hit and keep Focus. Action counts include both reaction decisions. Live policy is independent and separately stamped.',reference:{revision:'fa3ec3e',policy:'recommendBattleAction',sourceSha256:'1a03f4c22ed28685c3ea809bd1641ce50d94b93e3ea6a2632bd051f17a815235',limitation:'Audit artifact includes JSON results but not run_game_and_exploits.mjs. Frozen exported recommender is exact; original runner seed/fallback cannot be proven.'},denominators:'winRate = wins / all attempted including failures, timeout, diversion, no-result; unavailable excluded from attempted but fails completeness. Stabilization/retreat diversion is a completed non-victory; timeout/no-result/error remain incomplete. completedWinRate is diagnostic only. Wilson 95% uses attempted. CI requires all requested trials, no unresolved outcomes, point estimates within audit target. CI overlap alone does not pass.',pilotBoundary:'12 real class chassis and sessionAct, Standard Array; first offered subclass and earned +2 primary-ability ASI via sessionAct before initiative (class-v15 uses the highest eligible secondary score when primary +2 is unavailable); class-v15 also resolves first offered species/Origin Feat/training choices through sessionAct; configured action policy. The class-v15 cohort invokes the currently integrated class-specific action API; source hashes and command counts identify exactly which mechanics ran. This does not assert implementation of every PHB option. No forced outcome or per-class opponent changes.',status:sourceUnchanged&&typed.every(r=>r.verificationComplete&&r.pointEstimateWithinTarget)?'PASS':'FAIL',rows};
+ const report={schemaVersion:1,measurementStatus,balanceStatus,engine:'actual src/game.ts + session pilot adapter',sourceRevision,node:process.version,generatedAt:new Date().toISOString(),sourceHashes,sourceHashesAfter:sourceUnchanged?undefined:hashesAfter,sourceUnchanged,configuration:{runs,seeds,levels,difficulties,cohorts,classIds,maxSteps,policy,strictDnd2024},policyBoundary:'The live bot finishes its own Fireball declaration: most enemies without friendly fire or ignitions, then lowest slot. It cancels and considers another action otherwise. The live simulated caster also selects an offered main/minion target after a sequential spell target falls, or explicitly declines the remaining beams if no target is offered. The simulated Ready actor explicitly declares its trigger and releases or ignores its own offered Reaction. A missing offered command remains no-result. No human decision is automated. reference-legal preserves all frozen attack choices. It replaces an unavailable downed potion request with a legal death-save and explicitly declines an optional Divine Smite hit window via class:end-turn, retaining the weapon-only strategy. Move or Dash closes out-of-range melee attacks. When no frozen choice remains, it explicitly ends the retained strict turn without another attack or bonus expenditure; legalTurnEnds counts these compatibility decisions separately from Smite declines. Monks choose Deflect on the first eligible hit and keep Focus. Action counts include both reaction decisions. Live policy is independent and separately stamped.',reference:{revision:'fa3ec3e',policy:'recommendBattleAction',sourceSha256:'1a03f4c22ed28685c3ea809bd1641ce50d94b93e3ea6a2632bd051f17a815235',limitation:'Audit artifact includes JSON results but not run_game_and_exploits.mjs. Frozen exported recommender is exact; original runner seed/fallback cannot be proven.'},denominators:'winRate = wins / all attempted including failures, timeout, diversion, no-result; unavailable excluded from attempted but fails completeness. Stabilization/retreat diversion is a completed non-victory; timeout/no-result/error remain incomplete. completedWinRate is diagnostic only. Wilson 95% uses attempted. CI requires all requested trials, no unresolved outcomes, point estimates within audit target. CI overlap alone does not pass.',pilotBoundary:'12 real class chassis and sessionAct, Standard Array; first offered subclass and earned +2 primary-ability ASI via sessionAct before initiative (class-v15 uses the highest eligible secondary score when primary +2 is unavailable); class-v15 also resolves first offered species/Origin Feat/training choices through sessionAct; configured action policy. The class-v15 cohort invokes the currently integrated class-specific action API; source hashes and command counts identify exactly which mechanics ran. This does not assert implementation of every PHB option. No forced outcome or per-class opponent changes.',status:sourceUnchanged&&typed.every(r=>r.verificationComplete&&r.pointEstimateWithinTarget)?'PASS':'FAIL',rows};
  const output=resolve(process.env.BALANCE_OUTPUT??join(root,'evidence',`live-balance-${seeds.join('-')}-${runs}-${Date.now()}.json`));mkdirSync(dirname(output),{recursive:true});writeFileSync(output,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({output,status:report.status,sourceUnchanged,rows:rows.length}));
  if(process.env.BALANCE_ENFORCE_CI==='1'&&report.status!=='PASS')process.exitCode=1;

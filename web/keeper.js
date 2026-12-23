@@ -3,7 +3,8 @@ const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith(
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const ASSET = new URL('./assets/gm_elder_head.glb', import.meta.url).href;
+import { keeperSource } from './keeper-source.js';
+const loadKeeper = keeperSource(new URL('./assets/gm_elder_head.glb', import.meta.url).href);
 const EMOTIONS = {
   mysterious: { browInnerUp: .22, eyeSquintLeft: .15, eyeSquintRight: .11 },
   amused: { mouthSmileLeft: .42, mouthSmileRight: .38, cheekSquintLeft: .25, cheekSquintRight: .25 },
@@ -158,7 +159,8 @@ export function mountKeeper(host, mode = 'fantasy') {
   }
   observer = new ResizeObserver(resize);observer.observe(host);resize();
 
-  new GLTFLoader().load(ASSET, (gltf) => {
+  loadKeeper(new GLTFLoader(), () => disposed).then((gltf) => {
+    if (!gltf) return;
     if (disposed) { gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach((x) => { x.map?.dispose(); x.dispose(); }); } }); return; }
     model = gltf.scene;
     model.traverse((object) => {
@@ -208,7 +210,7 @@ export function mountKeeper(host, mode = 'fantasy') {
     container.dataset.renderer = 'webgl'; container.dataset.faceGate = 'watching';
     renderer.domElement.style.opacity = '1'; status.hidden = true;
     resolveReady(api);
-  }, undefined, (error) => fail(error, 'error-load'));
+  }).catch((error) => { if (!disposed) fail(error, 'error-load'); });
 
   // Telemetry samples real exported vertex attributes through the installed Mesh
   // evaluator. It cannot pass merely because a CSS transform or shader is moving.

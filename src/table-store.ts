@@ -1,3 +1,4 @@
+import {ensureHeroPurse} from './economy-purse.ts'
 import {matchesTacticalTurn,sealGrid,verifyGrid} from './tactical-lock.ts'
 import {hydratePartyGrid} from './party-grid.ts'
 import type Database from 'better-sqlite3'
@@ -5,13 +6,18 @@ import {createHash,randomBytes,randomUUID} from 'node:crypto'
 import type {Config} from './contract.ts'
 import {buildWorldRoster,validateWorldRoster} from './world-roster.ts'
 import {partyCombatExpire,partyCombatView} from './party-combat.ts'
+import {projectPartyPlayerCombat,playerVisibleText} from './player-visibility.ts'
 import {announce,createActor,finishCombatStep,makeScene,nextPlayer,resolveExploration,sceneActions,stepCombat,localizeTableDecisions,type Scene,type HeroRequest} from './table-scene.ts'
 import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
-import {proposeInfluence} from './table-influence.ts'
+import {tablePanels,privatePanelCommand} from './table-panels.ts'
+import {captureTableRitualEvents} from './table-ritual-detail.ts'
+import {tableTradeProposal} from './table-market.ts'
+import {tableRitualProposal,tableRitualView} from './table-rituals.ts'
+import {proposeInfluence,adjudicateInfluenceAction} from './table-influence.ts'
 import {projectTableWorld,tableWorldOpening} from './table-world.ts'
 import {prepareTableWorld} from './table-world-content.ts'
 
-import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,directCombatDeclaration,privateInfo,commitPublicNarration} from './shared-device.ts'
+import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,directCombatDeclaration,privateInfo,commitPublicNarration,seatObservations} from './shared-device.ts'
 import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
 
 type Packet={geometry_digest?:string,locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
@@ -21,7 +27,8 @@ type Packet={geometry_digest?:string,locale?:Config['locale'],table_mode?:'share
 type Row={id:string,owner:string,state_version:number,player_count_target:number,state:string,invite:string}
 type Seat={player_id:string,seat_index:number}
 type Whisper={from:string,recipient_id:string,text:string,turn_id:string}
-type Update={privateInfo?:ReturnType<typeof privateInfo>,audience:'all'|'self'|'pair',result:'ok'|'stale'|'duplicate',seat_token?:string,whisper?:Whisper}
+type DecisionReply={state_version:number,panels:ReturnType<typeof tablePanels>,panelActions:ReturnType<typeof deviceActions>}
+type Update={privateInfo?:ReturnType<typeof privateInfo>&Partial<DecisionReply>,audience:'all'|'self'|'pair',result:'ok'|'stale'|'duplicate',seat_token?:string,whisper?:Whisper}
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 const token=()=>randomBytes(32).toString('base64url')
 const digest=(t:string)=>createHash('sha256').update(t).digest('hex')
@@ -102,8 +109,10 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   record(m,0)
   return key
  }
- function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string},publicEmission=false){
+ function save(row:Row,state:Scene,expired=false,response?:{player:string,action:string},publicEmission=false,declaration?:{actorId:string,action?:string}){
   const previous=JSON.parse(row.state) as Scene,prev=previous.combat?.window
+  const transitions=captureTableRitualEvents(previous,state,declaration)
+  if(transitions.length)state.s4RitualEvents=[...(state.s4RitualEvents??[]),...transitions]
   commitPublicNarration(state,row.state_version,publicEmission||state.gm!==previous.gm)
   if(state.combat)sealGrid(row.id,hydratePartyGrid(state.combat))
   const next=state.combat?.window
@@ -131,7 +140,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
      (m.reaction_seconds!==undefined&&![0,15,30,60,120].includes(m.reaction_seconds)))fail('invalid')
   if(typeof count!=='number'||!Number.isInteger(count)||count<(shared?1:2)||count>4||!Number.isInteger(level)||level<1||level>8)fail('invalid')
   const config=worldOnly(m.config&&m.locale?{...m.config,locale:m.locale}:m.config)
-  if(shared&&m.config?.strictDnd2024===undefined)config.strictDnd2024=true
+  if(m.config?.strictDnd2024===undefined)config.strictDnd2024=true
   if(!config.worldPrompt)fail('invalid_world')
   config.worldId=randomUUID()
   config.worldRoster=buildWorldRoster(config,config.worldId)
@@ -157,6 +166,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
  }
  function readScene(row:Row):Scene{
   const saved=JSON.parse(row.state) as Scene
+  for(const actor of Object.values(saved.actors))ensureHeroPurse(actor.hero)
   verifyGrid(row.id,saved.combat?.tacticalScene)
   return saved
  }
@@ -169,8 +179,19 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   localizeScene(scene,locale);localizeTableDecisions(scene)
   const a=scene.actors[player],roster=scene.config.worldRoster!
   const list=(items:{canonicalId:string,diegeticName:string,playerDescription?:string}[])=>items.map(x=>({id:x.canonicalId.split(':')[1],name:x.diegeticName,description:x.playerDescription}))
-  const combat=scene.combat?partyCombatView(scene.combat,scene.actors,scene.shared&&scene.floor?scene.floor:player):undefined
-  const win=combat?.window
+  const rawCombat=scene.combat?partyCombatView(scene.combat,scene.actors,scene.shared&&scene.floor?scene.floor:player):undefined
+  const combat=rawCombat&&scene.config.strictDnd2024?projectPartyPlayerCombat(rawCombat,scene.shared?null:player,locale):rawCombat
+  const panels=tablePanels(scene,scene.shared?null:player)
+  const hiddenDecision=!!(scene.shared&&panels.decision)
+  const win=hiddenDecision?undefined:combat?.window
+  const shared=scene.shared?publicDevice(scene,members.map(x=>x.player_id),row.state_version):undefined
+  const privateTypes=new Set(['grapple_defense','weapon_mastery'])
+  const privateFocus=!!(scene.shared&&(panels.market||panels.rituals?.active.length||panels.decision||shared?.actions.some(a=>privatePanelCommand(a.id))))
+  const publicActions=shared?.actions.filter(a=>!privatePanelCommand(a.id))
+  const handoff=shared?.reactions.find(w=>privateTypes.has(w.trigger))?.seat
+  const privateSeat=handoff??members.find(x=>x.player_id===scene.floor)?.seat_index
+  const safeCombat=scene.shared&&combat?{...combat,self:undefined,actions:combat.actions.filter(a=>!privatePanelCommand(a.id)&&!hiddenDecision),
+   ...(hiddenDecision&&combat.window?{window:{...combat.window,options:[]}}:{})}:combat
   const publicMessages=db.prepare('SELECT player_id AS "from",mode,body AS text,turn_id FROM table_messages WHERE campaign_id=? AND recipient_id IS NULL ORDER BY seq DESC LIMIT 60')
   const privateMessages=db.prepare(`SELECT sender_id AS "from",recipient_id,text,turn_id FROM private_whispers WHERE campaign_id=? AND (sender_id=? OR recipient_id=?) ORDER BY rowid DESC LIMIT 60`)
   return {type:'ROOM_SYNC',campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
@@ -183,24 +204,26 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     const profile=scene.shared?.table.seats[seat.seat_index-1]
     const badges=scene.combat?.state.actors[seat.player_id]
     const activeHero=combat?.participants.find(p=>p.id===seat.player_id)
-    const resources=hero?.pilot?.sheet.resources,slots=hero?.pilot?.sheet.slots
     const extra=profile?{player_name:profile.playerRealName,color:profile.color,ac:hero?.hero.ac,species_id:hero?.config.speciesId,
      background_id:hero?.config.backgroundId,reactionAvailable:badges?.reactionAvailable??true,
-     secret_count:scene.observations?.[seat.player_id]?.length??0}:{}
+     secret_count:seatObservations(scene,seat.player_id).length}:{}
     return {...seat,...extra,ready:Boolean(hero),...(hero?{hero_name:hero.config.heroName,class_id:hero.config.classId,hp:hero.hero.hp,max_hp:hero.hero.maxHp,ac:activeHero?.ac??hero.hero.ac,
-     ...(scene.shared?{temp_hp:hero.tempHP,resources,slots:slots?{standard:slots.standard,pact:slots.pact}:undefined}:{} )}:{})}
+     ...(scene.shared?{temp_hp:hero.tempHP}:{})}:{})}
    }),
-   self_actor:a?{name:a.config.heroName,classId:a.config.classId,speciesId:a.config.speciesId,backgroundId:a.config.backgroundId,
+   self_actor:a&&!scene.shared?{name:a.config.heroName,classId:a.config.classId,speciesId:a.config.speciesId,backgroundId:a.config.backgroundId,
     hp:a.hero.hp,maxHp:a.hero.maxHp,level:a.hero.level,ac:combat?.participants.find(p=>p.id===player)?.ac??a.hero.ac,tempHP:a.tempHP,
     slots:a.pilot?.sheet.slots.standard,spell_slots:a.pilot?{standard:a.pilot.sheet.slots.standard,pact:a.pilot.sheet.slots.pact}:undefined,
+    ...(!scene.shared?{campaignMagic:tableRitualView(scene,player)}:{}),
     resources:a.pilot?.sheet.resources,skills:a.hero.skillProficiencies,stats:a.hero.stats}:undefined,
    actions:combat?(win?[]:combat.actions):sceneActions(scene,player),turn_floor:scene.floor||null,requests:scene.requests,
-   gm:scene.gm,log:[...scene.log,...combat?.log??[]].slice(-80),combat,
-   observations:scene.shared?[]:scene.observations?.[player]??[],
+   gm:scene.config.strictDnd2024?playerVisibleText(scene.gm,locale):scene.gm,
+   log:[...scene.log,...combat?.log??[]].slice(-80).map(line=>scene.config.strictDnd2024?playerVisibleText(line,locale):line),combat:safeCombat,panels,
+   observations:scene.shared?[]:seatObservations(scene,player),
    proposal:scene.proposal?.actor===player?scene.proposal:undefined,
    window:win?.options.length?{...win,expires_at_ms:scene.deadline?.at}:undefined,
    messages:publicMessages.all(id).reverse(),whispers:scene.shared?[]:privateMessages.all(id,player,player).reverse(),
-   ...(scene.shared?publicDevice(scene,members.map(x=>x.player_id),row.state_version):{})}
+   ...(shared?{...shared,actions:publicActions!,reactions:shared.reactions.filter(w=>!privateTypes.has(w.trigger)),
+    ...(privateFocus&&privateSeat?{panel_seat:privateSeat}:{})}:{})}
  }
  function line(m:Packet){
   if(typeof m.text!=='string'||!m.text.trim()||m.text.length>500) return fail('invalid_text')
@@ -241,7 +264,13 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   if(s.deadline&&elapse(row,s,s.deadline.id,Date.now()))return {result:'stale',audience:'all'}
   if(m.type==='PRIVATE_REVEAL'){
    if(!s.shared||!s.actors[p])return fail('seat_denied')
-   return {result:'ok',audience:'self',privateInfo:privateInfo(s,p,m.seat_index!)}
+   if(m.state_version!==row.state_version)return {result:'stale',audience:'self'}
+   localizeScene(s,m.locale??s.config.locale)
+   const info=privateInfo(s,p,m.seat_index!)
+   if(m.mode!=='decision')return {result:'ok',audience:'self',privateInfo:info}
+   const panelBody={...info,observations:[],state_version:row.state_version,panels:tablePanels(s,p),
+    panelActions:s.floor===p?deviceActions(s,p).filter(a=>privatePanelCommand(a.id)):[]}
+   return {result:'ok',audience:'self',privateInfo:panelBody}
   }
   if(m.type==='TABLE_SAY'){
    if(s.shared)fail('invalid_mode')
@@ -262,12 +291,19 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   const button=s.shared&&m.type==='TABLE_ACTION'?deviceActions(s,p).find(a=>a.id===m.action):undefined
   const declared=m.type==='TABLE_PROPOSE'?proposal:button?{action:button.id,stake:[button.label,button.detail].filter(Boolean).join(' · ')}:undefined
   const direct=m.intent_mode!=='draft'&&declared&&directCombatDeclaration(s,p,declared)?declared.action:undefined
+  // Only server-admitted, explicit choices of the active seat can bypass a draft.
+  const selected=declared&&'action' in declared&&/^(?:ritual|mastery|market|influence):/.test(declared.action)&&s.phase==='explore'?declared.action:undefined
+  const socialRuling=selected?.startsWith('influence:')?adjudicateInfluenceAction(s,p,selected):undefined
+  const directChoice=selected&&m.intent_mode!=='draft'&&s.config.strictDnd2024===true
+   &&!s.proposal&&!s.shared?.plans.length&&s.floor===p&&(sceneActions(s,p).some(a=>a.id===selected)||socialRuling)?selected:undefined
   const commitment=m.type==='STAKE_CONFIRM'&&m.accept===true
    ?s.shared?s.shared.plans.find(plan=>plan.seat===m.seat_index&&plan.id===m.proposal_id)?.action:s.proposal?.action
    :direct?direct
    :m.type==='TABLE_ACTION'&&!s.shared?m.action:undefined
   if(row.state_version!==m.state_version||!matchesTacticalTurn(s.combat?.tacticalScene,m.geometry_digest,commitment))return {result:'stale',audience:'self'}
-  switch(m.type){
+  if(selected&&s.floor!==p)return fail('not_your_turn')
+  if(directChoice)resolveExploration(s,ids,p,directChoice)
+  else switch(m.type){
    case 'SEAT_READY':{
     if(s.phase!=='lobby'||!m.hero) return fail('not_lobby')
     try{s.actors[p]=createActor(s,m.hero);if(s.shared)seatProfile(s,p,m.seat_index!,m.hero)}catch{return fail('character_choice')}
@@ -343,7 +379,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   }
   if(s.shared)s.shared.table.seats[m.seat_index!-1].lastSpokeAtMs=Date.now()
   save(row,s,false,m.type==='REACTION_DECISION'?{player:p,action:m.decision==='use'?m.action_id!:'decline'}:
-    m.type==='DECLINE_ALL'?{player:'all',action:'decline'}:undefined,s.log!==publicLog||m.type==='SEAT_READY')
+    m.type==='DECLINE_ALL'?{player:'all',action:'decline'}:undefined,s.log!==publicLog||m.type==='SEAT_READY',{actorId:p,action:directChoice??commitment??m.action})
   record(m,row.state_version)
   return {result:'ok',audience:'all'}
  }
@@ -359,7 +395,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id
     if(!actor||s.proposal||(!s.shared&&s.floor!==actor))return fail('not_your_turn')
     if((s.shared||s.config.strictDnd2024===true)&&s.phase==='combat'&&s.floor===actor&&!s.combat?.window)proposal=combatProposal(s,actor,line(m))
-    else if(s.phase==='explore')proposal=proposeInfluence(s,actor,line(m))??await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
+    else if(s.phase==='explore')proposal=tableTradeProposal(s,actor,line(m))??tableRitualProposal(s,actor,line(m))??proposeInfluence(s,actor,line(m))??await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
      actions:s.shared?deviceActions(s,actor):sceneActions(s,actor)})
     else return fail('not_your_turn')
    }

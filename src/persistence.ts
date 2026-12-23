@@ -1,3 +1,4 @@
+import {ensureHeroPurse} from './economy-purse.ts'
 import {verifyGrid} from './tactical-lock.ts'
 import {hydrateSoloGrid} from './solo-grid.ts'
 import type Database from 'better-sqlite3'
@@ -74,6 +75,7 @@ export function openJournal(db:Database.Database){
 
 export function hydrateState(json:string,campaignId?:string):Game{
  const g:Game=JSON.parse(json)
+ ensureHeroPurse(g.hero)
  if(campaignId)verifyGrid(campaignId,g.enemy?.tacticalScene)
  // Defaults for locally retained early development saves. Never reset a spent resource or reroll.
  if(!g.role){g.role=roleState(g.hero.level);if(g.config.archetype==='SUPPORT')g.role.slots=[Math.min(g.hero.resource,g.role.slots[0]),0,0]}

@@ -6,6 +6,7 @@ import {createVoice} from '../web/voice.js'
 import {createSharedVoice} from '../web/shared-voice.js'
 import {createSharedPrivacy} from '../web/shared-privacy.js'
 import {sharedNarration,createSharedNarrationPlayback} from '../web/shared-narration.js'
+import {publicSharedDiceResults} from '../web/dice-polyhedra.js'
 
 const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve()}
 function deferred<T>(){let resolve!:(value:T)=>void,reject!:(error:Error)=>void;const promise=new Promise<T>((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}
@@ -96,7 +97,7 @@ function clientHarness(storage=new Map<string,string>()){
  class Socket {static OPEN=1;readyState=1;onmessage:any;onclose:any;sent:any[]=[];constructor(){sockets.push(this)}close(){this.readyState=3}send(value:string){this.sent.push(JSON.parse(value))}}
  const voice={speak(text:string,locale:string){const result=deferred<boolean>();speeches.push({text,locale,result});return result.promise},stop(){},start:()=>true,cancel(){},release(){}}
  const sandbox:any={document:doc,window:new EventTarget(),location:{search:'',protocol:'http:',host:'fixture'},localStorage:{getItem:(key:string)=>storage.get(key)??null,setItem:(key:string,value:string)=>storage.set(key,value)},
-  createSharedVoice:()=>voice,createSharedPrivacy,sharedNarration,createSharedNarrationPlayback,tableText:(_l:string,key:string)=>key,pickSpokenClass(){},aimHandoff(){},render(){},mountSharedStage:()=>({update(){},dispose(){}}),mountKeeper:()=>({phase(){}}),mountDice:()=>()=>{},ResizeObserver:class{observe(){}},WebSocket:Socket,URLSearchParams,crypto:globalThis.crypto,scrollTo(){},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,console}
+  createSharedVoice:()=>voice,createSharedPrivacy,sharedNarration,createSharedNarrationPlayback,publicSharedDiceResults,tableText:(_l:string,key:string)=>key,pickSpokenClass(){},aimHandoff(){},render(){},mountSharedStage:()=>({update(){},dispose(){}}),mountKeeper:()=>({phase(){}}),mountDice:()=>()=>{},ResizeObserver:class{observe(){}},WebSocket:Socket,URLSearchParams,crypto:globalThis.crypto,scrollTo(){},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,console}
  const code=readFileSync(new URL('../web/shared.js',import.meta.url),'utf8').replace(/^import .*\n/gm,'')+`\nglobalThis.client={
   createIdentity(value){identity=value},connect:()=>connect(()=>{}),resume,newWorld,disconnect,secret,conceal,stopNarration,
   press:()=>press({dataset:{seat:1}},'Space'),

@@ -142,7 +142,7 @@ test('Cleave follow-up binds Smite to its own minion and preserves the main targ
 
 test('mechanical seed identities and roster source survive localized names across all 14 types',()=>{
  for(const type of CREATURE_TYPES){const seed:WorldSeed={nodes:{} as WorldSeed['nodes'],npc:{name:{ru:'НПС',en:'NPC'}},boss:{name:{ru:'Бес по имени',en:'Undead by name'}},front:{title:{ru:'Фронт',en:'Front'},goal:{ru:'Цель',en:'Goal'}},encounters:{main:{creatureType:type,source:`statblock:${type}`},boss:{creatureType:type,source:`statblock:boss/${type}`},minion:{creatureType:type,source:`statblock:minion/${type}`}}};
-  const base=initPilot(createGame({...config,worldRoster:buildWorldRoster(config,'seed-proof'),seed},low));base.hero.level=2;
+  const fresh=createGame({...config,worldRoster:buildWorldRoster(config,'seed-proof'),seed},low);fresh.hero.level=2;const base=initPilot(fresh);
   for(const mode of ['high','boss'] as const){const g=beginEncounter(base,mode,low);assert.equal(targetCreatureIdentity(g).creatureType,type);assert.equal(g.enemy!.actor!.creatureType,type);assert.ok(g.enemy!.source!.startsWith('statblock:'));assert.ok(g.enemy!.minion);assert.equal(targetCreatureIdentity(g,'minion').creatureType,type);assert.equal(g.enemy!.minion!.source,`statblock:minion/${type}`);}
  }
  const legacy=fixture();legacy.enemy!.actor=undefined;legacy.enemy!.creatureType=undefined;assert.equal(targetCreatureIdentity(legacy).creatureType,'Humanoid');
@@ -150,7 +150,7 @@ test('mechanical seed identities and roster source survive localized names acros
 });
 
 test('roster canonical identity, authored legacy identity and actor-only statblock retain their actual sources',()=>{
- const base=initPilot(createGame({...config,worldRoster:buildWorldRoster(config,'roster-type-proof')},low));base.hero.level=2;
+ const fresh=createGame({...config,worldRoster:buildWorldRoster(config,'roster-type-proof')},low);fresh.hero.level=2;const base=initPilot(fresh);
  const generated=beginEncounter(base,'high',low);assert.ok(generated.enemy!.minion);assert.deepEqual(targetCreatureIdentity(generated,'minion'),{creatureType:'Construct',source:'world-roster:roster-type-proof/monster:security_construct'});
  assert.deepEqual(targetCreatureIdentity(generated),{creatureType:'Humanoid',source:'aetherion:authored-adversary/warden'});
  const actorOnly=fixture('Undead');actorOnly.enemy!.creatureType=undefined;actorOnly.enemy!.source=undefined;actorOnly.enemy!.name={ru:'Необычное имя',en:'Not an undead name'};

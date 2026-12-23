@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdirSync} from 'node:fs';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {CLASS_CATALOG,addClassLevel,buildCharacter,chooseLevelHitPoints,chooseSubclass,chooseAbilityScoreImprovement,spendCharacterSlot,type ClassCharacter} from '../src/classes.ts';
@@ -22,8 +23,7 @@ function earnedLevel(){
  milestone(g,'dice-level-earned',100);
  assert.equal(g.hero.maxHp,before.maxHp,'legacy game leveling must not issue fixed HP before a choice');
  assert.equal(g.hero.hp,before.hp);
- // A legitimate earlier action remains available and performs normal synchronization.
- g=sessionAct(g,'short-rest',undefined,()=>{throw new Error('Short rest must not roll unrequested Hit Dice');});
+ g=startSession(g);
  return {g,before};
 }
 
@@ -87,11 +87,12 @@ test('minimum-one HP rolls retain the Constitution snapshot for retroactive ASI 
  assert.deepEqual(improved.hitPointChoices,sheet.hitPointChoices);
 });
 
-test('strict session exposes both localized choices without blocking rest, commits once and preserves damage and later levels',()=>{
+test('strict session requires either localized HP choice before rest, commits once and preserves damage and later levels',()=>{
  let {g,before}=earnedLevel();
  assert.equal(g.hero.maxHp,before.maxHp);assert.equal(g.hero.hp,before.hp);
  assert.equal(hpActions(g).length,2);
  assert.match(hpActions(g)[0].label,/d10/);
+ assert.throws(()=>sessionAct(g,'short-rest'),/Choose level-up Hit Points/);
  const ru=structuredClone(g);ru.config.locale='ru-RU';assert.match(hpActions(ru)[0].label,/бросить d10/);
  g=startSession(JSON.parse(JSON.stringify(g)));
  assert.equal(hpActions(g).length,2,'reload must retain pending choice');
@@ -101,7 +102,7 @@ test('strict session exposes both localized choices without blocking rest, commi
  assert.equal(hpActions(g).length,0);
  assert.throws(()=>sessionAct(g,'pilot:hp:fighter:2:roll',undefined,()=>{throw new Error('Settled choices cannot reroll');}),/unavailable/);
  const settled={hp:g.hero.hp,maxHp:g.hero.maxHp};
- milestone(g,'dice-level-later',150);g=sessionAct(g,'short-rest');
+ milestone(g,'dice-level-later',150);g=startSession(g);
  assert.equal(g.hero.hp,settled.hp);assert.equal(g.hero.maxHp,settled.maxHp);
  assert.deepEqual(hpActions(g).map(a=>a.id),['pilot:hp:fighter:3:roll','pilot:hp:fighter:3:fixed']);
  let calls=0;
@@ -124,7 +125,7 @@ test('higher-level strict balance fixtures initialize with their historical HP a
 test('SQLite resume and duplicate TURN retain fixed and genuinely rolled HP rather than applying either again',async()=>{
  for(const method of ['fixed','roll']){
  const {g}=earnedLevel();
- const dir=join('.local','dice-level-'+randomUUID());mkdirSync(dir,{recursive:true});
+ const dir=mkdtempSync(join(tmpdir(),'aetherion-dice-level-'));
  const file=join(dir,'campaign.sqlite'),campaign_id=randomUUID(),player_id=randomUUID();
  let store=openStore(file);const db=new DatabaseSync(file);
  db.exec('PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY');
@@ -152,7 +153,7 @@ test('live multiclass planning uses the newly gained class die and queues every 
  g=sessionAct(g,'pilot:plan:wizard');
  const before=g.hero.maxHp;
  milestone(g,'multiclass-hp-gap',450);
- g=sessionAct(g,'short-rest');
+ g=startSession(g);
  assert.equal(g.hero.level,4);assert.equal(g.hero.maxHp,before);
  assert.deepEqual(hpActions(g).map(a=>a.id),[
   'pilot:hp:wizard:1:roll','pilot:hp:wizard:1:fixed',
@@ -163,8 +164,8 @@ test('live multiclass planning uses the newly gained class die and queues every 
  g=sessionAct(g,'pilot:hp:wizard:2:roll',undefined,(lo,hi)=>{assert.deepEqual([lo,hi],[1,6]);calls++;return 2;});
  assert.equal(calls,1);assert.deepEqual(g.lastRoll?.dice,[{sides:6,value:2}]);
  g=sessionAct(g,'pilot:hp:wizard:1:fixed');
- g=sessionAct(g,'pilot:subclass:wizard:evoker');
  g=sessionAct(g,'pilot:hp:wizard:3:fixed');
+ g=sessionAct(g,'pilot:subclass:wizard:evoker');
  const con=modifier(g.hero.stats.con);
  assert.equal(g.hero.maxHp,before+(2+con)+2*(4+con));
  assert.equal(hpActions(g).length,0);
@@ -174,8 +175,9 @@ test('live multiclass planning uses the newly gained class die and queues every 
 
 test('unsettled HP cannot interrupt a pending legitimate roll or revive a zero-HP hero',()=>{
  let g=startSession(createGame(cfg));
- milestone(g,'pending-action-level',100);
  g=sessionAct(g,'search',undefined,(lo,hi)=>hi);
+ milestone(g,'pending-action-level',100);
+ g=startSession(g);
  assert.ok(g.pending,'a previously legitimate exploration action still reaches its roll');
  assert.equal(g.pilot!.sheet.hitPointChoices?.[0]?.method,'pending');
  assert.equal(hpActions(g).length,0,'HP selection waits for the current action to finish');

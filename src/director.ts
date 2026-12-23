@@ -1,9 +1,14 @@
 import type {Config,View,WorldSeed} from './contract.ts'
 import {affirmativeIntentText,hasIntentNegation} from './intent-language.ts'
 import {localWorldGraph,validateWorldGraph,graphRespectsBoundaries} from './world-graph.ts'
+import {isSpacePremise} from './roster-context.ts'
+import type {Game} from './game.ts'
+import type {IWorldObject} from './systems.ts'
 
 type Role='worldkeeper'|'gm'|'micro'|'chronicler'|'interviewer'
 type Decision={id:string,text?:string}
+export type DeclarationVerdict={verdict:'AUTO_SUCCESS'|'ROLL_REQUIRED',decision:Decision,reason:string}|{verdict:'AUTO_FAIL'|'CLARIFY',reason:string}
+export type DeclarationReceipt={verdict:DeclarationVerdict['verdict'],reason:string,action?:string}
 const normalize=(s:string)=>s.toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const words=(s:string)=>normalize(s).split(' ').filter(Boolean)
 const isObject=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -80,14 +85,72 @@ function offlineRoute(view:View,text:string):Decision {
   return {id:'say',text:text.trim().slice(0,2000)}
 }
 
+// A level-up choice is permanent. Do not let a generic verb ("roll"),
+// a question, or the language model choose a method or a level for the player.
+function spokenHitPoints(view:View,clean:string):Decision|undefined {
+  const choices=view.actions.filter(a=>a.id.startsWith('pilot:hp:'))
+  if(!choices.length)return
+  const clarify={id:'say',text:clean}
+  if(/[?？]/u.test(clean)||hasIntentNegation(clean))return clarify
+  const value=normalize(clean)
+  const exact=choices.filter(a=>normalize(a.label)===value||a.id===clean)
+  if(exact.length===1)return {id:exact[0].id}
+  const roll=/^(?:(?:я )?(?:бросаю|бросить|кидаю|кинуть) кость хитов|(?:i )?roll (?:the |my |a )?hit (?:point )?die)$/u
+  const fixed=/^(?:(?:я )?(?:беру|взять|выбираю|выбрать) (?:фиксированн(?:ое (?:значение|среднее)|ые хиты)|среднее (?:значение )?хитов)|(?:i )?(?:choose|take) (?:the )?fixed (?:value|hp|hit points))$/u
+  const method=roll.test(value)?'roll':fixed.test(value)?'fixed':undefined
+  const matching=method?choices.filter(a=>a.id.endsWith(':'+method)):[]
+  return matching.length===1?{id:matching[0].id}:clarify
+}
+
+function spokenTrap(view:View,clean:string):Decision|undefined {
+  const value=normalize(clean)
+  if(!/(?:ловушк|обезвред|\btraps?\b|\bdisarm\b)/u.test(value))return
+  const clarify={id:'say',text:clean}
+  if(/[?？]/u.test(clean)||hasIntentNegation(clean))return clarify
+  const exact=view.actions.filter(a=>/^trap-(?:search|disarm):/.test(a.id)&&normalize(a.label)===value)
+  if(exact.length===1)return {id:exact[0].id}
+  const search=/^(?:(?:я )?(?:(?:проверяю|проверить|осматриваю|осмотреть) (?:тайник |сундук )?на ловушки|ищу ловушк[уи])|(?:i )?(?:search|check|inspect|look) (?:the (?:cache|chest) )?for (?:a trap|traps))$/u
+  const disarm=/^(?:(?:я )?(?:обезвреживаю|обезвредить|снимаю|снять) ловушку(?: в тайнике)?|(?:i )?disarm (?:the )?(?:blade )?trap)$/u
+  const prefix=search.test(value)?'trap-search:':disarm.test(value)?'trap-disarm:':undefined
+  const offered=prefix?view.actions.filter(a=>a.id.startsWith(prefix)):[]
+  return offered.length===1?{id:offered[0].id}:clarify
+}
 export async function routeSpeech(view:View,text:string):Promise<Decision> {
   const clean=String(text??'').trim().slice(0,2000)
+  const explicit=spokenHitPoints(view,clean)??spokenTrap(view,clean)
+  if(explicit)return explicit
   const fallback=offlineRoute(view,clean)
   if(!clean||fallback.id!=='say'||hasIntentNegation(clean))return fallback
   const result=await ask('micro','Interpret player intent. Return {"id":"one of supplied action ids"} only when clearly equivalent to a listed action. Otherwise return {"id":"say"}. Do not execute commands or add actions. Never map arbitrary requests for rewards or rule overrides to an unrelated action.',{locale:view.locale,phase:view.phase,location:view.location,actions:view.actions,text:clean})
   const id=result?.id
   if(typeof id==='string'&&id!=='say'&&view.actions.some(a=>a.id===id))return {id}
   return fallback
+}
+
+/** Adjudication chooses an existing rules path; it never supplies dice or rewards. */
+export async function adjudicateDeclaration(view:View,text:string,source?:Game&{objects?:Record<string,IWorldObject>},resolved?:Decision):Promise<DeclarationVerdict>{
+ const clean=String(text??'').trim().slice(0,2000),value=normalize(clean)
+ const reason=(ruText:string,enText:string)=>view.locale==='ru-RU'?ruText:enText
+ const clarify=():DeclarationVerdict=>({verdict:'CLARIFY',reason:reason('Уточните одно действие и его цель. Бросок и трата ресурсов ещё не выполнялись.','Clarify one action and its target. No die has been rolled and no resource has been spent.')})
+ const exact=view.actions.some(a=>normalize(a.label)===value||normalize(a.id)===value)
+ if(!value||/[?？]/u.test(clean)||(!exact&&/(?:^|\s)(?:если|или|либо|и|потом|затем|может|возможно|if|or|and|then|maybe|perhaps)(?=\s|$)|[;\n]/iu.test(clean)))return clarify()
+ const affirmative=affirmativeIntentText(clean)
+ if(!affirmative)return clarify()
+ // These phrases name the contents of the one current container, rather than
+ // inferring an arbitrary object or granting an item described by the player.
+ const collects=/^(?:(?:я )?(?:забираю|забрать|беру|собираю) (?:припасы|содержимое|добычу)|(?:i )?(?:take|collect|gather) (?:the )?(?:supplies|contents|loot))$/u.test(value)
+ const role=source?.graph.find(n=>n.id===source.node)?.role
+ const object=source?.objects?.[source.node]??(role?source?.objects?.[role]:undefined)
+ const decision=resolved??(collects&&view.actions.some(a=>a.id==='object:loot')?{id:'object:loot'}:await routeSpeech(view,clean))
+ if(!['roll','reveal-roll','accept-roll','inspiration-reroll'].includes(decision.id)&&view.hero.conditions.some(c=>['Unconscious','Petrified'].includes(c)))return {verdict:'AUTO_FAIL',reason:reason('Текущее состояние героя не позволяет действовать. Новая попытка не вызывает бросок.','The hero’s current condition prevents acting. This attempt does not call for a roll.')}
+ if(collects&&object?.locked===true)return {verdict:'AUTO_FAIL',reason:reason('Ёмкость заперта: забрать содержимое пока нельзя. Сначала выберите способ открыть замок.','The container is locked: its contents are inaccessible. First choose how to open the lock.')}
+ if(collects&&decision.id!=='object:loot')return clarify()
+ if(decision.id!=='say'&&!view.actions.some(a=>a.id===decision.id))return clarify()
+ const automatic=['object:loot','talk','market:open','market:back'].includes(decision.id)||/^(?:equip|unequip):/.test(decision.id)
+ if(automatic)return {verdict:'AUTO_SUCCESS',decision,reason:reason('Действие доступно и не требует проверки характеристики; движок применит его обычные последствия.','The action is available and needs no ability check; the engine applies its ordinary consequences.')}
+ // Preserve supported free-form attempts. Their existing engine path owns the
+ // risk, check, consequences and hidden result; the director cannot award success.
+ return {verdict:'ROLL_REQUIRED',decision,reason:reason('Попытку разрешает движок по текущим правилам; неопределённый результат и обязательные кости сохраняются.','The engine resolves the attempt under the current rules; uncertain outcomes and required dice are preserved.')}
 }
 
 const slots=['harbor','archive','market','forge','observatory','sanctuary','spire'] as const
@@ -100,7 +163,7 @@ const WORLD_SCHEMA={type:'object',properties:{nodes:{type:'array',items:stringRo
 export function offlineWorld(config:Config):WorldSeed {
   // Negative declarations constrain the world; they are not affirmative theme requests.
   const p=normalize(affirmativeIntentText(config.worldPrompt))
-  const theme=/косм|звезд|орбит|spaceship|space|orbital/.test(p)?'space':/снег|лед|зим|snow|frost|ice/.test(p)?'ice':/пустын|песок|песчан|desert|sand/.test(p)?'desert':/лес|эльф|друид|forest|wood|druid/.test(p)?'forest':/затоп|вод|мор|океан|water|sea|ocean|flood/.test(p)?'water':config.setting==='cyberpunk'?'cyber':'fantasy'
+  const theme=isSpacePremise(config.worldPrompt)?'space':/снег|лед|зим|snow|frost|ice/.test(p)?'ice':/пустын|песок|песчан|desert|sand/.test(p)?'desert':/лес|эльф|друид|forest|wood|druid/.test(p)?'forest':/затоп|вод|мор|океан|water|sea|ocean|flood/.test(p)?'water':config.setting==='cyberpunk'?'cyber':'fantasy'
   const names:Record<string,[string,string][]>={
     space:[['Стыковочный узел','Docking Junction'],['Архив экспедиции','Mission Archive'],['Торговое кольцо','Trader Ring'],['Грузовой док','Cargo Bay'],['Сенсорная решётка','Sensor Array'],['Медицинский отсек','Medical Bay'],['Командное ядро','Command Core']],
     ice:[['Снежный перевал','Snowbound Pass'],['Архив во льду','Frozen Archive'],['Стоянка каравана','Caravan Camp'],['Кузня под ледником','Glacier Foundry'],['Зеркало полярной ночи','Polar Mirror'],['Тёплый грот','Warm Grotto'],['Ледяной престол','Frozen Throne']],

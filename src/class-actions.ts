@@ -6,10 +6,12 @@
 import {firstFireballPlane,fireballChoices,rollFireball,resolveFireball,type FireballBurst} from './solo-fireball.ts';
 import type { Game, RNG } from './game.ts';
 import type { Action } from './contract.ts';
+import {appendPurposeDie,recordEffectRoll} from './roll-purpose.ts';
 import type { PilotState } from './progression.ts';
 import { activateClassFeature, beginCharacterTurn, classDefinition, spendCharacterSlot, spendClassResource } from './classes.ts';
 import type { ClassCharacter, ClassId, Ability } from './classes.ts';
-import {characterEquipment,CHARACTER_WEAPONS} from './character-equipment.ts';
+import {characterEquipment,CHARACTER_WEAPONS,CHARACTER_ARMOR,type WeaponId} from './character-equipment.ts';
+import {PARTY_SPELLS,freeSpellHands,spellComponentsInHand,type PartySpell} from './party-spells.ts';
 import {activeAllies} from './society.ts';
 import {targetCreatureIdentity,type CreatureIdentity} from './encounter-actors.ts';
 import { conditionEffects, modifier, resolveAttack, resolveSavingThrow, rollD20, rollDie, rollDice } from '../packages/rules-engine/index.ts';
@@ -26,6 +28,9 @@ export type ClassCombatState={
  combatId:number;round:number;normalActions:number;surgeActions:number;
  /** One ordinary free object interaction on the actor's own turn. */
  objectInteractionUsed?:boolean;
+ /** Retained owned weapon while equipment.weapon truthfully describes an empty hand. */
+ stowedWeapon?:{weapon:WeaponId;hands:1|2};
+ stowedOffhand?:'dagger'|'sickle'|'shortsword';
  rageExpiresRound?:number;rageMaxRound?:number;actionSurgeRound?:number;innateExpiresRound?:number;recklessRound?:number;
  produceFlameExpiresMinute?:number;
  /** Preview only. Never persist client-selected victims or a reserved die. */
@@ -77,6 +82,24 @@ const SPELLS:Record<string,Spell>={
  'magic-missile':{id:'magic-missile',name:['Волшебная стрела','Magic Missile'],level:1,cost:'action',kind:'auto',die:4,dice:3,type:'force',upcastDice:1,rangeFt:120},
  'fireball':{id:'fireball',name:['Огненный шар','Fireball'],level:3,cost:'action',kind:'save',ability:'dex',die:6,dice:8,type:'fire',half:true,upcastDice:1,rangeFt:150},
 };
+/** Only additional spells already resolved by this solo adapter. Shared spells
+ * reuse PARTY_SPELLS. PHB2024 /spell-descriptions supplies these components. */
+const SOLO_SPELL_COMPONENTS:Record<string,PartySpell['components']>={
+ 'minor-illusion':['S','M'],'produce-flame':['V','S'],hex:['V','S','M'],
+ 'ice-knife':['S','M'],'true-strike':['S','M'],'hunters-mark':['V'],
+};
+export function classSpellComponentsAvailable(game:Game,classId:ClassId,spellId:string):boolean{
+ if(!isClassCombat(game))return false;
+ const components=PARTY_SPELLS[spellId]?.components??SOLO_SPELL_COMPONENTS[spellId];if(!components)return false;
+ const s=sheet(game),e=characterEquipment(s);
+ if(!conditionEffects([...game.hero.conditions,...s.conditions] as Condition[],Math.max(game.hero.exhaustion,s.exhaustion)).canAct)return false;
+ if(e.armor&&!s.armorProficiencies.includes(CHARACTER_ARMOR[e.armor].training)||e.shield&&!s.armorProficiencies.includes('shield'))return false;
+ if(components.includes('V')&&game.flags.includes('silence'))return false;
+ // The supported proficient dagger is itself True Strike's priced Material;
+ // the same hand can perform S. A focus never substitutes for this weapon.
+ if(spellId==='true-strike')return e.weapon==='dagger'&&freeSpellHands(game)>=0;
+ return spellComponentsInHand(game,{id:spellId,components},['fighter','rogue'].includes(classId)?'wizard':classId);
+}
 /** Declared choices are visible and serializable, rather than inferred from a role. */
 export const PILOT_CLASS_SPELL_CHOICES:Partial<Record<ClassId,string[]>>={
  bard:['vicious-mockery','healing-word','true-strike','shatter'],cleric:['sacred-flame','guiding-bolt','healing-word','cure-wounds'],druid:['produce-flame','healing-word','cure-wounds','ice-knife'],paladin:['cure-wounds'],ranger:['cure-wounds'],sorcerer:['fire-bolt','ray-of-frost','magic-missile','shield','fireball'],warlock:['eldritch-blast','hex'],wizard:['fire-bolt','ray-of-frost','minor-illusion','magic-missile','shield','fireball'],
@@ -164,20 +187,34 @@ export function classCombatActions(game:Game):Action[]{
  if(focus&&!sharedStaff&&(!state.objectInteractionUsed||classMainActionAvailable(g))){
   const cost=state.objectInteractionUsed?name(g,['Действие: использование','Utilize Action']):name(g,['Взаимодействие с предметом','Object interaction']);
   if(focus.access==='held')add('equipment:stow-focus',['Убрать фокус · освободить руку','Stow focus · free a hand'],cost,name(g,['Фокус остаётся у вас; действие, бонус и реакция сохраняются при первом взаимодействии.','Keep the focus; the first interaction preserves Action, Bonus Action and Reaction.']));
-  else if((equipment.weapon?equipment.hands:0)+Number(equipment.shield)<2)add('equipment:draw-focus',['Достать фокус','Draw focus'],cost,name(g,['Занять свободную руку своим фокусом.','Hold your focus in a free hand.']));
+  else if((equipment.weapon?equipment.hands:0)+Number(equipment.shield)+Number(Boolean(equipment.offhand))+Number(Boolean(equipment.heldItem))<2)add('equipment:draw-focus',['Достать фокус','Draw focus'],cost,name(g,['Занять свободную руку своим фокусом.','Hold your focus in a free hand.']));
+ }
+ if(!state.objectInteractionUsed||classMainActionAvailable(g)){
+  const cost=state.objectInteractionUsed?name(g,['Действие: использование','Utilize Action']):name(g,['Взаимодействие с предметом','Object interaction']);
+  const detail=name(g,['Оружие сохраняется; первое взаимодействие не тратит действие, бонус или реакцию.','Keep the weapon; the first interaction spends no Action, Bonus Action or Reaction.']);
+  if(equipment.heldItem)add('equipment:stow-held-item',['Убрать предмет · освободить руку','Stow held item · free a hand'],cost,name(g,['Предмет остаётся в рюкзаке.','Keep the item in your pack.']));
+  if(equipment.weapon)add('equipment:stow-weapon',['Убрать оружие · освободить руку','Stow weapon · free a hand'],cost,detail);
+  const stored=state.stowedWeapon;
+  if(!equipment.weapon&&stored&&equipment.heldItem?.hand!=='right'){
+   const shared=stored.weapon==='quarterstaff'&&focus?.form==='quarterstaff'&&focus.access==='held';
+   const occupied=Number(equipment.shield)+Number(Boolean(equipment.offhand))+Number(focus?.access==='held'&&!shared)+Number(Boolean(equipment.heldItem));
+   if(occupied+stored.hands<=2)add('equipment:draw-weapon',['Достать своё оружие','Draw your weapon'],cost,detail);
+  }
+  if(equipment.offhand)add('equipment:stow-offhand',['Убрать второе оружие','Stow offhand weapon'],cost,detail);
+  else if(state.stowedOffhand&&equipment.weapon&&CHARACTER_WEAPONS[equipment.weapon].light&&equipment.hands===1&&!equipment.shield&&freeSpellHands(g)>0)add('equipment:draw-offhand',['Достать второе оружие','Draw offhand weapon'],cost,detail);
  }
  if(!g.bonusUsed){
   if(level(g,'barbarian')&&!s.active.rage&&remaining(g,'rage'))add('barbarian:rage',['Ярость','Rage'],'Bonus','Resistance B/P/S; STR weapon damage');
   if(level(g,'fighter')&&remaining(g,'second-wind')&&g.hero.hp<g.hero.maxHp)add('fighter:second-wind',['Второе дыхание','Second Wind'],'Bonus',`1d10 + ${level(g,'fighter')} HP`);
   if(level(g,'paladin')&&remaining(g,'lay-on-hands')&&g.hero.hp<g.hero.maxHp)add('paladin:lay-on-hands',['Наложение рук','Lay on Hands'],'Bonus',`${Math.min(remaining(g,'lay-on-hands'),g.hero.maxHp-g.hero.hp)} HP`);
-  if(level(g,'ranger')&&(remaining(g,'hunters-mark-free')||slotPayment(g,'ranger',1))&&!magicBlocked(g)&&!state.huntersMark)add('ranger:hunters-mark',['Метка охотника','Hunter’s Mark'],'Bonus','Concentration; +1d6 Force on a weapon hit');
-  if(level(g,'druid')&&!magicBlocked(g)&&(!state.produceFlameExpiresMinute||state.produceFlameExpiresMinute<=g.minutes))add('druid:produce-flame',['Создать пламя','Conjure Flame'],'Bonus','Produce Flame; duration 10 minutes');
+  if(level(g,'ranger')&&(remaining(g,'hunters-mark-free')||slotPayment(g,'ranger',1))&&!magicBlocked(g)&&!state.huntersMark&&classSpellComponentsAvailable(g,'ranger','hunters-mark'))add('ranger:hunters-mark',['Метка охотника','Hunter’s Mark'],'Bonus','Concentration; +1d6 Force on a weapon hit');
+  if(level(g,'druid')&&!magicBlocked(g)&&classSpellComponentsAvailable(g,'druid','produce-flame')&&(!state.produceFlameExpiresMinute||state.produceFlameExpiresMinute<=g.minutes))add('druid:produce-flame',['Создать пламя','Conjure Flame'],'Bonus','Produce Flame; duration 10 minutes');
   if(level(g,'sorcerer')&&remaining(g,'innate-sorcery')&&!s.active.innateSorcery)add('sorcerer:innate-sorcery',['Врождённое чародейство','Innate Sorcery'],'Bonus','1 minute; sorcerer spell attacks advantage; +1 DC');
   if(level(g,'monk')&&g.enemy!.zone===0){if(canUseMartialArts(g))add('monk:unarmed',['Безоружный удар','Unarmed Strike'],'Bonus',`1d${s.mechanics.martialArtsDie} + STR/DEX`);if(level(g,'monk')>=2&&remaining(g,'focus'))add('monk:flurry-of-blows',['Шквал ударов','Flurry of Blows'],'Bonus',canUseMartialArts(g)?'1 Focus; two Martial Arts Unarmed Strikes':'1 Focus; two ordinary STR Unarmed Strikes (no Martial Arts die)');}
   if(level(g,'monk')>=2){add('monk:step-of-the-wind',['Поступь ветра','Step of the Wind'],'Bonus','Dash');if(remaining(g,'focus'))add('monk:patient-defense',['Терпеливая оборона','Patient Defense'],'Bonus','1 Focus; Disengage and Dodge');}
  if(level(g,'rogue')>=3&&!g.movementUsed&&!classMovementLocked(g))add('rogue:steady-aim',['Точный прицел','Steady Aim'],'Bonus','Advantage on your next attack this turn; Speed 0 until turn end');
  if(level(g,'warlock')&&!magicBlocked(g)&&classKnowsSpell(g,'warlock','hex')&&visibleClassTarget(g)){
-  if(slotPayment(g,'warlock',1))for(const ability of ['str','dex','con','int','wis','cha'] as Ability[])add(`warlock:hex:${ability}`,['Сглаз: проверки '+ability.toUpperCase(),'Hex: '+ability.toUpperCase()+' checks'],'Bonus','Slot ≥ 1; Concentration; +1d6 Necrotic per attack hit');
+  if(slotPayment(g,'warlock',1)&&classSpellComponentsAvailable(g,'warlock','hex'))for(const ability of ['str','dex','con','int','wis','cha'] as Ability[])add(`warlock:hex:${ability}`,['Сглаз: проверки '+ability.toUpperCase(),'Hex: '+ability.toUpperCase()+' checks'],'Bonus','Slot ≥ 1; Concentration; +1d6 Necrotic per attack hit');
   const curse=activeHex(g),drop=curse?.droppedAt;
   if(curse&&drop&&(drop.combatId!==state.combatId||g.enemy!.round>drop.round))add('warlock:hex-transfer',['Перенести Сглаз','Transfer Hex'],'Bonus','A later turn after the cursed target dropped to 0 HP; no new slot');
  }
@@ -192,6 +229,8 @@ export function classCombatActions(game:Game):Action[]{
   add('cleric:divine-spark:necrotic',['Божественная искра: некротическая','Divine Spark: necrotic'],'Magic','Channel Divinity; CON save for half; d8 + WIS');
  }
  if(!magicBlocked(g))for(const c of s.classes)for(const id of state.loadout[c.classId]??[]){const spell=SPELLS[id];if(!spell||spell.kind==='utility')continue;
+  // Hurling an existing Produce Flame is a later Magic action, not a recast.
+  if(id!=='produce-flame'&&!classSpellComponentsAvailable(g,c.classId,id))continue;
   // Ice Knife and Shatter still use their original adjacency-based target contracts.
   if(id==='ice-knife'&&(g.combatTarget!=='main'||!visibleClassTarget(g)))continue;
   if(id==='shatter'&&(g.combatTarget!=='main'||![0,1,2].includes(g.enemy!.zone)||g.enemy!.minion&&g.enemy!.minion.adjacentToMain!==true||activeAllies(g).activeCombatAllyIds.length))continue;
@@ -267,11 +306,26 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(owner==='end-turn'){if(declinedSmite&&host.continueAttack?.(g,rng))return true;host.endTurn(g,rng);return true;}
  if(owner==='equipment'){
   const equipment=characterEquipment(s),material=equipment.material;
-  if(!material)throw new RangeError('The selected focus is not owned');
   const paidAction=Boolean(state.objectInteractionUsed);
-  material.access=feature==='stow-focus'?'carried':'held';
+  if(feature==='stow-held-item'){equipment.heldItem=null;}
+  else if(feature==='stow-weapon'){
+   if(equipment.offhand){
+    // The remaining weapon is the only wielded weapon, not a phantom second hand.
+    const primary=equipment.weapon;
+    if(primary!=='dagger'&&primary!=='sickle'&&primary!=='shortsword')throw new RangeError('Invalid Light pair');
+    state.stowedOffhand=primary;equipment.weapon=equipment.offhand;equipment.offhand=null;
+   }else{
+    state.stowedWeapon={weapon:equipment.weapon!,hands:equipment.hands};equipment.weapon=null;equipment.hands=1;
+    if(material?.form==='quarterstaff'&&state.stowedWeapon.weapon==='quarterstaff')material.access='carried';
+   }
+  }else if(feature==='draw-weapon'){
+   const retained=state.stowedWeapon!;equipment.weapon=retained.weapon;equipment.hands=retained.hands;state.stowedWeapon=undefined;
+   if(material?.form==='quarterstaff'&&equipment.weapon==='quarterstaff')material.access='held';
+  }else if(feature==='stow-offhand'){state.stowedOffhand=equipment.offhand!;equipment.offhand=null;}
+  else if(feature==='draw-offhand'){equipment.offhand=state.stowedOffhand!;state.stowedOffhand=undefined;}
+  else {if(!material)throw new RangeError('The selected focus is not owned');material.access=feature==='stow-focus'?'carried':'held';}
   g.pilot!.sheet.equipment=equipment;state.objectInteractionUsed=true;
-  host.narrate(g,feature==='stow-focus'?'Вы убираете фокус, освобождая руку.':'Вы берёте свой фокус в свободную руку.',feature==='stow-focus'?'You stow your focus, freeing a hand.':'You draw your focus into a free hand.');
+  const stowing=feature.startsWith('stow-');host.narrate(g,stowing?'Предмет убран, рука освобождена. Он остаётся у вас.':'Вы берёте свой предмет в свободную руку.',stowing?'Item stowed, freeing a hand. You still own it.':'You draw your own item into a free hand.');
   if(paidAction){spendAction(g);endIfDone(g,rng,host);}
   return true;
  }
@@ -289,7 +343,7 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  if(owner==='barbarian'&&feature==='rage'){g.pilot!.sheet=activateClassFeature(s,'rage');state.rageExpiresRound=g.enemy!.round+2;state.rageMaxRound=g.enemy!.round+100;g.role.rageRounds=2;g.bonusUsed=true;return true;}
  if(owner==='druid'&&feature==='produce-flame'){state.produceFlameExpiresMinute=g.minutes+10;g.bonusUsed=true;return true;}
  if(owner==='sorcerer'&&feature==='innate-sorcery'){g.pilot!.sheet=activateClassFeature(s,'innate-sorcery');state.innateExpiresRound=g.enemy!.round+10;g.bonusUsed=true;return true;}
- if(owner==='fighter'&&feature==='second-wind'){g.pilot!.sheet=spendClassResource(s,'second-wind');host.heal(g,rollDie(rng,10)+level(g,'fighter'));g.bonusUsed=true;return true;}
+ if(owner==='fighter'&&feature==='second-wind'){g.pilot!.sheet=spendClassResource(s,'second-wind');host.heal(g,recordEffectRoll(g,'healing',name(g,['Второе дыхание','Second Wind']),rng,r=>rollDie(r,10)+level(g,'fighter')));g.bonusUsed=true;return true;}
  if(owner==='paladin'&&feature==='lay-on-hands'){const amount=Math.min(remaining(g,'lay-on-hands'),g.hero.maxHp-g.hero.hp);g.pilot!.sheet=spendClassResource(s,'lay-on-hands',amount);host.heal(g,amount);g.bonusUsed=true;return true;}
  if(owner==='ranger'&&feature==='hunters-mark'){if(remaining(g,'hunters-mark-free'))g.pilot!.sheet=spendClassResource(s,'hunters-mark-free');else {const pay=slotPayment(g,'ranger',1)!;g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);}loseClassConcentration(g);state.huntersMark={target:g.combatTarget,expiresMinute:g.minutes+60};g.bonusUsed=true;g.role.concentration=null;return true;}
  if(owner==='paladin'&&feature==='divine-smite'){const hit=state.smiteWindow!;let dice=2+(['Fiend','Undead'].includes(hit.creature.creatureType)?1:0);if(remaining(g,'divine-smite-free'))g.pilot!.sheet=spendClassResource(s,'divine-smite-free');else {const pay=slotPayment(g,'paladin',1)!;g.pilot!.sheet=spendCharacterSlot(s,pay.level,pay.pool);dice+=pay.level-1;}host.damageEnemy(g,rollDice(rng,dice*(hit.critical?2:1),8),'radiant');g.bonusUsed=true;state.smiteWindow=undefined;if(!host.continueAttack?.(g,rng))endIfDone(g,rng,host);return true;}
@@ -337,9 +391,9 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
   state.pending={classId,spellId,slotLevel,target:g.combatTarget,kind:'save',saveAbility:'con',half:true,damageType:'thunder',shatterBurst:{pointFeet:[5,20,50][g.enemy!.zone],damage,dc:spellDC,targets,...(g.enemy!.zone===0?{self:{face:rollDie(rng,20),bonus:selfBonus,conditions}}:{})}};
   g.pending={kind:'class:shatter',label:name(g,spell.name),dc:spellDC,bonus:targets[0].bonus,face:targets[0].face,rawFaces:[targets[0].face],damage,criticalDamage:0,advantage:0};return true;
  }
- if(spell.kind==='heal'){host.heal(g,Math.max(0,rollDice(rng,scale,spell.die)+modifier(s.abilities[casting.ability])));if(spell.cost==='action')endIfDone(g,rng,host);return true;}
+ if(spell.kind==='heal'){host.heal(g,recordEffectRoll(g,'healing',name(g,spell.name),rng,r=>Math.max(0,rollDice(r,scale,spell.die)+modifier(s.abilities[casting.ability]))));if(spell.cost==='action')endIfDone(g,rng,host);return true;}
  if(spell.kind==='auto'){// All missiles strike simultaneously; one damage roll is shared by the darts.
-  const damage=(rollDie(rng,4)+1)*scale;host.damageEnemy(g,damage,spell.type);endIfDone(g,rng,host);return true;}
+  const damage=recordEffectRoll(g,'damage',name(g,spell.name),rng,r=>(rollDie(r,4)+1)*scale);host.damageEnemy(g,damage,spell.type);endIfDone(g,rng,host);return true;}
  const advantage=spell.kind==='attack'&&classId==='sorcerer'&&s.active.innateSorcery;
  const rolled=spell.kind==='attack'?firstAttackFaces(g,rng,advantage):{face:rollDie(rng,20),rawFaces:[] as number[],advantage:0};
  const face=rolled.face,rawFaces=rolled.rawFaces.length?rolled.rawFaces:[rolled.face];
@@ -381,7 +435,7 @@ function queueSpellRay(g:ClassGame,effect:PendingSpell,rng:RNG):void{
 }
 /** Record actual damage faces, never synthesize a single die from their sum. */
 function spellDamageRng(g:ClassGame,rng:RNG):RNG{
- return (min,max)=>{const value=rng(min,max);if(g.lastRoll)(g.lastRoll.dice??=[]).push({sides:max,value});return value;};
+ return (min,max)=>{const value=rng(min,max);if(g.lastRoll)appendPurposeDie(g.lastRoll,max,value,'damage');return value;};
 }
 function rollIceKnifeBurst(g:ClassGame,effect:PendingSpell,rng:RNG,damageRng:RNG):void{
  const targets=effect.attackSequence?.iceTargets;if(!targets)return;

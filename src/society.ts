@@ -1,4 +1,5 @@
-import {CAMPAIGN_MARKET,campaignMarketQuote,campaignMarketTrade,campaignMarketEquip,campaignMarketState,campaignMarketCount,campaignMarketEquipmentActions,type CampaignMarketState,type CampaignMarketId} from './campaign-market.ts'
+import {heroGold} from './economy-purse.ts'
+import {CAMPAIGN_MARKET,campaignMarketQuote,campaignMarketTrade,campaignMarketEquip,campaignMarketState,campaignMarketCount,campaignMarketEquipmentActions,canSellMarketItem,type EquipmentChange,type CampaignMarketState,type CampaignMarketId} from './campaign-market.ts'
 import {resolveBarter,merchantCheckMode,type MerchantAttitude} from '../packages/rules-engine/world10.ts'
 import {evaluateSpeciesMoralReaction} from '../engine/diegetic_world_metamorphosis_v15.ts'
 import type {Game} from './game.ts'
@@ -165,16 +166,16 @@ export function marketActions(g:Game):Action[]{
  const a:Action[]=[],add=(id:string,ru:string,en:string,kind:Action['kind'],detail?:string)=>a.push({id:'market:'+id,label:[ru,en][i],kind,detail})
  const {buy,sell}=quote(g),offer=haggle(g,0)
  if(!s.shop){
-  add('open','Лавка у причала','Quayside shop','item',`${g.hero.gold} / ${buy} ${['зм','GP'][i]}`)
+  add('open','Лавка у причала','Quayside shop','item',`${heroGold(g.hero)} / ${buy} ${['зм','GP'][i]}`)
   return a
  }
- if(s.stock&&g.hero.gold>=buy)add('buy',`Купить зелье · ${buy} зм`,`Buy potion · ${buy} GP`,'item')
+ if(s.stock&&heroGold(g.hero)>=buy)add('buy',`Купить зелье · ${buy} зм`,`Buy potion · ${buy} GP`,'item')
  if(g.inventory.potion>0)add('sell',`Продать зелье · ${sell} зм`,`Sell potion · ${sell} GP`,'item')
  for(const [key,item] of Object.entries(CAMPAIGN_MARKET)){
   const id=key as CampaignMarketId;if(id==='potion')continue
   const price=campaignMarketQuote(g,id,'buy',merchantMood(g)),sale=campaignMarketQuote(g,id,'sell',merchantMood(g))
-  if((s.market?.stock[id]??0)>0&&g.hero.gold>=price)add('buy:'+id,`Купить ${item.ru} · ${price} зм`,`Buy ${item.en} · ${price} GP`,'item',`${item.lb} ${['фнт','lb'][i]}`)
-  if(campaignMarketCount(g,id)>0)add('sell:'+id,`Продать ${item.ru} · ${sale} зм`,`Sell ${item.en} · ${sale} GP`,'item')
+  if((s.market?.stock[id]??0)>0&&heroGold(g.hero)>=price)add('buy:'+id,`Купить ${item.ru} · ${price} зм`,`Buy ${item.en} · ${price} GP`,'item',item.lb===null?['Вес не указан','Weight unspecified'][i]:`${item.lb} ${['фнт','lb'][i]}`)
+  if(canSellMarketItem(g,id))add('sell:'+id,`Продать ${item.ru} · ${sale} зм`,`Sell ${item.en} · ${sale} GP`,'item')
  }
  a.push(...campaignMarketEquipmentActions(g))
  if(offer.allowed)add('haggle','Торговаться','Haggle','social',['Убеждение · СЛ 15','Persuasion · DC 15'][i])
@@ -189,7 +190,7 @@ export function tradeAction(g:Game,id:string,total=0){
  if(id==='market:back'){s.shop=false;return say('Вы возвращаетесь на площадь.','You return to the square.')}
  if(id==='market:open'){
   s.shop=true
-  return say(`На прилавке зелий лечения — ${s.stock}. Цена — ${buy} зм. В кошеле ${g.hero.gold} зм.`,`Healing potions in stock: ${s.stock}. Price: ${buy} GP. Your purse holds ${g.hero.gold} GP.`)
+  return say(`На прилавке зелий лечения — ${s.stock}. Цена — ${buy} зм. В кошеле ${heroGold(g.hero)} зм.`,`Healing potions in stock: ${s.stock}. Price: ${buy} GP. Your purse holds ${heroGold(g.hero)} GP.`)
  }
  if(id==='market:haggle'){
   const result=haggle(g,total)
@@ -216,7 +217,7 @@ export function tradeAction(g:Game,id:string,total=0){
   s.stock--;g.inventory.potion++
   return say('Зелье спрятано. Гильдия теней получила знак, стража ничего не заметила.','You pocket the potion. The Shadow Guild gets your signal. The guards saw nothing.')
  }
- if(id.startsWith('market:equip:')){campaignMarketEquip(g,id.slice(13) as CampaignMarketId|'stow'|'doff-armor');return say('Снаряжение изменено.','Equipment changed.')}
+ if(id.startsWith('market:equip:')){campaignMarketEquip(g,id.slice(13) as EquipmentChange);return say('Снаряжение изменено.','Equipment changed.')}
  const match=/^market:(buy|sell)(?::([a-z-]+))?$/.exec(id)
  if(match){
   if(!s.shop)throw Error('Shop is closed')

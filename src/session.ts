@@ -1,8 +1,10 @@
-import {ensureClassCombat,classKnowsSpell,type ClassGame} from './class-actions.ts'
+import {noteRestExertion} from './campaign-rest.ts'
+import {ensureHeroPurse,creditHeroCoins} from './economy-purse.ts'
+import {ensureClassCombat,classKnowsSpell,classSpellComponentsAvailable,type ClassGame} from './class-actions.ts'
 import {projectWorldView} from './world-display.ts'
 import {societyView,initializeCulture} from './society.ts'
 import {randomInt} from 'node:crypto'
-import {advance,elapseWorldMinutes,modifier,type Game,type RNG} from './game.ts'
+import {advance,elapseWorldMinutes,levelHitPointsRequired,modifier,type Game,type RNG} from './game.ts'
 import {localLight} from './campaign-environment.ts'
 import {initPilot,advancePilot,pilotView,syncArtifactProperties} from './progression.ts'
 import {createWorldPhysicsProfile} from './world-physics.ts'
@@ -21,9 +23,10 @@ function arcActions(g:Session):ArcAction[]{
  return personalArcActions(g.personalArc,currentRole(g)).filter(a=>(!a.cost||g.hero.supplies>=a.cost.supplies)&&(!a.requires||g.pois.some(p=>p.kind==='rescue'&&p.state==='resolved'))&&!a.spell)
 }
 function canCastSisterPattern(g:Session){
- return Boolean(g.personalArc?.contract.motive==='sister-memory'&&g.personalArc.goal==='open'&&currentRole(g)==='observatory'&&g.phase==='explore'&&!g.enemy&&!g.pending&&g.hero.hp>0&&!g.flags.includes('antimagic')&&!g.flags.includes('emp_antimagic')&&!g.pilot?.sheet.active.rage&&classKnowsSpell(g,'wizard','minor-illusion'))
+ return Boolean(g.personalArc?.contract.motive==='sister-memory'&&g.personalArc.goal==='open'&&currentRole(g)==='observatory'&&g.phase==='explore'&&!g.enemy&&!g.pending&&g.hero.hp>0&&!g.flags.includes('antimagic')&&!g.flags.includes('emp_antimagic')&&!g.pilot?.sheet.active.rage&&classKnowsSpell(g,'wizard','minor-illusion')&&classSpellComponentsAvailable(g,'wizard','minor-illusion'))
 }
 function finishSession(g:Session,source?:Session):Session{
+ ensureHeroPurse(g.hero)
  if(source?.pending&&!g.pending&&g.lastRoll&&!g.turnResolution){
   g.turnResolution={action:source.pending.kind,status:g.lastRoll.success?'success':'fail',delta_hp:g.hero.hp-source.hero.hp,delta_threat:g.clock-source.clock,delta_time_min:g.minutes-source.minutes,unlocked_clues:g.clues.filter(c=>!source.clues.includes(c)),consumed_resources:g.hero.supplies<source.hero.supplies?[{resource:'supplies',amount:source.hero.supplies-g.hero.supplies}]:[],xp_awarded:g.xp-source.xp,historyPenalty:0}
  }
@@ -58,6 +61,7 @@ function skillList(g:Game,rules:ReturnType<typeof pilotView>['rules']){
 }
 export function startSession(source:Game):Session{
  const g:Session=initPilot(source)
+ ensureHeroPurse(g.hero)
  initializeCulture(g)
  if(g.pilot?.sheet.classes.some(c=>c.classId==='wizard')&&!g.campaignRituals)g.campaignRituals={wizardBook:[],startingBookChoices:6}
  if(g.config.worldRoster&&!g.personalArc)g.personalArc=createPersonalArc(g.config)
@@ -97,13 +101,16 @@ export function sessionView(g:Session){
  }
  if(g.personalArc){
   if(g.personalArc.historyPenalty){skillSheet.history.modifier-=g.personalArc.historyPenalty;skillSheet.history.passive=10+skillSheet.history.modifier}
-  if(g.phase!=='epilogue'&&g.clock<6&&!g.flags.includes('front-escalated'))v.objective=g.personalArc.goal==='open'?g.personalArc.personal_goal+' · '+t(g,'Найдено личных улик: ','Personal clues found: ')+g.personalArc.clues.length:g.personalArc.personal_goal+' · '+t(g,g.personalArc.goalAchieved?'Личная цель достигнута. Продолжите историю мира.':'Личная развязка сохранена. Продолжите историю мира.',g.personalArc.goalAchieved?'Personal goal achieved. Continue the world’s story.':'Personal resolution recorded. Continue the world’s story.')
+  if(!levelHitPointsRequired(g)&&g.phase!=='epilogue'&&g.clock<6&&!g.flags.includes('front-escalated'))v.objective=g.personalArc.goal==='open'?g.personalArc.personal_goal+' · '+t(g,'Найдено личных улик: ','Personal clues found: ')+g.personalArc.clues.length:g.personalArc.personal_goal+' · '+t(g,g.personalArc.goalAchieved?'Личная цель достигнута. Продолжите историю мира.':'Личная развязка сохранена. Продолжите историю мира.',g.personalArc.goalAchieved?'Personal goal achieved. Continue the world’s story.':'Personal resolution recorded. Continue the world’s story.')
  }
  if(g.pending?.kind.startsWith('object:')||g.pending?.kind.startsWith('arc:'))v.actions=v.actions.filter(a=>['roll','reveal-roll','accept-roll','inspiration-reroll','inspiration-reroll:2'].includes(a.id))
+ if(levelHitPointsRequired(g))v.actions=v.actions.filter(a=>a.id.startsWith('pilot:hp:'))
  const exposed={...v,...(g.campaignRituals?{campaignMagic:{presence:g.campaignRituals.presence,effects:g.campaignRituals.effects?.filter(e=>e.expiresAt>g.minutes),identified:g.campaignRituals.identified,readings:g.campaignRituals.readings,findings:g.campaignRituals.findings}}:{}),hour,lightIcon,skillSheet,society:societyView(g),...(g.personalArc?{personalArc:{hero_name:g.personalArc.hero_name,personal_goal:g.personalArc.personal_goal,goal:g.personalArc.goal,goalAchieved:g.personalArc.goalAchieved,clues:g.personalArc.clues.map(id=>g.personalArc!.contract.clueChain.find(c=>c.id===id)).filter(c=>c!==undefined).map(c=>({id:c.id,text:arcText(g,c.text)}))}}:{}),...(g.turnResolution?{turnResolution:structuredClone(g.turnResolution)}:{})}
  return g.config.worldRoster?projectWorldView(exposed,g.config.worldRoster) as typeof exposed:exposed
 }
 export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure):Session{
+ source=initPilot(source);
+ if(levelHitPointsRequired(source))return finishSession(advancePilot(source,id,text,rng),source)
  const ritual=campaignRitualAct(source,id,rng);if(ritual)return finishSession(ritual,source)
  const item=campaignArtifactAct(source,id,rng);if(item)return finishSession(item,source)
  if(source.campaignRituals?.casting||source.campaignArtifacts?.conflict)throw new Error('Resolve the current ritual or item conflict first')
@@ -189,6 +196,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
   g.lastRoll={label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total,success:result.success}
   if(g.personalArc&&(!obj.locked||lock||force)){g.personalArc=noteArcEvent(g.personalArc,!obj.locked?'lock_opened':lock?'lockpick_failed':'force_failed')}
   const failedCheck=(lock||force)&&!result.success
+  if(force||!lock)noteRestExertion(g,failedCheck?10:lock||force?5:1)
   advance(g,failedCheck?10:lock||force?5:1,failedCheck?1:0)
   g.turnResolution={action:p.kind,status:result.success?'success':'fail',delta_hp:0,delta_time_min:failedCheck?10:lock||force?5:1,delta_threat:failedCheck?1:0,unlocked_clues:!obj.locked&&g.personalArc?.contract.motive==='missing-brother'?['transfer-log']:[],consumed_resources:[],xp_awarded:0,historyPenalty:0}
   if(!obj.locked)say('Крышка поддалась. Внутри лежат дорожные припасы и кошель.','The lid gives way. A purse and trail supplies lie inside.')
@@ -199,7 +207,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
   const result=interactWorldObject(obj,{verb:'loot'})
   if(!result.success)throw new Error('Locked or empty')
   Object.assign(obj,result.object)
-  g.hero.supplies++;g.hero.gold+=5;elapseWorldMinutes(g,1)
+  g.hero.supplies++;creditHeroCoins(g.hero,{cp:0,sp:0,ep:0,gp:5,pp:0});elapseWorldMinutes(g,1)
   say('В сумке теперь на один припас и пять монет больше.','You pocket one supply and five coins.')
  }else throw new Error('Unexpected action')
  return g

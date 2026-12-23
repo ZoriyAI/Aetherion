@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import Database from 'better-sqlite3';
+import {openStore} from '../src/store.ts';
+import {beginPartyCombat} from '../src/party-combat.ts';
+import type {Scene} from '../src/table-scene.ts';
+import {partyFixtureJson} from './fixtures/tactical-state.ts';
+
+for(const mode of ['shared_device','multi_device'] as const)for(const locale of ['ru-RU','en-US'] as const)test(`${mode} ${locale}: declared attack Help persists, replays once and benefits another seat after reconnect`,async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'aetherion-party-help-')),file=join(directory,'table.sqlite');
+ let store=openStore(file),version=0;
+ const campaign=randomUUID(),players:string[]=[randomUUID(),randomUUID()],tokens:string[]=[];
+ type Packet=Parameters<typeof store.table.handle>[0];
+ const packet=(type:string,seat=0,extra:Partial<Packet>={}):Packet=>({type,campaign_id:campaign,player_id:mode==='shared_device'?players[0]:players[seat],turn_id:randomUUID(),state_version:version,seat_token:mode==='shared_device'?tokens[0]:tokens[seat],...(mode==='shared_device'&&type!=='SEAT_RESUME'?{seat_index:seat+1 as 1|2}:{}),...extra});
+ const read=()=>{const db=new Database(file,{readonly:true});try{return JSON.parse((db.prepare('SELECT state FROM campaigns WHERE id=?').get(campaign) as {state:string}).state) as Scene;}finally{db.close();}};
+ const send=async(type:string,seat=0,extra:Partial<Packet>={})=>{const result=await store.table.handle(packet(type,seat,extra));version=store.table.project(campaign,players[0]).state_version;return result;};
+ try{
+  const created=await store.table.create(packet('SESSION_CREATE',0,{offline:true,player_count:2,table_mode:mode,config:{heroName:'',archetype:'STRIKER',locale,setting:'fantasy',tone:'heroic',worldPrompt:'A market town',scope:'campaign',lines:'',veils:'',strictDnd2024:true,startLevel:5}}));
+  tokens[0]=created.seat_token;
+  if(mode==='multi_device')tokens[1]=(await send('SEAT_JOIN',1,{invite_code:created.invite_code,locale})).seat_token!;
+  else players[1]=store.table.project(campaign,players[0]).seats[1].player_id;
+  for(let seat=0;seat<2;seat++)await send('SEAT_READY',seat,{hero:{heroName:seat===0?'Helper':'Attacker',playerRealName:'QA',classId:'fighter',speciesId:'human',backgroundId:'soldier'}});
+  await send('TABLE_START');
+  const s=read();s.actors[players[0]].pilot!.sheet.abilities.dex=20;s.actors[players[1]].pilot!.sheet.abilities.dex=18;
+  s.combat=beginPartyCombat(s.actors,min=>min);s.phase='combat';s.floor=players[0];s.campaign!.battles=1;
+  store.close();const db=new Database(file);db.pragma('journal_mode=PERSIST');db.pragma('temp_store=MEMORY');db.prepare('UPDATE campaigns SET state=? WHERE id=?').run(partyFixtureJson(campaign,s),campaign);db.close();store=openStore(file);
+  const before=read();
+  await assert.rejects(send('TABLE_ACTION',1,{action:'help:npc-guard'}),/not_your_turn|unavailable/);
+  assert.deepEqual(read(),before);
+  const request=packet('TABLE_PROPOSE',0,{text:locale==='ru-RU'?'Отвлекаю дозорного':'I distract the guard',intent_mode:'declaration'});
+  assert.equal((await store.table.handle(request)).result,'ok');version=store.table.project(campaign,players[0]).state_version;
+  const helped=read();assert.deepEqual(helped.combat!.state.help,[{helperId:players[0],targetId:'npc-guard'}]);
+  assert.equal(helped.combat!.state.ledger.action,'Help');assert.equal(helped.shared?.plans.length??0,0);assert.equal(helped.proposal,undefined);
+  assert.equal(helped.combat!.lastRoll,before.combat!.lastRoll,'Help must not invent a die roll');
+  store.close();store=openStore(file);
+  assert.equal((await store.table.handle(request)).result,'duplicate');assert.deepEqual(read(),helped);
+  await send('SEAT_RESUME');assert.deepEqual(read().combat!.state.help,helped.combat!.state.help);
+  await send('TABLE_ACTION',0,{action:'end-turn'});
+  assert.equal(read().floor,players[1]);
+  store.close();store=openStore(file);await send('SEAT_RESUME',1);
+  assert.deepEqual(read().combat!.state.help,helped.combat!.state.help);
+  const attack=packet('TABLE_ACTION',1,{action:'attack:npc-guard'});
+  assert.equal((await store.table.handle(attack)).result,'ok');
+  const resolved=read();assert.equal(resolved.combat!.state.help.length,0);assert.equal(resolved.combat!.state.ledger.attacksMade,1);assert.equal(resolved.combat!.lastRoll!.kind,'attack');
+  store.close();store=openStore(file);
+  assert.equal((await store.table.handle(attack)).result,'duplicate');assert.deepEqual(read(),resolved);
+ }finally{store.close();}
+});

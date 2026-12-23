@@ -8,6 +8,7 @@
  },
  "scripts": {
   "start": "node src/server.ts",
+  "review:architect": "node scripts/architect-brief.mjs",
   "test": "node --test tests/*.ts",
   "sync:locales": "node scripts/sync-locales.mjs",
   "verify:keeper": "python3 -B scripts/validate_keeper_glb.py web/assets/gm_elder_head.glb",

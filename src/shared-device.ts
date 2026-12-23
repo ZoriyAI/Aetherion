@@ -9,6 +9,7 @@ import {sceneActions,resolveExploration,stepCombat,announce} from './table-scene
 import {partyCombatView} from './party-combat.ts'
 import {matchCombatAction} from './table-combat-intent.ts'
 import {influenceAction} from './table-influence.ts'
+import {tableRitualView} from './table-rituals.ts'
 import type {TableIntentProposal} from './table-intent.ts'
 import {PARTY_SPELLS} from './party-combat-rules.ts'
 
@@ -57,7 +58,8 @@ export function directCombatDeclaration(s:Scene,p:string,proposal:TableIntentPro
  if(!action)return false
  if(/^(?:end-turn|dodge|dash|disengage|extinguish-burning|start-order:death-first|start-order:burning-first|end-order:effects-first|end-order:hazard-first|stand|stow-weapon|draw-weapon|stow-focus|draw-focus|end-concentration)$/.test(action.id))return true
  const [kind,selection]=action.id.split(':')
- if(kind==='attack'||kind==='throw'){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
+ if(['attack','light-attack','throw','help','grapple','shove-push','shove-prone'].includes(kind)){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
+ if(['release-grapple','escape-grapple','control-size'].includes(kind))return true
  // A specifically named cantrip has no hidden spell-slot or class-use choice.
  const spell=kind==='cast'?PARTY_SPELLS[selection]:undefined
  return !!spell&&spell.level===0&&!spell.area
@@ -120,9 +122,28 @@ export function publicDevice(s:Scene,ids:string[],legacyVersion=0){
  return {table_mode:'shared_device',narration_seq:publicNarrationSequence(s,legacyVersion),reactions,plans:device.plans,conflict:conflict(device.plans),spotlight:spotlight??null,
   actions:device.plans.some(a=>ids[a.seat-1]===s.floor)?[]:deviceActions(s,s.floor)}
 }
-// The private body never enters a ROOM_SYNC, a model prompt or narration.
+// Do not put the spellbook, untranslated writing or hidden observations into
+// either projection. The shared client receives only the count until reveal.
+export function seatObservations(s:Scene,player:string):string[]{
+ const lines=[...s.observations?.[player]??[]]
+ const magic=tableRitualView(s,player)
+ if(!magic)return lines
+ const name=(id:string)=>s.actors[player]?.pilot?.gear.items.find(item=>item.id===id)?.name??id
+ if(magic.presence!==undefined)lines.push(magic.presence===null
+  ?(ru(s)?'Недостаточно сведений, чтобы исключить магию.':'The available evidence cannot rule out magic.')
+  :magic.presence?(ru(s)?'Вы ощущаете присутствие магии.':'You sense magic.'):(ru(s)?'Вы не ощущаете магии поблизости.':'You sense no magic nearby.'))
+ for(const aura of magic.findings??[])lines.push([ru(s)?'Магическая аура':'Magic aura',name(aura.id),aura.school].filter(Boolean).join(' · '))
+ for(const [title,translation]of Object.entries(magic.readings??{}))lines.push(title+' · '+translation)
+ for(const [id,item]of Object.entries(magic.identified??{})){
+  const attune=ru(s)?'требуется настройка':'attunement required'
+  const charges=ru(s)?'осталось зарядов':'charges left'
+  lines.push([ru(s)?'Опознано':'Identified',name(id),item.requiresAttunement?attune:'',item.charges===null?'':charges+' '+item.charges].filter(Boolean).join(' · '))
+ }
+ return lines
+}
+// The private body never enters a shared ROOM_SYNC, a model prompt or narration.
 export function privateInfo(s:Scene,player:string,seat:SeatIndex){
- const lines=s.observations?.[player]??[]
+ const lines=seatObservations(s,player)
  const curtain=openPrivacyCurtain(s.shared!.table,seat,s.actors[player]?.config.heroName??'',JSON.stringify(lines))
  const visible=revealPrivacyCurtain(curtain).privacyCurtain!
  return {type:'PRIVATE_INFO',seat_index:seat,observations:JSON.parse(visible.secretText) as string[]}

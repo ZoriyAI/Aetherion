@@ -3,7 +3,7 @@ import {characterArmorClass} from './character-equipment.ts';
 import {rollAbilityScores,validateStandardArray} from '../packages/rules-engine/dice.ts'
 import type {AbilityScores,DiceRoll} from '../packages/rules-engine/dice.ts'
 import { randomInt } from 'node:crypto';
-import { act, applyHeroModifiers, artifactStrike, legalActions, view } from './game.ts';
+import { act, applyHeroModifiers, artifactStrike, legalActions, levelHitPointsRequired, view } from './game.ts';
 import type { Game, RNG } from './game.ts';
 import type { Action, View } from './contract.ts';
 import { CLASS_CATALOG, ORIGIN_FEATS, ORIGIN_TOOL_IDS, originToolName, backgroundDefinition, chooseOriginOptions, addClassLevel, buildCharacter, chooseLevelHitPoints, chooseAbilityScoreImprovement, chooseSubclass, classDefinition, restCharacter } from './classes.ts';
@@ -63,7 +63,7 @@ function syncSkills(g:PilotGame){
 /** Optional pilot state stays inside the normal serializable game snapshot. */
 export function initPilot(source:Game):Game {
  if(!source.config.classId)return source;
- if((source as PilotGame).pilot){const g=structuredClone(source) as PilotGame;if(g.config.strictDnd2024)g.hero.ac=characterArmorClass(g.pilot!.sheet);syncSkills(g);return g;}
+ if((source as PilotGame).pilot){const g=structuredClone(source) as PilotGame;if(g.config.strictDnd2024)g.hero.ac=characterArmorClass(g.pilot!.sheet);syncSkills(g);return g.pilot!.sheet.totalLevel<g.hero.level?sync(g):g;}
  const g=structuredClone(source) as PilotGame;
  let scores=g.config.baseScores
  const priority=Object.entries(classDefinition(g.config.classId!).defaultStats).sort((a,b)=>b[1]-a[1]).map(([key])=>key)
@@ -126,15 +126,19 @@ function canPlan(sheet:CharacterState,id:ClassId):boolean {
  try{addClassLevel(sheet,id);return true;}catch(error){if(error instanceof RangeError)return false;throw error;}
 }
 function newActions(g:PilotGame):Action[] {
- const p=g.pilot;if(!p||g.pending||(('deflectWindow' in g&&g.deflectWindow)||g.shieldWindow)||g.classCombat?.fireballAim||g.classCombat?.smiteWindow||g.smiteAttackContinuation||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
+ const p=g.pilot;if(!p)return [];
  const a:Action[]=[];
  const add=(id:string,ru:string,en:string,detailRu:string,detailEn:string,kind:Action['kind']='item')=>a.push({id,label:local(g,ru,en),detail:local(g,detailRu,detailEn),kind});
- if(!g.enemy){
-  if(g.config.strictDnd2024)for(const choice of p.sheet.hitPointChoices??[])if(choice.method==='pending'){
+ if(levelHitPointsRequired(g)){
+  for(const choice of p.sheet.hitPointChoices??[])if(choice.method==='pending'){
    const c=classDefinition(choice.classId),con=modifier(p.sheet.abilities.con),fixed=Math.max(1,c.hitDie/2+1+con),identity=`${choice.classId}:${choice.level}`;
    add(`pilot:hp:${identity}:roll`,`Хиты · ${c.name.ru} ${choice.level}: бросить d${c.hitDie}`,`Hit Points · ${c.name.en} ${choice.level}: roll d${c.hitDie}`,`Бросить кость хитов один раз + модификатор Телосложения (${con>=0?'+':''}${con}); минимум 1 хит. Выбор окончательный.`,`Roll the Hit Point Die once + Constitution modifier (${con>=0?'+':''}${con}); minimum 1 HP. This choice is final.`,'skill');
    add(`pilot:hp:${identity}:fixed`,`Хиты · ${c.name.ru} ${choice.level}: фиксированно +${fixed}`,`Hit Points · ${c.name.en} ${choice.level}: fixed +${fixed}`,`Взять ${c.hitDie/2+1} + модификатор Телосложения; минимум 1 хит. Без броска.`,`Take ${c.hitDie/2+1} + Constitution modifier; minimum 1 HP. No roll.`,'skill');
   }
+  return a;
+ }
+ if(g.pending||g.deflectWindow||g.shieldWindow||g.classCombat?.pending||g.classCombat?.fireballAim||g.classCombat?.smiteWindow||g.smiteAttackContinuation||g.society?.shop||g.hero.hp<=0||g.phase==='epilogue')return [];
+ if(!g.enemy){
   const learned=g.hero.skillProficiencies??view(g).rules!.skills as Skill[];
   if(p.originRules==='phb2024'){
    const origin=p.sheet.origin;
@@ -183,6 +187,7 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  if(action==='say'){
   const words=(text??'').trim().toLocaleLowerCase();const match=newActions(source).find(a=>a.id===words||a.label.toLocaleLowerCase()===words);if(match)action=match.id;
  }
+ if(levelHitPointsRequired(source)&&!action.startsWith('pilot:hp:'))throw new Error('Choose level-up Hit Points before continuing');
  let g:PilotGame;
  if(action.startsWith('pilot:')){
   if(!newActions(source).some(a=>a.id===action))throw new Error(`Action unavailable: ${action}`);
@@ -195,7 +200,7 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
    g.pilot!.sheet=next;
    if(g.hero.hp>0)g.hero.hp+=gain;
    const c=classDefinition(classId),con=modifier(sheet.abilities.con),rolled=method==='roll';
-   g.lastRoll=rolled?{hitDie:die,label:local(g,`${g.config.heroName} · Кость хитов`,`${g.config.heroName} · Hit Point Die`),face:face!,rawFaces:[face!],bonus:con,dc:0,total:gain,success:true,dice:[{sides:die,value:face!}]}:undefined;
+   g.lastRoll=rolled?{purpose:'hit-points',dicePurposes:['hit-points'],hitDie:die,label:local(g,`${g.config.heroName} · Кость хитов`,`${g.config.heroName} · Hit Point Die`),face:face!,rawFaces:[face!],bonus:con,dc:0,total:gain,success:true,dice:[{sides:die,value:face!}]}:undefined;
    g.gm=local(g,`${g.config.heroName}: ${c.name.ru}, уровень ${level}. ${rolled?`Кость хитов d${die}: ${face}`:`Фиксированные хиты: ${die/2+1}`} + Телосложение (${con>=0?'+':''}${con}); максимум хитов +${gain}.`,`${g.config.heroName}: ${c.name.en}, level ${level}. ${rolled?`Hit Point Die d${die}: ${face}`:`Fixed Hit Points: ${die/2+1}`} + Constitution (${con>=0?'+':''}${con}); Hit Point maximum +${gain}.`);
    g.chronicle.push(g.gm);
   }
@@ -220,8 +225,8 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  }else g=act(source,action,text,rng) as PilotGame;
  if(action==='restart')return initPilot(g);
  const p=g.pilot!;
- if(action==='short-rest'||action==='long-rest')p.sheet=restCharacter(p.sheet,action==='short-rest'?'short':'long');
- if(action==='long-rest'&&p.originRules==='phb2024'&&p.sheet.origin.speciesId==='human')g.hero.inspiration=true;
+ if(!g.config.strictDnd2024&&(action==='short-rest'||action==='long-rest'))p.sheet=restCharacter(p.sheet,action==='short-rest'?'short':'long');
+ if(!g.config.strictDnd2024&&action==='long-rest'&&p.originRules==='phb2024'&&p.sheet.origin.speciesId==='human')g.hero.inspiration=true;
  if(!source.enemy&&g.enemy)p.combatSerial++;
  if(g.enemy)hydrateSoloGrid(g);
  const dawnBefore=Math.floor(source.minutes/1440),dawnAfter=Math.floor(g.minutes/1440);
@@ -230,8 +235,16 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  return sync(g);
 }
 
-export function pilotView(game:Game):View & {sheet?:CharacterState;gear?:ArtifactState;generationRolls?:DiceRoll[]} {
- const g=game as PilotGame;const result=view(g);if(!g.pilot)return result;
+function levelDecision(g:PilotGame) {
+ const sheet=g.pilot?.sheet, choice=sheet?.hitPointChoices?.find(x=>x.method==='pending')
+ if(!sheet||!choice||!levelHitPointsRequired(g))return undefined
+ const die=classDefinition(choice.classId).hitDie,con=modifier(sheet.abilities.con)
+ return {classId:choice.classId,level:choice.level,die,con,fixed:Math.max(1,die/2+1+con),
+  min:Math.max(1,1+con),max:Math.max(1,die+con),previousMax:g.hero.maxHp}
+}
+export function pilotView(game:Game):View & {levelDecision?:ReturnType<typeof levelDecision>;sheet?:CharacterState;gear?:ArtifactState;generationRolls?:DiceRoll[]} {
+ const prior=game as PilotGame;
+ const g=prior.pilot&&prior.pilot.sheet.totalLevel<game.hero.level?initPilot(game) as PilotGame:prior;const result=view(g);if(!g.pilot)return result;
  if(result.rules){
   const sheet=g.pilot.sheet;
   result.rules.proficiency=sheet.proficiencyBonus;
@@ -241,10 +254,15 @@ export function pilotView(game:Game):View & {sheet?:CharacterState;gear?:Artifac
   const auraBonus=Object.values(g.modifiers??{}).reduce((sum,m)=>sum+(m.saveBonus??0),0);
   result.rules.saveBonuses=Object.fromEntries(Object.entries(sheet.abilities).map(([key,score])=>[key,savingThrowBonus(score,sheet.totalLevel,sheet.savingThrows.includes(key as keyof AbilityScores),g.hero.exhaustion)+auraBonus+sheet.mechanics.auraProtectionBonus]));
  }
- const additions=newActions(g);result.actions.push(...additions);
+ const additions=newActions(g);
+ if(levelHitPointsRequired(g)){
+  result.actions=additions;
+  result.objective=local(g,'Завершите повышение уровня: выберите хиты для каждого полученного уровня.','Finish leveling up: choose Hit Points for each earned level.');
+  if(result.rules)result.rules.actionAvailable=false;
+ }else result.actions.push(...additions);
  for(const item of g.pilot.gear.items){const action=additions.find(a=>a.id===`pilot:attune:${item.id}`||a.id===`pilot:unattune:${item.id}`||a.id.startsWith(`pilot:cast:${item.id}:`));result.inventory.push({id:item.id,name:itemName(g,item.id),detail:[item.rarity,item.destroyed?local(g,'Разрушен','Destroyed'):item.consumed?local(g,'Израсходован','Consumed'):local(g,'Сохранён','Preserved'),...(item.charges===undefined?[]:[`${item.charges}/${item.maxCharges} ${local(g,'зарядов','charges')}`])].join(' · '),equipped:active(g.pilot.gear,item.id),...(action?{actionId:action.id}:{})});}
- return {...result,...(g.pilot.generationRolls?{generationRolls:structuredClone(g.pilot.generationRolls)}:{}),sheet:structuredClone(g.pilot.sheet),gear:structuredClone(g.pilot.gear)};
+ return {...result,levelDecision:levelDecision(g),...(g.pilot.generationRolls?{generationRolls:structuredClone(g.pilot.generationRolls)}:{}),sheet:structuredClone(g.pilot.sheet),gear:structuredClone(g.pilot.gear)};
 }
 
 /** Read-only action seam for runners; does not build or project the full public view. */
-export function pilotActions(game:Game):Action[]{return newActions(game as PilotGame);}
+export function pilotActions(game:Game):Action[]{const prior=game as PilotGame;return newActions(prior.pilot&&prior.pilot.sheet.totalLevel<game.hero.level?initPilot(game) as PilotGame:prior);}

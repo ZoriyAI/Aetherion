@@ -7,9 +7,10 @@ const normalize=(text:string)=>text.toLowerCase().replace(/ё/g,'е').replace(/[
 // Domain vocabulary classifies approaches, never their success or mechanical result.
 const approaches:Record<string,RegExp>={
  listen:/(?:прислуш|подслуш|слушаю|послуш|услышать|\blisten\b|\beavesdrop\b)/u,
+ look:/(?:огляд|осматриваюсь|(?:смотрю|посмотреть)\s+(?:вокруг|по\s+сторонам)|ищу\s+глазами|поиск\s+глазами|\blook(?:ing)?\s+(?:around|for\s+(?:visual|visible))\b|\bscan\s+(?:the\s+)?surroundings\b|\bsearch\s+(?:visually|with\s+(?:my\s+)?eyes|by\s+sight)\b)/u,
  negotiate:/(?:переговор|договор|убежд|убедить|угов[ао]р|поговор|разговари|\bnegotiate\b|\bpersuade\b|\bconvince\b|\btalk\b)/u,
  force:/(?:вылом|выбива|взломать\s+(?:силой|дверь)|выбить|толкнуть|толкаю|сдвинуть|силой|\bforce\b|\bbreak\b|\bpush\b)/u,
- inspect:/(?:осмотр|осматри|исслед|обыск|рассмотр|рассматр|изуч|\binspect\b|\bexamine\b|\binvestigate\b|\bsearch\b|\bstudy\b)/u,
+ inspect:/(?:осмотр|осматри(?!ваюсь)|исслед|обыск|рассмотр|рассматр|изуч|\binspect\b|\bexamine\b|\binvestigate\b|\bsearch\b(?!\s+(?:visually|with\s+(?:my\s+)?eyes|by\s+sight))|\bstudy\b)/u,
  sneak:/(?:прокраст|подкраст|крадусь|незаметно|скрытно|\bsneak\b|\bstealth\b|\bquietly\b)/u,
  help:/(?:помог|помочь|поддержать\s+союзника|\bhelp\b|\bassist\b)/u,
  encounter:/(?:атак|напада|вступаю\s+в\s+бой|начать\s+бой|\battack\b|\bfight\b|\binitiative\b)/u,

@@ -3,8 +3,8 @@ const localLabel=(key,args)=>tableText(document.documentElement.lang.startsWith(
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, createPolyhedralManifest, polyhedralGeometry, polyhedralAtlas, engravedFaceLabel } from './dice-polyhedra.js';
-export { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, diceResultBatches, mountDiceBatches, createPolyhedralManifest, polyhedralGeometry, engravedFaceLabel } from './dice-polyhedra.js';
+import { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, createPolyhedralManifest, polyhedralGeometry, polyhedralAtlas, engravedFaceLabel, dicePurposePalette } from './dice-polyhedra.js';
+export { DICE_BATCH_SIZE, normalizePolyhedralResults, expandPolyhedralResults, diceResultBatches, mountDiceBatches, createPolyhedralManifest, polyhedralGeometry, engravedFaceLabel, dicePurposePalette, DICE_PURPOSE_PALETTES } from './dice-polyhedra.js';
 
 // One shared geometric authority drives collision, markings and server-result pose.
 export function createD20Manifest(radius = .64) {
@@ -173,17 +173,18 @@ export function sampleDiceReplay(replay, elapsed) {
   return { index, settled: frame === replay.frames.length - 1, poses: replay.frames[index].poses.map((pose, i) => ({ position: new THREE.Vector3().copy(pose.position).lerp(new THREE.Vector3().copy(replay.frames[next].poses[i].position), t), quaternion: next === index ? new THREE.Quaternion().copy(pose.quaternion) : new THREE.Quaternion().copy(pose.quaternion).slerp(new THREE.Quaternion().copy(replay.frames[next].poses[i].quaternion), t) })) };
 }
 
-function engravingAtlas(manifest) {
+function engravingAtlas(manifest, palette) {
   const canvas = document.createElement('canvas');
   const size = 192; canvas.width = size * 5; canvas.height = size * 4;
   const c = canvas.getContext('2d');
   manifest.faces.forEach((face, i) => {
     c.save(); c.translate(i % 5 * size, Math.floor(i / 5) * size);
     const g = c.createLinearGradient(0, 0, size, size);
-    g.addColorStop(0, '#10212d'); g.addColorStop(.45, '#152431'); g.addColorStop(1, '#030a12');
+    const body = palette?.body ?? ['#10212d', '#152431', '#030a12'];
+    g.addColorStop(0, body[0]); g.addColorStop(.45, body[1]); g.addColorStop(1, body[2]);
     c.fillStyle = g; c.fillRect(0, 0, size, size);
     // Fine carved parallel guilloche, visible at close / high-DPR view.
-    c.strokeStyle = '#34505b'; c.lineWidth = .45;
+    c.strokeStyle = palette?.line ?? '#34505b'; c.lineWidth = .45;
     for (let s = -size; s < size * 2; s += 9) {
       c.beginPath(); c.moveTo(s, 0); c.lineTo(s + size, size); c.stroke();
     }
@@ -204,7 +205,7 @@ function engravingAtlas(manifest) {
   return texture;
 }
 
-function makeDie(manifest, percentile) {
+function makeDie(manifest, percentile, palette) {
   const root = new THREE.Group(); root.name = 'engraved-obsidian-d20';
   let geometry;
   if (manifest.sides === 20) {
@@ -219,7 +220,7 @@ function makeDie(manifest, percentile) {
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.computeVertexNormals();
   } else geometry = polyhedralGeometry(manifest);
   root.name = `engraved-obsidian-d${manifest.sides}`;
-  const shell = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ map: manifest.sides === 20 ? engravingAtlas(manifest) : polyhedralAtlas(manifest, percentile), metalness: .62, roughness: .36, clearcoat: .5, clearcoatRoughness: .3 }));
+  const shell = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ map: manifest.sides === 20 ? engravingAtlas(manifest, palette) : polyhedralAtlas(manifest, percentile, palette), metalness: .62, roughness: .36, clearcoat: .5, clearcoatRoughness: .3 }));
   shell.castShadow = true; root.add(shell);
   const edgePairs = new Set();
   for (const face of manifest.faces) for (let i = 0; i < face.ids.length; i++) edgePairs.add([face.ids[i], face.ids[(i + 1) % face.ids.length]].sort((a, b) => a - b).join(','));
@@ -274,7 +275,7 @@ function fallback(host, value, activate, error) {
 }
 
 /** Renders a server-owned result; null is an accessible tap-to-roll preview. */
-export function mountDice(host, value, onRoll = () => {}, onPose) {
+export function mountDice(host, value, onRoll = () => {}, onPose, { purpose } = {}) {
   let reported = false;
   const entries = normalizePolyhedralResults(value), physical = expandPolyhedralResults(value);
   const results = physical?.map(entry => entry.value), resultLabel = entries?.map(entry => `d${entry.sides}: ${entry.value}`).join(' / ');
@@ -309,11 +310,11 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 6, 96), new THREE.MeshStandardMaterial({ color: col, metalness: .75, roughness: .3, emissive: col, emissiveIntensity: r === 1.66 ? .45 : .08 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .012; tray.add(ring);
   }
   const sigil = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: circleTexture(), transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); sigil.rotation.x = -Math.PI / 2; sigil.position.y = .017; tray.add(sigil);
-  const bodies = physical ?? [{ sides: 20, value: 20 }];
+  const bodies = physical ?? [{ sides: 20, value: 20, purpose }];
   const radius = bodies.length > 2 ? .43 : .64;
   const pairs = bodies.map((entry, index) => {
     const manifest = entry.sides === 20 ? createD20Manifest(radius) : createPolyhedralManifest(entry.sides, radius);
-    const die = makeDie(manifest, entry.percentile), target = orientationForValue(manifest, entry.value); scene.add(die);
+    const die = makeDie(manifest, entry.percentile, dicePurposePalette(entry)), target = orientationForValue(manifest, entry.value); scene.add(die);
     const floorSupport = -Math.min(...manifest.vertices.map(vertex => vertex.clone().applyQuaternion(target).y));
     die.quaternion.copy(target); die.position.set(bodies.length > 2 ? (index % 4 - 1.5) * .85 : bodies.length === 2 ? (index === 0 ? -.8 : .8) : 0, floorSupport + .02, bodies.length > 4 ? (index < 4 ? -.5 : .5) : 0);
     const reflection = die.clone(true); reflection.name = 'tray-reflection'; reflection.scale.y = -1;
@@ -321,6 +322,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     return { die, reflection, target, remap: null, manifest, entry };
   });
   host.dataset.diceCount = String(pairs.length);
+  host.dataset.dicePalettes = bodies.map(entry => dicePurposePalette(entry)?.name ?? 'original').join(',');
   host.dataset.diceSides = bodies.map(entry => entry.percentile ? `d100-${entry.percentile}` : `d${entry.sides}`).join(',');
   host.dataset.diceAsset = bodies.some(entry => entry.sides === 20) ? 'loading' : 'procedural-polyhedra';
   if (bodies.some(entry => entry.sides === 20)) new GLTFLoader().load(new URL('./assets/dice-body.glb', import.meta.url).href, gltf => {
@@ -422,7 +424,7 @@ export function mountDice(host, value, onRoll = () => {}, onPose) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     scene.traverse(o => { if (o.geometry) geometries.add(o.geometry); if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { materials.add(m); for (const v of Object.values(m)) if (v?.isTexture) textures.add(v); } });
     for (const t of textures) t.dispose(); for (const m of materials) m.dispose(); for (const g of geometries) g.dispose(); environment.dispose(); renderer.dispose(); canvas.remove();
-    for (const k of ['diceRenderer', 'diceFace', 'diceSettled', 'diceCalls', 'diceAsset', 'dicePhysics', 'diceCcd', 'diceSteps', 'diceImpacts', 'diceCount', 'diceReplay', 'dicePreSimMs', 'diceCockedDot', 'diceSides', 'diceResults', 'diceLabels']) delete host.dataset[k];
+    for (const k of ['diceRenderer', 'diceFace', 'diceSettled', 'diceCalls', 'diceAsset', 'dicePhysics', 'diceCcd', 'diceSteps', 'diceImpacts', 'diceCount', 'diceReplay', 'dicePreSimMs', 'diceCockedDot', 'diceSides', 'diceResults', 'diceLabels', 'dicePalettes']) delete host.dataset[k];
   }
   return dispose;
 }

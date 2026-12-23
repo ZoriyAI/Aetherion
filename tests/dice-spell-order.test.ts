@@ -21,7 +21,8 @@ function game(id:ClassId='wizard',level=5,locale:Config['locale']='en-US'):Class
  g.pilot!.sheet=buildCharacter({classId:id,level,origin:{speciesId:'dwarf',backgroundId:'sage'}});
  g.hero.level=level;g.hero.stats={...g.pilot!.sheet.abilities};g.hero.maxHp=g.pilot!.sheet.maxHp;g.hero.hp=g.hero.maxHp;g.hero.inspiration=false;
  g.enemy={name:{ru:'Цель',en:'Target'},hp:1000,maxHp:1000,ac:15,bonus:0,damage:1,phase:1,round:1,zone:1,intent:'strike',stunned:0,mark:0,resistance:0,legendary:0,partialControl:0,difficulty:'low',saveDC:10,cr:0,arena:false,controlPenalty:0,totalDPR:1,legendaryDamage:0};
- g.phase='combat';g.pilot!.combatSerial=1;ensureClassCombat(g);return g;
+ g.phase='combat';g.pilot!.combatSerial=1;ensureClassCombat(g);
+ return ['wizard','warlock','sorcerer','cleric'].includes(id)?act(g,'class:equipment:stow-weapon',undefined,noRoll) as ClassGame:g;
 }
 function dice(...expected:[number,number][]){
  const seen:[number,number][]=[];

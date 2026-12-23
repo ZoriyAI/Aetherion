@@ -1,4 +1,4 @@
-import { doesFlyerFall2024, resolveMagicZone2024, resolveThinIce2024, getTrapSeverityByLevel2024 } from '../engine/world_physics_environment_v14.ts';
+import { doesFlyerFall2024, resolveMagicZone2024, resolveThinIce2024, getTrapSeverityByLevel2024,computeJumpDistances2024 } from '../engine/world_physics_environment_v14.ts';
 import { getCoverBonus2024, getFallingDamageDiceCount2024, resolveSuffocationTick2024 } from '../engine/dnd2024_core_mechanics_v13.ts';
 /** v6 world rules. Pure, serializable transitions: callers persist returned state once.
  * RNG follows rules-engine: (min, max) => an inclusive integer. Save/check inputs are
@@ -103,9 +103,26 @@ export function resolvePush(profile: IWorldPhysicsProfile, input: { baseFeet?: n
  const anchored = zeroG && input.acrobaticsTotal !== undefined && input.acrobaticsTotal >= 12;
  return { distanceFeet: zeroG && !anchored ? base * 2 : base, drifting: zeroG && !anchored, anchorCheckDC: zeroG && !anchored ? 12 : null };
 }
-export function jumpDistance(profile: IWorldPhysicsProfile, baseFeet: number): number {
+export interface JumpInput {
+ strengthScore:number;kind:'long'|'high';runUpFeet:number;characterHeightFeet?:number;
+}
+/** PHB2024 High/Long Jump. Numeric compatibility means the actual Strength
+ * score for a running Long Jump, not an arbitrary supplied base distance. */
+export function jumpDistance(profile:IWorldPhysicsProfile,input:JumpInput|number):number {
  validateProfile(profile);
- return finite(baseFeet, 0, 'baseFeet') * (profile.gravityG >= 1.5 ? 0.5 : 1);
+ const jump=typeof input==='number'?{strengthScore:input,kind:'long' as const,runUpFeet:10}:input;
+ integer(jump.strengthScore,1,30,'Strength score');finite(jump.runUpFeet,0,'run-up');
+ if(!['long','high'].includes(jump.kind))throw new RangeError('Unknown jump kind');
+ const distances=computeJumpDistances2024(jump.strengthScore,Math.floor((jump.strengthScore-10)/2),jump.runUpFeet>=10);
+ return (jump.kind==='long'?distances.longJumpFeet:distances.highJumpFeet)*(profile.gravityG>=1.5?0.5:1);
+}
+export function resolveJump(profile:IWorldPhysicsProfile,input:JumpInput&{distanceFeet:number;movementAvailableFeet:number}){
+ const maximumFeet=jumpDistance(profile,input),distanceFeet=finite(input.distanceFeet,0,'jump distance');
+ const movementCostFeet=input.runUpFeet+distanceFeet;finite(input.movementAvailableFeet,0,'available movement');
+ if(distanceFeet>maximumFeet)throw new RangeError('Jump exceeds Strength limit');
+ if(movementCostFeet>input.movementAvailableFeet)throw new RangeError('Insufficient movement for run-up and jump');
+ if(input.characterHeightFeet!==undefined)finite(input.characterHeightFeet,0,'character height');
+ return {maximumFeet,distanceFeet,movementCostFeet,reachFeet:input.kind==='high'&&input.characterHeightFeet!==undefined?distanceFeet+input.characterHeightFeet*1.5:null};
 }
 export function resolveFalling(profile: IWorldPhysicsProfile, heightFeet: number, rng: WorldRng) {
  validateProfile(profile);
@@ -113,6 +130,20 @@ export function resolveFalling(profile: IWorldPhysicsProfile, heightFeet: number
  const dice = profile.gravityG === 0 ? 0 : getFallingDamageDiceCount2024(heightFeet);
  const damage = Math.floor(roll(rng, dice, 6) * (profile.gravityG >= 1.5 ? 1.5 : 1));
  return { dice, damage, type: 'bludgeoning' as const, prone: damage > 0 };
+}
+/** SRD5.2 p182: any liquid allows an optional Reaction check, not a save.
+ * No generic deep-water reduction or falling speed is specified by that rule.
+ * Input is an already chosen/resolved Reaction, never an automatic expenditure. */
+export function resolveFallingInLiquid(profile:IWorldPhysicsProfile,input:{heightFeet:number;reaction?:{available:boolean;chosen:boolean;skill:'athletics'|'acrobatics';checkTotal:number}},rng:WorldRng){
+ const reaction=input.reaction;
+ if(reaction){
+  if(!['athletics','acrobatics'].includes(reaction.skill))throw new RangeError('Liquid fall requires Athletics or Acrobatics');
+  checkTotal(reaction.checkTotal,'liquid entry check');
+  if(reaction.chosen&&!reaction.available)throw new RangeError('Liquid entry Reaction unavailable');
+ }
+ const falling=resolveFalling(profile,input.heightFeet,rng),reactionSpent=!!reaction?.chosen&&!!reaction.available;
+ const damage=reactionSpent&&reaction!.checkTotal>=15?Math.floor(falling.damage/2):falling.damage;
+ return {...falling,damage,prone:damage>0,reactionSpent};
 }
 export type Cover = 'none' | 'half' | 'three-quarters' | 'total';
 export function coverEffects(cover: Cover) {
@@ -149,9 +180,36 @@ export function disarmTrap(trap: WorldTrap, skill: WorldTrap['disarmSkills'][num
  const success = check >= trap.disarmDC;
  return { trap: { ...trap, armed: !success }, success, attempted: true };
 }
-export function triggerTrap(trap: WorldTrap, trigger: string, rng: WorldRng) {
+export type TrapDefense=
+ |{kind:'save';ability:'str'|'dex'|'con'|'int'|'wis'|'cha';dc:number;total:number;successDamage:'none'|'half';evasion?:boolean;incapacitated?:boolean}
+ |{kind:'attack';face:number;bonus:number;armorClass:number};
+/** Resolve the authored defense, not a universal save-for-half invented for all
+ * traps. Evasion applies only to Dexterity-save-for-half effects (SRD5.2 p63). */
+export function trapDefenseDamage(rawDamage:number,defense:TrapDefense){
+ finite(rawDamage,0,'trap damage');
+ if(defense.kind==='attack'){
+  integer(defense.face,1,20,'trap attack d20');checkTotal(defense.bonus,'trap attack bonus');finite(defense.armorClass,0,'target Armor Class');
+  const hit=defense.face===20||defense.face!==1&&defense.face+defense.bonus>=defense.armorClass;
+  return {damage:hit?rawDamage:0,hit,saved:null,critical:defense.face===20};
+ }
+ checkTotal(defense.total,'trap save total');finite(defense.dc,0,'trap save DC');
+ if(!['none','half'].includes(defense.successDamage))throw new RangeError('Trap needs its authored success effect');
+ const saved=defense.total>=defense.dc,evasion=defense.evasion&&!defense.incapacitated&&defense.ability==='dex'&&defense.successDamage==='half';
+ const damage=evasion?saved?0:Math.floor(rawDamage/2):saved?defense.successDamage==='half'?Math.floor(rawDamage/2):0:rawDamage;
+ return {damage,hit:!saved,saved,critical:false};
+}
+/** Without defense this is the legacy raw-damage roller used only AFTER a
+ * live caller has already resolved its save. A supplied defense is resolved
+ * here before drawing damage; it never silently defaults to save-for-half. */
+export function triggerTrap(trap: WorldTrap, trigger: string, rng: WorldRng,defense?:TrapDefense) {
  validateTrap(trap);
  const triggered = trap.armed && trap.trigger === trigger;
+ if(defense&&triggered){
+  const admission=trapDefenseDamage(0,defense),avoids=defense.kind==='attack'?!admission.hit:admission.saved&&(defense.successDamage==='none'||defense.ability==='dex'&&defense.evasion&&!defense.incapacitated);
+  const rawDamage=avoids?0:roll(rng,trap.damageDice*(admission.critical?2:1),10);
+  const result=trapDefenseDamage(rawDamage,defense);
+  return {trap:{...trap,armed:trap.resets},triggered,damage:result.damage,status:result.hit?trap.status??null:null};
+ }
  return { trap: { ...trap, armed: triggered ? trap.resets : trap.armed }, triggered, damage: triggered ? roll(rng, trap.damageDice, 10) : 0, status: triggered ? trap.status ?? null : null };
 }
 export type EnvironmentalHazard = 'extreme-cold' | 'extreme-heat' | 'toxic-fog' | 'suffocation';
@@ -233,11 +291,21 @@ export function campLongRestBenefits(upgrades: readonly CampUpgrade[], input: { 
  return { bonuses, appliedRestId: input.restId, applied: true };
 }
 
-/** One end-of-turn tick after breath is exhausted; no saving throw. */
-export function suffocationEndOfTurn(exhaustion:number) {
+/** SRD5.2 p189. Holding breath is distinct from choking/already-expired breath. */
+export function breathCapacityRounds(constitutionModifier:number):number {
+ integer(constitutionModifier,-5,10,'Constitution modifier');
+ return Math.max(5,(1+constitutionModifier)*10);
+}
+/** One end-of-turn tick. The one-argument call explicitly means breath has
+ * already run out; passing the remaining timer preserves the holding phase. */
+export function suffocationEndOfTurn(exhaustion:number,breathRoundsRemaining?:number) {
  integer(exhaustion,0,6,'exhaustion');
+ if(breathRoundsRemaining!==undefined){
+  integer(breathRoundsRemaining,0,110,'breath rounds remaining');
+  if(breathRoundsRemaining>0)return {exhaustion,...exhaustionEffects(exhaustion),breathRoundsRemaining:breathRoundsRemaining-1,suffocating:breathRoundsRemaining===1};
+ }
  const result=resolveSuffocationTick2024(exhaustion);
- return {exhaustion:result.newExhaustion,...exhaustionEffects(result.newExhaustion)};
+ return {exhaustion:result.newExhaustion,...exhaustionEffects(result.newExhaustion),...(breathRoundsRemaining!==undefined?{breathRoundsRemaining:0,suffocating:true}:{})};
 }
 
 /** v14 zone resolution; dead magic takes precedence over wild magic. RNG is owned by the caller. */

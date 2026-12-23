@@ -24,7 +24,7 @@ await mkdir(out,{recursive:true});
 const keeperModel=await readFile(new URL('../web/assets/gm_elder_head.glb',import.meta.url));
 const file=resolve(out,'qa.sqlite'),report={model:{bytes:keeperModel.length,sha256:createHash('sha256').update(keeperModel).digest('hex')},scope:'Level 7 retained fixtures; actual loaded GM WebGL, words-first RU/EN tabletop declarations, real Chrome, WebSocket, SQLite and RNG. No physical device, native UE or actual microphone/speech proof.',cases:[],errors:[]};
 report.sources={};
-for(const path of ['scripts/solo-fireball-proof.mjs','web/play.js','web/play.css','web/app.js','web/keeper.js','web/ui.generated.js']){
+for(const path of ['scripts/solo-fireball-proof.mjs','web/play.js','web/play.css','web/app.js','web/keeper.js','web/keeper-source.js','web/ui.generated.js']){
  report.sources[path]=createHash('sha256').update(await readFile(resolve(path))).digest('hex');
 }
 openStore(file).close();
@@ -78,7 +78,17 @@ try{
   });
   page.on('websocket',ws=>{
    ws.on('framesent',f=>{const m=JSON.parse(String(f.payload));if(m.type==='TURN'){c.turns.push(m.action);c.messages.push({action:m.action,...(m.text?{text:m.text}:{})});if(!digest||m.geometry_digest!==digest)report.errors.push('Missing or stale geometry binding');}});
-   ws.on('framereceived',f=>{const m=JSON.parse(String(f.payload));if(m.type==='ERROR')report.errors.push(m.code);if(m.view){view=m.view;digest=m.geometry_digest;n++;}});
+   ws.on('framereceived',f=>{const m=JSON.parse(String(f.payload));if(m.type==='ERROR')report.errors.push(m.code);if(m.view){
+    view=m.view;digest=m.geometry_digest;n++;
+    // Exact damage/resource assertions below read this isolated server's
+    // private retained SQLite. The player protocol must never expose HP or
+    // enemy save modifiers just to make a proof runner convenient.
+    if(view.strictDnd2024&&view.enemy){
+     if(view.enemy.hp!==null||view.enemy.maxHp!==null||typeof view.enemy.alive!=='boolean'||!['unharmed','wounded','bloodied','defeated'].includes(view.enemy.health))report.errors.push('Strict player reply disclosed enemy HP or omitted public health');
+     if(view.enemy.minion&&(view.enemy.minion.hp!==null||view.enemy.minion.maxHp!==null||view.enemy.minion.ac!==null))report.errors.push('Strict player reply disclosed minion statistics');
+    }
+    for(const roll of [view.pendingRoll,view.lastRoll])if(view.strictDnd2024&&roll?.roller==='enemy'&&(roll.bonus!==null||('total'in roll&&roll.total!==null)))report.errors.push('Strict player reply disclosed enemy save modifier/total');
+   }});
   });
   await page.addInitScript(({address,locale})=>{
    localStorage.setItem('aetherion.save',JSON.stringify(address));
@@ -88,7 +98,9 @@ try{
   const click=async selector=>{
    await keeperFrame('before-input '+selector);await Promise.all([...pendingModelReads]);
    const old=await page.locator('.ae-play').elementHandle(),before=n,sent=c.turns.length;
-   await page.locator(selector).first().tap();
+   // The same bounded allowance as smoke.mjs: a cold GM WebGL remount
+   // can delay pointer acknowledgement; all state/one-turn checks still run.
+   await page.locator(selector).first().tap({timeout:45000});
    await wait(()=>n>before,'server reply '+selector);await wait(()=>old.evaluate(e=>!e.isConnected),'render');
    await old.dispose();assert.equal(c.turns.length,sent+1);assert.deepEqual(report.errors,[]);
   };
@@ -206,7 +218,7 @@ try{
    assert.ok(selected,'offered words describe '+scenario+' outcome');
    const before=read(),sent=c.turns.length;
    const option=panel.locator('[data-declaration-option="'+selected.id+'"]');
-   await option.tap();
+   await option.tap({timeout:45000});
    assert.equal(await option.getAttribute('aria-pressed'),'true','explicit phrase selected');
    assert.equal((await chosen()).id,selected.id);
    assert.equal(await confirm.isEnabled(),true);

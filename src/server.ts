@@ -9,6 +9,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { isPartyPacket } from './table-store.ts'
 import { speech } from './speech.ts'
 import { openStore, Fault, sceneVoice } from './store.ts'
+import {projectSoloPlayerView,playerVisibleText} from './player-visibility.ts'
 import {createAccess,listenerConfig,wifiTransport,type ListenerConfig} from './lan.ts'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const {version}=JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')) as {version:string}
@@ -110,17 +111,24 @@ sockets.on('connection',ws=>{
         return
       }
       if(['SESSION_CREATE','DRAFT_ANSWER','RESUME_DRAFT','PREPARE_WORLD','EDIT_WORLD'].includes(msg.type)){send(await db.draft(msg));return}
-      const reply=await db.handle(msg,progress=>send({type:'FORGE_PROGRESS',turn_id,progress}))
-      send(reply)
+      let playerView:ReturnType<typeof projectSoloPlayerView>|undefined
+      const reply=await db.handle(msg,progress=>send({type:'FORGE_PROGRESS',turn_id,progress}),(visible,source)=>{
+        playerView=projectSoloPlayerView(visible,source)
+      })
+      if(!playerView)throw new Fault('projection_missing')
+      send({...reply,view:playerView})
       const v=reply.view
       // A generated paraphrase must not override a ruling, risk or reaction window.
       if(localAI && reply.result==='ok' && !v.pendingRoll && v.phase!=='combat' && v.phase!=='death' && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
         const version=reply.state_version
         const scene=v.nodes.find(n=>n.current)?.id
         const started=performance.now()
-        if(scene)void sceneVoice(v).then(line=>{
+        // The optional paraphraser receives player-safe prose. Internal roll
+        // thresholds and enemy health must never become narration input.
+        const narrationView=v.strictDnd2024?{...v,gm:playerView.gm,chronicle:playerView.chronicle,actions:playerView.actions,enemy:undefined,pendingRoll:undefined,lastRoll:undefined}:v
+        if(scene)void sceneVoice(narrationView).then(line=>{
           const text=db.currentVoice(reply.campaign_id,version,scene,line)
-          if(text)send({type:'NARRATION',campaign_id:reply.campaign_id,scene_id:scene,state_version:version,text,latency_ms:Math.round(performance.now()-started)})
+          if(text)send({type:'NARRATION',campaign_id:reply.campaign_id,scene_id:scene,state_version:version,text:v.strictDnd2024?playerVisibleText(text,v.locale):text,latency_ms:Math.round(performance.now()-started)})
         }).catch(()=>{})
       }
     }catch(e){send({type:'ERROR',code:e instanceof Fault?e.message:'invalid',turn_id})}

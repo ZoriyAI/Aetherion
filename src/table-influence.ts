@@ -4,11 +4,12 @@ import type {Scene} from './table-scene.ts'
 import type {TableIntentProposal} from './table-intent.ts'
 import {hasIntentNegation} from './intent-language.ts'
 import {rollD20,testBonus,proficiency,type RNG,type Skill} from '../packages/rules-engine/index.ts'
+import type {DeclarationReceipt} from './director.ts'
 
 type Approach='persuasion'|'deception'|'intimidation'|'performance'|'animalHandling'
 type Request='rumor'|'aid'|'self_harm'|'betray_refugees'
 type Npc=Scene['actors'][string]['npcs'][number]&{creatureType?:'Beast'|'Monstrosity'|'Humanoid';understandsSpeech?:boolean}
-export type TableInfluenceState={npcs:Record<string,Npc[]>;blocked:Record<string,number>;last?:{npc:string;approach:Approach;request:Request;willingness:'willing'|'unwilling'|'hesitant';success:boolean;dc:number|null;faces:number[];bonus:number|null}}
+export type TableInfluenceState={npcs:Record<string,Npc[]>;blocked:Record<string,number>;last?:{verdict:Exclude<DeclarationReceipt['verdict'],'CLARIFY'>;npc:string;approach:Approach;request:Request;willingness:'willing'|'unwilling'|'hesitant';success:boolean;dc:number|null;faces:number[];bonus:number|null}}
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/gu,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const text=(s:Scene,ru:string,en:string)=>s.config.locale==='ru-RU'?ru:en
 const where=(s:Scene)=>s.campaign?.current??Object.values(s.actors)[0]?.node??''
@@ -28,12 +29,23 @@ const approaches:Record<Approach,RegExp>={
 function approach(value:string):Approach|undefined{
  return (Object.keys(approaches) as Approach[]).find(a=>new RegExp(approaches[a].source.replace('\\b','(?= |$)'),'iu').test(value))
 }
+function identityTokens(npc:Npc){
+ return [...new Set([npc.id,...normalize(npc.name.ru).split(' '),...normalize(npc.name.en).split(' ')].filter(w=>w.length>=3).flatMap(w=>
+  /^[а-я]+$/u.test(w)?[w,w+'а',w+'у',w+'ом',...(w.endsWith('а')?[w.slice(0,-1)+'у',w.slice(0,-1)+'е',w.slice(0,-1)+'ы']:w.endsWith('я')?[w.slice(0,-1)+'ю',w.slice(0,-1)+'е',w.slice(0,-1)+'и']:[])]:[w]))]
+}
 function identity(value:string,npc:Npc){
  const words=normalize(value).split(' ')
- return [npc.id,...normalize(npc.name.ru).split(' '),...normalize(npc.name.en).split(' ')].filter(w=>w.length>=3).some(w=>{
-  const variants=/^[а-я]+$/u.test(w)?[w,w+'а',w+'у',w+'ом',...(w.endsWith('а')?[w.slice(0,-1)+'у',w.slice(0,-1)+'е',w.slice(0,-1)+'ы']:w.endsWith('я')?[w.slice(0,-1)+'ю',w.slice(0,-1)+'е',w.slice(0,-1)+'и']:[])]:[w]
-  return variants.some(v=>words.includes(v))
- })
+ return identityTokens(npc).some(v=>words.includes(v))
+}
+function requestBody(value:string,npc:Npc){
+ let body=' '+value+' '
+ // A place or profession in a generated NPC name is not the request. Remove
+ // the addressed identity first, preserving a separately spoken request.
+ for(const name of [normalize(npc.name.ru),normalize(npc.name.en),normalize(npc.id)].sort((a,b)=>b.length-a.length)){
+  if(body.includes(' '+name+' '))return body.replace(' '+name+' ',' ').trim()
+ }
+ for(const token of identityTokens(npc))body=body.replace(' '+token+' ',' ')
+ return body.trim()
 }
 function request(value:string):Request|undefined{
  if(/самоуб|убить себя|умереть|suicide|kill yourself|die for/u.test(value))return 'self_harm'
@@ -70,6 +82,11 @@ export function influenceAction(s:Scene,id:string,action:string):Action|undefine
  const name=text(s,npc.name.ru,npc.name.en),reason=willingness==='willing'?text(s,'Просьба соответствует желаниям собеседника: согласие без броска.','The request matches their wishes: willing, no roll.'):willingness==='unwilling'?text(s,'Просьба противоречит убеждениям собеседника: отказ без броска.','The request opposes their convictions: refusal, no roll.'):text(s,`Сомнение: СЛ ${dc}. ${attitude==='friendly'?'Преимущество':attitude==='hostile'?'Помеха':'Обычная проверка'}. При провале повтор того же подхода закрыт на 24 часа.`,`Hesitant: DC ${dc}. ${attitude==='friendly'?'Advantage':attitude==='hostile'?'Disadvantage':'Normal check'}. Failure blocks this approach for 24 hours.`)
  return {id:action,label:text(s,'Влияние: ','Influence: ')+name+' · '+text(s,...labels[skill]),detail:reason}
 }
+export function adjudicateInfluenceAction(s:Scene,id:string,action:string):DeclarationReceipt|undefined{
+ const result=adjudicate(s,id,action),visible=influenceAction(s,id,action)
+ if(!result||!visible)return
+ return {verdict:result.willingness==='willing'?'AUTO_SUCCESS':result.willingness==='unwilling'?'AUTO_FAIL':'ROLL_REQUIRED',action,reason:visible.detail!}
+}
 export function proposeInfluence(s:Scene,id:string,line:string):TableIntentProposal|undefined{
  const value=normalize(line),opening=line.split(',')[0],rest=normalize(line.includes(',')?line.slice(line.indexOf(',')+1):value.split(' ').slice(1).join(' '))
  const addressed=npcs(s).some(n=>identity(line.includes(',')?opening:value.split(' ')[0],n))
@@ -78,7 +95,7 @@ export function proposeInfluence(s:Scene,id:string,line:string):TableIntentPropo
  if(!skill)return
  const clarify={clarification:text(s,'Назовите одного собеседника, просьбу и подход. Непонятная просьба не вызывает бросок.','Name one NPC, your request and approach. An unclear request does not roll dice.')}
  if(hasIntentNegation(line)||/[?;\n]/u.test(line)||/\b(?:and|or|then|if)\b|(?:^| )(?:и|или|затем|если)(?: |$)/u.test(value))return clarify
- const matches=npcs(s).filter(n=>identity(value,n)),ask=request(value)
+ const matches=npcs(s).filter(n=>identity(value,n)),ask=matches.length===1?request(requestBody(value,matches[0])):undefined
  if(matches.length!==1||!ask)return clarify
  const action=influenceAction(s,id,encode(matches[0],skill,ask))
  return action?{action:action.id,stake:[action.label,action.detail].join(' · ')}:clarify
@@ -93,7 +110,7 @@ export function resolveInfluence(s:Scene,id:string,action:string,rng:RNG=(min,ma
  const success=willingness==='willing'||dc!==null&&face!+bonus!>=dc
  s.influence??={npcs:{},blocked:{}};s.influence.npcs[where(s)]??=npcs(s)
  if(dc!==null&&!success)s.influence.blocked[key]=now+1440
- s.influence.last={npc:npc.id,approach:skill,request:ask,willingness,success,dc,faces,bonus}
+ s.influence.last={verdict:willingness==='willing'?'AUTO_SUCCESS':willingness==='unwilling'?'AUTO_FAIL':'ROLL_REQUIRED',npc:npc.id,approach:skill,request:ask,willingness,success,dc,faces,bonus}
  s.lastPublicRoll=faces.length?{id:randomUUID(),faces}:undefined
  if(success){s.solution=ask==='rumor'?text(s,npc.secret.ru,npc.secret.en):text(s,'Собеседник согласился помочь группе.','The NPC agrees to help the party.');if(s.campaign)s.campaign.approaches[where(s)]='negotiate'}
  const roll=dc===null?text(s,'Без броска. ','No roll. '):`d20 [${faces.join(', ')}] ${bonus!>=0?'+':''}${bonus} = ${face!+bonus!} / ${dc}. `

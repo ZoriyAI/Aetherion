@@ -69,6 +69,11 @@ function targetIds(text:string,targets:CombatIntentTarget[],self:string):string[
  return targets.filter(t=>parts.every(w=>nameWords(t).includes(w))).map(t=>t.id)
 }
 const simple:Record<string,RegExp>={
+ 'control-save:fail':/^(?:не сопротивляюсь|добровольно проваливаю спасбросок|i do not resist|fail the save voluntarily)$/u,
+ 'control-save:str':/^(?:спасбросок силы|выбираю силу|strength save|choose strength)$/u,
+ 'control-save:dex':/^(?:спасбросок ловкости|выбираю ловкость|dexterity save|choose dexterity)$/u,
+ 'control-size:Small':/^(?:мой размер маленький|маленький размер|my size is small|small size)$/u,
+ 'control-size:Medium':/^(?:мой размер средний|средний размер|my size is medium|medium size)$/u,
  'extinguish-burning':/^(?:тушу огонь на себе|ложусь и тушу огонь|качаюсь по земле чтобы потушить огонь|(?:i )?drop and roll|extinguish myself)$/u,
  'end-order:effects-first':/^(?:сначала эффекты|effects first)$/u,
  'end-order:hazard-first':/^(?:сначала удушье|suffocation first|hazard first)$/u,
@@ -86,6 +91,11 @@ function unsafe(text:string):boolean{
 /** Pure proposal selection. All candidates originate in the actor's current legal menu. */
 export function matchCombatAction(statement:string,actions:(Action&{declarations?:string[]})[],targets:CombatIntentTarget[],self:string,equipment?:{weapon:string}):Action|undefined{
  const text=clean(statement)
+ // This exact declaration is an affirmative choice to fail a save (SRD p7).
+ // Its grammatical negation must not be mistaken for cancelling an action.
+ if(simple['control-save:fail'].test(text)&&!/[?？;\n]/u.test(statement)){
+  const choices=actions.filter(a=>a.id==='control-save:fail');if(choices.length===1)return choices[0];
+ }
  if(!text||unsafe(statement))return
  const exact=actions.filter(a=>clean(a.label)===text)
  if(exact.length===1){
@@ -100,6 +110,19 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
  if(areas.length===1)return areas[0]
  const basic=actions.filter(a=>simple[a.id]?.test(text))
  if(basic.length===1)return basic[0]
+ const jumpRu=/^(?:я )?(?:прыгаю|прыгнуть|прыжок) в (длину|высоту) (?:на )?(\d+) (?:фт|фут|фута|футов)(?: (вперед|назад))?(?: (с места|с разбега 10 (?:фт|футов)))?$/u.exec(text)
+ const jumpEn=/^(?:i )?(long|high) jump (\d+) (?:ft|foot|feet)(?: (forward|backward))?(?: (standing|with (?:a )?10 (?:ft|foot|feet) run up))?$/u.exec(text)
+ const jump=jumpRu??jumpEn
+ if(jump){
+  if(/[−-]\s*\d/u.test(statement))return
+  const kind=['длину','long'].includes(jump[1])?'long':'high',distance=Number(jump[2]),direction=jump[3],runUp=jump[4]&&!(jump[4]==='standing'||jump[4]==='с места')?10:0
+  // Direction/run-up are player decisions. Missing direction cannot silently
+  // pick the only unblocked side or add a run-up which was never declared.
+  if((kind==='long'||runUp>0)&&!direction)return
+  const signed=distance*(['назад','backward'].includes(direction)?-1:1)
+  const matches=actions.filter(a=>a.id===`jump:${kind}:${signed}:${runUp}`)
+  return matches.length===1?matches[0]:undefined
+ }
  let value=text.replace(/^(?:я |i )/u,'').replace(/^(?:применяю|использую|кастую|произношу|cast|use) /u,'')
  const spellMatches=Object.values(PARTY_SPELLS).flatMap(spell=>[spell.ru,spell.en].flatMap(label=>{
   const name=clean(label)
@@ -112,13 +135,21 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
   targetText=spellMatches[0].target
   candidates=actions.filter(a=>a.id.startsWith(`cast:${spells[0]}:`))
  }else{
+  const light=/^(?:бью второй рукой|атакую вторым оружием|бью вторым оружием|attack with my offhand|offhand attack|strike with the other weapon)\s+(.+)$/u.exec(value)
   const attack=/^(?:атакую|атаковать|бью|ударяю|ударить|рублю|наношу удар|attack|strike|hit)\s+(.+)$/u.exec(value)
   const thrown=/^(?:метаю кинжал|метнуть кинжал|бросаю кинжал|throw (?:a |my |the )?dagger(?: at)?)\s+(.+)$/u.exec(value)
   const inspire=/^(?:вдохновляю|вдохновение барда|inspire|bardic inspiration)\s+(.+)$/u.exec(value)
-  const match=attack??thrown??inspire
+  const help=/^(?:отвлекаю|отвлечь|помощь против|distract|help against)\s+(.+)$/u.exec(value)
+  const grapple=/^(?:захватываю|схватываю|беру в захват|grapple|grab)\s+(.+)$/u.exec(value)
+  const push=/^(?:толкаю|отталкиваю|push)\s+(.+?)(?:\s+(?:от себя|away))?$/u.exec(value)??/^shove\s+(.+)\s+away$/u.exec(value)
+  const prone=/^(?:сбиваю|сбить)\s+(.+)\s+с ног$/u.exec(value)??/^(?:shove|knock)\s+(.+)\s+(?:prone|down)$/u.exec(value)
+  const release=/^(?:отпускаю|освобождаю|release|let go of)\s+(.+)$/u.exec(value)
+  const escapeAth=/^(?:вырываюсь из захвата|escape from)\s+(.+)\s+(?:атлетикой|с помощью атлетики|using athletics)$/u.exec(value)
+  const escapeAcr=/^(?:вырываюсь из захвата|escape from)\s+(.+)\s+(?:акробатикой|с помощью акробатики|using acrobatics)$/u.exec(value)
+  const match=light??attack??thrown??inspire??help??grapple??prone??push??release??escapeAth??escapeAcr
   if(!match)return
   targetText=match[1]
-  const kind=attack?'attack':thrown?'throw':'inspire'
+  const kind=light?'light-attack':attack?'attack':thrown?'throw':inspire?'inspire':help?'help':grapple?'grapple':prone?'shove-prone':push?'shove-push':release?'release-grapple':escapeAth?'escape-grapple:athletics':'escape-grapple:acrobatics'
   candidates=actions.filter(a=>a.id.startsWith(kind+':'))
  }
  if(candidates.some(a=>a.id.startsWith('attack:'))){

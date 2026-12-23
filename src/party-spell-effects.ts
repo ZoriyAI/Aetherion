@@ -1,4 +1,6 @@
+import {partyIsSqueezing} from './party-movement-environment.ts';
 import type {PartyCombat} from './party-combat.ts';
+import {partyMasterySlowPenalty} from './party-mastery.ts';
 import {PARTY_SPELLS,partyAreaContains,type PartySpell} from './party-spells.ts';
 import {conditionEffects,rollDice,rollD20,resolveSavingThrow,type Condition} from '../packages/rules-engine/index.ts';
 import {combatDodgeBenefits} from '../packages/rules-engine/combat.ts';
@@ -37,7 +39,7 @@ export function partySpellSave(c:PartyCombat,id:string,ability:Ability,dc:number
   return {face:0,total:0,success:false,automaticFailure:true};
  }
  const advantage=ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability);
- const disadvantage=ability==='dex'&&a.conditions.includes('Restrained')||spellId==='shatter'&&p.creatureType==='Construct';
+ const disadvantage=ability==='dex'&&(a.conditions.includes('Restrained')||partyIsSqueezing(c,id))||spellId==='shatter'&&p.creatureType==='Construct';
  const face=rollD20(rng,!!advantage,disadvantage),bonus=p.saves[ability]+partySpellD20Bonus(c,id,rng)+saveBonus;
  const save=resolveSavingThrow(face,bonus,dc,ability,a.conditions);
  const name=c.locale==='en-US'?ability.toUpperCase():({str:'СИЛ',dex:'ЛОВ',con:'ТЕЛ',int:'ИНТ',wis:'МДР',cha:'ХАР'} as const)[ability];
@@ -79,7 +81,7 @@ export function refreshPartyAuraSpeeds(c:PartyCombat){
  c.auraBaseSpeeds??={};
  for(const a of Object.values(c.state.actors)){
   c.auraBaseSpeeds[a.id]??=a.speed;
-  const base=Math.max(0,c.auraBaseSpeeds[a.id]-(c.slow[a.id]?10:0));
+  const base=Math.max(0,c.auraBaseSpeeds[a.id]-(c.slow[a.id]?10:0)-partyMasterySlowPenalty(c,a.id));
   const penalty=conditionEffects(a.conditions,a.exhaustion).speedPenaltyFeet;
   // Speed is already reduced by Exhaustion before the aura halves that Speed.
   // The combat engine subtracts this penalty at use, so retain its adapter basis.

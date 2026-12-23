@@ -20,7 +20,10 @@ function game(classId:ClassId,level=3):ClassGame{
  g.pilot!.sheet=buildCharacter({classId,level,origin:{speciesId:'dwarf',backgroundId:'sage'}})
  g.hero.level=level;g.hero.stats={...g.pilot!.sheet.abilities};g.hero.maxHp=g.pilot!.sheet.maxHp;g.hero.hp=g.hero.maxHp
  g.enemy={name:{ru:'Цель',en:'Target'},hp:1000,maxHp:1000,ac:15,bonus:0,damage:1,phase:1,round:1,zone:1,intent:'strike',stunned:0,mark:0,resistance:0,legendary:0,partialControl:0,difficulty:'low',saveDC:10,cr:0,arena:false,controlPenalty:0,totalDPR:1,legendaryDamage:0}
- g.phase='combat';g.pilot!.combatSerial=1;ensureClassCombat(g);return g
+ g.phase='combat';g.pilot!.combatSerial=1;ensureClassCombat(g)
+ // Real server interaction: retain the starter weapon while freeing the hand
+ // needed by the spell sequence under test; no slot or action is spent.
+ return ['cleric','warlock','wizard','sorcerer'].includes(classId)?act(g,'class:equipment:stow-weapon',undefined,low) as ClassGame:g
 }
 function harness(){
  const packets:{amount:number,type?:string}[]=[]
