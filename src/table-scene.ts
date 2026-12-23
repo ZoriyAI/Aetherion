@@ -41,7 +41,7 @@ export function localizeTableDecisions(s:Scene){
  }
 }
 export function makeScene(config:Config,level:number,offline:boolean):Scene {
- return {config,level,offline,campaign:makeTableWorld(config),actors:{},phase:'lobby',floor:'',requests:[],gm:config.locale==='ru-RU'?'Займите места и подготовьте героев.':'Take your seats and prepare your heroes.',log:[],progress:[],alarm:0}
+ return {config,level,offline,reactionSeconds:0,campaign:makeTableWorld(config),actors:{},phase:'lobby',floor:'',requests:[],gm:config.locale==='ru-RU'?'Займите места и подготовьте героев.':'Take your seats and prepare your heroes.',log:[],progress:[],alarm:0}
 }
 const text=(s:Scene,ru:string,en:string)=>s.config.locale==='ru-RU'?ru:en
 export function announce(s:Scene,line:string){s.gm=line;s.log=[...s.log,line].slice(-60)}
@@ -106,8 +106,12 @@ export function sceneActions(s:Scene,id:string):Action[]{
  if(s.privateRoutes?.[id]&&!s.solution)actions.push({id:'reveal',label:text(s,'Рассказать о находке','Reveal your discovery'),detail:s.privateRoutes[id]})
  for(const [key,c]of Object.entries(activeChecks)){
   if(completed)break
-  const risk=text(s,'Провал поднимет тревогу','Failure raises the alarm')
-  actions.push({id:key,label:text(s,c.ru,c.en),detail:`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. ${risk} (${s.alarm}/3).`})
+  const strict=s.config.strictDnd2024===true
+  const risk=strict&&(key==='listen'||key==='inspect')
+   ?text(s,'При провале вы не получите определённых сведений.','On failure, you learn nothing conclusive.')
+   :strict?text(s,'При провале противник насторожится, а угроза продвинется.','On failure, the opposition grows suspicious and the threat advances.')
+   :text(s,`Провал поднимет тревогу (${s.alarm}/3).`,`Failure raises the alarm (${s.alarm}/3).`)
+  actions.push({id:key,label:text(s,c.ru,c.en),detail:`${c.ability.toUpperCase()} · ${c.skill} · ${text(s,'СЛ','DC')} ${c.dc}. ${risk}`})
  }
  const trained=completed?[]:Object.values(activeChecks).filter(c=>s.actors[id].hero.skillProficiencies?.includes(c.skill))
  for(const [i,check] of trained.entries())actions.push({id:i===0?'help':'help:'+check.skill,
@@ -152,8 +156,8 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string)
    s.observations??={}
    s.observations[id]=[...s.observations[id]??[],roll+detail].slice(-30)
    if(total>=c.dc){s.privateRoutes??={};s.privateRoutes[id]=detail;if(s.campaign)s.campaign.approaches[s.campaign.current]=action}
-   else {s.alarm++;advanceTableThreat(s)}
-   announce(s,name+' · '+text(s,c.ru,c.en)+text(s,'. Тревога ','. Alarm ')+s.alarm+'/3')
+   else if(s.config.strictDnd2024!==true){s.alarm++;advanceTableThreat(s)}
+   announce(s,name+' · '+text(s,c.ru,c.en)+(s.config.strictDnd2024===true?text(s,'. Результат известен только герою.','. The result is known only to this hero.'):text(s,'. Тревога ','. Alarm ')+s.alarm+'/3'))
   }else if(total>=c.dc){
    if(!s.progress.includes(action))s.progress.push(action)
    s.solution=text(s,...c.success)
@@ -162,10 +166,12 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string)
   }else{
    s.alarm++
    advanceTableThreat(s)
-   announce(s,roll+text(s,'Противник насторожился. Тревога ','The opposition is suspicious. Alarm ')+s.alarm+'/3')
+   announce(s,roll+(s.config.strictDnd2024===true?text(s,'Противник насторожился. Угроза продвинулась.','The opposition is suspicious. The threat advances.'):text(s,'Противник насторожился. Тревога ','The opposition is suspicious. Alarm ')+s.alarm+'/3'))
   }
   if(action!=='listen'&&action!=='inspect')s.lastPublicRoll={id:randomUUID(),faces}
-  if(s.alarm<3){nextPlayer(s,ids);return}
+  // A failed check is not a universal combat trigger in D&D. Keep the authored
+  // threshold in the non-strict profile; strict play retains consequences and choice.
+  if(s.config.strictDnd2024===true||s.alarm<3){nextPlayer(s,ids);return}
  }
  s.combat=beginPartyCombat(s.actors)
  if(s.campaign){

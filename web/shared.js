@@ -7,7 +7,7 @@ import {mountKeeper} from './keeper.js'
 import {mountDice} from './dice.js'
 import {createSharedVoice} from './shared-voice.js'
 import {createSharedPrivacy} from './shared-privacy.js'
-import {sharedNarration} from './shared-narration.js'
+import {sharedNarration,createSharedNarrationPlayback} from './shared-narration.js'
 
 const $=s=>document.querySelector(s)
 const storageKey='aetherion.shared.v16'
@@ -22,7 +22,7 @@ const draft={}
 const intentDrafts=new Map()
 const m={pane:'',stage:'world',room:null,count:Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).get('seats'))||4)),seat:1,
  locale:get('aetherion.language','ru-RU')==='en-US'?'en-US':'ru-RU',
- world:{setting:'steampunk',worldPrompt:'',lines:'',veils:'',startLevel:1,strictDnd2024:true,reactionSeconds:120},
+ world:{setting:'steampunk',worldPrompt:'',lines:'',veils:'',startLevel:1,strictDnd2024:true,reactionSeconds:0},
  resume:prior.length>0,voice:get('aetherion.shared.sound',true),rotated:false,transcript:'',armed:null,busy:false,hero:{},
  get draftText(){return intentDrafts.get(this.seat)??''},
  set draftText(text){intentDrafts.set(this.seat,text)}}
@@ -36,6 +36,10 @@ function notice(message=''){
 const voice=createSharedVoice({
  onText(index,text){
   if(privacy.seat!==null||document.hidden||m.armed||m.busy)return
+  if(m.stage==='play'&&m.room?.strictDnd2024===true&&m.room.phase==='combat'&&active()?.seat_index===index&&!m.room.plans.length&&!m.room.reactions.length){
+   selectSeat(index);m.draftText=text.slice(0,500)
+   send('TABLE_PROPOSE',{text:m.draftText,intent_mode:'declaration'});return
+  }
   readDraft();m.transcript=text;transcriptSeat=index
   clearTimeout(transcriptTimer);draw()
   $('#transcript')?.scrollIntoView({block:'nearest'})
@@ -55,9 +59,16 @@ const voice=createSharedVoice({
 })
 function say(text){
  if(!text||!m.voice||document.hidden||privacy.seat!==null||captured||m.transcript)return
- void voice.speak(text,m.locale)
- return true
+ return voice.speak(text,m.locale)
 }
+const narration=createSharedNarrationPlayback({
+ speak:(text,context)=>voice.speak(text,context.locale),stop:()=>voice.stop(),
+ canPlay:context=>identity===context.identity&&identity?.campaign===context.campaign&&identity?.player===context.player&&connection===context.socket&&
+  connection?.readyState===WebSocket.OPEN&&m.locale===context.locale&&m.voice&&!document.hidden&&privacy.seat===null&&!captured&&!m.transcript,
+ onComplete:(seq,context)=>rememberNarration(seq,context),onError:()=>notice(ui('VoiceUnavailable'))
+})
+function stopNarration(){narration.cancel()}
+const narrationContext=()=>({identity,campaign:identity?.campaign,player:identity?.player,socket:connection,locale:m.locale})
 function chime(seat){
  if(!m.voice||!seat||!audio||audio.state!=='running'||document.hidden||privacy.seat!==null)return
  const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain()
@@ -114,7 +125,7 @@ function readDraft(){
  if($('#world-form')){
   const form=$('#world-form'),data=new FormData(form)
   m.world={...m.world,...Object.fromEntries(data),strictDnd2024:data.has('strictDnd2024'),
-   startLevel:Number(data.get('startLevel')||1),reactionSeconds:Number(data.get('reactionSeconds')??120)}
+   startLevel:Number(data.get('startLevel')||1),reactionSeconds:Number(data.get('reactionSeconds')??0)}
  }
  if($('#hero-form')){m.hero=Object.fromEntries(new FormData($('#hero-form')));draft[m.seat]=m.hero}
  if($('#intent-form'))m.draftText=String(new FormData($('#intent-form')).get('text')??'')
@@ -153,17 +164,20 @@ function applyTranscript(){
  $(target)?.scrollIntoView({block:'nearest'})
 }
 function handoff(prev,resumed=false){
- const cue=sharedNarration(m.room,prev,m.locale,{resumed,lastNarrationSeq:identity?.narrationSeq});
+ // The legacy narrationSeq field acknowledged dispatch, so it is deliberately
+ // not a completion baseline. Replay the current unconfirmed event once.
+ const last=identity?.completedNarrationSeq;
+ const cue=sharedNarration(m.room,prev,m.locale,{resumed,lastNarrationSeq:Number.isSafeInteger(last)&&last>=0?last:0});
  if(cue.chimeSeat)chime(cue.chimeSeat);
- if(cue.text&&say(cue.text))rememberNarration(cue.narrationSeq);
+ narration.offer(cue,narrationContext());
 }
-// This cursor acknowledges a TTS dispatch, not proof of complete listening.
+// This cursor acknowledges the natural end of local audio playback.
 // It survives a page/socket restart and contains no narration or private body.
-function rememberNarration(seq){
- if(!identity?.token||!Number.isSafeInteger(seq)||seq<0)return
- const previous=Number.isSafeInteger(identity.narrationSeq)&&identity.narrationSeq>=0?identity.narrationSeq:-1
+function rememberNarration(seq,context){
+ if(identity!==context.identity||connection!==context.socket||identity?.campaign!==context.campaign||identity?.player!==context.player||!identity?.token||!Number.isSafeInteger(seq)||seq<0)return
+ const previous=Number.isSafeInteger(identity.completedNarrationSeq)&&identity.completedNarrationSeq>=0?identity.completedNarrationSeq:-1
  if(seq<=previous)return
- identity.narrationSeq=seq;storeSeat(identity.token)
+ identity.completedNarrationSeq=seq;storeSeat(identity.token)
 }
 function storeSeat(token){
  identity.token=token
@@ -175,7 +189,7 @@ function endCommand(){
  const req=request;request=null;m.busy=false;clearTimeout(commandTimer);return req
 }
 function disconnect(){
- cancelCapture();voice.stop();conceal()
+ cancelCapture();stopNarration();conceal()
  clearTimeout(reconnectTimer);endCommand()
  const old=connection;connection=null;old?.close()
 }
@@ -220,7 +234,7 @@ function connect(start){
   }else{
    if(prev?.phase!==packet.phase)intentDrafts.clear()
    if(packet.plans.length||packet.reactions.length||prev?.phase!==packet.phase||prev?.turn_floor!==packet.turn_floor)m.pane=''
-   if(req?.type==='TABLE_PROPOSE'&&packet.result==='ok'&&packet.plans.some(p=>p.seat===req.seat_index))intentDrafts.set(req.seat_index,'')
+   if(req?.type==='TABLE_PROPOSE'&&packet.result==='ok')intentDrafts.set(req.seat_index,'')
    if(packet.phase==='combat'||prev?.turn_floor!==packet.turn_floor||!member(m.seat))selectSeat(active()?.seat_index??packet.reactions[0]?.seat??1)
   }
   draw()
@@ -232,7 +246,7 @@ function connect(start){
  }
  ws.onclose=()=>{
   if(ws!==connection)return
-  cancelCapture();voice.stop();conceal();endCommand();draw()
+  cancelCapture();stopNarration();conceal();endCommand();draw()
   if(identity?.token){
    notice(ui('Reconnecting'))
    reconnectTimer=setTimeout(()=>connect(()=>send('SEAT_RESUME')),1100)
@@ -250,7 +264,7 @@ function send(type,body={}){
  return packet
 }
 function newWorld(){
- disconnect();voice.stop();clearTranscript();disarm();conceal();identity=null
+ disconnect();stopNarration();clearTranscript();disarm();conceal();identity=null
  m.stage='world';m.pane='';m.room=null;m.seat=1;m.hero={};intentDrafts.clear();m.rotated=false
  for(let i=1;i<=4;i++)draft[i]=undefined
  lastDie=undefined;disposeDice?.();disposeDice=null;stage?.dispose();stage=null
@@ -275,7 +289,7 @@ function curtainButton(cmd,label){
 function curtainText(tag,line){const el=document.createElement(tag);el.textContent=line;return el}
 function secret(index){
  const target=member(index);if(!target)return
- cancelCapture();voice.stop();clearTranscript();privacy.open(index)
+ cancelCapture();stopNarration();clearTranscript();privacy.open(index)
  const el=$('#curtain'),body=document.createElement('div');body.dataset.privateBody=''
  const revealButton=curtainButton('reveal-secret',ui('SharedHoldToReveal'))
  revealButton.setAttribute('aria-pressed','false');revealButton.title=ui('OpenCurtain');revealButton.style.touchAction='none'
@@ -296,7 +310,7 @@ function conceal(){
 }
 function holdSecret(el,key){
  if(m.busy||captured||document.hidden||!$('#curtain').open||!privacy.hold(key))return false
- voice.stop();el.setAttribute('aria-pressed','true')
+ stopNarration();el.setAttribute('aria-pressed','true')
  const packet=send('PRIVATE_REVEAL',{seat_index:privacy.seat})
  if(!packet||!privacy.expect(packet.turn_id)){conceal();return false}
  return true
@@ -312,9 +326,12 @@ function click(cmd,index,id){
  if(m.transcript&&!['apply-transcript','cancel-transcript'].includes(cmd))clearTranscript()
  const room=m.room
  switch(cmd){
-  case 'voice':m.voice=!m.voice;save('aetherion.shared.sound',m.voice);if(!m.voice)voice.stop();else if(say($('#subtitle').textContent))rememberNarration(m.room?.narration_seq);break
+  case 'voice':
+   m.voice=!m.voice;save('aetherion.shared.sound',m.voice);stopNarration()
+   if(m.voice){if(m.room)narration.offer({text:$('#subtitle').textContent,narrationSeq:m.room.narration_seq},narrationContext());else say($('#subtitle').textContent)}
+   break
   case 'locale':
-   voice.stop()
+   stopNarration()
    m.locale=m.locale==='ru-RU'?'en-US':'ru-RU'
    save('aetherion.language',m.locale)
    if(identity?.token&&connection?.readyState===WebSocket.OPEN){send('SEAT_RESUME');return}
@@ -336,8 +353,8 @@ function click(cmd,index,id){
   case 'pass':send('FLOOR_PASS',{seat_index:active()?.seat_index,target_player_id:member(index).player_id});return
   case 'propose':
    if(!m.draftText.trim())return
-   send('TABLE_PROPOSE',{text:m.draftText.trim()});return
-  case 'action':send('TABLE_ACTION',{seat_index:active()?.seat_index,action:id});return
+   send('TABLE_PROPOSE',{text:m.draftText.trim(),intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'});return
+  case 'action':send('TABLE_ACTION',{seat_index:active()?.seat_index,action:id,intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'});return
   case 'accept-plan':case 'cancel-plan':send('STAKE_CONFIRM',{seat_index:index,proposal_id:id,accept:cmd==='accept-plan'});return
   case 'react':{
    const w=room.reactions.find(r=>r.seat===index),option=w?.options.find(o=>o.id===id)
@@ -387,7 +404,7 @@ document.addEventListener('submit',e=>{
 })
 function press(el,key){
  if(!el||el.disabled||captured||m.busy||m.armed||privacy.seat!==null)return
- readDraft();clearTranscript()
+ readDraft();clearTranscript();stopNarration()
  const index=Number(el.dataset.seat)
  if(voice.start(index,m.locale))captured={index,key}
 }
@@ -416,7 +433,7 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)press(el,e.code)
 })
 document.addEventListener('keyup',e=>{releaseSecret(e.code);release(e.code)})
-function cover(){cancelCapture();voice.stop();clearTranscript();conceal();if($('#transcript'))draw()}
+function cover(){cancelCapture();stopNarration();clearTranscript();conceal();if($('#transcript'))draw()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cover()})
 window.addEventListener('pagehide',cover)
 window.addEventListener('blur',cover)

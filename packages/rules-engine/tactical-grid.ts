@@ -77,14 +77,14 @@ function distance(scene:UnifiedTacticalScene,a:GridPoint,b:GridPoint){return sce
  * is clear; a ray entering the obstacle from that face is blocked. Endpoint
  * contact alone does not put a target behind cover. Source inside solid cover
  * is blocked, including a zero-length aim into that solid cell. */
-function segmentEntry(a:GridPoint,b:GridPoint,box:TacticalObstacle):number|null{
+function segmentEntry(a:GridPoint,b:GridPoint,box:TacticalObstacle,includeBase=true):number|null{
  let enter=0,leave=1;
  const axes:[number,number,number,number][]=[
   [a.x,b.x,box.x-box.widthFt/2,box.x+box.widthFt/2],
   [a.y,b.y,box.y-box.heightFt/2,box.y+box.heightFt/2],
   ...(box.verticalHeightFt===undefined?[]:[[a.z,b.z,box.z??0,(box.z??0)+box.verticalHeightFt] as [number,number,number,number]]),
  ];
- for(const [index,[start,end,min,max]] of axes.entries()){const delta=end-start;if(delta===0){if((index===2?start<min:start<=min)||start>=max)return null;continue}let first=(min-start)/delta,last=(max-start)/delta;if(first>last)[first,last]=[last,first];enter=Math.max(enter,first);leave=Math.min(leave,last);if(enter>=leave)return null}
+ for(const [index,[start,end,min,max]] of axes.entries()){const delta=end-start;if(delta===0){if((index===2&&includeBase?start<min:start<=min)||start>=max)return null;continue}let first=(min-start)/delta,last=(max-start)/delta;if(first>last)[first,last]=[last,first];enter=Math.max(enter,first);leave=Math.min(leave,last);if(enter>=leave)return null}
  return enter<1&&leave>0?Math.max(0,enter):null;
 }
 function endpointToken(token:GridToken,from:GridPoint,to:GridPoint){return same(token,from)||same(token,to)}
@@ -94,9 +94,9 @@ function checkedCover(scene:UnifiedTacticalScene,from:GridPoint,to:GridPoint,ign
  for(const token of Object.values(scene.tokens)){
   if(!token.alive||endpointToken(token,from,to)||ignoreIds.includes(token.id))continue;
   const body:TacticalObstacle={id:token.id,kind:'barricade',x:token.x,y:token.y,z:token.z,widthFt:token.sizeFt,heightFt:token.sizeFt,verticalHeightFt:token.sizeFt,cover:'half',blocksLineOfEffect:false};
-  // z is the actor's plane; a ground-level ray crosses that occupied plane.
-  const planarBody={...body,z:token.z-token.sizeFt/2};
-  if(segmentEntry(from,to,planarBody)!==null&&ranks.half>ranks[best])best='half';
+  // z is the creature's base, not the centre of its vertical body. The base
+  // plane is included so ground rays retain their intervening-creature cover.
+  if(segmentEntry(from,to,body)!==null&&ranks.half>ranks[best])best='half';
  }
  return best;
 }
@@ -111,12 +111,32 @@ export function coverBonus(cover:CoverLevel):{acBonus:number|null;dexSaveBonus:n
  if(cover==='total')return {acBonus:null,dexSaveBonus:null,targetable:false};
  const bonus=cover==='half'?2:cover==='three_quarters'?5:0;return {acBonus:bonus,dexSaveBonus:bonus,targetable:true};
 }
+export type TacticalMoveAdmission={allowed:true}|{allowed:false;reason:'invalid_destination'|'outside_bounds'|'occupied'|'solid_obstacle';blockerId?:string};
+/** Validate a straight move without mutating its source. A creature cannot end
+ * its move in another living creature's space. Passing through creatures is
+ * separate from endpoint occupancy; solid geometry blocks the swept body.
+ * Adjacent footprint edges and flush vertical faces do not overlap. */
+export function evaluateTacticalMove(scene:UnifiedTacticalScene,actorId:string,destination:GridPoint):TacticalMoveAdmission{
+ validateTacticalScene(scene);id(actorId);const mover=own(scene.tokens,actorId)?scene.tokens[actorId]:undefined;if(!mover)fail('Unknown moving token');
+ try{point(destination,'movement destination')}catch(error){if(error instanceof RangeError)return {allowed:false,reason:'invalid_destination'};throw error}
+ if(!insideBounds(scene,destination))return {allowed:false,reason:'outside_bounds'};
+ for(const other of Object.values(scene.tokens))if(other.id!==actorId&&other.alive&&
+  Math.abs(destination.x-other.x)<(mover.sizeFt+other.sizeFt)/2&&Math.abs(destination.y-other.y)<(mover.sizeFt+other.sizeFt)/2&&
+  destination.z<other.z+other.sizeFt&&destination.z+mover.sizeFt>other.z)return {allowed:false,reason:'occupied',blockerId:other.id};
+ for(const obstacle of scene.obstacles){if(!obstacle.blocksLineOfEffect)continue;
+  const swept:TacticalObstacle={...obstacle,widthFt:obstacle.widthFt+mover.sizeFt,heightFt:obstacle.heightFt+mover.sizeFt,
+   ...(obstacle.verticalHeightFt===undefined?{}:{z:(obstacle.z??0)-mover.sizeFt,verticalHeightFt:obstacle.verticalHeightFt+mover.sizeFt})};
+  if(segmentEntry(mover,destination,swept,false)!==null)return {allowed:false,reason:'solid_obstacle',blockerId:obstacle.id};
+ }
+ return {allowed:true};
+}
 function hp(value:unknown,label:string){if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)fail(`Invalid ${label}`)}
 function token(id:string,name:string,side:GridToken['side'],p:GridPoint,alive:boolean):GridToken{return {id,name,side,...p,sizeFt:5,alive}}
 function overlapsObstacle(p:GridPoint,obstacle:TacticalObstacle){return Math.abs(p.x-obstacle.x)<(5+obstacle.widthFt)/2&&Math.abs(p.y-obstacle.y)<(5+obstacle.heightFt)/2}
-export function migrateSoloZonesToGrid(input:{heroName:string;heroHp:number;enemy:LegacySoloEnemy}):UnifiedTacticalScene{
+export function migrateSoloZonesToGrid(input:{heroName:string;heroHp:number;heroDead?:boolean;enemy:LegacySoloEnemy}):UnifiedTacticalScene{
  record(input,'solo migration');text(input.heroName,'hero name');hp(input.heroHp,'hero HP');record(input.enemy,'enemy');text(input.enemy.name,'enemy name');hp(input.enemy.hp,'enemy HP');if(![0,1,2].includes(input.enemy.zone))fail('Unknown legacy solo zone');
- const mainX=[5,20,50][input.enemy.zone],tokens:Record<string,GridToken>={hero:token('hero',input.heroName,'party',{x:0,y:0,z:0},input.heroHp>0),main:token('main',input.enemy.name,'enemy',{x:mainX,y:0,z:0},input.enemy.hp>0)};
+ if(input.heroDead!==undefined)bool(input.heroDead,'hero dead');
+ const mainX=[5,20,50][input.enemy.zone],tokens:Record<string,GridToken>={hero:token('hero',input.heroName,'party',{x:0,y:0,z:0},input.heroDead!==true),main:token('main',input.enemy.name,'enemy',{x:mainX,y:0,z:0},input.enemy.hp>0)};
  const obstacles:TacticalObstacle[]=input.enemy.arena==='spire'?[{id:'spire-pillar-1',kind:'pillar',x:10,y:5,widthFt:5,heightFt:5,cover:'total',blocksLineOfEffect:true}]:[];
  if(input.enemy.minion){const minion=input.enemy.minion;text(minion.name,'minion name');hp(minion.hp,'minion HP');if(minion.adjacentToMain!==undefined)bool(minion.adjacentToMain,'adjacentToMain');const adjacent=minion.adjacentToMain!==false;
   const candidates=adjacent?[{x:mainX,y:5,z:0},{x:mainX,y:-5,z:0},{x:mainX+5,y:0,z:0},{x:mainX-5,y:0,z:0}]:[{x:mainX+15,y:0,z:0},{x:mainX+15,y:5,z:0},{x:mainX+15,y:-5,z:0}];

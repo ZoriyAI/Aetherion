@@ -2,7 +2,7 @@ import {tableText} from './shared-locale.js';
 
 /** Compose one public utterance per snapshot transition. Private replies never
  * enter this function. A durable public sequence permits an unseen committed
- * GM event on resume while an already-dispatched event is never restarted. */
+ * GM event on resume while an already-completed event is never restarted. */
 export function sharedNarration(room,previous,locale,{resumed=false,now=Date.now(),lastNarrationSeq=NaN}={}){
  const ui=(key,args={})=>tableText(locale,key,args);
  const actor=room.seats?.find(seat=>seat.player_id===room.turn_floor);
@@ -40,4 +40,40 @@ export function sharedNarration(room,previous,locale,{resumed=false,now=Date.now
   chimeSeat=actor.seat_index;
  }
  return {text:lines.join(' '),chimeSeat,narrationSeq:newNarration?sequence:null};
+}
+
+/** Volatile public speech only. Receipt, dispatch and natural-end completion are
+ * separate; the caller persists only onComplete's numeric sequence. Context is
+ * the exact identity/socket/locale captured when the public cue was received. */
+export function createSharedNarrationPlayback({speak,stop,canPlay,onComplete,onError=()=>{}}){
+ let generation=0,current=null,queue=[],received=null,dispatched=null,completed=null;
+ const valid=value=>Number.isSafeInteger(value)&&value>=0;
+ function cancel(){
+  generation++;current=null;queue=[];received=dispatched=completed=null;stop();
+ }
+ async function drain(){
+  if(current||!queue.length)return;
+  const item=queue.shift(),token=generation;
+  if(!canPlay(item.context)){queue=[];return;}
+  current=item;dispatched=item.cue.narrationSeq;
+  let ok=false;
+  try{ok=await speak(item.cue.text,item.context);}catch(error){if(token===generation&&current===item&&canPlay(item.context))onError(error);}
+  if(token!==generation||current!==item)return;
+  current=null;
+  if(ok!==true||!canPlay(item.context)){queue=[];return;}
+  if(valid(item.cue.narrationSeq)){
+   completed=item.cue.narrationSeq;onComplete(completed,item.context);
+  }
+  void drain();
+ }
+ function offer(cue,context){
+  const seq=cue.narrationSeq;
+  const stale=valid(seq)&&received!==null&&seq<received;
+  if(valid(seq))received=received===null?seq:Math.max(received,seq);
+  if(stale||!cue.text||!canPlay(context))return false;
+  // Repeated ROOM_SYNC during synthesis/playback cannot restart the source.
+  if(valid(seq)&&((valid(completed)&&seq<=completed)||current?.cue.narrationSeq===seq||queue.some(item=>item.cue.narrationSeq===seq)))return false;
+  queue.push({cue,context});void drain();return true;
+ }
+ return {offer,cancel,getState:()=>({receivedNarrationSeq:received,dispatchedNarrationSeq:dispatched,completedNarrationSeq:completed})};
 }

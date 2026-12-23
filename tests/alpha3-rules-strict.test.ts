@@ -64,7 +64,8 @@ test('object fire/poison/psychic case handling preserves raw threshold before vu
 });
 test('bard live API uses actual d6 and prefers weapon over a blind default Mockery recommendation',()=>{
  let g=combat(classGame('bard'));g.hero.hp=g.hero.maxHp;const advice=recommendBattleAction(g);assert.ok(advice);assert.notEqual(advice.id,'class:spell:bard:vicious-mockery');
- g=sessionAct(g,'class:spell:bard:vicious-mockery',undefined,(min,max)=>max===20?min:max);assert.equal(g.pending!.damage,6);g=sessionAct(g,'roll',undefined,low);assert.ok(g.enemy!.sapped===false||g.enemy!.round>1);
+ g=sessionAct(g,'class:spell:bard:vicious-mockery',undefined,(min,max)=>max===20?min:max);assert.equal(g.pending!.damage,6);g=sessionAct(g,'roll',undefined,low);assert.equal(g.enemy!.sapped,true);assert.equal(g.enemy!.round,1);
+ g=sessionAct(g,'class:end-turn',undefined,low);assert.equal(g.enemy!.round,2);
 });
 
 test('live concentration save sees temp HP absorption; character sync preserves legitimate temp HP above the legacy ward cap',()=>{

@@ -9,6 +9,7 @@ import {sceneActions,resolveExploration,stepCombat,announce} from './table-scene
 import {partyCombatView} from './party-combat.ts'
 import {matchCombatAction} from './table-combat-intent.ts'
 import type {TableIntentProposal} from './table-intent.ts'
+import {PARTY_SPELLS} from './party-combat-rules.ts'
 
 type Plan={seat:SeatIndex,id:string,action:string,text:string,stake:string}
 export type SharedDevice={table:SharedTableState,plans:Plan[],narrationSeq?:number}
@@ -44,7 +45,20 @@ export function combatProposal(s:Scene,p:string,statement:string):TableIntentPro
  const players=Object.keys(s.actors)
  const targets=participants.map(t=>({id:t.id,name:t.name,side:t.side,...(players.includes(t.id)?{seat:players.indexOf(t.id)+1}:{})}))
  const action=matchCombatAction(statement,actions,targets,p)
- return action?{action:action.id,stake:action.label}:decline
+ return action?{action:action.id,stake:[action.label,action.detail].filter(Boolean).join(' · ')}:decline
+}
+/** A declaration already names the ordinary action and its target. Optional
+ * resources and area risks remain separate decisions, never inferred payments. */
+export function directCombatDeclaration(s:Scene,p:string,proposal:TableIntentProposal):proposal is Extract<TableIntentProposal,{action:string}>{
+ if(s.config.strictDnd2024!==true||s.phase!=='combat'||!s.combat||s.combat.window||s.floor!==p||s.proposal||s.shared?.plans.length||!('action' in proposal))return false
+ const action=partyCombatView(s.combat,s.actors,p).actions.find(a=>a.id===proposal.action)
+ if(!action)return false
+ if(/^(?:end-turn|dodge|dash|disengage|stand|stow-weapon|draw-weapon|stow-focus|draw-focus|end-concentration)$/.test(action.id))return true
+ const [kind,selection]=action.id.split(':')
+ if(kind==='attack'||kind==='throw'){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
+ // A specifically named cantrip has no hidden spell-slot or class-use choice.
+ const spell=kind==='cast'?PARTY_SPELLS[selection]:undefined
+ return !!spell&&spell.level===0&&!spell.area
 }
 export function conflict(plans:Plan[]){
  const active=plans.map(p=>p.action)

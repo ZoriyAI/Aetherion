@@ -1,3 +1,4 @@
+import {partyFixtureJson} from './fixtures/tactical-state.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,type RNG} from '../src/game.ts';
@@ -101,7 +102,7 @@ test('real shared SQLite API admits reduction, reconnects to redirect and dedupl
   const seats=seed.prepare('SELECT player_id FROM campaign_seats WHERE campaign_id=? ORDER BY seat_index').all(cid) as {player_id:string}[];
   const rename=(value:unknown)=>JSON.parse(JSON.stringify(value).replaceAll('"monk"',JSON.stringify(seats[0].player_id)).replaceAll('"ally"',JSON.stringify(seats[1].player_id)));
   scene.actors={[seats[0].player_id]:actors.monk,[seats[1].player_id]:actors.ally};scene.combat=rename(c);scene.phase='combat';scene.floor=owner;scene.deadline={id:c.window!.id,at:Date.now()+120000};
-  seed.prepare('UPDATE campaigns SET state=? WHERE id=?').run(JSON.stringify(scene),cid);seed.close();store=openStore(file);
+  seed.prepare('UPDATE campaigns SET state=? WHERE id=?').run(partyFixtureJson(cid,scene),cid);seed.close();store=openStore(file);
   const reduction=packet('REACTION_DECISION',{decision:'use',action_id:'deflect-attacks',window_id:c.window!.id});assert.equal((await store.table.handle(reduction)).result,'ok');version=store.table.project(cid,owner).state_version;assert.equal(version,1);assert.equal((await store.table.handle(reduction)).result,'duplicate');
   const read=()=>{const db=new Database(file,{readonly:true});try{return JSON.parse((db.prepare('SELECT state FROM campaigns WHERE id=?').get(cid) as {state:string}).state) as Scene}finally{db.close()}};
   const reduced=read();assert.equal(reduced.actors[owner].pilot!.sheet.resources.focus.remaining,originalFocus);assert.equal(reduced.combat!.state.actors[owner].reactionAvailable,false);assert.equal(reduced.combat!.window!.trigger,'deflect_redirect');const deadline=reduced.deadline!.at;

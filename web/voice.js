@@ -6,7 +6,7 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   const win=globalThis.window,nav=globalThis.navigator;
   const buttons=new Set();
   let locale='ru-RU',state='idle',base='/audio',capabilities={local:false,stt:false,tts:false,ttsLocales:[]};
-  let held=false,unlocked=false,epoch=0,recorder=null,mic=null,source=null,audio=null,analyser=null,meter,holdLimit,request=null,finalText='';
+  let held=false,unlocked=false,epoch=0,recorder=null,mic=null,source=null,audio=null,analyser=null,meter,holdLimit,request=null,finalText='',playback=null;
   const message=key=>tableText(locale,key);
   const mediaAvailable=()=>!!(nav?.mediaDevices?.getUserMedia&&win?.MediaRecorder);
   const audioAvailable=()=>!!(win?.AudioContext||win?.webkitAudioContext);
@@ -31,6 +31,9 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   function tracksOff(){if(mic){mic.getTracks().forEach(track=>track.stop());mic=null;}}
   function stop(){
     epoch++;held=false;clearTimeout(holdLimit);request?.abort();request=null;
+    // stop() can itself trigger an ended event. Settle and invalidate first so
+    // only an uninterrupted natural end can acknowledge a narration.
+    const pending=playback;playback=null;pending?.(false);
     const active=recorder;recorder=null;
     if(active&&active.state!=='inactive'){active.onstop=null;active.ondataavailable=null;active.stop();}
     tracksOff();if(source){source.onended=null;try{source.stop();}catch{/* An already-ended source needs no further cancellation. */}source.disconnect();source=null;}zero();publish('idle');
@@ -83,16 +86,32 @@ export function createVoice({onText=()=>{},onState=()=>{},onLevel=()=>{},onSpect
   }
   async function speak(text,speaker='gm'){
     stop();const token=epoch;
-    if(!capabilities.local||!capabilities.tts){onError(message('VoiceTextOnly'));return;}
-    if(!audioAvailable()||(!unlocked&&!nav?.userActivation?.isActive)){onError(message('VoiceEnableReadAloud'));return;}
-    if(capabilities.ttsLocales.length&&!capabilities.ttsLocales.includes(locale)){onError(message('VoiceLanguageMissing'));return;}
-    unlocked=true;const value=String(text??'').replace(/\[(?:emotion|voice|ambient):\s*[\w-]{1,50}\]/gi,'').trim();if(!value)return;
+    if(!capabilities.local||!capabilities.tts){onError(message('VoiceTextOnly'));return false;}
+    if(!audioAvailable()||(!unlocked&&!nav?.userActivation?.isActive)){onError(message('VoiceEnableReadAloud'));return false;}
+    if(capabilities.ttsLocales.length&&!capabilities.ttsLocales.includes(locale)){onError(message('VoiceLanguageMissing'));return false;}
+    unlocked=true;const value=String(text??'').replace(/\[(?:emotion|voice|ambient):\s*[\w-]{1,50}\]/gi,'').trim();if(!value)return false;
+    // Own the result before context resume, fetch and decode so stop() resolves
+    // promptly even when an underlying browser promise ignores cancellation.
+    const completed=new Promise(resolve=>{playback=resolve;});
+    void play();
+    return completed;
+    async function play(){
     try{
       const ctx=await context();if(token!==epoch)return;publish('processing');request=new AbortController();
       const response=await fetch(base+'/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:value.slice(0,1800),locale,speaker:speaker==='npc'?'npc':'gm'}),signal:request.signal});
       if(!response.ok)throw new Error('local_tts_failed');const buffer=await ctx.decodeAudioData(await response.arrayBuffer());if(token!==epoch)return;
-      source=ctx.createBufferSource();source.buffer=buffer;measure(source,true);source.onended=()=>{if(token!==epoch)return;source=null;zero();publish('idle');};publish('speaking');source.start();
-    }catch(error){if(token!==epoch)return;console.warn('Local audio playback failed:',error?.name,error?.message);zero();publish('error');onError(message('VoicePlaybackFailed'));}
+      const playing=source=ctx.createBufferSource();playing.buffer=buffer;measure(playing,true);
+      playing.onended=()=>{
+        if(token!==epoch||source!==playing)return;
+        const done=playback;playback=null;source=null;playing.onended=null;playing.disconnect();zero();publish('idle');done?.(true);
+      };
+      publish('speaking');playing.start();
+    }catch(error){
+      if(token!==epoch)return;
+      console.warn('Local audio playback failed:',error?.name,error?.message);
+      stop();publish('error');onError(message('VoicePlaybackFailed'));
+    }
+    }
   }
   if(win?.location?.origin)void setLocal('/audio');
   return {bind,speak,stop,setLocal,setLocale(next){if(!['ru-RU','en-US'].includes(next))throw new TypeError('Unsupported voice locale');stop();locale=next;publish('idle');}};

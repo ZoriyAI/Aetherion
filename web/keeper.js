@@ -17,7 +17,7 @@ const clamp = value => THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
 const PALETTES = {
   fantasy: ['#4de5ef', '#d8ac65'],
   cyberpunk: ['#21dfff', '#b65bff'],
-  danger: ['#f87d5a', '#f6b156'],
+  danger: ['#70d9ff', '#edc586'],
   gold: ['#f4c47a', '#fff0bb'],
 };
 
@@ -179,7 +179,10 @@ export function mountKeeper(host, mode = 'fantasy') {
           `).replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;', `
             vec3 outgoingLight = reflectedLight.indirectDiffuse;
             float lum = dot(outgoingLight, vec3(.2126,.7152,.0722));
-            outgoingLight = mix(outgoingLight, keeperTint * lum * 1.16, .21);
+            // The combat apparition stays icy blue. The opponent's health and
+            // peril indicators carry the red, never a red filter over the GM.
+            float cold = step(.9, keeperTint.b);
+            outgoingLight = mix(outgoingLight, keeperTint * lum * (1.16+cold*.36), .21+cold*.48);
             float scan = sin(vMapUv.y * 980.0 - keeperTime * 1.35) * .024;
             float sweep = exp(-pow((vMapUv.y-fract(keeperTime*.052))/.018, 2.0));
             outgoingLight += keeperTint * (scan + sweep*.09) * (.22 + lum);

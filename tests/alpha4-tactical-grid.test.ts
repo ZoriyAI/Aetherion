@@ -39,9 +39,10 @@ test('4+ colliding party actors use [0,+5,-5,+10,-10,+15] and each X column rest
 
 test('solo zone migration preserves life flags and actual Spire obstacle, with adjacent minion outside its footprint',()=>{
  for(const zone of [0,1,2]){const s=migrateSoloZonesToGrid({heroName:'Hero',heroHp:0,enemy:{name:'Enemy',hp:10,zone,arena:'spire',minion:{name:'Minion',hp:0,adjacentToMain:true}}});
-  assert.equal(s.tokens.main.x,[5,20,50][zone]);assert.equal(s.tokens.hero.alive,false);assert.equal(s.tokens.minion.alive,false);assert.equal(gridDistanceFt(s.tokens.main,s.tokens.minion),5);assert.equal(s.obstacles.length,1);const o=s.obstacles[0],m=s.tokens.minion;assert.ok(Math.abs(m.x-o.x)>=(5+o.widthFt)/2||Math.abs(m.y-o.y)>=(5+o.heightFt)/2);
+  assert.equal(s.tokens.main.x,[5,20,50][zone]);assert.equal(s.tokens.hero.alive,true);assert.equal(s.tokens.minion.alive,false);assert.equal(gridDistanceFt(s.tokens.main,s.tokens.minion),5);assert.equal(s.obstacles.length,1);const o=s.obstacles[0],m=s.tokens.minion;assert.ok(Math.abs(m.x-o.x)>=(5+o.widthFt)/2||Math.abs(m.y-o.y)>=(5+o.heightFt)/2);
  }
  assert.equal(migrateSoloZonesToGrid({heroName:'Hero',heroHp:10,enemy:{name:'Enemy',hp:1,zone:0}}).obstacles.length,0);
+ assert.equal(migrateSoloZonesToGrid({heroName:'Hero',heroHp:0,heroDead:true,enemy:{name:'Enemy',hp:1,zone:0}}).tokens.hero.alive,false);
  assert.equal(migrateSoloZonesToGrid({heroName:'Hero',heroHp:10,enemy:{name:'Enemy',hp:1,zone:0,minion:{name:'Minion',hp:1,adjacentToMain:false}}}).tokens.minion.x,20);
 });
 
@@ -83,6 +84,15 @@ test('obstacle faces distinguish outgoing, incoming, tangential and zero-length 
 test('explicit obstacle vertical span blocks ground rays and allows rays above its top',()=>{
  const s=scene();s.obstacles=[{...wall(),z:0,verticalHeightFt:5}];assert.equal(evaluateCover(s,p(),p(20)),'total');assert.equal(evaluateCover(s,p(0,0,5),p(20,0,5)),'none');
  s.obstacles=[wall()];assert.equal(evaluateCover(s,p(0,0,20),p(20,0,20)),'total');
+});
+
+test('DEF-06 creature cover starts at its base: Large bodies cover ground and five feet, never below their base',()=>{
+ const s=scene();s.tokens.large={...token('large',10),sizeFt:10};
+ for(const z of [0,5])assert.equal(evaluateCover(s,p(0,0,z),p(20,0,z)),'half');
+ for(const z of [-5,10])assert.equal(evaluateCover(s,p(0,0,z),p(20,0,z)),'none');
+ s.tokens.large.z=10;
+ assert.equal(evaluateCover(s,p(0,0,5),p(20,0,5)),'none');
+ assert.equal(evaluateCover(s,p(0,0,10),p(20,0,10)),'half');
 });
 
 test('only exposed unattended unburned flammables ignite, with the same range and Total Cover test as creatures',()=>{

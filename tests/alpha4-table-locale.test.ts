@@ -1,3 +1,4 @@
+import {partyFixtureJson} from './fixtures/tactical-state.ts';
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
@@ -123,7 +124,7 @@ test('switching during an actual combat window changes available labels, never r
   }
   assert.ok(scene.combat.window,'fixture must contain a real pending cast/Shield window')
   scene.deadline={id:scene.combat.window.id,at:1}
-  const db=new Database(t.file);db.prepare('UPDATE campaigns SET state=? WHERE id=?').run(JSON.stringify(scene),t.campaign);db.close()
+  const db=new Database(t.file);db.prepare('UPDATE campaigns SET state=? WHERE id=?').run(partyFixtureJson(t.campaign,scene),t.campaign);db.close()
   const before=t.read(),old=t.view(),windowId=old.combat!.window!.id
   await t.send('SEAT_RESUME',1,{locale:'en-US'})
   const next=t.view();assert.equal(next.combat!.window!.id,windowId);assert.equal(next.window?.expires_at_ms,old.window?.expires_at_ms)
@@ -134,5 +135,92 @@ test('switching during an actual combat window changes available labels, never r
   assert.ok(next.combat!.participants.filter(p=>p.side==='enemy').every(p=>!/Дозорный|Маг у ворот/.test(p.name)))
   assert.deepEqual(next.combat!.self.slots,old.combat!.self.slots)
   assert.deepEqual(next.combat!.self.resources,old.combat!.self.resources)
+ }finally{t.close()}
+})
+
+async function tacticalTable(mode:'shared_device'|'multi_device'){
+ const t=await table(mode)
+ try{
+  await t.send('SEAT_READY',1,{hero});await t.send('SEAT_READY',2,{hero:{...second,classId:'wizard',backgroundId:'sage'}});await t.send('TABLE_START')
+  const s=t.read(),owner=t.players[0]
+  for(const a of Object.values(s.actors))Object.assign(a,{partySpellLoadout:{wizard:['fire-bolt','shield','counterspell','fireball']}})
+  s.actors[owner].pilot!.sheet.abilities.dex=30
+  const c=s.combat=beginPartyCombat(s.actors,min=>min)
+  assert.equal(partyCombatView(c,s.actors,owner).active,owner)
+  s.phase='combat';s.floor=owner;s.campaign!.battles=1
+  const seed=()=>{
+   const db=new Database(t.file)
+   try{db.prepare('UPDATE campaigns SET state=? WHERE id=?').run(partyFixtureJson(t.campaign,s),t.campaign)}finally{db.close()}
+  }
+  return {t,s,c,owner,seed}
+ }catch(e){t.close();throw e}
+}
+for(const mode of ['multi_device','shared_device'] as const)test('DEF-10 '+mode+' requires the committed Fireball geometry after reopen, keeps a stale plan and never pays twice',async()=>{
+ const {t,s,c,owner,seed}=await tacticalTable(mode)
+ try{
+  seed()
+  const action=partyCombatView(c,s.actors,owner).actions.find(a=>a.id.startsWith('cast:fireball:')&&!a.id.endsWith('=0,0,0'))!.id
+  const slots=c.profiles[owner].standardSlots[2]
+  if(mode==='shared_device')assert.equal((await t.send('TABLE_ACTION',1,{action})).result,'ok')
+  const type=mode==='shared_device'?'STAKE_CONFIRM':'TABLE_ACTION'
+  const extra=mode==='shared_device'?{proposal_id:t.view().plans![0].id,accept:true,action:'guard'}:{action}
+  t.reopen()
+  const before=t.read(),version=t.view().state_version,digest=before.combat!.tacticalScene!.tacticalLock!.geometry_digest
+  assert.equal(t.view().combat!.tacticalScene!.tacticalLock!.geometry_digest,digest)
+  for(const geometry_digest of [undefined,'0'.repeat(64)]){
+   assert.equal((await t.send(type,1,{...extra,geometry_digest})).result,'stale')
+   assert.equal(t.view().state_version,version);assert.deepEqual(t.read(),before)
+  }
+  const packet=t.packet(type,1,{...extra,geometry_digest:digest})
+  assert.equal((await t.store().table.handle(packet)).result,'ok')
+  const paid=t.read()
+  assert.equal(paid.combat!.profiles[owner].standardSlots[2],slots-1)
+  t.reopen();assert.equal((await t.store().table.handle(packet)).result,'duplicate')
+  assert.deepEqual(t.read(),paid);assert.equal(t.view().state_version,version+1)
+ }finally{t.close()}
+})
+
+test('DEF-08 a nested Counterspell can resume across SQLite restarts without reopening an old window or paying twice',async()=>{
+ const {t,s,c,owner,seed}=await tacticalTable('multi_device')
+ try{
+  const guard='npc-guard',mage='npc-mage'
+  // This test encounter explicitly prepares these NPCs. The ordinary gate does not.
+  function grant(actor:string,spell:'counterspell'|'shield'){
+   c.profiles[actor].spells[spell]={classId:'wizard',ability:'int',bonus:6,dc:14}
+   c.state.actors[actor].reactionFeatures.push(spell)
+  }
+  grant(guard,'shield');c.profiles[guard].standardSlots=[2,0,0]
+  partyCombatStep(c,s.actors,owner,'cast:fire-bolt:npc-guard',(min,max)=>max===20?10:min)
+  assert.equal(c.window?.spellCast?.actorId,guard)
+  const root=c.window!.id,cast=c.window!.spellCast!.castId
+  grant(mage,'counterspell');c.profiles[owner].conSave=40;c.profiles[guard].conSave=40
+  s.reactionSeconds=120;s.deadline={id:root,at:Date.now()+120000};seed()
+  const key=(id:string)=>t.campaign+'/battle-1/'+id
+  const db=new Database(t.file)
+  try{
+   db.prepare("INSERT INTO reaction_windows(window_id,campaign_id,state_version,trigger_type,eligible_seats,status,expires_at_ms) VALUES(?,?,?,?,?,'open',?)")
+    .run(key(root),t.campaign,t.view().state_version,c.window!.trigger,JSON.stringify(c.window!.eligible),s.deadline.at)
+  }finally{db.close()}
+  const reply=t.packet('REACTION_DECISION',1,{window_id:root,decision:'use',action_id:'counterspell'})
+  assert.equal((await t.store().table.handle(reply)).result,'ok');t.reopen()
+  assert.equal((await t.store().table.handle(reply)).result,'duplicate')
+  const nested=t.read().combat!.window!.id
+  assert.notEqual(nested,root)
+  const answer=(id:string)=>t.send('REACTION_DECISION',2,{window_id:id,decision:'decline',state_version:t.view().state_version})
+  assert.equal((await answer(nested)).result,'ok');t.reopen()
+  const restored=t.read(),resume=restored.combat!.window!
+  assert.notEqual(resume.id,nested);assert.notEqual(resume.id,root)
+  assert.equal(resume.spellCast!.castId,cast);assert.equal(restored.deadline!.id,resume.id)
+  assert.deepEqual(restored.combat!.state.windows.at(-1)!.responded,[owner])
+  assert.equal(restored.combat!.profiles[guard].standardSlots[0],2)
+  for(const expired of [root,nested])await assert.rejects(answer(expired),/window_closed/)
+  assert.equal((await answer(resume.id)).result,'ok');t.reopen()
+  const resolved=t.read().combat!
+  assert.equal(resolved.window,undefined);assert.equal(resolved.profiles[guard].standardSlots[0],1)
+  assert.equal(resolved.profiles[owner].standardSlots[2],c.profiles[owner].standardSlots[2]-1)
+  const check=new Database(t.file,{readonly:true})
+  try{
+   assert.deepEqual(check.prepare("SELECT window_id FROM reaction_windows WHERE status='resolved' ORDER BY rowid").pluck().all(),[root,nested,resume.id].map(key))
+  }finally{check.close()}
  }finally{t.close()}
 })

@@ -2780,25 +2780,10 @@
       "ru-RU": "Решение после броска",
       "en-US": "After-roll decision"
     },
-    "SoloPlayAimBack": {
-      "table": "Common",
-      "ru-RU": "Предыдущая доступная точка",
-      "en-US": "Previous available center"
-    },
     "SoloPlayAimCancelFree": {
       "table": "Common",
-      "ru-RU": "Без траты действия и ячейки",
-      "en-US": "No action or slot spent"
-    },
-    "SoloPlayAimCenter": {
-      "table": "Common",
-      "ru-RU": "Центр сферы: {Feet} фт",
-      "en-US": "Sphere center: {Feet} ft"
-    },
-    "SoloPlayAimChart": {
-      "table": "Common",
-      "ru-RU": "Сфера: центр {Feet} фт, радиус {Radius} фт. Позиции и цели указаны ниже.",
-      "en-US": "Sphere: center {Feet} ft, radius {Radius} ft. Positions and targets are listed below."
+      "ru-RU": "Отмена",
+      "en-US": "Cancel"
     },
     "SoloPlayAimConfirm": {
       "table": "Common",
@@ -2807,28 +2792,13 @@
     },
     "SoloPlayAimConfirmSelf": {
       "table": "Common",
-      "ru-RU": "Применить и получить урон",
-      "en-US": "Cast and take damage"
-    },
-    "SoloPlayAimCoordinates": {
-      "table": "Common",
-      "ru-RU": "Центр X {X} · Y {Y} · Z {Z} фт",
-      "en-US": "Center X {X} · Y {Y} · Z {Z} ft"
+      "ru-RU": "Применить с риском для себя",
+      "en-US": "Cast, accepting risk to yourself"
     },
     "SoloPlayAimCover": {
       "table": "Common",
       "ru-RU": "Укрытие: +{Bonus} к спасброску",
       "en-US": "Cover: +{Bonus} to save"
-    },
-    "SoloPlayAimDetails": {
-      "table": "Common",
-      "ru-RU": "Расчёт и эффекты",
-      "en-US": "Resolution and effects"
-    },
-    "SoloPlayAimFeet": {
-      "table": "Common",
-      "ru-RU": "{Feet} фт",
-      "en-US": "{Feet} ft"
     },
     "SoloPlayAimFireCount": {
       "table": "Common",
@@ -2837,43 +2807,13 @@
     },
     "SoloPlayAimFireball": {
       "table": "Common",
-      "ru-RU": "Огненный шар · прицеливание",
-      "en-US": "Fireball · choose the center"
-    },
-    "SoloPlayAimForward": {
-      "table": "Common",
-      "ru-RU": "Следующая доступная точка",
-      "en-US": "Next available center"
-    },
-    "SoloPlayAimFullCover": {
-      "table": "Common",
-      "ru-RU": "Полное укрытие",
-      "en-US": "Total cover"
-    },
-    "SoloPlayAimGeometry": {
-      "table": "Common",
-      "ru-RU": "Радиус {Radius} фт · дальность {Range} фт",
-      "en-US": "Radius {Radius} ft · range {Range} ft"
-    },
-    "SoloPlayAimGrid": {
-      "table": "Common",
-      "ru-RU": "Клетка 5 фт · радиус {Radius} фт",
-      "en-US": "5-ft grid · {Radius}-ft radius"
-    },
-    "SoloPlayAimHeight": {
-      "table": "Common",
-      "ru-RU": "Высота Z · {Feet} фт",
-      "en-US": "Height Z · {Feet} ft"
+      "ru-RU": "Огненный шар",
+      "en-US": "Fireball"
     },
     "SoloPlayAimHint": {
       "table": "Common",
-      "ru-RU": "Перемещайте центр сферы. Заклинание сработает только после подтверждения.",
-      "en-US": "Move the sphere’s center. The spell is cast only when you confirm."
-    },
-    "SoloPlayAimLateral": {
-      "table": "Common",
-      "ru-RU": "Смещение Y · {Feet} фт",
-      "en-US": "Offset Y · {Feet} ft"
+      "ru-RU": "Скажите своими словами или выберите ответ.",
+      "en-US": "Speak freely or choose a reply."
     },
     "SoloPlayAimMain": {
       "table": "Common",
@@ -2890,40 +2830,25 @@
       "ru-RU": "нет целей",
       "en-US": "no targets"
     },
-    "SoloPlayAimObstacle": {
-      "table": "Common",
-      "ru-RU": "Преграда",
-      "en-US": "Obstacle"
-    },
     "SoloPlayAimPactSlot": {
       "table": "Common",
-      "ru-RU": "{Level} · договор",
-      "en-US": "{Level} · pact"
-    },
-    "SoloPlayAimPoint": {
-      "table": "Common",
-      "ru-RU": "Точка центра · стрелки клавиатуры или ползунок",
-      "en-US": "Center point · arrow keys or slider"
+      "ru-RU": "{Level} · Магия договора",
+      "en-US": "{Level} · Pact Magic"
     },
     "SoloPlayAimPointUnavailable": {
       "table": "Common",
-      "ru-RU": "Для этой точки нет выбранной ячейки. Переместите центр или выберите другую ячейку.",
-      "en-US": "This center is unavailable with the selected slot. Move the center or choose another slot."
-    },
-    "SoloPlayAimPositionUnknown": {
-      "table": "Common",
-      "ru-RU": "Положение не уточнено",
-      "en-US": "Position unconfirmed"
+      "ru-RU": "Уточните, где должен вспыхнуть огонь. Ячейка сохранена.",
+      "en-US": "Tell me where the fire should erupt. Your slot is still available."
     },
     "SoloPlayAimSafe": {
       "table": "Common",
-      "ru-RU": "Герой вне сферы поражения.",
-      "en-US": "You are outside the blast."
+      "ru-RU": "Вы и союзники вне сферы поражения.",
+      "en-US": "You and your allies are outside the blast."
     },
     "SoloPlayAimSelfWarning": {
       "table": "Common",
-      "ru-RU": "Вы внутри сферы и тоже получите урон.",
-      "en-US": "You are inside the sphere and will also take damage."
+      "ru-RU": "Вы в сфере: возможен урон огнём. Спасбросок Ловкости, сопротивление, иммунитет и Увёртливость могут уменьшить урон или свести его к нулю.",
+      "en-US": "You are in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
     },
     "SoloPlayAimSlot": {
       "table": "Common",
@@ -2932,13 +2857,8 @@
     },
     "SoloPlayAimStandardSlot": {
       "table": "Common",
-      "ru-RU": "{Level} · обычная",
-      "en-US": "{Level} · standard"
-    },
-    "SoloPlayAimTactical": {
-      "table": "Common",
-      "ru-RU": "Тактическая схема · вид сверху",
-      "en-US": "Tactical map · top view"
+      "ru-RU": "{Level} · Обычная",
+      "en-US": "{Level} · Standard"
     },
     "SoloPlayAimTargets": {
       "table": "Common",
@@ -4438,6 +4358,76 @@
       "table": "SharedPhone",
       "ru-RU": "Перенаправить удар или сохранить Фокус",
       "en-US": "Redirect the attack or keep Focus"
+    },
+    "SoloPlayAimAllyWarning": {
+      "table": "Common",
+      "ru-RU": "Союзник в сфере: возможен урон огнём. Спасбросок Ловкости, сопротивление, иммунитет и Увёртливость могут уменьшить урон или свести его к нулю.",
+      "en-US": "Your ally is in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
+    },
+    "SoloPlayAimBothWarning": {
+      "table": "Common",
+      "ru-RU": "Вы и союзник в сфере: возможен урон огнём. Спасброски Ловкости, сопротивление, иммунитет и Увёртливость могут уменьшить урон или свести его к нулю для каждого.",
+      "en-US": "You and your ally are in the sphere: fire damage is possible. Dexterity saves, resistance, immunity and Evasion may reduce or prevent the damage for each of you."
+    },
+    "SoloPlayAimObjectsWarning": {
+      "table": "Common",
+      "ru-RU": "В сфере только горючие предметы: заклинание вызовет возгорание.",
+      "en-US": "Only flammable objects are in the sphere: the spell will ignite them."
+    },
+    "SoloPlayAimConfirmAlly": {
+      "table": "Common",
+      "ru-RU": "Применить с риском для союзника",
+      "en-US": "Cast, accepting risk to your ally"
+    },
+    "SoloPlayAimConfirmBoth": {
+      "table": "Common",
+      "ru-RU": "Применить с риском для обоих",
+      "en-US": "Cast, accepting risk to both"
+    },
+    "SoloPlayAimConfirmObjects": {
+      "table": "Common",
+      "ru-RU": "Поджечь предметы",
+      "en-US": "Ignite objects"
+    },
+    "SoloPlayAttackRoll": {
+      "table": "Common",
+      "ru-RU": "Бросок атаки",
+      "en-US": "Attack roll"
+    },
+    "SoloPlaySavingThrow": {
+      "table": "Common",
+      "ru-RU": "Спасбросок",
+      "en-US": "Saving throw"
+    },
+    "SoloPlayHit": {
+      "table": "Common",
+      "ru-RU": "Попадание",
+      "en-US": "Hit"
+    },
+    "SoloPlayMiss": {
+      "table": "Common",
+      "ru-RU": "Промах",
+      "en-US": "Miss"
+    },
+    "SoloPlaySaveSuccess": {
+      "table": "Common",
+      "ru-RU": "Спасбросок успешен",
+      "en-US": "Save succeeded"
+    },
+    "SoloPlaySaveFailure": {
+      "table": "Common",
+      "ru-RU": "Спасбросок провален",
+      "en-US": "Save failed"
+    },
+    "DeclareAction": {
+      "table": "SharedPhone",
+      "ru-RU": "Заявить действие",
+      "en-US": "Declare action"
+    },
+    "DirectDeclarationHelp": {
+      "table": "SharedPhone",
+      "ru-RU": "Ясную заявку ведущий разрешит по правилам. Если есть риск или не хватает деталей, он уточнит.",
+      "en-US": "A clear declaration goes straight to the rules. The GM asks about risks or missing details."
     }
   }
 }

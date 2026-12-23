@@ -76,12 +76,12 @@ try{
  browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args})
  page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ru-RU'})
  page.setDefaultTimeout(30000)
- const sent=[]
+ const sent=[];let currentRoom
  page.on('console',msg=>{if(msg.type()==='error')report.errors.push(msg.text().slice(0,200))})
  page.on('pageerror',e=>report.errors.push(e.message))
  page.on('websocket',ws=>{
   ws.on('framesent',({payload})=>{const {type,seat_index,locale}=JSON.parse(String(payload));sent.push({type,seat_index,locale})})
-  ws.on('framereceived',({payload})=>{const m=JSON.parse(String(payload));if(m.type==='ERROR')report.errors.push(m.code)})
+  ws.on('framereceived',({payload})=>{const m=JSON.parse(String(payload));if(m.type==='ROOM_SYNC')currentRoom=m;if(m.type==='ERROR')report.errors.push(m.code)})
  })
  const button=(cmd,n)=>page.locator('[data-cmd="'+cmd+'"]'+(n?'[data-seat="'+n+'"]':''))
  await page.goto(base+'/shared.html')
@@ -254,13 +254,25 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#content[aria-busy]'))
  }
  assert.equal(await button('decline-all').count(),0,'unresolved reaction window after 20 decisions')
- const activeTurn=await page.locator('[data-id="end-turn"]').getAttribute('data-seat')
+ const previousTurn=currentRoom.combat.turn,previousVersion=currentRoom.state_version
  await pane('text')
  await page.fill('#intent-form [name=text]','Завершаю ход')
  await page.locator('#intent-form [data-cmd=propose]').tap()
- await button('cancel-plan').waitFor()
- assert.match(await page.locator('.shared-stake').innerText(),/завершить ход|завершение хода/i)
- assert.equal(sent.at(-1).type,'TABLE_PROPOSE')
+ for(let i=0;i<100&&currentRoom.state_version===previousVersion;i++)await delay(50)
+ assert.ok(currentRoom.combat.turn>previousTurn,'Clear end-turn text executes immediately')
+ assert.equal(currentRoom.plans.length,0);assert.equal(await button('accept-plan').count(),0)
+ assert.equal(sent.at(-1).type,'TABLE_PROPOSE');report.directEndTurn=true
+ for(let i=0;i<20;i++){
+  await page.waitForSelector('[data-cmd=decline-all]:enabled, [data-id="end-turn"]:enabled',{state:'attached'})
+  if(!await button('decline-all').count())break
+  await button('decline-all').tap();await page.waitForFunction(()=>!document.querySelector('#content[aria-busy]'))
+ }
+ const activeTurn=await page.locator('[data-id="end-turn"]').getAttribute('data-seat')
+ await pane('actions')
+ // Movement may expose the hero to an Opportunity Attack. Keep its separate
+ // risk review while an ordinary end-turn declaration above needs none.
+ await page.locator('[data-cmd=action][data-id^="move:"]').first().tap()
+ await button('cancel-plan').waitFor();assert.ok(await page.locator('.shared-stake').innerText())
  const measureStake=()=>{
   const stage=document.querySelector('.shared-arena-case').getBoundingClientRect()
   const plan=document.querySelector('.shared-plans').getBoundingClientRect()
@@ -290,7 +302,7 @@ try{
  await button('cancel-plan').tap()
  await button('cancel-plan').waitFor({state:'detached'})
  assert.equal(await page.locator('[data-id="end-turn"]').getAttribute('data-seat'),activeTurn)
- report.endTurnCancelled=true
+ report.movementRiskCancelled=true
  await page.reload()
  await button('resume').tap()
  await page.waitForSelector('.shared-initiative')

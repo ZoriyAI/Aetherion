@@ -113,7 +113,8 @@ sockets.on('connection',ws=>{
       const reply=await db.handle(msg,progress=>send({type:'FORGE_PROGRESS',turn_id,progress}))
       send(reply)
       const v=reply.view
-      if(localAI && reply.result==='ok' && !v.pendingRoll && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
+      // A generated paraphrase must not override a ruling, risk or reaction window.
+      if(localAI && reply.result==='ok' && !v.pendingRoll && v.phase!=='combat' && v.phase!=='death' && (msg.type==='CREATE'||msg.type==='FORGE'||msg.action==='say'||v.phase==='epilogue'||msg.action?.startsWith('travel:'))){
         const version=reply.state_version
         const scene=v.nodes.find(n=>n.current)?.id
         const started=performance.now()

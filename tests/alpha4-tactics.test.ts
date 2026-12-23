@@ -53,6 +53,7 @@ test('Divine Spark reaches a visible Near target, stops at Far and spends Channe
 test('Guiding Bolt hit grants the very next spell attack Advantage, consumed on its roll even on a miss',()=>{
  const h=harness(),g=game('cleric');h.act(g,'class:spell:cleric:guiding-bolt',high);h.resolve(g)
  assert.equal(g.classCombat!.guidingBolt?.expiresRound,2)
+ h.act(g,'class:end-turn')
  h.act(g,'class:spell:cleric:guiding-bolt',low)
  assert.equal(g.pending!.advantage,1);assert.deepEqual(g.pending!.rawFaces,[1,1]);assert.equal(g.classCombat!.guidingBolt,undefined)
  h.resolve(g);assert.equal(g.classCombat!.guidingBolt,undefined,'a miss does not reapply the effect')
@@ -61,10 +62,11 @@ test('Guiding Bolt hit grants the very next spell attack Advantage, consumed on 
 test('Guiding Bolt is target-bound, expires after next turn, and a saving throw does not consume it',()=>{
  const h=harness(),g=game('cleric');minion(g)
  h.act(g,'class:spell:cleric:guiding-bolt',high);h.resolve(g)
+ h.act(g,'class:end-turn')
  g.combatTarget='minion';assert.equal(consumeClassAttackAdvantage(g),false)
  g.combatTarget='main';h.act(g,'class:spell:cleric:sacred-flame',low)
  assert.ok(g.classCombat!.guidingBolt,'the target saving throw is not an attack roll')
- h.resolve(g);assert.equal(consumeClassAttackAdvantage(g),false,'end of next turn expired the unused light')
+ h.resolve(g);h.act(g,'class:end-turn');assert.equal(consumeClassAttackAdvantage(g),false,'end of next turn expired the unused light')
 })
 
 test('Steady Aim is L3+, requires no prior movement and an unused Bonus Action, and menu reads do not mutate',()=>{
@@ -207,6 +209,8 @@ test('live game: Steady Aim blocks movement, feeds the weapon roll and opens rea
  assert.equal(classMovementLocked(g),true)
  const hp=g.enemy!.hp;g=act(g,'roll',undefined,low) as ClassGame
  assert.ok(g.enemy!.hp<hp-12,'weapon critical includes the legal once-per-turn Sneak Attack dice')
+ assert.equal(classMovementLocked(g),true,'spending the Attack action does not end the turn or release Speed lock')
+ g=act(g,'class:end-turn',undefined,low) as ClassGame
  assert.equal(classMovementLocked(g),false,'the real enemy turn advances and releases Speed lock')
  let moved=game('rogue');moved=act(moved,'move',undefined,low) as ClassGame
  assert.ok(!legalActions(moved).some(a=>a.id==='class:rogue:steady-aim'))
@@ -219,6 +223,8 @@ test('live game: Hex transfers after a real marked minion defeat without another
  g=act(g,'class:spell:warlock:eldritch-blast',undefined,high) as ClassGame
  g=act(g,'roll',undefined,low) as ClassGame
  assert.equal(g.enemy!.minion!.hp,0);assert.ok(g.classCombat!.hex!.droppedAt)
+ assert.ok(!legalActions(g).some(a=>a.id==='class:warlock:hex-transfer'),'Hex cannot transfer on the turn its target dropped')
+ g=act(g,'class:end-turn',undefined,low) as ClassGame
  assert.equal(g.combatTarget,'main');assert.ok(legalActions(g).some(a=>a.id==='class:warlock:hex-transfer'))
  g=act(g,'class:warlock:hex-transfer',undefined,low) as ClassGame
  assert.equal(g.classCombat!.hex!.target,'main');assert.equal(g.classCombat!.hex!.ability,'wis')
@@ -226,6 +232,7 @@ test('live game: Hex transfers after a real marked minion defeat without another
  g.enemy!.bonus=100
  const failConcentration:RNG=(lo,hi)=>hi===20?2:lo
  g=act(g,'guard',undefined,failConcentration) as ClassGame
+ if(g.shieldWindow)g=act(g,'reaction:take-hit',undefined,failConcentration) as ClassGame
  assert.equal(g.classCombat!.hex,undefined);assert.equal(classHasConcentration(g),false)
 })
 

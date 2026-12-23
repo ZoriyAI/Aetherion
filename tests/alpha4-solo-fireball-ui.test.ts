@@ -1,33 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chooseFireballAim,fireballOptions,fireballMap} from '../web/play.js';
+import {declarationChoices,fireballOptions} from '../web/play.js';
 
 function option(centerFt:number,{self=false,targets=['main'],slotLevel=3,pool='standard'}:{self?:boolean;targets?:string[];slotLevel?:number;pool?:string}={}){
  return {id:`class:aim:fireball:${centerFt}:${slotLevel}:${pool}`,aim:{centerFt,mainFt:60,radiusFt:20,rangeFt:150,casterHit:self,targets,slotLevel,pool}};
 }
 
-test('Fireball defaults to safety, maximum enemy coverage, then distance to the main target',()=>{
- const choices=[option(10,{self:true,targets:['self','main','minion']}),option(60),option(50,{targets:['main','minion']}),option(45,{targets:['main','minion']})];
- assert.deepEqual(chooseFireballAim(choices),{centerFt:50,pool:'3:standard'});
+test('no best spot is chosen for the player, even with one legal answer',()=>{
+ for(const actions of [[],[option(70)],[option(10,{self:true,targets:['main','self']}),option(60)]]){
+  assert.equal(declarationChoices(actions).selected,undefined);
+ }
 });
 
-test('Fireball refresh preserves the center and chosen slot without retaining a stale action ID',()=>{
- const previous={centerFt:45,pool:'4:pact'};
- assert.deepEqual(chooseFireballAim([option(60),option(45,{slotLevel:4,pool:'pact'})],previous),previous);
- assert.deepEqual(chooseFireballAim([option(60),option(45)],previous),{centerFt:45,pool:'3:standard'});
+test('only an unambiguous current GM suggestion can prefill the declaration',()=>{
+ const speech={...option(45),suggested:true},conflict={...option(50),suggested:true};
+ assert.equal(declarationChoices([option(60),speech]).selected,speech);
+ assert.deepEqual(declarationChoices([option(60),speech]).choices,[speech]);
+ assert.equal(declarationChoices([speech,conflict]).selected,undefined);
+ assert.equal(declarationChoices([option(45)]).selected,undefined);
+ assert.equal(declarationChoices([{...speech,id:'class:aim:fireball:60:3:standard'}]).selected,undefined);
 });
 
-test('Fireball safely reselects when refreshed server actions no longer offer the old point',()=>{
- assert.deepEqual(chooseFireballAim([option(60),option(10,{self:true})],{centerFt:45,pool:'3:standard'}),{centerFt:60,pool:'3:standard'});
- assert.equal(chooseFireballAim([], {centerFt:45,pool:'3:standard'}),null);
+test('different locations with identical consequences share one reply; cover, fires and allies stay distinct',()=>{
+ const plain=option(45),withCover={...plain,aim:{...plain.aim,cover:{main:2}}};
+ const fire=(id:string)=>({...plain,aim:{...plain.aim,ignitions:[id],fires:1}});
+ const ally=option(10,{targets:['main','ally']});
+ const results=[plain,withCover,fire('oil'),fire('cloth'),ally];
+ assert.deepEqual(declarationChoices([...results,option(50)]).choices,results);
 });
 
-test('equal Fireball previews prefer the lowest standard slot and retain explicit self hit when unavoidable',()=>{
- const choices=[option(60,{slotLevel:4}),option(60,{pool:'pact'}),option(60)];
- assert.deepEqual(chooseFireballAim(choices),{centerFt:60,pool:'3:standard'});
- assert.deepEqual(chooseFireballAim([option(10,{self:true})]),{centerFt:10,pool:'3:standard'});
+test('slot changes retain the same consequences only where actually offered',()=>{
+ const third=option(60),fourth=option(50,{slotLevel:4}),pact=option(65,{slotLevel:4,pool:'pact',targets:['main','ally']});
+ const attach=(value:typeof third,key:string)=>({...value,aim:{...value.aim,effectKey:key}});
+ const offered=[attach(pact,'risk'),attach(fourth,'safe'),attach(third,'safe')];
+ assert.equal(declarationChoices(offered).payment,'3:standard');
+ assert.equal(declarationChoices(offered,'4:standard','safe').selected?.id,fourth.id);
+ assert.equal(declarationChoices(offered,'4:pact','safe').selected,undefined);
+ assert.equal(declarationChoices(offered,'4:pact','risk').selected?.id,pact.id);
+ assert.equal(declarationChoices(offered,'5:pact','safe').selected,undefined);
 });
-
 
 test('server IDs must match every coordinate and payment; offset controls are not cast options',()=>{
  const base=option(60),space={...base,id:'class:aim:fireball:60:-5:10:3:standard',aim:{...base.aim,sideFt:-5,heightFt:10,mainSideFt:5,mainHeightFt:0}};
@@ -40,16 +51,10 @@ test('server IDs must match every coordinate and payment; offset controls are no
  ])assert.deepEqual(fireballOptions([invalid]),[]);
 });
 
-test('top view uses actual XY positions, centered obstacles and equally sized five-foot cells',()=>{
- const model=fireballMap({...option(30).aim,sideFt:10,heightFt:5,mainSideFt:15,mainHeightFt:10,minionFt:45,minionSideFt:-10,minionHeightFt:0,obstacles:[{x:20,y:5,widthFt:5,heightFt:10,cover:2}]});
- assert.deepEqual(model.markers,[{id:'self',x:0,y:0,z:0},{id:'main',x:60,y:15,z:10},{id:'minion',x:45,y:-10,z:0}]);
- assert.equal(Math.abs(model.x(5)-model.x(0)),Math.abs(model.y(5)-model.y(0)));
- assert.ok(model.bounds.left<=0&&model.bounds.right>=60&&model.bounds.bottom<=-10&&model.bounds.top>=30);
- assert.equal(model.obstacles[0].x,20);assert.equal(model.groundIntersects,true);
- assert.equal(fireballMap({...option(30).aim,heightFt:25}).groundIntersects,false);
- assert.equal(fireballMap(option(30).aim).markers.some(m=>m.id==='minion'),false,'unknown minion position is not invented');
-});
-
-test('a refresh never combines a retained center with a payment only offered at another point',()=>{
- assert.deepEqual(chooseFireballAim([option(45),option(60,{slotLevel:4,pool:'pact'})],{centerFt:45,pool:'4:pact'}),{centerFt:45,pool:'3:standard'});
+test('Fireball accepts objects-only server choices and rejects malformed ally or fire evidence',()=>{
+ const objects={...option(90,{targets:[]}),aim:{...option(90,{targets:[]}).aim,fires:2}};
+ assert.deepEqual(fireballOptions([objects]),[objects]);
+ for(const extra of [{ally:{x:0,y:NaN,z:0}},{ally:{x:0,y:5}},{ally:{x:0,y:5,z:0,name:5}},{fires:-1},{fires:0.5}]){
+  assert.deepEqual(fireballOptions([{...objects,aim:{...objects.aim,...extra}}]),[]);
+ }
 });

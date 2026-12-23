@@ -12,4 +12,5 @@ test('strict balance adapter constructs the actual strict game; default adapter 
 
 test('reference-legal declines optional Paladin Smite without spending a slot and completes its weapon-only policy',()=>{
  const adapter=createClassBalanceAdapter('paladin',5,'boss',true,true);const result=runTrial(adapter,1997051599,'reference-legal',300);assert.ok(['won','lost','diversion'].includes(result.status),result.reason);assert.ok(result.legalSmiteDeclines>0);assert.equal(result.actions['class:paladin:divine-smite']??0,0);
+ assert.ok(result.legalTurnEnds>0);assert.equal(result.actions['class:end-turn'],result.legalTurnEnds+result.legalSmiteDeclines);
 });

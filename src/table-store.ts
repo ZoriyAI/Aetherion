@@ -1,4 +1,4 @@
-import {sealGrid,verifyGrid} from './tactical-lock.ts'
+import {matchesTacticalTurn,sealGrid,verifyGrid} from './tactical-lock.ts'
 import {hydratePartyGrid} from './party-grid.ts'
 import type Database from 'better-sqlite3'
 import {createHash,randomBytes,randomUUID} from 'node:crypto'
@@ -10,12 +10,12 @@ import {proposeTableAction,type TableIntentProposal} from './table-intent.ts'
 import {projectTableWorld,tableWorldOpening} from './table-world.ts'
 import {prepareTableWorld} from './table-world-content.ts'
 
-import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,privateInfo,commitPublicNarration} from './shared-device.ts'
+import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,directCombatDeclaration,privateInfo,commitPublicNarration} from './shared-device.ts'
 import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
 
 type Packet={geometry_digest?:string,locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
  player_count?:number,config?:Config&{startLevel?:number},offline?:boolean,invite_code?:string,hero?:HeroRequest,
- action?:string,text?:string,mode?:string,target_player_id?:string,window_id?:string,proposal_id?:string,
+ action?:string,text?:string,mode?:string,intent_mode?:'declaration'|'draft',target_player_id?:string,window_id?:string,proposal_id?:string,
  accept?:boolean,decision?:string,action_id?:string}
 type Row={id:string,owner:string,state_version:number,player_count_target:number,state:string,invite:string}
 type Seat={player_id:string,seat_index:number}
@@ -67,6 +67,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
  function validate(m:Packet){
   if(![m.campaign_id,m.player_id,m.turn_id].every(x=>typeof x==='string'&&uuid.test(x)))fail('invalid')
   if(m.locale!==undefined&&m.locale!=='ru-RU'&&m.locale!=='en-US')fail('invalid_locale')
+  if(m.intent_mode!==undefined&&m.intent_mode!=='declaration'&&m.intent_mode!=='draft')fail('invalid')
  }
  function localizeScene(s:Scene,locale:Config['locale']){
   s.rostersByLocale??={[s.config.locale]:s.config.worldRoster!}
@@ -137,7 +138,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   config.seed=await prepareTableWorld(config,m.offline===true)
   const scene=makeScene(config,level,m.offline===true)
   scene.locales={[m.player_id]:config.locale}
-  scene.reactionSeconds=m.reaction_seconds??120
+  scene.reactionSeconds=m.reaction_seconds??0
   if(shared)prepareDevice(scene,count)
   const invite=randomBytes(16).toString('base64url')
   const run=db.transaction(()=>{
@@ -254,7 +255,17 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    record(m,row.state_version)
    return recipient?{result:'ok',audience:'pair',whisper:{from:p,recipient_id:recipient,text,turn_id:m.turn_id}}:{result:'ok',audience:'all'}
   }
-  if(row.state_version!==m.state_version||m.geometry_digest!==undefined&&m.geometry_digest!==s.combat?.tacticalScene?.tacticalLock?.geometry_digest)return {result:'stale',audience:'self'}
+  // A clear standalone declaration resolves the currently offered action.
+  // Necessary confirmations always pay for the stored plan, never a replacement
+  // action supplied by the client alongside its confirmation.
+  const button=s.shared&&m.type==='TABLE_ACTION'?deviceActions(s,p).find(a=>a.id===m.action):undefined
+  const declared=m.type==='TABLE_PROPOSE'?proposal:button?{action:button.id,stake:[button.label,button.detail].filter(Boolean).join(' · ')}:undefined
+  const direct=m.intent_mode!=='draft'&&declared&&directCombatDeclaration(s,p,declared)?declared.action:undefined
+  const commitment=m.type==='STAKE_CONFIRM'&&m.accept===true
+   ?s.shared?s.shared.plans.find(plan=>plan.seat===m.seat_index&&plan.id===m.proposal_id)?.action:s.proposal?.action
+   :direct?direct
+   :m.type==='TABLE_ACTION'&&!s.shared?m.action:undefined
+  if(row.state_version!==m.state_version||!matchesTacticalTurn(s.combat?.tacticalScene,m.geometry_digest,commitment))return {result:'stale',audience:'self'}
   switch(m.type){
    case 'SEAT_READY':{
     if(s.phase!=='lobby'||!m.hero) return fail('not_lobby')
@@ -275,6 +286,15 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     if(s.phase!=='explore'||s.floor!==p||s.proposal)fail('not_your_turn')
     nextPlayer(s,ids,m.target_player_id);break
    case 'TABLE_PROPOSE':
+    if(s.config.strictDnd2024===true&&s.phase==='combat'&&proposal){
+     if(s.floor!==p||s.combat?.window)return fail('not_your_turn')
+     if(s.proposal||s.shared?.plans.length)return fail('proposal')
+     if('clarification' in proposal)announce(s,proposal.clarification)
+     else if(direct)stepCombat(s,p,direct)
+     else if(s.shared)queuePlan(s,p,m.seat_index!,line(m),proposal,fail)
+     else s.proposal={actor:p,id:randomUUID(),text:line(m),...proposal}
+     break
+    }
     if(s.shared&&proposal){queuePlan(s,p,m.seat_index!,line(m),proposal,fail);break}
     if(s.phase!=='explore'||s.floor!==p||s.proposal||!proposal)return fail('not_your_turn')
     if('clarification' in proposal)announce(s,proposal.clarification)
@@ -285,10 +305,15 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
     const pending=s.proposal
     if(!pending||pending.id!==m.proposal_id||pending.actor!==p||s.floor!==p||typeof m.accept!=='boolean')return fail('proposal')
     s.proposal=undefined
-    if(m.accept)resolveExploration(s,ids,p,pending.action)
+    if(m.accept){
+     if(s.phase==='combat'&&!s.combat?.window)stepCombat(s,p,pending.action)
+     else if(s.phase==='explore')resolveExploration(s,ids,p,pending.action)
+     else return fail('unavailable')
+    }
     break
    }
    case 'TABLE_ACTION':
+    if(direct){stepCombat(s,p,direct);break}
     if(s.shared&&m.action!=='pass'){
      const action=deviceActions(s,p).find(a=>a.id===m.action)
      if(!action)return fail(s.floor!==p?'not_your_turn':'unavailable')
@@ -332,7 +357,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    if(!duplicate(m)&&row.state_version===m.state_version){
     const actor=s.shared?seats(row.id).find(x=>x.seat_index===m.seat_index)?.player_id:m.player_id
     if(!actor||s.proposal||(!s.shared&&s.floor!==actor))return fail('not_your_turn')
-    if(s.shared&&s.phase==='combat'&&s.floor===actor&&!s.combat?.window)proposal=combatProposal(s,actor,line(m))
+    if((s.shared||s.config.strictDnd2024===true)&&s.phase==='combat'&&s.floor===actor&&!s.combat?.window)proposal=combatProposal(s,actor,line(m))
     else if(s.phase==='explore')proposal=await proposeTableAction({text:line(m),scene:s.gm,locale:s.config.locale,offline:s.offline,
      actions:s.shared?deviceActions(s,actor):sceneActions(s,actor)})
     else return fail('not_your_turn')

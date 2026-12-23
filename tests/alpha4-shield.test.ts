@@ -1,3 +1,4 @@
+import {soloFixtureJson} from './fixtures/tactical-state.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCharacter, classToArchetype } from '../src/classes.ts';
@@ -98,7 +99,7 @@ test('SQLite API persists Shield choice, RESUME restores window; replay and stal
  const pending=act(duel(),'move',undefined,hit),cid=randomUUID(),pid=randomUUID();
  const msg=(type:string,action='')=>({type,campaign_id:cid,player_id:pid,state_version:1,turn_id:randomUUID(),action});
  openStore(file).close();const db=new Database(file);db.exec('PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY;');
- db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(cid,pid,1,JSON.stringify(pending));db.close();
+ db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(cid,pid,1,soloFixtureJson(cid,pending));db.close();
  const store=openStore(file);
  try{
   const restored=await store.handle(msg('RESUME'));assert.deepEqual(restored.view.actions.map((a:{id:string})=>a.id).sort(),ids(pending).sort());
@@ -137,14 +138,15 @@ test('A second focus interaction uses Utilize; the next turn refreshes the free 
  const initial=starter('wizard'),stowed=sessionAct(initial,'class:equipment:stow-focus',undefined,noRoll),round=stowed.enemy!.round;
  const draw=sessionView(stowed).actions.find(a=>a.id==='class:equipment:draw-focus');assert.ok(draw);assert.match(draw.detail??'',/Utilize Action/);
  const held=sessionAct(JSON.parse(JSON.stringify(stowed)),draw.id,undefined,low);
- assert.equal(held.enemy!.round,round+1);assert.equal(held.pilot!.sheet.equipment!.material!.access,'held');assert.deepEqual(shieldPayments(held,false),[]);
- const next=sessionView(held).actions.find(a=>a.id==='class:equipment:stow-focus');assert.ok(next);assert.match(next.detail??'',/Object interaction/);
- const free=sessionAct(held,next.id,undefined,noRoll);assert.equal(free.enemy!.round,held.enemy!.round);assert.equal(free.classCombat!.normalActions,1);assert.equal(free.pilot!.sheet.equipment!.material!.valueGp,initial.pilot!.sheet.equipment!.material!.valueGp);
+ assert.equal(held.enemy!.round,round);assert.equal(held.classCombat!.normalActions,0);assert.equal(held.pilot!.sheet.equipment!.material!.access,'held');assert.deepEqual(shieldPayments(held,false),[]);
+ const ended=sessionAct(held,'class:end-turn',undefined,low);assert.equal(ended.enemy!.round,round+1);
+ const next=sessionView(ended).actions.find(a=>a.id==='class:equipment:stow-focus');assert.ok(next);assert.match(next.detail??'',/Object interaction/);
+ const free=sessionAct(ended,next.id,undefined,noRoll);assert.equal(free.enemy!.round,ended.enemy!.round);assert.equal(free.classCombat!.normalActions,1);assert.equal(free.pilot!.sheet.equipment!.material!.valueGp,initial.pilot!.sheet.equipment!.material!.valueGp);
 });
 test('SQLite API retains the real starter focus interaction; the restored character can react with Shield',async()=>{
  mkdirSync('.local/alpha4',{recursive:true});const file=mkdtempSync('.local/alpha4/shield-starter-api-')+'/game.sqlite';
  const initial=starter('sorcerer'),cid=randomUUID(),pid=randomUUID();
- openStore(file).close();const seed=new Database(file);seed.exec('PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY;');seed.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(cid,pid,1,JSON.stringify(initial));seed.close();
+ openStore(file).close();const seed=new Database(file);seed.exec('PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY;');seed.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(cid,pid,1,soloFixtureJson(cid,initial));seed.close();
  const store=openStore(file);
  try{
   const command={type:'TURN',campaign_id:cid,player_id:pid,state_version:1,turn_id:randomUUID(),action:'class:equipment:stow-focus'};

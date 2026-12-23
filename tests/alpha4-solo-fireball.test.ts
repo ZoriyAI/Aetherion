@@ -90,6 +90,8 @@ test('Each creature makes its own DEX save against one shared upcast roll. Block
  const resolved=step(JSON.parse(JSON.stringify(paid)),'roll',low);
  assert.equal(resolved.enemy!.hp,187);assert.equal(resolved.enemy!.minion!.hp,54);
  assert.equal(resolved.combatTarget,'minion');assert.equal(resolved.lastRoll!.success,false);
+ assert.equal(sessionView(paid).pendingRoll!.test,'save');
+ assert.equal(sessionView(resolved).lastRoll!.saveSucceeded,true,'display the actual successful saving throw, not a miss');
  assert.match(resolved.chronicle.join(' '),/9к6 = 27/);
 });
 
@@ -152,6 +154,10 @@ test('SQLite migrates a legacy aim without changing its turn, restores the exact
   const res=await store.handle(msg('RESUME',4));assert.ok(res.view.actions.some((a:{id:string})=>a.id===point(25,4)));
   assert.match(res.geometry_digest!,/^[a-f0-9]{64}$/);
   assert.equal(res.geometry_digest,check.enemy.tacticalScene.tacticalLock.geometry_digest);
+  const unsigned=await store.handle(msg('TURN',4,point(25,4)));
+  assert.equal(unsigned.result,'stale');assert.equal(unsigned.type,'STATE_SYNC');
+  assert.equal(unsigned.geometry_digest,res.geometry_digest);
+  assert.equal(stored().state_version,4);assert.deepEqual(JSON.parse(stored().state),check);
   const invalid={...msg('TURN',4,point(25,4)),geometry_digest:'0'.repeat(64)};
   assert.equal((await store.handle(invalid)).result,'stale');assert.equal(stored().state_version,4);
   const cast={...msg('TURN',4,point(25,4)),geometry_digest:res.geometry_digest};assert.equal((await store.handle(cast)).state_version,5);
@@ -164,7 +170,14 @@ test('SQLite migrates a legacy aim without changing its turn, restores the exact
   assert.equal((await store.handle(roll)).result,'duplicate');
   const end=JSON.parse(stored().state);
   assert.equal(end.enemy.hp,200-seal.classCombat.pending.fireballBurst.saves[0].damage);
-  assert.equal(end.pilot.sheet.slots.standard[3],0);assert.equal(end.enemy.round,2);
+  assert.equal(end.pilot.sheet.slots.standard[3],0);assert.equal(end.enemy.round,1);
+  assert.equal(end.classCombat.normalActions,0);
+  assert.ok((await store.handle(msg('RESUME',6))).view.actions.some(a=>a.id==='class:end-turn'));
+  const finish=msg('TURN',6,'class:end-turn');
+  assert.equal((await store.handle(finish)).state_version,7);
+  assert.equal((await store.handle(finish)).result,'duplicate');
+  const next=JSON.parse(stored().state);
+  assert.equal(next.enemy.round,2);assert.equal(next.pilot.sheet.slots.standard[3],0);
  }finally{store.close();db.close();}
 });
 
@@ -209,12 +222,20 @@ test('All six legacy Fireball centers use one server placement, including radius
  }
 });
 
-test('A legacy ally with no HP/saves occupies a known cell. Permit only casts outside that ally until a sheet is present',()=>{
+test('A legacy ally has a stable sheet, a safe option and an explicit risk option before any payment',()=>{
  const g=withMinion(duel());g.npcs[0].helped=true;hydrateSoloGrid(g);
  const aim=open(g),choices=legalActions(aim);
- assert.deepEqual(choices.find(a=>a.id===point(25))?.aim?.ally,{x:0,y:5,z:0});
- assert.ok(!ids(aim).includes(point(20)));
- assert.throws(()=>step(aim,point(20)),/unavailable/);
+ assert.deepEqual(choices.find(a=>a.id===point(25))?.aim?.ally,{x:0,y:5,z:0,name:g.npcs[0].name.ru});
+ const choice=choices.find(a=>a.id===point(20))!;
+ assert.equal(choice.kind,'danger');assert.deepEqual(choice.aim!.targets,['main','minion','self','ally']);
+ const ally=aim.supportAllies![0];
+ assert.equal(ally.id,'npc:'+g.npcs[0].id);assert.equal(ally.statSource,'migrated_support_v2');
+ assert.equal(ally.hp,ally.maxHp);
+ const paid=step(aim,point(20),low);
+ assert.equal(paid.supportAllies![0].hp,ally.maxHp);
+ const saved=JSON.parse(JSON.stringify(paid));
+ const after=step(saved,'roll',low);assert.equal(after.supportAllies![0].hp,ally.maxHp-8);
+ assert.equal(after.pilot!.sheet.slots.standard[2],paid.pilot!.sheet.slots.standard[2]);
  assert.deepEqual(step(aim,point(25),low).classCombat!.pending!.fireballBurst!.saves.map(s=>s.target),['main','minion']);
 });
 
@@ -227,7 +248,73 @@ test('A tactical seal survives translation, changes on movement or ignition and 
  copy.tokens.main.name='Translated';copy.flammables[0].labelEn='Dry twigs';
  assert.equal(geometryDigest('table1',copy),expected);verifyGrid('table1',copy);
  assert.throws(()=>verifyGrid('table2',copy),/saved turn/);
+ const unsealed=structuredClone(copy);delete unsealed.tacticalLock;
+ assert.throws(()=>verifyGrid('table1',unsealed),/saved turn/);
  copy.tokens.minion.y=-5;assert.throws(()=>verifyGrid('table1',copy),/saved turn/);
  copy.tokens.minion.y=5;copy.flammables[0].ignited=true;
  assert.throws(()=>verifyGrid('table1',copy),/saved turn/);
+});
+
+test('DEF-04 a dying adventurer remains a target, unlike a dead hero or a defeated ordinary enemy',()=>{
+ const g=duel();g.hero.hp=0;g.phase='death';g.enemy!.hp=0;
+ assert.equal(hydrateSoloGrid(g).tokens.hero.alive,true);
+ assert.equal(scene(g).tokens.main.alive,false);
+ g.death.failure=3;assert.equal(hydrateSoloGrid(g).tokens.hero.alive,false);
+});
+
+test('DEF-04/05 unconscious support auto-fails Dexterity without consuming a die and loses stability only on damage',()=>{
+ for(const immune of [false,true]){
+  const g=duel();g.npcs[0].helped=true;hydrateSoloGrid(g);
+  const a=g.supportAllies![0];a.hp=0;a.stable=true;a.death.success=3;a.recoveryDueAtMinute=g.minutes+180;
+  if(immune)a.defenses={immunities:['fire']};
+  let d20=0;
+  const paid=step(open(g),point(20),(min,max)=>{if(max===20)d20++;return min});
+  const save=paid.classCombat!.pending!.fireballBurst!.saves.find(s=>s.target==='ally')!;
+  assert.deepEqual([d20,save.automaticFailure,save.success,save.damage],[2,true,false,immune?0:8]);
+  const after=step(paid,'roll',(min,max)=>max===20?12:min),ally=after.supportAllies![0];
+  assert.equal(ally.hp,0);assert.equal(ally.stable,immune);
+  assert.equal(ally.death.failure,immune?0:1);assert.equal(ally.recoveryDueAtMinute!==undefined,immune);
+  assert.equal(hydrateSoloGrid(after).tokens.ally.alive,true);
+ }
+});
+
+test('DEF-05 no creature in the sphere means ignition without a saving throw or phantom damage roll',()=>{
+ const g=duel();const grid=hydrateSoloGrid(g);
+ for(const id of ['cloth','worn','ash'])grid.flammables.push({id,labelRu:'Ткань',labelEn:'Cloth',x:60,y:0,ignited:id==='ash',wornOrCarried:id==='worn'});
+ const aim=open(g),action=legalActions(aim).find(a=>a.id===point(60))!;
+ assert.deepEqual(action.aim!.targets,[]);assert.equal(action.aim!.fires,1);
+ assert.ok(!ids(aim).includes('class:aim:offset:0:-5'));
+ const dice:number[]=[];
+ const next=step(aim,point(60),(min,max)=>{dice.push(max);return min});
+ assert.equal(next.pending,undefined);assert.equal(next.classCombat?.pending,undefined);
+ assert.equal(next.pilot!.sheet.slots.standard[2],g.pilot!.sheet.slots.standard[2]-1);
+ assert.deepEqual(scene(next).flammables.filter(o=>o.ignited).map(o=>o.id),['cloth','ash']);
+ assert.ok(!dice.includes(6),'no damage roll for ignition only');
+ assert.throws(()=>step(next,point(60)),/unavailable/);
+});
+
+test('DEF-03/05 migration verifies sealed legacy support once, preserving the pending roll, health and state version',async()=>{
+ const {sealGrid,verifyGrid}=await import('../src/tactical-lock.ts');
+ const g=duel();g.npcs[0].helped=true;hydrateSoloGrid(g);
+ const paid=step(open(g),point(25),low);
+ delete paid.supportAllies;delete paid.enemy!.supportId;
+ sealGrid('saved',scene(paid));const old=JSON.stringify(paid);
+ const db=new Database(':memory:');
+ try{
+  db.exec('CREATE TABLE campaigns(id TEXT PRIMARY KEY,state_version INTEGER,state TEXT); CREATE TABLE party_rooms(campaign_id TEXT PRIMARY KEY)');
+  const write=db.prepare('INSERT INTO campaigns VALUES (?,9,?)');
+  const read=(id:string)=>db.prepare('SELECT state,state_version FROM campaigns WHERE id=?').get(id) as {state:string,state_version:number};
+  write.run('saved',old);
+  delete scene(paid).tacticalLock;const bad=JSON.stringify(paid);write.run('unsealed',bad);
+  const issues:unknown[]=[];
+  assert.equal(migrateCombatGrids(db,w=>issues.push(w)),1);
+  const record=read('saved'),after=JSON.parse(record.state) as Session;
+  verifyGrid('saved',scene(after));assert.equal(record.state_version,9);
+  assert.deepEqual(after.pending,paid.pending);assert.deepEqual(after.classCombat!.pending,paid.classCombat!.pending);
+  assert.deepEqual(after.pilot!.sheet.slots,paid.pilot!.sheet.slots);assert.equal(after.hero.hp,paid.hero.hp);
+  assert.equal(after.supportAllies!.length,1);assert.equal(after.supportAllies![0].statSource,'migrated_support_v2');
+  assert.equal(after.enemy!.supportId,'npc:'+g.npcs[0].id);
+  assert.equal(read('unsealed').state,bad);assert.deepEqual(issues,[{invalidJson:0,invalidCombat:1}]);
+  assert.equal(migrateCombatGrids(db,w=>issues.push(w)),0);assert.deepEqual(read('saved'),record);
+ }finally{db.close()}
 });

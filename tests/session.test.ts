@@ -1,3 +1,4 @@
+import {soloFixtureJson} from './fixtures/tactical-state.ts';
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
@@ -16,7 +17,7 @@ function disk(initial:Game){
  const game=openStore(file), db=new DatabaseSync(file)
  db.exec('PRAGMA journal_mode=PERSIST; PRAGMA temp_store=MEMORY')
  const campaign_id=randomUUID(),player_id=randomUUID()
- db.prepare('INSERT INTO campaigns (id,owner,state_version,state) VALUES(?,?,1,?)').run(campaign_id,player_id,JSON.stringify(initial))
+ db.prepare('INSERT INTO campaigns (id,owner,state_version,state) VALUES(?,?,1,?)').run(campaign_id,player_id,soloFixtureJson(campaign_id,initial))
  const request=(action:string,state_version:number)=>({campaign_id,player_id,type:action?'TURN':'RESUME',action,state_version,turn_id:randomUUID()})
  return {game,db,campaign_id,request,file}
 }

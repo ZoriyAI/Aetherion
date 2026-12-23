@@ -1,13 +1,19 @@
 /** Server-owned Fireball geometry. Legacy weapon/aura distances remain on positions. */
 import type {PartyCombat} from './party-combat.ts';
-import {TACTICAL_GRID_LIMITS,migrateParty1DToGrid,validateTacticalScene,evaluateSphereAoE,type UnifiedTacticalScene,type GridPoint,type SphereAimEvaluation} from '../packages/rules-engine/tactical-grid.ts';
+import {TACTICAL_GRID_LIMITS,migrateParty1DToGrid,validateTacticalScene,evaluateSphereAoE,evaluateTacticalMove,type TacticalMoveAdmission,type UnifiedTacticalScene,type GridPoint,type SphereAimEvaluation} from '../packages/rules-engine/tactical-grid.ts';
 export type PartyGridAim={origin:GridPoint;evaluation:SphereAimEvaluation};
+export class PartyGridMigrationError extends RangeError{
+ readonly code='PARTY_GRID_MISSING_ENEMY_POSITION';
+ readonly actorId:string;
+ constructor(actorId:string){super(`PARTY_GRID_MISSING_ENEMY_POSITION: ${actorId}`);this.name='PartyGridMigrationError';this.actorId=actorId;}
+}
 /** Separate the original 1D positions (preserve every known X) from a missing
  * seat. Only the latter uses the v2 four-seat fallback. Never guess enemy X. */
 function initialFormation(c:PartyCombat):UnifiedTacticalScene{
  const seats=c.players;
  const entries=Object.entries(c.positions);
  const profiles=Object.fromEntries(Object.entries(c.state.actors).map(([id,a])=>[id,{name:c.profiles[id].name,side:a.side as 'party'|'enemy',alive:!a.dead}]));
+ for(const [id,profile] of Object.entries(profiles))if(profile.side==='enemy'&&(!Object.hasOwn(c.positions,id)||!Number.isFinite(c.positions[id])))throw new PartyGridMigrationError(id);
  const missing=seats.filter(id=>!Object.hasOwn(c.positions,id));
  if(missing.length){
   const fallback=[0,0,0,-5];
@@ -51,9 +57,13 @@ export function hydratePartyGrid(c:PartyCombat):UnifiedTacticalScene{
  c.gridPositionSnapshot??={};for(const id of Object.keys(c.state.actors))c.gridPositionSnapshot[id]=c.positions[id];
  return scene;
 }
-export function partyGridPosition(c:PartyCombat,id:string,x:number):void{
+export function partyGridMove(c:PartyCombat,id:string,x:number):TacticalMoveAdmission{
  const scene=hydratePartyGrid(c),token=scene.tokens[id];if(!token)throw new RangeError('Unknown moving actor');
- if(!Number.isFinite(x)||x%5!==0)throw new RangeError('Legacy movement must finish on the 5-foot grid');
+ return evaluateTacticalMove(scene,id,{x,y:token.y,z:token.z});
+}
+export function partyGridPosition(c:PartyCombat,id:string,x:number):void{
+ const admission=partyGridMove(c,id,x);if(!admission.allowed)throw new RangeError(`Tactical movement rejected: ${admission.reason}${admission.blockerId?`: ${admission.blockerId}`:''}`);
+ const scene=c.tacticalScene!,token=scene.tokens[id];
  token.x=x;c.positions[id]=x;c.gridPositionSnapshot![id]=x;validateTacticalScene(scene);
 }
 export function partyGridPoint(selection:string):GridPoint|undefined{
@@ -67,31 +77,72 @@ export function partyFireballAim(c:PartyCombat,from:string,selection:string):Par
  const scene=hydratePartyGrid(c);return evaluatePartyFireball(scene,from,origin);
 }
 function evaluatePartyFireball(scene:UnifiedTacticalScene,from:string,origin:GridPoint):PartyGridAim|undefined{
+ if(!scene.bounds&&origin.z<0)return;
  if(scene.bounds&&(['x','y','z'] as const).some(axis=>origin[axis]<scene.bounds!.min[axis]||origin[axis]>scene.bounds!.max[axis]))return;
  const evaluation=evaluateSphereAoE({scene,casterId:from,origin,rangeFt:150,radiusFt:20,spreadsAroundCorners:false,ignitesUnattendedFlammables:true});
  if(!evaluation.validOrigin)return;
  return {origin,evaluation};
 }
 export function partyGridTargets(aim:PartyGridAim,from:string):string[]{return [...(aim.evaluation.hitsCasterSelf?[from]:[]),...aim.evaluation.affectedAllies,...aim.evaluation.affectedEnemies];}
+function behindEnemies(scene:UnifiedTacticalScene,from:string):GridPoint|undefined{
+ const enemies=Object.values(scene.tokens).filter(t=>t.alive&&t.side!==scene.tokens[from].side);if(!enemies.length)return;
+ const caster=scene.tokens[from],squared=(p:GridPoint)=>(p.x-caster.x)**2+(p.y-caster.y)**2+(p.z-caster.z)**2;
+ const rear=[...enemies].sort((a,b)=>squared(b)-squared(a)||a.id.localeCompare(b.id))[0],center={x:rear.x,y:rear.y,z:rear.z};
+ const axis=Math.abs(center.x-caster.x)>=Math.abs(center.y-caster.y)?'x':'y';
+ center[axis]+=20*(Math.sign(center[axis]-caster[axis])||1);return center;
+}
+function outcome(aim:PartyGridAim,from:string):string{
+ return JSON.stringify([partyGridTargets(aim,from).sort().map(id=>[id,aim.evaluation.coverByTarget[id]??'none']),aim.evaluation.ignitedFlammables.map(o=>o.id).sort()]);
+}
+/** Speech aliases point only to an offered outcome with identical membership,
+ * cover and ignition. No client, classifier or language model chooses victims. */
+export function partyFireballDeclarations(c:PartyCombat,from:string,aim:PartyGridAim):string[]{
+ const scene=hydratePartyGrid(c),aliases=new Set<string>(),signature=outcome(aim,from);
+ const offer=(origin:GridPoint,labels:{ru:string;en:string})=>{const other=evaluatePartyFireball(scene,from,origin);if(other&&outcome(other,from)===signature){aliases.add(labels.ru);aliases.add(labels.en);}};
+ for(const token of Object.values(scene.tokens).filter(t=>t.alive)){
+  const point={x:token.x,y:token.y,z:token.z},other=evaluatePartyFireball(scene,from,point);if(other)offer(point,partyFireballDeclaration(c,from,other));
+ }
+ for(const object of scene.flammables)if(!object.ignited&&!object.wornOrCarried)offer({x:object.x,y:object.y,z:object.z??0},{ru:`Поджечь ${object.labelRu}`,en:`Ignite ${object.labelEn}`});
+ const behind=behindEnemies(scene,from);if(behind)offer(behind,{ru:'За спинами врагов',en:'Behind the enemies'});
+ return [...aliases];
+}
+/** Diegetic anchors describe a server-selected area; persisted point IDs stay intact. */
+export function partyFireballDeclaration(c:PartyCombat,from:string,aim:PartyGridAim):{ru:string;en:string}{
+ const scene=hydratePartyGrid(c),squared=(p:{x:number;y:number;z?:number})=>(p.x-aim.origin.x)**2+(p.y-aim.origin.y)**2+((p.z??0)-aim.origin.z)**2;
+ const object=aim.evaluation.ignitedFlammables.find(o=>squared(o)===0);
+ if(object)return {ru:`Поджечь: ${object.labelRu}`,en:`Ignite: ${object.labelEn}`};
+ const nearest=Object.values(scene.tokens).filter(t=>t.alive).sort((a,b)=>squared(a)-squared(b)||a.id.localeCompare(b.id))[0];
+ if(!nearest)return {ru:'В выбранной области',en:'In the chosen area'};
+ if(nearest.id===from)return {ru:'Вокруг себя',en:'Around myself'};
+ const caster=scene.tokens[from],beyond=(aim.origin.x-nearest.x)*(nearest.x-caster.x)+(aim.origin.y-nearest.y)*(nearest.y-caster.y)+(aim.origin.z-nearest.z)*(nearest.z-caster.z);
+ if(nearest.side==='enemy'&&beyond>0&&aim.evaluation.affectedEnemies.length)return {ru:'За спинами врагов',en:'Behind the enemies'};
+ if(nearest.id==='npc-guard')return {ru:'У дозорного',en:'Near the guard'};
+ if(nearest.id==='npc-mage')return {ru:'У вражеского мага',en:'Near the enemy mage'};
+ return {ru:`Рядом с ${nearest.side==='party'?'героем ':''}«${nearest.name}»`,en:`Near ${nearest.name}`};
+}
 /** Visible ground/elevation-plane suggestions; authoritative admission also validates
  * any requested 3D grid point through the same ordinary spell action validator. */
 export function partyFireballSelections(c:PartyCombat,from:string):string[]{
  const scene=hydratePartyGrid(c),caster=scene.tokens[from],candidates=new Set<string>();
  // Legacy actions remain valid on direct request. Show one useful suggestion per
  // exact affected set, cover/save modifiers and unattended-object ignition set.
+ for(const o of scene.flammables)if(!o.wornOrCarried&&!o.ignited)candidates.add('point='+[o.x,o.y,o.z??0].join(','));
  for(const token of Object.values(scene.tokens))candidates.add(`point=${token.x}`);
  for(let x=caster.x-150;x<=caster.x+150;x+=5)candidates.add(`point=${x}`);
  for(const token of Object.values(scene.tokens).filter(t=>t.alive))for(let dx=-20;dx<=20;dx+=5)for(let dy=-20;dy<=20;dy+=5){
   const x=token.x+dx,y=token.y+dy,z=token.z;
   if(Math.max(Math.abs(x-caster.x),Math.abs(y-caster.y),Math.abs(z-caster.z))<=150)candidates.add(`point=${x},${y},${z}`);
  }
+ // Append new verbal anchors after every historical candidate, preserving the
+ // representative action IDs of pending declarations in earlier saves.
+ for(const token of Object.values(scene.tokens))candidates.add(`point=${token.x},${token.y},${token.z}`);
+ const behind=behindEnemies(scene,from);if(behind)candidates.add(`point=${behind.x},${behind.y},${behind.z}`);
  const outcomes=new Map<string,string>();
  for(const selection of candidates){
   const point=partyGridPoint(selection);if(!point)continue;
   const aim=evaluatePartyFireball(scene,from,point);if(!aim)continue;
-  const targets=partyGridTargets(aim,from).sort(),objects=aim.evaluation.ignitedFlammables.map(o=>o.id).sort();
-  if(!targets.length&&!objects.length)continue;
-  const signature=JSON.stringify([targets.map(id=>[id,aim.evaluation.coverByTarget[id]??'none']),objects]);
+  if(!partyGridTargets(aim,from).length&&!aim.evaluation.ignitedFlammables.length)continue;
+  const signature=outcome(aim,from);
   if(!outcomes.has(signature))outcomes.set(signature,selection);
  }
  return [...outcomes.values()];

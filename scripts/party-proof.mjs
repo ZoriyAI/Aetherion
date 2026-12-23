@@ -58,8 +58,9 @@ try{
  const campaign=randomUUID();
  for(let i=1;i<=4;i++){const c=await new Client('P'+i).connect();c.campaign=campaign;party.push(c);}
  const host=party[0];
- const created=await host.ok('SESSION_CREATE',{player_count:4,offline:true,config:{worldFirst:true,locale:'ru-RU',setting:'fantasy',worldPrompt:'Четыре героя исследуют закрытую библиотеку затопленного города.',tone:'heroic',scope:'campaign',lines:'',veils:'',strictDnd2024:true,startLevel:5}});
+ const created=await host.ok('SESSION_CREATE',{player_count:4,offline:true,...(process.argv.includes('--check-timeout')?{reaction_seconds:120}:{}),config:{worldFirst:true,locale:'ru-RU',setting:'fantasy',worldPrompt:'Четыре героя исследуют закрытую библиотеку затопленного города.',tone:'heroic',scope:'campaign',lines:'',veils:'',strictDnd2024:true,startLevel:5}});
  await until(()=>host.state,'host initial ROOM_SYNC');
+ check(host.state.reaction_seconds===(process.argv.includes('--check-timeout')?120:0),'New table uses no reaction timer unless explicitly selected');
  const invitation=created.invite_code??host.state.invite_code;
  check(typeof invitation==='string'&&invitation.length>0,'Host receives usable invitation');
  for(const c of party.slice(1))await c.ok('SEAT_JOIN',{invite_code:invitation});
@@ -192,6 +193,11 @@ async function combatProof(group){
    let eligible=group.filter(c=>windowOf(c)?.id===windowId&&(windowOf(c).options??[]).some(o=>o.id==='decline'));
    check(eligible.length>0,'Genuine '+window.trigger+' window exposes eligible participant');
    if(!restarted){
+    if(!process.argv.includes('--check-timeout')){
+     check(group.every(c=>c.state.window?.expires_at_ms===undefined),'Untimed reaction has no deadline on any player device');
+     const pending=group.map(c=>JSON.stringify(publicState(c.state)));await sleep(250);
+     check(group.every((c,i)=>JSON.stringify(publicState(c.state))===pending[i]),'Untimed reaction waits for a player decision without advancing combat');
+    }
     const before=group.map(c=>({version:c.state.state_version,public:publicState(c.state),self:structuredClone(c.state.combat.self),window:structuredClone(windowOf(c))}));
     for(const c of group)c.disconnect();await stop();await start();for(const c of group)await c.resume();
     for(let i=0;i<group.length;i++){

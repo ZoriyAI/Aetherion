@@ -31,6 +31,14 @@ async function scenario(mode, locale) {
   const page = await context.newPage(); page.setDefaultTimeout(15000);
   const press = locator => phone ? locator.tap() : locator.click();
   let sync=0, state=null;
+  page.on('websocket', socket=>socket.on('framesent',frame=>{
+    try{
+      const packet=JSON.parse(frame.payload.toString());
+      if(['SESSION_CREATE','FORGE'].includes(packet.type)&&typeof packet.config?.strictDnd2024==='boolean'){
+        test.strictDnd2024=packet.config.strictDnd2024;
+      }
+    }catch(error){test.protocolErrors.push(error.message);}
+  }));
   page.on('console', m => test.console.push({type:m.type(), text:m.text()}));
   page.on('pageerror', e => test.pageErrors.push(e.message));
   page.on('requestfailed', req => { if (!/ERR_ABORTED/.test(req.failure()?.errorText||'')) test.network.push({url:req.url(),error:req.failure()?.errorText}); });
@@ -127,7 +135,9 @@ async function scenario(mode, locale) {
       }
       assert.equal(state.phase,'epilogue','Run reaches an actual ending');const victory=/Освобождённый рассвет|Dawn released/.test(state.outcome||'');const death=/Последняя звезда погасла|The last star falls/.test(state.outcome||'');assert.ok(victory||death,'Ending is explicitly classified');
       test.ending={kind:victory?'victory':'death',encounter:endingEncounter,outcome:state.outcome,level:state.hero.level,hp:state.hero.hp,bossPhase2:test.captures.some(x=>x.name==='S4b-phase2')};
-      if(victory)assert.ok(test.ending.bossPhase2,'Victory traversed boss phase II');
+      assert.equal(typeof test.strictDnd2024,'boolean','The table declared its rules mode');
+      if(test.strictDnd2024)assert.equal(test.ending.bossPhase2,false,'Strict play must not force a second boss phase');
+      else if(victory)assert.ok(test.ending.bossPhase2,'Story mode victory traversed boss phase II');
       await capture('S8-epilogue'); const download=page.waitForEvent('download');await page.locator('[data-export]').click();const exported=await download;await exported.saveAs(resolve(out,'chronicle.txt'));test.assertions.push(`UI-only run reaches ${test.ending.kind} epilogue and exports chronicle`);
       await press(page.locator('[data-new-world]'));await page.getByTestId('world-new').waitFor();await press(page.getByTestId('world-new'));await page.getByTestId('world-prompt').waitFor();assert.equal(await page.getByTestId('hero-name').count(),0);test.assertions.push('Ending new-world control opens world-first session zero');
     }

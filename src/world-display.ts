@@ -77,6 +77,7 @@ export function projectWorldView(view:View,roster:WorldRoster):View{
  projected.clock.name=text(projected.clock.name)
  projected.clues=projected.clues.map(text);projected.chronicle=projected.chronicle.map(text)
  const actionName=(action:Action)=>{
+  if(action.aim)return text(action.label)
   const parts=action.id.split(':')
   if(parts[0]==='class'){
    const adapted=parts[1]==='spell'?lex.name('spell:'+parts[3]):lex.name('feat:'+parts[2],'spell:'+parts[2],'resource:'+parts[2])

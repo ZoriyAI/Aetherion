@@ -1,3 +1,4 @@
+import {soloFixtureJson} from './fixtures/tactical-state.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync} from 'node:fs';
@@ -50,16 +51,18 @@ for(const accept of [true,false])test(`sessionAct resumes the reserved second hi
  g=sessionAct(g,response,undefined,(lo,hi)=>{if(hi===8)d8++;return lo});
  assert.equal(d8,accept?6:0);
  assert.equal(before-hp(g),accept?9:3);
- assert.equal(g.enemy!.round,accept?2:1);
+ assert.equal(g.enemy!.round,1);
  assert.equal(g.classCombat!.smiteWindow?.critical,accept?undefined:false);
  if(!accept){
   assert.equal(g.smiteAttackContinuation?.nextAttack,2);
   const afterSecondHit=hp(g);
   g=sessionAct(g,'class:end-turn',undefined,low);
   assert.equal(hp(g),afterSecondHit);
-  assert.equal(g.enemy!.round,2);
+  assert.equal(g.enemy!.round,1);
  }
  assert.equal(g.smiteAttackContinuation,undefined);
+ assert.ok(legalActions(g).some(a=>a.id==='class:end-turn'));
+ g=sessionAct(g,'class:end-turn',undefined,low);assert.equal(g.enemy!.round,2);
 });
 
 for(const type of CREATURE_TYPES)for(const side of ['main','minion'] as const)test(`actual melee hit: ${type} ${side} gets precisely its typed Smite dice`,()=>{
@@ -107,14 +110,16 @@ test('Extra Attack pauses before its next hit; decline resumes and preserves the
  g=act(g,'roll',undefined,low) as ClassGame;assert.equal(g.smiteAttackContinuation!.nextAttack,1);assert.equal(g.classCombat!.smiteWindow!.critical,true);
  const firstHp=hp(g);g=act(g,'class:end-turn',undefined,low) as ClassGame;
  assert.ok(hp(g)<firstHp);assert.ok(canSmite(g));assert.equal(g.classCombat!.smiteWindow!.critical,false);assert.equal(g.enemy!.round,1);
- const before=hp(g);g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;assert.equal(before-hp(g),3);assert.equal(g.enemy!.round,2);
+ const before=hp(g);g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;assert.equal(before-hp(g),3);assert.equal(g.enemy!.round,1);
+ g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
 test('Smite on the first critical resolves before a later miss; remaining Attack action is spent once',()=>{
  let g=fixture('Undead','main',5);g.modifiers['proof-extra']={sourceId:'proof-extra',extraAttacks:1};
  g=act(g,'attack',undefined,low) as ClassGame;g.pending!.face=20;g.pending!.secondAttack!.face=1;
  g=act(g,'roll',undefined,low) as ClassGame;const before=hp(g);g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;
- assert.equal(before-hp(g),6);assert.equal(g.enemy!.round,2);assert.equal(g.smiteAttackContinuation,undefined);
+ assert.equal(before-hp(g),6);assert.equal(g.enemy!.round,1);assert.equal(g.smiteAttackContinuation,undefined);
+ g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
 test('Cleave follow-up binds Smite to its own minion and preserves the main target',()=>{
@@ -146,14 +151,14 @@ test('SQLite reopen retains exact hit and hidden follow-up dice; duplicate turn 
  mkdirSync('.local/alpha4/solo-smite-2024',{recursive:true});const directory=mkdtempSync('.local/alpha4/solo-smite-2024/save-'),file=`${directory}/proof.sqlite3`;
  let g=fixture('Undead','main',5);g.modifiers['proof-extra']={sourceId:'proof-extra',extraAttacks:1};g=strike(g,20);
  let store=openStore(file);store.close();const db=new Database(file);db.pragma('journal_mode = PERSIST');db.pragma('temp_store = MEMORY');
- const campaign_id=randomUUID(),player_id=randomUUID();db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(campaign_id,player_id,1,JSON.stringify(g));db.close();
+ const campaign_id=randomUUID(),player_id=randomUUID();db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES (?,?,?,?)').run(campaign_id,player_id,1,soloFixtureJson(campaign_id,g));db.close();
  store=openStore(file);
  const request={campaign_id,player_id,state_version:1,turn_id:randomUUID(),action:'class:paladin:divine-smite',type:'TURN'};
  try{const resumed=await store.handle({...request,type:'RESUME'});assert.ok(resumed.view.actions.some(a=>a.id==='class:paladin:divine-smite'));
   const first=await store.handle(request),duplicate=await store.handle(request);assert.equal(duplicate.result,'duplicate');assert.deepEqual(duplicate.view,first.view);
  }finally{store.close()}
  const saved=new Database(file,{readonly:true});try{const row=saved.prepare('SELECT state FROM campaigns WHERE id=?').get(campaign_id) as {state:string};const restored=JSON.parse(row.state) as ClassGame;
-  assert.equal(restored.pilot!.sheet.resources['divine-smite-free'].remaining,0);assert.equal(restored.smiteAttackContinuation,undefined);assert.equal(restored.enemy!.actor!.creatureType,'Undead');assert.equal(restored.enemy!.source,'proof:main-statblock');assert.equal(restored.enemy!.round,2);
+  assert.equal(restored.pilot!.sheet.resources['divine-smite-free'].remaining,0);assert.equal(restored.smiteAttackContinuation,undefined);assert.equal(restored.enemy!.actor!.creatureType,'Undead');assert.equal(restored.enemy!.source,'proof:main-statblock');assert.equal(restored.enemy!.round,1);assert.ok(legalActions(restored).some(a=>a.id==='class:end-turn'));assert.equal(restored.pilot!.sheet.slotUsedThisTurn,false);
  }finally{saved.close()}
 });
 
@@ -188,7 +193,8 @@ test('a main target killed by the weapon hit preserves Extra Attack behind an ex
 test('Smite killing main also offers the remaining attack; decline ends the Attack action without hidden transfer',()=>{
  let g=remainingAttackFixture();g.enemy!.hp=5;g=act(act(g,'attack',undefined,stableRoll),'roll',undefined,low) as ClassGame;assert.ok(canSmite(g));const before=g.enemy!.minion!.hp;
  g=act(g,'class:paladin:divine-smite',undefined,low) as ClassGame;assert.equal(g.enemy!.hp,0);assert.equal(g.enemy!.minion!.hp,before);assert.ok(legalActions(g).some(a=>a.id==='smite-retarget:minion'));assert.equal(g.enemy!.round,1);
- g=act(g,'smite-retarget:decline',undefined,low) as ClassGame;assert.equal(g.enemy!.minion!.hp,before);assert.equal(g.smiteAttackContinuation,undefined);assert.equal(g.enemy!.round,2);
+ g=act(g,'smite-retarget:decline',undefined,low) as ClassGame;assert.equal(g.enemy!.minion!.hp,before);assert.equal(g.smiteAttackContinuation,undefined);assert.equal(g.enemy!.round,1);
+ g=act(g,'class:end-turn',undefined,low) as ClassGame;assert.equal(g.enemy!.round,2);
 });
 
 test('different target advantage retains the unresolved attack with an explanation and only an explicit end choice',()=>{

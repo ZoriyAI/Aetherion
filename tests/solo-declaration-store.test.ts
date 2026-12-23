@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdirSync,mkdtempSync} from 'node:fs';
+import Database from 'better-sqlite3';
+import {createBalanceHero,beginEncounter,type RNG} from '../src/game.ts';
+import {ensureClassCombat} from '../src/class-actions.ts';
+import {buildWorldRoster} from '../src/world-roster.ts';
+import {startSession,type Session} from '../src/session.ts';
+import {openStore} from '../src/store.ts';
+import {soloFixtureJson} from './fixtures/tactical-state.ts';
+import type {Config} from '../src/contract.ts';
+
+test('SQLite asks only for the missing slot and executes its spoken choice exactly once across reconnects',async()=>{
+ const low:RNG=lo=>lo;
+ const config:Config={locale:'ru-RU',setting:'fantasy',strictDnd2024:true,heroName:'Ива',archetype:'CASTER',classId:'wizard',speciesId:'dwarf',backgroundId:'soldier',tone:'heroic',worldPrompt:'Firelight',lines:'',veils:'',scope:'oneshot'};
+ const initial=beginEncounter(startSession(createBalanceHero('CASTER',7,low,0,{...config,worldRoster:buildWorldRoster(config,'declaration-store')})),'low',low) as Session;
+ initial.enemy!.hp=initial.enemy!.maxHp=200;ensureClassCombat(initial);
+ mkdirSync('.local/alpha4',{recursive:true});const file=mkdtempSync('.local/alpha4/solo-declaration-')+'/fixture.sqlite';
+ openStore(file).close();
+ const cid=randomUUID(),pid=randomUUID(),db=new Database(file);
+ db.pragma('journal_mode=PERSIST');db.pragma('temp_store=MEMORY');
+ db.prepare('INSERT INTO campaigns(id,owner,state_version,state) VALUES(?,?,1,?)').run(cid,pid,soloFixtureJson(cid,initial));
+ const read=()=>JSON.parse((db.prepare('SELECT state FROM campaigns WHERE id=?').get(cid) as {state:string}).state) as Session;
+ const req=(action:string,version:number,text?:string,geometry_digest?:string)=>({type:'TURN',campaign_id:cid,player_id:pid,turn_id:randomUUID(),state_version:version,action,text,geometry_digest});
+ let store=openStore(file);
+ try{
+  const before=read(),proposal=await store.handle(req('say',1,'Бросаю огненный шар за врагов, не задень союзников'));
+  assert.equal(proposal.state_version,2);
+  assert.deepEqual(read().pilot!.sheet.slots,before.pilot!.sheet.slots);assert.deepEqual(read().enemy,before.enemy);
+  assert.equal(read().classCombat!.normalActions,1);assert.equal(read().pending,undefined);
+  const suggested=proposal.view.actions.find(a=>a.suggested)!;assert.ok(suggested?.aim);
+  assert.equal((await store.handle(req(suggested.id,2))).result,'stale');
+  const exactSpeech=await store.handle(req('say',2,suggested.id));
+  assert.equal(exactSpeech.state_version,3);assert.ok(!exactSpeech.view.actions.some(a=>a.suggested));
+  assert.deepEqual(read().pilot!.sheet.slots,before.pilot!.sheet.slots);
+  const again=await store.handle(req('say',3,'За врагов, не задень союзников'));
+  const choice=again.view.actions.find(a=>a.suggested)!;assert.ok(choice);
+  const commit=req('say',4,'Ячейка 3',again.geometry_digest);
+  assert.equal((await store.handle({...commit,geometry_digest:undefined})).result,'stale');
+  assert.deepEqual(read().pilot!.sheet.slots,before.pilot!.sheet.slots);
+  const paid=await store.handle(commit);assert.equal(paid.state_version,5);
+  assert.ok(read().pending);assert.ok(read().classCombat!.pending?.fireballBurst);
+  assert.match(paid.view.gm,/спасбросок Ловкости/);
+  assert.doesNotMatch(paid.view.gm,/Подтвердите|уточните место/);
+  assert.equal(read().pilot!.sheet.slots.standard[choice.aim!.slotLevel-1],before.pilot!.sheet.slots.standard[choice.aim!.slotLevel-1]-1);
+  const saved=read();store.close();store=openStore(file);
+  const resumed=await store.handle({...req('',5),type:'RESUME'});
+  assert.equal(resumed.state_version,5);assert.deepEqual(resumed.view.actions.map(a=>a.id),['roll']);
+  assert.equal((await store.handle(commit)).result,'duplicate');assert.deepEqual(read(),saved);
+  const verbal=await store.handle(req('say',5,'Огненный шар'));
+  assert.deepEqual(read().pending,saved.pending);assert.deepEqual(read().classCombat!.pending,saved.classCombat!.pending);
+  assert.deepEqual(read().pilot!.sheet.slots,saved.pilot!.sheet.slots);assert.equal(verbal.view.pendingRoll?.label,resumed.view.pendingRoll?.label);
+ }finally{store.close();db.close();}
+});

@@ -22,7 +22,7 @@ export type ClassCombatState={
  rageExpiresRound?:number;rageMaxRound?:number;actionSurgeRound?:number;innateExpiresRound?:number;recklessRound?:number;
  produceFlameExpiresMinute?:number;
  /** Preview only. Never persist client-selected victims or a reserved die. */
- fireballAim?:{classId:ClassId;combatId:number;round:number;sideFt:number;heightFt:number};
+ fireballAim?:{classId:ClassId;combatId:number;round:number;sideFt:number;heightFt:number;suggestedActionId?:string};
  /** Explicit typed encounter evidence; never infer Construct from a diegetic name. */
  shatterConstructTargets?:('main'|'minion')[];
  huntersMark?:{target:'main'|'minion';expiresMinute:number};
@@ -116,6 +116,9 @@ function slotPayment(g:ClassGame,classId:ClassId,minLevel:number):{level:number;
 function spendAction(g:ClassGame,magic=false){const s=ensureClassCombat(g);if(!magic&&s.surgeActions>0)s.surgeActions--;else if(s.normalActions>0)s.normalActions--;else throw new RangeError('No matching class action remains');}
 function endIfDone(g:ClassGame,rng:RNG,host:ClassActionHost){
  if(host.battleWon(g)){host.victory(g);return;}
+ // An expended Action does not end a 2024 turn: movement and a granted Bonus
+ // Action can still follow. The player explicitly ends a strict turn.
+ if(g.config.strictDnd2024)return;
  const s=ensureClassCombat(g);if(s.normalActions===0&&s.surgeActions===0&&!s.smiteWindow)host.endTurn(g,rng);
 }
 /** Call after a normal weapon/core action; a spent Action Surge permits only non-Magic. */
@@ -129,7 +132,7 @@ export function classCombatActions(game:Game):Action[]{
  if(!conditionEffects(s.conditions,s.exhaustion).canAct)return [];
  const a:Action[]=[];
  const add=(id:string,pair:[string,string],cost:string,detail:string)=>a.push({id:`class:${id}`,label:name(g,pair),detail:`${cost} · ${detail}`,kind:'skill'});
- if(state.normalActions===0&&state.surgeActions===0)add('end-turn',['Завершить ход','End turn'],'','');
+ if(g.config.strictDnd2024||state.normalActions===0&&state.surgeActions===0)add('end-turn',['Завершить ход','End turn'],'','');
  if(state.smiteWindow&&state.smiteWindow.round===g.enemy!.round){
   if(!a.some(v=>v.id==='class:end-turn'))add('end-turn',['Продолжить после попадания','Continue after hit'],'','');
   if(validClassSmiteWindow(g)&&!g.bonusUsed&&smitePreparedAndVerbal(g)&&(remaining(g,'divine-smite-free')||slotPayment(g,'paladin',1)))add('paladin:divine-smite',['Божественная кара','Divine Smite'],'Bonus','Immediately after a hit; 2d8 Radiant; +1d8 vs Fiend/Undead');
@@ -202,23 +205,34 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  const g=game,state=ensureClassCombat(g),s=sheet(g);const [,owner,feature,spellId,damageChoice]=id.split(':');
  if(owner==='spell'&&spellId==='fireball'){
   state.fireballAim={classId:feature as ClassId,combatId:state.combatId,round:state.round,...firstFireballPlane(g,feature as ClassId)!};
+  g.gm=name(g,['Где вспыхнет огонь? За спинами врагов, в гуще отряда или в другом месте?',
+   'Where does the fire erupt? Behind the enemies, in their midst, or somewhere else?']);
   return true;
  }
  if(owner==='aim'){
-  if(feature==='cancel'){state.fireballAim=undefined;return true;}
+  if(feature==='cancel'){state.fireballAim=undefined;g.gm=name(g,['Отменено. Действие и ячейка остались у вас. Что делаете?','Cancelled. You still have your action and slot. What do you do?']);return true;}
   if(feature==='offset'){
    state.fireballAim!.sideFt=Number(spellId);
    state.fireballAim!.heightFt=Number(damageChoice);
+   state.fireballAim!.suggestedActionId=undefined;
    return true;
   }
   const aim=admitted.aim!,classId=state.fireballAim!.classId;
-  const burst=rollFireball(g,aim,rng,host),first=burst.saves[0];
+  const burst=rollFireball(g,aim,rng,host),first=burst.saves.find(save=>!save.automaticFailure);
   g.pilot!.sheet=spendCharacterSlot(s,aim.slotLevel,aim.pool);
   spendAction(g,true);
   state.fireballAim=undefined;
+  g.lastRoll=undefined;
+  if(!first){
+   // An unattended object (or only automatic failures) has no d20 to reveal.
+   finishFireball(g,burst,rng,host);
+   return true;
+  }
   state.pending={classId,spellId:'fireball',slotLevel:aim.slotLevel,target:g.combatTarget,kind:'save',saveAbility:'dex',half:true,damageType:'fire',fireballBurst:burst};
   const victim=first.target==='minion'?g.enemy!.minion!:g.enemy!;
-  g.pending={kind:'class:fireball',label:name(g,SPELLS.fireball.name)+' · '+name(g,[victim.name.ru,victim.name.en]),dc:burst.dc,bonus:first.bonus,face:first.face,rawFaces:[first.face],damage:burst.dice.reduce((sum,d)=>sum+d,0),criticalDamage:0,advantage:0};
+  const targetName=first.target==='self'?g.config.heroName:first.target==='ally'?aim.ally!.name:name(g,[victim.name.ru,victim.name.en]);
+  g.gm=name(g,['Вспышка! '+targetName+' делает спасбросок Ловкости.','A flash of fire! '+targetName+' makes a Dexterity saving throw.']);
+  g.pending={kind:'class:fireball',label:targetName+' · '+name(g,['Ловкость','Dexterity']),dc:burst.dc,bonus:first.bonus,face:first.face,rawFaces:[first.face],damage:burst.dice.reduce((sum,d)=>sum+d,0),criticalDamage:0,advantage:0};
   g.lastRoll=undefined;
   return true;
  }
@@ -313,6 +327,13 @@ export function queueClassCombatAction(game:Game,id:string,rng:RNG,host:ClassAct
  }
  return true;
 }
+function finishFireball(g:ClassGame,burst:FireballBurst,rng:RNG,host:ClassActionHost){
+ resolveFireball(g,burst,rng,host);
+ if(g.hero.hp<=0||g.phase==='death'||g.phase==='epilogue')return;
+ const result=g.gm;
+ endIfDone(g,rng,host);
+ if(!g.gm.includes(result))g.gm=result+' '+g.gm;
+}
 export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:ClassActionHost):boolean{
  if(!p.kind.startsWith('class:'))return false;if(!isClassCombat(game))throw new RangeError('Missing class character');const g=game,state=ensureClassCombat(g);
  if(p.kind==='class:rogue-hide'){if(p.face+p.bonus>=p.dc){g.hideSearchDC=p.face+p.bonus;if(!g.hero.conditions.includes('Invisible'))g.hero.conditions.push('Invisible');}return true;}
@@ -320,11 +341,7 @@ export function resolveClassCombatPending(game:Game,p:ClassPending,rng:RNG,host:
  const effect=state.pending;if(!effect||p.kind!==`class:${effect.spellId}`)throw new RangeError('Class pending identity mismatch');state.pending=undefined;
  if(effect.target!==g.combatTarget)throw new RangeError('The committed class spell target changed');
  if(effect.fireballBurst){
-  resolveFireball(g,effect.fireballBurst,rng,host);
-  if(g.hero.hp<=0||g.phase==='death'||g.phase==='epilogue')return true;
-  const result=g.gm;
-  endIfDone(g,rng,host);
-  if(!g.gm.includes(result))g.gm=result+' '+g.gm;
+  finishFireball(g,effect.fireballBurst,rng,host);
   return true;
  }
  if(effect.shatterBurst){

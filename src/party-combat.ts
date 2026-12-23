@@ -3,7 +3,7 @@
  * https://www.dndbeyond.com/spells/2619072-counterspell
  * https://www.dndbeyond.com/spells/2619019-shield
  */
-import {hydratePartyGrid,partyGridPosition,partyFireballAim,partyFireballSelections,partyGridTargets,ignitePartyGridObjects,type PartyGridAim} from './party-grid.ts';
+import {hydratePartyGrid,partyGridMove,partyGridPosition,partyFireballAim,partyFireballSelections,partyFireballDeclaration,partyFireballDeclarations,partyGridTargets,ignitePartyGridObjects,type PartyGridAim} from './party-grid.ts';
 import {coverBonus,evaluateCover,gridDistanceFt,euclideanDistanceFt,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
 import type {Session} from './session.ts';
 import type {RNG} from './game.ts';
@@ -17,14 +17,17 @@ import {PARTY_SPELLS,partyHeroProfile,partyMonkDeflect,type PartyProfile,type Pa
 import {spellComponentsInHand,type PartySpell,type PartyMagicSession} from './party-spells.ts';
 import {characterEquipment,CHARACTER_ARMOR} from './character-equipment.ts';
 import {addPartySpellEffect,partySpellD20Bonus,partySpellAC,partySpellSave,partySpellTargets,partySpellTargetGroups,partySpellEndTurn,refreshPartySpellEffects,partyCombatMinute,partyGuardiansTriggers,refreshPartyAuraSpeeds,type PartySpellEffect} from './party-spell-effects.ts';
-type Choice={id:string;label:string;uiKey?:string;uiArgs?:Record<string,string|number>};
+type Choice={id:string;label:string;detail?:string;declarations?:string[];confirmation?:string;uiKey?:string;uiArgs?:Record<string,string|number>};
 type Attack={kind:'attack';from:string;to:string;weapon:PartyWeapon;face?:number;shieldChecked?:boolean;rolledDamage?:number;deflectChecked?:boolean;damageReduction?:number;spellId?:string;inspirationChecked?:boolean;inspirationBonus?:number;spellBonus?:number};
 type DeathRoll={kind:'death-roll';from:string;face:number;previous:{success:number;failure:number};inspirationChecked?:boolean;inspirationBonus?:number;spellBonus?:number};
 type AreaDamage={kind:'area-damage';from:string;spellId:'fireball';amount:number;dc:number;cursor:number;targets:{target:string;save:{face:number;total:number;success:boolean;automaticFailure:boolean};evasion:boolean}[];inspirationChecked?:boolean;inspirationBonus?:number};
 type DeflectRedirect={kind:'deflect-redirect';from:string;damageType:DamageType;ranged:boolean;reducedDamage:number;checked?:boolean};
-type Effect=Attack|DeathRoll|AreaDamage|DeflectRedirect|{kind:'cast';from:string;to:string;spellId:string;stage?:'effect';shieldChecked?:boolean;gridAim?:PartyGridAim}|{kind:'move';from:string;to:number;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string};
+type CastRef={actorId:string;castId:string};
+type PartyWindow={id:string;trigger:string;eligible:string[];options:Record<string,Choice[]>;spellCast?:CastRef};
+type CastEffect={kind:'cast';from:string;to:string;spellId:string;castId?:string;stage?:'effect';shieldChecked?:boolean;gridAim?:PartyGridAim;counterTarget?:CastRef};
+type Effect=Attack|DeathRoll|AreaDamage|DeflectRedirect|CastEffect|{kind:'resume-window';window:PartyWindow}|{kind:'move';from:string;to:number;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string};
 export type PartyD20Result={actorId:string;kind:'attack'|'death-save'|'saving-throw';ability?:Ability;face:number;bonus:number;total:number;success:boolean;bardicBonus?:number;spellBonus?:number};
-export type PartyCombat={schemaVersion:1;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:{id:string;trigger:string;eligible:string[];options:Record<string,Choice[]>};log:string[];outcome?:'won'|'lost'};
+export type PartyCombat={schemaVersion:1;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
 const activeId=(c:PartyCombat)=>c.state.initiative[c.state.activeIndex].actorId;
 const distance=(c:PartyCombat,a:string,b:string)=>Math.abs(c.positions[a]-c.positions[b]);
 const text=(g:Session|undefined,ru:string,en:string)=>g?.config.locale==='en-US'?en:ru;
@@ -44,7 +47,7 @@ function run(c:PartyCombat,rng:RNG,operation:(e:CombatTurnEngine)=>void){
  const e=new CombatTurnEngine(c.state,rng,adapters);operation(e);c.state=e.snapshot();
 }
 function slot(c:PartyCombat,id:string,minimum:number):Extract<SpellPayment,{kind:'slot'}>|undefined{
- if(c.state.slotSpentBy.includes(id)||c.casts[id]?.pendingCast?.payment.kind==='slot')return;
+ if(c.state.slotSpentBy.includes(id)||[c.casts[id]?.pendingCast,...(c.casts[id]?.suspendedCasts??[])].some(cast=>cast?.turnId===String(c.state.turn)&&cast.payment.kind==='slot'))return;
  const p=c.profiles[id],index=p.standardSlots.findIndex((n,i)=>i+1>=minimum&&n>0);
  if(index>=0)return {kind:'slot',level:index+1,pool:'standard'};
  if(p.pact.level>=minimum&&p.pact.remaining>0)return {kind:'slot',level:p.pact.level,pool:'pact'};
@@ -58,11 +61,12 @@ function spellComponentsAvailable(c:PartyCombat,actors:Record<string,Session>,id
 }
 function spellState(c:PartyCombat,actors:Record<string,Session>,id:string):SpellTurnState{
  const a=c.state.actors[id],p=c.profiles[id],current=activeId(c)===id;
- return {actorId:id,actionsRemaining:current&&c.state.ledger.action===null?1:0,bonusActionAvailable:current&&c.state.ledger.bonusAction===null,reactionAvailable:a.reactionAvailable,standardSlots:Array.from({length:9},(_,i)=>p.standardSlots[i]??0),pactSlots:{...p.pact},slotSpentOnTurn:c.state.slotSpentBy.includes(id)?String(c.state.turn):null,conditions:a.conditions,exhaustion:a.exhaustion,raging:actors[id]?.pilot?.sheet.active.rage??false,pendingCast:null};
+ return {actorId:id,actionsRemaining:current&&c.state.ledger.action===null?1:0,bonusActionAvailable:current&&c.state.ledger.bonusAction===null,reactionAvailable:a.reactionAvailable,standardSlots:Array.from({length:9},(_,i)=>p.standardSlots[i]??0),pactSlots:{...p.pact},slotSpentOnTurn:c.state.slotSpentBy.includes(id)?String(c.state.turn):null,conditions:a.conditions,exhaustion:a.exhaustion,raging:actors[id]?.pilot?.sheet.active.rage??false,pendingCast:c.casts[id]?.pendingCast??null,...(c.casts[id]?.suspendedCasts?{suspendedCasts:c.casts[id].suspendedCasts}:{})};
 }
 function writeSpell(c:PartyCombat,id:string,s:SpellTurnState){
  c.profiles[id].standardSlots=s.standardSlots.slice(0,c.profiles[id].standardSlots.length);c.profiles[id].pact={...s.pactSlots};
  if(s.slotSpentOnTurn===String(c.state.turn)&&!c.state.slotSpentBy.includes(id))c.state.slotSpentBy.push(id);
+ if(s.pendingCast)c.casts[id]=s;else delete c.casts[id];
 }
 function sync(c:PartyCombat,actors:Record<string,Session>){
  for(const id of c.players){const g=actors[id],a=c.state.actors[id];g.hero.hp=a.hp;g.hero.conditions=[...a.conditions];g.death={...a.death};g.reactionUsed=!a.reactionAvailable;g.ready=!!a.readied;
@@ -104,6 +108,36 @@ function finish(c:PartyCombat,actors:Record<string,Session>){
  if(c.outcome){c.queue=[];c.window=undefined;c.state.windows=[];}
 }
 function canSee(c:PartyCombat,observer:string,target:string){return !c.state.actors[observer].conditions.includes('Blinded')&&!c.state.actors[target].conditions.includes('Invisible');}
+function reactionSpellAvailable(c:PartyCombat,actors:Record<string,Session>,id:string,spellId:'shield'|'counterspell'){
+ const spell=PARTY_SPELLS[spellId];
+ return canReact(c,id)&&!!c.profiles[id].spells[spellId]&&c.state.actors[id].reactionFeatures.includes(spellId)&&!!slot(c,id,spell.level)&&spellsAllowed(c,actors,id)&&spellComponentsAvailable(c,actors,id,spell);
+}
+function counterspellGeometry(c:PartyCombat,id:string,from:string){
+ const scene=hydratePartyGrid(c),source=scene.tokens[id],target=scene.tokens[from];
+ return {distanceFeet:scene.distanceMetric==='euclidean'?euclideanDistanceFt(source,target):gridDistanceFt(source,target),canSeeCaster:canSee(c,id,from)&&evaluateCover(scene,source,target)!=='total'};
+}
+function counterspellAvailable(c:PartyCombat,actors:Record<string,Session>,id:string,target:CastRef){
+ const pending=c.casts[target.actorId]?.pendingCast;
+ if(!pending||pending.castId!==target.castId||!pending.components.length||!opposing(c,id,target.actorId)||!reactionSpellAvailable(c,actors,id,'counterspell'))return false;
+ const geometry=counterspellGeometry(c,id,target.actorId);return geometry.canSeeCaster&&geometry.distanceFeet<=PARTY_SPELLS.counterspell.range;
+}
+function windowCast(c:PartyCombat,w:PartyWindow):CastRef|undefined{
+ if(w.spellCast)return c.casts[w.spellCast.actorId]?.pendingCast?.castId===w.spellCast.castId?w.spellCast:undefined;
+ // Saved pre-DEF-08 windows have no explicit identity. Bind only to their
+ // currently pending queued cast, preserving the original reservation.
+ const effect=c.queue.find((e):e is CastEffect=>e.kind==='cast'&&!!c.casts[e.from]?.pendingCast);
+ const cast=effect&&c.casts[effect.from].pendingCast;return effect&&cast?{actorId:effect.from,castId:cast.castId}:undefined;
+}
+function windowChoices(c:PartyCombat,actors:Record<string,Session>,w:PartyWindow,id:string){
+ const target=windowCast(c,w);
+ return (w.options[id]??[]).filter(option=>option.id==='shield'?reactionSpellAvailable(c,actors,id,'shield'):option.id==='counterspell'?!!target&&counterspellAvailable(c,actors,id,target):true);
+}
+function resumeWindow(c:PartyCombat,actors:Record<string,Session>,w:PartyWindow,rng:RNG){
+ const top=c.state.windows.at(-1);if(!top||top.id!==w.id)throw new RangeError('Suspended reaction window is not current');
+ for(const id of top.eligible.filter(id=>!top.responded.includes(id)))if(!windowChoices(c,actors,w,id).length)run(c,rng,e=>e.react(id,w.id,{kind:'pass'}));
+ if(c.state.windows.at(-1)!.eligible.every(id=>c.state.windows.at(-1)!.responded.includes(id)))run(c,rng,e=>e.closeReactionWindow(w.id));
+ else {let id='';run(c,rng,e=>{id=e.resumeReactionWindow(w.id);});c.window={...w,id};}
+}
 
 function combatMinute(c:PartyCombat){return partyCombatMinute(c);}
 function inspirationToken(c:PartyCombat,id:string){const token=c.inspiration?.[id];return token&&token.expiresAtMinute>combatMinute(c)?token:undefined;}
@@ -125,9 +159,9 @@ function deathRoll(c:PartyCombat,actors:Record<string,Session>,effect:DeathRoll,
 function areaDamage(c:PartyCombat,actors:Record<string,Session>,effect:AreaDamage,rng:RNG){
  while(effect.cursor<effect.targets.length){
   const row=effect.targets[effect.cursor],id=row.target;
-  if(!effect.inspirationChecked){effect.inspirationChecked=true;if(!row.save.success&&inspirationWindow(c,actors,rng,id,effect))return;}
+  if(!effect.inspirationChecked){effect.inspirationChecked=true;if(!row.save.success&&!row.save.automaticFailure&&inspirationWindow(c,actors,rng,id,effect))return;}
   const bardic=effect.inspirationBonus??0,total=row.save.total+bardic,success=!row.save.automaticFailure&&total>=effect.dc;
-  c.lastRoll={actorId:id,kind:'saving-throw',ability:'dex',face:row.save.face,bonus:row.save.total-row.save.face,total,success,...(bardic?{bardicBonus:bardic}:{})};
+  if(!row.save.automaticFailure)c.lastRoll={actorId:id,kind:'saving-throw',ability:'dex',face:row.save.face,bonus:row.save.total-row.save.face,total,success,...(bardic?{bardicBonus:bardic}:{})};
   const dealt=row.evasion?(success?0:Math.floor(effect.amount/2)):success?Math.floor(effect.amount/2):effect.amount;
   if(dealt>0)damage(c,actors,effect.from,id,dealt,'fire',false,rng);
   effect.cursor++;effect.inspirationChecked=false;effect.inspirationBonus=undefined;
@@ -159,6 +193,7 @@ function attackRoll(c:PartyCombat,actors:Record<string,Session>,effect:Attack,rn
  if(!hit.hit&&!effect.inspirationChecked){effect.inspirationChecked=true;if(inspirationWindow(c,actors,rng,from,effect))return;}
  if(hit.hit&&!effect.shieldChecked){effect.shieldChecked=true;c.queue.unshift(effect);if(shieldWindow(c,actors,rng,to,'attack_hit'))return;c.queue.shift();}
  const final=resolveAttack(effect.face,weapon.bonus+(effect.inspirationBonus??0)+(effect.spellBonus??0),partySpellAC(c,to),{targetConditions:b.conditions,distanceFeet:d});
+ c.lastRoll.success=final.hit;
  if(final.hit){
   effect.rolledDamage??=Math.max(0,rollDice(rng,weapon.count*(final.critical?2:1),weapon.sides)+weapon.flat);
   if(!effect.deflectChecked){effect.deflectChecked=true;
@@ -190,23 +225,43 @@ function deflectRedirect(c:PartyCombat,actors:Record<string,Session>,effect:Defl
  c.queue.unshift(effect);if(open(c,actors,rng,'deflect_redirect',{[effect.from]:options}))return;c.queue.shift();
 }
 function shieldWindow(c:PartyCombat,actors:Record<string,Session>,rng:RNG,to:string,trigger:string){
- if(!actors[to]||!canReact(c,to)||!c.profiles[to].spells.shield||!slot(c,to,1)||!spellsAllowed(c,actors,to)||!spellComponentsAvailable(c,actors,to,PARTY_SPELLS.shield))return false;
+ if(!reactionSpellAvailable(c,actors,to,'shield'))return false;
  return open(c,actors,rng,trigger,{[to]:[{id:'shield',label:text(actors[to],'Щит · реакция, ячейка ≥ 1, +5 КД','Shield · reaction, slot ≥ 1, +5 AC')}]});
 }
 function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect,{kind:'cast'}>,rng:RNG){
  const {from,to:selection,spellId}=effect,spell=PARTY_SPELLS[spellId];
+ const cast=spellState(c,actors,from);if(!cast.pendingCast||effect.castId&&cast.pendingCast.castId!==effect.castId)return;
+ const ref={actorId:from,castId:cast.pendingCast.castId};effect.castId=ref.castId;
+ if(!alive(c,from)){writeSpell(c,from,completeSpellCast(cast,ref.castId,'countered').state);return;}
+ if(effect.stage!=='effect'){
+  effect.stage='effect';c.queue.unshift(effect);
+  const options:Record<string,Choice[]>={};
+  for(const id of Object.keys(c.state.actors))if(counterspellAvailable(c,actors,id,ref))options[id]=[{id:'counterspell',label:text(actors[id],`Контрзаклинание: ${c.profiles[from].name} · реакция, ячейка ≥ 3`,`Counterspell: ${c.profiles[from].name} · reaction, slot ≥ 3`)}];
+  if(open(c,actors,rng,'spell_cast',options)){c.window!.spellCast=ref;return;}c.queue.shift();
+ }
+ if(spell.kind==='shield'){
+  writeSpell(c,from,completeSpellCast(cast,ref.castId,'resolved').state);if(!c.shields.includes(from))c.shields.push(from);
+  say(c,`${c.profiles[from].name}: Щит, +5 КД.`,`${c.profiles[from].name}: Shield, +5 AC.`,actors);return;
+ }
+ if(spell.kind==='counterspell'){
+  const target=effect.counterTarget,targetState=target&&spellState(c,actors,target.actorId);
+  if(!target||!targetState?.pendingCast||targetState.pendingCast.castId!==target.castId)throw new RangeError('Counterspell target cast is no longer pending');
+  const result=resolveCounterspellWindow({target:targetState,counterspeller:cast,saveDC:c.profiles[from].spells.counterspell.dc,targetConSaveBonus:c.profiles[target.actorId].conSave+partySpellD20Bonus(c,target.actorId,rng),saveAdvantage:!!c.profiles[target.actorId].savingThrowAdvantages?.includes('con'),saveDisadvantage:false},rng);
+  writeSpell(c,from,result.counterspeller.state);
+  // A successful save leaves the target pending for other eligible responses.
+  // Its queued continuation commits the slot once, after that window closes.
+  if(result.countered){
+   writeSpell(c,target.actorId,result.target.state);
+   c.queue=c.queue.filter(e=>e.kind!=='cast'||e.from!==target.actorId||(e.castId??target.castId)!==target.castId);
+   say(c,'Контрзаклинание: заклинание прервано, ячейка цели сохранена.','Counterspell: interrupted; target spell slot retained.',actors);
+  }else say(c,'Контрзаклинание: цель преуспела в спасброске Телосложения.','Counterspell: target succeeded on its Constitution save.',actors);
+  return;
+ }
  const gridAim=spellId==='fireball'?(effect.gridAim??partyFireballAim(c,from,selection)):undefined;
  if(spellId==='fireball'&&!gridAim)throw new RangeError('Fireball origin is blocked or outside the tactical scene');
  const targets=gridAim?partyGridTargets(gridAim,from):partySpellTargets(c,from,spell,selection),to=targets[0];
- if(effect.stage!=='effect'){
-  effect.stage='effect';c.queue.unshift(effect);
-  const options:Record<string,Choice[]>={};for(const id of c.players)if(opposing(c,id,from)&&canReact(c,id)&&canSee(c,id,from)&&distance(c,id,from)<=60&&c.profiles[id].spells.counterspell&&slot(c,id,3)&&spellsAllowed(c,actors,id)&&spellComponentsAvailable(c,actors,id,PARTY_SPELLS.counterspell))options[id]=[{id:'counterspell',label:text(actors[id],'Контрзаклинание · реакция, ячейка ≥ 3','Counterspell · reaction, slot ≥ 3')}];
-  if(open(c,actors,rng,'spell_cast',options))return;c.queue.shift();
- }
- const cast=c.casts[from];if(!cast)return;
- if(!alive(c,from)){delete c.casts[from];return;}
  if(spellId==='magic-missile'&&!effect.shieldChecked){effect.shieldChecked=true;c.queue.unshift(effect);if(shieldWindow(c,actors,rng,to,'magic_missile'))return;c.queue.shift();}
- const resolved=completeSpellCast(cast,cast.pendingCast!.castId,'resolved');writeSpell(c,from,resolved.state);delete c.casts[from];
+ const resolved=completeSpellCast(cast,ref.castId,'resolved');writeSpell(c,from,resolved.state);
  const slotLevel=resolved.cast.payment.kind==='slot'?resolved.cast.payment.level:0;
  const scale=c.profiles[from].level>=17?4:c.profiles[from].level>=11?3:c.profiles[from].level>=5?2:1;
  const count=spell.level?spell.dice+(spell.upcast??0)*(slotLevel-spell.level):spell.dice*scale;
@@ -227,7 +282,7 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
   if(!c.shields.includes(to)){const dart=rollDice(rng,1,4)+1;damage(c,actors,from,to,dart*count,spell.type,false,rng);}else say(c,'Щит поглотил волшебные стрелы.','Shield blocked Magic Missile.',actors);
  }else if(spell.kind==='save'){
   // One simultaneous area damage roll, independent saves, then canonical defenses.
-  const amount=rollDice(rng,count,spell.sides);
+  const amount=targets.length?rollDice(rng,count,spell.sides):0;
   const savedTargets=targets.map(target=>({target,save:partySpellSave(c,target,spell.ability!,castingProfile.dc,rng,spellId,gridAim&&spell.ability==='dex'?(coverBonus(gridAim.evaluation.coverByTarget[target]??'none').dexSaveBonus??0):0)}));
   if(gridAim){
    ignitePartyGridObjects(c,gridAim);
@@ -238,7 +293,7 @@ function casting(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effe
    const evasion=spell.half&&spell.ability==='dex'&&c.profiles[target].evasion&&conditionEffects(c.state.actors[target].conditions,c.state.actors[target].exhaustion).canAct;
    const dealt=evasion?(save.success?0:Math.floor(amount/2)):save.success?(spell.half?Math.floor(amount/2):0):amount;
    if(dealt>0)damage(c,actors,from,target,dealt,spell.type,false,rng);
-   if(!save.success&&spellId==='thunderwave'){const previous={...c.positions};partyGridPosition(c,target,c.positions[target]+10*(Math.sign(c.positions[target]-c.positions[from])||Number(selection.split('=')[1])));guardians(c,actors,rng,'move',target,previous);}
+   if(!save.success&&spellId==='thunderwave'){const previous={...c.positions};partyGridPosition(c,target,lastReachablePosition(c,target,c.positions[target]+10*(Math.sign(c.positions[target]-c.positions[from])||Number(selection.split('=')[1]))));guardians(c,actors,rng,'move',target,previous);}
    if(!save.success&&spellId==='vicious-mockery')c.mockery[target]={from,turn:c.state.turn};
   }
  }else if(spell.kind==='aura'){
@@ -262,11 +317,23 @@ function startCast(c:PartyCombat,actors:Record<string,Session>,from:string,to:st
  const payment=spell.level?slot(c,from,spell.level):{kind:'slotless' as const};if(!payment)throw new RangeError('No legal spell payment');
  const state=beginSpellCast(spellState(c,actors,from),{castId:`cast:${c.state.turn}:${c.state.events.length+1}:${from}`,turnId:String(c.state.turn),spellId,spellLevel:spell.level,cost:spell.cost,payment,components:spell.components});
  run(c,rng,e=>{if(spell.cost==='bonusAction')e.bonusAction(from,spellId,{payload:{spellId,to}});else e.takeAction(from,{action:'Magic',slotSpent:false,payload:{spellId,to},verbal:spell.components.includes('V')});});
- c.casts[from]=state;c.queue.unshift({kind:'cast',from,to,spellId,...(gridAim?{gridAim}:{})});
+ c.casts[from]=state;c.queue.unshift({kind:'cast',from,to,spellId,castId:state.pendingCast!.castId,...(gridAim?{gridAim}:{})});
+}
+function lastReachablePosition(c:PartyCombat,id:string,to:number){
+ const start=c.positions[id],direction=Math.sign(to-start);let reached=start;
+ for(let next=start+direction*5;direction&&Math.abs(next-start)<=Math.abs(to-start);next+=direction*5){
+  const admission=partyGridMove(c,id,next);
+  if(admission.allowed)reached=next;
+  // Occupancy forbids ending here; an intermediate occupied cell does not
+  // turn into a solid wall. The full path to every later endpoint is rechecked.
+  else if(admission.reason!=='occupied')break;
+ }
+ return reached;
 }
 function move(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect,{kind:'move'}>,rng:RNG){
  if(!alive(c,effect.from))return;
- if(!c.players.includes(effect.from)){const actor=c.state.actors[effect.from],left=Math.max(0,movementSpeed(actor.speed,actor.conditions,actor.exhaustion)*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent),feet=Math.min(Math.abs(effect.to-c.positions[effect.from]),left/(actor.conditions.includes('Prone')?2:1));effect.to=c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*feet;}
+ if(!c.players.includes(effect.from)){const actor=c.state.actors[effect.from],left=Math.max(0,movementSpeed(actor.speed,actor.conditions,actor.exhaustion)*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent),feet=Math.min(Math.abs(effect.to-c.positions[effect.from]),left/(actor.conditions.includes('Prone')?2:1));effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*feet);}
+ const admission=partyGridMove(c,effect.from,effect.to);if(!admission.allowed)throw new RangeError(`Party movement blocked: ${admission.reason}`);
  const from=effect.from,checked=effect.opportunityChecked??=[];
  for(const id of Object.keys(c.state.actors))if(opposing(c,id,from)&&!checked.includes(id)&&canReact(c,id)&&distance(c,from,id)<=5&&Math.abs(effect.to-c.positions[id])>5&&!c.state.actors[from].disengaged&&canSee(c,id,from)){
   checked.push(id);c.queue.unshift(effect);
@@ -295,11 +362,19 @@ function nextTurn(c:PartyCombat,actors:Record<string,Session>,rng:RNG,id:string)
  say(c,`Ход: ${c.profiles[next].name}.`,`Turn: ${c.profiles[next].name}.`,actors);
 }
 function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
- while(!c.window&&!c.outcome){
+ while(!c.outcome){
+  if(c.window){
+   const w=c.window,top=c.state.windows.at(-1)!,npc=w.eligible.find(id=>!actors[id]&&!top.responded.includes(id));
+   if(!npc)break;
+   // NPC spell reactions require both explicit preparation and a Combatant
+   // feature grant. The default gate statblocks grant neither spell reaction.
+   respond(c,actors,npc,windowChoices(c,actors,w,npc)[0]?.id??'decline',rng);continue;
+  }
   refreshPartySpellEffects(c);
   finish(c,actors);if(c.outcome)break;
   const effect=c.queue.shift();if(effect){
-   if(effect.kind==='deflect-redirect')deflectRedirect(c,actors,effect,rng);
+   if(effect.kind==='resume-window')resumeWindow(c,actors,effect.window,rng);
+   else if(effect.kind==='deflect-redirect')deflectRedirect(c,actors,effect,rng);
    else if(effect.kind==='area-damage')areaDamage(c,actors,effect,rng);
    else if(effect.kind==='death-roll')deathRoll(c,actors,effect,rng);
    else if(effect.kind==='attack'){attackRoll(c,actors,effect,rng);if(!c.window)c.queue.unshift({kind:'ready',from:effect.from,trigger:`attack:${effect.from}`});}
@@ -326,7 +401,7 @@ function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
 function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:string,rng:RNG){
  const w=c.window;if(!w||!w.eligible.includes(id)||c.state.windows.at(-1)!.responded.includes(id))throw new RangeError('Reaction participant unavailable');
  if(action!=='decline'&&!w.options[id]?.some(o=>o.id===action))throw new RangeError('Reaction choice unavailable');
- const before=spellState(c,actors,id);
+ const before=spellState(c,actors,id);let reactionCast=false;
  if(action==='decline')run(c,rng,e=>e.react(id,w.id,{kind:'pass'}));
  else if(action==='bardic-inspiration'){
   const effect=c.queue[0];if(!effect||!('inspirationChecked' in effect))throw new RangeError('Inspired roll is no longer pending');
@@ -359,25 +434,22 @@ function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:st
   if(!save.success)damage(c,actors,id,target,amount,effect.damageType,false,rng);
  }
  else if(action==='shield'){
+  if(!reactionSpellAvailable(c,actors,id,'shield'))throw new RangeError('Shield unavailable');
   const payment=slot(c,id,1);if(!payment)throw new RangeError('Shield slot unavailable');
   const begun=beginSpellCast(before,{castId:`shield:${w.id}:${id}`,turnId:String(c.state.turn),spellId:'shield',spellLevel:1,cost:'reaction',payment,components:['V','S']});
-  run(c,rng,e=>e.react(id,w.id,{kind:'feature',feature:'shield',payload:null,slotSpent:true,verbal:true}));
-  writeSpell(c,id,completeSpellCast(begun,begun.pendingCast!.castId,'resolved').state);c.shields.push(id);
+  run(c,rng,e=>e.react(id,w.id,{kind:'feature',feature:'shield',payload:null,slotSpent:false,verbal:true}));
+  c.casts[id]=begun;c.queue.unshift({kind:'cast',from:id,to:id,spellId:'shield',castId:begun.pendingCast!.castId});reactionCast=true;
  }else if(action==='counterspell'){
-  const pending=c.queue.find(e=>e.kind==='cast') as Extract<Effect,{kind:'cast'}>|undefined;
-  if(!pending||!c.casts[pending.from])throw new RangeError('Spell window closed');
+  const pending=windowCast(c,w);
+  if(!pending||!counterspellAvailable(c,actors,id,pending))throw new RangeError('Spell window closed or Counterspell unavailable');
   const payment=slot(c,id,3);if(!payment)throw new RangeError('Counterspell slot unavailable');
-  const counter=openCounterspellWindow({target:c.casts[pending.from],counterspeller:before,castId:`counter:${w.id}:${id}`,turnId:String(c.state.turn),payment,distanceFeet:distance(c,id,pending.from),canSeeCaster:canSee(c,id,pending.from),saveDC:c.profiles[id].spells.counterspell.dc,targetConSaveBonus:c.profiles[pending.from].conSave+partySpellD20Bonus(c,pending.from,rng)});
-  run(c,rng,e=>e.react(id,w.id,{kind:'feature',feature:'counterspell',payload:null,slotSpent:true}));
-  const result=resolveCounterspellWindow(counter,rng);writeSpell(c,id,result.counterspeller.state);
-  // On a successful target save the original cast remains pending. Other eligible
-  // counterspellers still choose independently, and its slot commits exactly once.
-  if(result.countered){writeSpell(c,pending.from,result.target.state);delete c.casts[pending.from];c.queue=c.queue.filter(e=>e!==pending);say(c,'Контрзаклинание: заклинание прервано, ячейка цели сохранена.','Counterspell: interrupted; target spell slot retained.',actors);
-   for(const other of c.state.windows.at(-1)!.eligible.filter(p=>p!==id&&!c.state.windows.at(-1)!.responded.includes(p)))run(c,rng,e=>e.react(other,w.id,{kind:'pass'}));
-  }
+  const counter=openCounterspellWindow({target:spellState(c,actors,pending.actorId),counterspeller:before,castId:`counter:${w.id}:${id}`,turnId:String(c.state.turn),payment,...counterspellGeometry(c,id,pending.actorId),saveDC:c.profiles[id].spells.counterspell.dc,targetConSaveBonus:c.profiles[pending.actorId].conSave});
+  run(c,rng,e=>e.react(id,w.id,{kind:'feature',feature:'counterspell',payload:null,slotSpent:false}));
+  c.casts[id]=counter.counterspeller;c.queue.unshift({kind:'cast',from:id,to:pending.actorId,spellId:'counterspell',castId:counter.counterspeller.pendingCast!.castId,counterTarget:pending});reactionCast=true;
  }
  const top=c.state.windows.at(-1)!;
  if(top.eligible.every(p=>top.responded.includes(p))){run(c,rng,e=>e.closeReactionWindow(w.id));c.window=undefined;}
+ else if(reactionCast){c.queue.splice(1,0,{kind:'resume-window',window:structuredClone(w)});c.window=undefined;}
 }
 /** Gate encounter: a spear guard and a wizard with explicit legal spell preparation.
  * Existing encounter main/minion sheets take precedence over the guard's combat values.
@@ -404,7 +476,7 @@ export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng
 function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,requestedAction?:string):Choice[]{
  if(!actors[id]||c.outcome)return [];
  if(c.window){const w=c.state.windows.at(-1)!;if(!w.eligible.includes(id)||w.responded.includes(id))return [];
-  return [...c.window.options[id]??[],{id:'decline',...(c.window.trigger==='deflect_redirect'?{uiKey:'DeflectKeepFocus'}:{}),label:c.window.trigger==='deflect_redirect'?text(actors[id],'Сохранить Фокус','Keep Focus'):text(actors[id],'Пропустить реакцию','Decline reaction')}];
+  return [...windowChoices(c,actors,c.window,id),{id:'decline',...(c.window.trigger==='deflect_redirect'?{uiKey:'DeflectKeepFocus'}:{}),label:c.window.trigger==='deflect_redirect'?text(actors[id],'Сохранить Фокус','Keep Focus'):text(actors[id],'Пропустить реакцию','Decline reaction')}];
  }
  if(activeId(c)!==id)return [];
  const a=c.state.actors[id],g=actors[id],p=c.profiles[id];
@@ -412,7 +484,7 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
  const choices:Choice[]=[end],speed=movementSpeed(a.speed,a.conditions,a.exhaustion),left=speed*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent;
  if(a.conditions.includes('Prone')&&left>=speed/2&&speed>0)choices.unshift({id:'stand',label:text(g,'Встать · половина скорости','Stand up · half Speed')});
  const stepCost=a.conditions.includes('Prone')?10:5;
- if(left>=stepCost)for(const n of [-5,5])choices.push({id:`move:${n}`,label:text(g,`Движение ${n>0?'к воротам':'от ворот'} · 5 фт`,`Move ${n>0?'toward gate':'away from gate'} · 5 ft`)});
+ if(left>=stepCost)for(const n of [-5,5])if(partyGridMove(c,id,c.positions[id]+n).allowed)choices.push({id:`move:${n}`,label:text(g,`Движение ${n>0?'к воротам':'от ворот'} · 5 фт`,`Move ${n>0?'toward gate':'away from gate'} · 5 ft`)});
  const enemies=Object.keys(c.state.actors).filter(to=>opposing(c,id,to)&&alive(c,to));
  if(!c.weaponsStowed?.includes(id)&&!(characterEquipment(g.pilot!.sheet).hands===2&&characterEquipment(g.pilot!.sheet).material?.access==='held'&&characterEquipment(g.pilot!.sheet).material?.form!=='quarterstaff')&&(c.state.ledger.action===null||c.state.ledger.attacksRemaining>0)){
   for(const to of enemies){if(distance(c,id,to)<=p.weapon.longRange)choices.push({id:`attack:${to}`,label:text(g,`Атака: ${c.profiles[to].name} · ${p.weapon.name}`,`Attack ${c.profiles[to].name} · ${p.weapon.name}`)});
@@ -451,14 +523,17 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
     const aim=partyFireballAim(c,id,selection);if(!aim)continue;
     const targets=partyGridTargets(aim,id),objects=aim.evaluation.ignitedFlammables;if(!targets.length&&!objects.length&&requestedAction!==prefix+selection)continue;
     const friends=targets.filter(t=>!opposing(c,id,t)),warning=friends.length?text(g,` · затронет союзников: ${friends.map(t=>c.profiles[t].name).join(', ')}`,` · hits allies: ${friends.map(t=>c.profiles[t].name).join(', ')}`):'';
-    choices.push({id:prefix+selection,label:text(g,`Огненный шар · сфера 20 фт · центр (${aim.origin.x}, ${aim.origin.y}, ${aim.origin.z}): ${targets.map(t=>c.profiles[t].name).join(', ')}`,`Fireball · 20 ft sphere · center (${aim.origin.x}, ${aim.origin.y}, ${aim.origin.z}): ${targets.map(t=>c.profiles[t].name).join(', ')}`)+warning+(objects.length?text(g,` · загорятся предметы: ${objects.map(o=>o.labelRu).join(', ')}`,` · ignites objects: ${objects.map(o=>o.labelEn).join(', ')}`):'')});
+    const declaration=partyFireballDeclaration(c,id,aim),members=targets.map(t=>c.profiles[t].name).join(', '),objectWarning=objects.length?text(g,` · загорятся предметы: ${objects.map(o=>o.labelRu).join(', ')}`,` · ignites objects: ${objects.map(o=>o.labelEn).join(', ')}`):'';
+    const risk=aim.evaluation.hitsCasterSelf?text(g,' · вы тоже в области',' · you are also in the area'):'';
+    const saves=targets.length?text(g,`Сфера 20 фт. Спасбросок ЛОВ, СЛ ${p.spells.fireball.dc}; при успехе половина урона огнём, с учётом укрытия, Увёртливости и защит.`,`20 ft sphere. DEX save DC ${p.spells.fireball.dc}; half Fire damage on success, subject to cover, Evasion and defenses.`):text(g,'В области нет существ: без бросков урона и спасбросков.','No creatures in the area: no damage or saving throw rolls.');
+    choices.push({id:prefix+selection,declarations:partyFireballDeclarations(c,id,aim),confirmation:friends.length?text(g,`Подтверждаю: рискую ${friends.map(t=>t===id?'собой':c.profiles[t].name).join(', ')}`,`Confirm: risk to ${friends.map(t=>t===id?'myself':c.profiles[t].name).join(', ')}`):text(g,'Подтверждаю Огненный шар','Confirm Fireball'),label:text(g,`Огненный шар · ${declaration.ru} · в области: ${members||'никого'}`,`Fireball · ${declaration.en} · in area: ${members||'nobody'}`)+risk+warning+objectWarning,detail:saves+text(g,' Действие и ячейка тратятся после подтверждения.',' Action and spell slot are spent after confirmation.')});
    }continue;
   }
   if(spell.area){
    const locations=spell.area.shape==='sphere'?Array.from({length:Math.floor(spell.range/5)*2+1},(_,i)=>`point=${c.positions[id]-Math.floor(spell.range/5)*5+i*5}`):['dir=-1','dir=1'];
    for(const selection of locations){const targets=partySpellTargets(c,id,spell,selection);if(!targets.length)continue;
     const friends=targets.filter(t=>!opposing(c,id,t));const warning=friends.length?text(g,` · затронет союзников: ${friends.map(t=>c.profiles[t].name).join(', ')}`,` · hits allies: ${friends.map(t=>c.profiles[t].name).join(', ')}`):'';
-    choices.push({id:`cast:${spellId}:${selection}`,label:text(g,`${spell.ru} · ${{sphere:'сфера',cone:'конус',cube:'куб',line:'линия',emanation:'эманация'}[spell.area.shape]} ${spell.area.size} фт · ${selection.startsWith('point=')?'центр '+selection.slice(6)+' фт':selection==='dir=1'?'к воротам':'от ворот'}: ${targets.map(t=>c.profiles[t].name).join(', ')}`,`${spell.en} · ${spell.area.shape} ${spell.area.size} ft · ${selection}: ${targets.map(t=>c.profiles[t].name).join(', ')}`)+warning});
+    choices.push({id:`cast:${spellId}:${selection}`,label:text(g,`${spell.ru} · ${{sphere:'сфера',cone:'конус',cube:'куб',line:'линия',emanation:'эманация'}[spell.area.shape]} ${spell.area.size} фт · ${selection.startsWith('point=')?'рядом с '+c.profiles[targets[0]].name:selection==='dir=1'?'к воротам':'от ворот'}: ${targets.map(t=>c.profiles[t].name).join(', ')}`,`${spell.en} · ${spell.area.shape} ${spell.area.size} ft · ${selection.startsWith('point=')?'near '+c.profiles[targets[0]].name:selection==='dir=1'?'toward the gate':'away from the gate'}: ${targets.map(t=>c.profiles[t].name).join(', ')}`)+warning});
    }continue;
   }
   const friendly=spell.kind==='heal'||spell.kind==='buff';
@@ -475,6 +550,7 @@ export function partyCombatStep(combat:PartyCombat,actors:Record<string,Session>
  if(c.window)respond(c,draft,playerId,action,rng);
  else {
   const [kind,part,target]=action.split(':');
+  if(kind==='cast')c.lastRoll=undefined;
   if(kind==='declare-alignment')(draft[playerId] as PartyMagicSession).partySpellAlignment=part as PartyMagicSession['partySpellAlignment'];
   else if(kind==='stow-focus'||kind==='draw-focus'){run(c,rng,e=>e.interactObject(playerId,kind));draft[playerId].pilot!.sheet.equipment!.material!.access=kind==='stow-focus'?'carried':'held';const gear=draft[playerId].pilot!.sheet.equipment!;if(gear.material?.form==='quarterstaff'&&gear.weapon==='quarterstaff'){c.weaponsStowed??=[];c.weaponsStowed=c.weaponsStowed.filter(v=>v!==playerId);if(kind==='stow-focus')c.weaponsStowed.push(playerId);}}
   else if(kind==='stow-weapon'||kind==='draw-weapon'){run(c,rng,e=>e.interactObject(playerId,kind));c.weaponsStowed??=[];c.weaponsStowed=c.weaponsStowed.filter(v=>v!==playerId);if(kind==='stow-weapon')c.weaponsStowed.push(playerId);const gear=draft[playerId].pilot!.sheet.equipment!;if(gear.material?.form==='quarterstaff'&&gear.weapon==='quarterstaff')gear.material.access=kind==='stow-weapon'?'carried':'held';}

@@ -53,6 +53,11 @@ function packet(type,data={},newIdentity=identity){
  if(!online){notice(ui('PartyWaitForReconnect'));return}
  clearNotice();identity=newIdentity
  pending={type,...identity,turn_id:crypto.randomUUID(),state_version:room?.state_version??0,...data}
+ if(['TABLE_ACTION','TABLE_PROPOSE','STAKE_CONFIRM'].includes(type)){
+  delete pending.geometry_digest
+  const digest=room?.combat?.tacticalScene?.tacticalLock?.geometry_digest
+  if(typeof digest==='string')pending.geometry_digest=digest
+ }
  // The credential is carried only over the seat socket; invitation URLs never contain it.
  delete pending.title
  if(boundKey&&boundKey!==identity.campaign_id+':'+identity.player_id){socket?.close();connect()}else transmit();connectionStatus()
@@ -62,7 +67,7 @@ function transmit(){
  socket.send(JSON.stringify(pending));clearTimeout(replyTimer)
  replyTimer=setTimeout(()=>{if(pending){notice(ui('PartyDelayedReply'));$('#reconnect').hidden=false}},18000)
 }
-function finishPending(message,accepted=true){if(pending&&message.turn_id===pending.turn_id){if(accepted&&pending.type==='TABLE_SAY'&&$('#say-text').value.trim()===pending.text)$('#say-text').value='';pending=null;clearTimeout(replyTimer)}}
+function finishPending(message,accepted=true){if(pending&&message.turn_id===pending.turn_id){if(accepted&&pending.type==='TABLE_SAY'&&$('#say-text').value.trim()===pending.text)$('#say-text').value='';if(accepted&&pending.type==='TABLE_PROPOSE'&&$('#intent-form [name=intent]')?.value.trim()===pending.text)$('#intent-form [name=intent]').value='';pending=null;clearTimeout(replyTimer)}}
 function resume(saved){
  if(!online){notice(ui('PartyWaitForConnection'));return}
  room=null;characterKey='';identity={campaign_id:saved.campaign_id,player_id:saved.player_id,seat_token:saved.seat_token,title:saved.title};browsingEntrance=false
@@ -134,7 +139,20 @@ function entrance(){
 }
 function playerName(id){if(!id)return ui('PartyStoryteller');const seat=room?.seats.find(item=>item.player_id===id);return seat?.hero_name||ui('PartyPlayerSeat',{SeatIndex:seat?.seat_index??'?'})}
 function button(label,type,data={},className='',detail=''){return `<button type="button" class="table-button ${className}" data-wire data-command="${esc(type)}" data-payload="${esc(JSON.stringify(data))}">${esc(label)}${detail?`<small>${esc(detail)}</small>`:''}</button>`}
-function wireCommands(region){for(const control of region.querySelectorAll('[data-command]'))control.onclick=()=>packet(control.dataset.command,JSON.parse(control.dataset.payload))}
+function wireCommands(region){for(const control of region.querySelectorAll('[data-command]'))control.onclick=()=>{
+ const type=control.dataset.command,data=JSON.parse(control.dataset.payload)
+ if(type==='TABLE_ACTION'&&data.action?.startsWith('cast:fireball:')){
+  const action=room?.actions?.find(a=>a.id===data.action)
+  if(!action)return
+  const review=region.querySelector('[data-declaration-review]')||document.createElement('section');review.className='table-card';review.dataset.declarationReview='';review.hidden=false;review.tabIndex=-1;review.setAttribute('role','region')
+  review.innerHTML=`<h2>${ui('PartyProposalHeading')}</h2><p>${esc(text(action.label))}</p><p>${esc(localizedDetail(action.detail))}</p><p>${ui('PartyProposalHelp')}</p><div class="proposal-controls"><button type="button" class="table-button primary" data-confirm>${esc(action.confirmation||ui('PartyConfirmAction'))}</button><button type="button" class="table-button" data-cancel>${ui('PartyCancel')}</button></div>`
+  const version=room.state_version,campaign=room.campaign_id
+  region.append(review);review.querySelector('[data-cancel]').onclick=()=>{review.hidden=true;control.focus()}
+  review.querySelector('[data-confirm]').onclick=()=>{review.hidden=true;if(room?.campaign_id!==campaign||room?.state_version!==version){notice(ui('PartyStaleState'));return}packet(type,data)}
+  review.focus();review.scrollIntoView({block:'nearest'});return
+ }
+ packet(type,data)
+}}
 function renderRoom(){
  if(browsingEntrance)return
  const intentDraft=$('#intent-form [name=intent]')?.value
@@ -160,10 +178,10 @@ function renderRoom(){
  $('#profile').innerHTML=rulesProfile(room,lang)
  const active=!['lobby','won','lost'].includes(room.phase),actions=room.actions??[]
  $('#table-actions').hidden=!active
- $('#table-actions').innerHTML=active?`<h2>${ui('PartyYourTurn')}</h2>${actions.length?availableActions(actions):`<p class="table-hint">${ui('PartyNoActions')}</p>`}${ownFloor&&room.phase==='explore'&&!room.proposal?`<form class="intent-form" id="intent-form"><label>${ui('PartyCustomAction')}<textarea name="intent" rows="2" maxlength="500" required placeholder="${ui('PartyCustomActionPlaceholder')}"></textarea></label><button data-wire type="submit" class="table-button primary">${ui('ProposeAction')}</button><p class="table-hint">${ui('PartyProposalHelp')}</p></form>`:''}${ownFloor&&room.phase==='explore'&&room.seats.length>1?`<details class="floor-handoff"><summary>${ui('PartyPassFloor')}</summary><div class="proposal-controls">${room.seats.filter(item=>item.player_id!==identity.player_id).map(item=>button(playerName(item.player_id),'FLOOR_PASS',{target_player_id:item.player_id})).join('')}</div></details>`:''}`:''
+ $('#table-actions').innerHTML=active?`<h2>${ui('PartyYourTurn')}</h2>${actions.length?availableActions(actions):`<p class="table-hint">${ui('PartyNoActions')}</p>`}${ownFloor&&(room.phase==='explore'||room.phase==='combat'&&room.strictDnd2024===true)&&!room.proposal?`<form class="intent-form" id="intent-form"><label>${ui('PartyCustomAction')}<textarea name="intent" rows="2" maxlength="500" required placeholder="${ui('PartyCustomActionPlaceholder')}"></textarea></label><button data-wire type="submit" class="table-button primary">${ui(room.phase==='combat'?'DeclareAction':'ProposeAction')}</button><p class="table-hint">${ui(room.phase==='combat'?'DirectDeclarationHelp':'PartyProposalHelp')}</p></form>`:''}${ownFloor&&room.phase==='explore'&&room.seats.length>1?`<details class="floor-handoff"><summary>${ui('PartyPassFloor')}</summary><div class="proposal-controls">${room.seats.filter(item=>item.player_id!==identity.player_id).map(item=>button(playerName(item.player_id),'FLOOR_PASS',{target_player_id:item.player_id})).join('')}</div></details>`:''}`:''
  wireCommands($('#table-actions'))
  if(intentDraft&&$('#intent-form [name=intent]')){$('#intent-form [name=intent]').value=intentDraft;if(focused==='intent')$('#intent-form [name=intent]').focus()}
- if($('#intent-form'))$('#intent-form').onsubmit=event=>{event.preventDefault();const input=event.currentTarget.elements.intent;packet('TABLE_PROPOSE',{text:input.value.trim()})}
+ if($('#intent-form'))$('#intent-form').onsubmit=event=>{event.preventDefault();const input=event.currentTarget.elements.intent;packet('TABLE_PROPOSE',{text:input.value.trim(),intent_mode:room.strictDnd2024===true&&room.phase==='combat'?'declaration':'draft'})}
  $('#proposal').hidden=!room.proposal
  $('#proposal').innerHTML=room.proposal?`<span class="table-eyebrow">${ui('PartyProposalEyebrow')}</span><h2>${ui('PartyProposalHeading')}</h2><p>${esc(room.proposal.text)}</p><p><strong>${ui('PartyStakes')}:</strong> ${esc(room.proposal.stake)}</p>${ownFloor?`<div class="proposal-controls">${button(ui('PartyConfirmAction'),'STAKE_CONFIRM',{proposal_id:room.proposal.id,accept:true},'primary')}${button(ui('PartyCancel'),'STAKE_CONFIRM',{proposal_id:room.proposal.id,accept:false},'subtle')}</div>`:`<p class="table-hint">${ui('PartyActingPlayerHelp')}</p>`}`:''
  wireCommands($('#proposal'))

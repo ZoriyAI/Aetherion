@@ -13,7 +13,7 @@ export function createSharedVoice({onText=()=>{},onError=()=>{},onLevel=()=>{},o
  const validLocale=locale=>{if(!['ru-RU','en-US'].includes(locale))throw new TypeError('Unsupported voice locale');};
  const owns=op=>!destroyed&&current===op;
  function publish(next,seat=null){phase=next;onPhase(next,seat);}
- function dispose(op){if(op.unbind){const unbind=op.unbind;op.unbind=null;unbind();}else op.voice?.stop();}
+ function dispose(op){op.cancelled?.(false);if(op.unbind){const unbind=op.unbind;op.unbind=null;unbind();}else op.voice?.stop();}
  function finish(op){
   if(current!==op)return;
   current=null;dispose(op);onLevel(0);publish('idle');
@@ -36,6 +36,7 @@ export function createSharedVoice({onText=()=>{},onError=()=>{},onLevel=()=>{},o
  function operation(mode,seat,locale){
   if(!doc?.createElement)throw new Error(unavailable(locale));
   const op={mode,seat,locale,held:mode==='capture',begun:false,listened:false,voice:null,button:null,unbind:null,ready:null};
+  op.cancellation=new Promise(resolve=>{op.cancelled=resolve;});
   current=op;
   op.voice=createTransport({
    onText(text){
@@ -56,6 +57,9 @@ export function createSharedVoice({onText=()=>{},onError=()=>{},onLevel=()=>{},o
     if(next==='listening')op.listened=true;
     if(next==='processing'&&op.mode==='capture'&&op.listened)op.held=false;
     if(next==='idle'){
+     // Narration owns its lifetime through the explicit natural-end result.
+     // An idle notification precedes that promise and is not an acknowledgement.
+     if(op.mode==='narration')return;
      // createVoice publishes idle immediately before its final text/error callback.
      // Preserve seat ownership through that callback; empty recordings still unlock.
      queueMicrotask(()=>{if(owns(op))finish(op);});
@@ -99,10 +103,12 @@ export function createSharedVoice({onText=()=>{},onError=()=>{},onLevel=()=>{},o
   cancel();let op;
   try{
    op=operation('narration',null,locale);
-   if(!await op.ready){fail(op,unavailable(locale));return false;}
+   if(!await Promise.race([op.ready,op.cancellation])){if(owns(op))fail(op,unavailable(locale));return false;}
    if(!owns(op))return false;
-   await op.voice.speak(text);
-   return owns(op);
+   const completed=await Promise.race([op.voice.speak(text),op.cancellation]);
+   if(!owns(op))return false;
+   finish(op);
+   return completed===true;
   }catch(error){if(op)fail(op,error.message||unavailable(locale));else{cancel();onError(error.message);}return false;}
  }
  const hidden=()=>{if(doc?.hidden)cancel();},pagehide=()=>cancel();

@@ -70,6 +70,7 @@ async function scenario(count){
  check(created.type==='DRAFT_UPDATED'&&!!c.token,'Single shared device receives initial controller credential');
  check(!created.invite_code,'Shared device has no invitation flow');
  await until(()=>c.state,'shared initial common room');
+ check(c.state.reaction_seconds===0,'New shared table defaults to waiting without a reaction timer');
  check(c.state.seats.length===count&&c.state.player_count===count,'Exactly '+count+' shared seats created without joins');
  check(c.state.seats[0].player_id===c.player,'Host identity belongs to first shared seat');
  check(new Set(c.state.seats.map(s=>s.player_id)).size===count,'Shared seats have independent actor identities');
@@ -142,6 +143,9 @@ async function battle(c,count,facts,listener){
    const windowId=reactions[0].window_id;
    check(c.state.combat.phase==='reaction_window'&&c.state.turn_floor===null,'Real reaction interrupts shared combat turn');
    if(!restarted){
+    check(c.state.reactions.every(r=>r.expires_at_ms===null),'Shared untimed reaction has no clock deadline');
+    const pending=JSON.stringify(publicRoom(c.state));await sleep(250);
+    check(JSON.stringify(publicRoom(c.state))===pending,'Shared untimed combat waits for the explicit player decision');
     const snapshot=publicRoom(c.state);c.disconnect();await stop();await start();await c.resume();
     assert.deepEqual(publicRoom(c.state),snapshot,'Restart restores exact common initiative, window, plans and resources');
     const restoredPrivate=await c.ok('PRIVATE_REVEAL',{seat_index:listener});
@@ -170,14 +174,17 @@ async function battle(c,count,facts,listener){
    check(!!seat&&c.state.turn_floor===c.state.combat.active,'Shared turn floor follows actual initiative owner');
    if(count>1){const wrong=seat===1?2:1;check((await c.command('TABLE_ACTION',{seat_index:wrong,action:'end-turn'})).type==='ERROR','Inactive shared seat cannot take another hero combat turn');}
    if(!acted){
-    const action=c.state.actions.find(a=>a.id==='move:5')??c.state.actions.find(a=>a.id.startsWith('attack:')||a.id.startsWith('throw:'));
+    // Only choose an action the seat can actually perform. The guard can
+    // occupy +5 ft and a caster holding a focus may lack a weapon attack.
+    const action=c.state.actions.find(a=>a.id==='move:5')??c.state.actions.find(a=>a.id==='move:-5')
+     ??c.state.actions.find(a=>/^(attack:|throw:|cast:fire-bolt:)/.test(a.id));
     check(!!action,'Active shared seat has a genuine movement or attack action');
     const combat=JSON.stringify(c.state.combat);
-    await c.ok('TABLE_ACTION',{seat_index:seat,action:action.id});
+    await c.ok('TABLE_ACTION',{seat_index:seat,action:action.id,intent_mode:'draft'});
     const plan=planFor(c,seat,action.id);check(!!plan,'Combat card action creates explicit confirmation plan');
     check(JSON.stringify(c.state.combat)===combat,'Combat proposal preserves all pending resources and positions');
     await confirm(c,seat,plan,false);check(JSON.stringify(c.state.combat)===combat,'Cancelled combat action spends nothing');
-    await c.ok('TABLE_ACTION',{seat_index:seat,action:action.id});const confirmPacket=await confirm(c,seat,planFor(c,seat,action.id));
+    await c.ok('TABLE_ACTION',{seat_index:seat,action:action.id,intent_mode:'draft'});const confirmPacket=await confirm(c,seat,planFor(c,seat,action.id));
     const after=publicRoom(c.state),version=c.state.state_version;
     check((await c.send(confirmPacket)).result==='duplicate'&&c.state.state_version===version,'Confirmed combat action executes once on retry');
     assert.deepEqual(publicRoom(c.state),after);acted=true;

@@ -21,6 +21,15 @@ export function sealGrid(campaignId:string,scene:UnifiedTacticalScene){
  scene.tacticalLock={lockedBeforeChoice:true,geometry_digest:geometryDigest(campaignId,scene)};
 }
 export function verifyGrid(campaignId:string,scene?:UnifiedTacticalScene){
- if(scene?.tacticalLock&&(!scene.tacticalLock.lockedBeforeChoice||scene.tacticalLock.geometry_digest!==geometryDigest(campaignId,scene)))
+ if(scene&&(!scene.tacticalLock||scene.tacticalLock.lockedBeforeChoice!==true||scene.tacticalLock.geometry_digest!==geometryDigest(campaignId,scene)))
   throw new RangeError('Tactical scene no longer matches the saved turn');
+}
+
+/** Legacy packets remain valid for ordinary actions. An area commitment must
+ * prove it was previewed against this exact board, including after resuming. */
+export function matchesTacticalTurn(scene:UnifiedTacticalScene|undefined,provided:string|undefined,action?:string){
+ const expected=scene?.tacticalLock?.geometry_digest;
+ const committing=typeof action==='string'&&(action.startsWith('class:aim:fireball:')||action.startsWith('cast:fireball:'));
+ if(committing&&(!expected||provided===undefined))return false;
+ return provided===undefined||provided===expected;
 }

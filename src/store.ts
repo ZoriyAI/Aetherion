@@ -1,5 +1,7 @@
-import {sealGrid} from './tactical-lock.ts'
+import {matchesTacticalTurn,sealGrid} from './tactical-lock.ts'
 import {hydrateSoloGrid} from './solo-grid.ts'
+import {declareSoloWeapon} from './solo-weapon-declaration.ts'
+import {spokenFireball} from './solo-declaration.ts'
 import {migrateCombatGrids} from './grid-migration.ts'
 import {openPartyTable} from './table-store.ts'
 import {openJournal,hydrateState} from './persistence.ts'
@@ -205,16 +207,29 @@ export function openStore(file:string) {
       check(msg.type==='TURN'&&row.state_version>0)
       if(msg.state_version!==row.state_version)return sync(row,msg,'stale')
       const before:Game=hydrateState(row.state,row.id)
-      if(msg.geometry_digest!==undefined&&msg.geometry_digest!==before.enemy?.tacticalScene?.tacticalLock?.geometry_digest)return sync(row,msg,'stale')
+      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,msg.action))return sync(row,msg,'stale')
       previous=before.chronicle.at(-1)||''
       action=clean(msg.action,100)
       const line=action==='say'?clean(msg.text,500):''
-      const visible=line?view(before):undefined
+      const spell=line?spokenFireball(before,line):undefined
+      const declaration=spell?.game??(line?declareSoloWeapon(before,line):undefined)
+      if(declaration&&'error' in declaration)throw new Fault(declaration.error)
+      const visible=line&&!declaration?view(before):undefined
       const local=visible&&before.config.worldRoster?resolveWorldCommand(line,before.config.worldRoster,visible.actions):undefined
       if(local&&'error' in local)throw new Fault(local.error)
       const decision=local?{id:local.id,text:undefined}:visible?await routeSpeech(visible,line):{id:action,text:undefined}
       action=decision.id
-      try {g=act(before,action,decision.text)} catch {throw new Fault('unavailable')}
+      // Free-form model output or a pasted action id must never spend a slot.
+      if(line&&action.startsWith('class:aim:fireball:'))throw new Fault('unavailable')
+      if(spell?.castId)action=spell.castId
+      if(!matchesTacticalTurn(before.enemy?.tacticalScene,msg.geometry_digest,action))return sync(row,msg,'stale')
+      try {
+        if(spell?.castId){
+          // Selecting a legal result and paying for it are a single spoken turn.
+          spell.game.version=before.version
+          g=act(spell.game,action)
+        }else g=declaration??act(before,action,decision.text)
+      } catch {throw new Fault('unavailable')}
     }
     // Slow generation never holds a SQLite lock. Check both identifiers again inside the write transaction.
     db.exec('BEGIN IMMEDIATE')

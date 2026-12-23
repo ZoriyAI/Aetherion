@@ -466,4 +466,18 @@ export class CombatTurnEngine {
    state.windows.pop(); state.phase = window.resumePhase; this.event(state, this.activeActorId, 'reaction-window-closed', { windowId });
   });
  }
+ /** Resuming a suspended choice is a new externally addressable window.
+  * Preserve its response ledger and original continuation phase, while making
+  * stale responses/deadlines for the former identity harmless after persistence.
+  */
+ resumeReactionWindow(windowId: string): string {
+  return this.change(state => {
+   const window = state.windows.at(-1); if (!window || window.id !== windowId) throw new Error('Reaction window is not current');
+   if (window.eligible.every(id => window.responded.includes(id))) throw new Error('Reaction window has no pending responses');
+   const id = `reaction:${state.turn}:${state.events.length + 1}`;
+   window.id = id; state.phase = 'reaction';
+   this.event(state, this.activeActorId, 'reaction-window-resumed', { id, previousWindowId: windowId, trigger: window.trigger });
+   return id;
+  });
+ }
 }

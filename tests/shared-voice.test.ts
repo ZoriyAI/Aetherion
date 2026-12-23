@@ -7,7 +7,7 @@ class FakeDocument extends EventTarget {
  createElement(){return new EventTarget()}
 }
 type Callbacks={onText:(text:string)=>void,onError:(message:string)=>void,onLevel:(level:number)=>void,onSpectrum:(value:unknown)=>void,onState:(state:{state:string})=>void}
-function harness({autoListen=true,ready=Promise.resolve(true)}={}){
+function harness({autoListen=true,ready=Promise.resolve(true),speech=Promise.resolve(true)}={}){
  const document=new FakeDocument(),window=new EventTarget(),texts:[number,string][]=[],errors:string[]=[],levels:number[]=[],spectra:unknown[]=[],phases:[string,number|null][]=[],order:string[]=[]
  const transports:{callbacks:Callbacks,stops:number,presses:number,releases:number,locale?:string,speaks:string[]}[]=[]
  const createTransport=(callbacks:Callbacks)=>{
@@ -16,7 +16,7 @@ function harness({autoListen=true,ready=Promise.resolve(true)}={}){
   return {
    setLocale(locale:string){transport.locale=locale;stop()},
    setLocal(){return ready},stop,
-   async speak(text:string){stop();transport.speaks.push(text);callbacks.onState({state:'processing'});await Promise.resolve();callbacks.onState({state:'speaking'})},
+   async speak(text:string){stop();transport.speaks.push(text);callbacks.onState({state:'processing'});await Promise.resolve();callbacks.onState({state:'speaking'});return speech},
    bind(button:EventTarget){
     const down=()=>{transport.presses++;order.push('press');stop();callbacks.onState({state:'starting'});if(autoListen)callbacks.onState({state:'listening'})}
     const up=()=>{transport.releases++;callbacks.onState({state:'processing'})}
@@ -28,7 +28,7 @@ function harness({autoListen=true,ready=Promise.resolve(true)}={}){
  const voice=createSharedVoice({onText:(seat,text)=>texts.push([seat,text]),onError:message=>errors.push(message),onLevel:level=>levels.push(level),onSpectrum:value=>spectra.push(value),onPhase:(phase,seat)=>phases.push([phase,seat])},{createTransport,document,window})
  return {voice,document,window,texts,errors,levels,spectra,phases,order,transports}
 }
-const settled=async()=>{await Promise.resolve();await Promise.resolve()}
+const settled=async()=>{for(let i=0;i<8;i++)await Promise.resolve()}
 const complete=(h:ReturnType<typeof harness>,text='Осматриваю дверь')=>{const cb=h.transports.at(-1)!.callbacks;cb.onState({state:'idle'});cb.onText(text)}
 
 test('microphone is closed initially and capture locks exactly one initiating seat through transcription',async()=>{
@@ -44,10 +44,12 @@ test('microphone is closed initially and capture locks exactly one initiating se
 })
 
 test('barge-in stops keeper narration synchronously before pressing the capture bridge',async()=>{
- const h=harness();assert.equal(await h.voice.speak('Слушайте историю','ru-RU'),true)
+ const h=harness({speech:new Promise<boolean>(()=>{})}),spoken=h.voice.speak('Слушайте историю','ru-RU');await settled()
+ assert.equal(h.voice.getState().phase,'speaking')
  const narrator=h.transports[0];assert.deepEqual(narrator.speaks,['Слушайте историю']);const stopped=narrator.stops
  assert.equal(h.voice.start(1),true);assert.ok(narrator.stops>stopped,'narration stops before asynchronous readiness')
  assert.equal(h.voice.getState().seat,1);assert.equal(h.transports[1].presses,0);await settled();assert.equal(h.transports[1].presses,1)
+ assert.equal(await spoken,false,'interrupted playback was not completed')
  assert.equal(await h.voice.speak('Cannot interrupt a player'),false);assert.equal(h.transports.length,2)
  h.voice.destroy()
 })

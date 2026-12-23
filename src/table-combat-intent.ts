@@ -46,11 +46,16 @@ function unsafe(text:string):boolean{
  return hasIntentNegation(text)||/[?？;\n]/u.test(text)||/(?:^|[^\p{L}\p{N}])(?:если|или|либо|потом|затем|может|возможно|бы|if|or|then|maybe|perhaps|would|could)(?=$|[^\p{L}\p{N}])/iu.test(text)
 }
 /** Pure proposal selection. All candidates originate in the actor's current legal menu. */
-export function matchCombatAction(statement:string,actions:Action[],targets:CombatIntentTarget[],self:string):Action|undefined{
+export function matchCombatAction(statement:string,actions:(Action&{declarations?:string[]})[],targets:CombatIntentTarget[],self:string):Action|undefined{
  const text=clean(statement)
  if(!text||unsafe(statement))return
  const exact=actions.filter(a=>clean(a.label)===text)
  if(exact.length===1)return exact[0]
+ // These aliases are supplied by the same server projection as the complete risk
+ // statement. Ambiguous areas need clarification, never a guessed target set.
+ const declaration=text.replace(/^(?:я |i )/u,'').replace(/^(?:применяю|использую|кастую|произношу|cast|use) /u,'').replace(/^(?:огненный шар|fireball) /u,'');
+ const areas=actions.filter(a=>a.declarations?.some(label=>clean(label)===declaration));
+ if(areas.length===1)return areas[0]
  const basic=actions.filter(a=>simple[a.id]?.test(text))
  if(basic.length===1)return basic[0]
  let value=text.replace(/^(?:я |i )/u,'').replace(/^(?:применяю|использую|кастую|произношу|cast|use) /u,'')
