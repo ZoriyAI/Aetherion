@@ -92,7 +92,14 @@ test('Russian terminology uses Unicode boundaries without duplicate disadvantage
 });
 
 test('unified integrity rejects data and FTS corruption; gaps and inactive entries stay bounded', () => {
-  for (const [sql,pattern] of [["UPDATE entities SET cost_cp=1",/digest mismatch/],["UPDATE entities_fts SET name_ru='Другое'",/FTS identity mismatch/],["UPDATE unified_meta SET value='OGL-1.0a' WHERE key='license'",/license/]] as const) {
+  for (const [sql,pattern] of [
+    ["UPDATE entities SET cost_cp=1",/digest mismatch/],
+    ["UPDATE entities_fts SET name_ru='Другое'",/FTS identity mismatch/],
+    ["INSERT INTO entities_fts SELECT * FROM entities_fts LIMIT 1",/FTS identity mismatch/],
+    ["UPDATE entities_fts SET category='incorrect-category'",/FTS identity mismatch/],
+    ["UPDATE entities_fts SET entity_key='missing:other'",/FTS identity mismatch/],
+    ["UPDATE unified_meta SET value='OGL-1.0a' WHERE key='license'",/license/],
+  ] as const) {
     const {file}=fixture();const db=new Database(file);db.exec(sql);db.close();const service=new UnifiedSrdCatalogService(file);
     try {assert.throws(()=>service.assertCatalogIntegrity(),pattern);} finally {service.close();}
   }

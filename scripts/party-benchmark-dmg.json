@@ -17,5 +17,6 @@
     "guard": {"source": "https://www.dndbeyond.com/sources/dnd/br-2024/creature-stat-blocks#Guard", "hp": 11, "ac": 16, "attackBonus": 3, "spearDice": "1d6+1", "cr": "1/8", "xp": 25},
     "mage": {"source": "https://www.dndbeyond.com/monsters/4831023-mage", "hp": 81, "ac": 15, "cr": "6", "xp": 2300}
   },
-  "runtimeIdentityBoundary": "Shipped npc-guard and npc-mage do not match these official statblocks. Their encounter XP must not be borrowed from these names. Generic statblock admission and verified runtime XP identities remain unavailable."
+  "verificationBoundary": "Verified reference numbers support encounter design. Runtime verification requires exact executable SRD identities, nonempty unique roster, summed printed XP within the actual party budget, complete trial coverage and unchanged inputs.",
+  "runtimeIdentityBoundary": "The default authored npc-guard and npc-mage have no admitted official XP identity. Strict PARTY_REQUIRE_DMG=1 instead requires buildSrdEncounter, live beginPartyCombat admission and verifySrdEncounter proof for every trial. Budget verification does not establish a target win rate or game-balance acceptance."
 }

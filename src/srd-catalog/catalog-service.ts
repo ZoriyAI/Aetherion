@@ -103,6 +103,16 @@ export class SrdCatalogService {
     if (meta.schemaVersion !== undefined && meta.schemaVersion !== '1') throw new Error('Unsupported catalog schema version');
     const payload: Record<string, any[]> = { weapons: [], armor: [], gear: [], magicItems: [], spells: [], monsters: [], taxonomies: [] };
     const itemKeys = { weapon: 'weapons', armor: 'armor', gear: 'gear', magic_item: 'magicItems' } as const;
+    // FTS5 cannot use a B-tree for equality on these identity columns.
+    // Scan once and validate every active entry. Older snapshots may retain
+    // inactive aliases. A duplicate is invalid even if both names match.
+    type IndexRow = {entity_type:string;slug:string;name_en:string;name_ru:string|null};
+    const names = new Map<string, IndexRow | null>();
+    const indexRows = this.db.prepare('SELECT entity_type, slug, name_en, name_ru FROM catalog_fts').iterate() as Iterable<IndexRow>;
+    for (const row of indexRows) {
+      const key = JSON.stringify([row.entity_type, row.slug]);
+      names.set(key, names.has(key) ? null : row);
+    }
     for (const table of ['items', 'spells', 'monsters'] as const) {
       const entries = this.db.prepare(`SELECT * FROM ${table} WHERE active = 1 ORDER BY rowid`).all() as Array<Record<string, any>>;
       for (const row of entries) {
@@ -127,8 +137,8 @@ export class SrdCatalogService {
         for (const [column, value] of Object.entries(projection)) {
           if (row[column] !== value) throw new Error(`Catalog row/payload projection mismatch: ${table}:${row.slug}:${column}`);
         }
-        const indexed = this.db.prepare('SELECT name_en, name_ru FROM catalog_fts WHERE entity_type = ? AND slug = ?').all(entry.kind, entry.slug) as Array<{name_en: string; name_ru: string}>;
-        if (indexed.length !== 1 || indexed[0].name_en !== row.name_en || indexed[0].name_ru !== row.name_ru) throw new Error(`Catalog FTS identity mismatch: ${entry.kind}:${entry.slug}`);
+        const indexed = names.get(JSON.stringify([entry.kind, entry.slug]));
+        if (!indexed || indexed.name_en !== row.name_en || indexed.name_ru !== row.name_ru) throw new Error(`Catalog FTS identity mismatch: ${entry.kind}:${entry.slug}`);
         const key = table === 'items' ? itemKeys[entry.kind as keyof typeof itemKeys] : table;
         payload[key].push(entry);
       }

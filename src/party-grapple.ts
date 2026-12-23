@@ -1,5 +1,6 @@
 /** PHB2024 pp363/366; SRD5.2 pp182/190. Unarmed control uses the
  * defender's save, never an attack roll or the 2014 contested check. */
+import {bloodiedFrenzy} from './party-monsters.ts';
 import type {PartyCombat} from './party-combat.ts';
 import type {Session} from './session.ts';
 import type {RNG} from './game.ts';
@@ -94,7 +95,7 @@ export function releasePartyGrapple(c:PartyCombat,from:string,to:string):void{
 export function partyGrappledAttackDisadvantage(c:PartyCombat,from:string,to:string):boolean{return (c.grapples??[]).some(g=>g.to===from&&g.from!==to);}
 export function partyControlSaveAbility(c:PartyCombat,id:string,dc:number):'str'|'dex'{
  const a=c.state.actors[id],p=c.profiles[id];
- const chance=(ability:'str'|'dex')=>{let success=0;const adv=ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability),dis=ability==='dex'&&a.conditions.includes('Restrained');for(let i=1;i<=20;i++)for(let j=1;j<=20;j++)if((adv&&!dis?Math.max(i,j):dis&&!adv?Math.min(i,j):i)+p.saves[ability]>=dc)success++;return success;};
+ const chance=(ability:'str'|'dex')=>{let success=0;const adv=bloodiedFrenzy(c,id)||ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability),dis=ability==='dex'&&a.conditions.includes('Restrained');for(let i=1;i<=20;i++)for(let j=1;j<=20;j++)if((adv&&!dis?Math.max(i,j):dis&&!adv?Math.min(i,j):i)+p.saves[ability]>=dc)success++;return success;};
  return chance('dex')>chance('str')?'dex':'str';
 }
 export function rollPartyControl(c:PartyCombat,actors:Record<string,Session>,effect:PartyControlEffect,rng:RNG):void{

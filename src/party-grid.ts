@@ -57,14 +57,14 @@ export function hydratePartyGrid(c:PartyCombat):UnifiedTacticalScene{
  c.gridPositionSnapshot??={};for(const id of Object.keys(c.state.actors))c.gridPositionSnapshot[id]=c.positions[id];
  return scene;
 }
-export function partyGridMove(c:PartyCombat,id:string,x:number):TacticalMoveAdmission{
+export function partyGridMove(c:PartyCombat,id:string,x:number,y?:number):TacticalMoveAdmission{
  const scene=hydratePartyGrid(c),token=scene.tokens[id];if(!token)throw new RangeError('Unknown moving actor');
- return evaluateTacticalMove(scene,id,{x,y:token.y,z:token.z});
+ return evaluateTacticalMove(scene,id,{x,y:y??token.y,z:token.z});
 }
-export function partyGridPosition(c:PartyCombat,id:string,x:number):void{
- const admission=partyGridMove(c,id,x);if(!admission.allowed)throw new RangeError(`Tactical movement rejected: ${admission.reason}${admission.blockerId?`: ${admission.blockerId}`:''}`);
+export function partyGridPosition(c:PartyCombat,id:string,x:number,y?:number):void{
+ const admission=partyGridMove(c,id,x,y);if(!admission.allowed)throw new RangeError(`Tactical movement rejected: ${admission.reason}${admission.blockerId?`: ${admission.blockerId}`:''}`);
  const scene=c.tacticalScene!,token=scene.tokens[id];
- token.x=x;c.positions[id]=x;c.gridPositionSnapshot![id]=x;validateTacticalScene(scene);
+ token.x=x;if(y!==undefined)token.y=y;c.positions[id]=x;c.gridPositionSnapshot![id]=x;validateTacticalScene(scene);
 }
 export function partyGridPoint(selection:string):GridPoint|undefined{
  const match=/^point=(-?\d+)(?:,(-?\d+),(-?\d+))?$/.exec(selection);if(!match)return;
@@ -150,4 +150,37 @@ export function partyFireballSelections(c:PartyCombat,from:string):string[]{
 export function ignitePartyGridObjects(c:PartyCombat,aim:PartyGridAim):void{
  const ids=new Set(aim.evaluation.ignitedFlammables.map(o=>o.id));
  for(const object of c.tacticalScene!.flammables)if(ids.has(object.id))object.ignited=true;
+}
+
+/** Return just the first legal 5 ft step. The next step is planned only after
+ * Opportunity Attacks, Ready, hazards and forced displacement have resolved. */
+export function approachStep(c:PartyCombat,id:string,target:string,steps:number):GridPoint|undefined{
+ const scene=hydratePartyGrid(c),start=scene.tokens[id],goal=scene.tokens[target];
+ if(!start||!goal||steps<1||scene.distanceMetric!=='grid_5ft')return;
+ const distance=(p:GridPoint)=>Math.max(Math.abs(p.x-goal.x),Math.abs(p.y-goal.y),Math.abs(p.z-goal.z));
+ if(distance(start)<=5)return;
+ const shadow={...scene,tokens:{...scene.tokens,[id]:{...start}}};
+ const seen=new Set([start.x+','+start.y]);
+ const frontier:{point:GridPoint;depth:number;first?:GridPoint}[]=[{point:start,depth:0}];
+ let best=distance(start),first:GridPoint|undefined;
+ for(let i=0;i<frontier.length;i++){
+  const current=frontier[i];if(current.depth>=steps)continue;
+  Object.assign(shadow.tokens[id],current.point);
+  const neighbors:GridPoint[]=[];
+  for(const dx of [-5,0,5])for(const dy of [-5,0,5]){
+   const p={x:current.point.x+dx,y:current.point.y+dy,z:start.z};
+   if(!seen.has(p.x+','+p.y))neighbors.push(p);
+  }
+  const length=(p:GridPoint)=>Math.abs(p.x-goal.x)+Math.abs(p.y-goal.y);
+  neighbors.sort((a,b)=>distance(a)-distance(b)||length(a)-length(b));
+  for(const point of neighbors){
+   if(!evaluateTacticalMove(shadow,id,point).allowed)continue;
+   seen.add(point.x+','+point.y);
+   const next={point,depth:current.depth+1,first:current.first??point};
+   if(distance(point)<=5)return next.first;
+   if(distance(point)<best){best=distance(point);first=next.first;}
+   frontier.push(next);
+  }
+ }
+ return first;
 }

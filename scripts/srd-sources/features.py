@@ -208,6 +208,12 @@ def build(repo,pdf):
    candidate['page']=page
    # Required strict record key order, no metadata/provenance extra fields.
    record={k:candidate[k] for k in ['category','slug','nameEn','nameRu','descriptionEn','descriptionRu','sourceFile','page','level','classId']}
+   # Preserve the paired source heading in evidence. Only the public title
+   # distinguishes the two class features from the Dodge action.
+   if record['slug'] in ('monk-level-7-evasion','rogue-level-7-evasion'):
+    if (record['nameEn'],record['nameRu']) != ('Evasion','Уклонение'):
+     raise ValueError('Unexpected source heading for Evasion')
+    record['nameRu']='Увёртливость'
    if any('http://' in record[k] or 'https://' in record[k] or re.search(r'\[[^]]+\]\(|[*`]|<[^>]+>',record[k]) for k in ['nameEn','nameRu','descriptionEn','descriptionRu']):
     review.append({'record':record,'reason':'Markup/link remains after normalization'})
     continue

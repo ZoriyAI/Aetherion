@@ -1,3 +1,4 @@
+import {buildSrdEncounter} from './party-encounter.ts'
 import type {PartyEnvironmentFacts} from './party-environment.ts'
 import type {EncounterOpening} from './encounter-opening.ts'
 import type {SharedDevice} from './shared-device.ts'
@@ -217,13 +218,22 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
   // threshold in the non-strict profile; strict play retains consequences and choice.
   if(s.config.strictDnd2024===true||s.alarm<3){nextPlayer(s,ids);return}
  }
- s.combat=beginPartyCombat(s.actors,undefined,{mageProfile:'gate-protective-v1',lighting:tableAmbientLight(s,id),opening:s.encounterOpening,environment:s.encounterEnvironment})
+ // Retain the authored prologue and explicit surprise/environment facts keyed
+ // to its actors. Beyond it, the server composes a patrol from the actual sheets.
+ const node=currentTableNode(s)
+ const usePatrol=s.config.strictDnd2024===true&&s.config.setting==='fantasy'&&s.campaign&&node&&
+  node.id!==s.campaign.graph.start&&!s.encounterOpening&&!s.encounterEnvironment
+ const encounter=usePatrol
+  ?{srdEncounter:buildSrdEncounter(s.actors,node.role==='spire'?'high':node.role==='sanctuary'?'low':'moderate',
+    node.role==='market'||node.role==='branch'?'raiders':'watch')}
+  :{mageProfile:'gate-protective-v1' as const}
+ s.combat=beginPartyCombat(s.actors,undefined,{...encounter,lighting:tableAmbientLight(s,id),opening:s.encounterOpening,environment:s.encounterEnvironment})
  s.encounterOpening=undefined
  s.encounterEnvironment=undefined
  if(s.campaign){
   // Reducer window IDs restart within each encounter; persistence scopes them by battle too.
   s.campaign.battles++
-  if(!isGateScene(s)){
+  if(!isGateScene(s)&&!s.combat.srdEncounter){
    const roster=s.config.worldRoster!,guard=roster.lexicon.find(e=>e.canonicalId==='monster:guard'),mage=roster.lexicon.find(e=>e.canonicalId==='monster:mage')
    const guardName=guard?.diegeticName??text(s,'Охранник','Security guard'),mageName=mage?.diegeticName??text(s,'Специалист охраны','Security specialist')
    const priorGuard=s.combat.profiles['npc-guard'].name,priorMage=s.combat.profiles['npc-mage'].name
@@ -232,7 +242,8 @@ export function resolveExploration(s:Scene,ids:string[],id:string,action:string,
   }
  }
  s.phase='combat';s.floor='';s.help=undefined;s.requests=[]
- announce(s,isGateScene(s)?text(s,'Дозор преградил путь. Бросьте инициативу.','The watch bars your way. Roll initiative.'):text(s,'Противник отвечает на ваши действия. Начинается бой.','The opposition responds to your actions. Combat begins.'))
+ const names=s.combat.srdEncounter?.foes.map(f=>s.combat!.profiles[f.id].name).join(', ')
+ announce(s,names?text(s,`В бой вступают — ${names}. Бросаем инициативу.`,`Joining combat — ${names}. Roll initiative.`):isGateScene(s)?text(s,'Дозор преградил путь. Бросьте инициативу.','The watch bars your way. Roll initiative.'):text(s,'Противник отвечает на ваши действия. Начинается бой.','The opposition responds to your actions. Combat begins.'))
  finishCombatStep(s)
 }
 export function finishCombatStep(s:Scene){

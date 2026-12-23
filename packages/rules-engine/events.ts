@@ -21,6 +21,7 @@ export type MonsterAction<Effect = unknown> = {
  recharge?: { minimum: number; maximum: number };
 };
 export type MonsterTraits = {
+ bloodiedFrenzy?: true;
  packTactics?: true;
  magicResistance?: { against: 'spells' | 'spells-and-magical-effects' };
  undeadFortitude?: true;

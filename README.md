@@ -8,6 +8,10 @@ Aetherion создаётся для друзей, которым хочется 
 
 [Что изменилось](docs/RELEASE-alpha6-RU.md) · [Выгрузка для аудита](docs/srd-review/README-RU.md) · [Проверка источников](docs/SRD-REVIEWED-SOURCES-RU.md) · [Справочник и импорт 2024](docs/SRD-IMPORT-RU.md) · [Матрица расхождений](docs/TABLETOP-BLUEPRINT-REVIEW-RU.md) · [Проверка по книгам](docs/ARCHITECT-FULL-TABLE-REVIEW-RU.md) · [Обзор клиента](docs/UE-TABLE-REVIEW-RU.md) · [Сеть для телефона](docs/PHONE-LAN-RU.md) · [Предыдущий выпуск](docs/RELEASE-alpha4-RU.md)
 
+### Групповые встречи после alpha.6
+
+В строгой фэнтезийной кампании после стартовой локации возможны патрули из пяти видов противников SRD. Ведущему можно назвать конкретного противника для шага или атаки. [Условия встречи, результаты и ограничения](docs/PARTY-SRD-RU.md) · [Данные 240 боёв](docs/party-srd-trials.csv).
+
 ### Что изменилось после ревью 0253413
 
 - Правки русского и английского интерфейсов вносятся в [единый каталог](locales/canonical/ui.json). Команда `npm run sync:locales` обновляет браузер и String Tables Unreal. `npm run verify:locales` проверяет совпадение файлов и использование ключей.

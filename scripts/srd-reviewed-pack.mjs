@@ -7,9 +7,9 @@ import {detectRuTerminologyDrift,isValidCategory,isValidBiome} from '../src/srd-
 export const packBase='172ae28d43bece52e3e5f25c325ec0348af64ccef2086094751da170af674ac6'
 const pins={
  habitats:'7fc7e6c825ae5c55b149abd3e344ca40b4fec4d6649e0966b613649a97cbefd0',
- table:'0e8aea49200d7263f2ba6c5f4c11f204b73e3058396972ff687135be25fcd935',
+ table:'703d80910ed88161ad6b72261a50c7eec0acd9266612271ddbf695dbec1c2141',
  'equipment-en':'970f2efbad9a9a088edac1fd73d377f37f501429c8c13447681506d3d2a1e659',
- glossary:'76378f412d31f824f27e1b14d61ccebdec12c55b1642d20a489be355a8f29c6c',
+ glossary:'09381f594012b88067305ebe3ba718798025c6badb720f4dfffb3a3bf6e7c832',
 }
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 export const reviewId=digest(JSON.stringify(pins))

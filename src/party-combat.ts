@@ -7,13 +7,15 @@ import {partyHelpChoices,partyHelpIntent} from './party-help.ts';
 import {refreshPartyMasteries,consumePartyMasteryAttack,notePartyLightAttack,masteryEffectFor,partyMasteryChoices,applyMandatoryPartyMastery,rollPartyTopple,applyPartyMasteryChoice,partyNickChoices,takePartyNick,partyLightChoices,takePartyLight,type PartyMasteryState,type PartyMasteryEffect,type MasteryAttackIdentity} from './party-mastery.ts';
 import {campaignRitualConcentration,clearCampaignRitualConcentration,campaignRitualCanContinue,campaignRitualAct} from './campaign-rituals.ts';
 import {setPartyHazards,partyBurningTick,partySuffocationTick,partyExtinguish,type PartyActorHazards,type PartyHazardChanges} from './party-monster-hazards.ts';
+import {assertSrdPlan,installSrdEncounter,srdFighter,verifySrdEncounter,type SrdEncounter,type SrdEncounterRuntime} from './party-encounter.ts';
+import {bloodiedFrenzy} from './party-monsters.ts';
 import {configurePartyMage,partyMonsterStart,partyMonsterAction,partyMonsterLegendary,type PartyMageProfile,type PartyMonsterRuntime} from './party-monsters.ts';
 /** JSON encounter reducer. The room repository owns locking, window deadlines and replay IDs.
  * RAW 2024: https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary
  * https://www.dndbeyond.com/spells/2619072-counterspell
  * https://www.dndbeyond.com/spells/2619019-shield
  */
-import {hydratePartyGrid,partyGridMove,partyGridPosition,partyFireballAim,partyFireballSelections,partyFireballDeclaration,partyFireballDeclarations,partyGridTargets,ignitePartyGridObjects,type PartyGridAim} from './party-grid.ts';
+import {hydratePartyGrid,approachStep,partyGridMove,partyGridPosition,partyFireballAim,partyFireballSelections,partyFireballDeclaration,partyFireballDeclarations,partyGridTargets,ignitePartyGridObjects,type PartyGridAim} from './party-grid.ts';
 import {coverBonus,evaluateCover,gridDistanceFt,euclideanDistanceFt,type UnifiedTacticalScene} from '../packages/rules-engine/tactical-grid.ts';
 import type {Session} from './session.ts';
 import type {RNG} from './game.ts';
@@ -37,25 +39,45 @@ type CastRef={actorId:string;castId:string};
 type PartyWindow={id:string;trigger:string;eligible:string[];options:Record<string,Choice[]>;spellCast?:CastRef};
 type CastEffect={readyTrigger?:string;heldSlotLevel?:number;kind:'cast';from:string;to:string;spellId:string;castId?:string;stage?:'effect';shieldChecked?:boolean;gridAim?:PartyGridAim;counterTarget?:CastRef;smiteAttack?:Attack;smiteCritical?:boolean};
 type JumpLanding={kind:'jump-landing';from:string;face?:number;bonus?:number;inspirationChecked?:boolean;inspirationBonus?:number};
-type Effect=JumpLanding|PartyMasteryEffect|PartyControlEffect|PartyEscapeEffect|Attack|DeathRoll|AreaDamage|DeflectRedirect|CastEffect|{kind:'resume-window';window:PartyWindow}|{kind:'move';from:string;to:number;readied?:boolean;jump?:PartyJump;dragTarget?:string;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string}|{kind:'advance-turn';from:string}|{kind:'monster-strike';from:string;to:string;weapon:PartyWeapon}|{kind:'burning-tick';from:string};
+type Effect=JumpLanding|PartyMasteryEffect|PartyControlEffect|PartyEscapeEffect|Attack|DeathRoll|AreaDamage|DeflectRedirect|CastEffect|{kind:'resume-window';window:PartyWindow}|{kind:'pursue';from:string}|{kind:'move';from:string;to:number;y?:number;readied?:boolean;jump?:PartyJump;dragTarget?:string;opportunityChecked?:string[]}|{kind:'ready';from:string;trigger:string}|{kind:'enemy-action';from:string;to:string}|{kind:'end';from:string}|{kind:'advance-turn';from:string}|{kind:'monster-strike';from:string;to:string;weapon:PartyWeapon}|{kind:'burning-tick';from:string};
 export type PartyD20Result={actorId:string;kind:'attack'|'death-save'|'saving-throw'|'ability-check';ability?:Ability;face:number;bonus:number;total:number;success:boolean;bardicBonus?:number;spellBonus?:number};
 type ReactionSpellResult={windowId:string;castId:string;spellId:'shield'|'counterspell';outcome:'pending'|'resolved'|'countered'|'lost'};
-export type PartyCombat=PartyEnvironmentState&PartyMasteryState&PartyGrappleState&PartyMovementEnvironmentState&{schemaVersion:1;readiedSpells?:Record<string,{spellId:string;selection:string;slotLevel:number}>;reactionSpells?:Record<string,ReactionSpellResult>;startHazardOrder?:{actorId:string;turn:number};endHazardOrder?:{actorId:string;turn:number};hazards?:Record<string,PartyActorHazards>;monsters?:Record<string,PartyMonsterRuntime>;sneakAttackUsed?:Record<string,number>;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
+export type PartyCombat=SrdEncounterRuntime&PartyEnvironmentState&PartyMasteryState&PartyGrappleState&PartyMovementEnvironmentState&{schemaVersion:1;readiedSpells?:Record<string,{spellId:string;selection:string;slotLevel:number}>;reactionSpells?:Record<string,ReactionSpellResult>;startHazardOrder?:{actorId:string;turn:number};endHazardOrder?:{actorId:string;turn:number};hazards?:Record<string,PartyActorHazards>;monsters?:Record<string,PartyMonsterRuntime>;sneakAttackUsed?:Record<string,number>;tacticalScene?:UnifiedTacticalScene;gridPositionSnapshot?:Record<string,number>;auraBaseSpeeds?:Record<string,number>;locale?:'ru-RU'|'en-US';spellEffects?:PartySpellEffect[];spellConditionBase?:Record<string,Partial<Record<Condition,boolean>>>;weaponsStowed?:string[];lastRoll?:PartyD20Result;state:CombatState;profiles:Record<string,PartyProfile>;positions:Record<string,number>;players:string[];startedAtMinute?:number;inspiration?:Record<string,PartyBardicInspiration>;queue:Effect[];casts:Record<string,SpellTurnState>;shields:string[];slow:Record<string,string>;guiding:Record<string,{from:string;turn:number}>;mockery:Record<string,{from:string;turn:number}>;window?:PartyWindow;log:string[];outcome?:'won'|'lost'};
 const activeId=(c:PartyCombat)=>c.state.initiative[c.state.activeIndex].actorId;
-const distance=(c:PartyCombat,a:string,b:string)=>Math.abs(c.positions[a]-c.positions[b]);
+const distance=(c:PartyCombat,a:string,b:string)=>{
+ if(c.srdEncounter&&c.tacticalScene){
+  const {tokens,distanceMetric}=c.tacticalScene;
+  return (distanceMetric==='euclidean'?euclideanDistanceFt:gridDistanceFt)(tokens[a],tokens[b]);
+ }
+ return Math.abs(c.positions[a]-c.positions[b]);
+};
 const text=(g:Session|undefined,ru:string,en:string)=>g?.config.locale==='en-US'?en:ru;
 const say=(c:PartyCombat,ru:string,en:string,actors:Record<string,Session>)=>c.log.push(text(actors[c.players[0]],ru,en));
 const alive=(c:PartyCombat,id:string)=>!c.state.actors[id].dead&&c.state.actors[id].hp>0;
 const opposing=(c:PartyCombat,a:string,b:string)=>c.state.actors[a].side!==c.state.actors[b].side;
 const canReact=(c:PartyCombat,id:string)=>alive(c,id)&&c.state.actors[id].reactionAvailable&&conditionEffects(c.state.actors[id].conditions,c.state.actors[id].exhaustion).canReact;
+function distanceAfterStep(c:PartyCombat,step:{from:string;to:number;y?:number},other:string){
+ if(!c.srdEncounter)return Math.abs(step.to-c.positions[other]);
+ const {tokens}=hydratePartyGrid(c),start=tokens[step.from];
+ return gridDistanceFt({...start,x:step.to,y:step.y??start.y},tokens[other]);
+}
 function actorsForUnarmed(c:PartyCombat,id:string):PartyWeapon{const a=c.state.actors[id],flat=modifier(a.strength);return {name:'Unarmed Strike',count:0,sides:4,flat:Math.max(0,1+flat),bonus:flat+(2+Math.floor((c.profiles[id].level-1)/4))-2*a.exhaustion,range:5,longRange:5,type:'bludgeoning',ranged:false};}
+// Thrown weapons leave the hand. The same inventory check applies to
+// subsequent melee and Opportunity Attacks, without modifying the statblock.
+function patrolOutOfWeapon(c:PartyCombat,id:string,weapon:PartyWeapon){
+ const action=c.monsters?.[id]?.block.actions.find(a=>a.effect.name===weapon.name);
+ const ammo=action&&c.monsterAmmunition?.[id]?.[action.id];
+ return ammo?.kind==='thrown'&&ammo.remaining===0;
+}
 function run(c:PartyCombat,rng:RNG,operation:(e:CombatTurnEngine)=>void){
  const adapters:CombatAdapters={
   deferAttackHelpConsumption:true,
   prepareSpell:ctx=>({kind:'readied-spell-casting',detail:{spellId:ctx.spellId}}),
   releaseSpell:ctx=>{const held=c.readiedSpells?.[ctx.actor.id];if(!held||held.spellId!==ctx.spellId)throw new RangeError('No held readied spell');c.queue.unshift({kind:'cast',from:ctx.actor.id,to:held.selection,spellId:held.spellId,heldSlotLevel:held.slotLevel});delete c.readiedSpells![ctx.actor.id];return {kind:'readied-spell-release',detail:{spellId:ctx.spellId}};},
-  attack:ctx=>{const to=ctx.targetId!;const control=(ctx.payload as {control?:PartyControlEffect['mode']}|undefined)?.control;if(control){c.queue.unshift({kind:'unarmed-control',from:ctx.actor.id,to,mode:control});return {kind:'party-unarmed-control',detail:{targetId:to,mode:control}};}const payload=ctx.payload as {dagger?:boolean;melee?:boolean;weapon?:PartyWeapon}|undefined;const weapon=structuredClone(payload?.weapon??(payload?.dagger?c.profiles[ctx.actor.id].dagger:c.profiles[ctx.actor.id].weapon));if(c.weaponsStowed?.includes(ctx.actor.id)){const g=actorsForUnarmed(c,ctx.actor.id);Object.assign(weapon,g);}
- if(payload?.weapon)weapon.bonus-=2*ctx.actor.exhaustion;
+  attack:ctx=>{const to=ctx.targetId!;const control=(ctx.payload as {control?:PartyControlEffect['mode']}|undefined)?.control;if(control){c.queue.unshift({kind:'unarmed-control',from:ctx.actor.id,to,mode:control});return {kind:'party-unarmed-control',detail:{targetId:to,mode:control}};}const payload=ctx.payload as {dagger?:boolean;melee?:boolean;weapon?:PartyWeapon}|undefined;const weapon=structuredClone(payload?.weapon??(payload?.dagger?c.profiles[ctx.actor.id].dagger:c.profiles[ctx.actor.id].weapon));const unarmed=c.weaponsStowed?.includes(ctx.actor.id)||patrolOutOfWeapon(c,ctx.actor.id,weapon);
+ if(unarmed)Object.assign(weapon,actorsForUnarmed(c,ctx.actor.id));
+
+ if((payload?.weapon||c.monsterAmmunition?.[ctx.actor.id])&&!unarmed)weapon.bonus-=2*ctx.actor.exhaustion;
  if(payload?.melee||weapon.meleeOrRanged&&distance(c,ctx.actor.id,to)<=5){weapon.ranged=false;weapon.range=5;weapon.longRange=5;}c.queue.unshift({kind:'attack',from:ctx.actor.id,to,weapon,attackerConditions:[...ctx.actor.conditions]});return {kind:'party-attack-pending',detail:{targetId:to}};},
   magic:ctx=>({kind:(ctx.payload as {kind?:string}|undefined)?.kind==='light-weapon'?'party-light-attack-admitted':'party-spell-admitted',detail:ctx.payload??null}),
   reactionFeature:ctx=>ctx.feature==='deflect-attacks'?{kind:'party-deflect-attacks',detail:ctx.payload??null}:undefined,
@@ -106,9 +128,9 @@ function sync(c:PartyCombat,actors:Record<string,Session>){
  }
 }
 const campaignConcentrationId=(id:string)=>`campaign-ritual:${id}`;
-function open(c:PartyCombat,actors:Record<string,Session>,rng:RNG,trigger:string,options:Record<string,Choice[]>,opportunity?:{moverId:string;attackerId:string;to:number},timing:'before'|'after'=trigger==='ready_trigger'?'after':'before'){
+function open(c:PartyCombat,actors:Record<string,Session>,rng:RNG,trigger:string,options:Record<string,Choice[]>,opportunity?:{moverId:string;attackerId:string;to:number;y?:number},timing:'before'|'after'=trigger==='ready_trigger'?'after':'before'){
  const eligible=Object.keys(options);if(!eligible.length)return false;
- let id='';run(c,rng,e=>{id=opportunity?e.openOpportunityWindow({moverId:opportunity.moverId,attackerId:opportunity.attackerId,distanceBefore:distance(c,opportunity.moverId,opportunity.attackerId),distanceAfter:Math.abs(opportunity.to-c.positions[opportunity.attackerId]),reach:5,canSeeMover:!c.state.actors[opportunity.attackerId].conditions.includes('Blinded')&&!c.state.actors[opportunity.moverId].conditions.includes('Invisible'),movement:'speed'})??'':e.openReactionWindow(trigger,eligible,timing);});
+ let id='';run(c,rng,e=>{id=opportunity?e.openOpportunityWindow({moverId:opportunity.moverId,attackerId:opportunity.attackerId,distanceBefore:distance(c,opportunity.moverId,opportunity.attackerId),distanceAfter:distanceAfterStep(c,{from:opportunity.moverId,to:opportunity.to,y:opportunity.y},opportunity.attackerId),reach:5,canSeeMover:!c.state.actors[opportunity.attackerId].conditions.includes('Blinded')&&!c.state.actors[opportunity.moverId].conditions.includes('Invisible'),movement:'speed'})??'':e.openReactionWindow(trigger,eligible,timing);});
  if(!id)return false;c.window={id,trigger,eligible,options};say(c,trigger==='weapon_mastery'?'Выберите эффект Мастерства оружия или откажитесь. Реакция не тратится.':'Окно реакции: '+trigger,trigger==='weapon_mastery'?'Choose the Weapon Mastery effect or decline. No Reaction is spent.':'Reaction window: '+trigger,actors);return true;
 }
 function damage(c:PartyCombat,actors:Record<string,Session>,from:string,to:string,amount:number,type:DamageType,critical:boolean,rng:RNG,save:Pick<DamageInput,'saveForHalfSucceeded'|'evasion'>={},extra:DamageComponent[]=[],environment?:string){
@@ -134,7 +156,9 @@ function finish(c:PartyCombat,actors:Record<string,Session>){
  // A simultaneous blast must finish every saved target, even if enemies fell
  // before a later ally's optional Inspiration decision pauses the packet.
  if(c.queue.some(e=>e.kind==='area-damage'&&e.cursor<e.targets.length))return;
- if(Object.values(c.state.actors).filter(a=>a.side==='enemy').every(a=>a.hp===0||a.dead)){c.outcome='won';say(c,'Противники повержены.','The enemies are defeated.',actors);}
+ const opponents=Object.values(c.state.actors).filter(a=>a.side==='enemy');
+ if(!opponents.length)throw new RangeError('Encounter has no opponents');
+ if(opponents.every(a=>a.hp===0||a.dead)){c.outcome='won';say(c,'Противники повержены.','The enemies are defeated.',actors);}
  else if(c.players.every(id=>c.state.actors[id].dead)){c.outcome='lost';say(c,'Группа погибла.','The party has fallen.',actors);}
  // An unconscious party continues death saves; zero HP alone is not an invented death result.
  if(c.outcome){c.queue=[];c.window=undefined;c.state.windows=[];}
@@ -252,7 +276,7 @@ function attackRoll(c:PartyCombat,actors:Record<string,Session>,effect:Attack,rn
   const helpAdvantage=consumeAttackHelp(c.state,from,to),mastery=consumePartyMasteryAttack(c,from,to);
   if(!effect.spellId&&!effect.weaponId&&actors[from]&&(weapon.name===c.profiles[from].weapon.name||weapon.name===c.profiles[from].dagger.name))effect.weaponId=characterEquipment(actors[from].pilot!.sheet).weapon??undefined;
   notePartyLightAttack(c,actors,from,effect);
-  const hasAdvantage=partyIsSqueezing(c,to)||mastery.advantage||helpAdvantage||advantage.advantage||!!c.guiding[to]||!!lighting&&!lighting.seen,hasDisadvantage=partyIsSqueezing(c,from)||mastery.disadvantage||!!lighting&&!lighting.sees||advantage.disadvantage||combatDodgeBenefits(b,canSee(c,to,from,actors)).attackDisadvantage||d>weapon.range||nearEnemy||!!c.mockery[from];
+  const hasAdvantage=bloodiedFrenzy(c,from)||partyIsSqueezing(c,to)||mastery.advantage||helpAdvantage||advantage.advantage||!!c.guiding[to]||!!lighting&&!lighting.seen,hasDisadvantage=partyIsSqueezing(c,from)||mastery.disadvantage||!!lighting&&!lighting.sees||advantage.disadvantage||combatDodgeBenefits(b,canSee(c,to,from,actors)).attackDisadvantage||d>weapon.range||nearEnemy||!!c.mockery[from];
   effect.advantageMode=hasAdvantage===hasDisadvantage?0:hasAdvantage?1:-1;
   effect.face=rollD20(rng,hasAdvantage,hasDisadvantage);
   delete c.guiding[to];delete c.mockery[from];
@@ -478,19 +502,23 @@ function move(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect,
  if(effect.dragTarget&&!c.grapples?.some(g=>g.from===effect.from&&g.to===effect.dragTarget))return;
  if(!effect.jump)effect.to=partyEnvironmentMovementDestination(c,effect.from,effect.to);
  if(effect.readied){const maximum=partyMovementPlan(c,effect.from,0).speedFeet/partyMovementPlan(c,effect.from,1).cost;effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*Math.min(maximum,Math.abs(effect.to-c.positions[effect.from])));}
- if(!c.players.includes(effect.from)){const actor=c.state.actors[effect.from],left=Math.max(0,partyMovementPlan(c,effect.from,0).speedFeet*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent),feet=Math.min(Math.abs(effect.to-c.positions[effect.from]),left/partyMovementPlan(c,effect.from,1).cost);effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*feet);}
+ if(effect.y!==undefined){
+  const scene=hydratePartyGrid(c),token=scene.tokens[effect.from],step=partyMovementPlan(c,effect.from,5);
+  if(!c.srdEncounter||gridDistanceFt(token,{x:effect.to,y:effect.y,z:token.z})!==5||
+    step.cost+c.state.ledger.movementSpent>step.speedFeet*(1+c.state.ledger.dashCount)||!partyGridMove(c,effect.from,effect.to,effect.y).allowed)return;
+ }else if(!c.players.includes(effect.from)){const actor=c.state.actors[effect.from],left=Math.max(0,partyMovementPlan(c,effect.from,0).speedFeet*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent),feet=Math.min(Math.abs(effect.to-c.positions[effect.from]),left/partyMovementPlan(c,effect.from,1).cost);effect.to=lastReachablePosition(c,effect.from,c.positions[effect.from]+Math.sign(effect.to-c.positions[effect.from])*feet);}
  const drag=effect.dragTarget?partyDragPlan(c,actors,effect.from,effect.dragTarget,effect.to-c.positions[effect.from]):undefined;
  if(effect.dragTarget&&!drag)throw new RangeError('Grapple carrying route unavailable');
- const admission=partyGridMove(c,effect.from,effect.to);if(!drag&&!admission.allowed)throw new RangeError(`Party movement blocked: ${admission.reason}`);
+ const admission=partyGridMove(c,effect.from,effect.to,effect.y);if(!drag&&!admission.allowed)throw new RangeError(`Party movement blocked: ${admission.reason}`);
  const from=effect.from,checked=effect.opportunityChecked??=[];
- for(const id of Object.keys(c.state.actors))if(id!==effect.dragTarget&&opposing(c,id,from)&&!checked.includes(id)&&canReact(c,id)&&distance(c,from,id)<=5&&Math.abs(effect.to-c.positions[id])>5&&!c.state.actors[from].disengaged&&canSee(c,id,from,actors)){
+ for(const id of Object.keys(c.state.actors))if(id!==effect.dragTarget&&opposing(c,id,from)&&!checked.includes(id)&&canReact(c,id)&&distance(c,from,id)<=5&&distanceAfterStep(c,effect,id)>5&&!c.state.actors[from].disengaged&&canSee(c,id,from,actors)){
   checked.push(id);c.queue.unshift(effect);
   const opts={[id]:[{id:'opportunity',label:text(actors[id],'Провоцированная атака · реакция','Opportunity Attack · reaction')}]};
-  if(open(c,actors,rng,'opportunity_attack',opts,{moverId:from,attackerId:id,to:effect.to})){
+  if(open(c,actors,rng,'opportunity_attack',opts,{moverId:from,attackerId:id,to:effect.to,y:effect.y})){
    if(!actors[id])respond(c,actors,id,'opportunity',rng);return;
   }c.queue.shift();
  }
- const previous={...c.positions},feet=Math.abs(effect.to-c.positions[from]);
+ const previous={...c.positions},feet=effect.y===undefined?Math.abs(effect.to-c.positions[from]):5;
  if(drag){const cost=partyMovementPlan(c,from,feet).cost+drag.extraCost,left=partyMovementPlan(c,from,0).speedFeet*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent;if(cost>left)throw new RangeError('Insufficient movement for carrying grappled target');}
  let landingCheck=false;
  if(effect.jump){
@@ -503,7 +531,7 @@ function move(c:PartyCombat,actors:Record<string,Session>,effect:Extract<Effect,
   const plan=partyMovementPlan(c,from,feet),walkingSpeed=c.state.actors[from].speed;
   c.state.actors[from].speed=plan.baseSpeedFeet;run(c,rng,e=>e.move(from,plan.intent));c.state.actors[from].speed=walkingSpeed;
  }
- if(drag){c.state.ledger.movementSpent+=drag.extraCost;applyPartyDrag(c,from,effect.dragTarget!,drag);guardians(c,actors,rng,'move',effect.dragTarget!,previous);}else partyGridPosition(c,from,effect.to);
+ if(drag){c.state.ledger.movementSpent+=drag.extraCost;applyPartyDrag(c,from,effect.dragTarget!,drag);guardians(c,actors,rng,'move',effect.dragTarget!,previous);}else partyGridPosition(c,from,effect.to,effect.y);
  refreshPartyGrapples(c);guardians(c,actors,rng,'move',from,previous);
  c.queue.unshift({kind:'ready',from,trigger:`movement:${from}`});
  if(landingCheck)c.queue.unshift({kind:'jump-landing',from});
@@ -558,6 +586,41 @@ function advanceTurn(c:PartyCombat,actors:Record<string,Session>,rng:RNG,id:stri
  const a=c.state.actors[next];refreshPartyAuraSpeeds(c);
  say(c,`Ход: ${c.profiles[next].name}.`,`Turn: ${c.profiles[next].name}.`,actors);
 }
+// Each strike resolves after the preceding reaction window. A dead target or
+// forced displacement can change the next legal weapon, never the previous die.
+function patrolTarget(c:PartyCombat,from:string,preferred?:string){
+ const choices=c.players.filter(id=>alive(c,id)&&targetable(c,from,id));
+ return choices.sort((a,b)=>distance(c,from,a)-distance(c,from,b)||Number(b===preferred)-Number(a===preferred))[0];
+}
+function patrolStrike(c:PartyCombat,from:string,preferred:string,rng:RNG){
+ const to=patrolTarget(c,from,preferred);
+ if(!to||!alive(c,from)||!conditionEffects(c.state.actors[from].conditions,c.state.actors[from].exhaustion).canAct)return;
+ const feet=distance(c,from,to),block=c.monsters![from].block;
+ const action=block.actions.find(a=>feet<=5?(!a.effect.ranged||a.effect.meleeOrRanged):
+   a.effect.ranged&&feet<=a.effect.longRange&&c.monsterAmmunition?.[from]?.[a.id]?.remaining!==0);
+ if(!action)return;
+ const ammo=c.monsterAmmunition?.[from]?.[action.id];
+ run(c,rng,e=>e.attack(from,to,{weapon:action.effect}));
+ if(feet>5&&ammo&&ammo.remaining!==null)ammo.remaining--;
+}
+function planPatrolAction(c:PartyCombat,from:string){
+ if(!alive(c,from)||!conditionEffects(c.state.actors[from].conditions,c.state.actors[from].exhaustion).canAct)return;
+ const to=patrolTarget(c,from);
+ if(to){
+  const gap=distance(c,from,to);
+  const canShoot=c.monsters![from].block.actions.some(a=>a.effect.ranged&&gap<=a.effect.range&&c.monsterAmmunition?.[from]?.[a.id]?.remaining!==0);
+  if(gap>5&&!canShoot){
+   const plan=partyMovementPlan(c,from,5);
+   const left=plan.speedFeet-c.state.ledger.movementSpent;
+   const step=approachStep(c,from,to,Math.floor(left/plan.cost));
+   if(step){
+    c.queue.unshift({kind:'move',from,to:step.x,y:step.y},{kind:'pursue',from});
+    return;
+   }
+  }
+  c.queue.unshift({kind:'enemy-action',from,to});
+ }
+}
 function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
  while(!c.outcome){
   if(c.startHazardOrder||c.endHazardOrder)break;
@@ -608,7 +671,9 @@ function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
    else if(effect.kind==='end')nextTurn(c,actors,rng,effect.from);
    else if(effect.kind==='burning-tick'){const burning=partyBurningTick(c,effect.from,rng);if(burning)damage(c,actors,effect.from,effect.from,burning.damage,burning.type,false,rng,{},[],text(actors[c.players[0]],'Горение','Burning'));}
    else if(effect.kind==='advance-turn')advanceTurn(c,actors,rng,effect.from);
+   else if(effect.kind==='pursue')planPatrolAction(c,effect.from);
    else if(effect.kind==='monster-strike'){
+    if(c.srdEncounter){patrolStrike(c,effect.from,effect.to,rng);continue;}
     const to=alive(c,effect.to)?effect.to:c.players.find(p=>alive(c,p));if(to&&alive(c,effect.from))run(c,rng,e=>e.attack(effect.from,to,{weapon:effect.weapon}));
    }
    else if(alive(c,effect.from)&&alive(c,effect.to)){
@@ -626,6 +691,7 @@ function pump(c:PartyCombat,actors:Record<string,Session>,rng:RNG){
   if(!target){finish(c,actors);continue;}
   const grip=c.grapples?.find(g=>g.to===id);
   if(grip&&c.state.ledger.action===null){const skill=(a.checkBonuses.acrobatics??modifier(a.dexterity))>(a.checkBonuses.athletics??modifier(a.strength))?'acrobatics':'athletics';run(c,rng,e=>e.takeSpecialAction(id,'Escape',{kind:'escape-grapple',grappler:grip.from,skill}));c.queue.push({kind:'grapple-escape',from:id,to:grip.from,skill},{kind:'end',from:id});}
+  else if(c.srdEncounter)c.queue.push({kind:'pursue',from:id},{kind:'end',from:id});
   else if(c.monsters?.[id]||c.profiles[id].spells['magic-missile'])c.queue.push({kind:'enemy-action',from:id,to:target},{kind:'end',from:id});
   else {const near=c.positions[target]+5;c.queue.push({kind:'move',from:id,to:near},{kind:'enemy-action',from:id,to:target},{kind:'move',from:id,to:near+10},{kind:'end',from:id});}
  }
@@ -716,13 +782,21 @@ function respond(c:PartyCombat,actors:Record<string,Session>,id:string,action:st
  * Existing encounter main/minion sheets take precedence over the guard's combat values.
  * Initiative tie order is the announced table policy: seat order, then NPC order.
  */
-export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';environment?:PartyEnvironmentFacts;movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
+export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng,options:{srdEncounter?:SrdEncounter;opening?:EncounterOpening;mageProfile?:PartyMageProfile;lighting?:'bright'|'dim'|'darkness';environment?:PartyEnvironmentFacts;movementEnvironment?:Record<string,PartyMovementEnvironment>;hazards?:Record<string,PartyHazardChanges&{source:string}>}={}):PartyCombat{
  if(options.lighting!==undefined&&!['bright','dim','darkness'].includes(options.lighting))throw new RangeError('Unknown ambient lighting');
  const players=Object.keys(actors);if(!players.length||players.length>4||players.some(id=>id.startsWith('npc-')))throw new RangeError('Party requires one to four unique player identities');
  const profiles:Record<string,PartyProfile>={},positions:Record<string,number>={};
  const fighters=players.map(id=>{const g=actors[id],s=g.pilot?.sheet;profiles[id]=partyHeroProfile(g);positions[id]=0;
   return makeCombatant({id,side:'party',dexterity:s!.abilities.dex,strength:s!.abilities.str,speed:s!.originMechanics.speedFt,hp:g.hero.hp,maxHp:g.hero.maxHp,conditions:g.hero.conditions as Condition[],exhaustion:g.hero.exhaustion,death:{...g.death},dead:g.death.failure>=3,stable:g.death.success>=3,attacksPerAction:s!.mechanics.attacksPerAction,reactionFeatures:[...Object.keys(profiles[id].spells).filter(v=>['shield','counterspell'].includes(v)),...(partyMonkDeflect(g)?['deflect-attacks']:[])],bonusActions:[...Object.keys(profiles[id].spells).filter(v=>PARTY_SPELLS[v].cost==='bonusAction'),...(s!.resources['bardic-inspiration']?['bardic-inspiration']:[])],...(s!.feats.includes('alert')?{alertLevel:s!.totalLevel}:{})});
  });
+ if(options.srdEncounter!==undefined){
+  if(options.mageProfile!==undefined)throw new RangeError('Choose one encounter profile');
+  assertSrdPlan(options.srdEncounter,actors);
+  for(const [index,row] of options.srdEncounter.foes.entries()){
+   fighters.push(srdFighter(row));
+   positions[row.id]=index<4?5:15;
+  }
+ }else{
  const seed=players.map(id=>actors[id].enemy).find(e=>e!==undefined),weapon:PartyWeapon={name:'Spear',count:seed?.damageDice?.count??1,sides:seed?.damageDice?.sides??6,flat:seed?.damageDice?.flat??3,bonus:seed?.bonus??5,range:5,longRange:5,type:'piercing',ranged:false};
  const saves={str:3,dex:1,con:2,int:0,wis:0,cha:0};
  profiles['npc-guard']={name:text(actors[players[0]],'Дозорный','Gate guard'),ac:seed?.ac??16,level:3,conSave:seed?.actor?modifier(seed.actor.abilities.con)+(seed.actor.trained.includes('con')?seed.actor.pb:0):2,saves,weapon,dagger:{...weapon,name:'Spear (thrown)',range:20,longRange:60,ranged:true},spells:{},standardSlots:[],pact:{level:0,remaining:0},resistances:[],creatureType:'Humanoid'};
@@ -730,11 +804,17 @@ export function beginPartyCombat(actors:Record<string,Session>,rng:RNG=cryptoRng
  fighters.push(makeCombatant({id:'npc-guard',side:'enemy',dexterity:seed?.actor?.abilities.dex??12,strength:16,speed:30,hp:seed?.hp??28,maxHp:seed?.maxHp??28}));
  profiles['npc-mage']={name:text(actors[players[0]],'Маг у ворот','Gate mage'),ac:12,level:5,conSave:2,saves:{str:-1,dex:2,con:2,int:6,wis:4,cha:0},weapon:{name:'Dagger',count:1,sides:4,flat:2,bonus:5,range:5,longRange:5,type:'piercing',ranged:false},dagger:{name:'Thrown dagger',count:1,sides:4,flat:2,bonus:5,range:20,longRange:60,type:'piercing',ranged:true},spells:{'magic-missile':{classId:'wizard',ability:'int',bonus:6,dc:14},'fire-bolt':{classId:'wizard',ability:'int',bonus:6,dc:14}},standardSlots:[4,3,2],pact:{level:0,remaining:0},resistances:[],creatureType:'Humanoid'};
  positions['npc-mage']=30;fighters.push(makeCombatant({id:'npc-mage',side:'enemy',dexterity:14,strength:8,speed:30,hp:32,maxHp:32,bonusActions:[],reactionFeatures:[]}));
- validateEncounterOpening(options.opening,[...players,'npc-guard','npc-mage']);
+ }
+ const order=fighters.map(a=>a.id);
+ validateEncounterOpening(options.opening,order);
  for(const fighter of fighters){const awareness=options.opening?.[fighter.id];if(awareness){fighter.surprised=awareness.surprised;fighter.initiativeAdvantage=awareness.advantage;fighter.initiativeDisadvantage=awareness.disadvantage;}}
- const state=createCombatState(fighters,rng,[...players,'npc-guard','npc-mage']);
+ const state=createCombatState(fighters,rng,order);
  for(const id of players)if(campaignRitualConcentration(actors[id]))state.actors[id].concentrating=campaignConcentrationId(id);
  const c:PartyCombat={schemaVersion:1,auraBaseSpeeds:Object.fromEntries(Object.values(state.actors).map(a=>[a.id,a.speed])),locale:actors[players[0]].config.locale,state,profiles,positions,players,startedAtMinute:Math.max(...players.map(id=>actors[id].minutes)),inspiration:Object.fromEntries(players.flatMap(id=>{const token=(actors[id] as InspiredSession).partyBardicInspiration;return token?[[id,structuredClone(token)]]:[];})),queue:[],casts:{},shields:[],slow:{},guiding:{},mockery:{},weaponsStowed:players.filter(id=>{const e=characterEquipment(actors[id].pilot!.sheet);return e.material?.access==='held'&&e.weapon!==null&&!(e.material.form==='quarterstaff'&&e.weapon==='quarterstaff');}),log:[]};
+ if(options.srdEncounter){
+  installSrdEncounter(c,options.srdEncounter);
+  verifySrdEncounter(c,actors);
+ }
  say(c,'Инициатива: при равенстве сначала места игроков, затем противники. Снаряжение и подготовленные заклинания доступны в личном листе. При фокусе в руке отдельное оружие начинает бой в ножнах.','Initiative ties: player seat order, then enemies. Selected equipment and prepared spells appear in your own sheet. A separate weapon starts sheathed when a focus is held.',actors);
  for(const [id,awareness] of Object.entries(options.opening??{}))say(c,`${profiles[id].name}: ${awareness.reason}${awareness.surprised?' · застигнут врасплох: помеха инициативе; ход и реакции сохранены.':''}`,`${profiles[id].name}: ${awareness.reason}${awareness.surprised?' · surprised: Initiative Disadvantage; turn and Reactions retained.':''}`,actors);
  if(options.mageProfile)configurePartyMage(c,options.mageProfile);
@@ -776,6 +856,14 @@ function actionsFor(c:PartyCombat,actors:Record<string,Session>,id:string,reques
 
  for(const grip of (c.grapples??[]).filter(g=>g.from===id))for(const delta of [-5,5]){const plan=partyDragPlan(c,actors,id,grip.to,delta);if(plan&&left>=stepCost+plan.extraCost)choices.push({id:`drag:${grip.to}:${delta}`,label:text(g,`Переместиться ${delta>0?'к воротам':'от ворот'}, перемещая ${c.profiles[grip.to].name} · 5 фт`,`Move ${delta>0?'toward gate':'away from gate'}, dragging ${c.profiles[grip.to].name} · 5 ft`),detail:text(g,`Стоимость движения: ${stepCost+plan.extraCost} фт`,`Movement cost: ${stepCost+plan.extraCost} ft`)});}
  const enemies=Object.keys(c.state.actors).filter(to=>opposing(c,id,to)&&alive(c,to));
+ // A spoken step is exactly one square and never includes an Attack.
+ if(c.srdEncounter&&left>=stepCost&&(!requestedAction||requestedAction.startsWith('approach:'))){
+  for(const to of enemies){
+   if(distance(c,id,to)<=5||!canSee(c,id,to,actors)||!approachStep(c,id,to,Math.floor(left/stepCost)))continue;
+   const name=c.profiles[to].name;
+   choices.push({id:'approach:'+to,label:text(g,`Шаг в сторону цели «${name}» · 5 фт · перемещение ${stepCost} фт`,`Step toward ${name} · 5 ft · movement ${stepCost} ft`)});
+  }
+ }
  if(!((c.grapples??[]).some(v=>v.from===id)&&characterEquipment(g.pilot!.sheet).hands===2)&&!c.weaponsStowed?.includes(id)&&!(characterEquipment(g.pilot!.sheet).hands===2&&characterEquipment(g.pilot!.sheet).material?.access==='held'&&characterEquipment(g.pilot!.sheet).material?.form!=='quarterstaff')&&(c.state.ledger.action===null||c.state.ledger.attacksRemaining>0)){
   for(const to of enemies){if(!targetable(c,id,to))continue;if(distance(c,id,to)<=p.weapon.longRange)choices.push({id:`attack:${to}`,label:text(g,`Атака: ${c.profiles[to].name} · ${p.weapon.name}`,`Attack ${c.profiles[to].name} · ${p.weapon.name}`)});
    if(p.dagger.longRange>0&&distance(c,id,to)<=p.dagger.longRange)choices.push({id:`throw:${to}`,label:text(g,`Метнуть оружие: ${c.profiles[to].name}`,`Throw weapon at ${c.profiles[to].name}`)});
@@ -891,6 +979,13 @@ export function partyCombatStep(combat:PartyCombat,actors:Record<string,Session>
   else if(kind==='stand')run(c,rng,e=>e.standUp(playerId));
   else if(kind==='drag')c.queue.push({kind:'move',from:playerId,to:c.positions[playerId]+Number(target),dragTarget:part});
   else if(kind==='jump'){const jump:PartyJump={kind:part as 'long'|'high',feet:Number(target),runUpFeet:Number(action.split(':')[3])};const plan=partyJumpPlan(c,draft,playerId,jump);c.queue.push({kind:'move',from:playerId,to:plan.to,jump});}
+  else if(kind==='approach'){
+   const plan=partyMovementPlan(c,playerId,5);
+   const remaining=plan.speedFeet*(1+c.state.ledger.dashCount)-c.state.ledger.movementSpent;
+   const step=approachStep(c,playerId,part,Math.floor(remaining/plan.cost));
+   if(!step)throw new RangeError('No legal step toward opponent');
+   c.queue.push({kind:'move',from:playerId,to:step.x,y:step.y});
+  }
   else if(kind==='move')c.queue.push({kind:'move',from:playerId,to:c.positions[playerId]+Number(part)});
   else if(kind==='attack'||kind==='throw')run(c,rng,e=>{if(c.state.ledger.action===null)e.takeAction(playerId,{action:'Attack'});e.attack(playerId,part,{dagger:kind==='throw'});});
   else if(kind==='help'){
@@ -937,7 +1032,7 @@ export function partyCombatView(combat:PartyCombat,actors:Record<string,Session>
  const c=structuredClone(combat);hydratePartyGrid(c);
  const own=actors[playerId],a=c.state.actors[playerId];if(!own||!a)throw new RangeError('Not a party participant');
  const actions=actionsFor(c,actors,playerId);
- return {tacticalScene:structuredClone(c.tacticalScene!),grapples:structuredClone(c.grapples??[]),legacySpatialRules:['weapon-attacks','other-spells','movement-triggers'],...(c.lastRoll?{lastRoll:structuredClone(c.lastRoll)}:{}),active:c.window||c.outcome||!c.players.includes(activeId(c))?null:activeId(c),actions,log:[...c.log],round:c.state.round,turn:c.state.turn,phase:c.endHazardOrder?'end_of_turn_choice':c.startHazardOrder?'start_of_turn_choice':c.window?'reaction_window':c.outcome?'finished':'active_turn',
+ return {tacticalScene:structuredClone(c.tacticalScene!),grapples:structuredClone(c.grapples??[]),legacySpatialRules:c.srdEncounter?['other-spells']:['weapon-attacks','other-spells','movement-triggers'],...(c.lastRoll?{lastRoll:structuredClone(c.lastRoll)}:{}),active:c.window||c.outcome||!c.players.includes(activeId(c))?null:activeId(c),actions,log:[...c.log],round:c.state.round,turn:c.state.turn,phase:c.endHazardOrder?'end_of_turn_choice':c.startHazardOrder?'start_of_turn_choice':c.window?'reaction_window':c.outcome?'finished':'active_turn',
   initiative:c.state.initiative.map(i=>({actorId:i.actorId,playerId:c.players.includes(i.actorId)?i.actorId:null,side:c.state.actors[i.actorId].side,name:c.profiles[i.actorId].name,total:i.total,surprised:i.surprised,active:i.actorId===activeId(c)})),
   participants:Object.values(c.state.actors).map(v=>({id:v.id,name:c.profiles[v.id].name,side:v.side,position:c.positions[v.id],conditions:[...v.conditions],dead:v.dead,bloodied:v.hp>0&&v.hp<=v.maxHp/2,...(v.side==='party'?publicPartyActor(c,actors,v.id):{} )})),
   self:{...publicPartyActor(c,actors,playerId),...(c.reactionSpells?.[playerId]?{reactionSpell:structuredClone(c.reactionSpells[playerId])}:{}),abilities:{...own.pilot!.sheet.abilities},abilityModifiers:Object.fromEntries(Object.entries(own.pilot!.sheet.abilities).map(([key,value])=>[key,modifier(value)])),savingThrows:[...own.pilot!.sheet.savingThrows],resources:structuredClone(own.pilot!.sheet.resources),bardicInspiration:inspirationToken(c,playerId)?structuredClone(inspirationToken(c,playerId)):null,hp:a.hp,maxHp:a.maxHp,tempHP:own.tempHP,reactionUsed:!a.reactionAvailable,death:{...a.death},slots:{standard:[...c.profiles[playerId].standardSlots],pact:{...c.profiles[playerId].pact}},concentrating:a.concentrating??null,concentratingSpellId:c.spellEffects?.find(e=>e.id===a.concentrating)?.spellId??null,spellEffects:(c.spellEffects??[]).filter(e=>e.targets.includes(playerId)).map(e=>({spellId:e.spellId,sourceId:e.sourceId,expiresAtMinute:e.expiresAtMinute})),weaponStowed:!!c.weaponsStowed?.includes(playerId),preparedSpells:Object.keys(c.profiles[playerId].spells),equipment:{weapon:c.profiles[playerId].weapon.name,readyWeapon:c.profiles[playerId].dagger.name},movementLeft:publicPartyActor(c,actors,playerId).movementLeft,readied:a.readied?structuredClone(a.readied):null,readiedSpell:c.readiedSpells?.[playerId]?structuredClone(c.readiedSpells[playerId]):null},

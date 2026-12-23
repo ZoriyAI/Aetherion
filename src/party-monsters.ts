@@ -10,6 +10,10 @@ import {conditionEffects} from '../packages/rules-engine/index.ts';
 export type PartyMageProfile='gate-protective-v1'|'srd52-mage';
 export type PartyMonsterRuntime={block:IMonsterStatblock<PartyWeapon>;state:MonsterEventState};
 export const SRD_MAGE_CAPABILITIES={source:'SRD5.2 p302',implemented:['Arcane Burst','Multiattack','Protective Magic'],unavailable:['Detect Magic','Light','Mage Armor casting','Mage Hand','Prestidigitation','Fireball level4 2/day','Invisibility 2/day','Cone of Cold 1/day','Fly 1/day','Misty Step 3/day']} as const;
+export function bloodiedFrenzy(c:PartyCombat,id:string):boolean{
+ const actor=c.state.actors[id];
+ return !!c.monsters?.[id]?.block.traits.bloodiedFrenzy&&actor.hp>0&&actor.hp*2<=actor.maxHp;
+}
 export function attachPartyMonster(c:PartyCombat,id:string,block:IMonsterStatblock<PartyWeapon>){
  if(!c.state.actors[id]||c.state.actors[id].side!=='enemy'||block.id!==id)throw new RangeError('Monster block must identify an existing enemy');
  if(!block.actions.length)throw new RangeError('Party monster requires an implemented action');

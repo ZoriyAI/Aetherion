@@ -58,7 +58,7 @@ export function directCombatDeclaration(s:Scene,p:string,proposal:TableIntentPro
  if(!action)return false
  if(/^(?:end-turn|dodge|dash|disengage|extinguish-burning|start-order:death-first|start-order:burning-first|end-order:effects-first|end-order:hazard-first|stand|stow-weapon|draw-weapon|stow-focus|draw-focus|end-concentration)$/.test(action.id))return true
  const [kind,selection]=action.id.split(':')
- if(['attack','light-attack','throw','help','grapple','shove-push','shove-prone'].includes(kind)){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
+ if(['approach','attack','light-attack','throw','help','grapple','shove-push','shove-prone'].includes(kind)){const target=s.combat.state.actors[selection];return !!target&&target.side!==s.combat.state.actors[p].side}
  if(['release-grapple','escape-grapple','control-size'].includes(kind))return true
  // A specifically named cantrip has no hidden spell-slot or class-use choice.
  const spell=kind==='cast'?PARTY_SPELLS[selection]:undefined

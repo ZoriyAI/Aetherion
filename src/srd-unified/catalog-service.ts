@@ -69,9 +69,25 @@ export class UnifiedSrdCatalogService {
     const entities = rows.map(entityFromRow);
     const digest = createHash('sha256').update(canonicalUnifiedJson(entities)).digest('hex');
     if (digest !== meta.snapshotSha256) throw new Error('Unified catalog snapshot digest mismatch');
-    for (const entity of entities) {
-      const indexed = this.db.prepare('SELECT * FROM entities_fts WHERE entity_key=?').all(entity.entityKey) as Record<string,unknown>[];
-      if (indexed.length !== 1 || indexed[0].name_en !== entity.nameEn || indexed[0].name_ru !== entity.nameRu || indexed[0].desc_ru !== entity.descRu || indexed[0].desc_en !== entity.descEn || indexed[0].tags !== entity.tags.join(' ')) throw new Error(`Unified FTS identity mismatch: ${entity.entityKey}`);
+    // Compare the bilingual projection in one FTS pass, detecting duplicates
+    // independently of missing keys and preserving the active-only contract.
+    const active = new Map(entities.map(entity => [entity.entityKey, entity]));
+    const seen = new Set<string>();
+    const indexed = this.db.prepare('SELECT entity_key, domain, category, name_en, name_ru, desc_en, desc_ru, tags FROM entities_fts').iterate() as Iterable<Record<string,unknown>>;
+    for (const row of indexed) {
+      const key = row.entity_key;
+      if (typeof key !== 'string') throw new Error('Unified FTS identity mismatch: invalid key');
+      const entity = active.get(key);
+      if (!entity) continue;
+      if (seen.has(key) || row.domain !== entity.domain || row.category !== entity.category ||
+          row.name_en !== entity.nameEn || row.name_ru !== entity.nameRu ||
+          row.desc_ru !== entity.descRu || row.desc_en !== entity.descEn || row.tags !== entity.tags.join(' ')) {
+        throw new Error(`Unified FTS identity mismatch: ${key}`);
+      }
+      seen.add(key);
+    }
+    for (const key of active.keys()) {
+      if (!seen.has(key)) throw new Error(`Unified FTS identity mismatch: ${key}`);
     }
     return {license:meta.license,snapshotSha256:meta.snapshotSha256,entityCount:entities.length};
   }

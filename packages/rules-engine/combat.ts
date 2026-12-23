@@ -20,7 +20,7 @@ export type Combatant = {
  reactionAvailable: boolean; death: DeathState; stable: boolean; dead: boolean;
  attacksPerAction: number; bonusActions: string[]; bonusActionGrants: Record<string, CoreAction[]>; reactionFeatures: string[];
  stealthBonus: number; checkBonuses: Partial<Record<Skill, number>>;
- alertLevel?: number; surprised?: boolean; initiativeAdvantage?: boolean; initiativeDisadvantage?: boolean; concentrating?: string | null;
+ initiativeGroup?: string; initiativeBonus?: number; alertLevel?: number; surprised?: boolean; initiativeAdvantage?: boolean; initiativeDisadvantage?: boolean; concentrating?: string | null;
  hidden?: { dc: number; grantsInvisible: boolean } | null;
  dodge?: boolean; disengaged?: boolean;
  readied?: ReadiedResponse | null;
@@ -111,15 +111,34 @@ export function makeCombatant(input: Pick<Combatant, 'id' | 'side' | 'dexterity'
  const actor: Combatant = { conditions: [], exhaustion: 0, reactionAvailable: true, death: { success: 0, failure: 0 }, stable: false, dead: false,
   attacksPerAction: 1, bonusActions: [], bonusActionGrants: {}, reactionFeatures: [], stealthBonus: 0, checkBonuses: {}, ...structuredClone(input) };
  effectiveConditions(actor.conditions); exhaustionPenalty(actor.exhaustion); integer(actor.attacksPerAction, 'attacks per action', 1, 100);
+ if (actor.initiativeGroup !== undefined) {
+  text(actor.initiativeGroup, 'monster initiative group');
+  if (actor.side !== 'enemy') throw new RangeError('Player Characters roll Initiative individually');
+ }
+ if (actor.initiativeBonus !== undefined) {
+  integer(actor.initiativeBonus, 'printed initiative bonus', -100, 100);
+  if (actor.alertLevel !== undefined) throw new RangeError('Printed initiative already includes proficiency');
+ }
  if (actor.alertLevel !== undefined) proficiency(actor.alertLevel);
  if (actor.actionSurgeUses !== undefined) integer(actor.actionSurgeUses, 'Action Surge uses', 0, 2);
  if (actor.exhaustion === 6) actor.dead = true;
  return actor;
 }
 export function rollCombatInitiative(actors: readonly Combatant[], rng: RNG = secureRng): InitiativeEntry[] {
+ // PHB 2024, Combat / Initiative. Share the opening roll, never a
+ // turn ledger. Different surprise or roll circumstances split the group.
+ const shared = new Map<string, InitiativeEntry>();
  return actors.map(actor => {
+  const key = actor.side === 'enemy' && actor.initiativeGroup ? JSON.stringify([
+   actor.initiativeGroup, actor.dexterity, actor.initiativeBonus, actor.alertLevel, actor.exhaustion,
+   !!actor.surprised, !!actor.initiativeAdvantage, !!actor.initiativeDisadvantage, [...actor.conditions].sort()
+  ]) : undefined;
+  const prior = key && shared.get(key);
+  if (prior) return { ...prior, actorId: actor.id };
   const roll = initiative(rng, actor.dexterity, { surprised: actor.surprised, advantage: actor.initiativeAdvantage, disadvantage: actor.initiativeDisadvantage, conditions: actor.conditions, exhaustion: actor.exhaustion });
-  return { actorId: actor.id, face: roll.face, total: roll.total + (actor.alertLevel === undefined ? 0 : proficiency(actor.alertLevel)), surprised: actor.surprised ?? false };
+  const entry = { actorId: actor.id, face: roll.face, total: roll.total + (actor.initiativeBonus !== undefined ? actor.initiativeBonus - modifier(actor.dexterity) : actor.alertLevel === undefined ? 0 : proficiency(actor.alertLevel)), surprised: actor.surprised ?? false };
+  if (key) shared.set(key, entry);
+  return entry;
  });
 }
 /** Ties require an explicit player/GM decision, never an invented Dexterity tiebreaker. */

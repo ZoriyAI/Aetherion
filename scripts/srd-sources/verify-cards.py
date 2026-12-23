@@ -22,7 +22,7 @@ if git("rev-parse", "HEAD") != revision or git("status", "--porcelain", "--", "s
 if sha256(args.pdf.read_bytes()).hexdigest() != "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87":
     raise SystemExit("Unreviewed PDF")
 cards = (base.parents[1] / "data/srd-2024/reviewed/table.json").read_bytes()
-if sha256(cards).hexdigest() != "0e8aea49200d7263f2ba6c5f4c11f204b73e3058396972ff687135be25fcd935":
+if sha256(cards).hexdigest() != "703d80910ed88161ad6b72261a50c7eec0acd9266612271ddbf695dbec1c2141":
     raise SystemExit("Review changes to the table before accepting new entries")
 targets = {(row["category"], row["slug"]):row for row in json.loads(cards)}
 args.out.mkdir(parents=True, exist_ok=False)

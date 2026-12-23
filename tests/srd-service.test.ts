@@ -102,6 +102,8 @@ test('integrity rejects changed payload, projection, license, FTS and missing ve
     ["UPDATE items SET cost_cp=1 WHERE slug='longsword'", /projection mismatch/],
     ["UPDATE sync_meta SET value='OGL-1.0a' WHERE key='license'", /license/],
     ["UPDATE catalog_fts SET name_ru='Изменено' WHERE slug='longsword' AND entity_type='weapon'", /FTS/],
+    ["INSERT INTO catalog_fts SELECT * FROM catalog_fts WHERE entity_type='weapon' AND slug='longsword'", /FTS identity mismatch/],
+    ["UPDATE catalog_fts SET slug='not-the-longsword' WHERE entity_type='weapon' AND slug='longsword'", /FTS identity mismatch/],
     ["UPDATE sync_meta SET value='' WHERE key='srdVersion'", /SRD version/],
     ["UPDATE sync_meta SET value='2' WHERE key='schemaVersion'", /schema version/],
   ] as const) {

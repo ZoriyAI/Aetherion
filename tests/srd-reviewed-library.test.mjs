@@ -52,6 +52,14 @@ test('full reviewed database: every word pair resolves or asks for the correct c
   }
   console.log(JSON.stringify({exact,clarify}))
   assert.equal(exact+clarify,4564)
+  for(const [name,key] of [['Дубинка','weapon:club'],['Волшебная дубинка','spell:shillelagh'],['Уклонение','rule_taxonomy:action:action-dodge']]){
+   const answer=service.repository.lookup(name,'ru-RU')
+   assert.equal(answer.status,'resolved',name)
+   assert.equal(answer.entity.entityKey,key)
+  }
+  const evasion=service.repository.lookup('Увёртливость','ru-RU')
+  assert.equal(evasion.status,'ambiguous')
+  assert.deepEqual(evasion.candidates.map(x=>x.entityKey).sort(),['monk','rogue'].map(c=>'rule_taxonomy:class_feature:class-feature-'+c+'-level-7-evasion'))
   assert.match(rulesReference('ru-RU','СРД Щит'),/Уточните/)
   assert.match(rulesReference('ru-RU','СРД класс Друид'),/Друид/)
   assert.match(rulesReference('ru-RU','СРД Навык Скрытность'),/Скрытность/)

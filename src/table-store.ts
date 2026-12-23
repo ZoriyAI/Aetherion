@@ -1,3 +1,4 @@
+import {localizeSrdFoes} from './party-encounter.ts'
 import {ensureHeroPurse} from './economy-purse.ts'
 import {matchesTacticalTurn,sealGrid,verifyGrid} from './tactical-lock.ts'
 import {hydratePartyGrid} from './party-grid.ts'
@@ -86,6 +87,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   for(const actor of Object.values(s.actors))actor.config={...actor.config,locale,worldRoster:roster}
   if(s.combat){
    s.combat.locale=locale
+   localizeSrdFoes(s.combat)
    // These are engine role labels, not personal names. Unrecognized authored names stay exact.
    const roles:[string,string,string][]=[['npc-guard','Дозорный','Gate guard'],['npc-guard','Охранник','Security guard'],
     ['npc-mage','Маг у ворот','Gate mage'],['npc-mage','Специалист охраны','Security specialist']]

@@ -52,8 +52,16 @@ function forms(word:string):string[]{
  return suffixes.map(s=>stem+s)
 }
 const targetGlue=new Set(['the','at','on','to','на','по','в','у','для'])
+const ordinals=[
+ ['первый','first'],['второй','second'],['третий','третьего','третьему','third'],['четвертый','fourth'],
+ ['пятый','fifth'],['шестой','sixth'],['седьмой','seventh'],['восьмой','eighth'],
+]
 function nameWords(target:CombatIntentTarget):string[]{
  const result=words(target.name).filter(w=>!targetGlue.has(w)).flatMap(forms)
+ // Only the visible number is authoritative, never an internal actor suffix,
+ // seat index, action order or the number of enemies currently in reach.
+ const number=target.side==='enemy'&&/ (\d+)$/u.exec(clean(target.name))
+ if(number&&ordinals[Number(number[1])-1])result.push(...ordinals[Number(number[1])-1].flatMap(forms))
  // Translate a public role only when the public name actually supplies it.
  if(result.some(w=>/^(?:дозорный|страж|стражник|guard|sentry)$/u.test(w)))result.push(...['дозорный','страж','стражник','guard','sentry'].flatMap(forms))
  if(result.some(w=>/^(?:маг|mage)$/u.test(w)))result.push(...['маг','mage'].flatMap(forms))
@@ -135,6 +143,7 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
   targetText=spellMatches[0].target
   candidates=actions.filter(a=>a.id.startsWith(`cast:${spells[0]}:`))
  }else{
+  const approach=/^(?:(?:делаю )?шаг (?:к|ко)|(?:take (?:a |one )?)?step towards?)\s+(.+)$/u.exec(value)
   const light=/^(?:бью второй рукой|атакую вторым оружием|бью вторым оружием|attack with my offhand|offhand attack|strike with the other weapon)\s+(.+)$/u.exec(value)
   const attack=/^(?:атакую|атаковать|бью|ударяю|ударить|рублю|наношу удар|attack|strike|hit)\s+(.+)$/u.exec(value)
   const thrown=/^(?:метаю кинжал|метнуть кинжал|бросаю кинжал|throw (?:a |my |the )?dagger(?: at)?)\s+(.+)$/u.exec(value)
@@ -146,10 +155,10 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
   const release=/^(?:отпускаю|освобождаю|release|let go of)\s+(.+)$/u.exec(value)
   const escapeAth=/^(?:вырываюсь из захвата|escape from)\s+(.+)\s+(?:атлетикой|с помощью атлетики|using athletics)$/u.exec(value)
   const escapeAcr=/^(?:вырываюсь из захвата|escape from)\s+(.+)\s+(?:акробатикой|с помощью акробатики|using acrobatics)$/u.exec(value)
-  const match=light??attack??thrown??inspire??help??grapple??prone??push??release??escapeAth??escapeAcr
+  const match=approach??light??attack??thrown??inspire??help??grapple??prone??push??release??escapeAth??escapeAcr
   if(!match)return
   targetText=match[1]
-  const kind=light?'light-attack':attack?'attack':thrown?'throw':inspire?'inspire':help?'help':grapple?'grapple':prone?'shove-prone':push?'shove-push':release?'release-grapple':escapeAth?'escape-grapple:athletics':'escape-grapple:acrobatics'
+  const kind=approach?'approach':light?'light-attack':attack?'attack':thrown?'throw':inspire?'inspire':help?'help':grapple?'grapple':prone?'shove-prone':push?'shove-push':release?'release-grapple':escapeAth?'escape-grapple:athletics':'escape-grapple:acrobatics'
   candidates=actions.filter(a=>a.id.startsWith(kind+':'))
  }
  if(candidates.some(a=>a.id.startsWith('attack:'))){

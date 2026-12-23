@@ -1,3 +1,4 @@
+import {bloodiedFrenzy} from './party-monsters.ts';
 import {partyIsSqueezing} from './party-movement-environment.ts';
 import type {PartyCombat} from './party-combat.ts';
 import {partyMasterySlowPenalty} from './party-mastery.ts';
@@ -38,7 +39,7 @@ export function partySpellSave(c:PartyCombat,id:string,ability:Ability,dc:number
   c.log.push(c.locale==='en-US'?`${p.name}: ${ability.toUpperCase()} save automatically fails · no roll.`:`${p.name}: спасбросок ${ability==='str'?'СИЛ':'ЛОВ'} автоматически провален · без броска.`);
   return {face:0,total:0,success:false,automaticFailure:true};
  }
- const advantage=ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability);
+ const advantage=bloodiedFrenzy(c,id)||ability==='dex'&&combatDodgeBenefits(a,true).dexteritySaveAdvantage||p.savingThrowAdvantages?.includes(ability);
  const disadvantage=ability==='dex'&&(a.conditions.includes('Restrained')||partyIsSqueezing(c,id))||spellId==='shatter'&&p.creatureType==='Construct';
  const face=rollD20(rng,!!advantage,disadvantage),bonus=p.saves[ability]+partySpellD20Bonus(c,id,rng)+saveBonus;
  const save=resolveSavingThrow(face,bonus,dc,ability,a.conditions);
