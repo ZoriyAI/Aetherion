@@ -1,0 +1,303 @@
+{
+  "scope": "NativeRepository.lookup, public cards only, before proposed migration. Observations are not normative.",
+  "commit": "8e8f70c12b5aa0b1b503cebff1478b8ec7a6ff18",
+  "results": [
+    {
+      "text": "Щит",
+      "locale": "ru-RU",
+      "status": "ambiguous",
+      "matchedBy": null,
+      "domain": null,
+      "keys": [
+        "armor:shield",
+        "market:shield",
+        "spell:shield"
+      ]
+    },
+    {
+      "text": "кастую Щит",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "spell",
+      "keys": [
+        "spell:shield"
+      ]
+    },
+    {
+      "text": "закл. Щит",
+      "locale": "ru-RU",
+      "status": "not_found",
+      "matchedBy": null,
+      "domain": null,
+      "keys": []
+    },
+    {
+      "text": "досп. Щит",
+      "locale": "ru-RU",
+      "status": "not_found",
+      "matchedBy": null,
+      "domain": null,
+      "keys": []
+    },
+    {
+      "text": "доспехи Щит",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "armor",
+      "keys": [
+        "armor:shield"
+      ]
+    },
+    {
+      "text": "товар Щит",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "market",
+      "keys": [
+        "market:shield"
+      ]
+    },
+    {
+      "text": "Увёртливость",
+      "locale": "ru-RU",
+      "status": "ambiguous",
+      "matchedBy": null,
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:class_feature:class-feature-monk-level-7-evasion",
+        "rule_taxonomy:class_feature:class-feature-rogue-level-7-evasion"
+      ]
+    },
+    {
+      "text": "Уклонение",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:action:action-dodge"
+      ]
+    },
+    {
+      "text": "класс Следопыт",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:class:class-ranger"
+      ]
+    },
+    {
+      "text": "Дубинка",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "weapon:club"
+      ]
+    },
+    {
+      "text": "Волшебная дубинка",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "spell:shillelagh"
+      ]
+    },
+    {
+      "text": "кастую Дубинка",
+      "locale": "ru-RU",
+      "status": "not_found",
+      "matchedBy": null,
+      "domain": "spell",
+      "keys": []
+    },
+    {
+      "text": "кастую Лунный луч",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": "spell",
+      "keys": [
+        "spell:moonbeam"
+      ]
+    },
+    {
+      "text": "закл: Свет",
+      "locale": "ru-RU",
+      "status": "not_found",
+      "matchedBy": null,
+      "domain": null,
+      "keys": []
+    },
+    {
+      "text": "действие Уклонение",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:action:action-dodge"
+      ]
+    },
+    {
+      "text": "оружие Дубинка",
+      "locale": "ru-RU",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": "weapon",
+      "keys": [
+        "weapon:club"
+      ]
+    },
+    {
+      "text": "Shield",
+      "locale": "en-US",
+      "status": "ambiguous",
+      "matchedBy": null,
+      "domain": null,
+      "keys": [
+        "armor:shield",
+        "market:shield",
+        "spell:shield"
+      ]
+    },
+    {
+      "text": "cast Shield",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "spell",
+      "keys": [
+        "spell:shield"
+      ]
+    },
+    {
+      "text": "don Shield",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "armor",
+      "keys": [
+        "armor:shield"
+      ]
+    },
+    {
+      "text": "buy Shield",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "market",
+      "keys": [
+        "market:shield"
+      ]
+    },
+    {
+      "text": "Ranger",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:class:class-ranger"
+      ]
+    },
+    {
+      "text": "class Ranger",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:class:class-ranger"
+      ]
+    },
+    {
+      "text": "Light",
+      "locale": "en-US",
+      "status": "ambiguous",
+      "matchedBy": null,
+      "domain": null,
+      "keys": [
+        "rule:light",
+        "spell:light"
+      ]
+    },
+    {
+      "text": "spell Light",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "intent_filtered",
+      "domain": "spell",
+      "keys": [
+        "spell:light"
+      ]
+    },
+    {
+      "text": "Shillelagh",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "spell:shillelagh"
+      ]
+    },
+    {
+      "text": "Club",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "weapon:club"
+      ]
+    },
+    {
+      "text": "Evasion",
+      "locale": "en-US",
+      "status": "ambiguous",
+      "matchedBy": null,
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:class_feature:class-feature-monk-level-7-evasion",
+        "rule_taxonomy:class_feature:class-feature-rogue-level-7-evasion"
+      ]
+    },
+    {
+      "text": "action Dodge",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": null,
+      "keys": [
+        "rule_taxonomy:action:action-dodge"
+      ]
+    },
+    {
+      "text": "creature Giant Spider",
+      "locale": "en-US",
+      "status": "resolved",
+      "matchedBy": "exact",
+      "domain": "monster",
+      "keys": [
+        "monster:giant-spider"
+      ]
+    },
+    {
+      "text": "magic item Shield",
+      "locale": "en-US",
+      "status": "not_found",
+      "matchedBy": null,
+      "domain": "magic_item",
+      "keys": []
+    }
+  ]
+}
