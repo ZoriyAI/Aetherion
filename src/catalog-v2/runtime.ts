@@ -20,7 +20,8 @@ export function openVerifiedCatalog(path:string,expectedHash:string,source:Sourc
   if(db.pragma('user_version',{simple:true})!==2||db.pragma('integrity_check',{simple:true})!=='ok'||(db.pragma('foreign_key_check') as unknown[]).length)throw Error('invalid_catalog_v2')
   const meta=Object.fromEntries(db.prepare('SELECT key,value FROM catalog_meta').raw().all() as [string,string][])
   if(meta.registrySha256!==REGISTRY_SHA256)throw Error('catalog_v2_registry_mismatch')
-  if(!source?.bilingualSha256||source.snapshotSha256!==meta.catalogSnapshotSha256||source.bilingualSha256!==meta.unifiedSnapshotSha256)throw Error('catalog_v2_source_mismatch')
+  if(!source?.bilingualSha256)throw Object.assign(Error('catalog_v2_source_mismatch: AETHERION_CATALOG_V2 requires a verified bilingual SRD source; configure matching AETHERION_SRD_DB and AETHERION_SRD_SHA256'),{code:'catalog_v2_source_mismatch'})
+  if(source.snapshotSha256!==meta.catalogSnapshotSha256||source.bilingualSha256!==meta.unifiedSnapshotSha256)throw Object.assign(Error('catalog_v2_source_mismatch: AETHERION_SRD_DB and AETHERION_SRD_SHA256 must identify the SRD source used to build AETHERION_CATALOG_V2'),{code:'catalog_v2_source_mismatch'})
   const identity=Object.freeze({snapshotSha256,registrySha256:REGISTRY_SHA256})
   return {db,identity,close:()=>db.close()}
  }catch(error){db.close();throw error}

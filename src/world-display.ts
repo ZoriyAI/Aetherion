@@ -102,7 +102,7 @@ export function projectWorldView(view:View,roster:WorldRoster):View{
   if(spell)return spell+(action.label.includes(' · ')?text(action.label.slice(action.label.indexOf(' · '))):'')
   return text(action.label)
  }
- projected.actions=projected.actions.map(a=>({...a,label:actionName(a),...(a.aim?{aim:{...a.aim,spellName:lex.name('spell:fireball')??text(a.aim.spellName)}}:{}),...(a.detail?{detail:text(a.detail)}:{})}))
+ projected.actions=projected.actions.map(a=>({...a,label:actionName(a),...(a.aim?{aim:{...a.aim,spellName:lex.name('spell:fireball')??text(a.aim.spellName)}}:{}),...(a.recommendation?{recommendation:{reason:text(a.recommendation.reason)}}:{}),...(a.detail?{detail:text(a.detail)}:{})}))
  projected.inventory=projected.inventory.map(item=>({...item,name:name('item:'+item.id,item.name)+((lex.name('item:'+item.id)&&/ ×\d+$/.test(item.name))?item.name.match(/ ×\d+$/)![0]:''),detail:text(item.detail)}))
  projected.nodes=projected.nodes.map(node=>({...node,name:text(node.name)}))
  projected.pois=projected.pois?.map(p=>({...p,title:text(p.title),hint:text(p.hint)}))
