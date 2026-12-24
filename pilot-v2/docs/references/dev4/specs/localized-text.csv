@@ -1,0 +1,7 @@
+key,RU,EN,max_chars_320px
+UI.Session0.Title,Нулевая сессия,Session Zero,18
+UI.Session0.HoldToSpeak,Удерживайте чтобы говорить,Hold to speak,28
+UI.Combat.YourTurn,Ваш ход · Раунд {round},Your Turn · Round {round},24
+UI.Combat.ReactionShield,Щит (+5 КД),Shield (+5 AC),16
+UI.Combat.ReactionOA,Провоцированная атака,Opportunity Attack,24
+UI.Combat.RollResult,d20 = {natural} · Итог {total},d20 = {natural} · Total {total},28

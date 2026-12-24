@@ -1,0 +1,9 @@
+from_state,trigger,to_state,network_event,preserves_operation_id
+lobby_ledger,tap_drawer_handle,quartermaster_drawer,none,true
+quartermaster_drawer,tap_item,owner_sheet,POST /api/create,true
+owner_sheet,tap_lang,owner_sheet,none (client dictionary),true
+owner_sheet,tap_share,owner_sheet_shared,POST /api/show + SSE change,true
+lobby_ledger,ws_session0_start,mobile_session0,WS STATE_SNAPSHOT,true
+mobile_session0,ws_initiative_rolled,mobile_combat_turn,WS DOMAIN_EVENTS(Initiative),true
+mobile_combat_turn,ws_reaction_window,mobile_combat_reaction,WS DOMAIN_EVENTS(OpenReaction),true
+any_screen,wifi_drop,reconnecting_overlay,WS close -> RESUME,true

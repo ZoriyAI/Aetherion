@@ -328,3 +328,43 @@ msgstr "Взглянуть на свёрток"
 msgctxt "UI.Entry.Play"
 msgid "Join battle"
 msgstr "Вступить в бой"
+
+msgctxt "UI.Session0.Title"
+msgid "Session Zero"
+msgstr "Нулевая сессия"
+
+msgctxt "UI.Session0.HoldToSpeak"
+msgid "Hold to speak"
+msgstr "Удерживайте, чтобы говорить"
+
+msgctxt "UI.Combat.YourTurn"
+msgid "Your Turn · Round {round}"
+msgstr "Ваш ход · Раунд {round}"
+
+msgctxt "UI.Combat.ReactionShield"
+msgid "Shield (+5 AC)"
+msgstr "Щит (+5 КД)"
+
+msgctxt "UI.Combat.ReactionOA"
+msgid "Opportunity Attack"
+msgstr "Провоцированная атака"
+
+msgctxt "UI.Combat.RollResult"
+msgid "d20 = {natural} · Total {total}"
+msgstr "d20 = {natural} · Итог {total}"
+
+msgctxt "UI.Session0.Place"
+msgid "World: {world}"
+msgstr "Мир: {world}"
+
+msgctxt "UI.Session0.Hero"
+msgid "Hero: {hero}"
+msgstr "Герой: {hero}"
+
+msgctxt "UI.Combat.Voice"
+msgid "Voice (PTT)"
+msgstr "Голос (PTT)"
+
+msgctxt "UI.Combat.ShieldBadge"
+msgid "Shield · Reaction"
+msgstr "Щит · Реакция"

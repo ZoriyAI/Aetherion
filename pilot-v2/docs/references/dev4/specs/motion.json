@@ -1,0 +1,7 @@
+{
+  "reduced_motion_fallback": "instant_opacity_fade_120ms",
+  "drawer_slide_ms": 190,
+  "dice_roll_settle_ms": 950,
+  "reaction_medallion_pulse_ms": 1200,
+  "reaction_forced_timer_ms": null
+}

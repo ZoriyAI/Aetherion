@@ -328,3 +328,43 @@ msgstr "View parcel"
 msgctxt "UI.Entry.Play"
 msgid "Join battle"
 msgstr "Join battle"
+
+msgctxt "UI.Session0.Title"
+msgid "Session Zero"
+msgstr "Session Zero"
+
+msgctxt "UI.Session0.HoldToSpeak"
+msgid "Hold to speak"
+msgstr "Hold to speak"
+
+msgctxt "UI.Combat.YourTurn"
+msgid "Your Turn · Round {round}"
+msgstr "Your Turn · Round {round}"
+
+msgctxt "UI.Combat.ReactionShield"
+msgid "Shield (+5 AC)"
+msgstr "Shield (+5 AC)"
+
+msgctxt "UI.Combat.ReactionOA"
+msgid "Opportunity Attack"
+msgstr "Opportunity Attack"
+
+msgctxt "UI.Combat.RollResult"
+msgid "d20 = {natural} · Total {total}"
+msgstr "d20 = {natural} · Total {total}"
+
+msgctxt "UI.Session0.Place"
+msgid "World: {world}"
+msgstr "World: {world}"
+
+msgctxt "UI.Session0.Hero"
+msgid "Hero: {hero}"
+msgstr "Hero: {hero}"
+
+msgctxt "UI.Combat.Voice"
+msgid "Voice (PTT)"
+msgstr "Voice (PTT)"
+
+msgctxt "UI.Combat.ShieldBadge"
+msgid "Shield · Reaction"
+msgstr "Shield · Reaction"

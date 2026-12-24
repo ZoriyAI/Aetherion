@@ -1,0 +1,89 @@
+{
+  "title": "Aetherion Pilot 2.0 v2.0.0-dev.4 — AAA визуальные сцены и спецификации",
+  "release": "v2.0.0-dev.4",
+  "commit": "2d61645d0ad883f7f5b310461725699562f75617",
+  "generated_at": "2026-12-24T14:21:58.585010+00:00",
+  "file_count": 16,
+  "files": [
+    {
+      "path": "README-RU.md",
+      "bytes": 1215,
+      "sha256": "ca23a1acf97c67e6974ceee4f0f8930981e01c275c6b8449a2e8400f82ad456e"
+    },
+    {
+      "path": "clean-layers/05-pc-tabletop-gm-clean.jpg",
+      "bytes": 339548,
+      "sha256": "087b56ef7d664aa29327e9dc92c8725ec97c3bfca39c5ccc2959b63de65b3a3a"
+    },
+    {
+      "path": "clean-layers/06-mobile-session0-chronicle-clean.jpg",
+      "bytes": 337885,
+      "sha256": "37b7ea799c00669eed0c11fcedaf8c1c32b1f8cb3c6199294e9068696a8317bf"
+    },
+    {
+      "path": "clean-layers/07-mobile-combat-turn-clean.jpg",
+      "bytes": 296192,
+      "sha256": "6b36d61ef057699077c7cd6850c9cdb6e44513e8715911f8e033763e03cf66d5"
+    },
+    {
+      "path": "clean-layers/08-pc-scifi-worldskin-clean.jpg",
+      "bytes": 270373,
+      "sha256": "3b50759470a3d5c9d99405130e2c4c989722541591c8178a6d1de7c4f1c364e0"
+    },
+    {
+      "path": "composed-mobile/06-mobile-session0-chronicle-RU.jpg",
+      "bytes": 340770,
+      "sha256": "dfbee23973dcee21456f7937059c318598cef4539ce48626988584e6e3a1c77e"
+    },
+    {
+      "path": "composed-mobile/07-mobile-combat-turn-RU.jpg",
+      "bytes": 297871,
+      "sha256": "9ffd24dc2d1ba44c903ec3cae2478ebcd6d94f7a60bddbfd853cd6e914cdb0d8"
+    },
+    {
+      "path": "composed-pc/05-pc-tabletop-gm-EN.jpg",
+      "bytes": 339640,
+      "sha256": "d652996e249dc7bc5e6c90ad4b6b1cd1b8b244ca09ccfec83d3a6e5b4555cf85"
+    },
+    {
+      "path": "composed-pc/05-pc-tabletop-gm-RU.jpg",
+      "bytes": 339973,
+      "sha256": "a798d885876d844d0adae365de978077a180edb65e9814ef640bcd69d25f3f50"
+    },
+    {
+      "path": "composed-pc/08-pc-scifi-worldskin-RU.jpg",
+      "bytes": 275944,
+      "sha256": "b92a38c120237c591b4f45d61e919ecab15ebf3d30d98d64db2cf6729532c0e8"
+    },
+    {
+      "path": "specs/hit-areas.json",
+      "bytes": 778,
+      "sha256": "60c6a297846b181190dc338acb2777ad83dc44c3932e92140742b19176a5c1c5"
+    },
+    {
+      "path": "specs/layouts.json",
+      "bytes": 1224,
+      "sha256": "41e65be5532e36d5ce6409bad3776b88c4b660b1c4a28ce6c4401ae124ce18a3"
+    },
+    {
+      "path": "specs/localized-text.csv",
+      "bytes": 503,
+      "sha256": "77ae912003fe5ca706e27870b37013dc84bdc8100f4482306e32483d5cf7db3f"
+    },
+    {
+      "path": "specs/motion.json",
+      "bytes": 192,
+      "sha256": "cd1d8d982546c6b18f9a66bd526c3d69136aa2bed5cd62fd3d4bb6566d4dd2da"
+    },
+    {
+      "path": "specs/state-transitions.csv",
+      "bytes": 651,
+      "sha256": "0ff9a8b60805252681f49b4ff241457e2c39a67ab4e390a352b04d3f125ddd5e"
+    },
+    {
+      "path": "specs/tokens.json",
+      "bytes": 559,
+      "sha256": "e8f1c69974f5bf3eabb5109d64064d25752d8b01ff01b848740822ee63ec07c1"
+    }
+  ]
+}

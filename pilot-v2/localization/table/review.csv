@@ -80,3 +80,13 @@ UI.Entry.Previous,Previous page,Предыдущая страница,Saved sess
 UI.Entry.Next,Next page,Следующая страница,Saved sessions
 UI.Entry.Visit,View parcel,Взглянуть на свёрток,Guest share
 UI.Entry.Play,Join battle,Вступить в бой,Combat entrance
+UI.Session0.Title,Session Zero,Нулевая сессия,Hearth and Ink mobile reference
+UI.Session0.HoldToSpeak,Hold to speak,"Удерживайте, чтобы говорить",Hearth and Ink mobile reference
+UI.Combat.YourTurn,Your Turn · Round {round},Ваш ход · Раунд {round},Hearth and Ink mobile reference
+UI.Combat.ReactionShield,Shield (+5 AC),Щит (+5 КД),Hearth and Ink mobile reference
+UI.Combat.ReactionOA,Opportunity Attack,Провоцированная атака,Hearth and Ink mobile reference
+UI.Combat.RollResult,d20 = {natural} · Total {total},d20 = {natural} · Итог {total},Hearth and Ink mobile reference
+UI.Session0.Place,World: {world},Мир: {world},"Dev.4 composed artwork, translated overlay"
+UI.Session0.Hero,Hero: {hero},Герой: {hero},"Dev.4 composed artwork, translated overlay"
+UI.Combat.Voice,Voice (PTT),Голос (PTT),"Dev.4 composed artwork, translated overlay"
+UI.Combat.ShieldBadge,Shield · Reaction,Щит · Реакция,"Dev.4 composed artwork, translated overlay"

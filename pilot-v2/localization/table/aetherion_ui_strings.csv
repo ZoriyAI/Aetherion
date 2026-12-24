@@ -80,3 +80,13 @@ UI.Entry.Previous,Previous page,Saved sessions
 UI.Entry.Next,Next page,Saved sessions
 UI.Entry.Visit,View parcel,Guest share
 UI.Entry.Play,Join battle,Combat entrance
+UI.Session0.Title,Session Zero,Hearth and Ink mobile reference
+UI.Session0.HoldToSpeak,Hold to speak,Hearth and Ink mobile reference
+UI.Combat.YourTurn,Your Turn · Round {round},Hearth and Ink mobile reference
+UI.Combat.ReactionShield,Shield (+5 AC),Hearth and Ink mobile reference
+UI.Combat.ReactionOA,Opportunity Attack,Hearth and Ink mobile reference
+UI.Combat.RollResult,d20 = {natural} · Total {total},Hearth and Ink mobile reference
+UI.Session0.Place,World: {world},"Dev.4 composed artwork, translated overlay"
+UI.Session0.Hero,Hero: {hero},"Dev.4 composed artwork, translated overlay"
+UI.Combat.Voice,Voice (PTT),"Dev.4 composed artwork, translated overlay"
+UI.Combat.ShieldBadge,Shield · Reaction,"Dev.4 composed artwork, translated overlay"

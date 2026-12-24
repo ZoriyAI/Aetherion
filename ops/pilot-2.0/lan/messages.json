@@ -80,7 +80,17 @@
     "UI.Entry.Previous": "Предыдущая страница",
     "UI.Entry.Next": "Следующая страница",
     "UI.Entry.Visit": "Взглянуть на свёрток",
-    "UI.Entry.Play": "Вступить в бой"
+    "UI.Entry.Play": "Вступить в бой",
+    "UI.Session0.Title": "Нулевая сессия",
+    "UI.Session0.HoldToSpeak": "Удерживайте, чтобы говорить",
+    "UI.Combat.YourTurn": "Ваш ход · Раунд {round}",
+    "UI.Combat.ReactionShield": "Щит (+5 КД)",
+    "UI.Combat.ReactionOA": "Провоцированная атака",
+    "UI.Combat.RollResult": "d20 = {natural} · Итог {total}",
+    "UI.Session0.Place": "Мир: {world}",
+    "UI.Session0.Hero": "Герой: {hero}",
+    "UI.Combat.Voice": "Голос (PTT)",
+    "UI.Combat.ShieldBadge": "Щит · Реакция"
   },
   "EN": {
     "UI.Brand.Title": "AETHERION",
@@ -163,6 +173,16 @@
     "UI.Entry.Previous": "Previous page",
     "UI.Entry.Next": "Next page",
     "UI.Entry.Visit": "View parcel",
-    "UI.Entry.Play": "Join battle"
+    "UI.Entry.Play": "Join battle",
+    "UI.Session0.Title": "Session Zero",
+    "UI.Session0.HoldToSpeak": "Hold to speak",
+    "UI.Combat.YourTurn": "Your Turn · Round {round}",
+    "UI.Combat.ReactionShield": "Shield (+5 AC)",
+    "UI.Combat.ReactionOA": "Opportunity Attack",
+    "UI.Combat.RollResult": "d20 = {natural} · Total {total}",
+    "UI.Session0.Place": "World: {world}",
+    "UI.Session0.Hero": "Hero: {hero}",
+    "UI.Combat.Voice": "Voice (PTT)",
+    "UI.Combat.ShieldBadge": "Shield · Reaction"
   }
 }

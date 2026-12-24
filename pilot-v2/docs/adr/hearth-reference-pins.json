@@ -54,6 +54,12 @@
       "bytes": 8304,
       "files": 10,
       "sha256": "53d753f3e735c39b60d7a93c6ad14931c0d4b7e828b41e718fc77e3f333a4290"
+    },
+    {
+      "archive": "Aetherion-Pilot2-dev4-AAA-Visual-Scenes-And-Specs-RU.zip",
+      "bytes": 2844890,
+      "files": 18,
+      "sha256": "c926ee456d933284cc89bd3c6fbcbcdab26d868c4ec6d6674bca16524654e3cc"
     }
   ]
 }

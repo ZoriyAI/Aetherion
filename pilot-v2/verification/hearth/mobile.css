@@ -1,0 +1,23 @@
+/* Reference registration only. No command or microphone binding in this proof. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--oak);font-family:Georgia,"DejaVu Serif",serif}
+body{display:grid;place-items:center;overflow:hidden}
+#app{width:min(100vw,56dvh);height:100dvh;position:relative;container-type:inline-size;
+ --top:max(28px,env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));
+ text-align:center;color:#ffe9bb;text-shadow:0 2px 1px #150b04,0 0 3px #180908}
+header{position:absolute;z-index:1;top:var(--top);inset-inline:9%;display:flex;align-items:center;justify-content:space-between;
+ min-height:48px;font-size:4.7cqw;font-weight:700}
+button{font:inherit;font-size:3.8cqw;min-width:48px;min-height:48px;border:0;padding:0;background:none;color:inherit;text-shadow:inherit}
+main{position:absolute;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:390/844}
+img{display:block;width:100%;height:100%;position:absolute}
+section{position:absolute;display:grid;align-content:center;line-height:1.09;font-size:4.5cqw;font-weight:700}
+.ink{color:var(--ink);text-shadow:none}
+.book{left:11.5%;width:36%;height:12%;top:27%}
+.hero{left:11.5%;width:36%;height:14%;top:34%;font-size:3.27cqw;font-weight:400}
+.hold{top:84.5%;height:4.8%;left:7%;width:86%;font-size:3.17cqw}
+.banner{top:21.6%;height:3.6%;left:18%;width:64%;font-size:4.4cqw}
+.result{top:45.9%;height:4.8%;left:8%;width:84%;font-size:4.5cqw}
+.shield,.voice{top:82.9%;height:4%;font-size:3.03cqw}
+.shield{left:12%;width:40%}
+.voice{left:56%;width:30%}
+.result span::first-letter{text-transform:lowercase}

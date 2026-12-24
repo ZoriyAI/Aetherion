@@ -35,6 +35,8 @@ jobs:
         run: python3 -B verification/stage2-graph.py
       - name: Verify RU and EN operator strings and Unreal localization inputs
         run: python3 -B verification/ui-strings.py
+      - name: Check architect reference hashes, layouts and localization
+        run: python3 -B verification/dev4-visual.py
       - name: Verify reversible catalog expansion and corrupt inputs
         run: python3 -B verification/catalog-migration-tests.py
       - name: Test Kotlin, architecture, licenses and distribution

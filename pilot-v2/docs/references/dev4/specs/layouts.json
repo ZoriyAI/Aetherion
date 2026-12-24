@@ -1,0 +1,73 @@
+{
+  "pc_tabletop_1440x900": {
+    "initiative_track": {
+      "x": 0.12,
+      "y": 0.03,
+      "w": 0.76,
+      "h": 0.08
+    },
+    "gm_metahuman_stage": {
+      "x": 0.16,
+      "y": 0.12,
+      "w": 0.34,
+      "h": 0.36
+    },
+    "tactical_map": {
+      "x": 0.24,
+      "y": 0.48,
+      "w": 0.52,
+      "h": 0.36
+    },
+    "dice_tray": {
+      "x": 0.68,
+      "y": 0.66,
+      "w": 0.24,
+      "h": 0.24
+    },
+    "private_player_sheets_allowed": false
+  },
+  "mobile_390x844_safari": {
+    "header_safe_band": {
+      "x": 0.04,
+      "y": 0.05,
+      "w": 0.92,
+      "h": 0.06
+    },
+    "session0_chronicle_pages": {
+      "x": 0.08,
+      "y": 0.22,
+      "w": 0.84,
+      "h": 0.38
+    },
+    "session0_ptt_medallion": {
+      "x": 0.34,
+      "y": 0.66,
+      "w": 0.32,
+      "h": 0.18
+    },
+    "combat_turn_banner": {
+      "x": 0.1,
+      "y": 0.17,
+      "w": 0.8,
+      "h": 0.14
+    },
+    "combat_dice_tray": {
+      "x": 0.1,
+      "y": 0.34,
+      "w": 0.8,
+      "h": 0.3
+    },
+    "combat_reaction_medallions": {
+      "x": 0.12,
+      "y": 0.67,
+      "w": 0.42,
+      "h": 0.19
+    },
+    "combat_voice_ring": {
+      "x": 0.56,
+      "y": 0.67,
+      "w": 0.32,
+      "h": 0.19
+    }
+  }
+}

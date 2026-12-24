@@ -1,0 +1,35 @@
+{
+  "policy": "All interactive hit-areas >= 48x48 CSS px; zero overlapping controls; zero forced fullscreen.",
+  "mobile_targets": [
+    {
+      "id": "lang_toggle",
+      "min_px": 48,
+      "screen": "all",
+      "action": "toggleLocale(RU|EN)"
+    },
+    {
+      "id": "ptt_medallion",
+      "min_px": 96,
+      "screen": "session0,combat",
+      "action": "holdToSpeak()"
+    },
+    {
+      "id": "reaction_shield",
+      "min_px": 64,
+      "screen": "combat",
+      "action": "respondReaction(accept=true)"
+    },
+    {
+      "id": "reaction_oa",
+      "min_px": 64,
+      "screen": "combat",
+      "action": "respondReaction(accept=true)"
+    },
+    {
+      "id": "dice_tray_roll",
+      "min_px": 120,
+      "screen": "combat",
+      "action": "commitRoll()"
+    }
+  ]
+}
