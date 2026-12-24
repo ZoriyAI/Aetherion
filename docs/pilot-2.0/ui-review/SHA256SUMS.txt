@@ -1,0 +1,3 @@
+fc2856855759351b3bf5a9e85f733c1c24462052b756303514426d9fc9ed3e66  archives/01-Live-WiFi-UI.zip
+726a2c7259c71d75c843c5d97a58b694db4ab5fddd6090e05012caac652e027e  archives/02-Pilot2-Draft-And-Tests.zip
+13e2a4eca0449898093db4b37046f4dbaa4e4d5d46eaadffba33157b0bd9fb55  archives/03-WiFi-UX-reference.zip
