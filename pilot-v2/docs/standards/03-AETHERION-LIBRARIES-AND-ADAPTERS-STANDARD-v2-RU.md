@@ -30,7 +30,7 @@
 | **ИИ / LLM провайдеры** | `LangChain4j` или официальные SDK (`Apache-2.0` / `MIT`) | `NarrativeLlmPort`, `RecipeGeneratorPort` | Смена локальной модели (Ollama/vLLM) на облачную за 1 строку конфига |
 | **Голос (STT / TTS)** | `Whisper.cpp` / облачный SDK (`MIT` / `Apache-2.0`) | `SpeechToTextPort`, `TextToSpeechPort` | Не привязываемся к одному голосовому движку |
 | **3D-рендер и Blender `.glb`** | `Three.js` или `Babylon.js` (`MIT` / `Apache-2.0`) | `SceneRendererPort` | Готовый PBR, скелеты, 52 ARKit blendshapes, WebGL2/WebGPU |
-| **Полноэкранное окно iOS/Android/PC** | `Capacitor` (`MIT`) + `Tauri` (`Apache-2.0` / `MIT`) | `DeviceBridgePort` | Нативный микрофон, fullscreen, safe-area и звук без написания Swift/Android-приложений с нуля |
+| **Клиент телефона** | Встроенные API браузера по одной ссылке | `DeviceBridgePort` | Доступная высота, системные отступы, необязательный полноэкранный режим. ADR-0012, ADR-0015 |
 
 ### 2.2. Что мы ВСЕГДА пишем сами (ядро Aetherion)
 - Доменная модель (`core-domain`: `WorldEntity`, `Component`-кубики, `Value Objects`).

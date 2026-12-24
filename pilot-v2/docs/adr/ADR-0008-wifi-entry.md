@@ -21,5 +21,4 @@ are supported. This does not implement character inventories or network combat.
 
 Only use the selected home NIC and synthetic saves. HTTP has no confidentiality
 against network peers. Never expose this service to the Internet. This delivery
-is a phone-accessible web entry. The native app, Ktor WS service, and UE scene
-require separate acceptance.
+is a phone-accessible web entry. ADR-0012 and ADR-0015 specify a shared phone browser. Multi-device WS and UE are deferred.

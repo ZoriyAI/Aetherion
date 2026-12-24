@@ -1,7 +1,9 @@
 # 04. МИГРАЦИЯ С ПИЛОТА 1.0 (`116ce07`) НА ПИЛОТ 2.0 БЕЗ ПОТЕРИ НАРАБОТОК
 
+> **Историческая опись.** Pilot 1 заморожен. Рабочая последовательность — [раздел 11 руководства](../TABLETOP-DND-AND-PILOT-2-RU.md). Данные и контрольные векторы проверяются на стороне Pilot 2. Перенос клиентского кода, головы старого пилота и обязательная нативная оболочка исключены.
+
 ## Что забираем из Пилота 1.0 (активы, которые уже доказали качество)
-1. **`catalog-v2.sqlite` и `registry.json`** (2 282 сущности + 110 книг + 85 алиасов `canonical_key_aliases`, p99 `0.125 ms`) — подключаются напрямую в `catalog-store` Kotlin-сервера.
+1. **`catalog-v2.sqlite` и `registry.json`** (2 282 сущности + 110 эталонных карточек + 85 алиасов `canonical_key_aliases`, p99 `0.125 ms`) — подключаются напрямую в `catalog-store` Kotlin-сервера.
 2. **Эталонные тесты `verify:parity` (79/79)** — экспортируются как JSON test vectors и запускаются в `arch-tests` Kotlin-ядра: Пилот 2.0 не считается готовым, пока 79/79 не станут GREEN.
 3. **Миграция `campaign_catalog_pins` + триггер `immutable_catalog_pin`** (закрытие CE-08).
 4. **Спецификация 3D-ведущего `verify:keeper` (10 гейтов)** и матрица UI-состояний / safe-areas.
@@ -12,7 +14,7 @@
 - Все парсеры UI-кнопок (`.label.split(' · ')`, regex по `'Спасбросок от смерти'`, `/bonus|бонус/.test(action.label)`).
 - Мёртвые/неподключённые модули (`packages/rules-engine/encounters.ts`, архив `engine/dnd2024_core_mechanics_v13.v14-original.ts`).
 
-## Поэтапный план миграции (Strangler Fig — без «вечной стройки»)
+## Первоначальная оценка сроков, снятая с исполнения
 - **Фаза 1 (Недели 1–2): Каркас Kotlin + `catalog-store` + `core-domain` + ArchUnit**.
   Поднять Gradle-проект, подключить `catalog-v2.sqlite`, реализовать `WorldEntity`, `Component`-кубики, `ObserverProjection`, `AiRecipeValidator` и зелёные ArchUnit-ворота.
 - **Фаза 2 (Недели 3–4): Единый `CombatEngine` + 28 примитивов Effect Engine + Golden Parity 79/79**.

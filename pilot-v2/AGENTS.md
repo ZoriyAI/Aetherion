@@ -1,8 +1,34 @@
 # Aetherion Pilot 2.0
 
+## Start here for every Pilot 2 task
+
+Read [the living tabletop guide](docs/TABLETOP-DND-AND-PILOT-2-RU.md) and
+[ADR-0015](docs/adr/ADR-0015-one-phone.md) first. Check the actual branch, book
+section and campaign facts. Revisit sections 3, 4, 8 and 11–13 before proposing
+a change. On a conflict, the latest owner instruction takes precedence.
+The older migration schedule, archived reviews, earlier mockups and drafts
+cannot override the current purpose, delivery or order of work.
+
+One shared phone, one direct browser link, 1–4 people, no installation, room,
+PIN, QR or multi-device setup. Defer networking across devices. Keep Pilot 1 frozen.
+The group chooses what to play. The leader describes the setting and opening
+situation. Each player chooses their own character, class and actions.
+The World Architect develops their premise. A metaclass changes the fiction,
+names and descriptions of a class and its abilities, preserving stable IDs,
+progression, costs, triggers, timing and effects. No label-driven mechanics.
+
+The GM runs the world under the book rules, accepts unforeseen intentions,
+gives room to every player, adjudicates checks and consequences and remembers
+them beyond any model context. Ordinary world responses differ from a rules
+Reaction. Distinguish explicit rules, GM discretion and unsolved cases.
+Kotlin owns mechanics and state. Fixtures belong in tests. No mandatory party,
+opening scene, enemy, quest, combat, menu-only choices or preselected outcome.
+Prove a new world, an unanticipated choice, and consequences after reload.
+Update the guide, affected decisions and entry points together after changes.
+
 Start from the independent pilot-2.0/kotlin-core line based on 116ce079be2aedc2cca8c642ad6b49aa767470f3.
-Use separate pilot-2.0/stage-* branches. Preserve Pilot 1.0, main and review/ue-table-v16. Never force-push.
-Read the four engineering standards in docs/standards before editing. Follow the stage order in docs/architecture.
+Use isolated pilot-2.0/ branches for each change. Preserve Pilot 1.0, main and review/ue-table-v16. Never force-push.
+Read the four engineering standards in docs/standards before editing. Follow the current order in section 11 of the guide.
 Require an ADR before adding modules, components, effect primitives or protocol fields. Test the real wiring.
 Keep IDs, quantities and conditions typed. No text-driven rule decisions, implicit substitutions or secret projections.
 Do not use a green component check as evidence of later-stage acceptance. Merge only after the applicable gates pass.
@@ -20,23 +46,23 @@ Develop and release Pilot 2 only. Freeze Pilot 1, including its maintenance bran
 Treat prior Pilot 1 reports as historical evidence. Do not edit, deploy or request
 new patches for Pilot 1. Keep approved reference art and data separate from legacy code.
 The Wi-Fi entry opens sample item saves. Gameplay is a separate milestone.
-The owner's roadmap is in docs/pilot-2.0/AETHERION-PILOT-2.0-ROADMAP-AND-CODEX-MASTER-PROMPT-RU.md.
+The dev.1 roadmap is historical. Consult ../docs/pilot-2.0/README.md for current instructions.
 Check current implementation before applying old tasks or audit patches.
 
 ## Owner decision for Pilot 2 · 2026-12-24
 
 Hearth & Ink (concept A) is the base art direction for 1440x900 and 1920x1080 desktop,
-390x844 and 412x915 native companion. Concept B is deferred until after release of the base.
+390x844 and 412x915 mobile browser compositions. Concept B is deferred until after release of the base.
 Follow docs/adr/ADR-0010-hearth-and-ink.md and the nine pinned reference packs.
 No legacy Pilot 1 assets, relabeled operational tools or unapproved screen designs.
-Keep the operator preview distinct from UE and the mobile app. Ask the architect
+Distinguish the item preview, the browser game and future UE rendering. Ask the architect
 for explicit rulings and missing screen references before inventing any layout.
 Current handoff limit is 15,000,000 bytes per independently verifiable ZIP.
 
 
 ## Owner correction · Wi-Fi entry
 
-Implement archive 02 now using 03/08 assets with the 09 boundaries. For the home
+Archive 02 and 03/08 assets specify the entry preview only. For the home
 Wi-Fi table use one direct link. No QR, PIN, invitations or manual login steps.
 This supersedes earlier entry mockups, including any scan and code actions in 07.
 Keep saves per browser and guest projections separate. Do not block entry on the 3D GM.
