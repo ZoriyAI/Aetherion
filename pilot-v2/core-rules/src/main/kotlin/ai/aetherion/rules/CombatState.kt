@@ -104,7 +104,7 @@ data class Combatant(
 data class TemporaryPart(val entity: EntityId, val component: Component, val expiresAtRound: Int)
 data class Hazard(val placement: Placement, val onEntry: Effect, val source: ActorId)
 data class Trigger(val source: ActorId, val target: ActorId, val turn: TurnId)
-data class Reaction(val trigger: Trigger, val nonce: Long, val effect: Effect, val depth: Int)
+data class Reaction(val trigger: Trigger, val nonce: Long, val effect: Effect, val depth: Int, val againstProvoker: Boolean = false)
 data class CombatState(
     val fighters: Map<ActorId, Combatant>,
     val entities: List<WorldEntity> = emptyList(),

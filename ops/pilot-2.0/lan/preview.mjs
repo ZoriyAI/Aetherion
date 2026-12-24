@@ -36,7 +36,7 @@ const client = await stat(localClient).then(stat => stat.isDirectory(), error =>
   return false;
 }) ? localClient : join(bundled,'../../../pilot-v2/mobile-shell/src/browser');
 const assets = new Map();
-for (const name of ['window.mjs', 'guest.mjs', 'phone.css']) {
+for (const name of ['window.mjs', 'guest.mjs', 'phone.css', 'scenes.mjs', 'skin.css']) {
   const mime = name.endsWith('.css') ? 'text/css' : 'text/javascript; charset=utf-8';
   assets.set('/client/'+name, {mime,bytes:await readFile(join(client,name))});
 }

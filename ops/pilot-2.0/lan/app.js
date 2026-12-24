@@ -46,7 +46,7 @@ async function perform(command) {
       state.sessions=value.sessions;
       state.canWatch=value.canWatch;
     } else if (route==='show'||route==='hide') {
-      state.current.shown=value.shown;
+      if (state.current) state.current.shown=value.shown;
     } else {
       state.current=value;
       state.chosen=route==='create'?body.item:state.sessions.find(s=>s.session===body.session)?.item;

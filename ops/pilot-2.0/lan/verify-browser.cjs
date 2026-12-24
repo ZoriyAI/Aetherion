@@ -21,9 +21,10 @@ if(!url || new URL(url).protocol!=='http:' || new URL(url).pathname!=='/') throw
     page.setDefaultTimeout(12000);
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
-    await page.locator('.choice').first().waitFor();
+    await page.locator(page===owner?'.choice':'.drawer-handle').first().waitFor();
     assert.equal(await page.locator('input,canvas,form').count(),0);
-    assert.equal(await page.locator('.address').getAttribute('href'),new URL(url).origin+'/');
+    if(page===owner) assert.equal(await page.locator('.address').getAttribute('href'),new URL(url).origin+'/');
+    else assert.equal(await page.locator('.address').count(),0);
     await capture(page,'lobby-'+page.viewportSize().width);
   }
   for(const [i,item] of ['staff','baton','key','pouch'].entries()) {
@@ -47,7 +48,7 @@ if(!url || new URL(url).protocol!=='http:' || new URL(url).pathname!=='/') throw
       await capture(guest,'guest-320');
       await owner.locator('.share').click();
       await owner.locator('.share').waitFor();
-      await guest.locator('.choice').first().waitFor();
+      await guest.locator('.drawer-handle').waitFor();
       assert.equal(await guest.locator('.watch,.save').count(),0);
       console.log('Same address, no code, guest disclosure and owner-only revoke PASS');
     }
@@ -83,6 +84,7 @@ if(!url || new URL(url).protocol!=='http:' || new URL(url).pathname!=='/') throw
     } else await route.continue();
   });
   await guest.setViewportSize({width:390,height:844});
+  await guest.locator('.drawer-handle').click();
   await guest.locator('[data-item="key"]').click();
   await guest.locator('.retry').waitFor();
   await guest.locator('#lang').click();

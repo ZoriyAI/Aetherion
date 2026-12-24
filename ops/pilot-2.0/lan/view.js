@@ -1,3 +1,4 @@
+import {ledger,parcel,drawer} from './client/scenes.mjs';
 const byId=id=>document.getElementById(id);
 function add(parent,tag,css,value) {
   const node=document.createElement(tag);
@@ -8,6 +9,8 @@ function add(parent,tag,css,value) {
 }
 const choices=['staff','baton','key','pouch'];
 export function createView(state,messages,{begin,home,changeLanguage,retry}) {
+  const mobile=matchMedia('(max-width:900px)');
+  mobile.addEventListener('change',()=>draw());
   const stage=byId('stage');
   const picker=byId('picker');
   const text=(key,args={})=>{
@@ -22,7 +25,7 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     btn.onclick=fn;
     return btn;
   }
-  function panel(css='') {return add(stage,'section','panel '+css);}
+  function panel(css='') {return add(stage,'section',(mobile.matches?'notice ':'panel ')+css);}
   function choicesList(parent) {
     const list=add(parent,'div','choices');
     for(const item of choices) {
@@ -37,12 +40,14 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
   function fillPicker() {
     const tray=byId('tray');
     tray.replaceChildren();
+    if(mobile.matches) return drawer({tray,add,text,entry,close:()=>picker.close(),changeLanguage,choicesList});
     add(tray,'h2','',entry('Samples')).id='choiceTitle';
     choicesList(tray);
     button(tray,'Entry.Close',()=>picker.close(),'secondary');
   }
   let trigger;
   function openPicker(event) {
+    if (picker.open) return;
     trigger=event.currentTarget;
     fillPicker();
     picker.showModal();
@@ -61,6 +66,7 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
   },{passive:true});
   function inspect({session,stateVersion}) {begin('inspect',{session},stateVersion);}
   function lobby() {
+    if(mobile.matches) return ledger({stage,add,entry,button,state,openPicker,inspect,begin,draw});
     const intro=panel('intro');
     add(intro,'h2','',text('Host.Title'));
     add(intro,'p','online',text('Host.StatusReady'));
@@ -121,7 +127,8 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
   function item() {
     const current=state.current;
     const label=current.labels[state.locale];
-    const main=panel('item');
+    if (mobile.matches && !current.details) return parcel({stage,add,entry,button,state,home});
+    const main=mobile.matches?add(stage,'section','item'):panel('item');
     const sheet=add(main,'div','sheet');
     add(sheet,'p','role',entry(current.details?'Owner':'Guest'));
     add(sheet,'h2','',label.name);

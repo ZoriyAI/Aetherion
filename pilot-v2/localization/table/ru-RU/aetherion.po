@@ -296,3 +296,35 @@ msgstr "Подключено к столу"
 msgctxt "UI.Entry.UnknownResponse"
 msgid "Could not verify the shared item."
 msgstr "Не удалось проверить предмет гостя."
+
+msgctxt "UI.Entry.Ribbon"
+msgid "Wi-Fi table · Ready"
+msgstr "Стол по Wi-Fi · Готов"
+
+msgctxt "UI.Entry.Drawer"
+msgid "Open item drawer"
+msgstr "Открыть лоток предметов"
+
+msgctxt "UI.Entry.Shut"
+msgid "Close drawer"
+msgstr "Закрыть лоток"
+
+msgctxt "UI.Entry.Seal"
+msgid "Guest · Hidden"
+msgstr "Гость · Скрыто"
+
+msgctxt "UI.Entry.Previous"
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+msgctxt "UI.Entry.Next"
+msgid "Next page"
+msgstr "Следующая страница"
+
+msgctxt "UI.Entry.Visit"
+msgid "View parcel"
+msgstr "Взглянуть на свёрток"
+
+msgctxt "UI.Entry.Play"
+msgid "Join battle"
+msgstr "Вступить в бой"

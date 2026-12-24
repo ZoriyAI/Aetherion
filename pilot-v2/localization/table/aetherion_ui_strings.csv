@@ -72,3 +72,11 @@ UI.Entry.Book,Personal book,Browser navigation
 UI.Entry.Items,Items,Browser navigation
 UI.Entry.Connected,Connected to the table,Browser connection
 UI.Entry.UnknownResponse,Could not verify the shared item.,Browser privacy
+UI.Entry.Ribbon,Wi-Fi table · Ready,Ink on the lobby ribbon
+UI.Entry.Drawer,Open item drawer,Velvet handle
+UI.Entry.Shut,Close drawer,Lower drawer edge
+UI.Entry.Seal,Guest · Hidden,Guest note
+UI.Entry.Previous,Previous page,Saved sessions
+UI.Entry.Next,Next page,Saved sessions
+UI.Entry.Visit,View parcel,Guest share
+UI.Entry.Play,Join battle,Combat entrance

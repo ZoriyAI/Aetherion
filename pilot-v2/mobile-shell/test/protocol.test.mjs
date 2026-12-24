@@ -51,3 +51,15 @@ test('private data never belongs in guest payload, including nested labels',()=>
     assert.throws(()=>validateGuestItem({...view,labels:{...view.labels,EN:{...label,[key]:true}}}));
   }
 });
+
+test('DEV3-BUG-01: reconcileStalePending unblocks client after newer STATE_SNAPSHOT without ack while preserving COMMAND_REJECTED flow', () => {
+  const client = new MobileSessionClient('c', 'seat');
+  client.receive(snapshot);
+  client.command('choose', { value: 1 });
+  assert.equal(client.receive({ ...snapshot, stateVersion: 7, lastEventSeq: 10, payload: {} }), 'applied');
+  assert.throws(() => client.retry());
+  assert.equal(client.reconcileStalePending(), true);
+  assert.equal(client.reconcileStalePending(), false);
+  const next = client.command('choose', { value: 2 });
+  assert.equal(next.stateVersion, 7);
+});

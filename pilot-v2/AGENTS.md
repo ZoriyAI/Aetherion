@@ -48,3 +48,10 @@ No iOS or Android companion build, app handoff, install, mandatory shortcut,
 scan, access code or manual sign-in. This replaces native delivery in packs 07–10.
 Preserve the approved artwork, observer privacy, Kotlin authority and live RU/EN.
 A browser may reserve its own controls. Never gate entry on fullscreen support.
+
+## Mobile reference update · dev.3
+
+Use the four approved Hearth & Ink scene layers and their registered hit areas.
+Ink belongs on parchment and labels on the actual drawer plates. No dark mobile
+panel overlays, raw address blocks, arrow lists, modal over the guest parcel,
+or baked text. Reserve safe areas once on #app. The link still opens in the browser.

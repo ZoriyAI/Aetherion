@@ -57,9 +57,7 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
     fun contains(point: Point3, pathClear: (Point3, Point3) -> Boolean): Boolean =
         origins.any { center -> inShape(point - center) && pathClear(center, point) }
 
-    private fun inShape(p: Point3): Boolean = when (spec) {
-        is Area.Sphere -> inSphere(p, spec.radius)
-        is Area.MultipleSpheres -> inSphere(p, spec.radius)
+    private fun inShape(p: Point3): Boolean = radialRadius(spec)?.let { inSphereRadius(p, it) } ?: when (spec) {
         is Area.Cube -> inCube(p, spec.edge)
         is Area.AdjoiningCubes -> inCube(p, spec.edge)
         is Area.Cylinder -> inCylinder(p, spec)
@@ -67,21 +65,32 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
         else -> directional(p, spec)
     }
 
+    private fun radialRadius(area: Area): Double? = when (area) {
+        is Area.Sphere -> area.radius.value.toDouble()
+        is Area.MultipleSpheres -> area.radius.value.toDouble()
+        is Area.Emanation -> area.radius.value.toDouble()
+        is Area.RollingSphere -> area.diameter.value / 2.0
+        is Area.CloudAndStrike -> area.strikeRadius.value.toDouble()
+        else -> null
+    }
+
     private fun directional(p: Point3, spec: Area): Boolean = when (spec) {
-        is Area.Cone -> projected(p, spec.length) { offset -> offset / 2 }
-        is Area.Line -> projected(p, spec.length) { spec.width.value / 2.0 }
+        is Area.Cone -> projected(p, spec.length, includeOrigin = false) { offset -> offset / 2 }
+        is Area.Line -> projected(p, spec.length, includeOrigin = true) { spec.width.value / 2.0 }
         else -> error("This template requires a specific placement or trigger")
     }
 
-    private fun projected(p: Point3, length: Feet, radius: (Double) -> Double): Boolean {
+    private fun projected(p: Point3, length: Feet, includeOrigin: Boolean, radius: (Double) -> Double): Boolean {
         val axis = requireNotNull(direction)
         val t = axis.dot(p) / sqrt(axis.dot(axis))
         val r = radius(t)
-        return t > 0 && t <= length.value && p.dot(p) - t * t <= r * r
+        val inSpan = if (includeOrigin) t >= 0.0 else t > 0.0
+        return inSpan && t <= length.value && p.dot(p) - t * t <= r * r
     }
 
     private fun inCube(p: Point3, edge: Feet) = maxOf(abs(p.x), abs(p.y), abs(p.z)) <= edge.value / 2.0
-    private fun inSphere(p: Point3, radius: Feet) = p.dot(p) <= radius.value.toDouble() * radius.value
+    private fun inSphere(p: Point3, radius: Feet) = inSphereRadius(p, radius.value.toDouble())
+    private fun inSphereRadius(p: Point3, radius: Double) = p.dot(p) <= radius * radius
     private fun inCylinder(p: Point3, shape: Area.Cylinder) =
         p.z in 0.0..shape.height.value.toDouble() && inSphere(p.copy(z = 0.0), shape.radius)
 }

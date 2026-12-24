@@ -5,7 +5,7 @@ type Command = Readonly<{
   stateVersion:number, payload:Payload
 }>;
 type Envelope = {
-  protocolVersion:'2.0'; type:'STATE_SNAPSHOT'|'DOMAIN_EVENTS'|'COMMAND_REJECTED';
+  protocolVersion:'2.0'; type:'WELCOME'|'STATE_SNAPSHOT'|'DOMAIN_EVENTS'|'COMMAND_REJECTED'|'PONG';
   campaignId:string; actorId:string; stateVersion:number; lastEventSeq:number;
   turnId?:string; payload:Payload
 };
@@ -48,6 +48,12 @@ export class MobileSessionClient {
     return structuredClone(this.#pending);
   }
 
+  reconcileStalePending():boolean {
+    if(this.#syncing || !this.#pending || this.#pending.stateVersion===this.#version) return false;
+    this.#pending=undefined;
+    return true;
+  }
+
   receive(frame:Envelope):'ignored'|'resume'|'applied' {
     if(frame.protocolVersion!=='2.0'||frame.actorId!==this.#seat||frame.campaignId!==this.#campaign||
         !validVersion(frame.stateVersion)||!validVersion(frame.lastEventSeq)||!plain(frame.payload)||
@@ -62,7 +68,8 @@ export class MobileSessionClient {
       this.#pending=undefined;
       this.#syncing=true;
       return 'resume';
-    } else if(frame.type!=='STATE_SNAPSHOT') return 'ignored';
+    } else if(frame.type==='PONG') return 'applied';
+    else if(frame.type!=='STATE_SNAPSHOT'&&frame.type!=='WELCOME') return 'ignored';
     this.#version=frame.stateVersion;
     this.#seq=frame.lastEventSeq;
     this.#syncing=false;

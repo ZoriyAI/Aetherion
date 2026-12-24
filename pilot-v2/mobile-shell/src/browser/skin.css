@@ -1,0 +1,9 @@
+/* Hearth & Ink · supplied dev.3 clean layers, no embedded translations. */
+#app,body{
+ --oak:#140d08;--parchment:#efe2c6;--sepia:#301c0e;--metal:#e2b86b;
+ --wax:#8e261b;--emerald:#183326;--wine:#42151b;
+ --ledger:url(/art/01-lobby-ledger-clean.png);
+ --drawer:url(/art/02-quartermaster-drawer-clean.png);
+ --parcel:url(/art/03-guest-parcel-clean.png);
+ --battle:url(/art/04-live-companion-table-clean.png);
+}

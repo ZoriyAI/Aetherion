@@ -46,7 +46,7 @@ sealed interface Effect {
     data class SpendResource(val resource: Resource, val amount: Int = 1) : Effect
     data class RestoreResource(val resource: Resource, val amount: Int = 1) : Effect
     data class RegisterModifier(val key: ModifierId, val value: Modifier?) : Effect
-    data class OpenReactionWindow(val onAccept: Effect) : Effect
+    data class OpenReactionWindow(val onAccept: Effect, val againstProvoker: Boolean = false) : Effect
     data class ConditionalBranch(val predicate: Predicate, val yes: Effect, val no: Effect?) : Effect
 }
 

@@ -72,3 +72,11 @@ UI.Entry.Book,Personal book,Личная книга,Browser navigation
 UI.Entry.Items,Items,Предметы,Browser navigation
 UI.Entry.Connected,Connected to the table,Подключено к столу,Browser connection
 UI.Entry.UnknownResponse,Could not verify the shared item.,Не удалось проверить предмет гостя.,Browser privacy
+UI.Entry.Ribbon,Wi-Fi table · Ready,Стол по Wi-Fi · Готов,Ink on the lobby ribbon
+UI.Entry.Drawer,Open item drawer,Открыть лоток предметов,Velvet handle
+UI.Entry.Shut,Close drawer,Закрыть лоток,Lower drawer edge
+UI.Entry.Seal,Guest · Hidden,Гость · Скрыто,Guest note
+UI.Entry.Previous,Previous page,Предыдущая страница,Saved sessions
+UI.Entry.Next,Next page,Следующая страница,Saved sessions
+UI.Entry.Visit,View parcel,Взглянуть на свёрток,Guest share
+UI.Entry.Play,Join battle,Вступить в бой,Combat entrance

@@ -72,7 +72,15 @@
     "UI.Entry.Book": "Личная книга",
     "UI.Entry.Items": "Предметы",
     "UI.Entry.Connected": "Подключено к столу",
-    "UI.Entry.UnknownResponse": "Не удалось проверить предмет гостя."
+    "UI.Entry.UnknownResponse": "Не удалось проверить предмет гостя.",
+    "UI.Entry.Ribbon": "Стол по Wi-Fi · Готов",
+    "UI.Entry.Drawer": "Открыть лоток предметов",
+    "UI.Entry.Shut": "Закрыть лоток",
+    "UI.Entry.Seal": "Гость · Скрыто",
+    "UI.Entry.Previous": "Предыдущая страница",
+    "UI.Entry.Next": "Следующая страница",
+    "UI.Entry.Visit": "Взглянуть на свёрток",
+    "UI.Entry.Play": "Вступить в бой"
   },
   "EN": {
     "UI.Brand.Title": "AETHERION",
@@ -147,6 +155,14 @@
     "UI.Entry.Book": "Personal book",
     "UI.Entry.Items": "Items",
     "UI.Entry.Connected": "Connected to the table",
-    "UI.Entry.UnknownResponse": "Could not verify the shared item."
+    "UI.Entry.UnknownResponse": "Could not verify the shared item.",
+    "UI.Entry.Ribbon": "Wi-Fi table · Ready",
+    "UI.Entry.Drawer": "Open item drawer",
+    "UI.Entry.Shut": "Close drawer",
+    "UI.Entry.Seal": "Guest · Hidden",
+    "UI.Entry.Previous": "Previous page",
+    "UI.Entry.Next": "Next page",
+    "UI.Entry.Visit": "View parcel",
+    "UI.Entry.Play": "Join battle"
   }
 }

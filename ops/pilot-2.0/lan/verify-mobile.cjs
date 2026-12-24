@@ -25,12 +25,12 @@ async function exercise(engine) {
     });
     page.on('response',response=>{if(response.status()>=400) failures.push(response.url());});
     await page.goto(url);
-    await page.locator('.choice').first().waitFor();
+    await page.locator('.drawer-handle').waitFor();
     assert.equal(page.url(),url);
     assert.match(await page.title(),/AETHERION/i);
     assert.equal(await page.locator('input,form,iframe,canvas,script[src*="capacitor"],vite-error-overlay,nextjs-portal').count(),0);
     assert.equal(await page.locator('.address:visible').count(),0);
-    assert.equal(await page.locator('.choice').count(),4);
+    assert.equal(await page.locator('.panel,.address,.choice').count(),0);
     if (!supportsFullscreen) assert.equal(await page.locator('#screen:visible').count(),0);
     return page;
   }
@@ -38,10 +38,10 @@ async function exercise(engine) {
     await page.evaluate(async()=>{
       await document.fonts.ready;
       await Promise.all([...document.images].map(i=>i.decode()));
-      const scene=getComputedStyle(document.body,'::before').backgroundImage;
+      const scene=document.querySelector('dialog').open ? getComputedStyle(document.querySelector('#tray')).backgroundImage : getComputedStyle(document.body,'::before').backgroundImage;
       const url=/url\(["']?([^"')]+)/.exec(scene)?.[1];
       if (!url) throw Error('No scene');
-      const texture=new Image(); texture.src=url; await texture.decode();
+      const texture=new Image(); texture.src=url; await texture.decode(); await Promise.all(document.getAnimations().map(a=>a.finished));
     });
     const metrics=await page.evaluate(()=>({
       buttons:[...document.querySelectorAll('button')].filter(b=>b.offsetHeight)
@@ -71,6 +71,12 @@ async function exercise(engine) {
         events.push('fullscreen on/off');
       }
     }
+    await owner.locator('.drawer-handle').tap();
+    assert.equal(await owner.locator('dialog[open] .socket').count(),4);
+    await capture(owner,'drawer');
+    await owner.locator('.drawer-lang').tap();
+    await capture(owner,'drawer-en');
+    await owner.locator('.drawer-lang').tap();
     await owner.locator('[data-item=staff]').tap();
     await owner.locator('.share').waitFor();
     await capture(owner,'book390');
@@ -94,9 +100,14 @@ async function exercise(engine) {
     await guest.locator('body[data-mode=guest] .home').waitFor();
     assert.equal(await guest.locator('.fact,.save,.share,.more').count(),0);
     await capture(guest,'shared');
+    await guest.locator('#lang').tap();
+    await guest.setViewportSize({width:320,height:568});
+    await capture(guest,'guest320-en');
+    await guest.locator('#lang').tap();
+    await capture(guest,'guest320');
     await owner.locator('.share').tap();
     await owner.locator('.share').waitFor();
-    await guest.locator('.choice').first().waitFor();
+    await guest.locator('.drawer-handle').waitFor();
     assert.equal(await guest.locator('.watch,.save,.sheet').count(),0);
     await guest.setViewportSize({width:320,height:568});
     await capture(guest,'entry320');

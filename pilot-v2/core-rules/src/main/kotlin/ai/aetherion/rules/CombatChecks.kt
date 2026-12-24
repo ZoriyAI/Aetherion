@@ -55,10 +55,12 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         require(trigger.source == trigger.target && !target.death.dead && !target.death.stable && target.actor.hp.value == 0)
         val dc = requireNotNull(RollDifficulty.resolve(RollKind.DEATH_SAVE).dc)
         val rolled = rolls.test(trigger, RollKind.DEATH_SAVE, op.bonus, dc.value, target.modifiers)
+        val autoFail = Modifier.AutoFail in target.modifiers.values
         val result = rolled.copy(
-            success = when (rolled.natural) {
-                1 -> false
-                20 -> true
+            success = when {
+                autoFail -> false
+                rolled.natural == 1 -> false
+                rolled.natural == 20 -> true
                 else -> rolled.success
             },
         )

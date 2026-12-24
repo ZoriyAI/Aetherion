@@ -37,7 +37,12 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
         val responder = base.fighters.getValue(actor)
         require(!responder.unableToAct)
         val paid = base.replace(responder.adjust(Resource(Pool.REACTION), 1, true))
-        return checked(execute(paid, window.trigger, window.effect, 1, window.depth))
+        val reactionTrigger = if (window.againstProvoker) {
+            Trigger(window.trigger.target, window.trigger.source, window.trigger.turn)
+        } else {
+            window.trigger
+        }
+        return checked(execute(paid, reactionTrigger, window.effect, 1, window.depth))
     }
 
     private fun checked(state: CombatState): CombatState {
@@ -72,12 +77,20 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
             val active = if (op.value == null) target.modifiers - op.key else target.modifiers + (op.key to op.value)
             state.replace(target.copy(modifiers = active))
         }
-        is Effect.OpenReactionWindow -> {
-            if (chain >= MAX_REACTION_CHAIN_DEPTH) throw RuleError.TriggerLoopDetected()
-            require(!target.unableToAct && target.resources.getValue(Resource(Pool.REACTION)).left > 0)
-            state.copy(window = Reaction(trigger, Math.incrementExact(state.version), op.onAccept, chain + 1))
-        }
+        is Effect.OpenReactionWindow -> openReaction(state, target, trigger, op, chain)
         else -> error("Expected economy operation")
+    }
+
+    private fun openReaction(
+        state: CombatState,
+        target: Combatant,
+        trigger: Trigger,
+        op: Effect.OpenReactionWindow,
+        chain: Int,
+    ): CombatState {
+        if (chain >= MAX_REACTION_CHAIN_DEPTH) throw RuleError.TriggerLoopDetected()
+        require(!target.unableToAct && (target.resources[Resource(Pool.REACTION)]?.left ?: 0) > 0)
+        return state.copy(window = Reaction(trigger, Math.incrementExact(state.version), op.onAccept, chain + 1, op.againstProvoker))
     }
 
     private fun spatial(state: CombatState, trigger: Trigger, op: Effect.Spatial, target: Combatant): CombatState = when (op) {

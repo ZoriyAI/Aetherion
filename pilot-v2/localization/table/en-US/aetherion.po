@@ -296,3 +296,35 @@ msgstr "Connected to the table"
 msgctxt "UI.Entry.UnknownResponse"
 msgid "Could not verify the shared item."
 msgstr "Could not verify the shared item."
+
+msgctxt "UI.Entry.Ribbon"
+msgid "Wi-Fi table · Ready"
+msgstr "Wi-Fi table · Ready"
+
+msgctxt "UI.Entry.Drawer"
+msgid "Open item drawer"
+msgstr "Open item drawer"
+
+msgctxt "UI.Entry.Shut"
+msgid "Close drawer"
+msgstr "Close drawer"
+
+msgctxt "UI.Entry.Seal"
+msgid "Guest · Hidden"
+msgstr "Guest · Hidden"
+
+msgctxt "UI.Entry.Previous"
+msgid "Previous page"
+msgstr "Previous page"
+
+msgctxt "UI.Entry.Next"
+msgid "Next page"
+msgstr "Next page"
+
+msgctxt "UI.Entry.Visit"
+msgid "View parcel"
+msgstr "View parcel"
+
+msgctxt "UI.Entry.Play"
+msgid "Join battle"
+msgstr "Join battle"
