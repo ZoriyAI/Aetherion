@@ -54,5 +54,5 @@ jobs:
         run: bash verification/check-distribution.sh
       - name: Test isolated LAN preview and both distribution extractors
         run: |
-          node --test ../ops/pilot-2.0/lan/preview-security.test.mjs
+          node --test ../ops/pilot-2.0/lan/*.test.mjs
           PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh
