@@ -17,5 +17,6 @@
     "entities.spell.jsonl": "7352bdeca0a4c78bcd1d78b27b67ac1b3c97266f11eda67771b46994202c85c3",
     "entities.weapon.jsonl": "a15e434992f380e3c955d7d30ca502bc5bdf532caa3ca9a3891c5171d1b4e922"
   },
+  "srd521FieldsSha256": "a0cf8531b7a11f801a8b97fbcf115f823565d6cb4d0b2a6c261b1e93eef802b0",
   "stage1Sha256": "7325046f06cb797655716793460fb08fe53c43bbf0cd1653b68c96fc6c96bfd8"
 }

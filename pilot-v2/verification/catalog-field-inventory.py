@@ -17,7 +17,7 @@ FIELDS = {
     "gear": ("base_cost_cp", "weight_lb"),
     "magic_item": ("base_cost_cp", "weight_lb"),
     "monster": ("ac", "hp", "cr", "walk_ft", "fly_ft", "swim_ft", "climb_ft", "burrow_ft",
-                "hover", "xp", "size", "creature_type", "abilities_json", "actions_json",
+                "hover", "movement_choice", "xp", "size", "creature_type", "abilities_json", "actions_json",
                 "senses_json", "resistances_json", "immunities_json"),
     "spell": ("level", "casting_time", "ritual", "concentration", "school", "range_text",
               "components_json", "duration_text", "classes_json"),

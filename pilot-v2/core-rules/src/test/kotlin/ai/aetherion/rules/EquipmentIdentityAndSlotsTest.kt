@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.ActionEconomy
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CommandResult
 import ai.aetherion.domain.DamageType
@@ -44,19 +45,20 @@ class EquipmentIdentityAndSlotsTest {
         val actions = engine.actions(both, fixture.actorId)
         assertEquals(listOf(EntityId("first"), EntityId("second")), actions.map { it.sourceEntityId })
         assertEquals(listOf(WeaponId("club"), WeaponId("club")), actions.map { it.weaponId })
+        assertEquals(listOf(ActionEconomy.ACTION, ActionEconomy.ACTION), actions.map { it.economy })
         assertEquals(listOf(null, null), actions.map { it.targetEntityId })
         assertEquals(EquipSlot.MAIN_HAND, entities[1].get<EquippableComponent>()?.slot)
     }
 
+    // PHB 2024 p. 213 (Light), p. 203 (Dual Wielder): holding is not an extra attack.
     @Test
-    fun `nonlight offhand request is rejected without changing state`() {
+    fun `nonlight offhand request succeeds without granting a bonus attack`() {
         val entity = weapon("mace", false)
         val state = CampaignState(listOf(fixture.actor()), listOf(entity))
-        val rejected = assertInstanceOf(
-            CommandResult.Rejected::class.java,
-            engine.equip(state, fixture.actorId, entity.id, EquipSlot.OFF_HAND),
-        )
-        assertSame(state, rejected.state)
+        val equipped = accepted(engine.equip(state, fixture.actorId, entity.id, EquipSlot.OFF_HAND))
+        assertEquals(EquipSlot.OFF_HAND, equipped.entities.single().get<EquippableComponent>()?.slot)
+        assertEquals(listOf(ActionEconomy.ACTION), engine.actions(equipped, fixture.actorId).map { it.economy })
+        assertNull(state.entities.single().get<EquippableComponent>()?.equippedBy)
     }
 
     @Test

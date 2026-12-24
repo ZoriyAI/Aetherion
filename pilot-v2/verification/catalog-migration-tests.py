@@ -86,6 +86,41 @@ class CatalogMigrationTest(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertEqual(STAGE1_SHA256, digest(ROOT / "data/catalog-v2-stage1.sqlite"))
 
+    def test_srd_provenance_and_field_types_fail_closed(self):
+        from srd521_facts import FILENAME, load_facts
+        review = self.retained / "corrupted-supplement"
+        shutil.copytree(ROOT.parent / "docs/srd-review", review)
+        path = review / FILENAME
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        for key, field, invalid, expected in [
+            ("spell:fireball", "value", "0 feet", "Invalid SRD range"),
+            ("spell:fireball", "page", 0, "Invalid PDF page"),
+            ("monster:ghost", "value", 1, "Invalid hover"),
+            ("monster:ghost", "sourceRow", "0" * 64, "SRD provenance mismatch"),
+        ]:
+            with self.subTest(key=key, field=field):
+                path.write_text("".join(json.dumps({**r, field: invalid} if r["entityKey"] == key else r) + "\n"
+                                        for r in rows))
+                with self.assertRaisesRegex(ValueError, expected):
+                    load_facts(review, digest(path))
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows[:-1]))
+        with self.assertRaisesRegex(ValueError, "Incomplete SRD keys"):
+            load_facts(review, digest(path))
+        target = self.retained / "missing-row.sqlite"
+        result = self.replay(target, "--review", review)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("supplement hash mismatch", result.stderr)
+        self.assertFalse(target.exists())
+
+    def test_srd_counts_in_physical_catalog(self):
+        with closing(sqlite3.connect((ROOT / "data/catalog-v2.sqlite").as_uri() + "?mode=ro", uri=True)) as db:
+            self.assertEqual((339, 339), db.execute(
+                "SELECT count(*),count(NULLIF(trim(range_text),'')) FROM mech_spells").fetchone())
+            self.assertEqual((331, 108, 16, 0, 1), db.execute(
+                "SELECT count(*),count(hover),sum(hover),sum((hover IS NULL) != (fly_ft IS NULL)),"
+                "count(movement_choice) FROM mech_monsters").fetchone())
+            self.assertEqual(447, db.execute("SELECT count(*) FROM srd521_sources").fetchone()[0])
+
     def test_existing_output_is_never_overwritten(self):
         target = self.retained / "existing-output.sqlite"
         target.write_bytes(b"retain this artifact")

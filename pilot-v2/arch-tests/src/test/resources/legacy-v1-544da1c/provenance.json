@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "544da1c04ee9abb26ee7b0e094fc26f5adb1ffbd",
+  "producer": "Unmodified historical ItemSession.create and SqliteCampaignStorageAdapter, invoked by GenerateLegacyV1.kt with only historical distribution jars",
+  "saveSchemaVersion": 1,
+  "campaigns": [
+    "legacy-key",
+    "legacy-container",
+    "legacy-weapon-light"
+  ],
+  "syntheticDataOnly": true,
+  "historicalCatalogFileSha256": "7325046f06cb797655716793460fb08fe53c43bbf0cd1653b68c96fc6c96bfd8",
+  "runtimeJars": {
+    "ai-director-2.0.0-dev.jar": "47984a45cb1670baf8dfab90633ebc6e26453679450cf9a0b557aca16cf598c0",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+    "catalog-store-2.0.0-dev.jar": "dbefe7d26828924c5ef2323389be1e59d72abba84624e0acb630938804df4381",
+    "core-domain-2.0.0-dev.jar": "19a63125840ff79533bdb133fc4aef05f26011592954b8eed108a77190523b40",
+    "core-rules-2.0.0-dev.jar": "de37adb2a6f070f5e6a767b70523e02d5572556e367e9d643523049032bd48cf",
+    "flyway-core-11.8.2.jar": "0ea41bed2a5f16fa4ec9f7556b0c81f9d767b5091fb6b6d543ef7ec5ced42d09",
+    "icu4j-78.3.jar": "e962c1758d9659ea1e1fbab99c58683f654d304e1126ace19aaabfe39e0edb25",
+    "itu-1.14.0.jar": "5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a",
+    "jackson-annotations-2.18.3.jar": "8aa5740d80b5a5025508b41bbadbaa1fb3772267c628b2e30681a4f45f8b8931",
+    "jackson-core-2.18.3.jar": "056bc4d3e5e53ce821450fa97b3f9e0f8dde125cf6da6884353bb1f09582e1d9",
+    "jackson-databind-2.18.3.jar": "510bdda75a7a6186c5bf33b851239488a1450906ae5757121f2e1cc48a7e108f",
+    "jackson-dataformat-yaml-2.18.3.jar": "3ca00e47cfcb43e79438ddcfc8fc735e9ebac3824fb7769138609be6bd56e483",
+    "json-schema-validator-1.5.9.jar": "e0b8baeb78fd1ba027454ee3974d8a02f54447eaa510d3052820a7d2160d9ae4",
+    "kotlin-stdlib-2.1.21.jar": "263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8",
+    "observer-projection-2.0.0-dev.jar": "a9cec6a449fa18d22dee3b9f634ed1f2c88b3a4b6adfe66b350841c59391d0d6",
+    "server-app-2.0.0-dev.jar": "6828b5f5182d6d37ced870e0327f3e4db1823fc55e2485bedc91549954897235",
+    "slf4j-api-2.0.17.jar": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832",
+    "snakeyaml-2.3.jar": "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+    "sqlite-jdbc-3.53.4.0.jar": "bcb1f51e36f940867e83342f9efbf5968ac44a6bef4d397bb4af7b17b45cd2fb",
+    "world-skin-2.0.0-dev.jar": "21710a3318c80a27fd6075b7e5701900d8e3fabc51d148eb4d166c8ee8cf5a7d"
+  },
+  "generatorSha256": "26c05521ef282fa6094812b2b81b1f8ae3e5f766478bba0bd504d05bc55097ec"
+}

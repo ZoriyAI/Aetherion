@@ -49,6 +49,11 @@ data class MonsterActionFact(val monster: BlueprintId, val ordinal: Int) {
     }
 }
 
+/** A flight entry can be one alternative in a GM choice rather than an unconditional speed. */
+enum class MovementChoice {
+    CLIMB_OR_FLY,
+}
+
 data class MonsterFacts(
     val challengeRating: Double,
     val armorClass: ArmorClass,
@@ -67,4 +72,5 @@ data class MonsterFacts(
     val senses: List<String>? = null,
     val resistances: List<String>? = null,
     val immunities: List<String>? = null,
+    val movementChoice: MovementChoice? = null,
 )

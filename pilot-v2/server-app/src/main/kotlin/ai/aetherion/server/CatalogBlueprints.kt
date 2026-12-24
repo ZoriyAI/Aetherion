@@ -35,7 +35,7 @@ interface BlueprintPort {
 }
 
 interface AdditionalComponentPolicy {
-    fun allows(base: BlueprintId?, components: List<Component>): Boolean
+    fun allows(base: CatalogDomain?, components: List<Component>): Boolean
 }
 
 class CatalogBlueprints(
@@ -59,11 +59,11 @@ class CatalogBlueprints(
         }
         val facts = record.facts.equipment?.weapon ?: throw SessionRefused(SessionRefused.Reason.UNSUPPORTED_BASE)
         val checked = facts.restore(record.id, supplied)
-        checkAdditional(record.id, components)
+        checkAdditional(record.domain, components)
         return Blueprint(recipe.blueprint.id, components.map { if (it is WeaponComponent) checked else it })
     }
 
-    private fun checkAdditional(base: BlueprintId?, components: List<Component>) {
+    private fun checkAdditional(base: CatalogDomain?, components: List<Component>) {
         if (!additionalComponents.allows(base, components)) throw SessionRefused(SessionRefused.Reason.UNAUTHORIZED_COMPONENTS)
     }
 

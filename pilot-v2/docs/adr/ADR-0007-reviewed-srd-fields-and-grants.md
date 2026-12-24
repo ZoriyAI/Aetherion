@@ -1,0 +1,11 @@
+# ADR 0007. Restore sourced SRD facts before starting combat
+
+The immutable provider snapshot and the first pilot use existing per-row hashes. Replacing those rows in place would invalidate their provenance and existing campaigns. Retain the base records verbatim and publish a separately pinned, field-level supplement under docs/srd-review. The build verifies its exact identity, complete key set, source hash, page, typed value and preconditions before writing a new SQLite file. Source labels are only used in the offline importer. Runtime resolution uses typed domains and stable keys.
+
+Store the original row under reviewed_records.record_json. Project the reviewed effective mechanics into mechanics_json and mech_spells or mech_monsters. A new provenance table records the actual source page and fact per entity. An absent fly speed leaves hover inapplicable (SQL NULL). An explicit fly speed without a hover annotation in the corresponding SRD stat block means false. Range remains the book's descriptor. Touch, Self, Sight, Special and Unlimited cannot be mapped to invented distances.
+
+The logical provider pin and registry stay unchanged. The physical database digest changes. A dev.1 snapshot bound to its old file may only be opened against its matching release. Do not silently repin old games. Retain the old published binary, source and catalog as the rollback set. The v1 recipe import remains an explicit backed-up transition after validation.
+
+The composition policy may authorize mundane light within a reviewed budget on a verified weapon or a standalone item. The catalog verifies domain, admission and mechanical equivalence first. Light on a weapon is independent from the Light weapon property. Holding a one-handed weapon and eligibility for an additional attack are separate decisions. A pair check alone does not authorize a turn or consume an action.
+
+The speed line on SRD 5.2.1 page 361 offers a GM choice of climbing or flying. The provider retains only the numeric flying alternative. Preserve the reviewed speed for forensics and attach a typed choice to the effective template. Consumers must resolve a variant before using either speed. A template with a choice is not evidence of unconditional flight. The catalog does not implement a battle turn.

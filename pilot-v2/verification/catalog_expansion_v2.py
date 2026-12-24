@@ -6,6 +6,7 @@ import json
 import shutil
 import sqlite3
 from pathlib import Path
+from srd521_facts import load_facts, effective_mechanics
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/catalog-expansion-v2.json"
@@ -30,6 +31,7 @@ MAPPINGS = {
         "climb_ft": ("speeds.climb", "INTEGER CHECK(climb_ft>=0)"),
         "burrow_ft": ("speeds.burrow", "INTEGER CHECK(burrow_ft>=0)"),
         "hover": ("speeds.hover", "INTEGER CHECK(hover IN (0,1))"),
+        "movement_choice": ("speeds.movementChoice", "TEXT CHECK(movement_choice IS NULL OR movement_choice='climb_or_fly')"),
         "xp": ("xp", "INTEGER CHECK(xp>=0)"),
         "size": ("size", "TEXT"), "creature_type": ("creatureType", "TEXT"),
         "abilities_json": ("abilities", "TEXT CHECK(abilities_json IS NULL OR (json_valid(abilities_json) AND json_type(abilities_json)='object'))"),
@@ -100,6 +102,7 @@ def preflight(source, review, manifest):
 def migrate(source, review, output, manifest_path=MANIFEST):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     records, catalog = preflight(source.resolve(), review, manifest)
+    facts = load_facts(review, manifest["srd521FieldsSha256"])
     require(not output.exists(), f"Output already exists; retain it and select another path: {output}")
     with output.open("xb") as stream, source.open("rb") as original:
         shutil.copyfileobj(original, stream)
@@ -112,9 +115,19 @@ def migrate(source, review, output, manifest_path=MANIFEST):
             for column, (_, declaration) in fields.items():
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
         db.execute("CREATE TABLE reviewed_records(entity_id TEXT PRIMARY KEY REFERENCES catalog_entities, mechanics_json TEXT NOT NULL CHECK(json_valid(mechanics_json) AND json_type(mechanics_json)='object'), record_json TEXT NOT NULL CHECK(json_valid(record_json) AND json_type(record_json)='object')) STRICT")
+        db.execute("""CREATE TABLE srd521_sources(
+            entity_id TEXT PRIMARY KEY REFERENCES catalog_entities,
+            field TEXT NOT NULL CHECK(field IN ('range','speeds.hover')),
+            page INTEGER NOT NULL CHECK(page BETWEEN 1 AND 364),
+            pdf_sha256 TEXT NOT NULL CHECK(length(pdf_sha256)=64)
+        ) STRICT""")
         for r in records:
             identity = catalog[r["entityKey"]]["entity_id"]
-            mechanics = r["mechanics"]
+            fact = facts.get(r["entityKey"])
+            mechanics = effective_mechanics(r, fact)
+            if fact:
+                db.execute("INSERT INTO srd521_sources VALUES(?,?,?,?)",
+                           (identity, fact["field"], fact["page"], fact["pdfSha256"]))
             db.execute("INSERT INTO reviewed_records VALUES(?,?,?)", (identity, encoded(mechanics), encoded(r)))
             table = {"monster": "mech_monsters", "spell": "mech_spells", "rule_taxonomy": None}.get(r["domain"], "mech_equipment")
             if table:
@@ -128,7 +141,7 @@ def migrate(source, review, output, manifest_path=MANIFEST):
         require(changed == 1, "Potion transition precondition mismatch")
         db.executemany("INSERT INTO catalog_meta(key,value) VALUES(?,?)", [
             ("catalogSchemaVersion", "2"), ("stage1Sha256", manifest["stage1Sha256"]),
-            ("expansionMigration", manifest["migration"]),
+            ("expansionMigration", manifest["migration"]), ("srd521FieldsSha256", manifest["srd521FieldsSha256"]),
         ])
         db.execute("PRAGMA user_version=2")
         require(not db.execute("PRAGMA foreign_key_check").fetchall(), "Expanded foreign key failure")

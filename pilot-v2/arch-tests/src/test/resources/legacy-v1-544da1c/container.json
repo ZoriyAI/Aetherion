@@ -1,0 +1,23 @@
+{
+  "recipeVersion": "2.0",
+  "baseBlueprintId": null,
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "ContainerComponent",
+      "capacityLb": 37.5
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    }
+  ],
+  "skin": {
+    "nameRu": "Исторический container",
+    "nameEn": "Historical container",
+    "descriptionRu": "Синтетический пример старого сохранения.",
+    "descriptionEn": "Synthetic historical save fixture.",
+    "worldStyle": "high-fantasy"
+  }
+}

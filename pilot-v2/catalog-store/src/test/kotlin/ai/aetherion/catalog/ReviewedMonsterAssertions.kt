@@ -12,7 +12,7 @@ internal fun assertReviewedMonster(data: JsonNode, actual: MonsterFacts, id: Blu
     assertEquals(data["xp"].longValue(), actual.experience?.value)
     assertEquals(data["speeds"].get("climb")?.intValue(), actual.climb?.value)
     assertEquals(data["speeds"].get("burrow")?.intValue(), actual.burrow?.value)
-    assertEquals(data["speeds"].get("hover")?.booleanValue(), actual.hover)
+    assertEquals(data["speeds"].get("fly")?.intValue(), actual.fly?.value)
     val abilities = requireNotNull(actual.abilities)
     assertEquals(
         listOf("str", "dex", "con", "int", "wis", "cha").map { data["abilities"][it].intValue() },

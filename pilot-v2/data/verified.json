@@ -1,5 +1,5 @@
 {
-  "sha256": "4d3bcfbd8eeecc024729a227f0d092b4627a59de386a51fa4ddda298568214fc",
+  "sha256": "69e104f9f8264f0a986e0ac8a66eccc3c8765649ab70c48667eead4974f6c30b",
   "registrySha256": "8abe251dd6643620beca2b512bbfd4b7a2715a479743f2081d83003e6d788ec5",
   "reviewSha256": "f19f6b4b635f113113a30d4ac7ed75e92cc4200bea66edca93ca3237bf82fc3f",
   "entities": 2282,
@@ -25,5 +25,6 @@
   ],
   "stage1Sha256": "7325046f06cb797655716793460fb08fe53c43bbf0cd1653b68c96fc6c96bfd8",
   "catalogSchemaVersion": 2,
-  "expansionMigration": "catalog-expansion-v2"
+  "expansionMigration": "catalog-expansion-v2",
+  "srd521FieldsSha256": "a0cf8531b7a11f801a8b97fbcf115f823565d6cb4d0b2a6c261b1e93eef802b0"
 }

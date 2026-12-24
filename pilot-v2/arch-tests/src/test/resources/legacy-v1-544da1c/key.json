@@ -1,0 +1,23 @@
+{
+  "recipeVersion": "2.0",
+  "baseBlueprintId": null,
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "KeyComponent",
+      "unlocksEntityId": "item:00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    }
+  ],
+  "skin": {
+    "nameRu": "Исторический key",
+    "nameEn": "Historical key",
+    "descriptionRu": "Синтетический пример старого сохранения.",
+    "descriptionEn": "Synthetic historical save fixture.",
+    "worldStyle": "high-fantasy"
+  }
+}

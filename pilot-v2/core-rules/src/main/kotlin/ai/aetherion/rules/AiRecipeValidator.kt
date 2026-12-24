@@ -93,17 +93,19 @@ object AiRecipeValidator {
 
     private fun validateEquippable(equip: EquippableComponent, static: Boolean): List<Rejection> = buildList {
         if (equip.handsRequired.value !in 0..2) add(Rejection.INVALID_EQUIPPABLE_HANDS)
-        val handSlot = equip.slot == EquipSlot.MAIN_HAND || equip.slot == EquipSlot.OFF_HAND
-        if ((!handSlot && equip.handsRequired.value != 0) || (handSlot && equip.handsRequired.value == 0)) {
-            add(Rejection.INVALID_EQUIPMENT_SLOT)
+        val validGrip = when (equip.slot) {
+            EquipSlot.MAIN_HAND -> equip.handsRequired.value in 1..2
+            EquipSlot.OFF_HAND -> equip.handsRequired.value == 1
+            else -> equip.handsRequired.value == 0
         }
+        if (!validGrip) add(Rejection.INVALID_EQUIPMENT_SLOT)
         if (static && equip.equippedBy != null) add(Rejection.STATIC_TEMPLATE_DYNAMIC_STATE)
     }
 
     private fun validateEquipment(weapon: WeaponComponent, equip: EquippableComponent): List<Rejection> =
         if (weapon.handsRequired != equip.handsRequired ||
             equip.slot !in setOf(EquipSlot.MAIN_HAND, EquipSlot.OFF_HAND) ||
-            (equip.slot == EquipSlot.OFF_HAND && !weapon.light)
+            (equip.slot == EquipSlot.OFF_HAND && weapon.handsRequired.value != 1)
         ) {
             listOf(Rejection.INCONSISTENT_WEAPON_EQUIPMENT)
         } else {

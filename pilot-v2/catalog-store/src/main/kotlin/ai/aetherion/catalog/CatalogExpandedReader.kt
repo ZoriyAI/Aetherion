@@ -12,6 +12,7 @@ import ai.aetherion.domain.Feet
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.MonsterActionFact
 import ai.aetherion.domain.MonsterFacts
+import ai.aetherion.domain.MovementChoice
 import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellSchool
 import java.sql.Connection
@@ -58,6 +59,7 @@ private fun monsterFacts(rows: ResultSet): MonsterFacts = MonsterFacts(
     CatalogJsonFacts.strings(rows.getString("senses_json")),
     CatalogJsonFacts.strings(rows.getString("resistances_json")),
     CatalogJsonFacts.strings(rows.getString("immunities_json")),
+    catalogEnum<MovementChoice>(rows.getString("movement_choice")),
 )
 
 internal fun spell(connection: Connection, id: BlueprintId): SpellFacts? =

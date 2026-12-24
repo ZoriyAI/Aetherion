@@ -52,7 +52,8 @@ class TableEngine(private val invariants: StateInvariantChecker = StateInvariant
         val selected = requested ?: equipment.slot
         if (selected != equipment.slot) {
             val weapon = item.get<WeaponComponent>() ?: return null
-            if (selected != EquipSlot.OFF_HAND || equipment.slot != EquipSlot.MAIN_HAND || !weapon.light) return null
+            val handSlots = setOf(EquipSlot.MAIN_HAND, EquipSlot.OFF_HAND)
+            if (selected !in handSlots || equipment.slot !in handSlots || weapon.handsRequired.value != 1) return null
         }
         return item.withComponent(equipment.copy(slot = selected, equippedBy = actorId))
     }

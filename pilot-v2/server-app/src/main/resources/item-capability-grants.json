@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 1,
-  "policy": "Pilot item composition permissions reviewed against the retained baton and lantern examples. Not universal D&D rules.",
+  "schemaVersion": 2,
+  "policy": "Mundane lights for admitted weapons and standalone items. This is a campaign composition policy, not the Light weapon property.",
   "lightGrants": [
-    {"baseBlueprintId": "weapon:club", "maxBrightFt": 20, "maxDimFt": 40},
-    {"baseBlueprintId": null, "maxBrightFt": 20, "maxDimFt": 40}
+    {"domain": "WEAPON", "maxBrightFt": 20, "maxDimFt": 40},
+    {"domain": null, "maxBrightFt": 20, "maxDimFt": 40}
   ]
 }

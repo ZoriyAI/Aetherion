@@ -45,9 +45,9 @@ class StateInvariantChecker {
         val item = entity.get<EquippableComponent>() ?: return null
         val handSlot = item.slot == EquipSlot.MAIN_HAND || item.slot == EquipSlot.OFF_HAND
         require(handSlot == (item.handsRequired.value > 0))
+        require(item.slot != EquipSlot.OFF_HAND || item.handsRequired.value == 1)
         entity.get<WeaponComponent>()?.let {
             require(it.handsRequired == item.handsRequired)
-            require(item.slot != EquipSlot.OFF_HAND || it.light)
         }
         return item
     }

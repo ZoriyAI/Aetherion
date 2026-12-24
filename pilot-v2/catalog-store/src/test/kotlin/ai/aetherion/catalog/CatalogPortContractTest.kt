@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-internal val referenceCatalogHash = Sha256("4d3bcfbd8eeecc024729a227f0d092b4627a59de386a51fa4ddda298568214fc")
+internal val referenceCatalogHash = Sha256("69e104f9f8264f0a986e0ac8a66eccc3c8765649ab70c48667eead4974f6c30b")
 
 internal fun referenceCatalogPath(): Path = Path.of(System.getProperty("aetherion.root"), "data/catalog-v2.sqlite")
 
@@ -50,6 +50,21 @@ abstract class CatalogPortContractTest {
 }
 
 class SqliteCatalogContractTest : CatalogPortContractTest() {
+    @Test
+    fun `SRD target ranges and flight annotations are real catalog facts`() = withRealCatalog { _, catalog ->
+        fun range(id: String) = catalog.findRecord(BlueprintId("spell:$id"))?.facts?.spell?.rangeText
+        fun monster(id: String) = requireNotNull(catalog.findRecord(BlueprintId("monster:$id"))?.facts?.monster)
+        assertEquals("150 feet", range("fireball"))
+        assertEquals("Self", range("shield"))
+        assertEquals("Touch", range("cure-wounds"))
+        assertEquals(true, monster("air-elemental").hover)
+        assertEquals(true, monster("ghost").hover)
+        assertEquals(true, monster("wraith").hover)
+        assertEquals(false, monster("giant-fly").hover)
+        assertNull(monster("giant-centipede").hover)
+        assertEquals("CLIMB_OR_FLY", monster("swarm-of-insects").movementChoice?.name)
+    }
+
     @Test
     fun `every alias resolves to precisely the complete source candidate set`() = withRealCatalog { source, catalog ->
         assertEquals(85L, catalog.diagnostics().aliasCount)

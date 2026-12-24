@@ -10,6 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class ReviewedCatalogProjectionTest {
+    private val supplement = Files.readAllLines(Path.of(System.getProperty("aetherion.root"), "../docs/srd-review/srd521-mechanics.jsonl"))
+        .map { ObjectMapper().readTree(it) }.associateBy { it.required("entityKey").textValue() }
+
     @Test
     fun `all reviewed monster columns survive the real database projection`() = withRealCatalog { _, catalog ->
         val source = reviewedRows("monster")
@@ -17,12 +20,16 @@ class ReviewedCatalogProjectionTest {
         source.forEach { row ->
             val id = BlueprintId(row["entityKey"].textValue())
             val facts = requireNotNull(catalog.findRecord(id)?.facts?.monster)
+            val annotation = supplement[id.raw]
+            assertEquals(facts.fly != null, annotation != null, id.raw)
+            assertEquals(annotation?.required("value")?.booleanValue(), facts.hover, id.raw)
+            assertEquals(annotation?.get("movementChoice")?.textValue(), facts.movementChoice?.name?.lowercase(), id.raw)
             assertReviewedMonster(row.required("mechanics"), facts, id, catalog as MonsterReferencePort)
         }
     }
 
     @Test
-    fun `all reviewed spells retain school components duration classes and absent range`() = withRealCatalog { _, catalog ->
+    fun `all reviewed spells retain school components duration classes and SRD range`() = withRealCatalog { _, catalog ->
         val source = reviewedRows("spell")
         assertEquals(339, source.size)
         source.forEach { row ->
@@ -34,7 +41,7 @@ class ReviewedCatalogProjectionTest {
             assertEquals(data["components"].map { it.textValue() }.toSet(), facts.components?.map { it.name }?.toSet())
             assertEquals(data["classes"].map { it.textValue() }.toSet(), facts.classes?.map { it.name.lowercase() }?.toSet())
             assertNull(data.get("range"))
-            assertNull(facts.rangeText)
+            assertEquals(supplement.getValue(row["entityKey"].textValue()).required("value").textValue(), facts.rangeText)
         }
     }
 

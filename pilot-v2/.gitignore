@@ -11,3 +11,4 @@ licenses/CHECKPOINT.md
 !licenses/evidence/**
 !data/catalog-v2.sqlite
 !data/catalog-v2-stage1.sqlite
+!arch-tests/src/test/resources/legacy-v1-544da1c/campaigns.sqlite

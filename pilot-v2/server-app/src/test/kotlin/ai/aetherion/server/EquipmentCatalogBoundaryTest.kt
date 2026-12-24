@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
-import ai.aetherion.domain.BlueprintId
+import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.Component
 import ai.aetherion.domain.WeaponProperty
 import ai.aetherion.server.EquipmentRecipeFixtures.decoded
@@ -54,7 +54,7 @@ class EquipmentCatalogBoundaryTest {
             val failure = assertThrows(SessionRefused::class.java) { CatalogBlueprints(catalog).resolve(decoded(forbidden)) }
             assertEquals(SessionRefused.Reason.UNAUTHORIZED_COMPONENTS, failure.reason)
             val authorized = object : AdditionalComponentPolicy {
-                override fun allows(base: BlueprintId?, components: List<Component>): Boolean = true
+                override fun allows(base: CatalogDomain?, components: List<Component>): Boolean = true
             }
             CatalogBlueprints(catalog, authorized).resolve(decoded(forbidden))
         }

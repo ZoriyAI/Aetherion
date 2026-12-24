@@ -5,6 +5,7 @@ import json
 import sqlite3
 from collections import Counter
 from pathlib import Path
+from srd521_facts import load_facts
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW = ROOT.parent / "docs/srd-review"
@@ -42,7 +43,7 @@ def expectations(record, domain):
         return "mech_monsters", {
             "ac": facts["ac"], "hp": facts["hp"], "cr": record["cr"],
             **{speed + "_ft": facts["speeds"].get(speed) for speed in ("walk", "swim", "fly", "climb", "burrow")},
-            "hover": facts["speeds"].get("hover"), "xp": facts.get("xp"),
+            "hover": facts["speeds"].get("hover"), "movement_choice": facts["speeds"].get("movementChoice"), "xp": facts.get("xp"),
             "size": facts.get("size"), "creature_type": facts.get("creatureType"),
             "abilities_json": facts.get("abilities"), "actions_json": facts.get("actions"),
             "senses_json": facts.get("senses"), "resistances_json": facts.get("damageResistances"),
@@ -59,7 +60,11 @@ def load(db, table, key):
     return index
 
 
-def compare(db, review=REVIEW):
+def compare(db, review=REVIEW, supplement_hash=None):
+    expected = load_facts(review, supplement_hash)
+    pages = load(db, "srd521_sources", "entity_id")
+    check_hash = db.execute("SELECT value FROM catalog_meta WHERE key='srd521FieldsSha256'").fetchone()
+    require(check_hash and check_hash[0] == supplement_hash, "SRD supplement digest mismatch")
     catalog = load(db, "catalog_entities", "legacy_key")
     typed = {t: load(db, t, "entity_id") for t in ("mech_monsters", "mech_spells", "mech_equipment")}
     raw = load(db, "reviewed_records", "entity_id")
@@ -72,6 +77,18 @@ def compare(db, review=REVIEW):
             require(record["content_sha256"] == row["source_hash"], f"Source drift: {key}")
             preserved = raw.pop(row["entity_id"])
             require(json.loads(preserved["record_json"]) == record, f"Full reviewed record mismatch: {key}")
+            fact = expected.pop(key, None)
+            if fact:
+                provenance = pages.pop(row["entity_id"])
+                require((provenance["field"], provenance["page"], provenance["pdf_sha256"]) ==
+                        (fact["field"], fact["page"], fact["pdfSha256"]), f"Provenance mismatch: {key}")
+                if fact["field"] == "range":
+                    record["mechanics"]["range"] = fact["value"]
+                else:
+                    speeds = record["mechanics"]["speeds"]
+                    speeds["hover"] = fact["value"]
+                    if "movementChoice" in fact:
+                        speeds["movementChoice"] = fact["movementChoice"]
             require(json.loads(preserved["mechanics_json"]) == record["mechanics"], f"Full mechanics mismatch: {key}")
             domain = row["domain"]
             domains[domain] += 1
@@ -86,6 +103,7 @@ def compare(db, review=REVIEW):
                     require(value == present, f"Projection mismatch: {key}.{field}")
                     if value is None:
                         missing[domain + "." + field] += 1
+    require(not pages and not expected, "Unmatched SRD facts")
     require(not catalog and not raw and not any(typed.values()), "SQLite has unmatched records")
     return dict(domains=domains, admissions=admissions, nulls=missing)
 
@@ -97,7 +115,7 @@ def preserve_legacy(db, legacy):
         old = [tuple(row) for row in legacy.execute(f"SELECT {projection} FROM {table} ORDER BY {projection}")]
         new = [tuple(row) for row in db.execute(f"SELECT {projection} FROM {table} ORDER BY {projection}")]
         if table == "catalog_meta":
-            new = [row for row in new if row[0] not in {"catalogSchemaVersion", "stage1Sha256", "expansionMigration"}]
+            new = [row for row in new if row[0] not in {"catalogSchemaVersion", "stage1Sha256", "expansionMigration", "srd521FieldsSha256"}]
         if table == "catalog_entities":
             key, nature = columns.index("legacy_key"), columns.index("magic_nature")
             adjusted = []
@@ -135,7 +153,7 @@ def verify(snapshot, review, stage1, verified, manifest_path):
         require(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "Integrity failure")
         require(db.execute("PRAGMA user_version").fetchone()[0] == meta["catalogSchemaVersion"] == 2, "Schema version mismatch")
         preserve_legacy(db, legacy)
-        return compare(db, review)
+        return compare(db, review, manifest["srd521FieldsSha256"])
     finally:
         db.close()
         legacy.close()
