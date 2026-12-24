@@ -96,12 +96,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
     private fun spatial(state: CombatState, trigger: Trigger, op: Effect.Spatial, target: Combatant): CombatState = when (op) {
         is Effect.AreaTemplate -> state.copy(areas = state.areas + op.placement)
         is Effect.CheckCoverAndLineOfSight -> state.copy(sight = op.path)
-        is Effect.MoveActor -> {
-            val cost = target.point.distance(op.destination) * if (op.difficult) 2 else 1
-            require(!target.unableToAct && cost <= target.movementLeft)
-            require(Condition.GRAPPLED !in target.conditions && Condition.RESTRAINED !in target.conditions)
-            state.replace(target.copy(point = op.destination, movementLeft = target.movementLeft - cost))
-        }
+        is Effect.MoveActor -> state.replace(target.move(op))
         is Effect.ForcedMovement -> {
             require(target.point.distance(op.destination) <= op.maximum.value)
             state.replace(target.copy(point = op.destination))

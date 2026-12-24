@@ -27,11 +27,8 @@ internal class HealthEffects(private val damage: DamageRules) {
     }
 
     private fun status(target: Combatant, op: Effect.Health): Combatant = when (op) {
-        is Effect.ApplyCondition -> {
-            val next = target.copy(conditions = target.conditions + op.condition)
-            if (next.unableToAct) next.update(concentration = emptyList()) else next
-        }
-        is Effect.RemoveCondition -> target.copy(conditions = target.conditions - op.condition)
+        is Effect.ApplyCondition -> target.changeCondition(op.condition, true)
+        is Effect.RemoveCondition -> target.changeCondition(op.condition, false)
         is Effect.StartConcentration -> {
             require(!target.unableToAct)
             target.update(concentration = listOf(op.spell))

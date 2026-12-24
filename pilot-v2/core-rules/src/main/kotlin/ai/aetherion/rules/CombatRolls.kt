@@ -57,8 +57,7 @@ internal class CombatRolls(private val dice: DicePort) {
         situational: List<Modifier> = emptyList(),
     ): TestResult {
         val effects = modifiers.entries.sortedBy { it.key.raw }.map { it.value } + situational
-        val face = d20(Modifier.Advantage in effects, Modifier.Disadvantage in effects)
-        val total = total(effects, face, bonus)
+        val (face, total) = score(effects, bonus)
         val attack = kind == RollKind.ATTACK
         val hit = when {
             Modifier.AutoFail in effects -> false
@@ -76,6 +75,11 @@ internal class CombatRolls(private val dice: DicePort) {
             isCritical(attack, hit, face, effects),
             Modifier.Advantage in effects && Modifier.Disadvantage !in effects,
         )
+    }
+
+    fun score(effects: List<Modifier>, bonus: Int): Pair<Int, Int> {
+        val face = d20(Modifier.Advantage in effects, Modifier.Disadvantage in effects)
+        return face to total(effects, face, bonus)
     }
 
     private fun isCritical(attack: Boolean, hit: Boolean, face: Int, effects: List<Modifier>) =

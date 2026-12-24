@@ -58,10 +58,11 @@ data class Combatant(
     val point: Point3,
     val movementLeft: Double,
     val death: DeathTrack = DeathTrack(),
-    val conditions: Set<Condition> = emptySet(),
+    val conditions: Set<Condition> = if (actor.hp.value == 0 && !death.dead) fallen else emptySet(),
     val resources: Map<Resource, Counter> = emptyMap(),
     val modifiers: Map<ModifierId, Modifier> = emptyMap(),
     val form: MonsterFacts? = null,
+    internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
 ) {
     init {
         require(movementLeft.isFinite() && movementLeft >= 0)
@@ -89,8 +90,28 @@ data class Combatant(
             actor.slots,
         ),
         death = track,
-    )
+    ).withVitalConditions()
+
+    // Only the condition caused by reaching zero ends on healing. Independent effects survive.
+    private fun withVitalConditions(): Combatant {
+        if (actor.hp.value == 0 && !death.dead) {
+            return copy(conditions = conditions + fallen, unconsciousFromHp = unconsciousFromHp || Condition.UNCONSCIOUS !in conditions)
+        }
+        if (!unconsciousFromHp) return this
+        return copy(conditions = conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
+    }
+
+    internal fun changeCondition(condition: Condition, apply: Boolean): Combatant {
+        val updated = if (apply) conditions + condition else conditions - condition
+        val next = copy(
+            conditions = if (Condition.UNCONSCIOUS in updated) updated + Condition.PRONE else updated,
+            unconsciousFromHp = unconsciousFromHp && condition != Condition.UNCONSCIOUS,
+        ).withVitalConditions()
+        return if (next.unableToAct) next.update(concentration = emptyList()) else next
+    }
+
     companion object {
+        private val fallen = setOf(Condition.UNCONSCIOUS, Condition.PRONE)
         private val incapacitating = setOf(
             Condition.INCAPACITATED,
             Condition.PARALYZED,

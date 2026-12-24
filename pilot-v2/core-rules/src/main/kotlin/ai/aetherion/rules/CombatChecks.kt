@@ -15,6 +15,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     check.bonus,
                     check.dc.value,
                     source.modifiers,
+                    source.abilityConditions(),
                 ),
             )
             is Effect.SavingThrow -> state.copy(
@@ -46,8 +47,15 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         source: Combatant,
         target: Combatant,
     ): CombatState {
-        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, 0, target.modifiers)
-        val result = rolls.test(trigger, RollKind.ABILITY_CHECK, op.challenger, Math.addExact(defense.total, 1), source.modifiers)
+        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, 0, target.modifiers, target.abilityConditions())
+        val result = rolls.test(
+            trigger,
+            RollKind.ABILITY_CHECK,
+            op.challenger,
+            Math.addExact(defense.total, 1),
+            source.modifiers,
+            source.abilityConditions(),
+        )
         return state.copy(test = result)
     }
 
@@ -67,3 +75,6 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         return state.replace(target.deathSave(result)).copy(test = result)
     }
 }
+
+internal fun Combatant.abilityConditions(): List<Modifier> =
+    if (Condition.POISONED in conditions) listOf(Modifier.Disadvantage) else emptyList()

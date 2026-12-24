@@ -1,7 +1,6 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.DieSides
 
 data class InitiativeEntry(val id: ActorId, val dexterityBonus: Int, val surprised: Boolean = false, val group: String? = null)
 
@@ -38,29 +37,27 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
 
         fun roll(entries: List<InitiativeEntry>, combat: CombatState, dice: DicePort): TurnOrder {
             require(entries.size == combat.fighters.size && entries.map { it.id }.toSet() == combat.fighters.keys)
-            val groups = mutableMapOf<Triple<String, Int, Int>, Int>()
+            val roller = CombatRolls(dice)
+            val groups = mutableMapOf<Triple<String, Int, List<Modifier>>, Pair<Int, Int>>()
             val rolls = entries.map { entry ->
-                val actor = combat.fighters.getValue(entry.id)
-                val mode = initiativeMode(actor, entry.surprised)
-                val face = entry.group?.let { groups.getOrPut(Triple(it, entry.dexterityBonus, mode)) { rollFace(mode, dice) } }
-                    ?: rollFace(mode, dice)
-                InitiativeRoll(entry.id, face, Math.addExact(face, entry.dexterityBonus))
+                val effects = initiativeEffects(combat.fighters.getValue(entry.id), entry.surprised)
+                val group = entry.group
+                val (face, total) = if (group == null) {
+                    roller.score(effects, entry.dexterityBonus)
+                } else {
+                    groups.getOrPut(Triple(group, entry.dexterityBonus, effects)) { roller.score(effects, entry.dexterityBonus) }
+                }
+                InitiativeRoll(entry.id, face, total)
             }
             return TurnOrder(rolls.sortedByDescending { it.total })
         }
 
-        private fun initiativeMode(actor: Combatant, surprised: Boolean): Int {
-            val disadvantage = surprised || actor.unableToAct || Condition.POISONED in actor.conditions
-            val advantage = Condition.INVISIBLE in actor.conditions
-            return advantage.compareTo(disadvantage)
-        }
-
-        private fun rollFace(mode: Int, dice: DicePort): Int {
-            val first = dice.checked(DieSides(20))
-            return when (mode) {
-                1 -> maxOf(first, dice.checked(DieSides(20)))
-                -1 -> minOf(first, dice.checked(DieSides(20)))
-                else -> first
+        private fun initiativeEffects(actor: Combatant, surprised: Boolean): List<Modifier> {
+            val active = actor.modifiers.entries.sortedBy { it.key.raw }.map { it.value } + actor.abilityConditions()
+            return buildList {
+                if (Condition.INVISIBLE in actor.conditions || Modifier.Advantage in active) add(Modifier.Advantage)
+                if (surprised || actor.unableToAct || Modifier.Disadvantage in active) add(Modifier.Disadvantage)
+                addAll(active.filter { it is Modifier.Flat || it is Modifier.BonusDie })
             }
         }
     }

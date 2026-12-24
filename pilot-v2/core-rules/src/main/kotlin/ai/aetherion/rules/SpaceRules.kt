@@ -99,3 +99,13 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
     private fun inCylinder(p: Point3, shape: Area.Cylinder) =
         p.z in 0.0..shape.height.value.toDouble() && inSphere(p.copy(z = 0.0), shape.radius)
 }
+
+/** Voluntary movement only. Crawling costs one additional foot even on difficult terrain. */
+internal fun Combatant.move(op: Effect.MoveActor): Combatant {
+    require(!unableToAct && Condition.GRAPPLED !in conditions && Condition.RESTRAINED !in conditions)
+    val terrainCost = if (op.difficult) 2 else 1
+    val crawlCost = if (Condition.PRONE in conditions) 1 else 0
+    val cost = point.distance(op.destination) * (terrainCost + crawlCost)
+    require(cost <= movementLeft)
+    return copy(point = op.destination, movementLeft = movementLeft - cost)
+}

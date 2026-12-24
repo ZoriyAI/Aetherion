@@ -63,8 +63,8 @@ internal fun Combatant.deathSave(result: TestResult): Combatant {
     require(!death.dead && !death.stable && actor.hp.value == 0)
     return when {
         result.success && result.natural == 20 -> update(hp = 1, track = DeathTrack())
-        result.natural == 1 -> copy(death = death.failed(2))
-        !result.success -> copy(death = death.failed(1))
+        result.natural == 1 -> update(track = death.failed(2))
+        !result.success -> update(track = death.failed(1))
         death.successes == 2 -> copy(death = DeathTrack(stable = true))
         else -> copy(death = death.copy(successes = death.successes + 1))
     }
