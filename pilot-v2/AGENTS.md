@@ -13,3 +13,12 @@ For code, enforce MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and Unicode-3
 CC-BY-4.0 is for content only. Package complete third-party notices with distributions.
 Only the world-skin Icu4jMessageFormatterAdapter may import ICU4J. Client code uses intl-messageformat
 through its adapter. Run the shared MessageFormatterPort contract on both platforms.
+
+## Owner scope after dev.2
+
+Develop and release Pilot 2 only. Freeze Pilot 1, including its maintenance branches.
+Treat prior Pilot 1 reports as historical evidence. Do not edit, deploy or request
+new patches for Pilot 1. Keep approved reference art and data separate from legacy code.
+The Wi-Fi operator preview opens synthetic dev.2 item saves. It is not the gameplay client.
+The owner's roadmap is in docs/pilot-2.0/AETHERION-PILOT-2.0-ROADMAP-AND-CODEX-MASTER-PROMPT-RU.md.
+Check current implementation before applying old tasks or audit patches.

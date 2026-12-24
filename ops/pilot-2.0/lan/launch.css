@@ -1,0 +1,17 @@
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#07121a;color:#e1e8eb}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#103341,transparent 75%);min-height:100dvh}
+main{width:min(100%,630px);box-sizing:border-box;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0 20px}
+h1{margin:0;font:normal clamp(19px,5vw,27px) Georgia,serif;text-transform:uppercase;letter-spacing:.14em;color:#ffdfaa}
+#lang{background:transparent;color:#98edea;border:1px solid #407073;font:inherit;font-size:14px;min-height:44px;min-width:82px;padding:6px 12px;cursor:pointer}
+#lang:disabled{opacity:.6}
+.s4 .s4-heading h2{font-size:clamp(23px,5vw,31px);line-height:1.16}
+.s4 .s4-body{justify-content:center;gap:20px}
+#samples,#actions{display:grid;gap:13px}
+#output:empty,#samples:empty,#actions:empty,[hidden]{display:none!important}
+#output{font:normal 22px/1.45 Georgia,serif;color:#ffe2a9}
+.s4 .s4-intro,.s4 footer{font-size:15px;line-height:1.5}
+.s4 .s4-choice{min-height:62px;white-space:normal}
+.s4 .s4-choice strong{font-size:16px}
+.s4 footer{font-size:13px;border-top:1px solid #34505a;padding-top:14px}
+@media(min-height:850px){main{padding-top:7vh}}
