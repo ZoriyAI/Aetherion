@@ -20,9 +20,7 @@ internal fun openSaves(path: Path, backupDirectory: Path): Connection = storageO
             backupDatabase(connection, backupDirectory)
         }
     }
-    if (hasPendingMigrations) {
-        migrateSchema(flyway)
-    }
+    verifyOrMigrate(flyway, hasPendingMigrations)
     DriverManager.getConnection(url).also { connection ->
         connection.configureSafety()
         connection.createStatement().use {
@@ -44,10 +42,10 @@ private fun pendingMigrations(flyway: Flyway): Boolean = try {
     throw StorageFailure.Integrity("Save schema inspection failed", failure)
 }
 
-private fun migrateSchema(flyway: Flyway) {
+private fun verifyOrMigrate(flyway: Flyway, pending: Boolean) {
     try {
-        flyway.migrate()
+        if (pending) flyway.migrate() else flyway.validate()
     } catch (failure: FlywayException) {
-        throw StorageFailure.Integrity("Save schema migration failed", failure)
+        throw StorageFailure.Integrity("Save schema validation or migration failed", failure)
     }
 }

@@ -6,6 +6,7 @@ import ai.aetherion.domain.Charges
 import ai.aetherion.domain.Component
 import ai.aetherion.domain.ConsumableComponent
 import ai.aetherion.domain.ContainerComponent
+import ai.aetherion.domain.DamageDice
 import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
@@ -27,6 +28,7 @@ import ai.aetherion.domain.Rounds
 import ai.aetherion.domain.WeaponComponent
 import ai.aetherion.domain.WeaponId
 import ai.aetherion.domain.WeaponMastery
+import ai.aetherion.domain.WeaponProperty
 import com.fasterxml.jackson.databind.JsonNode
 
 /** Maps only a schema-validated tree; no parsing, guessing or scalar coercion. */
@@ -89,14 +91,22 @@ internal class JacksonRecipeComponents {
     )
 
     private fun weapon(node: JsonNode): WeaponComponent = WeaponComponent(
-        WeaponId(node.required("weaponId").textValue()), DiceCount(node.required("diceCount").intValue()),
-        DieSides(node.required("diceSides").intValue()), DamageType.valueOf(node.required("damageType").textValue()),
+        WeaponId(node.required("weaponId").textValue()), node.optionalInt("diceCount")?.let(::DiceCount),
+        node.optionalInt("diceSides")?.let(::DieSides), DamageType.valueOf(node.required("damageType").textValue()),
         Hands(node.required("handsRequired").intValue()), node.optionalText("mastery")?.let(WeaponMastery::valueOf),
         node.bool("ranged"), node.bool("finesse"), node.bool("light"),
         Feet(node.int("normalRangeFt", 5)), Feet(node.int("longRangeFt", node.int("normalRangeFt", 5))),
+        node.get("properties")?.map { WeaponProperty.valueOf(it.textValue()) }?.toSet() ?: emptySet(),
+        node.get("versatileDamage")?.takeUnless { it.isNull }?.let {
+            DamageDice(DiceCount(it.required("count").intValue()), DieSides(it.required("sides").intValue()))
+        },
+        node.optionalInt("fixedDamage"), node.optionalInt("thrownRangeFt")?.let(::Feet),
+        (node.optionalInt("longThrownRangeFt") ?: node.optionalInt("thrownRangeFt"))?.let(::Feet),
     )
 }
 
 internal fun JsonNode.optionalText(field: String): String? = get(field)?.takeUnless { it.isNull }?.textValue()
 private fun JsonNode.int(field: String, default: Int): Int = get(field)?.intValue() ?: default
 private fun JsonNode.bool(field: String): Boolean = get(field)?.booleanValue() ?: false
+
+private fun JsonNode.optionalInt(field: String): Int? = get(field)?.takeUnless { it.isNull }?.intValue()

@@ -18,27 +18,6 @@ enum class CatalogDomain { SPELL, GEAR, MAGIC_ITEM, ARMOR, WEAPON, MONSTER, RULE
 
 enum class CatalogAdmission { ACCEPTED, REFERENCE, REJECTED }
 
-data class EquipmentFacts(
-    val baseCostCp: Long?,
-    val weightLb: Pounds?,
-    val baseAc: ArmorClass?,
-    val damageDice: String?,
-    val fixedDamage: Int?,
-    val mastery: String?,
-    val weapon: WeaponFacts? = null,
-)
-
-data class MonsterFacts(
-    val challengeRating: Double,
-    val armorClass: ArmorClass,
-    val hitPoints: HitPoints,
-    val walk: Feet?,
-    val swim: Feet?,
-    val fly: Feet?,
-)
-
-data class SpellFacts(val circle: Int, val ritual: Boolean, val concentration: Boolean, val castingTime: String? = null)
-
 data class CatalogFacts(val equipment: EquipmentFacts? = null, val monster: MonsterFacts? = null, val spell: SpellFacts? = null)
 
 data class CatalogRecord(

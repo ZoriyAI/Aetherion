@@ -2,10 +2,10 @@ package ai.aetherion.domain
 
 sealed interface Component
 
-data class WeaponComponent(
+class WeaponComponent(
     val weaponId: WeaponId,
-    val diceCount: DiceCount,
-    val diceSides: DieSides,
+    val diceCount: DiceCount?,
+    val diceSides: DieSides?,
     val damageType: DamageType,
     val handsRequired: Hands,
     val mastery: WeaponMastery? = null,
@@ -14,11 +14,55 @@ data class WeaponComponent(
     val light: Boolean = false,
     val normalRangeFt: Feet = Feet(5),
     val longRangeFt: Feet = normalRangeFt,
+    properties: Set<WeaponProperty> = emptySet(),
+    val versatileDamage: DamageDice? = null,
+    val fixedDamage: Int? = null,
+    val thrownRangeFt: Feet? = null,
+    val longThrownRangeFt: Feet? = thrownRangeFt,
 ) : Component {
+    val properties: Set<WeaponProperty> = buildSet { addAll(properties) }
+    val damage: DamageDice? get() = diceCount?.let { DamageDice(it, requireNotNull(diceSides)) }
+
     init {
+        require((diceCount == null) == (diceSides == null))
+        require((diceCount == null) != (fixedDamage == null))
+        require(fixedDamage == null || fixedDamage > 0)
         require(handsRequired.value > 0)
         require(normalRangeFt.value > 0 && longRangeFt.value >= normalRangeFt.value)
+        require((thrownRangeFt == null) == (longThrownRangeFt == null))
+        require(thrownRangeFt == null || thrownRangeFt.value in 1..requireNotNull(longThrownRangeFt).value)
     }
+
+    fun copy(
+        weaponId: WeaponId = this.weaponId,
+        diceCount: DiceCount? = this.diceCount,
+        diceSides: DieSides? = this.diceSides,
+        damageType: DamageType = this.damageType,
+        handsRequired: Hands = this.handsRequired,
+        mastery: WeaponMastery? = this.mastery,
+        ranged: Boolean = this.ranged,
+        finesse: Boolean = this.finesse,
+        light: Boolean = this.light,
+        normalRangeFt: Feet = this.normalRangeFt,
+        longRangeFt: Feet = this.longRangeFt,
+        properties: Set<WeaponProperty> = this.properties,
+        versatileDamage: DamageDice? = this.versatileDamage,
+        fixedDamage: Int? = this.fixedDamage,
+        thrownRangeFt: Feet? = this.thrownRangeFt,
+        longThrownRangeFt: Feet? = this.longThrownRangeFt,
+    ) = WeaponComponent(
+        weaponId, diceCount, diceSides, damageType, handsRequired, mastery, ranged, finesse, light,
+        normalRangeFt, longRangeFt, properties, versatileDamage, fixedDamage, thrownRangeFt, longThrownRangeFt,
+    )
+
+    private fun keyFields() = listOf(
+        weaponId, damage, damageType, handsRequired, mastery, ranged, finesse, light, normalRangeFt,
+        longRangeFt, properties, versatileDamage, fixedDamage, thrownRangeFt, longThrownRangeFt,
+    )
+
+    override fun equals(other: Any?): Boolean = this === other || (other is WeaponComponent && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }
 
 data class EquippableComponent(val slot: EquipSlot, val handsRequired: Hands = Hands(0), val equippedBy: ActorId? = null) : Component
@@ -69,6 +113,7 @@ data class LegalAction(
     val weaponId: WeaponId? = null,
     val spellId: SpellId? = null,
     val targetEntityId: EntityId? = null,
+    val sourceEntityId: EntityId? = null,
 )
 
 sealed interface DomainEvent {

@@ -117,8 +117,6 @@
       "required": [
         "type",
         "weaponId",
-        "diceCount",
-        "diceSides",
         "damageType",
         "handsRequired"
       ],
@@ -206,9 +204,106 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 2147483647
+        },
+        "fixedDamage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "properties": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "AMMUNITION",
+              "FINESSE",
+              "HEAVY",
+              "LIGHT",
+              "LOADING",
+              "REACH",
+              "THROWN",
+              "TWO_HANDED",
+              "VERSATILE"
+            ]
+          }
+        },
+        "versatileDamage": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "count",
+            "sides"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "sides": {
+              "enum": [
+                4,
+                6,
+                8,
+                10,
+                12
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "thrownRangeFt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "longThrownRangeFt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2147483647
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "diceCount",
+            "diceSides"
+          ],
+          "not": {
+            "required": [
+              "fixedDamage"
+            ]
+          }
+        },
+        {
+          "required": [
+            "fixedDamage"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "diceCount"
+                ]
+              },
+              {
+                "required": [
+                  "diceSides"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "equippable": {
       "type": "object",

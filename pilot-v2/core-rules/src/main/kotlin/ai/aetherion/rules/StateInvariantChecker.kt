@@ -20,7 +20,11 @@ class StateInvariantChecker {
         equipment.groupBy { it.equippedBy }.forEach { (wearer, items) ->
             require(wearer in actors)
             require(items.sumOf { it.handsRequired.value } <= 2)
-            require(items.map { it.slot }.distinct().size == items.size)
+            require(
+                items.groupingBy { it.slot }.eachCount().all { (slot, count) ->
+                    count <= if (slot == EquipSlot.FINGER) 2 else 1
+                },
+            )
         }
     }
 
@@ -41,7 +45,10 @@ class StateInvariantChecker {
         val item = entity.get<EquippableComponent>() ?: return null
         val handSlot = item.slot == EquipSlot.MAIN_HAND || item.slot == EquipSlot.OFF_HAND
         require(handSlot == (item.handsRequired.value > 0))
-        entity.get<WeaponComponent>()?.let { require(it.handsRequired == item.handsRequired) }
+        entity.get<WeaponComponent>()?.let {
+            require(it.handsRequired == item.handsRequired)
+            require(item.slot != EquipSlot.OFF_HAND || it.light)
+        }
         return item
     }
 

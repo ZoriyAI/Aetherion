@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "policy": "Pilot item composition permissions reviewed against the retained baton and lantern examples. Not universal D&D rules.",
+  "lightGrants": [
+    {"baseBlueprintId": "weapon:club", "maxBrightFt": 20, "maxDimFt": 40},
+    {"baseBlueprintId": null, "maxBrightFt": 20, "maxDimFt": 40}
+  ]
+}

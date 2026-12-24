@@ -3,7 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 run="$(mktemp -d "${TMPDIR:-/tmp}/aetherion-stage1-XXXXXXXX")"
 printf 'Retained work directory %s\n' "$run"
-unzip -q server-app/build/distributions/server-app-2.0.0-dev.zip -d "$run"
+archive=server-app/build/distributions/server-app-2.0.0-dev.zip
+if command -v unzip >/dev/null && [[ ${PILOT_PYTHON_UNZIP:-0} != 1 ]]; then
+    unzip -q "$archive" -d "$run"
+else
+    python3 -m zipfile -e "$archive" "$run"
+fi
 home="$run/server-app-2.0.0-dev"
 test -s client-i18n/build/THIRD-PARTY-NOTICES.txt
 cmp build/generated/licenses/THIRD-PARTY-NOTICES.txt "$home/THIRD-PARTY-NOTICES.txt"

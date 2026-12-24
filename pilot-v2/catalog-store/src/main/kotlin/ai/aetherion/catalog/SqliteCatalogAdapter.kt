@@ -7,6 +7,7 @@ import ai.aetherion.domain.CatalogIdentity
 import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.LegacyCatalogKey
+import ai.aetherion.domain.MonsterActionFact
 import ai.aetherion.domain.Sha256
 import ai.aetherion.domain.StorageFailure
 import java.nio.file.Files
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
     CatalogRepository,
+    MonsterReferencePort,
     AutoCloseable {
     private val connection: Connection = openCatalog(path, expectedSha256)
     private val weapons = try {
@@ -29,6 +31,16 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
     private val aliasResolutions = AtomicLong()
     override val identity: CatalogIdentity = storageOperation("catalog.identity") {
         CatalogIdentity(expectedSha256, metadata("catalogSnapshotSha256"), metadata("registrySha256"))
+    }
+
+    @Synchronized
+    override fun referenceText(action: MonsterActionFact): ReviewedActionText? = storageOperation("catalog.action") {
+        connection.prepareStatement("SELECT actions_json FROM mech_monsters WHERE entity_id = ?").use { query ->
+            query.setString(1, action.monster.raw)
+            query.executeQuery().use { rows ->
+                if (rows.next()) CatalogJsonFacts.actions(rows.getString(1))?.getOrNull(action.ordinal) else null
+            }
+        }
     }
 
     @Synchronized

@@ -10,12 +10,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/catalog-fields.csv"
 FIELDS = {
-    "weapon": ("damage_dice", "fixed_damage", "mastery", "base_cost_cp", "weight_lb"),
-    "armor": ("base_ac", "base_cost_cp", "weight_lb"),
+    "weapon": ("damage_dice", "fixed_damage", "mastery", "base_cost_cp", "weight_lb",
+               "damage_type", "properties_json", "range_normal_ft", "range_long_ft", "versatile_dice"),
+    "armor": ("base_ac", "base_cost_cp", "weight_lb", "adds_dex_mod", "dex_mod_cap",
+              "is_bonus_ac", "stealth_disadvantage", "str_minimum", "don_time", "doff_time"),
     "gear": ("base_cost_cp", "weight_lb"),
     "magic_item": ("base_cost_cp", "weight_lb"),
-    "monster": ("ac", "hp", "cr", "walk_ft", "fly_ft", "swim_ft"),
-    "spell": ("level", "casting_time", "ritual", "concentration"),
+    "monster": ("ac", "hp", "cr", "walk_ft", "fly_ft", "swim_ft", "climb_ft", "burrow_ft",
+                "hover", "xp", "size", "creature_type", "abilities_json", "actions_json",
+                "senses_json", "resistances_json", "immunities_json"),
+    "spell": ("level", "casting_time", "ritual", "concentration", "school", "range_text",
+              "components_json", "duration_text", "classes_json"),
 }
 
 

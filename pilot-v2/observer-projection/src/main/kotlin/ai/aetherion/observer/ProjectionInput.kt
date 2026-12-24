@@ -2,9 +2,8 @@ package ai.aetherion.observer
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ArmorClass
-import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.HitPoints
-import ai.aetherion.domain.RollKind
+import ai.aetherion.domain.RollRuling
 import ai.aetherion.domain.WorldEntity
 import java.util.Collections
 
@@ -36,8 +35,7 @@ class ProjectionEntity(
 /** Roll and DC disclosure are independent, explicit policies; the default denies both. */
 class ProjectionRoll(
     val actorId: ActorId,
-    val kind: RollKind,
-    val dc: DifficultyClass? = null,
+    val ruling: RollRuling,
     val total: Int? = null,
     val public: Boolean = false,
     visibleTo: Set<ActorId> = emptySet(),

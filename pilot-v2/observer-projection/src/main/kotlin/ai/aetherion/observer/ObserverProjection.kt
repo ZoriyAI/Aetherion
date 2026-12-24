@@ -1,9 +1,7 @@
 package ai.aetherion.observer
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.LightEmitterComponent
-import ai.aetherion.domain.RollKind
 
 /** The single disclosure boundary: build a fresh view for each authenticated actor. */
 class ObserverProjection {
@@ -40,17 +38,12 @@ class ObserverProjection {
         roll.actorId == observer || roll.public || observer in roll.visibleTo
 
     private fun projectRoll(roll: ProjectionRoll, observer: ActorId): ObserverRollView {
-        val publicRule = roll.kind == RollKind.DEATH_SAVE || roll.kind == RollKind.MALNUTRITION_SAVE
         val visibility = when {
-            publicRule || roll.dcPublic -> DcVisibility.PUBLIC
+            roll.ruling.publicDifficulty || roll.dcPublic -> DcVisibility.PUBLIC
             observer in roll.dcVisibleTo -> DcVisibility.PRIVATE
             else -> DcVisibility.HIDDEN
         }
-        val dc = when {
-            publicRule -> DifficultyClass(10)
-            visibility != DcVisibility.HIDDEN -> roll.dc
-            else -> null
-        }
-        return ObserverRollView(roll.actorId, roll.kind, dc, visibility, roll.total)
+        val dc = roll.ruling.dc.takeUnless { visibility == DcVisibility.HIDDEN }
+        return ObserverRollView(roll.actorId, roll.ruling.kind, dc, visibility, roll.total)
     }
 }

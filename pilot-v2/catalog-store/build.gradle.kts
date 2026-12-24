@@ -7,4 +7,4 @@ dependencies {
     implementation(libs.flyway)
 }
 
-tasks.processResources { from(rootProject.file("../docs/srd-review/entities.weapon.jsonl")) }
+tasks.jar { exclude("entities.weapon.jsonl") }

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-internal val referenceCatalogHash = Sha256("7325046f06cb797655716793460fb08fe53c43bbf0cd1653b68c96fc6c96bfd8")
+internal val referenceCatalogHash = Sha256("4d3bcfbd8eeecc024729a227f0d092b4627a59de386a51fa4ddda298568214fc")
 
 internal fun referenceCatalogPath(): Path = Path.of(System.getProperty("aetherion.root"), "data/catalog-v2.sqlite")
 

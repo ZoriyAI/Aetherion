@@ -21,6 +21,7 @@ import ai.aetherion.server.expectedCatalogHash
 import ai.aetherion.skin.SkinLocale
 import ai.aetherion.skin.SkinnedEntityView
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,7 +50,7 @@ class ItemSessionTest {
             assertEquals(WeaponId("club"), table.legalActions(owner).single().weaponId)
             assertTrue(table.legalActions(guest).isEmpty())
         }
-        withSession { service, _ ->
+        withSession(expectLookup = false) { service, _ ->
             val table = service.resume(id)
             val stranger = table.seen(guest)
             assertEquals(grant.publicRef, stranger.source.publicRef)
@@ -60,6 +61,8 @@ class ItemSessionTest {
             assertEquals(MagicDetection.UNKNOWN, stranger.source.magicDetection)
             assertEquals("Plasma Torch-Baton", table.seen(owner).displayName)
             assertThrows(IllegalArgumentException::class.java) { table.seen(ActorId("outsider")) }
+        }
+        withSession { service, _ ->
             assertThrows(StorageFailure.Conflict::class.java) { service.create(id, grant) }
         }
     }
@@ -70,7 +73,13 @@ class ItemSessionTest {
             val first = session.create(id, grant(baton, "North"))
             val other = Files.readString(root.resolve("examples/lantern.json"))
             val next = session.create(CampaignId("other"), grant(other))
-            assertEquals(first.legalActions(owner), next.legalActions(owner))
+            val before = first.legalActions(owner).single()
+            val after = next.legalActions(owner).single()
+            assertEquals(first.campaignState().entities.single().id, before.sourceEntityId)
+            assertEquals(next.campaignState().entities.single().id, after.sourceEntityId)
+            assertNotEquals(before.sourceEntityId, after.sourceEntityId)
+            assertEquals(before.copy(sourceEntityId = after.sourceEntityId), after)
+            assertEquals(first.legalActions(owner), session.resume(id).legalActions(owner))
             assertEquals("North", session.resume(id).seen(owner).displayName)
             assertNull(first.seen(guest).source.personalAlias)
             assertEquals("Watchman’s Rod", next.seen(owner).displayName)
@@ -96,11 +105,12 @@ class ItemSessionTest {
         }
     }
 
-    private fun withSession(check: (ItemSession, SqliteCampaignStorageAdapter) -> Unit) {
+    private fun withSession(expectLookup: Boolean = true, check: (ItemSession, SqliteCampaignStorageAdapter) -> Unit) {
         SqliteCatalogAdapter(root.resolve("data/catalog-v2.sqlite"), expectedCatalogHash()).use { catalog ->
             SqliteCampaignStorageAdapter(directory.resolve("saves.sqlite"), directory.resolve("backups")).use { store ->
                 check(ItemSession(catalog, store), store)
-                assertTrue(catalog.diagnostics().aliasResolutions > 0, "The live path did not check any catalog aliases")
+                val lookups = catalog.diagnostics().aliasResolutions
+                assertEquals(expectLookup, lookups > 0, "Alias resolution must run only during admission")
             }
         }
     }

@@ -4,6 +4,7 @@ import ai.aetherion.domain.ActiveMagicState
 import ai.aetherion.domain.Component
 import ai.aetherion.domain.ConsumableComponent
 import ai.aetherion.domain.ContainerComponent
+import ai.aetherion.domain.DamageDice
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.EquipSlot
 import ai.aetherion.domain.EquippableComponent
@@ -25,6 +26,7 @@ object AiRecipeValidator {
         WEAPON_DICE_OUT_OF_TIER_BOUNDS,
         INVALID_WEAPON_DIE_SIDES,
         INVALID_WEAPON_HANDS,
+        INVALID_WEAPON_DAMAGE,
         INVALID_EQUIPPABLE_HANDS,
         INCONSISTENT_WEAPON_EQUIPMENT,
         INVALID_EQUIPMENT_SLOT,
@@ -77,9 +79,10 @@ object AiRecipeValidator {
         if (component.parts.size in 1..64) emptyList() else listOf(Rejection.INVALID_MATERIAL_PARTS)
 
     private fun validateWeapon(weapon: WeaponComponent, tier: DiceCount): List<Rejection> = buildList {
-        if (weapon.diceCount.value !in 1..tier.value) add(Rejection.WEAPON_DICE_OUT_OF_TIER_BOUNDS)
-        if (weapon.diceSides.value !in setOf(1, 4, 6, 8, 10, 12) || (weapon.diceSides.value == 1 && weapon.diceCount.value != 1)) {
-            add(Rejection.INVALID_WEAPON_DIE_SIDES)
+        weapon.damage?.let { addAll(validateWeaponDice(it, tier)) }
+        if (weapon.fixedDamage != null && weapon.fixedDamage !in 1..tier.value) add(Rejection.INVALID_WEAPON_DAMAGE)
+        weapon.versatileDamage?.let { alternate ->
+            if (invalidAlternateDamage(alternate, tier)) add(Rejection.INVALID_WEAPON_DAMAGE)
         }
         if (weapon.handsRequired.value !in 1..2) add(Rejection.INVALID_WEAPON_HANDS)
         validateWeaponRange(weapon.normalRangeFt, weapon.longRangeFt)?.let(::add)
@@ -99,7 +102,8 @@ object AiRecipeValidator {
 
     private fun validateEquipment(weapon: WeaponComponent, equip: EquippableComponent): List<Rejection> =
         if (weapon.handsRequired != equip.handsRequired ||
-            equip.slot !in setOf(EquipSlot.MAIN_HAND, EquipSlot.OFF_HAND)
+            equip.slot !in setOf(EquipSlot.MAIN_HAND, EquipSlot.OFF_HAND) ||
+            (equip.slot == EquipSlot.OFF_HAND && !weapon.light)
         ) {
             listOf(Rejection.INCONSISTENT_WEAPON_EQUIPMENT)
         } else {
@@ -131,3 +135,13 @@ object AiRecipeValidator {
         if (static && container.containedEntityIds.isNotEmpty()) add(Rejection.STATIC_TEMPLATE_DYNAMIC_STATE)
     }
 }
+
+private fun validateWeaponDice(damage: DamageDice, tier: DiceCount): List<AiRecipeValidator.Rejection> = buildList {
+    if (damage.count.value !in 1..tier.value) add(AiRecipeValidator.Rejection.WEAPON_DICE_OUT_OF_TIER_BOUNDS)
+    if (damage.sides.value !in setOf(1, 4, 6, 8, 10, 12) || (damage.sides.value == 1 && damage.count.value != 1)) {
+        add(AiRecipeValidator.Rejection.INVALID_WEAPON_DIE_SIDES)
+    }
+}
+
+private fun invalidAlternateDamage(damage: DamageDice, tier: DiceCount): Boolean =
+    damage.count.value !in 1..tier.value || damage.sides.value !in setOf(4, 6, 8, 10, 12)

@@ -10,3 +10,4 @@ licenses/CHECKPOINT.md
 !licenses/evidence/
 !licenses/evidence/**
 !data/catalog-v2.sqlite
+!data/catalog-v2-stage1.sqlite

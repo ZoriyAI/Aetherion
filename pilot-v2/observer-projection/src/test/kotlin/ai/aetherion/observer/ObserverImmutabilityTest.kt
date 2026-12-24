@@ -1,6 +1,7 @@
 package ai.aetherion.observer
 
 import ai.aetherion.domain.RollKind
+import ai.aetherion.rules.RollDifficulty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -12,7 +13,7 @@ class ObserverImmutabilityTest {
         val knowledge = mutableMapOf(alice to EntityKnowledge(personalAlias = "Mine"))
         val entity = fixtureEntity(knowledge, visibility)
         val entities = mutableListOf(entity)
-        val rolls = mutableListOf(ProjectionRoll(alice, RollKind.DEATH_SAVE))
+        val rolls = mutableListOf(ProjectionRoll(alice, RollDifficulty.resolve(RollKind.DEATH_SAVE)))
         val input = ProjectionInput(1, entities, rolls)
         visibility += bob
         knowledge[alice] = EntityKnowledge(personalAlias = "Changed")
