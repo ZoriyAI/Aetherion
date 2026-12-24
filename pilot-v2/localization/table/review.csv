@@ -6,7 +6,10 @@ UI.Host.StatusReady,Local connection active,Подключено к локаль
 UI.Host.CreateSession,New session,Новая сессия,Local item session
 UI.Item.UnidentifiedTitle,Unidentified item,Неопознанный предмет,Guest fallback title
 UI.Item.UnidentifiedDesc,Its properties are unknown.,Свойства пока неизвестны.,Guest fallback description
-UI.Table.RollPerception,Roll d20 · Perception ({Modifier}),Бросить d20 · Восприятие ({Modifier}),Server formatted signed modifier
+UI.Table.RollSkillCheck,Roll d20 · {skill} ({signedModifier}),Бросить d20 · {skill} ({signedModifier}),Server formatted skill and signed modifier
+UI.Table.FreeSpeechWarn,Warn ally aloud,Предупредить союзника вслух,Brief speech without using a reaction
+UI.Table.ReactionCastSpell,Cast {spellName} (Reaction),Сотворить «{spellName}» (реакция),Server-authorized reaction
+UI.Table.ReactionDecline,Decline reaction,Не тратить реакцию,Explicit choice
 UI.Table.ReactionReady,Reaction: Ready,Реакция: готова,Reaction status badge
 UI.Error.Disconnected,Connection to table interrupted,Связь со столом прервана,Disconnect modal title
 UI.Error.RetryNow,Retry now,Повторить сейчас,Manual retry CTA
@@ -62,3 +65,10 @@ UI.Entry.rubber,Rubber,Резина,Local item session
 UI.Entry.leather,Leather,Кожа,Local item session
 UI.Entry.quarterstaff,Quarterstaff,Боевой посох,Local item session
 UI.Entry.club,Club,Дубинка,Local item session
+UI.Entry.Fullscreen,Full screen,На весь экран,Browser chrome
+UI.Entry.ExitFullscreen,Exit full screen,Выйти из полноэкранного режима,Browser chrome
+UI.Entry.Table,Table,Стол,Browser navigation
+UI.Entry.Book,Personal book,Личная книга,Browser navigation
+UI.Entry.Items,Items,Предметы,Browser navigation
+UI.Entry.Connected,Connected to the table,Подключено к столу,Browser connection
+UI.Entry.UnknownResponse,Could not verify the shared item.,Не удалось проверить предмет гостя.,Browser privacy

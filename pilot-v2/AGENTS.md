@@ -40,3 +40,11 @@ Implement archive 02 now using 03/08 assets with the 09 boundaries. For the home
 Wi-Fi table use one direct link. No QR, PIN, invitations or manual login steps.
 This supersedes earlier entry mockups, including any scan and code actions in 07.
 Keep saves per browser and guest projections separate. Do not block entry on the 3D GM.
+
+## Owner correction · Browser delivery
+
+Use one local link to load the Pilot 2 client directly in the phone browser.
+No iOS or Android companion build, app handoff, install, mandatory shortcut,
+scan, access code or manual sign-in. This replaces native delivery in packs 07–10.
+Preserve the approved artwork, observer privacy, Kotlin authority and live RU/EN.
+A browser may reserve its own controls. Never gate entry on fullscreen support.

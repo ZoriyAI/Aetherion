@@ -33,9 +33,21 @@ msgctxt "UI.Item.UnidentifiedDesc"
 msgid "Its properties are unknown."
 msgstr "Its properties are unknown."
 
-msgctxt "UI.Table.RollPerception"
-msgid "Roll d20 · Perception ({Modifier})"
-msgstr "Roll d20 · Perception ({Modifier})"
+msgctxt "UI.Table.RollSkillCheck"
+msgid "Roll d20 · {skill} ({signedModifier})"
+msgstr "Roll d20 · {skill} ({signedModifier})"
+
+msgctxt "UI.Table.FreeSpeechWarn"
+msgid "Warn ally aloud"
+msgstr "Warn ally aloud"
+
+msgctxt "UI.Table.ReactionCastSpell"
+msgid "Cast {spellName} (Reaction)"
+msgstr "Cast {spellName} (Reaction)"
+
+msgctxt "UI.Table.ReactionDecline"
+msgid "Decline reaction"
+msgstr "Decline reaction"
 
 msgctxt "UI.Table.ReactionReady"
 msgid "Reaction: Ready"
@@ -256,3 +268,31 @@ msgstr "Quarterstaff"
 msgctxt "UI.Entry.club"
 msgid "Club"
 msgstr "Club"
+
+msgctxt "UI.Entry.Fullscreen"
+msgid "Full screen"
+msgstr "Full screen"
+
+msgctxt "UI.Entry.ExitFullscreen"
+msgid "Exit full screen"
+msgstr "Exit full screen"
+
+msgctxt "UI.Entry.Table"
+msgid "Table"
+msgstr "Table"
+
+msgctxt "UI.Entry.Book"
+msgid "Personal book"
+msgstr "Personal book"
+
+msgctxt "UI.Entry.Items"
+msgid "Items"
+msgstr "Items"
+
+msgctxt "UI.Entry.Connected"
+msgid "Connected to the table"
+msgstr "Connected to the table"
+
+msgctxt "UI.Entry.UnknownResponse"
+msgid "Could not verify the shared item."
+msgstr "Could not verify the shared item."

@@ -4,7 +4,7 @@ import { ItemAccess, RequestError, browserCookie, freshSeat } from './access.mjs
 import { createServer } from 'node:http';
 import { BlockList } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { readFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join } from 'node:path';
@@ -30,7 +30,16 @@ const host = address + ':' + port;
 const origin = 'http://' + host;
 const exec = promisify(execFile);
 const bundled = fileURLToPath(new URL('.',import.meta.url));
+const localClient = join(bundled,'browser');
+const client = await stat(localClient).then(stat => stat.isDirectory(), error => {
+  if (error.code !== 'ENOENT') throw error;
+  return false;
+}) ? localClient : join(bundled,'../../../pilot-v2/mobile-shell/src/browser');
 const assets = new Map();
+for (const name of ['window.mjs', 'guest.mjs', 'phone.css']) {
+  const mime = name.endsWith('.css') ? 'text/css' : 'text/javascript; charset=utf-8';
+  assets.set('/client/'+name, {mime,bytes:await readFile(join(client,name))});
+}
 for (const [path, file, mime] of [
   ['/', 'index.html', 'text/html; charset=utf-8'],
   ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
@@ -38,7 +47,12 @@ for (const [path, file, mime] of [
   ['/launch.css', 'launch.css', 'text/css'],
   ['/messages.json', 'messages.json', 'application/json'],
 ]) assets.set(path, {mime,bytes:await readFile(join(bundled,file))});
-assets.set('/join',assets.get('/'));
+// Ship both languages with the document. No extra startup round trip over Wi-Fi.
+const page = assets.get('/');
+const dictionary = JSON.parse(assets.get('/messages.json').bytes.toString('utf8'));
+const payload = JSON.stringify(dictionary).replaceAll('<', '\\u003c');
+page.bytes = Buffer.from(page.bytes.toString('utf8').replace('__AETHERION_DICTIONARY__', () => payload));
+assets.set('/join',page);
 for (const file of await readdir(join(bundled,'art'))) {
   if (!/^[a-z0-9-]+\.(png|woff2)$/.test(file)) continue;
   assets.set('/art/'+file,{mime:file.endsWith('.png')?'image/png':'font/woff2',bytes:await readFile(join(bundled,'art',file))});
@@ -52,6 +66,11 @@ const service = new ItemAccess(sampleRoot,async (dir,role,item) => {
   });
   return JSON.parse(stdout);
 });
+const listeners = new Set();
+// Keep idle mobile connections bounded. A dropped stream reconnects and refreshes.
+setInterval(() => {
+  for (const res of listeners) if (!res.write(': awake\n\n')) res.end();
+}, 20000).unref();
 const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHeaderSize: 8192 }, async (req, res) => {
   res.setHeader('Cache-Control', req.url.startsWith('/art/') ? 'private, max-age=3600' : 'no-store');
   res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'");
@@ -65,6 +84,15 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
   if (req.headers.host !== host || !permittedPeer(req.socket.remoteAddress, peers) ||
       (req.headers.origin && req.headers.origin !== origin)) return reply(403);
   if (req.method === 'GET') {
+    if (req.url === '/changes') {
+      if (!browserCookie(req.headers.cookie) || req.headers.accept !== 'text/event-stream') return reply(403);
+      if (listeners.size >= 8) return reply(204);
+      res.writeHead(200, {'Content-Type':'text/event-stream', 'Cache-Control':'no-store'});
+      res.write('retry: 2500\n\n');
+      listeners.add(res);
+      res.on('close', () => listeners.delete(res));
+      return;
+    }
     if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:'item-preview'}), 'application/json');
     if ((req.url === '/' || req.url === '/join') && !browserCookie(req.headers.cookie)) {
       res.setHeader('Set-Cookie',freshSeat());
@@ -83,6 +111,9 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const result=await service.request(browserCookie(req.headers.cookie),match[1],input);
     reply(200,JSON.stringify(result),'application/json');
+    if (match[1] === 'show' || match[1] === 'hide') {
+      for (const stream of listeners) if (!stream.write('data: change\n\n')) stream.end();
+    }
   } catch(e) {
     reply(e instanceof RequestError ? e.status : e instanceof SyntaxError ? 400 : 503);
   }

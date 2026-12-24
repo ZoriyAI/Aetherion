@@ -11,22 +11,7 @@ type Envelope = {
 };
 const validVersion = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const plain = (v: unknown): v is Payload => !!v && typeof v === 'object' && !Array.isArray(v);
-function only(x:unknown, keys:string[]): x is Payload {
-  return plain(x) && Object.keys(x).length===keys.length && keys.every(k=>Object.hasOwn(x,k));
-}
-
-/** Closed allowlist for the item fixture only. No speculative parsing of arbitrary game frames. */
-export function validateGuestItem(input:unknown) {
-  if (!only(input,['session','stateVersion','labels']) || typeof input.session !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(input.session) || typeof input.stateVersion !== 'number' ||
-      !validVersion(input.stateVersion) || !only(input.labels,['RU','EN'])) throw Error('INVALID_GUEST_PROJECTION');
-  for (const label of Object.values(input.labels)) {
-    if (!only(label,['name','description']) || typeof label.name!=='string' || typeof label.description!=='string') {
-      throw Error('INVALID_GUEST_PROJECTION');
-    }
-  }
-  return input;
-}
+export {validateGuestItem} from './browser/guest.mjs';
 
 export class MobileSessionClient {
   #campaign:string;

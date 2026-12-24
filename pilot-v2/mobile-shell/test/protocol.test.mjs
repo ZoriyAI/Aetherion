@@ -42,9 +42,11 @@ test('gap freezes issuance and a newer snapshot never replays the old mutation b
 });
 test('private data never belongs in guest payload, including nested labels',()=>{
   const label={name:'unknown',description:'unknown'};
-  const view={session:'a'.repeat(64),stateVersion:1,labels:{RU:label,EN:label}};
+  const view={stateVersion:1,labels:{RU:label,EN:label}};
   assert.equal(validateGuestItem(view),view);
-  for(const key of ['details','weapon','materials','bright','dim','modelKey','activeEffect','owner']){
+  assert.throws(()=>validateGuestItem({...view,session:'a'.repeat(64)}));
+  assert.throws(()=>validateGuestItem({...view,stateVersion:0}));
+  for(const key of ['session','details','weapon','materials','bright','dim','modelKey','activeEffect','owner']){
     assert.throws(()=>validateGuestItem({...view,[key]:null}));
     assert.throws(()=>validateGuestItem({...view,labels:{...view.labels,EN:{...label,[key]:true}}}));
   }

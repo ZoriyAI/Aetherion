@@ -33,9 +33,21 @@ msgctxt "UI.Item.UnidentifiedDesc"
 msgid "Its properties are unknown."
 msgstr "Свойства пока неизвестны."
 
-msgctxt "UI.Table.RollPerception"
-msgid "Roll d20 · Perception ({Modifier})"
-msgstr "Бросить d20 · Восприятие ({Modifier})"
+msgctxt "UI.Table.RollSkillCheck"
+msgid "Roll d20 · {skill} ({signedModifier})"
+msgstr "Бросить d20 · {skill} ({signedModifier})"
+
+msgctxt "UI.Table.FreeSpeechWarn"
+msgid "Warn ally aloud"
+msgstr "Предупредить союзника вслух"
+
+msgctxt "UI.Table.ReactionCastSpell"
+msgid "Cast {spellName} (Reaction)"
+msgstr "Сотворить «{spellName}» (реакция)"
+
+msgctxt "UI.Table.ReactionDecline"
+msgid "Decline reaction"
+msgstr "Не тратить реакцию"
 
 msgctxt "UI.Table.ReactionReady"
 msgid "Reaction: Ready"
@@ -256,3 +268,31 @@ msgstr "Боевой посох"
 msgctxt "UI.Entry.club"
 msgid "Club"
 msgstr "Дубинка"
+
+msgctxt "UI.Entry.Fullscreen"
+msgid "Full screen"
+msgstr "На весь экран"
+
+msgctxt "UI.Entry.ExitFullscreen"
+msgid "Exit full screen"
+msgstr "Выйти из полноэкранного режима"
+
+msgctxt "UI.Entry.Table"
+msgid "Table"
+msgstr "Стол"
+
+msgctxt "UI.Entry.Book"
+msgid "Personal book"
+msgstr "Личная книга"
+
+msgctxt "UI.Entry.Items"
+msgid "Items"
+msgstr "Предметы"
+
+msgctxt "UI.Entry.Connected"
+msgid "Connected to the table"
+msgstr "Подключено к столу"
+
+msgctxt "UI.Entry.UnknownResponse"
+msgid "Could not verify the shared item."
+msgstr "Не удалось проверить предмет гостя."

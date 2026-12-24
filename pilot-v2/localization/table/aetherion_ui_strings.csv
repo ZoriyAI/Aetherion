@@ -6,7 +6,10 @@ UI.Host.StatusReady,Local connection active,Local item session
 UI.Host.CreateSession,New session,Local item session
 UI.Item.UnidentifiedTitle,Unidentified item,Guest fallback title
 UI.Item.UnidentifiedDesc,Its properties are unknown.,Guest fallback description
-UI.Table.RollPerception,Roll d20 · Perception ({Modifier}),Server formatted signed modifier
+UI.Table.RollSkillCheck,Roll d20 · {skill} ({signedModifier}),Server formatted skill and signed modifier
+UI.Table.FreeSpeechWarn,Warn ally aloud,Brief speech without using a reaction
+UI.Table.ReactionCastSpell,Cast {spellName} (Reaction),Server-authorized reaction
+UI.Table.ReactionDecline,Decline reaction,Explicit choice
 UI.Table.ReactionReady,Reaction: Ready,Reaction status badge
 UI.Error.Disconnected,Connection to table interrupted,Disconnect modal title
 UI.Error.RetryNow,Retry now,Manual retry CTA
@@ -62,3 +65,10 @@ UI.Entry.rubber,Rubber,Local item session
 UI.Entry.leather,Leather,Local item session
 UI.Entry.quarterstaff,Quarterstaff,Local item session
 UI.Entry.club,Club,Local item session
+UI.Entry.Fullscreen,Full screen,Browser chrome
+UI.Entry.ExitFullscreen,Exit full screen,Browser chrome
+UI.Entry.Table,Table,Browser navigation
+UI.Entry.Book,Personal book,Browser navigation
+UI.Entry.Items,Items,Browser navigation
+UI.Entry.Connected,Connected to the table,Browser connection
+UI.Entry.UnknownResponse,Could not verify the shared item.,Browser privacy

@@ -1,9 +1,23 @@
 import { createView } from './view.js';
-const messages=await fetch('/messages.json').then(response=>response.json());
+import { bindWindowControls, observeTable } from './client/window.mjs';
+import { validateGuestItem } from './client/guest.mjs';
+
+const messages=JSON.parse(document.getElementById('dictionary').textContent);
 const lang=document.querySelector('#lang');
-const state={locale:localStorage.getItem('p2locale')==='EN'?'EN':'RU',sessions:[],pending:null,fault:null,current:null};
+let locale='RU';
+try { if (localStorage.getItem('p2locale')==='EN') locale='EN'; } catch { /* storage disabled */ }
+const state={locale,sessions:[],pending:null,fault:null,current:null};
 const view=createView(state,messages,{begin,home,changeLanguage,retry});
-let timer;
+const syncWindow=bindWindowControls(document.querySelector('#screen'),key=>messages[state.locale]['UI.Entry.'+key]);
+let timer, changed=false;
+function tableChanged() {
+  if (state.pending || state.fault || document.hidden) { changed=true; return; }
+  changed=false;
+  if (state.current?.details) return;
+  if (document.querySelector('#picker').open) { changed=true; return; }
+  home();
+}
+document.querySelector('#picker').addEventListener('close',()=>{if(changed) tableChanged();});
 function begin(route,fields={},stateVersion=0) {
   if(state.pending) return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -27,6 +41,7 @@ async function perform(command) {
     if(!response.ok) throw Error(String(response.status));
     const value=await response.json();
     if (state.pending!==controller) return;
+    if (route==='watch') validateGuestItem(value);
     if (route==='list') {
       state.sessions=value.sessions;
       state.canWatch=value.canWatch;
@@ -38,7 +53,11 @@ async function perform(command) {
     }
   } catch(error) {
     if(state.pending!==controller) return;
-    const key=({'400':'Entry.Denied','403':'Entry.Denied','409':'Entry.Conflict','429':'Entry.Busy','503':'Entry.Unavailable'})[error.message] || 'Error.Disconnected';
+    if (route==='watch' && ['403','409'].includes(error.message)) {
+      state.pending=null;
+      return home();
+    }
+    const key=({'INVALID_GUEST_PROJECTION':'Entry.UnknownResponse','400':'Entry.Denied','403':'Entry.Denied','409':'Entry.Conflict','429':'Entry.Busy','503':'Entry.Unavailable'})[error.message] || 'Error.Disconnected';
     state.fault={key,command,seconds:5};
     if(key==='Error.Disconnected'||key==='Entry.Busy') {
       timer=setInterval(()=>{
@@ -52,6 +71,7 @@ async function perform(command) {
     if (state.pending===controller) {
       state.pending=null;
       view.draw();
+      if(changed && !state.fault) tableChanged();
     }
   }
 }
@@ -69,17 +89,20 @@ function home() {
 }
 function changeLanguage() {
   state.locale=state.locale==='RU'?'EN':'RU';
-  localStorage.setItem('p2locale',state.locale);
+  syncWindow();
+  try { localStorage.setItem('p2locale',state.locale); } catch { /* in-memory language still works */ }
   view.draw();
 }
 lang.addEventListener('click',changeLanguage);
 window.addEventListener('online',retry);
-window.addEventListener('pageshow',event=>{ if(event.persisted&&!state.pending) home(); });
-document.addEventListener('visibilitychange',()=>{
+window.addEventListener('pageshow',event=>{ if(event.persisted) restore(); });
+function restore() {
   if(document.hidden||state.pending||state.fault) return;
   const {current}=state;
   if (!current) return home();
   if(current.details) begin('inspect',{session:current.session},current.stateVersion);
   else begin('watch');
-});
+}
+document.addEventListener('visibilitychange',restore);
+observeTable(tableChanged);
 home();

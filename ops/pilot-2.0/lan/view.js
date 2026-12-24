@@ -71,6 +71,7 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     add(link,'p','hint',entry('Hint'));
     if(state.canWatch) button(intro,'Entry.Watch',()=>begin('watch'),'primary watch');
     const saves=panel('saves');
+    add(saves,'p','connected',entry('Connected'));
     if(state.sessions.length) {
       add(saves,'h2','',entry('Saved'));
       const list=add(saves,'div','savedList');
@@ -109,16 +110,27 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     if(details.detection==='CONFIRMED_NONMAGICAL') parts.push(entry('Nonmagical'));
     if(parts.length) fact(parent,'Materials',parts);
   }
+  // In a short viewport the scrolling text must stay to the right of the binding.
+  const pageSize = new ResizeObserver(entries => {
+    for (const {target} of entries) {
+      if (!target.isConnected) continue;
+      target.classList.remove('scrolling');
+      target.classList.toggle('scrolling',target.scrollHeight > target.clientHeight + 1);
+    }
+  });
   function item() {
     const current=state.current;
     const label=current.labels[state.locale];
     const main=panel('item');
-    add(main,'p','role',entry(current.details?'Owner':'Guest'));
-    add(main,'h2','',label.name);
-    add(main,'p','description',label.description);
+    const sheet=add(main,'div','sheet');
+    add(sheet,'p','role',entry(current.details?'Owner':'Guest'));
+    add(sheet,'h2','',label.name);
+    add(sheet,'p','description',label.description);
     if(current.details) {
-      inspection(main,current.details);
-      if(current.shown) add(main,'p','online',entry('Showing'));
+      inspection(sheet,current.details);
+      // Changing the inner inset must not re-trigger the measurement.
+      pageSize.observe(sheet,{box:'border-box'});
+      if(current.shown) add(sheet,'p','online',entry('Showing'));
     }
     const actions=add(main,'div','actions');
     if(current.details) {
@@ -126,7 +138,14 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
         begin(current.shown?'hide':'show',{session:current.session},current.stateVersion);
       },'share');
     }
-    button(actions,'Entry.Home',home,'home');
+    const back=button(actions,'Entry.Home',home,'home');
+    if(current.details) {
+      const full=back.textContent;
+      back.textContent='';
+      add(back,'span','long',full);
+      add(back,'span','short',entry('Table'));
+      button(actions,'Entry.Items',openPicker,'more');
+    }
   }
   function countdown() {
     if(byId('count')&&state.fault) byId('count').textContent=entry('Retry',state.fault);
@@ -135,11 +154,16 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     document.documentElement.lang=state.locale.toLowerCase();
     byId('lang').textContent=text('Locale.Toggle');
     byId('intro').textContent=entry('Preview');
+    document.querySelector('.book-title').textContent=entry('Book');
     document.title=text('Brand.Title')+' · '+text('Host.Title');
     const mode=state.fault?'fault':state.pending?'busy':!state.current?'lobby':state.current.details?'owner':'guest';
     document.body.dataset.mode=mode;
+    document.body.toggleAttribute('data-exhibit',mode==='lobby' && !!state.canWatch);
+    document.body.toggleAttribute('data-saved',mode==='lobby' && state.sessions.length>0);
+    stage.setAttribute('aria-busy',String(mode==='busy'));
     document.body.dataset.skin=mode==='owner'&&state.chosen==='baton'?'scifi':'hearth';
     document.documentElement.scrollTop=0;
+    pageSize.disconnect();
     stage.replaceChildren();
     if(mode==='busy') {
       add(panel('working'),'h2','',entry('Pending'));

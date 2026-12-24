@@ -4,17 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#140e09">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Aetherion">
+<meta name="format-detection" content="telephone=no">
 <title>Aetherion · Pilot 2</title>
 <link rel="stylesheet" href="/launch.css">
+<link rel="stylesheet" href="/client/phone.css">
+<link rel="preload" href="/art/mobile-launch-clean.png" as="image" media="(max-width: 900px)">
+<script id="dictionary" type="application/json">__AETHERION_DICTIONARY__</script>
 <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body data-mode="boot">
 <main id="app">
- <header><div class="brand"><h1>Aetherion</h1><span id="intro"></span></div>
- <button type="button" id="lang">EN / RU</button></header>
- <div id="stage" aria-live="polite" aria-atomic="false"></div>
+ <header><div class="brand"><h1>Aetherion</h1><span class="book-title"></span><span id="intro"></span></div>
+ <div class="controls">
+ <button type="button" id="screen" hidden>
+ <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+ <path class="expand" d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+ <path class="contract" d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21"/>
+ </svg></button>
+ <button type="button" id="lang">EN / RU</button></div></header>
+ <div id="stage" aria-live="polite" aria-atomic="false"><a class="boot" href="/" aria-label="Aetherion">↻</a></div>
  <dialog id="picker" aria-labelledby="choiceTitle"><div id="tray"></div></dialog>
 </main></body>
 </html>

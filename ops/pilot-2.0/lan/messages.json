@@ -7,7 +7,10 @@
     "UI.Host.CreateSession": "Новая сессия",
     "UI.Item.UnidentifiedTitle": "Неопознанный предмет",
     "UI.Item.UnidentifiedDesc": "Свойства пока неизвестны.",
-    "UI.Table.RollPerception": "Бросить d20 · Восприятие ({Modifier})",
+    "UI.Table.RollSkillCheck": "Бросить d20 · {skill} ({signedModifier})",
+    "UI.Table.FreeSpeechWarn": "Предупредить союзника вслух",
+    "UI.Table.ReactionCastSpell": "Сотворить «{spellName}» (реакция)",
+    "UI.Table.ReactionDecline": "Не тратить реакцию",
     "UI.Table.ReactionReady": "Реакция: готова",
     "UI.Error.Disconnected": "Связь со столом прервана",
     "UI.Error.RetryNow": "Повторить сейчас",
@@ -62,7 +65,14 @@
     "UI.Entry.rubber": "Резина",
     "UI.Entry.leather": "Кожа",
     "UI.Entry.quarterstaff": "Боевой посох",
-    "UI.Entry.club": "Дубинка"
+    "UI.Entry.club": "Дубинка",
+    "UI.Entry.Fullscreen": "На весь экран",
+    "UI.Entry.ExitFullscreen": "Выйти из полноэкранного режима",
+    "UI.Entry.Table": "Стол",
+    "UI.Entry.Book": "Личная книга",
+    "UI.Entry.Items": "Предметы",
+    "UI.Entry.Connected": "Подключено к столу",
+    "UI.Entry.UnknownResponse": "Не удалось проверить предмет гостя."
   },
   "EN": {
     "UI.Brand.Title": "AETHERION",
@@ -72,7 +82,10 @@
     "UI.Host.CreateSession": "New session",
     "UI.Item.UnidentifiedTitle": "Unidentified item",
     "UI.Item.UnidentifiedDesc": "Its properties are unknown.",
-    "UI.Table.RollPerception": "Roll d20 · Perception ({Modifier})",
+    "UI.Table.RollSkillCheck": "Roll d20 · {skill} ({signedModifier})",
+    "UI.Table.FreeSpeechWarn": "Warn ally aloud",
+    "UI.Table.ReactionCastSpell": "Cast {spellName} (Reaction)",
+    "UI.Table.ReactionDecline": "Decline reaction",
     "UI.Table.ReactionReady": "Reaction: Ready",
     "UI.Error.Disconnected": "Connection to table interrupted",
     "UI.Error.RetryNow": "Retry now",
@@ -127,6 +140,13 @@
     "UI.Entry.rubber": "Rubber",
     "UI.Entry.leather": "Leather",
     "UI.Entry.quarterstaff": "Quarterstaff",
-    "UI.Entry.club": "Club"
+    "UI.Entry.club": "Club",
+    "UI.Entry.Fullscreen": "Full screen",
+    "UI.Entry.ExitFullscreen": "Exit full screen",
+    "UI.Entry.Table": "Table",
+    "UI.Entry.Book": "Personal book",
+    "UI.Entry.Items": "Items",
+    "UI.Entry.Connected": "Connected to the table",
+    "UI.Entry.UnknownResponse": "Could not verify the shared item."
   }
 }

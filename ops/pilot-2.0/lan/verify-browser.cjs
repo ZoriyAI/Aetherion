@@ -36,7 +36,6 @@ if(!url || new URL(url).protocol!=='http:' || new URL(url).pathname!=='/') throw
     if(!i) {
       await owner.locator('.share').click();
       await owner.locator('.item .online').waitFor();
-      await guest.reload();
       await guest.locator('.watch').click();
       await guest.locator('body[data-mode=guest] .home').waitFor();
       assert.equal(await guest.locator('.share,.save,.fact,.choice:visible').count(),0);
@@ -48,7 +47,6 @@ if(!url || new URL(url).protocol!=='http:' || new URL(url).pathname!=='/') throw
       await capture(guest,'guest-320');
       await owner.locator('.share').click();
       await owner.locator('.share').waitFor();
-      await guest.locator('.home').click();
       await guest.locator('.choice').first().waitFor();
       assert.equal(await guest.locator('.watch,.save').count(),0);
       console.log('Same address, no code, guest disclosure and owner-only revoke PASS');

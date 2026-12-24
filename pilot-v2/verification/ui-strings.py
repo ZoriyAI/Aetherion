@@ -10,7 +10,9 @@ root = Path(__file__).resolve().parents[1]
 directory = root / "localization/table"
 rows = list(csv.DictReader((directory/"review.csv").read_text(encoding="utf-8-sig").splitlines()))
 keys = [row["Key"] for row in rows]
-if len(keys) != len(set(keys)) or len(rows) < 12:
+required = {'UI.Table.RollSkillCheck','UI.Table.FreeSpeechWarn','UI.Table.ReactionCastSpell',
+            'UI.Table.ReactionDecline','UI.Entry.Book','UI.Entry.Items','UI.Entry.Table'}
+if len(keys) != len(set(keys)) or not required.issubset(keys):
     raise ValueError("Missing or duplicate keys")
 outputs = {}
 dictionary = {}
@@ -28,7 +30,7 @@ for culture, field, plural in [
         arguments = lambda pattern: sorted(name for _, name, _, _ in Formatter().parse(pattern) if name is not None)
         if not value.strip() or arguments(value) != arguments(row["SourceString"]):
             raise ValueError(key)
-        if key == 'UI.Table.RollPerception' and arguments(value) != ['Modifier']:
+        if key == 'UI.Table.RollSkillCheck' and arguments(value) != ['signedModifier', 'skill']:
             raise ValueError('Hardcoded roll modifier')
         dictionary[locale][key] = value
         po.append("")
