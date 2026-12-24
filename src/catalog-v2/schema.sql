@@ -78,3 +78,19 @@ CREATE TABLE canonical_key_aliases(
 ) STRICT;
 -- Offer identity is separate from its target. Actual stock and price remain per merchant in campaign state.
 CREATE TABLE trade_offers(offer_id TEXT PRIMARY KEY CHECK(offer_id LIKE 'market:%'),entity_id TEXT REFERENCES mech_equipment) STRICT;
+-- Evidence is part of the immutable candidate, bound to the reviewed source entity.
+-- Existing pinned files remain valid: these additive tables are built only in new candidates.
+CREATE TABLE entity_part_evidence(
+ entity_id TEXT NOT NULL,part_id TEXT NOT NULL,
+ source_entity_id TEXT NOT NULL REFERENCES catalog_entities,source_hash TEXT NOT NULL CHECK(length(source_hash)=64),
+ source_field TEXT NOT NULL CHECK(source_field IN ('descriptionEn','nameEn')),excerpt TEXT NOT NULL,
+ provenance_json TEXT NOT NULL CHECK(json_valid(provenance_json)),rationale_json TEXT NOT NULL CHECK(json_valid(rationale_json)),
+ PRIMARY KEY(entity_id,part_id),FOREIGN KEY(entity_id,part_id) REFERENCES entity_parts(entity_id,part_id)
+) STRICT;
+CREATE TABLE entity_relation_evidence(
+ source TEXT NOT NULL,kind TEXT NOT NULL,target TEXT NOT NULL,
+ source_entity_id TEXT NOT NULL REFERENCES catalog_entities,source_hash TEXT NOT NULL CHECK(length(source_hash)=64),
+ source_field TEXT NOT NULL CHECK(source_field IN ('descriptionEn','nameEn')),excerpt TEXT NOT NULL,
+ provenance_json TEXT NOT NULL CHECK(json_valid(provenance_json)),rationale_json TEXT NOT NULL CHECK(json_valid(rationale_json)),
+ PRIMARY KEY(source,kind,target),FOREIGN KEY(source,kind,target) REFERENCES entity_relations(source,kind,target)
+) STRICT;

@@ -45,6 +45,20 @@ export function catalogReferenceTargets(key:string):string[]|undefined{
  if(!current)return
  return current.db.prepare('SELECT entity_id FROM canonical_key_aliases WHERE legacy_key=? ORDER BY entity_id').pluck().all(key) as string[]
 }
+// Translate identity, never display names. The public index additionally namespaces
+// taxonomies by category. An unresolved book key must not fall through to FTS.
+export function catalogPublicKey(id:string):string|undefined{
+ if(!current)return id
+ if(id.startsWith('market:')){
+  return current.db.prepare('SELECT offer_id FROM trade_offers WHERE offer_id=?').pluck().get(id) as string|undefined
+ }
+ const entry=current.db.prepare(`SELECT legacy_key,domain,category FROM catalog_entities
+  WHERE entity_id=? AND admission IN ('accepted','reference')`).get(id) as
+  {legacy_key:string;domain:string;category:string}|undefined
+ if(!entry)return
+ const slug=entry.legacy_key.slice(entry.legacy_key.indexOf(':')+1)
+ return entry.domain==='rule_taxonomy'?'rule_taxonomy:'+entry.category+':'+slug:entry.legacy_key
+}
 export function offerTarget(id:string):{entityId:string|null;ru:string|null;en:string|null}|undefined{
  if(!current)return
  const row=current.db.prepare(`SELECT o.entity_id AS entityId,e.name_ru AS ru,e.name_en AS en

@@ -1,4 +1,5 @@
-import {openCatalogObserver,sceneObjectNames} from './catalog-v2/observer.ts'
+import {openLiveCatalogObserver,type PersonalObserverAlias} from './catalog-v2/observer-live.ts'
+import {openCatalogObserver,sceneObjectNames,sceneInstanceView} from './catalog-v2/observer.ts'
 import {openCampaignCatalogPins,type CampaignCatalogPins} from './catalog-v2/campaign-pins.ts'
 import {localizeSrdFoes} from './party-encounter.ts'
 import {ensureHeroPurse} from './economy-purse.ts'
@@ -24,7 +25,7 @@ import {prepareTableWorld} from './table-world-content.ts'
 import {prepareDevice,seatProfile,publicDevice,queuePlan,decidePlan,deviceActions,combatProposal,directCombatDeclaration,privateInfo,commitPublicNarration,seatObservations} from './shared-device.ts'
 import type {SeatIndex} from '../engine/shared_phone_table_orchestrator_v16.ts'
 
-type Packet={geometry_digest?:string,locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
+type Packet={observer_alias?:PersonalObserverAlias,geometry_digest?:string,locale?:Config['locale'],table_mode?:'shared_device'|'multi_device',seat_index?:SeatIndex,reaction_seconds?:number,type:string,campaign_id:string,player_id:string,turn_id:string,state_version:number,seat_token?:string,
  player_count?:number,config?:Config&{startLevel?:number},offline?:boolean,invite_code?:string,hero?:HeroRequest,
  action?:string,text?:string,mode?:string,intent_mode?:'declaration'|'draft',target_player_id?:string,window_id?:string,proposal_id?:string,
  accept?:boolean,decision?:string,action_id?:string}
@@ -32,11 +33,11 @@ type Row={id:string,owner:string,state_version:number,player_count_target:number
 type Seat={player_id:string,seat_index:number}
 type Whisper={from:string,recipient_id:string,text:string,turn_id:string}
 type DecisionReply={state_version:number,panels:ReturnType<typeof tablePanels>,panelActions:ReturnType<typeof deviceActions>}
-type Update={privateInfo?:ReturnType<typeof privateInfo>&Partial<DecisionReply>,audience:'all'|'self'|'pair',result:'ok'|'stale'|'duplicate',seat_token?:string,whisper?:Whisper}
+type Update={privateInfo?:ReturnType<typeof privateInfo>&Partial<DecisionReply>&{sceneInstances?:ReturnType<typeof sceneInstanceView>},audience:'all'|'self'|'pair',result:'ok'|'stale'|'duplicate',seat_token?:string,whisper?:Whisper}
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
 const token=()=>randomBytes(32).toString('base64url')
 const digest=(t:string)=>createHash('sha256').update(t).digest('hex')
-const authority=new Set(['PRIVATE_REVEAL','DECLINE_ALL','SEAT_JOIN','SEAT_READY','SEAT_RESUME','TABLE_START','FLOOR_REQUEST','FLOOR_PASS',
+const authority=new Set(['TABLE_OBSERVER_ALIAS','PRIVATE_REVEAL','DECLINE_ALL','SEAT_JOIN','SEAT_READY','SEAT_RESUME','TABLE_START','FLOOR_REQUEST','FLOOR_PASS',
  'TABLE_ACTION','TABLE_SAY','TABLE_PROPOSE','STAKE_CONFIRM','REACTION_DECISION'])
 export function isPartyPacket(m:Packet){return authority.has(m.type)||(m.type==='SESSION_CREATE'&&(m.player_count!==1||m.table_mode==='shared_device'))}
 
@@ -137,6 +138,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   const changed=db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?')
    .run(JSON.stringify(state),row.id,row.state_version)
   if(!changed.changes)fail('stale')
+  liveObserver.table(row.id,state)
   row.state_version++
  }
  async function create(m:Packet){
@@ -164,6 +166,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    db.prepare('INSERT INTO campaigns(id,owner,player_count_target,state_version,state) VALUES(?,?,?,0,?)')
     .run(m.campaign_id,m.player_id,count,JSON.stringify(scene))
    catalogPins.pinNew(m.campaign_id,creationIdentity)
+   liveObserver.table(m.campaign_id,scene)
    db.prepare('INSERT INTO party_rooms VALUES(?,?)').run(m.campaign_id,invite)
    const key=addSeat(m,1)
    if(shared)for(let i=2;i<=count;i++)addSeat({...m,player_id:randomUUID(),turn_id:randomUUID()},i)
@@ -179,16 +182,20 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   bindSrdSnapshot(saved)
   for(const actor of Object.values(saved.actors))ensureHeroPurse(actor.hero)
   verifyGrid(row.id,saved.combat?.tacticalScene)
+  liveObserver.table(row.id,saved)
   return saved
  }
  const observer=openCatalogObserver(db,id=>catalogPins.verify(id))
+ const liveObserver=openLiveCatalogObserver(db,observer,catalogPins)
  function project(id:string,player:string){
   const row=room(id),members=seats(id)
   if(!members.some(p=>p.player_id===player))fail('seat_denied')
-  const scene=readScene(row)
-  if(scene.shared&&row.owner!==player)fail('seat_denied')
-  const contentLocale=scene.config.locale,locale=scene.locales?.[player]??contentLocale
-  localizeScene(scene,locale);localizeTableDecisions(scene)
+  const source=readScene(row)
+  if(source.shared&&row.owner!==player)fail('seat_denied')
+  const contentLocale=source.config.locale,locale=source.locales?.[player]??contentLocale
+  localizeScene(source,locale)
+  const scene=liveObserver.playerTable(row.id,source,source.shared?null:player)
+  localizeTableDecisions(scene)
   const a=scene.actors[player],roster=scene.config.worldRoster!
   const list=(items:{canonicalId:string,diegeticName:string,playerDescription?:string}[])=>items.map(x=>({id:x.canonicalId.split(':')[1],name:x.diegeticName,description:x.playerDescription}))
   const rawCombat=scene.combat?partyCombatView(scene.combat,scene.actors,scene.shared&&scene.floor?scene.floor:player):undefined
@@ -207,7 +214,7 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
   const publicMessages=db.prepare('SELECT player_id AS "from",mode,body AS text,turn_id FROM table_messages WHERE campaign_id=? AND recipient_id IS NULL ORDER BY seq DESC LIMIT 60')
   const privateMessages=db.prepare(`SELECT sender_id AS "from",recipient_id,text,turn_id FROM private_whispers WHERE campaign_id=? AND (sender_id=? OR recipient_id=?) ORDER BY rowid DESC LIMIT 60`)
   const objects=scene.campaign?sceneObjectNames(observer,id,scene.campaign.current,scene.shared?null:player,locale):[]
-  return {type:'ROOM_SYNC',...(objects.length?{sceneObjects:objects}:{}),campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
+  return {type:'ROOM_SYNC',...(objects.length?{sceneObjects:objects,sceneInstances:sceneInstanceView(observer,id,scene.campaign!.current,scene.shared?null:player,locale)}:{}),campaign_id:id,player_id:player,host_id:row.owner,state_version:row.state_version,
    locale,content_locale:contentLocale,player_count:row.player_count_target,phase:scene.phase,strictDnd2024:scene.config.strictDnd2024===true,startLevel:scene.level,
    ...(row.owner===player&&!scene.shared?{invite_code:row.invite}:{}),last_public_roll:scene.lastPublicRoll,reaction_seconds:scene.reactionSeconds,
    world:{title:roster.ontology.worldName,prompt:scene.config.worldPrompt,setting:scene.config.setting,classes:list(roster.classes),species:list(roster.species),backgrounds:list(roster.backgrounds)},
@@ -279,11 +286,20 @@ export function openPartyTable(db:Database.Database,worldOnly:(config:Config|und
    if(!s.shared||!s.actors[p])return fail('seat_denied')
    if(m.state_version!==row.state_version)return {result:'stale',audience:'self'}
    localizeScene(s,m.locale??s.config.locale)
-   const info=privateInfo(s,p,m.seat_index!)
+   const privateScene=liveObserver.playerTable(row.id,s,p)
+   const info={...privateInfo(privateScene,p,m.seat_index!),...(s.campaign?{sceneInstances:sceneInstanceView(observer,row.id,s.campaign.current,p,s.config.locale)}:{})}
    if(m.mode!=='decision')return {result:'ok',audience:'self',privateInfo:info}
-   const panelBody={...info,observations:[],state_version:row.state_version,panels:tablePanels(s,p),
-    panelActions:s.floor===p?deviceActions(s,p).filter(a=>privatePanelCommand(a.id)):[]}
+   const panelBody={...info,observations:[],state_version:row.state_version,panels:tablePanels(privateScene,p),
+    panelActions:s.floor===p?deviceActions(privateScene,p).filter(a=>privatePanelCommand(a.id)):[]}
    return {result:'ok',audience:'self',privateInfo:panelBody}
+  }
+  if(m.type==='TABLE_OBSERVER_ALIAS'){
+   if(!s.actors[p]||!s.campaign)return fail('missing')
+   if(m.state_version!==row.state_version)return {result:'stale',audience:'self'}
+   liveObserver.personalAlias(row.id,s.campaign.current,p,m.observer_alias)
+   save(row,s)
+   record(m,row.state_version)
+   return {result:'ok',audience:'self'}
   }
   if(m.type==='TABLE_SAY'){
    if(s.shared)fail('invalid_mode')

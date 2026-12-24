@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "scope": {
+    "ru": "Проверенная часть существующих строк SRD 5.2. Полнота анатомии каталога не заявлена. Нет вымышленных частей доспехов, связей экземпляров или временно создаваемых частей. КД, цены и правила не меняются.",
+    "en": "Reviewed subset of existing SRD 5.2 rows. Complete catalog anatomy is not claimed. No invented armor parts, instance relationships, or temporarily created parts. AC, prices, and rules are unchanged."
+  },
+  "parts": [
+    {
+      "entityKey": "gear:hunting-trap",
+      "partId": "toothed-ring",
+      "roleId": "part:core",
+      "materialId": "mat:steel",
+      "structural": true,
+      "evidence": {
+        "entityKey": "gear:hunting-trap",
+        "sourceHash": "17e32c83c4c28ddc7b96e68c2c07a267164796f5efb24215efccf7b0d373df55",
+        "field": "descriptionEn",
+        "excerpt": "a sawtooth steel ring",
+        "rationale": {
+          "ru": "Стальное зубчатое кольцо образует основу ловушки. Материал пластины и цепи не установлен.",
+          "en": "The toothed steel ring forms the trap core. Plate and chain materials are not established."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:dagger-of-venom",
+      "partId": "blade",
+      "roleId": "part:blade",
+      "materialId": null,
+      "structural": true,
+      "evidence": {
+        "entityKey": "magic_item:dagger-of-venom",
+        "sourceHash": "c9626f8d7751c10db8eac0d3ea830e2e27f7a7b4174509a82c93c19990a3c3d3",
+        "field": "descriptionEn",
+        "excerpt": "coat the blade with poison",
+        "rationale": {
+          "ru": "Подтверждён постоянный клинок, но не его материал. Временный яд не является статическим покрытием.",
+          "en": "A permanent blade is explicit, but its material is unknown. Temporary poison is not a static coating."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:sun-blade",
+      "partId": "hilt",
+      "roleId": "part:hilt",
+      "materialId": null,
+      "structural": true,
+      "evidence": {
+        "entityKey": "magic_item:sun-blade",
+        "sourceHash": "e6d9aba4029015a43de0658e0b4b50a6feb3fe78e5914cdd67d13be4ae6ff452",
+        "field": "descriptionEn",
+        "excerpt": "This item appears to be a sword hilt.",
+        "rationale": {
+          "ru": "Рукоять существует постоянно; создаваемый действием клинок не записывается как постоянная часть. Материал рукояти неизвестен.",
+          "en": "The hilt persists; the action-created blade is not recorded as a permanent part. Hilt material is unknown."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:iron-flask",
+      "partId": "flask-body",
+      "roleId": "part:core",
+      "materialId": "mat:iron",
+      "structural": true,
+      "evidence": {
+        "entityKey": "magic_item:iron-flask",
+        "sourceHash": "091ac98de203cd47a4ecef9cf229f53e310bf0b8778df4dc3cc5f97bbce40476",
+        "field": "descriptionEn",
+        "excerpt": "this brass-stoppered iron flask",
+        "rationale": {
+          "ru": "Железо описывает корпус, а не пробку и не все части предмета.",
+          "en": "Iron describes the flask body, not the stopper or every part of the item."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:iron-flask",
+      "partId": "stopper",
+      "roleId": "part:clasp",
+      "materialId": null,
+      "structural": false,
+      "evidence": {
+        "entityKey": "magic_item:iron-flask",
+        "sourceHash": "091ac98de203cd47a4ecef9cf229f53e310bf0b8778df4dc3cc5f97bbce40476",
+        "field": "descriptionEn",
+        "excerpt": "this brass-stoppered iron flask",
+        "rationale": {
+          "ru": "Пробка — закрывающая деталь. Латунь отсутствует в словаре материалов, поэтому точное описание сохранено в доказательстве, а material_id неизвестен.",
+          "en": "The stopper is a closure. Brass is absent from the material vocabulary, so the exact description is retained in evidence and material_id is unknown."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:decanter-of-endless-water",
+      "partId": "stopper",
+      "roleId": "part:clasp",
+      "materialId": null,
+      "structural": false,
+      "evidence": {
+        "entityKey": "magic_item:decanter-of-endless-water",
+        "sourceHash": "aa2262986b85b8efecd911e95d71057b4f90d587a248183612c220d9fb728c98",
+        "field": "descriptionEn",
+        "excerpt": "remove the stopper",
+        "rationale": {
+          "ru": "Источник подтверждает съёмную пробку; материал неизвестен.",
+          "en": "The source confirms a removable stopper; material is unknown."
+        }
+      }
+    },
+    {
+      "entityKey": "magic_item:efreeti-bottle",
+      "partId": "stopper",
+      "roleId": "part:clasp",
+      "materialId": null,
+      "structural": false,
+      "evidence": {
+        "entityKey": "magic_item:efreeti-bottle",
+        "sourceHash": "c0b5cc14a535ad78f7f04ac17a36a04c50caf26c2f78eac5cce24d4d572ad8f2",
+        "field": "descriptionEn",
+        "excerpt": "remove the stopper of this painted brass bottle",
+        "rationale": {
+          "ru": "Источник подтверждает пробку; латунь бутылки не наследуется пробкой.",
+          "en": "The source confirms a stopper; the bottle brass material does not propagate to the stopper."
+        }
+      }
+    }
+  ],
+  "relations": [
+    {
+      "source": "magic_item:dagger-of-venom",
+      "kind": "is_a",
+      "target": "weapon:dagger",
+      "evidence": {
+        "entityKey": "magic_item:dagger-of-venom",
+        "sourceHash": "c9626f8d7751c10db8eac0d3ea830e2e27f7a7b4174509a82c93c19990a3c3d3",
+        "field": "nameEn",
+        "excerpt": "Dagger of Venom",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:dagger-plus-1",
+      "kind": "is_a",
+      "target": "weapon:dagger",
+      "evidence": {
+        "entityKey": "magic_item:dagger-plus-1",
+        "sourceHash": "298363ea48d5c3c07c400dd193a088efad4ef19fa0f5cd19181afec80d9fd2b1",
+        "field": "nameEn",
+        "excerpt": "Dagger (+1)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:dagger-plus-2",
+      "kind": "is_a",
+      "target": "weapon:dagger",
+      "evidence": {
+        "entityKey": "magic_item:dagger-plus-2",
+        "sourceHash": "d1096a7cc4062ca4fc653b404588052acfadc5f0917683edcf0e3c9e90712cc6",
+        "field": "nameEn",
+        "excerpt": "Dagger (+2)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:dagger-plus-3",
+      "kind": "is_a",
+      "target": "weapon:dagger",
+      "evidence": {
+        "entityKey": "magic_item:dagger-plus-3",
+        "sourceHash": "4c7eb4b178a2166ebd170bee2dcf99328ba10790010d99d771e74ecd0e0639b5",
+        "field": "nameEn",
+        "excerpt": "Dagger (+3)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:flame-tongue-longsword",
+      "kind": "is_a",
+      "target": "weapon:longsword",
+      "evidence": {
+        "entityKey": "magic_item:flame-tongue-longsword",
+        "sourceHash": "69fd496db5470b08b833fd345362bee7f104b641f5e841c00473129b771792e3",
+        "field": "nameEn",
+        "excerpt": "Flame Tongue Longsword",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:flame-tongue-greatsword",
+      "kind": "is_a",
+      "target": "weapon:greatsword",
+      "evidence": {
+        "entityKey": "magic_item:flame-tongue-greatsword",
+        "sourceHash": "88b7493a7468835d269aa1e36146fcf489c33108ecccfb66606f66fea6c7ff1e",
+        "field": "nameEn",
+        "excerpt": "Flame Tongue Greatsword",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:flame-tongue-shortsword",
+      "kind": "is_a",
+      "target": "weapon:shortsword",
+      "evidence": {
+        "entityKey": "magic_item:flame-tongue-shortsword",
+        "sourceHash": "98d3c99788fcf4dd2caed5d10efa8fb3ff24f1b1faf41dc84eb7b707e062cc3b",
+        "field": "nameEn",
+        "excerpt": "Flame Tongue Shortsword",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-glaive",
+      "kind": "is_a",
+      "target": "weapon:glaive",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-glaive",
+        "sourceHash": "5bd68983b11557de1d96a471bc43cbe2dc613f96aa47e40ce880d60af59b5a5e",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Glaive)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-greatsword",
+      "kind": "is_a",
+      "target": "weapon:greatsword",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-greatsword",
+        "sourceHash": "56611f1d49260c2daddd60e4bb2e9a915052a2886d12d257cb2513ed406ba32b",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Greatsword)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-longsword",
+      "kind": "is_a",
+      "target": "weapon:longsword",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-longsword",
+        "sourceHash": "c24f24a18b3b1bd13fe0d34023886a6f00f29b8cf1d9ce94139bdfe49df9a59a",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Longsword)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-rapier",
+      "kind": "is_a",
+      "target": "weapon:rapier",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-rapier",
+        "sourceHash": "aac40db83ac1915551c7aed6098f102bed257387f44076ada51d010bdfe3d534",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Rapier)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-scimitar",
+      "kind": "is_a",
+      "target": "weapon:scimitar",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-scimitar",
+        "sourceHash": "cb7cec4bf708e8209bd2bfd548c7e756630bc656327cdfe14c7f8ed8a3f25512",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Scimitar)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:frost-brand-shortsword",
+      "kind": "is_a",
+      "target": "weapon:shortsword",
+      "evidence": {
+        "entityKey": "magic_item:frost-brand-shortsword",
+        "sourceHash": "93344142ed766f03172a56aef3f0bb2edfb8677cab89a244365b8b620327b970",
+        "field": "nameEn",
+        "excerpt": "Frost Brand (Shortsword)",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:longsword-of-life-stealing",
+      "kind": "is_a",
+      "target": "weapon:longsword",
+      "evidence": {
+        "entityKey": "magic_item:longsword-of-life-stealing",
+        "sourceHash": "5d1dced4bbd732887d04ef65c271840866ce796a76927c7c411f5b1a414488c8",
+        "field": "nameEn",
+        "excerpt": "Longsword of Life Stealing",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:greatsword-of-life-stealing",
+      "kind": "is_a",
+      "target": "weapon:greatsword",
+      "evidence": {
+        "entityKey": "magic_item:greatsword-of-life-stealing",
+        "sourceHash": "6fa2e055b12c733eb924b423754cdc0a50a351658b515eaa793753e9a01ee661",
+        "field": "nameEn",
+        "excerpt": "Greatsword of Life Stealing",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    },
+    {
+      "source": "magic_item:shortsword-of-life-stealing",
+      "kind": "is_a",
+      "target": "weapon:shortsword",
+      "evidence": {
+        "entityKey": "magic_item:shortsword-of-life-stealing",
+        "sourceHash": "60860144406b3bd6d2df0902fa1a3a58bdac00f1b2fe1ce0b99cc3eadfda4105",
+        "field": "nameEn",
+        "excerpt": "Shortsword of Life Stealing",
+        "rationale": {
+          "ru": "Именованный вариант базового оружия из категории weapon; связь классификации не переносит материал, цену или активный эффект.",
+          "en": "A named base weapon variant in category weapon; classification does not propagate material, price, or active effects."
+        }
+      }
+    }
+  ]
+}

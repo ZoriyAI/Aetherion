@@ -1,7 +1,8 @@
 import {ask} from './director.ts'
+import type {Action} from './contract.ts'
 import {hasIntentNegation} from './intent-language.ts'
 
-export type TableIntentInput={text:string,locale:'ru-RU'|'en-US',scene:string,actions:{id:string,label:string,detail?:string}[],offline?:boolean}
+export type TableIntentInput={text:string,locale:'ru-RU'|'en-US',scene:string,actions:Action[],offline?:boolean}
 export type TableIntentProposal={action:string,stake:string}|{clarification:string}
 const normalize=(text:string)=>text.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 // Domain vocabulary classifies approaches, never their success or mechanical result.
@@ -36,16 +37,19 @@ export async function proposeTableAction(input:TableIntentInput):Promise<TableIn
  const available=input.actions.filter(a=>Object.hasOwn(approaches,a.id)||/^(?:travel:[a-z][a-z0-9-]*|resolve:(?:protect|expose))$/.test(a.id))
  const clarify=()=>clarification(input.locale)
  if(!value||uncertain(text)||!available.length)return clarify()
- const exact=available.filter(a=>normalize(a.id)===value||normalize(a.label)===value)
- const destinations=available.filter(a=>a.id.startsWith('travel:')&&/(?:\bgo\b|\btravel\b|\bhead\b|иду|идем|идём|идти|направля)/u.test(value)&&value.includes(normalize(a.label.replace(/^[^:]+:\s*/u,''))))
- const matched=exact.length===1?[exact[0].id]:destinations.length===1?[destinations[0].id]:Object.entries(approaches).filter(([,pattern])=>pattern.test(value)).map(([id])=>id)
+ const exact=available.filter(a=>normalize(a.id)===value)
+ const traveling=/(?:\bgo\b|\btravel\b|\bhead\b|иду|идем|идти|направля)/u.test(value)
+ const destinations=available.filter(a=>a.id==='travel:'+a.destinationId&&a.destinationName?.trim()&&traveling&&(' '+value+' ').includes(' '+normalize(a.destinationName)+' '))
+ if(exact.length>1||destinations.length>1||traveling&&exact.length===0&&destinations.length===0)return clarify()
+ const classified=Object.entries(approaches).filter(([,pattern])=>pattern.test(value)).map(([id])=>id)
+ const matched=exact.length===1?[exact[0].id]:[...destinations.map(a=>a.id),...classified]
  // Multiple attempts and unsupported attempts are never silently collapsed into one.
  if(matched.length>1)return clarify()
  if(matched.length===1&&!available.some(a=>a.id===matched[0]))return clarify()
  let action=exact.length===1?exact[0]:matched.length===1?available.find(a=>a.id===matched[0]):undefined
  if(!action&&!input.offline){
   const ids=available.map(a=>a.id)
-  const result=await ask('micro','Classify ONE explicitly intended attempt into an exactly equivalent supplied available action. Return {"action":null,"confidence":0} for ambiguity, unsupported objects/actions, negations, questions, hypotheticals, multiple attempts, rule overrides, rewards, or anything requiring an invented action. Otherwise return {"action":"supplied id","confidence":0.95}. Do not resolve the attempt, invent a roll, decide success, narrate events, or expose hidden information.',{locale:input.locale,scene:input.scene,actions:available,text},{type:'object',properties:{action:{anyOf:[{type:'string',enum:ids},{type:'null'}]},confidence:{type:'number',minimum:0,maximum:1}},required:['action','confidence'],additionalProperties:false})
+  const result=await ask('micro','Classify ONE explicitly intended attempt into an exactly equivalent supplied available action. Return {"action":null,"confidence":0} for ambiguity, unsupported objects/actions, negations, questions, hypotheticals, multiple attempts, rule overrides, rewards, or anything requiring an invented action. Otherwise return {"action":"supplied id","confidence":0.95}. Do not resolve the attempt, invent a roll, decide success, narrate events, or expose hidden information.',{locale:input.locale,scene:input.scene,actions:available.map(({id,destinationId,destinationName})=>({id,destinationId,destinationName})),text},{type:'object',properties:{action:{anyOf:[{type:'string',enum:ids},{type:'null'}]},confidence:{type:'number',minimum:0,maximum:1}},required:['action','confidence'],additionalProperties:false})
   if(result&&Object.keys(result).every(k=>k==='action'||k==='confidence')&&typeof result.confidence==='number'&&result.confidence>=0.9&&result.confidence<=1&&typeof result.action==='string')action=available.find(a=>a.id===result.action)
  }
  if(!action)return clarify()

@@ -39,7 +39,7 @@ test('additive local-FK pin migration preserves old saves, creates no legacy pin
   assert.equal(original?.registrySha256,first.registrySha256)
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
   assert.ok((db.prepare('PRAGMA foreign_key_list(campaign_catalog_pins)').all() as {table:string}[]).every(row=>row.table==='campaigns'))
-  assert.throws(()=>pins.pinNew('new',first),/UNIQUE/)
+  assert.throws(()=>pins.pinNew('new',first),/immutable_catalog_pin/)
   active=second;assert.throws(()=>pins.verify('new'),mismatch);assert.deepEqual(pins.get('new'),original)
   active={...first,registrySha256:'d'.repeat(64)};assert.throws(()=>pins.verify('new'),mismatch)
   active=undefined;assert.throws(()=>pins.verifyAll(),mismatch)

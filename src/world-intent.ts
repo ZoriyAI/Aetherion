@@ -48,7 +48,7 @@ function actionsFor(entry:DiegeticEntry,available:Action[]):Action[]{
  if(kind==='feat')return available.filter(a=>a.id===id||a.id.startsWith('class:')&&!a.id.startsWith('class:spell:')&&a.id.endsWith(`:${id}`))
  if(kind==='item'){
   if(id==='potion'||id==='potion_healing')return available.filter(a=>a.id==='potion')
-  if(weaponIds.has(id))return available.filter(a=>a.id==='attack')
+  if(weaponIds.has(id))return available.filter(a=>a.id==='attack'&&a.weaponId===id)
   // An item with multiple charge choices requires a deliberate choice, never the first one.
   return available.filter(a=>a.id===`item:${id}`||a.id.startsWith(`pilot:cast:${id}:`))
  }
@@ -60,7 +60,7 @@ export function resolveWorldCommand(input:string,roster:WorldRoster,available:Ac
  if(reported.test(input))return
  const positive=positiveClauses(input)
  if(!positive.length)return negative.test(normalize(input))?{error:'clarification'}:undefined
- const candidates=new Map<string,DiegeticEntry>();let missingSpell=false,needsClarification=false
+ const candidates=new Map<string,DiegeticEntry>();let missingSpell=false,needsClarification=false,genericAttack=false
  for(const clause of positive){
   const verb=command.exec(clause)!,domain=commandDomain(verb[0]);const body=clause.slice(verb.index+verb[0].length)
   if(domain==='observe')continue
@@ -79,7 +79,12 @@ export function resolveWorldCommand(input:string,roster:WorldRoster,available:Ac
   const target=/\s(?:at|on|against|towards?|into|на|по|против|в|во|к)\s/gu
   const targetStart=[...body.matchAll(target)].find(preposition=>![...hits,...excluded].some(hit=>hit.start<=preposition.index+1&&hit.end>preposition.index+preposition[0].length-1))?.index??body.length
   const objectHits=hits.filter(hit=>hit.start<targetStart),wrongDomain=excluded.filter(hit=>hit.start<targetStart)
-  if(!objectHits.length){if(domain==='spell')missingSpell=true;else if(domain==='consume'||wrongDomain.length)needsClarification=true;continue}
+  if(!objectHits.length){
+   if(domain==='spell')missingSpell=true
+   else if(domain==='attack'&&!body.trim())genericAttack=true
+   else if(domain==='consume'||domain==='attack'||wrongDomain.length)needsClarification=true
+   continue
+  }
   // Do not reinterpret a complete incompatible name as its shorter embedded alias.
   if(objectHits.some(hit=>wrongDomain.some(other=>other.start<=hit.start&&other.end>=hit.end&&(other.start<hit.start||other.end>hit.end)))){needsClarification=true;continue}
   for(const hit of objectHits){
@@ -92,9 +97,18 @@ export function resolveWorldCommand(input:string,roster:WorldRoster,available:Ac
  }
  if(needsClarification)return {error:'clarification'}
  if(missingSpell)return {error:'unavailable_spell'}
+ if(genericAttack){
+  if(candidates.size)return {error:'clarification'}
+  const attacks=available.filter(a=>a.id==='attack')
+  return attacks.length===1?{id:attacks[0]!.id}:{error:'clarification'}
+ }
  if(!candidates.size)return
  if(candidates.size>1)return {error:'clarification'}
  const entry=[...candidates.values()][0]!,actions=actionsFor(entry,available)
+ if(entry.canonicalId.startsWith('item:')&&weaponIds.has(entry.canonicalId.slice(5))&&!actions.length){
+  // The public error code predates weapons and maps to SoloUnavailableAbility.
+  return {error:available.some(a=>a.id==='attack'&&a.weaponId!==undefined)?'unavailable_spell':'clarification'}
+ }
  if(actions.length===1)return {id:actions[0]!.id}
  return {error:actions.length>1?'clarification':'unavailable_spell'}
 }

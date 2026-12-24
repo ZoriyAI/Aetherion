@@ -194,7 +194,10 @@ async function scenario(mode, locale) {
       await action('short-rest'); await capture('S7-rest'); if(available('flee'))await action('flee'); await travel('forge'); await action('sabotage'); await resolveRoll(); await action('fight'); await capture('S4-combat');
       const fight = async () => { for(let n=0;n<80 && ['combat','death'].includes(state.phase);n++) {
         if(state.enemy?.phase===2 && !test.captures.some(x=>x.name==='S4b-phase2')) await capture('S4b-phase2');
-        const advice=state.actions.find(a=>/^(Совет|Advice):/.test(a.detail||''));assert.ok(advice,'Combat exposes player-facing tactical advice');
+        const recommendations=state.actions.filter(a=>a.suggested===true);
+        assert.equal(recommendations.length,1,'Combat exposes one unambiguous recommendation');
+        const [advice]=recommendations;
+        assert.match(advice.detail||'',/(?:^| · )(?:Совет|Advice): .+/u,'Combat exposes player-facing tactical advice');
         assert.ok(await page.locator(`[data-action="${advice.id}"]`).first().isEnabled(),'Advised control is enabled');
         test.adviceFollowed=(test.adviceFollowed||0)+1;await action(advice.id);
       }};

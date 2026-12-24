@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn,type ChildProcess} from 'node:child_process';
+import {spawn} from 'node:child_process';
+import {monitorServer} from '../scripts/server-readiness.mjs';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {createServer,type AddressInfo} from 'node:net';
@@ -75,12 +76,13 @@ test('Actual WebSocket server: RU/EN solo and both table modes execute named-wea
  }
  store.close();seedDb.close();
  const socket=createServer();await new Promise<void>(done=>socket.listen(0,'127.0.0.1',done));const port=(socket.address() as AddressInfo).port;await new Promise<void>(done=>socket.close(()=>done()));
- let server:ChildProcess|undefined;
+ let monitor:ReturnType<typeof monitorServer>|undefined;
  const start=async()=>{
-  server=spawn(process.execPath,['src/server.ts'],{cwd:resolve('.'),env:{...process.env,PORT:String(port),AETHERION_DB:file,AETHERION_LAN:'0',AETHERION_HOST:'127.0.0.1',AETHERION_WIFI_HOST:'',AETHERION_LLM_URL:'',AETHERION_SPEECH_URL:''},stdio:'ignore'});
-  await wait(async()=>{if(server!.exitCode!==null)throw Error('Server exited');try{return(await fetch(`http://127.0.0.1:${port}/health`)).ok;}catch{return false;}},'health');
+  const child=spawn(process.execPath,['src/server.ts'],{cwd:resolve('.'),env:{...process.env,PORT:String(port),AETHERION_DB:file,AETHERION_LAN:'0',AETHERION_HOST:'127.0.0.1',AETHERION_WIFI_HOST:'',AETHERION_LLM_URL:'',AETHERION_SPEECH_URL:''},stdio:['ignore','pipe','pipe']});
+  monitor=monitorServer(child);
+  await monitor.ready(`http://127.0.0.1:${port}/health`,{validate:health=>assert.equal(health.ok,true)});
  };
- const stop=async()=>{if(!server||server.exitCode!==null)return;const child=server;await new Promise<void>(done=>{child.once('exit',()=>done());child.kill('SIGTERM');});server=undefined;};
+ const stop=async()=>{await monitor?.stop();monitor=undefined;};
  const db=new Database(file,{readonly:true});
  const read=(id:string)=>(db.prepare('SELECT state FROM campaigns WHERE id=?').get(id) as {state:string}).state;
  const version=(id:string)=>(db.prepare('SELECT state_version FROM campaigns WHERE id=?').get(id) as {state_version:number}).state_version;

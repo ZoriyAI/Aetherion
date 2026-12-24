@@ -6,6 +6,7 @@ import Database from 'better-sqlite3'
 import {stableJson} from './export-srd-review.mjs'
 import {registry,REGISTRY_SHA256} from '../src/catalog-v2/registry.ts'
 import {openVerifiedCatalog} from '../src/catalog-v2/runtime.ts'
+import {populateCatalogStructure} from './catalog-v2-structure.mjs'
 
 const file=name=>new URL('../'+name,import.meta.url)
 const json=name=>JSON.parse(readFileSync(file('data/catalog-v2/'+name+'.json'),'utf8'))
@@ -108,6 +109,9 @@ function populate(db,source){
   if(!targets.length)unresolved.push(key)
   if(targets.length>1)many.push(key)
  }
+ const structureBytes=readFileSync(file('data/catalog-v2/reviewed-structure.json'))
+ const structure=populateCatalogStructure(db,rows,legacy,registry,JSON.parse(structureBytes.toString()))
+ meta.run('structureSha256',hash(structureBytes))
  const bookKeys=new Set(books.map(r=>r.entityKey))
  for(const [key,targets] of Object.entries(links)){
   if(!targets.length||targets.some(t=>!legacy.has(t)))throw Error('missing link target '+key)
@@ -116,7 +120,7 @@ function populate(db,source){
    offer.run(key,legacy.get(targets[0]))
   }
  }
- return {entities:rows.length,books:books.length,unresolved,many}
+ return {entities:rows.length,books:books.length,...structure,structureSha256:hash(structureBytes),unresolved,many}
 }
 export function buildCatalogV2(base){
  const source=verifiedSource()

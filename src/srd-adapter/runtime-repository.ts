@@ -33,7 +33,7 @@ const publicSpell=['level','school','castingTime','range','components','material
 const publicMonster=['creatureType','size','sizeOptions','alignment','cr','xp','lairXp','ac','hp','hitDice','abilities','speeds','damageImmunities','damageResistances','damageVulnerabilities','conditionImmunities','actions','bonusActions','reactions','senses','languages','environments'];
 function isHidden(value:Row):boolean{return value.hidden===true||value.private===true||value.visibility==='hidden'||value.visibility==='private'||value.public===false;}
 function trueRu(ru:string,en:string):string{return ru&&(/[а-яё]/iu.test(ru)||normalizeLookupText(ru)!==normalizeLookupText(en))?ru:'';}
-type PublicIndex={candidates:SrdCandidate[];terms:Map<string,SrdCandidate[]>};
+type PublicIndex={entries:Map<string,SrdCandidate>;candidates:SrdCandidate[];terms:Map<string,SrdCandidate[]>};
 const classLabels:Record<string,string>={barbarian:'Варвар',bard:'Бард',cleric:'Жрец',druid:'Друид',fighter:'Воин',monk:'Монах',paladin:'Паладин',ranger:'Следопыт',rogue:'Плут',sorcerer:'Чародей',warlock:'Колдун',wizard:'Волшебник'}
 const scopes:Record<string,string>={класс:'class',class:'class',подкласс:'subclass',subclass:'subclass',черта:'feat',feat:'feat',навык:'skill',skill:'skill',действие:'action',action:'action',вид:'species',species:'species',язык:'language',language:'language',предыстория:'background',background:'background',способность:'feature',умение:'feature',feature:'feature',ловушка:'trap',trap:'trap',опасность:'hazard',hazard:'hazard',характеристика:'ability',ability:'ability'}
 const cache=new WeakMap<Database.Database,PublicIndex>();
@@ -153,7 +153,12 @@ export class NativeRepository {
   for(const candidate of candidates)for(const term of normalizedNames(candidate,aliases.get(candidate.entityKey)??[])){
    if(!terms.has(term))terms.set(term,[]);terms.get(term)!.push(candidate);
   }
-  const result={candidates,terms};cache.set(this.db,result);return result;
+  const result={entries,candidates,terms};cache.set(this.db,result);return result;
+ }
+ /** Exact public reference by typed key. Never strips a domain, guesses or grants actions. */
+ publicReference(key:string):SrdCandidate|undefined{
+  const entry=this.publicIndex().entries.get(key);
+  return entry&&structuredClone(entry);
  }
  lookup(rawQuery:string,locale:NativeRepositoryLocale='ru-RU'):LookupResolution{
   if(!['ru-RU','en-US'].includes(locale))throw new RangeError('Unsupported repository locale');
@@ -182,7 +187,13 @@ export class NativeRepository {
   const eligible=(candidate:SrdCandidate)=>(scope?scoped(candidate):visible(candidate))&&matchesLookupIntent(candidate,intent);
   const exact=(named.length?named:index.terms.get(target)??[]).filter(eligible);
   const fallbackKeys=new Set<string>();
-  if(!exact.length)for(const [term,matches] of index.terms)if(term.startsWith(target)||term.includes(' '+target)||term.includes('-'+target))for(const match of matches)if(eligible(match))fallbackKeys.add(match.entityKey);
+  // Compare complete normalized words at both ends, including internal matches.
+  // "Light" is not a fallback for either "Lightning Bolt" or "Chain Lightning".
+  const phrase=' '+target.replace(/[- ]+/gu,' ')+' ';
+  if(!exact.length)for(const [term,matches] of index.terms){
+   if(!(' '+term.replace(/[- ]+/gu,' ')+' ').includes(phrase))continue;
+   for(const match of matches)if(eligible(match))fallbackKeys.add(match.entityKey);
+  }
   const fallback=exact.length?[]:index.candidates.filter(candidate=>fallbackKeys.has(candidate.entityKey)).slice(0,10);
   const localized=(candidate:SrdCandidate):SrdCandidate=>{
    const ru=locale==='ru-RU',descriptionRu=string(candidate.payload.descriptionRu??candidate.payload.summaryRu),descriptionEn=string(candidate.payload.descriptionEn??candidate.payload.summaryEn);

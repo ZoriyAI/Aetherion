@@ -123,7 +123,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
  const item=campaignArtifactAct(source,id,rng);if(item)return finishSession(item,source)
  if(source.campaignRituals?.casting||source.campaignArtifacts?.conflict)throw new Error('Resolve the current ritual or item conflict first')
  if(source.deflectWindow&&!id.startsWith('reaction:')&&id!=='say')throw new Error('Resolve the pending reaction first')
- if(id==='say'&&source.personalArc){const action=arcActions(source).find(a=>[a.id,arcText(source,a.label)].some(s=>s.toLocaleLowerCase()===(text||'').trim().toLocaleLowerCase()));if(action)id=action.id}
+ if(id==='say'&&source.personalArc){const action=arcActions(source).find(a=>a.id===(text||'').trim().toLocaleLowerCase());if(action)id=action.id}
  if(id==='cast:minor-illusion'){
   if(!canCastSisterPattern(source))throw new Error('Minor Illusion unavailable: source, scene, or suppression')
   const g=structuredClone(source);g.version++;g.lastRoll=undefined;g.turnResolution=undefined
@@ -146,7 +146,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
   const pending=g.pending!,action=personalArcActions(g.personalArc!).find(a=>a.id===pending.kind);if(!action)throw new Error('Pending arc action unavailable')
   if(id==='inspiration-reroll'){const face=rng(1,20);if(!Number.isInteger(face)||face<1||face>20)throw new Error('Invalid arc RNG');pending.face=face;pending.rawFaces=[face];g.hero.inspiration=false}
   const total=pending.face+pending.bonus,success=total>=pending.dc
-  g.lastRoll={label:pending.label,face:pending.face,rawFaces:pending.rawFaces,dc:pending.dc,bonus:pending.bonus,total,success}
+  g.lastRoll={kind:pending.kind,label:pending.label,face:pending.face,rawFaces:pending.rawFaces,dc:pending.dc,bonus:pending.bonus,total,success}
   if(id==='reveal-roll'){pending.revealed=true;g.gm=t(g,'Оставить результат или потратить Вдохновение на переброс?','Keep the result or spend Inspiration to reroll?');return g}
   if(!['roll','accept-roll','inspiration-reroll'].includes(id))throw new Error('Unexpected personal arc roll action')
   g.pending=undefined;applyArc(g,action,{success,total});return finishSession(g,source)
@@ -173,7 +173,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
  }
  if(id==='reveal-roll'){
   const p=g.pending!;p.revealed=true
-  g.lastRoll={label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total:p.face+p.bonus,success:p.kind==='object:break'?p.face===20||(p.face!==1&&p.face+p.bonus>=p.dc):p.face+p.bonus>=p.dc}
+  g.lastRoll={kind:p.kind,label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total:p.face+p.bonus,success:p.kind==='object:break'?p.face===20||(p.face!==1&&p.face+p.bonus>=p.dc):p.face+p.bonus>=p.dc}
   g.gm=t(g,'Оставить результат или потратить Вдохновение на переброс?','Keep the result or spend Inspiration to reroll?')
   return g
  }
@@ -186,7 +186,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
    const physics=createWorldPhysicsProfile({gravityG:g.config.gravityG??1,magicTechMode:g.config.setting==='cyberpunk'?'cyberware':'high_magic'})
    const success=total>=p.dc
    g.pending=undefined
-   g.lastRoll={label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total,success}
+   g.lastRoll={kind:p.kind,label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total,success}
    elapseWorldMinutes(g,physics.gravityG>1?10:2)
    if(success){
     const distance=interactWorldObject(obj,{verb:'push',distanceFeet:5},physics).distanceFeet
@@ -201,7 +201,7 @@ export function sessionAct(source:Session,id:string,text?:string,rng:RNG=secure)
   Object.assign(obj,result.object)
   if(obj.hp===0)obj.locked=false
   g.pending=undefined
-  g.lastRoll={label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total,success:result.success}
+  g.lastRoll={kind:p.kind,label:p.label,face:p.face,rawFaces:p.rawFaces,dc:p.dc,bonus:p.bonus,total,success:result.success}
   if(g.personalArc&&(!obj.locked||lock||force)){g.personalArc=noteArcEvent(g.personalArc,!obj.locked?'lock_opened':lock?'lockpick_failed':'force_failed')}
   const failedCheck=(lock||force)&&!result.success
   if(force||!lock)noteRestExertion(g,failedCheck?10:lock||force?5:1)

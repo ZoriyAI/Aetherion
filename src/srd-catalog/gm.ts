@@ -1,3 +1,5 @@
+import {catalogPublicKey,catalogReferenceTargets} from '../catalog-v2/runtime.ts'
+import type {LookupResolution} from '../srd-adapter/srd-lookup-disambiguator.ts'
 import {marketLink} from '../catalog-v2/market.ts'
 import {facetedReference} from '../catalog-v2/selection.ts'
 import type {View} from '../contract.ts'
@@ -12,7 +14,22 @@ export function rulesReference(locale:View['locale'],line:string):string|undefin
  const query=match[1].replace(/[?!.]+$/u,'').replace(/\s+do$/iu,'').trim()
  const filtered=facetedReference(query,locale)
  if(filtered!==undefined)return filtered
- const lookup=catalog.repository.lookup(query,locale)
+ const key=/^[a-z_]+:[a-z0-9_-]+$/i.test(query)?query.toLowerCase():undefined
+ let lookup:LookupResolution
+ if(key){
+  const aliases=catalogReferenceTargets(key)
+  const ids=aliases?.length?aliases:[key]
+  const choices=ids.map(id=>{
+   const publicKey=catalogPublicKey(id)
+   const entry=publicKey&&catalog.repository.publicReference(publicKey)
+   return entry?{id,entry}:undefined
+  }).filter(c=>c!==undefined)
+  // An incomplete projection cannot turn a one-to-many link into a single match.
+  if(!choices.length||choices.length!==ids.length)return ru?'В этом снимке SRD запись не найдена.':'No entry in this SRD snapshot.'
+  if(choices.length>1)return (ru?'Справочник · Уточните запись. ':'Reference · Choose an entry. ')+
+   choices.map(({entry,id})=>(ru&&entry.nameRu||entry.nameEn)+' ('+id+')').join(', ')
+  lookup={status:'resolved',matchMode:'exact',detectedIntent:null,entity:choices[0].entry,needsClarification:false}
+ }else lookup=catalog.repository.lookup(query,locale)
  const prefix=lookup.status==='resolved'&&lookup.entity.entityType==='rule_taxonomy'&&lookup.entity.payload.referenceOnly&&lookup.entity.payload.tags?'SRD 5.2.1 · ':'SRD '+srdSnapshot()!.srdVersion+' · '
  if(lookup.status==='not_found')return ru?'В этом снимке SRD запись не найдена.':'No entry in this SRD snapshot.'
  if(lookup.status==='ambiguous'){

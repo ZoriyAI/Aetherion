@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {installCampaignSchema} from './campaign-schema.ts'
 import {isConcept as matchesConcept} from './query.ts'
 import type Database from 'better-sqlite3'
@@ -15,7 +16,7 @@ export type ObserverInstance = {
  magicNature:ObserverTruth;activeMagicEffect:ObserverTruth;magicSuppressed:boolean
 }
 export type ObserverKnowledge = {
- identityKnown?:boolean;magicNature?:ObserverTruth;activeMagicEffect?:ObserverTruth
+ identityKnown?:boolean;magicNature?:ObserverTruth;activeMagicEffect?:ObserverTruth;name?:ObserverName
  typeConceptIds?:string[];parts?:ObserverPart[]
 }
 export type ObserverAlias = {instanceId:string;scope:'campaign'|'personal';actorId?:string;locale:'en'|'ru';name:string;active?:boolean}
@@ -52,7 +53,8 @@ export function projectObserverInstance(instance:ObserverInstance,observer:Catal
   if(instance.visibility==='hidden'||(instance.visibility==='actors'&&!instance.visibleToActorIds.includes(observer.actorId)))return undefined
  }
  const knownIdentity=!player||knowledge.identityKnown===true
- const name={en:instance.name.en,ru:instance.name.ru}
+ const knownName=player?knowledge.name:undefined
+ const name={en:knownName?.en??instance.name.en,ru:knownName?.ru??instance.name.ru}
  const names={en:'',ru:''}
  // Campaign and personal aliases are scoped by the repository before this boundary;
  // this additional actor check keeps the pure function safe for mixed alias inputs.
@@ -122,6 +124,7 @@ export function openCatalogObserver(db:Database.Database,verifyCampaign:(campaig
  }
  function setKnowledge(campaignId:string,actorId:string,instanceId:string,knowledge:ObserverKnowledge){
   nonempty(campaignId);verifyCampaign(campaignId);nonempty(actorId);nonempty(instanceId)
+  if(knowledge.name){nonempty(knowledge.name.en);nonempty(knowledge.name.ru)}
   if(knowledge.identityKnown!==undefined&&typeof knowledge.identityKnown!=='boolean')throw new Error('invalid_observer_knowledge')
   if(knowledge.magicNature!==undefined)truth(knowledge.magicNature)
   if(knowledge.activeMagicEffect!==undefined)truth(knowledge.activeMagicEffect)
@@ -129,8 +132,14 @@ export function openCatalogObserver(db:Database.Database,verifyCampaign:(campaig
   db.prepare(`INSERT INTO catalog_observer_knowledge(campaign_id,actor_id,instance_id,knowledge_json) VALUES(?,?,?,?)
    ON CONFLICT(campaign_id,actor_id,instance_id) DO UPDATE SET knowledge_json=excluded.knowledge_json`).run(campaignId,actorId,instanceId,JSON.stringify(knowledge))
  }
+ function mergeKnowledge(campaignId:string,actorId:string,instanceId:string,patch:ObserverKnowledge){
+  nonempty(campaignId);verifyCampaign(campaignId);nonempty(actorId);nonempty(instanceId)
+  const row=db.prepare('SELECT knowledge_json FROM catalog_observer_knowledge WHERE campaign_id=? AND actor_id=? AND instance_id=?').get(campaignId,actorId,instanceId) as {knowledge_json:string}|undefined
+  setKnowledge(campaignId,actorId,instanceId,{...(row?JSON.parse(row.knowledge_json):{}),...patch})
+ }
  function setAlias(campaignId:string,alias:ObserverAlias){
   nonempty(campaignId);verifyCampaign(campaignId);nonempty(alias.instanceId);nonempty(alias.name)
+  if(!['campaign','personal'].includes(alias.scope)||!['en','ru'].includes(alias.locale)||(alias.active!==undefined&&typeof alias.active!=='boolean'))throw Error('invalid_observer_alias')
   if(alias.scope==='personal')nonempty(alias.actorId??'')
   db.prepare(`INSERT INTO catalog_observer_aliases(campaign_id,instance_id,scope,actor_id,locale,name,active) VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(campaign_id,instance_id,scope,actor_id,locale) DO UPDATE SET name=excluded.name,active=excluded.active`)
@@ -152,7 +161,7 @@ export function openCatalogObserver(db:Database.Database,verifyCampaign:(campaig
   }
   return filterObserverInstances(projected,filters,isConcept)
  }
- return {upsertInstance,setKnowledge,setAlias,query}
+ return {upsertInstance,setKnowledge,mergeKnowledge,setAlias,query}
 }
 export type CatalogObserverStore=ReturnType<typeof openCatalogObserver>
 
@@ -163,3 +172,16 @@ export function sceneObjectNames(store:CatalogObserverStore,campaign:string,loca
  const items=store.query(campaign,location,actor?{role:'player',actorId:actor}:{role:'public'})
  return items.map(item=>item.aliases[lang]||item.name[lang])
 }
+
+/** Stable opaque identities allow a recipient to name an observed instance. Truth,
+ * template IDs, parts and knowledge records never cross this wire boundary. */
+export function observerInstanceReference(campaign:string,instance:string){
+ return 'observed:'+createHash('sha256').update(JSON.stringify([campaign,instance])).digest('hex')
+}
+export function sceneInstanceView(store:CatalogObserverStore,campaign:string,location:string,actor:string|null,locale:string){
+ const lang=locale==='ru-RU'?'ru':'en'
+ return store.query(campaign,location,actor?{role:'player',actorId:actor}:{role:'public'}).map(item=>({
+  id:observerInstanceReference(campaign,item.instanceId),name:item.aliases[lang]||item.name[lang],magicNature:item.magicNature,activeMagicEffect:item.activeMagicEffect
+ }))
+}
+export type SceneInstanceView=ReturnType<typeof sceneInstanceView>

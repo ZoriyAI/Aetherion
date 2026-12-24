@@ -236,11 +236,20 @@ body.shared-page[data-stage=play] .shared-cabinet:has(#content[data-count][data-
 .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .sector-controls{gap:2px}
 .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .shared-ptt{padding-inline:2px}
 @media(max-width:709px){
+ /* Reserve both complete rows of seat controls with multiline world titles. */
+ body.shared-page[data-stage=play] .shared-cabinet:has(#content[data-count="4"][data-stage=play]) #arena{height:clamp(148px,19dvh,242px)}
  /* While discussing a stake, reserve the first screen for the complete decision and every PTT. */
  body.shared-page[data-stage=play] .shared-cabinet:has(#content[data-count][data-stage=play]):has(.shared-plans) #arena{height:clamp(132px,16dvh,160px)}
  .shared-page .shared-cabinet:has(.shared-plans) .shared-play .shared-seat-grid[data-count="4"]{row-gap:6px;padding-block:7px 4px}
 }
 @media(max-width:370px){
+ /* Preserve 44px controls and all four lines of long class names. */
+ .shared-page .shared-play [data-count="4"] .hero-sector{padding:0 5px 3px;gap:1px}
+ .shared-page .shared-play [data-count="4"] button.hero-name{padding-block:2px;gap:1px}
+ .shared-page .shared-play [data-count="4"] .hero-name strong span{line-height:1.1}
+ .shared-page .shared-play [data-count="4"] .vital-group{grid-template-columns:minmax(0,26%) minmax(0,1fr) 25px;gap:2px 3px}
+ .shared-page .shared-play [data-count="4"] .vital-hp{font-size:12px;letter-spacing:-.02em}
+ .shared-page .shared-play [data-count="4"] .vital-hp b{font-size:1em}
  /* Share the sector's side padding with the two controls; keep the full label at 12px. */
  .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .sector-controls{margin-inline:-6px}
  .shared-page .shared-play [data-count="4"] .hero-sector:has(.hero-secret) .shared-ptt{flex-direction:column;gap:1px;padding:4px 7px;white-space:nowrap}

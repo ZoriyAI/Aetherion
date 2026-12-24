@@ -1,4 +1,5 @@
-import {openCatalogObserver,sceneObjectNames} from './catalog-v2/observer.ts'
+import {openLiveCatalogObserver,type PersonalObserverAlias} from './catalog-v2/observer-live.ts'
+import {openCatalogObserver,sceneObjectNames,sceneInstanceView} from './catalog-v2/observer.ts'
 import {openCampaignCatalogPins,type CatalogIdentityProvider} from './catalog-v2/campaign-pins.ts'
 import {bindSrdSnapshot} from './srd-catalog/runtime.ts'
 import {declareTimedRest} from './rest-declaration.ts'
@@ -31,7 +32,7 @@ import { ARCHETYPES, validSetting } from './contract.ts'
 
 const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),owner:text('owner').notNull(),state_version:integer('state_version').notNull(),state:text('state').notNull()})
 const turns=sqliteTable('processed_turns',{campaign:text('campaign_id').notNull(),turn:text('turn_id').notNull(),player:text('player_id').notNull()})
-type Request = { geometry_digest?:string, type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
+type Request = { observer_alias?:PersonalObserverAlias, geometry_digest?:string, type:string, campaign_id:string, player_id:string, turn_id:string, state_version:number, action:string, text?:string, config?:Config,offline?:boolean,locale?:Config['locale'],player_count?:number,table_mode?:'shared_device'|'multi_device' }
 type RecordRow = {id:string,owner:string,state:string,state_version:number}
 type AdjudicatedGame=Game&{declarationAdjudication?:DeclarationReceipt}
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i
@@ -108,6 +109,7 @@ export function openStore(file:string,identityProvider?:CatalogIdentityProvider)
     CREATE INDEX IF NOT EXISTS chronicles_by_game ON chronicle_entries(campaign_id);`)
   const catalogPins=openCampaignCatalogPins(db,identityProvider)
   const observer=openCatalogObserver(db,id=>catalogPins.verify(id))
+  const liveObserver=openLiveCatalogObserver(db,observer,catalogPins)
   const journal=openJournal(db)
   const table=openPartyTable(db,worldOnly,(reason:string):never=>{throw new Fault(reason)},catalogPins)
   migrateCombatGrids(db,undefined,catalogPins.isCompatible)
@@ -127,9 +129,10 @@ export function openStore(file:string,identityProvider?:CatalogIdentityProvider)
     catalogPins.verify(row.id)
     const loaded=hydrateState(row.state,row.id)
     const geometry_digest=loaded.enemy?.tacticalScene?.tacticalLock?.geometry_digest
-    const safe=view(loaded)
+    liveObserver.solo(row.id,loaded,row.owner)
+    const safe=view(liveObserver.playerSession(row.id,loaded,row.owner))
     const objects=sceneObjectNames(observer,row.id,loaded.node,row.owner,safe.locale)
-    if(objects.length)Object.assign(safe,{sceneObjects:objects})
+    if(objects.length)Object.assign(safe,{sceneObjects:objects,sceneInstances:sceneInstanceView(observer,row.id,loaded.node,row.owner,safe.locale)})
     delete safe.seed
     onView?.(safe,loaded)
     const adjudication=(loaded as AdjudicatedGame).declarationAdjudication
@@ -208,6 +211,20 @@ export function openStore(file:string,identityProvider?:CatalogIdentityProvider)
       if(!row)throw new Fault('missing')
       return sync(row,msg,'ok',onView)
     }
+    if(msg.type==='OBSERVER_ALIAS'){
+      if(!row)throw new Fault('missing')
+      return db.transaction(()=>{
+        const current=load(msg)!
+        if(duplicate(current.id,msg.turn_id))return sync(current,msg,'duplicate',onView)
+        if(current.state_version!==msg.state_version)return sync(current,msg,'stale',onView)
+        const loaded=hydrateState(current.state,current.id)
+        liveObserver.solo(current.id,loaded,current.owner)
+        liveObserver.personalAlias(current.id,loaded.node,current.owner,msg.observer_alias)
+        check(db.prepare('UPDATE campaigns SET state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND state_version=?').run(current.id,current.state_version).changes===1,'stale')
+        db.prepare('INSERT INTO turn_logs(campaign_id,turn_id,action,state_version,total_latency_ms) VALUES (?,?,?,?,?)').run(current.id,msg.turn_id,'observer:alias',current.state_version+1,Math.round(performance.now()-start))
+        return sync(load(msg)!,msg,'ok',onView)
+      }).immediate()
+    }
     let g:Game,previous='',action:string
     if(msg.type==='CREATE'||msg.type==='FORGE'){
       check(msg.type==='CREATE'?!row:row?.state_version===0,'exists')
@@ -234,7 +251,7 @@ export function openStore(file:string,identityProvider?:CatalogIdentityProvider)
       const spell=line&&!choosingHP?spokenFireball(before,line):undefined
       const declaration=spell?.game??(line&&!choosingHP?declareTimedRest(before,line)??declareSoloWeapon(before,line):undefined)
       if(declaration&&'error' in declaration)throw new Fault(declaration.error)
-      const visible=line&&!declaration?view(before):undefined
+      const visible=line&&!declaration?view(liveObserver.playerSession(row!.id,before,row!.owner)):undefined
       const local=visible&&!choosingHP&&before.config.worldRoster?resolveWorldCommand(line,before.config.worldRoster,visible.actions):undefined
       if(local&&'error' in local)throw new Fault(local.error)
       const adjudication=visible&&!choosingHP?await adjudicateDeclaration(visible,line,before,local?{id:local.id}:undefined):undefined
@@ -296,7 +313,7 @@ export function openStore(file:string,identityProvider?:CatalogIdentityProvider)
     const g=hydrateState(row.state,row.id)
     const queued=journal.queue(campaign,proposal)
     const applied=queued&&journal.flush(campaign,g)>0
-    if(applied)db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(JSON.stringify(g),campaign)
+    if(applied){db.prepare('UPDATE campaigns SET state=?,state_version=state_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(JSON.stringify(g),campaign);liveObserver.solo(campaign,g,row.owner)}
     db.exec('COMMIT')
     return {queued:queued&&!applied&&!!(g.pending||g.phase==="combat"||g.phase==="death"),applied,version:row.state_version+Number(applied)}
    }catch(error){db.exec('ROLLBACK');throw error}

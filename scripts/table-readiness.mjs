@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
+import { monitorServer } from './server-readiness.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -20,10 +21,10 @@ await once(reserve, 'listening');
 const { port } = reserve.address();
 await new Promise(resolve => reserve.close(resolve));
 const server = spawn(process.execPath, ['src/server.ts'], {
-  cwd: root, stdio: ['ignore', 'pipe', 'inherit'],
+  cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
   env: { ...process.env, PORT: String(port), AETHERION_DB: ':memory:', AETHERION_LLM_URL: '', AETHERION_SPEECH_URL: '' }
 });
-const exited = once(server, 'exit');
+const monitor = monitorServer(server);
 const signal = AbortSignal.timeout(15_000);
 const config = {
   worldFirst: true, locale: 'ru-RU', setting: 'fantasy', scope: 'campaign', tone: 'heroic',
@@ -51,10 +52,7 @@ async function observe(player_count) {
   }
 }
 try {
-  const ready = await Promise.race([once(server.stdout, 'data', {signal}), exited.then(() => [])]);
-  assert.match(String(ready[0]), /AETHERION http:/);
-  const health = await (await fetch(`http://${address}:${port}/health`, {signal})).json();
-  assert.equal(health.version, version);
+  await monitor.ready(`http://${address}:${port}/health`, {signal, validate: health => assert.equal(health.version, version)});
   const seats = [];
   for (const count of [1, 2, 3, 4]) seats.push(await observe(count));
   const partyAdmission = seats.slice(1).every(x => x.response === 'DRAFT_UPDATED');
@@ -62,6 +60,5 @@ try {
   assert.equal(seats[0].response, 'DRAFT_UPDATED', 'Solo control failed');
   if (process.argv.includes('--require-party')) assert.ok(partyAdmission, '2–4 seat admission is incomplete');
 } finally {
-  if (server.exitCode === null) server.kill('SIGTERM');
-  await exited;
+  await monitor.stop();
 }

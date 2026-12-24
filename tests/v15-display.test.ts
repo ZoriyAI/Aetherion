@@ -39,7 +39,7 @@ function view(ru=false):RichView{
  v.gear=createArtifactState();v.gear.items.push(frostWand('pilot-frost'))
  v.skillSheet=createSkillSheet({abilities:v.sheet.abilities,proficiencyBonus:2,proficientSkills:['arcana']})
  v.gm=ru?'Волшебник: Огненный шар · 8d6 Fire':'Wizard: Fireball · 8d6 fire'
- v.actions=[{id:'skill',label:ru?'Разлом эфира':'Aether rupture',detail:'1 charge · 2d6 fire',kind:'skill'},{id:'short-rest',label:ru?'Короткий отдых · 1 час':'Short rest · 1 hour',kind:'rest'},{id:'long-rest',label:ru?'Длинный отдых · 8 часов · +1 угроза':'Long rest · 8 hours · +1 threat',kind:'rest'},{id:'pilot:subclass:wizard:evoker',label:ru?'Подкласс: Воплотитель':'Subclass: Evoker',kind:'skill'},{id:'potion',label:ru?'Эликсир (бонус)':'Elixir (bonus)',kind:'item'}]
+ v.actions=[{id:'skill',label:ru?'Разлом эфира':'Aether rupture',detail:'1 charge · 2d6 fire',kind:'skill'},{id:'short-rest',label:ru?'Короткий отдых · 1 час':'Short rest · 1 hour',kind:'rest'},{id:'long-rest',label:ru?'Длинный отдых · 8 часов · +1 угроза':'Long rest · 8 hours · +1 threat',kind:'rest'},{id:'pilot:subclass:wizard:evoker',label:ru?'Подкласс: Воплотитель':'Subclass: Evoker',kind:'skill'},{id:'potion',economy:'bonus',label:ru?'Эликсир (бонус)':'Elixir (bonus)',kind:'item'}]
  return v
 }
 

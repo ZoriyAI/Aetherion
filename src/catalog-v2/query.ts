@@ -7,7 +7,7 @@ const concept=z.enum(ConceptCodes)
 const querySchema=z.object({
  domain:z.enum(DomainCodes).exclude(['market_offer']),
  categories:z.array(z.string().regex(/^[a-z0-9_]+$/)).min(1).max(64).optional(),
- all:z.array(concept).max(32).default([]),any:z.array(concept).max(32).default([]),
+ all:z.array(concept).max(32).default([]),any:z.array(concept).max(32).default([]),exclude:z.array(concept).max(32).default([]),
  magicNature:z.enum(['confirmed_yes','confirmed_no','unknown','not_applicable']).optional(),
  admission:z.enum(['accepted','reference']).optional(),
  minSwimFt:z.int().positive().optional(),maxCr:z.number().min(0).max(30).optional(),
@@ -45,14 +45,18 @@ export function queryCatalog(db:Database.Database,input:CatalogQuery):CatalogHit
  filter('e.admission=?',q.admission)
  filter('e.magic_nature=?',q.magicNature)
  filter('e.category IN (SELECT value FROM json_each(?))',q.categories?JSON.stringify(q.categories):undefined)
- for(const group of [...q.all.map(id=>[id]),q.any]){
-  if(!group.length)continue
-  filter(`e.entity_id IN (
+ // Use the same transitive closure for inclusion and exclusion, before LIMIT.
+ function facets(group:readonly string[],exclude=false){
+  if(!group.length)return
+  filter(`e.entity_id ${exclude?'NOT IN':'IN'} (
    WITH RECURSIVE descendants(id) AS (
     SELECT value FROM json_each(?) UNION SELECT c.concept_id FROM concepts c JOIN descendants d ON c.parent=d.id
    ) SELECT f.entity_id FROM entity_facets f JOIN descendants d ON f.concept_id=d.id
   )`,JSON.stringify(group))
  }
+ for(const id of q.all)facets([id])
+ facets(q.any)
+ facets(q.exclude,true)
  filter('m.swim_ft>=?',q.minSwimFt)
  filter('m.cr<=?',q.maxCr)
  filter('a.base_cost_cp<=?',q.maxCostCp)

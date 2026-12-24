@@ -46,7 +46,7 @@ export function tableWorldActions(s:Scene):Action[]{
   const timing=tableRouteTiming(s,id)
   const cost=timing.minutes===null?text(s,'Длительность пути неизвестна; часы и припасы за этот переход не рассчитаны.','Travel duration is unknown; time and provisions for this leg are unaccounted.')
    :text(s,`${timing.minutes} мин. пешком. ${timing.provenance==='explicit-distance'?'По заданной длине маршрута.':timing.provenance==='explicit-route-minutes'?'По заданной длительности маршрута.':'Длительность задана локальным планировщиком мира.'}`,`${timing.minutes} minutes on foot. ${timing.provenance==='explicit-distance'?'From the authored route distance.':timing.provenance==='explicit-route-minutes'?'From the authored route duration.':'Duration authored by the local world planner.'}`)
-  return {id:'travel:'+id,label:text(s,'Идти: ','Travel: ')+localized(s,next.name),kind:'move',detail:cost+' '+text(s,'Можно вернуться. Нерешённая угроза продолжит действовать.','You can return. An unresolved threat keeps advancing.')}
+  return {id:'travel:'+id,destinationId:id,destinationName:localized(s,next.name),label:text(s,'Идти: ','Travel: ')+localized(s,next.name),kind:'move',detail:cost+' '+text(s,'Можно вернуться. Нерешённая угроза продолжит действовать.','You can return. An unresolved threat keeps advancing.')}
  })
  if(s.floor&&s.actors[s.floor])actions.push(...journeyActions(s.actors[s.floor]));
  if(node.role==='spire'&&!c.ending){

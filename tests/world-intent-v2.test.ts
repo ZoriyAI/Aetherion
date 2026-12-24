@@ -10,7 +10,7 @@ const config:Config={locale:'ru-RU',setting:'fantasy',heroName:'Resolver',archet
 const base=buildWorldRoster(config,'world-intent-v2')
 const world=(lexicon:DiegeticEntry[]):WorldRoster=>({...base,lexicon})
 const entry=(canonicalId:string,diegeticName:string,aliases:string[]=[],physicalForm?:DiegeticEntry['physicalForm']):DiegeticEntry=>({canonicalId,diegeticName,description:'',aliases,physicalForm})
-const actions:Action[]=[{id:'cast:nova',spellId:'nova',label:'Spell'},{id:'potion',label:'Dose'},{id:'attack',label:'Weapon'},{id:'class:fighter:second-wind',label:'Feature'}]
+const actions:Action[]=[{id:'cast:nova',spellId:'nova',label:'Spell'},{id:'potion',label:'Dose'},{id:'attack',label:'Weapon',weaponId:'quarterstaff'},{id:'class:fighter:second-wind',label:'Feature'}]
 
 test('positive RU/EN verbs constrain identical world names before name resolution',()=>{
  for(const name of ['Серебряный узел','Amber lattice'])for(const reversed of [false,true]){

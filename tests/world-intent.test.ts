@@ -5,7 +5,7 @@ import {resolveWorldCommand,resolveWorldSelection} from '../src/world-intent.ts'
 import type {Action,Config} from '../src/contract.ts'
 const config:Config={locale:'ru-RU',setting:'cyberpunk',heroName:'Test',archetype:'CASTER',tone:'mystery',worldPrompt:'Станция без космоса и без магии',lines:'',veils:''}
 const roster=buildWorldRoster(config,'intent')
-const available:Action[]=[{id:'class:spell:wizard:fireball',label:'Тепловой выброс'},{id:'class:spell:wizard:ray-of-frost',label:'Охлаждающий луч'},{id:'attack',label:'Атака'},{id:'potion',label:'Доза'},{id:'class:fighter:second-wind',label:'Второе дыхание'}]
+const available:Action[]=[{id:'class:spell:wizard:fireball',label:'Тепловой выброс'},{id:'class:spell:wizard:ray-of-frost',label:'Охлаждающий луч'},{id:'attack',label:'Атака',weaponId:'quarterstaff'},{id:'potion',label:'Доза'},{id:'class:fighter:second-wind',label:'Второе дыхание'}]
 const resolve=(input:string)=>resolveWorldCommand(input,roster,available)
 test('authorize canonical RU/EN commands by exact current available action',()=>{
  assert.deepEqual(resolve('Кастую огненный шар'),{id:'class:spell:wizard:fireball'})
@@ -59,8 +59,8 @@ test('specific names own their spans while separate conflicting names remain amb
 test('full world weapon names preserve attacks and honor current availability',()=>{
  for(const id of ['item:quarterstaff','item:starterWeapon','item:greatsword']){
   const item=roster.lexicon.find(e=>e.canonicalId===id)!
-  assert.deepEqual(resolve(`Атакую ${item.diegeticName}`),{id:'attack'})
-  assert.deepEqual(resolveWorldCommand(`Атакую ${item.diegeticName}`,roster,[]),{error:'unavailable_spell'})
+  assert.deepEqual(resolveWorldCommand(`Атакую ${item.diegeticName}`,roster,[{id:'attack',label:'Атака',weaponId:id.slice(5) as Action['weaponId']}]),{id:'attack'})
+  assert.deepEqual(resolveWorldCommand(`Атакую ${item.diegeticName}`,roster,[]),{error:'clarification'})
  }
 })
 test('class correction after negation chooses only the explicit positive alternative',()=>{

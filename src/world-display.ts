@@ -91,7 +91,7 @@ export function projectWorldView(view:View,roster:WorldRoster):View{
   }
   if(action.id==='potion'){
    const adapted=lex.name('item:potion','item:potion_healing')
-   if(adapted)return adapted+(/bonus|бонус/iu.test(action.label)?tr(' · бонус',' · bonus'):'')
+   if(adapted)return adapted+(action.economy==='bonus'?tr(' · бонус',' · bonus'):'')
   }
   if(parts[0]==='pilot'&&parts[1]==='subclass'){
    const definition=CLASS_CATALOG.find(c=>c.id===parts[2]),index=definition?.subclasses.findIndex(s=>s.id===parts[3])??-1

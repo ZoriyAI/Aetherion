@@ -43,11 +43,11 @@ export function combatProposal(s:Scene,p:string,statement:string):TableIntentPro
  const actions=deviceActions(s,p)
  const decline={clarification:ru(s)?'Уточните действие и цель. Выберите доступный вариант на панели героя.':'Specify your action and target or choose an available action.'}
  if(!actions.length||s.phase!=='combat'||!s.combat)return decline
- const participants=partyCombatView(s.combat,s.actors,p).participants
+ const visible=partyCombatView(s.combat,s.actors,p),participants=visible.participants
  const players=Object.keys(s.actors)
  const targets=participants.map(t=>({id:t.id,name:t.name,side:t.side,...(players.includes(t.id)?{seat:players.indexOf(t.id)+1}:{})}))
  const weapon=s.combat.weaponsStowed?.includes(p)?'Unarmed Strike':s.combat.profiles[p].weapon.name
- const action=matchCombatAction(statement,actions,targets,p,{weapon})
+ const action=matchCombatAction(statement,actions,targets,p,{weapon,weaponId:visible.self.equipment.weaponId})
  return action?{action:action.id,stake:[action.label,action.detail].filter(Boolean).join(' · ')}:decline
 }
 /** A declaration already names the ordinary action and its target. Optional

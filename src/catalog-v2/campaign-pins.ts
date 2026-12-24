@@ -37,6 +37,22 @@ export function openCampaignCatalogPins(db:Database.Database,identityProvider:Ca
   registry_sha256 TEXT NOT NULL CHECK(length(registry_sha256)=64 AND registry_sha256 NOT GLOB '*[^0-9a-f]*'),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
  )`)
+ // REPLACE can bypass SQLite delete triggers when recursive_triggers is off.
+ // Check the installed definitions too: IF NOT EXISTS alone accepts a no-op trigger.
+ db.transaction(()=>{
+  for(const [suffix,operation,guard] of [
+   ['no_delete','DELETE',''],
+   ['no_update','UPDATE',''],
+   ['no_replace','INSERT',' WHEN EXISTS (SELECT 1 FROM campaign_catalog_pins WHERE campaign_id=NEW.campaign_id)']
+  ]){
+   const name='campaign_catalog_pins_'+suffix
+   const sql=`CREATE TRIGGER ${name} BEFORE ${operation} ON campaign_catalog_pins${guard}
+    BEGIN SELECT RAISE(ABORT, 'immutable_catalog_pin'); END`
+   const existing=db.prepare('SELECT sql FROM sqlite_schema WHERE name=? COLLATE NOCASE').pluck().get(name)
+   if(existing===undefined)db.exec(sql)
+   else if(String(existing).replace(/\s+/g,' ')!==sql.replace(/\s+/g,' '))throw Error('campaign catalog schema conflict: '+name)
+  }
+ })()
  const columns='campaign_id AS campaignId,catalog_schema_version AS catalogSchemaVersion,catalog_snapshot_sha256 AS catalogSnapshotSha256,registry_version AS registryVersion,registry_sha256 AS registrySha256'
  const find=db.prepare(`SELECT ${columns} FROM campaign_catalog_pins WHERE campaign_id=?`)
  const get=(campaignId:string)=>find.get(campaignId) as CampaignCatalogPin|undefined

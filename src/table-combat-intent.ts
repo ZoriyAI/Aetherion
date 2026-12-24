@@ -13,31 +13,44 @@ const weaponAliases:Record<string,string[]>={
  longsword:['длинным мечом','мечом','клинком'],shortsword:['коротким мечом','мечом','клинком'],
  rapier:['рапирой','мечом','клинком'],dagger:['кинжалом','клинком'],
  longbow:['длинным луком','из длинного лука','луком','из лука'],shortbow:['коротким луком','из короткого лука','луком','из лука'],
- quarterstaff:['боевым посохом','посохом'],spear:['копьем'],mace:['булавой'],sickle:['серпом'],
+ greatclub:['большой дубиной','дубиной'],quarterstaff:['боевым посохом','посохом'],spear:['копьем'],mace:['булавой'],sickle:['серпом'],
  unarmed:['кулаком','кулаками','врукопашную','безоружным ударом'],
 }
 const weaponEnglish:Record<string,string[]>={
  greataxe:['greataxe','great axe','axe'],greatsword:['greatsword','great sword','sword','blade'],
  longsword:['longsword','long sword','sword','blade'],shortsword:['shortsword','short sword','sword','blade'],
  rapier:['rapier','sword','blade'],dagger:['dagger','blade'],longbow:['longbow','long bow','bow'],
- shortbow:['shortbow','short bow','bow'],quarterstaff:['quarterstaff','staff'],spear:['spear'],mace:['mace'],sickle:['sickle'],
+ shortbow:['shortbow','short bow','bow'],greatclub:['greatclub','great club','club'],quarterstaff:['quarterstaff','staff'],spear:['spear'],mace:['mace'],sickle:['sickle'],
  unarmed:['fist','fists','unarmed strike','unarmed attack'],
 }
 const weaponPhrases=Object.keys(weaponAliases).flatMap(id=>[
- ...weaponAliases[id],...weaponEnglish[id].flatMap(name=>['with '+name,'with my '+name,'with the '+name,'with a '+name]),
+ ...weaponAliases[id],...weaponEnglish[id],...weaponEnglish[id].flatMap(name=>['with '+name,'with my '+name,'with the '+name,'with a '+name]),
  ...(id==='unarmed'?['unarmed']:[]),
 ].map(phrase=>({id,phrase}))).sort((a,b)=>b.phrase.length-a.phrase.length)
 /** Return only the target when a named weapon agrees with the actual attack.
  * Unknown suffixes stay in the target and fail ordinary identity resolution. */
 export function weaponDeclarationTarget(phrase:string,weaponName:string|undefined):string|undefined{
- const value=clean(phrase),matched=weaponPhrases.find(p=>value===p.phrase||value.endsWith(' '+p.phrase))
- if(!matched)return value
  const actual=Object.entries(CHARACTER_WEAPONS).find(([_id,w])=>clean(w.name)===clean(weaponName??''))?.[0]
   ??(clean(weaponName??'')==='unarmed strike'?'unarmed':undefined)
- // Generic aliases intentionally match a family, exact aliases one equipped item.
- if(!actual||!weaponPhrases.some(p=>p.id===actual&&p.phrase===matched.phrase))return
+ return weaponTargetById(phrase,actual)
+}
+function weaponTargetById(phrase:string,actual:string|undefined,displayName?:string):string|undefined{
+ const value=clean(phrase)
+ const named=actual&&displayName?[displayName,`with ${displayName}`,`with my ${displayName}`,`with the ${displayName}`,`with a ${displayName}`].map(phrase=>({id:actual,phrase:clean(phrase)})):[]
+ const displayWords=words(displayName??''),valueWords=words(value)
+ if(actual&&displayWords.length&&displayWords.every(w=>/^[а-я]+$/u.test(w))&&displayWords.every((word,index)=>forms(word).includes(valueWords[valueWords.length-displayWords.length+index]??''))){
+  const suffix=valueWords.slice(-displayWords.length).join(' ')
+  named.push({id:actual,phrase:suffix})
+  if(valueWords.at(-displayWords.length-1)==='с')named.push({id:actual,phrase:'с '+suffix})
+ }
+ const matches=[...weaponPhrases,...named].filter(p=>value===p.phrase||value.endsWith(' '+p.phrase)).sort((a,b)=>b.phrase.length-a.phrase.length)
+ const matched=matches[0]
+ if(!matched)return value
+ const canonical=weaponPhrases.filter(p=>p.phrase===matched.phrase)
+ if(!actual||canonical.length&&!canonical.some(p=>p.id===actual)||!matches.some(p=>p.id===actual&&p.phrase===matched.phrase))return
  return value.slice(0,value.length-matched.phrase.length).trim()
 }
+const mechanicalWeapon=(id:unknown):string|undefined=>id===null||id==='unarmed'?'unarmed':typeof id==='string'&&Object.hasOwn(CHARACTER_WEAPONS,id)?id:undefined
 // Finite grammatical forms, never arbitrary prefix/fuzzy matching of identities.
 function forms(word:string):string[]{
  if(!/^[а-я]+$/u.test(word))return [word]
@@ -97,20 +110,23 @@ function unsafe(text:string):boolean{
  return hasIntentNegation(text)||/[?？;\n]/u.test(text)||/(?:^|[^\p{L}\p{N}])(?:если|или|либо|потом|затем|может|возможно|бы|if|or|then|maybe|perhaps|would|could)(?=$|[^\p{L}\p{N}])/iu.test(text)
 }
 /** Pure proposal selection. All candidates originate in the actor's current legal menu. */
-export function matchCombatAction(statement:string,actions:(Action&{declarations?:string[]})[],targets:CombatIntentTarget[],self:string,equipment?:{weapon:string}):Action|undefined{
+export function matchCombatAction(statement:string,actions:(Action&{declarations?:string[]})[],targets:CombatIntentTarget[],self:string,equipment?:{weapon:string,weaponId?:Action['weaponId']}):Action|undefined{
  const text=clean(statement)
+ const expected=equipment&&('weaponId' in equipment?mechanicalWeapon(equipment.weaponId):mechanicalWeapon(equipment.weapon))
+ const hasExpected=equipment&&('weaponId' in equipment||expected!==undefined)
+ const agrees=(action:Action)=>{
+  if(!action.id.startsWith('attack:')&&!action.id.startsWith('throw:'))return true
+  const actual=mechanicalWeapon(action.weaponId)
+  if('weaponId' in action&&actual===undefined)return false
+  return !hasExpected||expected!==undefined&&actual===expected
+ }
+ actions=actions.filter(agrees)
  // This exact declaration is an affirmative choice to fail a save (SRD p7).
  // Its grammatical negation must not be mistaken for cancelling an action.
  if(simple['control-save:fail'].test(text)&&!/[?？;\n]/u.test(statement)){
   const choices=actions.filter(a=>a.id==='control-save:fail');if(choices.length===1)return choices[0];
  }
  if(!text||unsafe(statement))return
- const exact=actions.filter(a=>clean(a.label)===text)
- if(exact.length===1){
-  const weapon=exact[0].label.split(' · ').at(1)
-  if(exact[0].id.startsWith('attack:')&&equipment&&weapon&&clean(weapon)!==clean(equipment.weapon))return
-  return exact[0]
- }
  // These aliases are supplied by the same server projection as the complete risk
  // statement. Ambiguous areas need clarification, never a guessed target set.
  const declaration=text.replace(/^(?:я |i )/u,'').replace(/^(?:применяю|использую|кастую|произношу|cast|use) /u,'').replace(/^(?:огненный шар|fireball) /u,'');
@@ -136,7 +152,7 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
   const name=clean(label)
   return value===name||value.startsWith(name+' ')?[{id:spell.id,target:value.slice(name.length).trim()}]:[]
  }))
- let candidates:Action[],targetText:string
+ let candidates:Action[],targetText:string,thrownWeapon:string|undefined
  if(spellMatches.length){
   const spells=[...new Set(spellMatches.map(s=>s.id))]
   if(spells.length!==1)return
@@ -145,8 +161,8 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
  }else{
   const approach=/^(?:(?:делаю )?шаг (?:к|ко)|(?:take (?:a |one )?)?step towards?)\s+(.+)$/u.exec(value)
   const light=/^(?:бью второй рукой|атакую вторым оружием|бью вторым оружием|attack with my offhand|offhand attack|strike with the other weapon)\s+(.+)$/u.exec(value)
-  const attack=/^(?:атакую|атаковать|бью|ударяю|ударить|рублю|наношу удар|attack|strike|hit)\s+(.+)$/u.exec(value)
-  const thrown=/^(?:метаю кинжал|метнуть кинжал|бросаю кинжал|throw (?:a |my |the )?dagger(?: at)?)\s+(.+)$/u.exec(value)
+  const attack=/^(?:атака|атакую|атаковать|бью|ударяю|ударить|рублю|наношу удар|attack|strike|hit)\s+(.+)$/u.exec(value)
+  const thrown=/^(?:метаю|метнуть|бросаю) (?<weapon>кинжал|копье|оружие)(?: в| по)? (?<target>.+)$/u.exec(value)??/^throw (?:a |my |the )?(?<weapon>dagger|spear|weapon)(?: at)? (?<target>.+)$/u.exec(value)
   const inspire=/^(?:вдохновляю|вдохновение барда|inspire|bardic inspiration)\s+(.+)$/u.exec(value)
   const help=/^(?:отвлекаю|отвлечь|помощь против|distract|help against)\s+(.+)$/u.exec(value)
   const grapple=/^(?:захватываю|схватываю|беру в захват|grapple|grab)\s+(.+)$/u.exec(value)
@@ -157,13 +173,19 @@ export function matchCombatAction(statement:string,actions:(Action&{declarations
   const escapeAcr=/^(?:вырываюсь из захвата|escape from)\s+(.+)\s+(?:акробатикой|с помощью акробатики|using acrobatics)$/u.exec(value)
   const match=approach??light??attack??thrown??inspire??help??grapple??prone??push??release??escapeAth??escapeAcr
   if(!match)return
-  targetText=match[1]
+  targetText=match===thrown?thrown!.groups!.target:match[1]
+  if(match===thrown)thrownWeapon=thrown!.groups!.weapon
   const kind=approach?'approach':light?'light-attack':attack?'attack':thrown?'throw':inspire?'inspire':help?'help':grapple?'grapple':prone?'shove-prone':push?'shove-push':release?'release-grapple':escapeAth?'escape-grapple:athletics':'escape-grapple:acrobatics'
   candidates=actions.filter(a=>a.id.startsWith(kind+':'))
  }
+ if(thrownWeapon&&!['weapon','оружие'].includes(thrownWeapon)){
+  const declared=['dagger','кинжал'].includes(thrownWeapon)?'dagger':'spear'
+  candidates=candidates.filter(a=>mechanicalWeapon(a.weaponId)===declared)
+ }
  if(candidates.some(a=>a.id.startsWith('attack:'))){
-  const weapons=[...new Set(candidates.map(a=>equipment?.weapon??a.label.split(' · ').at(1)).filter((w):w is string=>!!w))]
-  const target=weaponDeclarationTarget(targetText,weapons.length===1?weapons[0]:undefined)
+  const weapons=[...new Set(candidates.map(a=>mechanicalWeapon(a.weaponId)))]
+  const actual=weapons.length===1?weapons[0]:undefined
+  const target=weaponTargetById(targetText,actual,expected===actual?equipment?.weapon:undefined)
   if(target===undefined)return
   targetText=target
  }

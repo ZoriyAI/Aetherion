@@ -87,3 +87,22 @@ test('non-strict retained games keep their complete original network shape witho
  const g=sessionAct(visibilityFixture('en-US',false),'attack',undefined,low),v=sessionView(g),safe=projectSoloPlayerView(v,g);
  assert.deepEqual(safe,v);assert.notEqual(safe,v);assert.equal(safe.pendingRoll!.dc,g.pending!.dc);assert.equal(safe.enemy!.hp,g.enemy!.hp);
 });
+
+test('a name cannot publish a hidden save or suppress a fixed hero DC, even on an old save',()=>{
+ for(const locale of ['ru-RU','en-US'] as const){
+  const g=visibilityFixture(locale)
+  const view=sessionView(g)
+  const fakeLabel=locale==='ru-RU'?'Спасбросок от смерти':'Malnutrition · Constitution save'
+  const last={label:fakeLabel,dc:10,face:13,total:13,bonus:0,test:'save' as const,success:true}
+  for(const kind of ['trap-save:private-marker',undefined]){
+   const shown=projectSoloPlayerView({...view,lastRoll:{...last,kind}},g)
+   assert.equal(shown.lastRoll!.dc,null)
+   assert.doesNotMatch(JSON.stringify(shown),/private-marker/)
+  }
+  for(const kind of ['death','malnutrition-save']){
+   const shown=projectSoloPlayerView({...view,lastRoll:{...last,label:'Δ-17',kind}},g)
+   assert.equal(shown.lastRoll!.dc,10)
+   assert.equal('roller' in shown.lastRoll!&&shown.lastRoll.roller,'hero')
+  }
+ }
+})

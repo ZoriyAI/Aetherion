@@ -1,15 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-test('actual shared game creates four heroes, loads Blender arena and travels without replacing the canvas',{skip:process.env.AETHERION_ARENA_LIVE!=='1'},async t=>{
+import {monitorServer} from '../scripts/server-readiness.mjs'
+test('actual shared game creates four heroes, loads Blender arena and travels without replacing the canvas',{skip:process.env.AETHERION_ARENA_LIVE!=='1',timeout:120_000},async t=>{
  const {mkdir,mkdtemp,writeFile}=await import('node:fs/promises'),{resolve}=await import('node:path'),{spawn}=await import('node:child_process'),{createServer}=await import('node:net')
  const {chromium}=await import('playwright-core'),{browserExecutablePath}=await import('../scripts/browser-path.mjs')
  const root=resolve(import.meta.dirname,'..'),base=resolve(root,'.local/alpha4/arena-live');await mkdir(base,{recursive:true});const out=await mkdtemp(resolve(base,'run-'))
  const net=createServer();await new Promise<void>(r=>net.listen(0,'127.0.0.1',r));const address=net.address();assert.ok(address&&typeof address!=='string');const port=address.port;await new Promise<void>(r=>net.close(()=>r()))
- const child=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:resolve(out,'retained.sqlite'),AETHERION_LLM_URL:'',AETHERION_SPEECH_URL:''},stdio:['ignore','ignore','pipe']})
+ const child=spawn(process.execPath,['src/server.ts'],{cwd:root,env:{...process.env,PORT:String(port),AETHERION_DB:resolve(out,'retained.sqlite'),AETHERION_LLM_URL:'',AETHERION_SPEECH_URL:''},stdio:['ignore','pipe','pipe']})
+ const monitor=monitorServer(child)
+ t.after(()=>monitor.stop())
  const report:Record<string,any>={boundary:'Actual src/server.ts, isolated retained SQLite, actual /shared.html and WebGL loading Blender GLB; no deployment/physical phone/art acceptance.',status:'running'}
  let browser
  try{
-  for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Isolated game exited');try{if((await fetch('http://127.0.0.1:'+port+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,60))}
+  const {readFile}=await import('node:fs/promises'),version=JSON.parse(await readFile(resolve(root,'package.json'),'utf8')).version
+  await monitor.ready('http://127.0.0.1:'+port+'/health',{signal:t.signal,validate:health=>assert.equal(health.version,version)})
   browser=await chromium.launch({executablePath:await browserExecutablePath(),headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const page=await browser.newPage({viewport:{width:1366,height:1000}}),faults:string[]=[],assets:{status:number;bytes:number}[]=[]
   page.on('pageerror',e=>faults.push(e.message));page.on('response',async r=>{if(r.url().endsWith('/assets/arena-stone.glb'))assets.push({status:r.status(),bytes:(await r.body()).length})})
@@ -34,5 +38,5 @@ test('actual shared game creates four heroes, loads Blender arena and travels wi
   assert.deepEqual(faults,[]);assert.equal(assets.length,1);assert.equal(assets[0].status,200);assert.ok(assets[0].bytes>1_000_000)
   report.assets=assets;report.canvasPreserved=true;report.status='pass';t.diagnostic('Actual game arena proof: '+resolve(out,'report.json'))
  }catch(error){report.status='failed';report.failure=error instanceof Error?error.message:String(error);throw error}
- finally{await browser?.close();child.kill('SIGTERM');await new Promise<void>(r=>{if(child.exitCode!==null)r();else child.once('exit',()=>r())});await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2)+'\n')}
+ finally{report.server=monitor.diagnostics();try{await browser?.close()}finally{try{await monitor.stop()}finally{await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2)+'\n')}}}
 })

@@ -111,6 +111,33 @@ test('verified SRD + v2 → actual offline campaign → saved pin → privacy-sa
   assert.equal(activeCatalogIdentity()?.snapshotSha256,built.sha256)
   assert.deepEqual(catalogReferenceTargets('rule:light'),[])
   assert.equal(catalogReferenceTargets('monster:goblin')?.length,3)
+  const index=new Database(built.path,{readonly:true})
+  try{
+   const links=index.prepare('SELECT legacy_key,entity_id FROM canonical_key_aliases ORDER BY legacy_key').all() as {legacy_key:string;entity_id:string}[]
+   assert.equal(links.length,85)
+   for(const locale of ['ru-RU','en-US'] as const)for(const {legacy_key,entity_id} of links){
+    const direct=rulesReference(locale,'SRD '+entity_id)!
+    const linked=rulesReference(locale,'SRD '+legacy_key)!
+    assert.match(direct,/^SRD /,entity_id)
+    if(catalogReferenceTargets(legacy_key)!.length===1)assert.equal(linked,direct,legacy_key)
+    else assert.ok(linked.includes('('+entity_id+')'),legacy_key)
+   }
+  }finally{index.close()}
+  const reference=(key:string)=>rulesReference('en-US','SRD '+key)!
+  assert.match(reference('spell:shield'),/Shield · Level 1/)
+  assert.match(reference('armor:shield'),/Shield · .*AC/)
+  assert.match(reference('market:shield'),/Shield · base cost/)
+  assert.match(reference('armor:half-plate'),/Half Plate/)
+  assert.match(reference('rule:condition-blinded'),/Blinded/)
+  assert.match(reference('rule:light'),/^No entry/)
+  assert.match(reference('monster:shield'),/^No entry/)
+  const goblins=reference('monster:goblin')
+  assert.match(goblins,/Choose an entry/)
+  for(const id of catalogReferenceTargets('monster:goblin')!){
+   assert.ok(goblins.includes(id))
+   assert.match(reference(id),/^SRD .*Goblin/)
+  }
+  assert.match(rulesReference('ru-RU','СРД monster:goblin')!,/Уточните запись/)
   assert.equal(offerTarget('shield')?.entityId,'armor:shield')
   assert.equal(offerTarget('pearl')?.entityId,null)
   assert.equal(marketDefinition('pearl').lb,null)
@@ -133,7 +160,9 @@ test('verified SRD + v2 → actual offline campaign → saved pin → privacy-sa
   store.close();store=undefined
   process.env.AETHERION_CATALOG_V2=copy();initializeCatalogV2();store=openStore(file)
   const restored=await store.handle(msg('RESUME'))
-  assert.deepEqual((restored.view as {sceneObjects?:string[]}).sceneObjects,['Cloak'])
+  const initial=(created.view as {sceneObjects?:string[]}).sceneObjects
+  assert.ok(initial?.length)
+  assert.deepEqual((restored.view as {sceneObjects?:string[]}).sceneObjects?.toSorted(),[...initial!,'Cloak'].sort())
   assert.doesNotMatch(JSON.stringify(restored.view),/magic_item:cloak|Other player secret|opaque-1/)
   assert.equal(digest(path),original)
  }finally{

@@ -12,13 +12,22 @@ function termOf(term:string,domainOnly:boolean){
 
 /** Explicit facets in reference questions only. Never infer a command from the result. */
 export function facetedReference(query:string,locale:string){
+ const ru=locale==='ru-RU'
+ if(/(?:^|[\s/,:;-])(?:активн(?:ая|ой|ую)\s+маги[яию]|active\s+magic)(?:$|[\s/,:;-])/iu.test(norm(query))){
+  return ru
+   ?'Справочник · Активная магия — это состояние конкретного предмета в сцене, а не признак шаблона каталога.'
+   :'Reference · Active magic is a live state of a specific world instance, not a static catalog template facet.'
+ }
  if(!activeCatalogIdentity()||!query.includes('/'))return
  const [type,...terms]=query.split('/'),domain=termOf(type,true)
  if(!domain||domain.code==='market_offer')return
- const filters=terms.map(s=>termOf(s,false))
- const ru=locale==='ru-RU'
+ const negated=/^(?:без\s+|except\s+|exclude\s+|!\s*)/u
+ const filters=terms.map(raw=>{
+  const text=norm(raw),facet=termOf(text.replace(negated,''),false)
+  return facet&&{id:facet.concept_id as Concept,exclude:negated.test(text)}
+ })
  if(filters.length>8||filters.some(f=>!f))return ru?'Уточните признаки поиска.':'Please clarify the search criteria.'
- const results=selectTemplates({domain:domain.code as Exclude<Domain,'market_offer'>,all:filters.map(c=>c!.concept_id as Concept),limit:8})
+ const results=selectTemplates({domain:domain.code as Exclude<Domain,'market_offer'>,all:filters.flatMap(c=>c&&!c.exclude?[c.id]:[]),exclude:filters.flatMap(c=>c?.exclude?[c.id]:[]),limit:8})
  if(!results?.length)return ru?'По этим признакам записей нет.':'No entries match these criteria.'
  return (ru?'Справочник · ':'Reference · ')+results.map(row=>ru?row.nameRu:row.nameEn).join(', ')
 }

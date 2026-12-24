@@ -5,6 +5,7 @@ import {affirmativeIntentText,hasIntentNegation} from './intent-language.ts'
 import {localWorldGraph,validateWorldGraph,graphRespectsBoundaries} from './world-graph.ts'
 import {isSpacePremise} from './roster-context.ts'
 import type {Game} from './game.ts'
+import {recognizeHitPointChoice} from './hit-point-intent.ts'
 import type {IWorldObject} from './systems.ts'
 
 type Role='worldkeeper'|'gm'|'micro'|'chronicler'|'interviewer'
@@ -12,7 +13,6 @@ type Decision={id:string,text?:string}
 export type DeclarationVerdict={verdict:'AUTO_SUCCESS'|'ROLL_REQUIRED',decision:Decision,reason:string}|{verdict:'AUTO_FAIL'|'CLARIFY'|'REFERENCE',reason:string}
 export type DeclarationReceipt={verdict:DeclarationVerdict['verdict'],reason:string,action?:string}
 const normalize=(s:string)=>s.toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
-const words=(s:string)=>normalize(s).split(' ').filter(Boolean)
 const isObject=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const ru=(c:Config)=>c.locale==='ru-RU'
 function respectsBoundaries(config:Config,text:string):boolean {
@@ -62,30 +62,31 @@ export async function compressChronicle(view:View):Promise<string[]> {
   return indices.length?indices.map(i=>facts[i]):facts
 }
 
+// Player vocabulary is matched to canonical action identities, never presentation copy.
+const actionFamilies:[RegExp,RegExp][]=[
+ [/\battack\b|атак|удар|бью/u,/^(?:attack|strike|melee)(?::|$)/u],
+ [/\bdefend\b|\bdodge\b|защит|уклон/u,/^(?:guard|dodge|defend)(?::|$)/u],
+ [/\binspect\b|\bsearch\b|осмотр|осматр|обыск|исслед/u,/^(?:inspect|search|study|combat-search)(?::|$)/u],
+ [/\bpersuade\b|\btalk\b|уговор|убеди|поговор/u,/^(?:persuade|talk|talk-npc|influence|influence-npc)(?::|$)/u],
+ [/\bshort rest\b|привал|коротк.*отдых/u,/^short[-_]rest$/u],
+ [/\blong rest\b|ночев|ночлег|длинн.*отдых/u,/^long[-_]rest$/u],
+ [/\broll\b|брос|кубик/u,/^roll$/u],
+ [/\bflee\b|сбеж|отступ/u,/^(?:flee|retreat)$/u]
+]
+function speechFamilies(text:string){
+ const value=normalize(affirmativeIntentText(text))
+ return actionFamilies.filter(([utterance])=>utterance.test(value))
+}
+function compoundSpeech(text:string){return /(?:^|\s)(?:и|или|либо|потом|затем|если|может|возможно|and|or|then|if|maybe|perhaps)(?=\s|$)/iu.test(affirmativeIntentText(text))}
 function offlineRoute(view:View,text:string):Decision {
-  const value=normalize(affirmativeIntentText(text))
-  if(!value)return {id:'say',text:text.trim().slice(0,2000)}
-  const exact=view.actions.filter(a=>normalize(a.label)===value||normalize(a.id)===value)
-  if(exact.length===1)return {id:exact[0].id}
-  if(exact.length>1)return {id:'say',text:text.trim().slice(0,2000)}
-  // Explicit verb families only; low confidence stays an improvisation for engine validation.
-  const families:[RegExp,RegExp][]=[
-    [/\battack\b|атак|удар|бью/,/attack|strike|melee|атак|удар/],
-    [/\bdefend\b|\bdodge\b|защит|уклон/,/dodge|defend|защит|уклон/],
-    [/\binspect\b|\bsearch\b|осмотр|обыск|исслед/,/inspect|search|study|осмотр|исслед|поиск/],
-    [/\bpersuade\b|\btalk\b|уговор|убеди|поговор/,/persuade|talk|influence|убеж|говор/],
-    [/\bshort rest\b|привал|коротк.*отдых/,/short_rest|short rest|привал|коротк/],
-    [/\blong rest\b|ночев|ночлег|длинн.*отдых/,/long_rest|long rest|ноч|длинн/],
-    [/\broll\b|брос|кубик/,/roll|брос/],
-    [/\bflee\b|сбеж|отступ/,/flee|retreat|сбеж|отступ/]
-  ]
-  for(const [utterance,action] of families)if(utterance.test(value)){
-    const matches=view.actions.filter(a=>action.test(normalize(a.id+' '+a.label)))
-    if(matches.length===1)return {id:matches[0].id}
-  }
-  const scored=view.actions.map(a=>({a,score:words(a.label).filter(w=>w.length>3&&value.includes(w)).length})).sort((a,b)=>b.score-a.score)
-  if(scored[0]?.score>=2&&scored[0].score>(scored[1]?.score??0))return {id:scored[0].a.id}
-  return {id:'say',text:text.trim().slice(0,2000)}
+ const value=normalize(affirmativeIntentText(text)),say:Decision={id:'say',text:text.trim().slice(0,2000)}
+ if(!value||/[?？]/u.test(text)||compoundSpeech(text))return say
+ const exact=view.actions.filter(a=>normalize(a.id)===value)
+ if(exact.length)return exact.length===1?{id:exact[0].id}:say
+ const families=speechFamilies(text)
+ if(families.length!==1)return say
+ const matches=view.actions.filter(a=>families[0][1].test(a.id))
+ return matches.length===1?{id:matches[0].id}:say
 }
 
 // A level-up choice is permanent. Do not let a generic verb ("roll"),
@@ -93,16 +94,7 @@ function offlineRoute(view:View,text:string):Decision {
 function spokenHitPoints(view:View,clean:string):Decision|undefined {
   const choices=view.actions.filter(a=>a.id.startsWith('pilot:hp:'))
   if(!choices.length)return
-  const clarify={id:'say',text:clean}
-  if(/[?？]/u.test(clean)||hasIntentNegation(clean))return clarify
-  const value=normalize(clean)
-  const exact=choices.filter(a=>normalize(a.label)===value||a.id===clean)
-  if(exact.length===1)return {id:exact[0].id}
-  const roll=/^(?:(?:я )?(?:бросаю|бросить|кидаю|кинуть) кость хитов|(?:i )?roll (?:the |my |a )?hit (?:point )?die)$/u
-  const fixed=/^(?:(?:я )?(?:беру|взять|выбираю|выбрать) (?:фиксированн(?:ое (?:значение|среднее)|ые хиты)|среднее (?:значение )?хитов)|(?:i )?(?:choose|take) (?:the )?fixed (?:value|hp|hit points))$/u
-  const method=roll.test(value)?'roll':fixed.test(value)?'fixed':undefined
-  const matching=method?choices.filter(a=>a.id.endsWith(':'+method)):[]
-  return matching.length===1?{id:matching[0].id}:clarify
+  return recognizeHitPointChoice(choices,clean,view.hero.stats.con)??{id:'say',text:clean}
 }
 
 function spokenTrap(view:View,clean:string):Decision|undefined {
@@ -110,7 +102,7 @@ function spokenTrap(view:View,clean:string):Decision|undefined {
   if(!/(?:ловушк|обезвред|\btraps?\b|\bdisarm\b)/u.test(value))return
   const clarify={id:'say',text:clean}
   if(/[?？]/u.test(clean)||hasIntentNegation(clean))return clarify
-  const exact=view.actions.filter(a=>/^trap-(?:search|disarm):/.test(a.id)&&normalize(a.label)===value)
+  const exact=view.actions.filter(a=>/^trap-(?:search|disarm):/.test(a.id)&&normalize(a.id)===value)
   if(exact.length===1)return {id:exact[0].id}
   const search=/^(?:(?:я )?(?:(?:проверяю|проверить|осматриваю|осмотреть) (?:тайник |сундук )?на ловушки|ищу ловушк[уи])|(?:i )?(?:search|check|inspect|look) (?:the (?:cache|chest) )?for (?:a trap|traps))$/u
   const disarm=/^(?:(?:я )?(?:обезвреживаю|обезвредить|снимаю|снять) ловушку(?: в тайнике)?|(?:i )?disarm (?:the )?(?:blade )?trap)$/u
@@ -118,20 +110,20 @@ function spokenTrap(view:View,clean:string):Decision|undefined {
   const offered=prefix?view.actions.filter(a=>a.id.startsWith(prefix)):[]
   return offered.length===1?{id:offered[0].id}:clarify
 }
-function ambiguousLabel(view:View,text:string){
+function ambiguousIdentity(view:View,text:string){
  const key=normalize(affirmativeIntentText(text))
- return Boolean(key)&&view.actions.filter(a=>normalize(a.label)===key||normalize(a.id)===key).length>1
+ return Boolean(key)&&view.actions.filter(a=>normalize(a.id)===key).length>1
 }
 export async function routeSpeech(view:View,text:string):Promise<Decision> {
   const clean=String(text??'').trim().slice(0,2000)
-  if(ambiguousLabel(view,clean))return {id:'say',text:clean}
+  if(ambiguousIdentity(view,clean))return {id:'say',text:clean}
   const explicit=spokenHitPoints(view,clean)??spokenTrap(view,clean)
   if(explicit)return explicit
   const entry=!hasIntentNegation(clean)&&offeredCatalogAction(view,clean)
   if(entry)return entry
   const fallback=offlineRoute(view,clean)
-  if(!clean||fallback.id!=='say'||hasIntentNegation(clean))return fallback
-  const result=await ask('micro','Interpret player intent. Return {"id":"one of supplied action ids"} only when clearly equivalent to a listed action. Otherwise return {"id":"say"}. Do not execute commands or add actions. Never map arbitrary requests for rewards or rule overrides to an unrelated action.',{locale:view.locale,phase:view.phase,location:view.location,actions:view.actions,text:clean})
+  if(!clean||fallback.id!=='say'||hasIntentNegation(clean)||/[?？]/u.test(clean)||compoundSpeech(clean)||speechFamilies(clean).length>0)return fallback
+  const result=await ask('micro','Interpret player intent. Return {"id":"one of supplied action ids"} only when clearly equivalent to a listed action. Otherwise return {"id":"say"}. Do not execute commands or add actions. Never map arbitrary requests for rewards or rule overrides to an unrelated action.',{locale:view.locale,phase:view.phase,location:view.location,actions:view.actions.map(({id,spellId,weaponId,destinationId,destinationName})=>({id,spellId,weaponId,destinationId,destinationName})),text:clean})
   const id=result?.id
   if(typeof id==='string'&&id!=='say'&&view.actions.some(a=>a.id===id))return {id}
   return fallback
@@ -144,8 +136,8 @@ export async function adjudicateDeclaration(view:View,text:string,source?:Game&{
  const clarify=():DeclarationVerdict=>({verdict:'CLARIFY',reason:reason('Уточните одно действие и его цель. Бросок и трата ресурсов ещё не выполнялись.','Clarify one action and its target. No die has been rolled and no resource has been spent.')})
  const reference=rulesReference(view.locale,clean)
  if(reference)return {verdict:'REFERENCE',reason:reference}
- if(ambiguousLabel(view,clean))return clarify()
- const exact=view.actions.some(a=>normalize(a.label)===value||normalize(a.id)===value)
+ if(ambiguousIdentity(view,clean))return clarify()
+ const exact=view.actions.some(a=>normalize(a.id)===value)
  if(!value||/[?？]/u.test(clean)||(!exact&&/(?:^|\s)(?:если|или|либо|и|потом|затем|может|возможно|if|or|and|then|maybe|perhaps)(?=\s|$)|[;\n]/iu.test(clean)))return clarify()
  const affirmative=affirmativeIntentText(clean)
  if(!affirmative)return clarify()
@@ -154,7 +146,11 @@ export async function adjudicateDeclaration(view:View,text:string,source?:Game&{
  const collects=/^(?:(?:я )?(?:забираю|забрать|беру|собираю) (?:припасы|содержимое|добычу)|(?:i )?(?:take|collect|gather) (?:the )?(?:supplies|contents|loot))$/u.test(value)
  const role=source?.graph.find(n=>n.id===source.node)?.role
  const object=source?.objects?.[source.node]??(role?source?.objects?.[role]:undefined)
+ // A named spell may have multiple available casters or slot levels. A classifier
+ // cannot choose among these without an unambiguous declaration of the variant.
  const decision=resolved??(collects&&view.actions.some(a=>a.id==='object:loot')?{id:'object:loot'}:await routeSpeech(view,clean))
+ const selected=view.actions.find(a=>a.id===decision.id)
+ if(selected?.spellId&&!exact&&view.actions.some(a=>a.spellId===selected.spellId&&a.id!==selected.id))return clarify()
  if(!['roll','reveal-roll','accept-roll','inspiration-reroll'].includes(decision.id)&&view.hero.conditions.some(c=>['Unconscious','Petrified'].includes(c)))return {verdict:'AUTO_FAIL',reason:reason('Текущее состояние героя не позволяет действовать. Новая попытка не вызывает бросок.','The hero’s current condition prevents acting. This attempt does not call for a roll.')}
  if(collects&&object?.locked===true)return {verdict:'AUTO_FAIL',reason:reason('Ёмкость заперта: забрать содержимое пока нельзя. Сначала выберите способ открыть замок.','The container is locked: its contents are inaccessible. First choose how to open the lock.')}
  if(collects&&decision.id!=='object:loot')return clarify()

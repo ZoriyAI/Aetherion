@@ -80,7 +80,7 @@ export function settleJourneyTime(g:JourneyGame,fromMinutes:number,toMinutes:num
  }
  state.accountedMinute=toMinutes;g.journey=state;g.hero.exhaustion=exhaustion;g.chronicle.push(...notices);
  settleCampaignBastion(g,rng);
- if(lastFoodSave){const save=lastFoodSave;g.lastRoll={label:local(g,'Недоедание · спасбросок Телосложения','Malnutrition · Constitution save'),test:'save',saveSucceeded:save.total>=10,face:save.face,rawFaces:[save.face],bonus:save.bonus,total:save.total,dc:10,success:save.total>=10,dice:[{sides:20,value:save.face}]};}
+ if(lastFoodSave){const save=lastFoodSave;g.lastRoll={kind:'malnutrition-save',label:local(g,'Недоедание · спасбросок Телосложения','Malnutrition · Constitution save'),test:'save',saveSucceeded:save.total>=10,face:save.face,rawFaces:[save.face],bonus:save.bonus,total:save.total,dc:10,success:save.total>=10,dice:[{sides:20,value:save.face}]};}
  if(exhaustion>=6){g.hero.hp=0;g.phase='epilogue';g.outcome=local(g,'Истощение достигло шести уровней. Герой погиб.','Exhaustion reached six levels. The hero died.');}
 }
 export function journeyActions(g:JourneyGame):Action[]{

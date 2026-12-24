@@ -36,21 +36,24 @@ export function playerVisibleText(text:string,locale:View['locale'],policy:TextP
 }
 
 const health=(hp:number,maxHp:number):PublicHealth=>hp<=0?'defeated':hp>=maxHp?'unharmed':hp<=Math.floor(maxHp/2)?'bloodied':'wounded';
-function rollKind(g:Session,last:boolean):string|undefined{
+// Old saves may lack a last-roll discriminant. Trust only a matching revealed
+// event, never localized text or an unrelated previous turn.
+function rollKind(g:Session,roll:Pending|Last,last:boolean):string|undefined{
  if(!last)return g.pending?.kind;
- if(g.pending?.revealed&&g.lastRoll?.label===g.pending.label)return g.pending.kind;
- return g.turnResolution?.action;
+ if('kind' in roll&&roll.kind)return roll.kind;
+ const pending=g.pending;
+ if(pending?.revealed&&'face' in roll&&pending.face===roll.face&&pending.dc===roll.dc)return pending.kind;
+ return undefined;
 }
 function ownSpellDCs(g:Session):number[]{
  return (g.pilot?.sheet.spellcasting??[]).map(c=>c.saveDC+Number(c.classId==='sorcerer'&&g.pilot!.sheet.active.innateSorcery));
 }
 function rollPolicy(g:Session,roll:Pending|Last,last:boolean){
- const kind=rollKind(g,last),concentration=roll.purpose==='concentration'||kind?.startsWith('trap-concentration:');
- const heroSave=concentration||kind==='death'||kind?.startsWith('trap-save:')||/^(?:Недоедание · спасбросок Телосложения|Malnutrition · Constitution save)$/u.test(roll.label);
+ const kind=rollKind(g,roll,last),concentration=roll.purpose==='concentration'||kind?.startsWith('trap-concentration:');
+ const publicSave=kind==='death'||kind==='malnutrition-save';
+ const heroSave=concentration||publicSave||kind?.startsWith('trap-save:');
  const enemy=roll.test==='save'&&!heroSave&&(!!g.classCombat?.pending&&g.classCombat.pending.kind==='save'||kind?.startsWith('class:')||kind?.startsWith('support:')||!!g.enemy&&!kind);
- const fixed=kind==='death'&&roll.dc===10||['hide','class:rogue-hide','object:pick_lock','object:force','object:push'].includes(kind??'')&&roll.dc===15||
-  /^(?:Спасбросок от смерти|Death saving throw|Death save)$/u.test(roll.label)&&roll.dc===10||
-  /^(?:Недоедание · спасбросок Телосложения|Malnutrition · Constitution save)$/u.test(roll.label)&&roll.dc===10;
+ const fixed=publicSave&&roll.dc===10||['hide','class:rogue-hide','object:pick_lock','object:force','object:push'].includes(kind??'')&&roll.dc===15;
  const objectAC=kind==='object:break'&&Object.values(g.objects??{}).some(object=>object.ac===roll.dc);
  const known=Boolean(concentration||fixed||objectAC||enemy&&ownSpellDCs(g).includes(roll.dc));
  return {enemy:Boolean(enemy),known};
@@ -89,7 +92,9 @@ export function projectSoloPlayerView<V extends View>(view:V,state:Session):V|Pl
  })():undefined;
  const last=lastRoll?(()=>{
   const policy=rollPolicy(state,lastRoll,true);
-  return {...sanitizeDescriptions(lastRoll,view.locale,policy.known?{publicDCs:[lastRoll.dc]}:{}),dc:policy.known?lastRoll.dc:null,
+  // Pending kind may include private trap or NPC identifiers.
+  const {kind,...shown}=lastRoll;
+  return {...(kind==='death'||kind==='malnutrition-save'?{kind}:{}),...sanitizeDescriptions(shown,view.locale,policy.known?{publicDCs:[lastRoll.dc]}:{}),dc:policy.known?lastRoll.dc:null,
    bonus:policy.enemy?null:lastRoll.bonus,total:policy.enemy?null:lastRoll.total,
    dcVisibility:policy.known?'public' as const:'hidden' as const,roller:policy.enemy?'enemy' as const:'hero' as const};
  })():undefined;

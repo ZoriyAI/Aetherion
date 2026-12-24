@@ -1,3 +1,4 @@
+import {recognizeHitPointChoice} from './hit-point-intent.ts'
 import {hydrateSoloGrid} from './solo-grid.ts'
 import {characterArmorClass} from './character-equipment.ts';
 import {rollAbilityScores,validateStandardArray} from '../packages/rules-engine/dice.ts'
@@ -185,7 +186,10 @@ export function advancePilot(before:Game,action:string,text?:string,rng:RNG=secu
  const source=initPilot(before) as PilotGame;
  if(!source.pilot)return act(source,action,text,rng);
  if(action==='say'){
-  const words=(text??'').trim().toLocaleLowerCase();const match=newActions(source).find(a=>a.id===words||a.label.toLocaleLowerCase()===words);if(match)action=match.id;
+  const offered=newActions(source),words=(text??'').trim();
+  const hp=recognizeHitPointChoice(offered,words,source.pilot.sheet.abilities.con);
+  const exact=offered.filter(a=>a.id===words);
+  if(hp)action=hp.id;else if(!levelHitPointsRequired(source)&&exact.length===1)action=exact[0].id;
  }
  if(levelHitPointsRequired(source)&&!action.startsWith('pilot:hp:'))throw new Error('Choose level-up Hit Points before continuing');
  let g:PilotGame;

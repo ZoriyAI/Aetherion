@@ -84,12 +84,12 @@ test('ambiguous, negative and compound area declarations never pick a target set
 });
 test('RU/EN weapon declarations validate the effective attack weapon and exact public target before selecting',()=>{
  const targets=[{id:'guard',name:'Дозорный',side:'enemy'},{id:'mage',name:'Маг',side:'enemy'}];
- const actions=[{id:'attack:guard',label:'Атака: Дозорный · Greatsword'},{id:'attack:mage',label:'Атака: Маг · Greatsword'}];
+ const actions=[{id:'attack:guard',weaponId:'greatsword',label:'Атака: Дозорный · Greatsword'},{id:'attack:mage',weaponId:'greatsword',label:'Атака: Маг · Greatsword'}];
  for(const phrase of ['Я атакую дозорного мечом','Бью стражника мечом','Ударяю стража двуручным мечом','I attack the guard with my sword','Strike the sentry with a greatsword'])assert.equal(matchCombatAction(phrase,actions,targets,'hero')?.id,'attack:guard',phrase);
  for(const phrase of ['Бью стражника кинжалом','Атакую дозорного длинным мечом','I attack the guard with a longsword','Не бью стражника мечом','I attack the guard without a sword','Бью стражника мечом и кинжалом','Бью стражника или мага мечом','Бью незнакомца мечом','Бью стражника мечом?'])assert.equal(matchCombatAction(phrase,actions,targets,'hero'),undefined,phrase);
- assert.equal(matchCombatAction('Бью стражника мечом',actions,targets,'hero',{weapon:'Unarmed Strike'}),undefined);
- assert.equal(matchCombatAction(actions[0].label,actions,targets,'hero',{weapon:'Unarmed Strike'}),undefined);
- assert.equal(matchCombatAction('Бью стражника кулаком',actions,targets,'hero',{weapon:'Unarmed Strike'})?.id,'attack:guard');
+ assert.equal(matchCombatAction('Бью стражника мечом',actions,targets,'hero',{weapon:'Unarmed Strike',weaponId:'unarmed'}),undefined);
+ assert.equal(matchCombatAction(actions[0].label,actions,targets,'hero',{weapon:'Unarmed Strike',weaponId:'unarmed'}),undefined);
+ assert.equal(matchCombatAction('Бью стражника кулаком',actions.map(a=>({...a,weaponId:'unarmed'})),targets,'hero',{weapon:'Unarmed Strike',weaponId:'unarmed'})?.id,'attack:guard');
  assert.equal(matchCombatAction('Бью стражника мечом',actions,[...targets,{id:'other',name:'Стражник',side:'enemy'}],'hero'),undefined);
 });
 test('multi-device packet binds TABLE_ACTION to the current room geometry, ignoring caller or stale cached values',()=>{
