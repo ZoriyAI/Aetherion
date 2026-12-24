@@ -139,10 +139,15 @@ data class CombatState(
     val impact: Impact? = null,
     val awaitingConcentration: Trigger? = null,
     val sight: SightLine? = null,
+    val metric: DistanceMetric = DistanceMetric.EUCLIDEAN_3D,
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
         require(version >= 0)
+        if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
+            val origin = fighters.values.first().point
+            fighters.values.forEach { metric.feet(origin, it.point) }
+        }
     }
     fun campaign() = CampaignState(fighters.values.map { it.actor }, entities)
     internal fun replace(value: Combatant) = copy(fighters = fighters + (value.actor.id to value))

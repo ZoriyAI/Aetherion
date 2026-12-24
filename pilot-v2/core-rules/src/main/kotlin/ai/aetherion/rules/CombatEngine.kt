@@ -96,9 +96,9 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
     private fun spatial(state: CombatState, trigger: Trigger, op: Effect.Spatial, target: Combatant): CombatState = when (op) {
         is Effect.AreaTemplate -> state.copy(areas = state.areas + op.placement)
         is Effect.CheckCoverAndLineOfSight -> state.copy(sight = op.path)
-        is Effect.MoveActor -> state.replace(target.move(op))
+        is Effect.MoveActor -> state.replace(target.move(op, state.metric))
         is Effect.ForcedMovement -> {
-            require(target.point.distance(op.destination) <= op.maximum.value)
+            require(state.metric.feet(target.point, op.destination) <= op.maximum.value)
             state.replace(target.copy(point = op.destination))
         }
         is Effect.ApplyTerrainHazard -> state.copy(hazards = state.hazards + Hazard(op.placement, op.onEntry, trigger.source))

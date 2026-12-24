@@ -1,14 +1,15 @@
 package ai.aetherion.rules
 
 /** Effects are scoped to this roll. Advantage sources never count against each other by quantity. */
-internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: SightLine): List<Modifier> = buildList {
-    val close = attacker.point.distance(defender.point) <= 5.0
-    if (attacker.conditions.any { it in hindered }) add(Modifier.Disadvantage)
-    if (defender.conditions.any { it in vulnerable }) add(Modifier.Advantage)
-    if (Condition.PRONE in defender.conditions) add(if (close) Modifier.Advantage else Modifier.Disadvantage)
-    if (close && defender.conditions.any { it in helpless }) add(Modifier.CriticalOnHit)
-    addAll(visibilityModifiers(attacker, defender, sight))
-}
+internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: SightLine, metric: DistanceMetric): List<Modifier> =
+    buildList {
+        val close = metric.feet(attacker.point, defender.point) <= 5.0
+        if (attacker.conditions.any { it in hindered }) add(Modifier.Disadvantage)
+        if (defender.conditions.any { it in vulnerable }) add(Modifier.Advantage)
+        if (Condition.PRONE in defender.conditions) add(if (close) Modifier.Advantage else Modifier.Disadvantage)
+        if (close && defender.conditions.any { it in helpless }) add(Modifier.CriticalOnHit)
+        addAll(visibilityModifiers(attacker, defender, sight))
+    }
 
 private fun visibilityModifiers(attacker: Combatant, defender: Combatant, sight: SightLine): List<Modifier> = buildList {
     if (sight.obscured || unseen(attacker, sight.defenderDetectsInvisible)) add(Modifier.Advantage)
