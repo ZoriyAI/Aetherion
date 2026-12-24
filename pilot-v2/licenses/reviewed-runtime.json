@@ -1,0 +1,658 @@
+{
+  "schemaVersion": 1,
+  "scope": ":server-app:runtimeClasspath external binary artifacts; exact version and artifact SHA admission",
+  "artifacts": [
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.1.21",
+      "artifactFile": "kotlin-stdlib-2.1.21.jar",
+      "artifactSha256": "263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.21/kotlin-stdlib-2.1.21.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "JetBrains s.r.o. and Kotlin contributors",
+      "licensePom": "evidence/org.jetbrains.kotlin_kotlin-stdlib_2.1.21.pom",
+      "declaredLicenseNames": [
+        "The Apache License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.jetbrains.kotlin_kotlin-stdlib_2.1.21.pom",
+          "sha256": "c5524086ca3e49a67986df8fdccd66037baf5f3c5a358b76f9dd609bee7bb638",
+          "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.21/kotlin-stdlib-2.1.21.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.jetbrains.kotlin_kotlin-stdlib_2.1.21.jar.sha256",
+          "sha256": "22c49769abb3f135e2132a318c011b77785294755accb95ea09c6043502c814e",
+          "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.21/kotlin-stdlib-2.1.21.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        },
+        {
+          "path": "texts/kotlin-2.1.21-COPYRIGHT.txt",
+          "sha256": "8f1a1700adb5490604c6094fb137bf73f6c28d3ee554b58f3ff8ef975a79672d",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.1.21/license/COPYRIGHT.txt",
+          "role": "Kotlin release attribution",
+          "distribute": true
+        },
+        {
+          "path": "texts/kotlin-2.1.21-NOTICE.txt",
+          "sha256": "0b09a83d3ef7795c7dec65e815866597c066c53898f2852a76599b8f5552941a",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.1.21/license/NOTICE.txt",
+          "role": "Kotlin release attribution",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:13.0",
+      "artifactFile": "annotations-13.0.jar",
+      "artifactSha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "JetBrains s.r.o.",
+      "licensePom": "evidence/org.jetbrains_annotations_13.0.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.jetbrains_annotations_13.0.pom",
+          "sha256": "965aeb2bedff369819bdde1bf7a0b3b89b8247dd69c88b86375d76163bb8c397",
+          "source": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.jetbrains_annotations_13.0.jar.sha256",
+          "sha256": "9ebf152d240026e9c41ddaa545cbbdc6ac2e258e8408769bd8be0839f3ca21d8",
+          "source": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "org.xerial:sqlite-jdbc:3.53.4.0",
+      "artifactFile": "sqlite-jdbc-3.53.4.0.jar",
+      "artifactSha256": "bcb1f51e36f940867e83342f9efbf5968ac44a6bef4d397bb4af7b17b45cd2fb",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar",
+      "licenseIds": [
+        "Apache-2.0",
+        "BSD-2-Clause"
+      ],
+      "attribution": "Xerial contributors; David Crawshaw (Zentus), copyright 2006. Bundled SQLite is public-domain upstream code.",
+      "licensePom": "evidence/org.xerial_sqlite-jdbc_3.53.4.0.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.xerial_sqlite-jdbc_3.53.4.0.pom",
+          "sha256": "ff588556ba06aa68a568062f2cb9d243dde1f631eafd2010cfef23cab06a7ab9",
+          "source": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.xerial_sqlite-jdbc_3.53.4.0.jar.sha256",
+          "sha256": "2cf2086d81c35a118103795433b5471f8f5e7a8cca22ea834295aac02af01c77",
+          "source": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/org.xerial_sqlite-jdbc_3.53.4.0/META-INF__maven__org.xerial__sqlite-jdbc__LICENSE",
+          "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "source": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar!/META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/org.xerial_sqlite-jdbc_3.53.4.0/META-INF__maven__org.xerial__sqlite-jdbc__LICENSE.zentus",
+          "sha256": "89167dab92289c7e5e2b65b044f0856b703d05e5d5e35c3548e73d9c7d2f5048",
+          "source": "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar!/META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "org.flywaydb:flyway-core:11.8.2",
+      "artifactFile": "flyway-core-11.8.2.jar",
+      "artifactSha256": "0ea41bed2a5f16fa4ec9f7556b0c81f9d767b5091fb6b6d543ef7ec5ced42d09",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/11.8.2/flyway-core-11.8.2.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Red Gate Software Ltd, copyright 2010-2025",
+      "licensePom": "evidence/org.flywaydb_flyway-parent_11.8.2.pom",
+      "declaredLicenseNames": [
+        "Apache License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.flywaydb_flyway-core_11.8.2.pom",
+          "sha256": "f042ae86a3b3efe8c032c236ad9b61b37afdf74b77a3d30b699fe3e0e9f5728b",
+          "source": "https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/11.8.2/flyway-core-11.8.2.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.flywaydb_flyway-parent_11.8.2.pom",
+          "sha256": "744471ea76485ec8487b697497a832daa9c3cef35d88226218e1959999bcf8ae",
+          "source": "https://repo.maven.apache.org/maven2/org/flywaydb/flyway-parent/11.8.2/flyway-parent-11.8.2.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.flywaydb_flyway-core_11.8.2.jar.sha256",
+          "sha256": "5191ee25909fffdf66b9668ca6202bd84d0efafd22923b5922b7a4b5582b3641",
+          "source": "https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/11.8.2/flyway-core-11.8.2.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/org.flywaydb_flyway-core_11.8.2/META-INF__LICENSE.txt",
+          "sha256": "73332bc915a16b4ca4bb913d4a55b66e865c6ef0d5feb289063248556fab48b8",
+          "source": "https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/11.8.2/flyway-core-11.8.2.jar!/META-INF/LICENSE.txt",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-annotations:2.18.3",
+      "artifactFile": "jackson-annotations-2.18.3.jar",
+      "artifactSha256": "8aa5740d80b5a5025508b41bbadbaa1fb3772267c628b2e30681a4f45f8b8931",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Tatu Saloranta and the Jackson contributors",
+      "licensePom": "evidence/com.fasterxml.jackson.core_jackson-annotations_2.18.3.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-annotations_2.18.3.pom",
+          "sha256": "b9c98ba9e29ea61b693d4c8c801968feaae220b2b2002364a7bcec524998384b",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-annotations_2.18.3.jar.sha256",
+          "sha256": "930e5642792f3864f2221bd5269160a9e5b08aecfdda3a826bff345fc1663f45",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-annotations_2.18.3/META-INF__LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar!/META-INF/LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-annotations_2.18.3/META-INF__NOTICE",
+          "sha256": "612b14bc77c944ce229cbba0d14919162cfea8ed802cbf06a8e865e032d03201",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar!/META-INF/NOTICE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-core:2.18.3",
+      "artifactFile": "jackson-core-2.18.3.jar",
+      "artifactSha256": "056bc4d3e5e53ce821450fa97b3f9e0f8dde125cf6da6884353bb1f09582e1d9",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar",
+      "licenseIds": [
+        "Apache-2.0",
+        "MIT",
+        "BSD-2-Clause"
+      ],
+      "attribution": "Tatu Saloranta and Jackson contributors; Werner Randelshofer; Daniel Lemire; fast_float authors; Tim Buktu. Select Apache-2.0 for the dual-licensed fast_double_parser; see retained exact upstream README and LICENSE.",
+      "licensePom": "evidence/com.fasterxml.jackson.core_jackson-core_2.18.3.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-core_2.18.3.pom",
+          "sha256": "37dc6b8f6391a4709ac215ca98fa2341c6dd65613c2277d96a4fd82a2f50e3c9",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-core_2.18.3.jar.sha256",
+          "sha256": "66be3a2388f6d5881b131764ccf5dffd11b96e519b81da2cfbd8396c3faff769",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-core_2.18.3/META-INF__FastDoubleParser-LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar!/META-INF/FastDoubleParser-LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-core_2.18.3/META-INF__FastDoubleParser-NOTICE",
+          "sha256": "aa057961a9ac52f1a63a8ae5ae437aa8355a69a0876aa8b5d1ecd6e35944be3c",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar!/META-INF/FastDoubleParser-NOTICE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-core_2.18.3/META-INF__LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar!/META-INF/LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-core_2.18.3/META-INF__NOTICE",
+          "sha256": "0a0042db627fe915c6a1d9ef74927af5081446063e8888494be6718d692dd2b8",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar!/META-INF/NOTICE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-core_2.18.3/META-INF__thirdparty-LICENSE",
+          "sha256": "6e0e5b6e6389568c1669163fdf40cee2143be58960be0a4e2f1428805505170d",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar!/META-INF/thirdparty-LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        },
+        {
+          "path": "texts/FastDoubleParser-1.0.90-MIT-LICENSE.txt",
+          "sha256": "81d823fe15b2f9dc51ae0fd8b19a77cea1e0ca3abf7b0252a2de410521fff05e",
+          "source": "https://repo.maven.apache.org/maven2/ch/randelshofer/fastdoubleparser/1.0.90/fastdoubleparser-1.0.90-sources.jar!/META-INF/LICENSE",
+          "role": "Actual shaded dependency MIT copyright and license",
+          "distribute": true
+        },
+        {
+          "path": "texts/fast_double_parser-07d9189-README.md.txt",
+          "sha256": "a80ef9e04f4d70800ee59a2bbdd6d997a5b2b459cc4248c342ce892b98095f91",
+          "source": "https://raw.githubusercontent.com/lemire/fast_double_parser/07d9189a8fb815fe800cb15ca022e7a07093236e/README.md",
+          "role": "Exact bundled NOTICE target; Apache-2.0 selected from explicit dual grant",
+          "distribute": true
+        },
+        {
+          "path": "texts/fast_double_parser-07d9189-LICENSE.txt",
+          "sha256": "017bb2a1e3a633a2827015571ba0d80c5f42d54d4cf9509fe3e301aa20076811",
+          "source": "https://raw.githubusercontent.com/lemire/fast_double_parser/07d9189a8fb815fe800cb15ca022e7a07093236e/LICENSE",
+          "role": "Exact bundled NOTICE target; Apache-2.0 selected from explicit dual grant",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-databind:2.18.3",
+      "artifactFile": "jackson-databind-2.18.3.jar",
+      "artifactSha256": "510bdda75a7a6186c5bf33b851239488a1450906ae5757121f2e1cc48a7e108f",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Tatu Saloranta and the Jackson contributors",
+      "licensePom": "evidence/com.fasterxml.jackson.core_jackson-databind_2.18.3.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-databind_2.18.3.pom",
+          "sha256": "e58f48ac14e4dbd48595d69e20bad35019ec1281514ef7ef155e18072ada617f",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.fasterxml.jackson.core_jackson-databind_2.18.3.jar.sha256",
+          "sha256": "7f97b74949aaf5e3f50be00e6368b56681713be92232b53c4aa82f399bdc4224",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-databind_2.18.3/META-INF__LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar!/META-INF/LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.core_jackson-databind_2.18.3/META-INF__NOTICE",
+          "sha256": "612b14bc77c944ce229cbba0d14919162cfea8ed802cbf06a8e865e032d03201",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar!/META-INF/NOTICE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.3",
+      "artifactFile": "jackson-dataformat-yaml-2.18.3.jar",
+      "artifactSha256": "3ca00e47cfcb43e79438ddcfc8fc735e9ebac3824fb7769138609be6bd56e483",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.3/jackson-dataformat-yaml-2.18.3.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "FasterXML and the Jackson contributors",
+      "licensePom": "evidence/com.fasterxml.jackson.dataformat_jackson-dataformats-text_2.18.3.pom",
+      "declaredLicenseNames": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.fasterxml.jackson.dataformat_jackson-dataformat-yaml_2.18.3.pom",
+          "sha256": "6b4e7a9d2b5742aea138c15c0c9de04632f1a2d8de6e761edef8b36092b4864a",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.3/jackson-dataformat-yaml-2.18.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.fasterxml.jackson.dataformat_jackson-dataformats-text_2.18.3.pom",
+          "sha256": "5673daacc6e855976decedeb46dc63395a6b1ac9a483e672f0831cf46fe06e25",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformats-text/2.18.3/jackson-dataformats-text-2.18.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.fasterxml.jackson.dataformat_jackson-dataformat-yaml_2.18.3.jar.sha256",
+          "sha256": "b8f76f9e331fb14a76404a6c9ea94212b42b8ac55a84e797bd10b719532b829a",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.3/jackson-dataformat-yaml-2.18.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.dataformat_jackson-dataformat-yaml_2.18.3/META-INF__LICENSE",
+          "sha256": "9e255394eb9f8cfdcdf599dd150d9ca3e922ab4d31cb5e83519479a91e1d3072",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.3/jackson-dataformat-yaml-2.18.3.jar!/META-INF/LICENSE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/com.fasterxml.jackson.dataformat_jackson-dataformat-yaml_2.18.3/META-INF__NOTICE",
+          "sha256": "5828ffe74ea0ee4bf896654026f05fed1ead1d22acd577cc1eec9be0bc0de1ed",
+          "source": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.3/jackson-dataformat-yaml-2.18.3.jar!/META-INF/NOTICE",
+          "role": "Bundled license or notice",
+          "distribute": true
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.networknt:json-schema-validator:1.5.9",
+      "artifactFile": "json-schema-validator-1.5.9.jar",
+      "artifactSha256": "e0b8baeb78fd1ba027454ee3974d8a02f54447eaa510d3052820a7d2160d9ae4",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/networknt/json-schema-validator/1.5.9/json-schema-validator-1.5.9.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Network New Technologies Inc., copyright 2016; project contributors",
+      "licensePom": "evidence/com.networknt_json-schema-validator_1.5.9.pom",
+      "declaredLicenseNames": [
+        "Apache License Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.networknt_json-schema-validator_1.5.9.pom",
+          "sha256": "13e4d327d45f3398ebf80f477e2470eb6ac263f423d289023bbb2ad5e69c278c",
+          "source": "https://repo.maven.apache.org/maven2/com/networknt/json-schema-validator/1.5.9/json-schema-validator-1.5.9.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.networknt_json-schema-validator_1.5.9.jar.sha256",
+          "sha256": "1383cc497c31279c3cf60ef995cccbf1325509fa83dc400e1ef573afcf8fad5e",
+          "source": "https://repo.maven.apache.org/maven2/com/networknt/json-schema-validator/1.5.9/json-schema-validator-1.5.9.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.ethlo.time:itu:1.14.0",
+      "artifactFile": "itu-1.14.0.jar",
+      "artifactSha256": "5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/ethlo/time/itu/1.14.0/itu-1.14.0.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Morten Haraldsen (ethlo), copyright 2017",
+      "licensePom": "evidence/com.ethlo.time_itu_1.14.0.pom",
+      "declaredLicenseNames": [
+        "Apache License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.ethlo.time_itu_1.14.0.pom",
+          "sha256": "0d5ae0bec09495529c63cc8a6c13253870686832a4e3b206c138165035ae4bc5",
+          "source": "https://repo.maven.apache.org/maven2/com/ethlo/time/itu/1.14.0/itu-1.14.0.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.ethlo.time_itu_1.14.0.jar.sha256",
+          "sha256": "2dda1477968d3c7171753ee076a3ecd07215480ec7d7e9e77fc403b8b9b21891",
+          "source": "https://repo.maven.apache.org/maven2/com/ethlo/time/itu/1.14.0/itu-1.14.0.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        },
+        {
+          "path": "texts/itu-1.14.0-LICENSE.txt",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+          "source": "https://raw.githubusercontent.com/ethlo/itu/v1.14.0/LICENSE",
+          "role": "Complete ITU release license",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "org.yaml:snakeyaml:2.3",
+      "artifactFile": "snakeyaml-2.3.jar",
+      "artifactSha256": "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar",
+      "licenseIds": [
+        "Apache-2.0"
+      ],
+      "attribution": "Andrey Somov, Alexander Maslov and the SnakeYAML contributors; developers identified by the exact release POM.",
+      "licensePom": "evidence/org.yaml_snakeyaml_2.3.pom",
+      "declaredLicenseNames": [
+        "Apache License, Version 2.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.yaml_snakeyaml_2.3.pom",
+          "sha256": "0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f",
+          "source": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.yaml_snakeyaml_2.3.jar.sha256",
+          "sha256": "2c3654779df804a32fe678f87dc0f2718dff721bf910452a8ba3dc47a52fb056",
+          "source": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/Apache-2.0.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "role": "Complete Apache-2.0 terms",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "org.slf4j:slf4j-api:2.0.17",
+      "artifactFile": "slf4j-api-2.0.17.jar",
+      "artifactSha256": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832",
+      "artifactSource": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
+      "licenseIds": [
+        "MIT"
+      ],
+      "attribution": "QOS.ch and SLF4J contributors; exact copyright in bundled license",
+      "licensePom": "evidence/org.slf4j_slf4j-bom_2.0.17.pom",
+      "declaredLicenseNames": [
+        "MIT"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/org.slf4j_slf4j-api_2.0.17.pom",
+          "sha256": "150c40287f7cecdc21b9380caac98e928c4f33c023db6b348df1c5ac977026bf",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.slf4j_slf4j-parent_2.0.17.pom",
+          "sha256": "95cd71e852dfdb29126e58b7b939d57ec2b2e6024391852e0b545dee082bbf3b",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.slf4j_slf4j-bom_2.0.17.pom",
+          "sha256": "f78d27b642b4b886eb839fc102b5cd9fe7f30f37599ffe68185be4e1609031e9",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/org.slf4j_slf4j-api_2.0.17.jar.sha256",
+          "sha256": "4ab9bc60f69411fcbf971c94a4019e6243206c2707b9a635d749c6fc3dd46d38",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/org.slf4j_slf4j-api_2.0.17/META-INF__LICENSE.txt",
+          "sha256": "4e7f90c86ab51278228bce153122f1d8df30149d13ce9ef524c8444a84c32dcc",
+          "source": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar!/META-INF/LICENSE.txt",
+          "role": "Bundled license or notice",
+          "distribute": true
+        }
+      ]
+    },
+    {
+      "coordinate": "com.ibm.icu:icu4j:78.3",
+      "artifactFile": "icu4j-78.3.jar",
+      "artifactSha256": "e962c1758d9659ea1e1fbab99c58683f654d304e1126ace19aaabfe39e0edb25",
+      "artifactSource": "https://repo.maven.apache.org/maven2/com/ibm/icu/icu4j/78.3/icu4j-78.3.jar",
+      "licenseIds": [
+        "Unicode-3.0"
+      ],
+      "attribution": "Unicode, Inc. and ICU contributors; all ICU third-party notices retained in full. GPL build-script sections explicitly apply only to ICU4C files absent from this ICU4J JAR.",
+      "licensePom": "evidence/com.ibm.icu_icu4j_78.3.pom",
+      "declaredLicenseNames": [
+        "Unicode-3.0"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/com.ibm.icu_icu4j_78.3.pom",
+          "sha256": "3b5940df133c35ab1d511a4b34e271d152e1a51609bc5cad2ee22829fae6adca",
+          "source": "https://repo.maven.apache.org/maven2/com/ibm/icu/icu4j/78.3/icu4j-78.3.pom",
+          "role": "Maven POM",
+          "distribute": false
+        },
+        {
+          "path": "evidence/com.ibm.icu_icu4j_78.3.jar.sha256",
+          "sha256": "abddeffa74917cf139e7ce62730418f295e3203edf77358128918fd2ab5dcfa4",
+          "source": "https://repo.maven.apache.org/maven2/com/ibm/icu/icu4j/78.3/icu4j-78.3.jar",
+          "role": "Independent Maven Central binary SHA-256",
+          "distribute": false
+        },
+        {
+          "path": "texts/ICU4J-78.3-LICENSE.txt",
+          "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+          "source": "https://raw.githubusercontent.com/unicode-org/icu/release-78.3/LICENSE",
+          "role": "Complete ICU release license including every third-party section",
+          "distribute": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "client_command_attack": {
+    "protocolVersion": "2.0",
+    "type": "COMMAND",
+    "campaignId": "camp-001",
+    "actorId": "hero-1",
+    "turnId": "550e8400-e29b-41d4-a716-446655440000",
+    "stateVersion": 14,
+    "payload": {
+      "actionId": "attack",
+      "weaponId": "longsword",
+      "targetId": "monster:goblin-warrior#1"
+    }
+  },
+  "server_domain_event_death_save": {
+    "protocolVersion": "2.0",
+    "type": "DOMAIN_EVENTS",
+    "campaignId": "camp-001",
+    "stateVersion": 15,
+    "lastEventSeq": 42,
+    "payload": {
+      "events": [
+        {
+          "eventType": "RollResolved",
+          "rollKind": "DEATH_SAVE",
+          "actorId": "hero-1",
+          "face": 14,
+          "dc": 10,
+          "dcVisibility": "public",
+          "success": true
+        }
+      ]
+    }
+  },
+  "valid_ai_runtime_recipe_scifi_baton": {
+    "recipeVersion": "2.0",
+    "baseBlueprintId": "weapon:club",
+    "entityKind": "item",
+    "components": [
+      {
+        "type": "WeaponComponent",
+        "weaponId": "club",
+        "diceCount": 1,
+        "diceSides": 4,
+        "damageType": "BLUDGEONING",
+        "handsRequired": 1
+      },
+      {
+        "type": "EquippableComponent",
+        "slot": "MAIN_HAND",
+        "handsRequired": 1
+      },
+      {
+        "type": "LightEmitterComponent",
+        "brightFt": 20,
+        "dimFt": 40
+      },
+      {
+        "type": "MagicStateComponent",
+        "nature": "CONFIRMED_NO",
+        "activeEffect": "INACTIVE"
+      }
+    ],
+    "skin": {
+      "nameRu": "Плазменный фонарь-дубинка",
+      "nameEn": "Plasma Torch-Baton",
+      "descriptionRu": "Инженерная дубинка с мощным светодиодным прожектором.",
+      "descriptionEn": "An industrial baton with a high-output floodlight.",
+      "modelGlb": "props/scifi_torch_baton.glb",
+      "worldStyle": "hard-scifi"
+    }
+  },
+  "effect_ast_fireball": {
+    "astVersion": "2.0",
+    "sourceId": "spell:fireball",
+    "economy": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "op": "SpendResource",
+        "resourceKey": "spell_slot_3",
+        "amount": 1
+      },
+      {
+        "op": "AreaTemplate",
+        "shape": "Sphere",
+        "radiusFt": 20
+      },
+      {
+        "op": "SavingThrow",
+        "ability": "dex",
+        "dcSource": "caster_spell_dc"
+      },
+      {
+        "op": "DealDamage",
+        "diceCount": 8,
+        "diceSides": 6,
+        "damageType": "FIRE",
+        "halfOnSave": true
+      }
+    ]
+  }
+}

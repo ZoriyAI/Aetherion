@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aetherion.ai/schemas/api-websocket-v2.schema.json",
+  "title": "Aetherion Unified Client-Server Protocol v2 (Web / Capacitor / Tauri / Android / Unreal Engine 5)",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "protocolVersion": {
+      "const": "2.0"
+    },
+    "type": {
+      "enum": [
+        "HELLO",
+        "RESUME",
+        "COMMAND",
+        "PING",
+        "WELCOME",
+        "STATE_SNAPSHOT",
+        "DOMAIN_EVENTS",
+        "COMMAND_REJECTED",
+        "PONG"
+      ]
+    },
+    "campaignId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actorId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$"
+    },
+    "stateVersion": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lastEventSeq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "type": {
+        "const": "COMMAND"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "campaignId",
+      "actorId",
+      "turnId",
+      "stateVersion"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+name: Pilot 2 stage checks
+on:
+  push:
+    branches: ['pilot-2.0/**']
+    paths: ['pilot-v2/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
+  pull_request:
+    branches: ['pilot-2.0/kotlin-core']
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pilot-v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify reference export
+        run: cd ../docs/srd-review && sha256sum --check SHA256SUMS
+      - name: Reconcile every published catalog record
+        run: python3 -B verification/reconcile-catalog.py
+      - name: Check field inventory
+        run: python3 -B verification/catalog-field-inventory.py
+      - name: Test Kotlin, architecture, licenses and distribution
+        run: ./gradlew --no-daemon test check :server-app:distZip
+      - name: Test TypeScript adapter and license policy
+        working-directory: pilot-v2/client-i18n
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm run check
+      - name: Check packaged notices and isolated process recovery
+        run: bash verification/check-distribution.sh

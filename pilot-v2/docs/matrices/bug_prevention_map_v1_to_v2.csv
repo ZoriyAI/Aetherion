@@ -1,0 +1,14 @@
+bug_id,severity,pilot_1_0_defect,pilot_2_0_structural_prevention,enforcement_mechanism
+BUG-01,P0,Парсинг/игнор экипированного оружия в world-intent,"Action.weaponId: WeaponId (value class), нет поля label в core-rules",Компилятор + ArchUnit
+BUG-02,P0,FTS-коллизия 'spell Light' -> 'Lightning Bolt',Типизированный SpellId + токенная граница в catalog-store,Юнит-тест + каталог
+BUG-03,P0,canonical_key_aliases не подключён в живой GM-поиск,Обязательный integration-gate в CI (aliasResolutions > 0),CI Gate
+BUG-04,P1,Удаление campaign_catalog_pins тихо даунгрейдит сейв,Триггер BEFORE DELETE (immutable_catalog_pin) с 1-го дня,SQLite Schema
+BUG-05,P1,Гонка старта сервера в параллельных тестах,Ktor embeddedServer testApplication + явный /health readiness,Test Harness
+BUG-06,P1,observer.ts не вызывается в живой игре (0 записей),WS-сериализатор физически принимает только ObserverView,Компилятор + CI Gate
+BUG-07,P1,"Нет exclude, пустые parts/relations, активная магия в шаблоне",MaterialPartsComponent + MagicStateComponent + AiRecipeValidator запрещает ACTIVE в шаблоне,Компилятор + Валидатор
+BUG-08,P1,gm_elder_head.glb проваливает 6/10 гейтов verify:keeper,CI-гейт verify:keeper 10/10 блокирует мёрж ассетов,Asset CI Gate
+BUG-09,P2,18 пробелов CLASS_ACTION_SUPPORT_GAPS в монолите,28 примитивов Effect AST + изолированные плагины RuleModifier,Data-Driven Engine
+BUG-10,P3,Грамматика офлайн-названий мира ('Рубежи высокое'),"Слой world-skin изолирован от ядра, словарь существительных",WorldSkin Layer
+BUG-11,P1,table-combat-intent парсит a.label.split(' · '),Единый CombatEngine + WeaponId на каждой команде,Компилятор + ArchUnit
+BUG-12,P1,player-visibility определяет death/malnutrition по regex label,RollKind.DEATH_SAVE / MALNUTRITION_SAVE (enum в DomainEvent),Компилятор + ArchUnit
+BUG-13,P2,world-display определяет bonus по /bonus|бонус/.test(label),ActionEconomy.BONUS (enum в LegalAction),Компилятор + ArchUnit

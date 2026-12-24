@@ -1,0 +1,37 @@
+{
+  "recipeVersion": "2.0",
+  "baseBlueprintId": "weapon:club",
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "WeaponComponent",
+      "weaponId": "club",
+      "diceCount": 1,
+      "diceSides": 4,
+      "damageType": "BLUDGEONING",
+      "handsRequired": 1
+    },
+    {
+      "type": "EquippableComponent",
+      "slot": "MAIN_HAND",
+      "handsRequired": 1
+    },
+    {
+      "type": "LightEmitterComponent",
+      "brightFt": 20,
+      "dimFt": 40
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    }
+  ],
+  "skin": {
+    "nameRu": "Плазменный фонарь-дубинка",
+    "nameEn": "Plasma Torch-Baton",
+    "descriptionRu": "Инженерная дубинка с мощным светодиодным прожектором.",
+    "descriptionEn": "An industrial baton with a high-output floodlight.",
+    "worldStyle": "hard-scifi"
+  }
+}

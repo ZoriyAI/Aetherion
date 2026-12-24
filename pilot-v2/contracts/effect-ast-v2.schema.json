@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aetherion.ai/schemas/effect-ast-v2.schema.json",
+  "title": "Aetherion D&D 2024 Data-Driven Effect AST v2",
+  "type": "object",
+  "required": [
+    "astVersion",
+    "sourceId",
+    "economy",
+    "effects"
+  ],
+  "properties": {
+    "astVersion": {
+      "const": "2.0"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^[a-z_]+:[a-z0-9-]+$"
+    },
+    "economy": {
+      "enum": [
+        "action",
+        "bonus",
+        "reaction",
+        "free",
+        "special"
+      ]
+    },
+    "concentration": {
+      "type": "boolean"
+    },
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "AttackRoll",
+              "SavingThrow",
+              "AbilityCheck",
+              "ContestedCheck",
+              "DeathSave",
+              "DealDamage",
+              "Heal",
+              "GrantTempHp",
+              "ModifyMaxHp",
+              "ApplyCondition",
+              "RemoveCondition",
+              "StartConcentration",
+              "BreakConcentration",
+              "AttachTemporaryComponent",
+              "AreaTemplate",
+              "MoveActor",
+              "ForcedMovement",
+              "ApplyTerrainHazard",
+              "CheckCoverAndLineOfSight",
+              "SpendResource",
+              "RestoreResource",
+              "RegisterModifier",
+              "OpenReactionWindow",
+              "SpawnEntityFromBlueprint",
+              "TransformEntity",
+              "MutateMagicState",
+              "RevealObserverKnowledge",
+              "ConditionalBranch"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

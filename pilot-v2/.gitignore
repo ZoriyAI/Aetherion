@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+**/build/
+.local/
+*.log
+client-i18n/CHECKPOINT.md
+licenses/verification-negative.json
+licenses/tests/apply-only.init.gradle.kts
+licenses/CHECKPOINT.md
+!licenses/evidence/
+!licenses/evidence/**
+!data/catalog-v2.sqlite

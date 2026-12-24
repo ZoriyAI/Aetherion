@@ -1,0 +1,26 @@
+{
+  "sha256": "7325046f06cb797655716793460fb08fe53c43bbf0cd1653b68c96fc6c96bfd8",
+  "registrySha256": "8abe251dd6643620beca2b512bbfd4b7a2715a479743f2081d83003e6d788ec5",
+  "reviewSha256": "f19f6b4b635f113113a30d4ac7ed75e92cc4200bea66edca93ca3237bf82fc3f",
+  "entities": 2282,
+  "books": 110,
+  "unresolved": [
+    "market:pearl",
+    "rule:bastion-event-01-50",
+    "rule:bastion-event-51-55",
+    "rule:bastion-event-56-58",
+    "rule:bastion-event-59-63",
+    "rule:bastion-event-64-72",
+    "rule:bastion-event-73-76",
+    "rule:bastion-event-77-79",
+    "rule:bastion-event-80-83",
+    "rule:bastion-event-84-91",
+    "rule:bastion-event-92-98",
+    "rule:bastion-event-99-100",
+    "rule:fly",
+    "rule:light"
+  ],
+  "many": [
+    "monster:goblin"
+  ]
+}

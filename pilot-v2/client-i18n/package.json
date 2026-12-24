@@ -1,0 +1,27 @@
+{
+  "name": "@aetherion/client-i18n",
+  "version": "2.0.0-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test build/test/*.test.js",
+    "check:boundary": "node scripts/check-boundary.mjs",
+    "check:licenses": "node scripts/license-gate.mjs",
+    "check": "node scripts/check-runtime.mjs && npm run typecheck && npm test && npm run check:boundary && npm run check:licenses"
+  },
+  "dependencies": {
+    "intl-messageformat": "13.0.0",
+    "@formatjs/icu-messageformat-parser": "3.5.23"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "license-checker-rseidelsohn": "5.0.1",
+    "typescript": "6.0.3"
+  }
+}

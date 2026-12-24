@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aetherion.ai/schemas/ai-entity-recipe-v2.schema.json",
+  "title": "Aetherion Runtime AI Entity Recipe v2 (Validated Component Composition)",
+  "type": "object",
+  "required": [
+    "recipeVersion",
+    "entityKind",
+    "components",
+    "skin"
+  ],
+  "properties": {
+    "recipeVersion": {
+      "const": "2.0"
+    },
+    "baseBlueprintId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z_]+:[a-z0-9-]+$",
+      "maxLength": 160
+    },
+    "entityKind": {
+      "enum": [
+        "item",
+        "creature",
+        "obstacle",
+        "hazard",
+        "fixture"
+      ]
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/weapon"
+          },
+          {
+            "$ref": "#/$defs/equippable"
+          },
+          {
+            "$ref": "#/$defs/light"
+          },
+          {
+            "$ref": "#/$defs/magic"
+          },
+          {
+            "$ref": "#/$defs/parts"
+          },
+          {
+            "$ref": "#/$defs/container"
+          },
+          {
+            "$ref": "#/$defs/key"
+          },
+          {
+            "$ref": "#/$defs/consumable"
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "skin": {
+      "type": "object",
+      "required": [
+        "nameRu",
+        "nameEn",
+        "descriptionRu",
+        "descriptionEn"
+      ],
+      "properties": {
+        "nameRu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "descriptionRu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "descriptionEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "modelGlb": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?/)[a-z0-9_/-]+\\.glb$",
+          "maxLength": 240
+        },
+        "worldStyle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "weapon": {
+      "type": "object",
+      "required": [
+        "type",
+        "weaponId",
+        "diceCount",
+        "diceSides",
+        "damageType",
+        "handsRequired"
+      ],
+      "properties": {
+        "type": {
+          "const": "WeaponComponent"
+        },
+        "weaponId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+        },
+        "diceCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "diceSides": {
+          "enum": [
+            1,
+            4,
+            6,
+            8,
+            10,
+            12
+          ]
+        },
+        "damageType": {
+          "enum": [
+            "ACID",
+            "BLUDGEONING",
+            "COLD",
+            "FIRE",
+            "FORCE",
+            "LIGHTNING",
+            "NECROTIC",
+            "PIERCING",
+            "POISON",
+            "PSYCHIC",
+            "RADIANT",
+            "SLASHING",
+            "THUNDER"
+          ]
+        },
+        "handsRequired": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "mastery": {
+          "anyOf": [
+            {
+              "enum": [
+                "CLEAVE",
+                "GRAZE",
+                "NICK",
+                "PUSH",
+                "SAP",
+                "SLOW",
+                "TOPPLE",
+                "VEX"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ranged": {
+          "type": "boolean"
+        },
+        "finesse": {
+          "type": "boolean"
+        },
+        "light": {
+          "type": "boolean"
+        },
+        "normalRangeFt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "longRangeFt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    },
+    "equippable": {
+      "type": "object",
+      "required": [
+        "type",
+        "slot"
+      ],
+      "properties": {
+        "type": {
+          "const": "EquippableComponent"
+        },
+        "slot": {
+          "enum": [
+            "MAIN_HAND",
+            "OFF_HAND",
+            "BODY",
+            "SHOULDERS",
+            "HEAD",
+            "FEET",
+            "FINGER",
+            "NECK"
+          ]
+        },
+        "handsRequired": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "equippedBy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "light": {
+      "type": "object",
+      "required": [
+        "type",
+        "brightFt",
+        "dimFt"
+      ],
+      "properties": {
+        "type": {
+          "const": "LightEmitterComponent"
+        },
+        "brightFt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        },
+        "dimFt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        },
+        "expiresAtRound": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "magic": {
+      "type": "object",
+      "required": [
+        "type",
+        "nature",
+        "activeEffect"
+      ],
+      "properties": {
+        "type": {
+          "const": "MagicStateComponent"
+        },
+        "nature": {
+          "enum": [
+            "UNKNOWN",
+            "CONFIRMED_YES",
+            "CONFIRMED_NO",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "activeEffect": {
+          "enum": [
+            "UNKNOWN",
+            "ACTIVE",
+            "INACTIVE"
+          ]
+        },
+        "suppressed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "parts": {
+      "type": "object",
+      "required": [
+        "type",
+        "parts"
+      ],
+      "properties": {
+        "type": {
+          "const": "MaterialPartsComponent"
+        },
+        "parts": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "container": {
+      "type": "object",
+      "required": [
+        "type",
+        "capacityLb"
+      ],
+      "properties": {
+        "type": {
+          "const": "ContainerComponent"
+        },
+        "capacityLb": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+        },
+        "containedEntityIds": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "key": {
+      "type": "object",
+      "required": [
+        "type",
+        "unlocksEntityId"
+      ],
+      "properties": {
+        "type": {
+          "const": "KeyComponent"
+        },
+        "unlocksEntityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "consumable": {
+      "type": "object",
+      "required": [
+        "type",
+        "useId",
+        "charges"
+      ],
+      "properties": {
+        "type": {
+          "const": "ConsumableComponent"
+        },
+        "useId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_:./#-]*$"
+        },
+        "charges": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

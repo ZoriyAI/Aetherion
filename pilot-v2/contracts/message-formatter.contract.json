@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "locales": [
+    "ru-RU",
+    "en-US"
+  ],
+  "messages": {
+    "ru-RU": {
+      "turns": {
+        "kind": "icu",
+        "value": "{count, plural, one{# ход} few{# хода} many{# ходов} other{# хода}}"
+      },
+      "identity": {
+        "kind": "icu",
+        "value": "{grammaticalCase, select, nominative{{gender, select, female{Древняя руна} male{Древний знак} other{Древнее клеймо}}} genitive{{gender, select, female{древней руны} male{древнего знака} other{древнего клейма}}} other{Неизвестная форма}}"
+      },
+      "variables": {
+        "kind": "icu",
+        "value": "Предмет «{name}»: {count, number, integer}."
+      },
+      "literal": {
+        "kind": "literal",
+        "value": "{{rune}} 'quoted' # <metal> \\ предмет"
+      }
+    },
+    "en-US": {
+      "turns": {
+        "kind": "icu",
+        "value": "{count, plural, one{# turn} other{# turns}}"
+      },
+      "identity": {
+        "kind": "icu",
+        "value": "{grammaticalCase, select, nominative{{gender, select, female{Ancient rune} male{Ancient sign} other{Ancient mark}}} genitive{{gender, select, female{of the ancient rune} male{of the ancient sign} other{of the ancient mark}}} other{Unknown form}}"
+      },
+      "variables": {
+        "kind": "icu",
+        "value": "Item “{name}”: {count, number, integer}."
+      },
+      "literal": {
+        "kind": "literal",
+        "value": "{{rune}} 'quoted' # <metal> \\ предмет"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "ru-RU-turns-1",
+      "locale": "ru-RU",
+      "key": "turns",
+      "arguments": {
+        "count": 1
+      },
+      "expected": "1 ход"
+    },
+    {
+      "id": "ru-RU-turns-2",
+      "locale": "ru-RU",
+      "key": "turns",
+      "arguments": {
+        "count": 2
+      },
+      "expected": "2 хода"
+    },
+    {
+      "id": "ru-RU-turns-5",
+      "locale": "ru-RU",
+      "key": "turns",
+      "arguments": {
+        "count": 5
+      },
+      "expected": "5 ходов"
+    },
+    {
+      "id": "en-US-turns-1",
+      "locale": "en-US",
+      "key": "turns",
+      "arguments": {
+        "count": 1
+      },
+      "expected": "1 turn"
+    },
+    {
+      "id": "en-US-turns-2",
+      "locale": "en-US",
+      "key": "turns",
+      "arguments": {
+        "count": 2
+      },
+      "expected": "2 turns"
+    },
+    {
+      "id": "en-US-turns-5",
+      "locale": "en-US",
+      "key": "turns",
+      "arguments": {
+        "count": 5
+      },
+      "expected": "5 turns"
+    },
+    {
+      "id": "ru-RU-female-nominative",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "female",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Древняя руна"
+    },
+    {
+      "id": "ru-RU-female-genitive",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "female",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "древней руны"
+    },
+    {
+      "id": "ru-RU-male-nominative",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "male",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Древний знак"
+    },
+    {
+      "id": "ru-RU-male-genitive",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "male",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "древнего знака"
+    },
+    {
+      "id": "ru-RU-other-nominative",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "other",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Древнее клеймо"
+    },
+    {
+      "id": "ru-RU-other-genitive",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "gender": "other",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "древнего клейма"
+    },
+    {
+      "id": "ru-RU-literal-variable",
+      "locale": "ru-RU",
+      "key": "variables",
+      "arguments": {
+        "name": "{{rune}} 'quoted' # <metal> \\ предмет",
+        "count": 2
+      },
+      "expected": "Предмет «{{rune}} 'quoted' # <metal> \\ предмет»: 2."
+    },
+    {
+      "id": "ru-RU-literal-template",
+      "locale": "ru-RU",
+      "key": "literal",
+      "arguments": {},
+      "expected": "{{rune}} 'quoted' # <metal> \\ предмет"
+    },
+    {
+      "id": "ru-RU-missing-message",
+      "locale": "ru-RU",
+      "key": "absent",
+      "arguments": {},
+      "error": "MISSING_MESSAGE"
+    },
+    {
+      "id": "ru-RU-missing-variable",
+      "locale": "ru-RU",
+      "key": "variables",
+      "arguments": {
+        "count": 2
+      },
+      "error": "MISSING_ARGUMENT"
+    },
+    {
+      "id": "ru-RU-missing-nested-variable",
+      "locale": "ru-RU",
+      "key": "identity",
+      "arguments": {
+        "grammaticalCase": "nominative"
+      },
+      "error": "MISSING_ARGUMENT"
+    },
+    {
+      "id": "en-US-female-nominative",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "female",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Ancient rune"
+    },
+    {
+      "id": "en-US-female-genitive",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "female",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "of the ancient rune"
+    },
+    {
+      "id": "en-US-male-nominative",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "male",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Ancient sign"
+    },
+    {
+      "id": "en-US-male-genitive",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "male",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "of the ancient sign"
+    },
+    {
+      "id": "en-US-other-nominative",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "other",
+        "grammaticalCase": "nominative"
+      },
+      "expected": "Ancient mark"
+    },
+    {
+      "id": "en-US-other-genitive",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "gender": "other",
+        "grammaticalCase": "genitive"
+      },
+      "expected": "of the ancient mark"
+    },
+    {
+      "id": "en-US-literal-variable",
+      "locale": "en-US",
+      "key": "variables",
+      "arguments": {
+        "name": "{{rune}} 'quoted' # <metal> \\ предмет",
+        "count": 2
+      },
+      "expected": "Item “{{rune}} 'quoted' # <metal> \\ предмет”: 2."
+    },
+    {
+      "id": "en-US-literal-template",
+      "locale": "en-US",
+      "key": "literal",
+      "arguments": {},
+      "expected": "{{rune}} 'quoted' # <metal> \\ предмет"
+    },
+    {
+      "id": "en-US-missing-message",
+      "locale": "en-US",
+      "key": "absent",
+      "arguments": {},
+      "error": "MISSING_MESSAGE"
+    },
+    {
+      "id": "en-US-missing-variable",
+      "locale": "en-US",
+      "key": "variables",
+      "arguments": {
+        "count": 2
+      },
+      "error": "MISSING_ARGUMENT"
+    },
+    {
+      "id": "en-US-missing-nested-variable",
+      "locale": "en-US",
+      "key": "identity",
+      "arguments": {
+        "grammaticalCase": "nominative"
+      },
+      "error": "MISSING_ARGUMENT"
+    }
+  ],
+  "invalidBundles": [
+    {
+      "id": "ru-RU-incomplete-keys",
+      "omit": {
+        "locale": "ru-RU",
+        "key": "turns"
+      },
+      "error": "KEY_SET_MISMATCH"
+    },
+    {
+      "id": "en-US-incomplete-keys",
+      "omit": {
+        "locale": "en-US",
+        "key": "turns"
+      },
+      "error": "KEY_SET_MISMATCH"
+    }
+  ]
+}

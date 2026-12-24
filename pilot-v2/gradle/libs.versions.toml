@@ -1,0 +1,26 @@
+[versions]
+kotlin = "2.1.21"
+junit = "5.13.4"
+archunit = "1.4.1"
+sqlite = "3.53.4.0"
+flyway = "11.8.2"
+schema = "1.5.9"
+icu = "78.3"
+detekt = "1.23.8"
+ktlint = "1.6.0"
+
+[libraries]
+jackson = { module = "com.fasterxml.jackson.core:jackson-databind", version = "2.18.3" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-engine = { module = "org.junit.platform:junit-platform-launcher" }
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+sqlite = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
+flyway = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+schema = { module = "com.networknt:json-schema-validator", version.ref = "schema" }
+icu = { module = "com.ibm.icu:icu4j", version.ref = "icu" }
+detekt = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detekt" }
+ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+
+[plugins]
+kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

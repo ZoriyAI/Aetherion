@@ -1,0 +1,29 @@
+primitive_op,group,raw_dnd2024_source,covered_mechanics
+AttackRoll,Checks & Rolls,PHB 2024 Ch. 1 (Attack Action),Все атаки оружием и заклинаниями
+SavingThrow,Checks & Rolls,PHB 2024 Ch. 1 (Saving Throws),"Fireball, Hold Person, Sacred Flame, ловушки"
+AbilityCheck,Checks & Rolls,PHB 2024 Ch. 1 (Ability Tests),"Hide, Search, Study, Influence, Tactical Mind"
+ContestedCheck,Checks & Rolls,PHB 2024 Rules Glossary,"Захваты, вырывания, состязания"
+DeathSave,Checks & Rolls,PHB 2024 Ch. 1 (Death Saving Throws),Фиксированный публичный DC 10
+DealDamage,Damage & Healing,PHB 2024 Ch. 1 (Damage & Healing),"Урон, криты, сопротивление, иммунитет, половина при спасброске"
+Heal,Damage & Healing,PHB 2024 Ch. 1 (Healing),"Cure Wounds, Healing Word, Second Wind, Lay on Hands"
+GrantTempHp,Damage & Healing,PHB 2024 Ch. 1 (Temporary HP),"False Life, Heroism, Armor of Agathys"
+ModifyMaxHp,Damage & Healing,PHB 2024 Species & Spells,"Dwarven Toughness, Aid, Necrotic Max-HP drain"
+ApplyCondition,Conditions,PHB 2024 Rules Glossary (15 Conditions),"Prone, Grappled, Restrained, Paralyzed, Poisoned, Invisible и др."
+RemoveCondition,Conditions,PHB 2024 Spells & Actions,"Lesser Restoration, снятие захвата/горения"
+StartConcentration,Concentration,PHB 2024 Ch. 7 (Concentration),"Автосброс предыдущей концентрации, отслеживание длительности"
+BreakConcentration,Concentration,PHB 2024 Ch. 7 (Concentration),"Спасбросок CON DC max(10, floor(dmg/2))"
+AttachTemporaryComponent,Composition,PHB 2024 Light / Magic Weapon / Shield of Faith,Временное добавление кубика на живой WorldEntity без мутации Blueprint
+AreaTemplate,Spatial,PHB 2024 Ch. 7 (Areas of Effect),"Sphere, Cone, Cube, Line, Cylinder на тактической сетке"
+MoveActor,Spatial,PHB 2024 Ch. 1 (Movement),"Скорость, сложная местность, прыжки, сближение"
+ForcedMovement,Spatial,PHB 2024 Push / Shove / Mastery,"Push, Topple, Repelling Blast, Thunderwave"
+ApplyTerrainHazard,Spatial,DMG 2024 Hazards & Spells,"Web, Entangle, Spirit Guardians аура, огонь"
+CheckCoverAndLineOfSight,Spatial,PHB 2024 Cover & Vision,"Half/Three-Quarters/Total Cover, освещение от LightEmitterComponent"
+SpendResource,Economy,PHB 2024 Action Economy & Classes,"Action, Bonus, Reaction, Spell Slots, Rage, Focus, Channel Divinity"
+RestoreResource,Economy,PHB 2024 Short & Long Rest,"Отдыхи, Arcane Recovery, Pact Magic"
+RegisterModifier,Modifiers,PHB 2024 Advantage / Bonuses,"Bless, Bardic Inspiration, Guidance, Innate Sorcery, Mastery Vex/Sap"
+OpenReactionWindow,Reactions,PHB 2024 Reactions,"Shield, Counterspell, Opportunity Attack, Deflect Attacks, Ready"
+SpawnEntityFromBlueprint,World,PHB 2024 Summoning & Wild Shape,"Find Familiar, Summon Beast, Wild Shape statblocks"
+TransformEntity,World,PHB 2024 Polymorph / Wild Shape,Подмена статблока при сохранении ментальных статов и концентрации
+MutateMagicState,Magic,PHB 2024 Dispel / Antimagic,Подавление активной магии в Antimagic Field без удаления шаблона
+RevealObserverKnowledge,Observer,PHB 2024 Identify / Search / Study,"Открытие скрытой магии, ловушек и свойств конкретному actorId"
+ConditionalBranch,Control Flow,PHB 2024 Upcasting & Bloodied,"Условные эффекты (если цель нежить, если на 5+ уровне и т.д.)"
