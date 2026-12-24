@@ -76,7 +76,7 @@ private fun spellFacts(rows: ResultSet): SpellFacts = SpellFacts(
     requireNotNull(rows.nullableBoolean("concentration")),
     rows.getString("casting_time"),
     catalogEnum<SpellSchool>(rows.getString("school")),
-    rows.getString("range_text"),
+    requireNotNull(rows.getString("range_text")),
     catalogEnumSet(rows.getString("components_json")),
     rows.getString("duration_text"),
     catalogEnumSet(rows.getString("classes_json")),

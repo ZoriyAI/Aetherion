@@ -6,6 +6,7 @@ import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.Feet
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.RollKind
+import ai.aetherion.domain.VisiblePosition
 
 /** Contains no saved entity ID, blueprint, components, or other actors' knowledge. */
 data class ObserverEntityView internal constructor(
@@ -19,6 +20,8 @@ data class ObserverEntityView internal constructor(
     val armorClass: ArmorClass?,
     val visibleLightBrightFt: Feet?,
     val visibleLightDimFt: Feet?,
+    val position: VisiblePosition? = null,
+    val inspection: ItemInspection? = null,
 )
 
 data class ObserverRollView internal constructor(

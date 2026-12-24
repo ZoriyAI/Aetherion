@@ -77,7 +77,7 @@ class CatalogBlueprints(
     }
 }
 
-private fun WeaponFacts.restore(id: BlueprintId, weapon: WeaponComponent): WeaponComponent {
+internal fun WeaponFacts.restore(id: BlueprintId, weapon: WeaponComponent): WeaponComponent {
     val canonical = weapon.copy(
         mastery = mastery, light = WeaponProperty.LIGHT in properties, finesse = WeaponProperty.FINESSE in properties,
         properties = properties, versatileDamage = versatileDamage,

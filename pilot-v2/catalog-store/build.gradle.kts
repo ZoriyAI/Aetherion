@@ -8,3 +8,7 @@ dependencies {
 }
 
 tasks.jar { exclude("entities.weapon.jsonl") }
+
+tasks.processResources {
+    from(rootProject.file("data/stage2-graph.json"))
+}

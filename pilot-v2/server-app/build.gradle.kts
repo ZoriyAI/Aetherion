@@ -23,7 +23,7 @@ distributions.main {
     contents {
         from(rootProject.file("../LICENSE-SRD-5.2.1-CC-BY-4.0.txt"))
         from(rootProject.file("../docs/srd-review/ATTRIBUTION.md"))
-        from(rootProject.file("data")) { into("data"); include("catalog-v2.sqlite", "verified.json") }
+        from(rootProject.file("data")) { into("data"); include("catalog-v2.sqlite", "verified.json", "stage2-graph.sqlite", "stage2-rules.json", "stage2-graph.json") }
         from(rootProject.file("examples")) { into("examples") }
     }
 }

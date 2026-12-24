@@ -1,0 +1,43 @@
+{
+  "recipeVersion": "2.0",
+  "baseBlueprintId": "weapon:quarterstaff",
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "WeaponComponent",
+      "weaponId": "quarterstaff",
+      "diceCount": 1,
+      "diceSides": 6,
+      "damageType": "BLUDGEONING",
+      "handsRequired": 1
+    },
+    {
+      "type": "EquippableComponent",
+      "slot": "MAIN_HAND",
+      "handsRequired": 1
+    },
+    {
+      "type": "LightEmitterComponent",
+      "brightFt": 20,
+      "dimFt": 40
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    },
+    {
+      "type": "MaterialPartsComponent",
+      "parts": {
+        "body": "wood",
+        "grip": "leather"
+      }
+    }
+  ],
+  "skin": {
+    "nameRu": "Посох-маяк дозорного",
+    "nameEn": "Watchkeeper’s Beacon Staff",
+    "descriptionRu": "Ясеневый посох с фонарём под латунной решёткой. Свет направляют поворотом кольца над кожаной рукоятью.",
+    "descriptionEn": "An ash staff with a lantern inside a brass cage. Turn the ring above the leather grip to direct the beam."
+  }
+}

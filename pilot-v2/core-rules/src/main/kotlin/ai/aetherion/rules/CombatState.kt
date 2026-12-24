@@ -1,0 +1,130 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ArmorClass
+import ai.aetherion.domain.CampaignState
+import ai.aetherion.domain.Component
+import ai.aetherion.domain.EntityId
+import ai.aetherion.domain.HitPoints
+import ai.aetherion.domain.ModifierId
+import ai.aetherion.domain.MonsterFacts
+import ai.aetherion.domain.Point3
+import ai.aetherion.domain.SpellId
+import ai.aetherion.domain.TurnId
+import ai.aetherion.domain.WorldEntity
+
+enum class Condition {
+    BLINDED,
+    CHARMED,
+    DEAFENED,
+    EXHAUSTION,
+    FRIGHTENED,
+    GRAPPLED,
+    INCAPACITATED,
+    INVISIBLE,
+    PARALYZED,
+    PETRIFIED,
+    POISONED,
+    PRONE,
+    RESTRAINED,
+    STUNNED,
+    UNCONSCIOUS,
+}
+
+enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY }
+data class Resource(val pool: Pool, val circle: Int = 0) {
+    init {
+        require(if (pool == Pool.SPELL_SLOT) circle in 1..9 else circle == 0)
+    }
+}
+
+data class Counter(val left: Int, val maximum: Int) {
+    init {
+        require(left in 0..maximum)
+    }
+}
+
+data class DeathTrack(val successes: Int = 0, val failures: Int = 0, val stable: Boolean = false, val dead: Boolean = false) {
+    init {
+        require(successes in 0..2 && failures in 0..2)
+        require(!(stable && dead))
+    }
+}
+
+data class Combatant(
+    val actor: ActorState,
+    val ac: ArmorClass,
+    val point: Point3,
+    val movementLeft: Double,
+    val death: DeathTrack = DeathTrack(),
+    val conditions: Set<Condition> = emptySet(),
+    val resources: Map<Resource, Counter> = emptyMap(),
+    val modifiers: Map<ModifierId, Modifier> = emptyMap(),
+    val form: MonsterFacts? = null,
+) {
+    init {
+        require(movementLeft.isFinite() && movementLeft >= 0)
+        require(actor.hp.value == 0 || death == DeathTrack())
+        require(actor.maxHp.value > 0 && actor.hp.value <= actor.maxHp.value)
+        require(actor.activeConcentrations.size <= 1)
+        require(resources.keys.none { it.pool == Pool.SPELL_SLOT })
+    }
+    val unableToAct get() = actor.hp.value == 0 || conditions.any { it in incapacitating }
+    val effectiveAc get() = form?.armorClass ?: ac
+
+    internal fun update(
+        hp: Int = actor.hp.value,
+        maximum: Int = actor.maxHp.value,
+        temp: Int = actor.tempHp.value,
+        concentration: List<SpellId> = actor.activeConcentrations,
+        track: DeathTrack = death,
+    ) = copy(
+        actor = ActorState(
+            actor.id,
+            HitPoints(hp),
+            HitPoints(maximum),
+            HitPoints(temp),
+            if (hp == 0) emptyList() else concentration,
+            actor.slots,
+        ),
+        death = track,
+    )
+    companion object {
+        private val incapacitating = setOf(
+            Condition.INCAPACITATED,
+            Condition.PARALYZED,
+            Condition.PETRIFIED,
+            Condition.STUNNED,
+            Condition.UNCONSCIOUS,
+        )
+    }
+}
+
+data class TemporaryPart(val entity: EntityId, val component: Component, val expiresAtRound: Int)
+data class Hazard(val placement: Placement, val onEntry: Effect, val source: ActorId)
+data class Trigger(val source: ActorId, val target: ActorId, val turn: TurnId)
+data class Reaction(val trigger: Trigger, val nonce: Long, val effect: Effect, val depth: Int)
+data class CombatState(
+    val fighters: Map<ActorId, Combatant>,
+    val entities: List<WorldEntity> = emptyList(),
+    val temporary: List<TemporaryPart> = emptyList(),
+    val hazards: List<Hazard> = emptyList(),
+    val areas: List<Placement> = emptyList(),
+    val revealed: Set<Pair<ActorId, EntityId>> = emptySet(),
+    val window: Reaction? = null,
+    val version: Long = 0,
+    val test: TestResult? = null,
+    val impact: Impact? = null,
+    val awaitingConcentration: Trigger? = null,
+    val sight: SightLine? = null,
+) {
+    init {
+        require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
+        require(version >= 0)
+    }
+    fun campaign() = CampaignState(fighters.values.map { it.actor }, entities)
+    internal fun replace(value: Combatant) = copy(fighters = fighters + (value.actor.id to value))
+    fun effectiveItem(entity: EntityId, round: Int) = temporary.filter { it.entity == entity && it.expiresAtRound > round }
+        .fold(requireNotNull(entities.singleOrNull { it.id == entity })) { acc, part -> acc.withComponent(part.component) }
+}

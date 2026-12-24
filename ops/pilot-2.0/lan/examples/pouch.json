@@ -1,0 +1,27 @@
+{
+  "recipeVersion": "2.0",
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "MaterialPartsComponent",
+      "parts": {
+        "body": "canvas"
+      }
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    },
+    {
+      "type": "ContainerComponent",
+      "capacityLb": 6.0
+    }
+  ],
+  "skin": {
+    "nameRu": "Холщовый мешочек",
+    "nameEn": "Canvas Pouch",
+    "descriptionRu": "Плотный холщовый мешочек затягивается двойным шнурком.",
+    "descriptionEn": "A sturdy canvas pouch with a double drawstring."
+  }
+}

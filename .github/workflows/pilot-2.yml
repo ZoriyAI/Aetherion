@@ -2,7 +2,7 @@ name: Pilot 2 stage checks
 on:
   push:
     branches: ['pilot-2.0/**']
-    paths: ['pilot-v2/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
+    paths: ['pilot-v2/**', 'ops/pilot-2.0/lan/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
   pull_request:
     branches: ['pilot-2.0/kotlin-core']
 permissions:
@@ -31,6 +31,10 @@ jobs:
         run: python3 -B verification/reconcile-catalog.py
       - name: Check field inventory
         run: python3 -B verification/catalog-field-inventory.py
+      - name: Verify pinned graph, areas and references
+        run: python3 -B verification/stage2-graph.py
+      - name: Verify RU and EN operator strings and Unreal localization inputs
+        run: python3 -B verification/ui-strings.py
       - name: Verify reversible catalog expansion and corrupt inputs
         run: python3 -B verification/catalog-migration-tests.py
       - name: Test Kotlin, architecture, licenses and distribution
@@ -40,7 +44,13 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-fund
           npm run check
+      - name: Verify mobile protocol contract
+        run: npm --prefix mobile-shell run check
       - name: Exercise negative dependency and license gates
         run: python3 -B licenses/tests/verify-negative-gates.py
       - name: Check packaged notices and isolated process recovery
         run: bash verification/check-distribution.sh
+      - name: Test isolated LAN preview and both distribution extractors
+        run: |
+          node --test ../ops/pilot-2.0/lan/preview-security.test.mjs
+          PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh

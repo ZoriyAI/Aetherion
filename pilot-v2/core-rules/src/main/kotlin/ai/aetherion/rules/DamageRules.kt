@@ -1,0 +1,71 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.DamageType
+import ai.aetherion.domain.DifficultyClass
+import ai.aetherion.domain.WeaponStrike
+
+data class Impact(
+    val rolled: Int,
+    val afterReduction: Int,
+    val afterResistance: Int,
+    val taken: Int,
+    val absorbed: Int,
+    val concentrationDc: DifficultyClass?,
+)
+
+internal class DamageRules(private val dice: DicePort) {
+    fun apply(fighter: Combatant, strike: WeaponStrike, bonus: Int, critical: Boolean, half: Boolean): Pair<Combatant, Impact> {
+        val value = roll(strike, bonus, critical)
+        val raw = if (half) value / 2 else value
+        val mods = fighter.modifiers.values
+        val reduced = reduce(raw, strike.type, mods)
+        val resisted = if (Modifier.Resistance(strike.type) in mods) reduced / 2 else reduced
+        val taken = if (Modifier.Vulnerability(strike.type) in mods) Math.multiplyExact(resisted, 2) else resisted
+        val absorbed = minOf(taken, fighter.actor.tempHp.value)
+        val remaining = taken - absorbed
+        val current = fighter.actor.hp.value
+        val track = atZero(fighter, remaining, taken, critical)
+        val next = fighter.update(hp = (current - remaining).coerceAtLeast(0), temp = fighter.actor.tempHp.value - absorbed, track = track)
+        val dc = if (taken > 0 && next.actor.activeConcentrations.isNotEmpty()) {
+            DifficultyClass((taken / 2).coerceIn(10, 30))
+        } else {
+            null
+        }
+        return next to Impact(value, reduced, resisted, taken, absorbed, dc)
+    }
+
+    private fun roll(strike: WeaponStrike, bonus: Int, critical: Boolean): Int {
+        var total = Math.addExact(strike.fixed ?: 0, bonus)
+        strike.dice?.let { pool ->
+            require(pool.count.value in 1..1000 && pool.sides.value > 1)
+            repeat(pool.count.value * if (critical) 2 else 1) { total = Math.addExact(total, dice.checked(pool.sides)) }
+        }
+        return total.coerceAtLeast(0)
+    }
+
+    private fun reduce(raw: Int, type: DamageType, mods: Collection<Modifier>): Int {
+        if (Modifier.Immune(type) in mods) return 0
+        val reduced = (raw - mods.filterIsInstance<Modifier.Reduction>().sumOf { it.amount.toLong() }).coerceAtLeast(0).toInt()
+        return if (mods.filterIsInstance<Modifier.Threshold>().any { it.minimum > reduced }) 0 else reduced
+    }
+
+    private fun atZero(fighter: Combatant, remaining: Int, taken: Int, critical: Boolean): DeathTrack {
+        if (remaining - fighter.actor.hp.value >= fighter.actor.maxHp.value) return DeathTrack(dead = true)
+        if (fighter.actor.hp.value > 0 || taken == 0 || fighter.death.dead) return fighter.death
+        return fighter.death.failed(if (critical) 2 else 1)
+    }
+}
+
+internal fun DeathTrack.failed(count: Int) =
+    if (failures + count >= 3) DeathTrack(dead = true) else copy(failures = failures + count, stable = false)
+
+internal fun Combatant.deathSave(result: TestResult): Combatant {
+    require(!death.dead && !death.stable && actor.hp.value == 0)
+    return when {
+        result.natural == 20 -> update(hp = 1, track = DeathTrack())
+        result.natural == 1 -> copy(death = death.failed(2))
+        !result.success -> copy(death = death.failed(1))
+        death.successes == 2 -> copy(death = DeathTrack(stable = true))
+        else -> copy(death = death.copy(successes = death.successes + 1))
+    }
+}

@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.ActiveMagicState
 import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CommandResult
@@ -7,6 +8,8 @@ import ai.aetherion.domain.ContainerComponent
 import ai.aetherion.domain.EquipSlot
 import ai.aetherion.domain.EquippableComponent
 import ai.aetherion.domain.KeyComponent
+import ai.aetherion.domain.MagicNature
+import ai.aetherion.domain.MagicStateComponent
 import ai.aetherion.domain.WeaponComponent
 import ai.aetherion.domain.WorldEntity
 
@@ -16,6 +19,9 @@ class StateInvariantChecker {
         require(actors.size == state.actors.size)
         state.actors.forEach(::checkActor)
         checkLinks(state.entities)
+        state.entities.mapNotNull { it.get<MagicStateComponent>() }.forEach {
+            require(it.activeEffect != ActiveMagicState.ACTIVE || it.nature == MagicNature.CONFIRMED_YES)
+        }
         val equipment = state.entities.mapNotNull { validateGrip(it) }.filter { it.equippedBy != null }
         equipment.groupBy { it.equippedBy }.forEach { (wearer, items) ->
             require(wearer in actors)
@@ -47,7 +53,7 @@ class StateInvariantChecker {
         require(handSlot == (item.handsRequired.value > 0))
         require(item.slot != EquipSlot.OFF_HAND || item.handsRequired.value == 1)
         entity.get<WeaponComponent>()?.let {
-            require(it.handsRequired == item.handsRequired)
+            require(WeaponGrip.valid(it, item))
         }
         return item
     }

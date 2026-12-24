@@ -1,0 +1,44 @@
+{
+  "source": "SRD 5.2.1",
+  "pdf": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+  "catalog": "69e104f9f8264f0a986e0ac8a66eccc3c8765649ab70c48667eead4974f6c30b",
+  "units": "feet unless explicitly named",
+  "parts": [
+    ["gear:hunting-trap","toothed-ring","mat:steel",97],
+    ["gear:hunting-trap","pressure-plate",null,97],
+    ["gear:hunting-trap","chain",null,98],
+    ["gear:tinderbox","flint","mat:stone",100],
+    ["gear:tinderbox","fire-steel","mat:steel",100],
+    ["gear:tinderbox","tinder",null,100]
+  ],
+  "relations": [
+    ["gear:explorers-pack","INCLUDES",97,["gear:backpack","gear:bedroll","gear:oil","gear:rations","gear:rope","gear:tinderbox","gear:torch","gear:waterskin"]],
+    ["spell:find-familiar","FAMILIAR_FORM",130,["monster:bat","monster:cat","monster:frog","monster:hawk","monster:lizard","monster:octopus","monster:owl","monster:rat","monster:raven","monster:spider","monster:weasel"]],
+    ["spell:polymorph","POSSIBLE_FORM",153,["monster:owl","monster:wolf"]],
+    ["spell:animal-shapes","POSSIBLE_FORM",108,["monster:owl","monster:wolf"]]
+  ],
+  "areas": [
+    ["spell:fireball",131,"SPHERE",20],
+    ["spell:darkness",122,"SPHERE",15],
+    ["spell:shatter",161,"SPHERE",10],
+    ["spell:burning-hands",114,"CONE",15],
+    ["spell:cone-of-cold",117,"CONE",60],
+    ["spell:lightning-bolt",144,"LINE",100,5],
+    ["spell:thunderwave",169,"CUBE",15],
+    ["spell:ice-storm",141,"CYLINDER",20,40],
+    ["spell:spirit-guardians",164,"EMANATION",15],
+    ["spell:meteor-swarm",149,"MULTI_SPHERE",4,40],
+    ["spell:fire-storm",132,"ADJOINING_CUBES",10,10],
+    ["spell:flaming-sphere",132,"ROLLING_SPHERE",5,30,5],
+    ["spell:moonbeam",151,"MOVING_CYLINDER",5,40,60],
+    ["spell:call-lightning",114,"CLOUD_AND_STRIKE",60,10,5],
+    ["spell:control-weather",120,"WEATHER_MILES",5],
+    ["spell:glyph-of-warding",136,"GLYPH",10,10,20],
+    ["spell:summon-dragon",166,"SUMMON","draconic-spirit"],
+    ["spell:wall-of-fire",172,"WALL_OR_RING",60,20,20,20,1],
+    ["spell:wall-of-thorns",173,"WALL_OR_RING",60,10,20,20,5],
+    ["spell:wall-of-force",172,"PANELS_OR_DOME_OR_GLOBE",10,10,10,0.25],
+    ["spell:wall-of-ice",172,"PANELS_OR_DOME_OR_GLOBE",10,10,10,12],
+    ["spell:wall-of-stone",173,"STONE_PANELS",10,10,10,6,20,3]
+  ]
+}

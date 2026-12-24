@@ -31,6 +31,8 @@ class ObserverProjection {
             armorClass = input.armorClass.takeIf { own },
             visibleLightBrightFt = light?.brightFt,
             visibleLightDimFt = light?.dimFt,
+            position = input.positions[observer],
+            inspection = if (own && knowledge.identity == IdentityKnowledge.IDENTIFIED) input.entity.inspectItem() else null,
         )
     }
 

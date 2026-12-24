@@ -1,0 +1,14 @@
+{
+  "source": "hero",
+  "target": "sentry",
+  "weapon": "weapon:longsword",
+  "grip": "TWO_HANDED",
+  "use": "MELEE",
+  "distanceFt": 5,
+  "cover": "HALF",
+  "armorClass": 16,
+  "hitPoints": 27,
+  "attackBonus": 5,
+  "damageBonus": 3,
+  "rolls": [20, 7, 8]
+}

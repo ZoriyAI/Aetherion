@@ -103,7 +103,7 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
     }
 }
 
-private fun openCatalog(path: Path, expected: Sha256): Connection = storageOperation("catalog.open") {
+internal fun openCatalog(path: Path, expected: Sha256): Connection = storageOperation("catalog.open") {
     val absolute = path.toAbsolutePath().normalize()
     if (!Files.isRegularFile(absolute) || fileHash(absolute) != expected) {
         throw StorageFailure.Integrity("Catalog file SHA-256 mismatch")

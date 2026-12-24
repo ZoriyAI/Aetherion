@@ -1,0 +1,258 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Aetherion Pilot 2.0\n"
+"Language: ru-RU\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgctxt "UI.Brand.Title"
+msgid "AETHERION"
+msgstr "AETHERION"
+
+msgctxt "UI.Locale.Toggle"
+msgid "RU / EN"
+msgstr "EN / RU"
+
+msgctxt "UI.Host.Title"
+msgid "Home Wi-Fi table"
+msgstr "Стол по Wi-Fi"
+
+msgctxt "UI.Host.StatusReady"
+msgid "Local connection active"
+msgstr "Подключено к локальной сети"
+
+msgctxt "UI.Host.CreateSession"
+msgid "New session"
+msgstr "Новая сессия"
+
+msgctxt "UI.Item.UnidentifiedTitle"
+msgid "Unidentified item"
+msgstr "Неопознанный предмет"
+
+msgctxt "UI.Item.UnidentifiedDesc"
+msgid "Its properties are unknown."
+msgstr "Свойства пока неизвестны."
+
+msgctxt "UI.Table.RollPerception"
+msgid "Roll d20 · Perception ({Modifier})"
+msgstr "Бросить d20 · Восприятие ({Modifier})"
+
+msgctxt "UI.Table.ReactionReady"
+msgid "Reaction: Ready"
+msgstr "Реакция: готова"
+
+msgctxt "UI.Error.Disconnected"
+msgid "Connection to table interrupted"
+msgstr "Связь со столом прервана"
+
+msgctxt "UI.Error.RetryNow"
+msgid "Retry now"
+msgstr "Повторить сейчас"
+
+msgctxt "UI.Entry.Title"
+msgid "Join the table"
+msgstr "Вход за стол"
+
+msgctxt "UI.Entry.Preview"
+msgid "Pilot 2.0 · Local table"
+msgstr "Пилот 2.0 · Локальный стол"
+
+msgctxt "UI.Entry.Home"
+msgid "Back to sessions"
+msgstr "К списку сессий"
+
+msgctxt "UI.Entry.Samples"
+msgid "Choose an item"
+msgstr "Выберите предмет"
+
+msgctxt "UI.Entry.Saved"
+msgid "Saved sessions"
+msgstr "Сохранённые сессии"
+
+msgctxt "UI.Entry.Owner"
+msgid "Owner · Identified item"
+msgstr "Владелец · Предмет опознан"
+
+msgctxt "UI.Entry.Guest"
+msgid "Guest · Private view"
+msgstr "Гость · Скрытые свойства"
+
+msgctxt "UI.Entry.Pending"
+msgid "Opening the session…"
+msgstr "Открываем сессию…"
+
+msgctxt "UI.Entry.Limit"
+msgid "Use only sample items on a trusted home network. No multiplayer or live game yet."
+msgstr "Используйте только учебные предметы в доверенной домашней сети. Игра и мультиплеер пока недоступны."
+
+msgctxt "UI.Entry.Denied"
+msgid "This item is no longer on the table."
+msgstr "Этот предмет больше не показывают за столом."
+
+msgctxt "UI.Entry.Conflict"
+msgid "The table has changed. Open the session list again."
+msgstr "Состояние стола изменилось. Откройте список сессий заново."
+
+msgctxt "UI.Entry.Choose.staff"
+msgid "Watchkeeper’s Beacon Staff"
+msgstr "Посох-маяк дозорного"
+
+msgctxt "UI.Entry.Choose.baton"
+msgid "Plasma Torch-Baton"
+msgstr "Плазменный фонарь-дубинка"
+
+msgctxt "UI.Entry.Choose.key"
+msgid "Iron Gate Key"
+msgstr "Ключ от железных врат"
+
+msgctxt "UI.Entry.Choose.pouch"
+msgid "Canvas Pouch"
+msgstr "Холщовый мешочек"
+
+msgctxt "UI.Entry.Open"
+msgid "Open"
+msgstr "Открыть"
+
+msgctxt "UI.Entry.Copy"
+msgid "Copy link"
+msgstr "Скопировать ссылку"
+
+msgctxt "UI.Entry.Copied"
+msgid "Link copied"
+msgstr "Ссылка скопирована"
+
+msgctxt "UI.Entry.Link"
+msgid "Table link"
+msgstr "Ссылка на стол"
+
+msgctxt "UI.Entry.Hint"
+msgid "Open this link on another device on the same Wi-Fi network."
+msgstr "На другом устройстве откройте эту ссылку в той же сети Wi-Fi."
+
+msgctxt "UI.Entry.First"
+msgid "Your session will be saved on the host PC."
+msgstr "Сессия сохранится на компьютере ведущего."
+
+msgctxt "UI.Entry.Empty"
+msgid "No saved sessions on this device yet."
+msgstr "На этом устройстве пока нет сохранений."
+
+msgctxt "UI.Entry.Show"
+msgid "Show to guests"
+msgstr "Показать гостям"
+
+msgctxt "UI.Entry.Hide"
+msgid "Stop sharing"
+msgstr "Скрыть от гостей"
+
+msgctxt "UI.Entry.Watch"
+msgid "View the item as a guest"
+msgstr "Посмотреть предмет за столом"
+
+msgctxt "UI.Entry.Showing"
+msgid "Guests on this network can see only the unidentified item. They can open the same table link."
+msgstr "Гостям в этой сети виден только свёрток. Им достаточно открыть ту же ссылку."
+
+msgctxt "UI.Entry.Close"
+msgid "Close"
+msgstr "Закрыть"
+
+msgctxt "UI.Entry.Retry"
+msgid "Trying again in {seconds} s. Your action will not be duplicated."
+msgstr "Повтор через {seconds} с. Действие не выполнится дважды."
+
+msgctxt "UI.Entry.Busy"
+msgid "The host is busy. Please try again."
+msgstr "Компьютер ведущего занят. Повторите попытку."
+
+msgctxt "UI.Entry.Unavailable"
+msgid "Could not open the save. Your previous data is intact."
+msgstr "Не удалось открыть сохранение. Исходные данные сохранены."
+
+msgctxt "UI.Entry.Weapon"
+msgid "Weapon"
+msgstr "Оружие"
+
+msgctxt "UI.Entry.Light"
+msgid "Light"
+msgstr "Освещение"
+
+msgctxt "UI.Entry.Glow"
+msgid "Bright light {bright} ft · Dim light {dim} ft"
+msgstr "Яркий свет {bright} фт · Тусклый свет {dim} фт"
+
+msgctxt "UI.Entry.Materials"
+msgid "Materials"
+msgstr "Материалы"
+
+msgctxt "UI.Entry.Capacity"
+msgid "Capacity"
+msgstr "Вместимость"
+
+msgctxt "UI.Entry.Pounds"
+msgid "{amount} lb"
+msgstr "{amount} фнт"
+
+msgctxt "UI.Entry.Nonmagical"
+msgid "Nonmagical"
+msgstr "Немагический предмет"
+
+msgctxt "UI.Entry.Versatile"
+msgid "Versatile {dice}"
+msgstr "Универсальное {dice}"
+
+msgctxt "UI.Entry.One"
+msgid "One hand"
+msgstr "Одна рука"
+
+msgctxt "UI.Entry.Two"
+msgid "Two hands"
+msgstr "Две руки"
+
+msgctxt "UI.Entry.LightWeapon"
+msgid "Light"
+msgstr "Лёгкое"
+
+msgctxt "UI.Entry.BLUDGEONING"
+msgid "Bludgeoning"
+msgstr "Дробящий урон"
+
+msgctxt "UI.Entry.body"
+msgid "Body"
+msgstr "Основа"
+
+msgctxt "UI.Entry.grip"
+msgid "Grip"
+msgstr "Рукоять"
+
+msgctxt "UI.Entry.steel"
+msgid "Steel"
+msgstr "Сталь"
+
+msgctxt "UI.Entry.wood"
+msgid "Wood"
+msgstr "Дерево"
+
+msgctxt "UI.Entry.iron"
+msgid "Iron"
+msgstr "Железо"
+
+msgctxt "UI.Entry.canvas"
+msgid "Canvas"
+msgstr "Холст"
+
+msgctxt "UI.Entry.rubber"
+msgid "Rubber"
+msgstr "Резина"
+
+msgctxt "UI.Entry.leather"
+msgid "Leather"
+msgstr "Кожа"
+
+msgctxt "UI.Entry.quarterstaff"
+msgid "Quarterstaff"
+msgstr "Боевой посох"
+
+msgctxt "UI.Entry.club"
+msgid "Club"
+msgstr "Дубинка"

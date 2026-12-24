@@ -1,0 +1,57 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.BlueprintId
+import ai.aetherion.domain.DifficultyClass
+import ai.aetherion.domain.EntityId
+import ai.aetherion.domain.Feet
+import ai.aetherion.domain.LightEmitterComponent
+import ai.aetherion.domain.ModifierId
+import ai.aetherion.domain.Point3
+import ai.aetherion.domain.SpellId
+import ai.aetherion.domain.WeaponStrike
+
+/** Trusted, adjudicated rules program. Not a wire format for player or model input. */
+sealed interface Effect {
+    sealed interface Check : Effect
+    data class AttackRoll(val bonus: Int, val path: SightLine) : Check
+    data class SavingThrow(val bonus: Int, val dc: DifficultyClass) : Check
+    data class AbilityCheck(val bonus: Int, val dc: DifficultyClass) : Check
+    data class ContestedCheck(val challenger: Int, val defender: Int) : Check
+    data class DeathSave(val bonus: Int) : Check
+
+    sealed interface Health : Effect
+    data class DealDamage(val strike: WeaponStrike, val bonus: Int = 0, val result: DamageBasis = DamageBasis.DIRECT) : Health
+    data class Heal(val amount: Int) : Health
+    data class GrantTempHp(val amount: Int, val replace: Boolean) : Health
+    data class ModifyMaxHp(val delta: Int) : Health
+    data class ApplyCondition(val condition: Condition) : Health
+    data class RemoveCondition(val condition: Condition) : Health
+    data class StartConcentration(val spell: SpellId) : Health
+    data object BreakConcentration : Health
+
+    sealed interface Spatial : Effect
+    data class AreaTemplate(val placement: Placement) : Spatial
+    data class MoveActor(val destination: Point3, val difficult: Boolean = false) : Spatial
+    data class ForcedMovement(val destination: Point3, val maximum: Feet) : Spatial
+    data class ApplyTerrainHazard(val placement: Placement, val onEntry: Effect) : Spatial
+    data class CheckCoverAndLineOfSight(val path: SightLine) : Spatial
+
+    sealed interface World : Effect
+    data class AttachTemporaryComponent(val entity: EntityId, val light: LightEmitterComponent, val expiresAtRound: Int) : World
+    data class SpawnEntityFromBlueprint(val blueprint: BlueprintId, val instance: EntityId) : World
+    data class TransformEntity(val form: BlueprintId?) : World
+    data class MutateMagicState(val instance: EntityId, val suppress: Boolean) : World
+    data class RevealObserverKnowledge(val instance: EntityId) : World
+
+    data class SpendResource(val resource: Resource, val amount: Int = 1) : Effect
+    data class RestoreResource(val resource: Resource, val amount: Int = 1) : Effect
+    data class RegisterModifier(val key: ModifierId, val value: Modifier?) : Effect
+    data class OpenReactionWindow(val onAccept: Effect) : Effect
+    data class ConditionalBranch(val predicate: Predicate, val yes: Effect, val no: Effect?) : Effect
+}
+
+enum class DamageBasis { DIRECT, ATTACK, SAVE_FOR_HALF }
+enum class Predicate { LAST_SUCCESS, BLOODIED, AT_ZERO, CONCENTRATING }
+sealed class RuleError : IllegalStateException() {
+    class TriggerLoopDetected : RuleError()
+}

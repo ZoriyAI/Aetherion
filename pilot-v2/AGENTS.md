@@ -7,7 +7,7 @@ Require an ADR before adding modules, components, effect primitives or protocol 
 Keep IDs, quantities and conditions typed. No text-driven rule decisions, implicit substitutions or secret projections.
 Do not use a green component check as evidence of later-stage acceptance. Merge only after the applicable gates pass.
 For every release require three cumulative full audits against the books, including replay from a fresh checkout.
-Return one ZIP with the complete result for all passes combined, at most 25,000,000 bytes.
+Return independently usable ZIPs, each at most 15,000,000 bytes.
 
 For code, enforce MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and Unicode-3.0.
 CC-BY-4.0 is for content only. Package complete third-party notices with distributions.
@@ -19,6 +19,24 @@ through its adapter. Run the shared MessageFormatterPort contract on both platfo
 Develop and release Pilot 2 only. Freeze Pilot 1, including its maintenance branches.
 Treat prior Pilot 1 reports as historical evidence. Do not edit, deploy or request
 new patches for Pilot 1. Keep approved reference art and data separate from legacy code.
-The Wi-Fi operator preview opens synthetic dev.2 item saves. It is not the gameplay client.
+The Wi-Fi entry opens sample item saves. Gameplay is a separate milestone.
 The owner's roadmap is in docs/pilot-2.0/AETHERION-PILOT-2.0-ROADMAP-AND-CODEX-MASTER-PROMPT-RU.md.
 Check current implementation before applying old tasks or audit patches.
+
+## Owner decision for Pilot 2 · 2026-12-24
+
+Hearth & Ink (concept A) is the base art direction for 1440x900 and 1920x1080 desktop,
+390x844 and 412x915 native companion. Concept B is deferred until after release of the base.
+Follow docs/adr/ADR-0010-hearth-and-ink.md and the nine pinned reference packs.
+No legacy Pilot 1 assets, relabeled operational tools or unapproved screen designs.
+Keep the operator preview distinct from UE and the mobile app. Ask the architect
+for explicit rulings and missing screen references before inventing any layout.
+Current handoff limit is 15,000,000 bytes per independently verifiable ZIP.
+
+
+## Owner correction · Wi-Fi entry
+
+Implement archive 02 now using 03/08 assets with the 09 boundaries. For the home
+Wi-Fi table use one direct link. No QR, PIN, invitations or manual login steps.
+This supersedes earlier entry mockups, including any scan and code actions in 07.
+Keep saves per browser and guest projections separate. Do not block entry on the 3D GM.

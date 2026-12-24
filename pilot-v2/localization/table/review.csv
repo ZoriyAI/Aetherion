@@ -1,0 +1,64 @@
+Key,SourceString,RussianTranslation,Context
+UI.Brand.Title,AETHERION,AETHERION,Proper brand name
+UI.Locale.Toggle,RU / EN,EN / RU,Always enabled live culture switch
+UI.Host.Title,Home Wi-Fi table,Стол по Wi-Fi,Local item session
+UI.Host.StatusReady,Local connection active,Подключено к локальной сети,Local item session
+UI.Host.CreateSession,New session,Новая сессия,Local item session
+UI.Item.UnidentifiedTitle,Unidentified item,Неопознанный предмет,Guest fallback title
+UI.Item.UnidentifiedDesc,Its properties are unknown.,Свойства пока неизвестны.,Guest fallback description
+UI.Table.RollPerception,Roll d20 · Perception ({Modifier}),Бросить d20 · Восприятие ({Modifier}),Server formatted signed modifier
+UI.Table.ReactionReady,Reaction: Ready,Реакция: готова,Reaction status badge
+UI.Error.Disconnected,Connection to table interrupted,Связь со столом прервана,Disconnect modal title
+UI.Error.RetryNow,Retry now,Повторить сейчас,Manual retry CTA
+UI.Entry.Title,Join the table,Вход за стол,Local item session
+UI.Entry.Preview,Pilot 2.0 · Local table,Пилот 2.0 · Локальный стол,Local item session
+UI.Entry.Home,Back to sessions,К списку сессий,Local item session
+UI.Entry.Samples,Choose an item,Выберите предмет,Local item session
+UI.Entry.Saved,Saved sessions,Сохранённые сессии,Local item session
+UI.Entry.Owner,Owner · Identified item,Владелец · Предмет опознан,Local item session
+UI.Entry.Guest,Guest · Private view,Гость · Скрытые свойства,Local item session
+UI.Entry.Pending,Opening the session…,Открываем сессию…,Local item session
+UI.Entry.Limit,Use only sample items on a trusted home network. No multiplayer or live game yet.,Используйте только учебные предметы в доверенной домашней сети. Игра и мультиплеер пока недоступны.,Local operator checks only
+UI.Entry.Denied,This item is no longer on the table.,Этот предмет больше не показывают за столом.,Local item session
+UI.Entry.Conflict,The table has changed. Open the session list again.,Состояние стола изменилось. Откройте список сессий заново.,Local item session
+UI.Entry.Choose.staff,Watchkeeper’s Beacon Staff,Посох-маяк дозорного,Local item session
+UI.Entry.Choose.baton,Plasma Torch-Baton,Плазменный фонарь-дубинка,Local item session
+UI.Entry.Choose.key,Iron Gate Key,Ключ от железных врат,Local item session
+UI.Entry.Choose.pouch,Canvas Pouch,Холщовый мешочек,Local item session
+UI.Entry.Open,Open,Открыть,Local item session
+UI.Entry.Copy,Copy link,Скопировать ссылку,Local item session
+UI.Entry.Copied,Link copied,Ссылка скопирована,Local item session
+UI.Entry.Link,Table link,Ссылка на стол,Local item session
+UI.Entry.Hint,Open this link on another device on the same Wi-Fi network.,На другом устройстве откройте эту ссылку в той же сети Wi-Fi.,Local item session
+UI.Entry.First,Your session will be saved on the host PC.,Сессия сохранится на компьютере ведущего.,Local item session
+UI.Entry.Empty,No saved sessions on this device yet.,На этом устройстве пока нет сохранений.,Local item session
+UI.Entry.Show,Show to guests,Показать гостям,Local item session
+UI.Entry.Hide,Stop sharing,Скрыть от гостей,Local item session
+UI.Entry.Watch,View the item as a guest,Посмотреть предмет за столом,Local item session
+UI.Entry.Showing,Guests on this network can see only the unidentified item. They can open the same table link.,Гостям в этой сети виден только свёрток. Им достаточно открыть ту же ссылку.,Local item session
+UI.Entry.Close,Close,Закрыть,Local item session
+UI.Entry.Retry,Trying again in {seconds} s. Your action will not be duplicated.,Повтор через {seconds} с. Действие не выполнится дважды.,Local item session
+UI.Entry.Busy,The host is busy. Please try again.,Компьютер ведущего занят. Повторите попытку.,Local item session
+UI.Entry.Unavailable,Could not open the save. Your previous data is intact.,Не удалось открыть сохранение. Исходные данные сохранены.,Local item session
+UI.Entry.Weapon,Weapon,Оружие,Local item session
+UI.Entry.Light,Light,Освещение,Local item session
+UI.Entry.Glow,Bright light {bright} ft · Dim light {dim} ft,Яркий свет {bright} фт · Тусклый свет {dim} фт,Local item session
+UI.Entry.Materials,Materials,Материалы,Local item session
+UI.Entry.Capacity,Capacity,Вместимость,Local item session
+UI.Entry.Pounds,{amount} lb,{amount} фнт,Local item session
+UI.Entry.Nonmagical,Nonmagical,Немагический предмет,Local item session
+UI.Entry.Versatile,Versatile {dice},Универсальное {dice},Local item session
+UI.Entry.One,One hand,Одна рука,Local item session
+UI.Entry.Two,Two hands,Две руки,Local item session
+UI.Entry.LightWeapon,Light,Лёгкое,Local item session
+UI.Entry.BLUDGEONING,Bludgeoning,Дробящий урон,Local item session
+UI.Entry.body,Body,Основа,Local item session
+UI.Entry.grip,Grip,Рукоять,Local item session
+UI.Entry.steel,Steel,Сталь,Local item session
+UI.Entry.wood,Wood,Дерево,Local item session
+UI.Entry.iron,Iron,Железо,Local item session
+UI.Entry.canvas,Canvas,Холст,Local item session
+UI.Entry.rubber,Rubber,Резина,Local item session
+UI.Entry.leather,Leather,Кожа,Local item session
+UI.Entry.quarterstaff,Quarterstaff,Боевой посох,Local item session
+UI.Entry.club,Club,Дубинка,Local item session

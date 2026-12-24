@@ -1,0 +1,64 @@
+Key,SourceString,Context
+UI.Brand.Title,AETHERION,Proper brand name
+UI.Locale.Toggle,RU / EN,Always enabled live culture switch
+UI.Host.Title,Home Wi-Fi table,Local item session
+UI.Host.StatusReady,Local connection active,Local item session
+UI.Host.CreateSession,New session,Local item session
+UI.Item.UnidentifiedTitle,Unidentified item,Guest fallback title
+UI.Item.UnidentifiedDesc,Its properties are unknown.,Guest fallback description
+UI.Table.RollPerception,Roll d20 · Perception ({Modifier}),Server formatted signed modifier
+UI.Table.ReactionReady,Reaction: Ready,Reaction status badge
+UI.Error.Disconnected,Connection to table interrupted,Disconnect modal title
+UI.Error.RetryNow,Retry now,Manual retry CTA
+UI.Entry.Title,Join the table,Local item session
+UI.Entry.Preview,Pilot 2.0 · Local table,Local item session
+UI.Entry.Home,Back to sessions,Local item session
+UI.Entry.Samples,Choose an item,Local item session
+UI.Entry.Saved,Saved sessions,Local item session
+UI.Entry.Owner,Owner · Identified item,Local item session
+UI.Entry.Guest,Guest · Private view,Local item session
+UI.Entry.Pending,Opening the session…,Local item session
+UI.Entry.Limit,Use only sample items on a trusted home network. No multiplayer or live game yet.,Local operator checks only
+UI.Entry.Denied,This item is no longer on the table.,Local item session
+UI.Entry.Conflict,The table has changed. Open the session list again.,Local item session
+UI.Entry.Choose.staff,Watchkeeper’s Beacon Staff,Local item session
+UI.Entry.Choose.baton,Plasma Torch-Baton,Local item session
+UI.Entry.Choose.key,Iron Gate Key,Local item session
+UI.Entry.Choose.pouch,Canvas Pouch,Local item session
+UI.Entry.Open,Open,Local item session
+UI.Entry.Copy,Copy link,Local item session
+UI.Entry.Copied,Link copied,Local item session
+UI.Entry.Link,Table link,Local item session
+UI.Entry.Hint,Open this link on another device on the same Wi-Fi network.,Local item session
+UI.Entry.First,Your session will be saved on the host PC.,Local item session
+UI.Entry.Empty,No saved sessions on this device yet.,Local item session
+UI.Entry.Show,Show to guests,Local item session
+UI.Entry.Hide,Stop sharing,Local item session
+UI.Entry.Watch,View the item as a guest,Local item session
+UI.Entry.Showing,Guests on this network can see only the unidentified item. They can open the same table link.,Local item session
+UI.Entry.Close,Close,Local item session
+UI.Entry.Retry,Trying again in {seconds} s. Your action will not be duplicated.,Local item session
+UI.Entry.Busy,The host is busy. Please try again.,Local item session
+UI.Entry.Unavailable,Could not open the save. Your previous data is intact.,Local item session
+UI.Entry.Weapon,Weapon,Local item session
+UI.Entry.Light,Light,Local item session
+UI.Entry.Glow,Bright light {bright} ft · Dim light {dim} ft,Local item session
+UI.Entry.Materials,Materials,Local item session
+UI.Entry.Capacity,Capacity,Local item session
+UI.Entry.Pounds,{amount} lb,Local item session
+UI.Entry.Nonmagical,Nonmagical,Local item session
+UI.Entry.Versatile,Versatile {dice},Local item session
+UI.Entry.One,One hand,Local item session
+UI.Entry.Two,Two hands,Local item session
+UI.Entry.LightWeapon,Light,Local item session
+UI.Entry.BLUDGEONING,Bludgeoning,Local item session
+UI.Entry.body,Body,Local item session
+UI.Entry.grip,Grip,Local item session
+UI.Entry.steel,Steel,Local item session
+UI.Entry.wood,Wood,Local item session
+UI.Entry.iron,Iron,Local item session
+UI.Entry.canvas,Canvas,Local item session
+UI.Entry.rubber,Rubber,Local item session
+UI.Entry.leather,Leather,Local item session
+UI.Entry.quarterstaff,Quarterstaff,Local item session
+UI.Entry.club,Club,Local item session

@@ -1,0 +1,11 @@
+/* Insets have a single owner. Feature screens may scroll within the content box. */
+html, body { margin: 0; }
+#app {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  overflow-wrap: anywhere;
+}
+#app :is(button, input, [role="button"]) { min-height: 44px; min-width: 44px; }
+#app[data-platform="android"] :is(button, input, [role="button"]) { min-height: 48px; min-width: 48px; }

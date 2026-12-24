@@ -4,6 +4,7 @@ import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.RollRuling
+import ai.aetherion.domain.VisiblePosition
 import ai.aetherion.domain.WorldEntity
 import java.util.Collections
 
@@ -23,9 +24,11 @@ class ProjectionEntity(
     val maxHp: HitPoints? = null,
     val armorClass: ArmorClass? = null,
     knowledge: Map<ActorId, EntityKnowledge> = emptyMap(),
+    positions: Map<ActorId, VisiblePosition> = emptyMap(),
 ) {
     val visibleTo: Set<ActorId> = immutableSet(visibleTo)
     val knowledge: Map<ActorId, EntityKnowledge> = Collections.unmodifiableMap(LinkedHashMap(knowledge))
+    val positions: Map<ActorId, VisiblePosition> = Collections.unmodifiableMap(LinkedHashMap(positions))
 
     init {
         require(hp == null || maxHp == null || hp.value <= maxHp.value) { "hp_exceeds_maximum" }

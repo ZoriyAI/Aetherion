@@ -4,6 +4,7 @@ import ai.aetherion.domain.ActionEconomy
 import ai.aetherion.domain.ActionId
 import ai.aetherion.domain.ActionProvider
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.AttackUse
 import ai.aetherion.domain.Blueprint
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CommandResult
@@ -11,10 +12,12 @@ import ai.aetherion.domain.DomainEvent
 import ai.aetherion.domain.EntityId
 import ai.aetherion.domain.EquipSlot
 import ai.aetherion.domain.EquippableComponent
+import ai.aetherion.domain.GripMode
 import ai.aetherion.domain.LegalAction
 import ai.aetherion.domain.RuleRejection
 import ai.aetherion.domain.WeaponComponent
 import ai.aetherion.domain.WeaponId
+import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.domain.WorldEntity
 
 class TableEngine(private val invariants: StateInvariantChecker = StateInvariantChecker()) {
@@ -34,6 +37,24 @@ class TableEngine(private val invariants: StateInvariantChecker = StateInvariant
         val equipped = equipInSlot(item, slot, actorId, equipSlot) ?: return reject(state, RuleRejection.INVALID_COMPOSITION)
         val next = CampaignState(state.actors, state.entities.map { if (it.id == entityId) equipped else it })
         return acceptIfLegal(state, next, DomainEvent.Equipped(actorId, entityId))
+    }
+
+    fun changeGrip(state: CampaignState, actor: ActorId, id: EntityId, mode: GripMode): CommandResult {
+        invariants.check(state)
+        val item = state.entities.singleOrNull { it.id == id } ?: return reject(state, RuleRejection.UNKNOWN_ENTITY)
+        val grip = item.get<EquippableComponent>() ?: return reject(state, RuleRejection.NOT_EQUIPPABLE)
+        val weapon = item.get<WeaponComponent>() ?: return reject(state, RuleRejection.INVALID_COMPOSITION)
+        if (grip.equippedBy != actor || grip.slot != EquipSlot.MAIN_HAND || !WeaponGrip.versatile(weapon)) {
+            return reject(state, RuleRejection.INVALID_COMPOSITION)
+        }
+        val updated = item.withComponent(grip.copy(handsRequired = mode.hands))
+        val next = CampaignState(state.actors, state.entities.map { if (it.id == id) updated else it })
+        return acceptIfLegal(state, next, DomainEvent.GripChanged(actor, id, mode))
+    }
+
+    fun strike(state: CampaignState, actor: ActorId, id: EntityId, use: AttackUse): WeaponStrike? {
+        invariants.check(state)
+        return state.entities.singleOrNull { it.id == id }?.let { WeaponGrip.strike(it, actor, use) }
     }
 
     fun actions(state: CampaignState, actorId: ActorId): List<LegalAction> {

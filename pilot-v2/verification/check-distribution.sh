@@ -27,3 +27,8 @@ grep -Fx 'Unidentified item — Its properties are unknown.' "$run/guest-en.txt"
 test "$(wc -l <"$run/guest-en.txt")" = 1
 grep -Fx 'Plasma Torch-Baton — An industrial baton with a high-output floodlight.' "$run/owner-en.txt"
 printf 'Process restart and observer isolation PASS\n'
+bash bin/server-app --inspect data/catalog-v2.sqlite data/stage2-graph.sqlite spell:meteor-swarm >"$run/meteor.txt"
+grep -F 'MultipleSpheres(centers=4, radius=Feet(value=40))' "$run/meteor.txt"
+bash bin/server-app --replay data/catalog-v2.sqlite examples/strike.json >"$run/strike.txt"
+grep -F 'critical=true' "$run/strike.txt"
+grep -Fx 'Remaining HP: 9' "$run/strike.txt"

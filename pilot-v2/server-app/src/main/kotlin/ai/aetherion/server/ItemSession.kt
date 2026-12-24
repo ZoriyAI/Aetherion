@@ -16,6 +16,7 @@ import ai.aetherion.domain.CommandResult
 import ai.aetherion.domain.EntityId
 import ai.aetherion.domain.SaveMigration
 import ai.aetherion.domain.StorageFailure
+import ai.aetherion.domain.WorldEntity
 import ai.aetherion.rules.CharacterHealth
 import ai.aetherion.rules.DwarvenToughnessModifier
 import ai.aetherion.rules.TableEngine
@@ -34,8 +35,8 @@ class ItemSession(
     private val health = CharacterHealth(listOf(DwarvenToughnessModifier))
     private val engineVersion = "2.0-stage1"
 
-    fun create(id: CampaignId, grant: ItemGrant): ItemTable {
-        val snapshot = prepare(id, grant, 1L)
+    fun create(id: CampaignId, grant: ItemGrant, scene: List<WorldEntity> = emptyList()): ItemTable {
+        val snapshot = prepare(id, grant, 1L, scene)
         storage.save(snapshot.saved())
         return snapshot.table()
     }
@@ -79,7 +80,7 @@ class ItemSession(
         }
     }
 
-    private fun prepare(id: CampaignId, grant: ItemGrant, version: Long): CampaignSnapshot {
+    private fun prepare(id: CampaignId, grant: ItemGrant, version: Long, scene: List<WorldEntity> = emptyList()): CampaignSnapshot {
         val context = RecipeContext(BlueprintId("generated:" + grant.publicRef.raw))
         val recipe = recipes.decode(grant.recipe, context) as? RecipeResult.Accepted
             ?: throw SessionRefused(SessionRefused.Reason.INVALID_RECIPE)
@@ -89,7 +90,7 @@ class ItemSession(
             ActorState(it.id, hp, hp)
         }
         val instance = EntityId("item:" + grant.publicRef.raw)
-        val created = table.spawn(CampaignState(roster), blueprint, instance).accepted()
+        val created = table.spawn(CampaignState(roster, scene), blueprint, instance).accepted()
         val state = if (grant.equip) table.equip(created, grant.owner, instance).accepted() else created
         return CampaignSnapshot(id, pin, catalogFileSha256, version, state, instance, grant, recipe.skin).also { it.validate() }
     }

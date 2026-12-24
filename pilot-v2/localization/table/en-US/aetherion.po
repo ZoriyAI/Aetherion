@@ -1,0 +1,258 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Aetherion Pilot 2.0\n"
+"Language: en-US\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "UI.Brand.Title"
+msgid "AETHERION"
+msgstr "AETHERION"
+
+msgctxt "UI.Locale.Toggle"
+msgid "RU / EN"
+msgstr "RU / EN"
+
+msgctxt "UI.Host.Title"
+msgid "Home Wi-Fi table"
+msgstr "Home Wi-Fi table"
+
+msgctxt "UI.Host.StatusReady"
+msgid "Local connection active"
+msgstr "Local connection active"
+
+msgctxt "UI.Host.CreateSession"
+msgid "New session"
+msgstr "New session"
+
+msgctxt "UI.Item.UnidentifiedTitle"
+msgid "Unidentified item"
+msgstr "Unidentified item"
+
+msgctxt "UI.Item.UnidentifiedDesc"
+msgid "Its properties are unknown."
+msgstr "Its properties are unknown."
+
+msgctxt "UI.Table.RollPerception"
+msgid "Roll d20 · Perception ({Modifier})"
+msgstr "Roll d20 · Perception ({Modifier})"
+
+msgctxt "UI.Table.ReactionReady"
+msgid "Reaction: Ready"
+msgstr "Reaction: Ready"
+
+msgctxt "UI.Error.Disconnected"
+msgid "Connection to table interrupted"
+msgstr "Connection to table interrupted"
+
+msgctxt "UI.Error.RetryNow"
+msgid "Retry now"
+msgstr "Retry now"
+
+msgctxt "UI.Entry.Title"
+msgid "Join the table"
+msgstr "Join the table"
+
+msgctxt "UI.Entry.Preview"
+msgid "Pilot 2.0 · Local table"
+msgstr "Pilot 2.0 · Local table"
+
+msgctxt "UI.Entry.Home"
+msgid "Back to sessions"
+msgstr "Back to sessions"
+
+msgctxt "UI.Entry.Samples"
+msgid "Choose an item"
+msgstr "Choose an item"
+
+msgctxt "UI.Entry.Saved"
+msgid "Saved sessions"
+msgstr "Saved sessions"
+
+msgctxt "UI.Entry.Owner"
+msgid "Owner · Identified item"
+msgstr "Owner · Identified item"
+
+msgctxt "UI.Entry.Guest"
+msgid "Guest · Private view"
+msgstr "Guest · Private view"
+
+msgctxt "UI.Entry.Pending"
+msgid "Opening the session…"
+msgstr "Opening the session…"
+
+msgctxt "UI.Entry.Limit"
+msgid "Use only sample items on a trusted home network. No multiplayer or live game yet."
+msgstr "Use only sample items on a trusted home network. No multiplayer or live game yet."
+
+msgctxt "UI.Entry.Denied"
+msgid "This item is no longer on the table."
+msgstr "This item is no longer on the table."
+
+msgctxt "UI.Entry.Conflict"
+msgid "The table has changed. Open the session list again."
+msgstr "The table has changed. Open the session list again."
+
+msgctxt "UI.Entry.Choose.staff"
+msgid "Watchkeeper’s Beacon Staff"
+msgstr "Watchkeeper’s Beacon Staff"
+
+msgctxt "UI.Entry.Choose.baton"
+msgid "Plasma Torch-Baton"
+msgstr "Plasma Torch-Baton"
+
+msgctxt "UI.Entry.Choose.key"
+msgid "Iron Gate Key"
+msgstr "Iron Gate Key"
+
+msgctxt "UI.Entry.Choose.pouch"
+msgid "Canvas Pouch"
+msgstr "Canvas Pouch"
+
+msgctxt "UI.Entry.Open"
+msgid "Open"
+msgstr "Open"
+
+msgctxt "UI.Entry.Copy"
+msgid "Copy link"
+msgstr "Copy link"
+
+msgctxt "UI.Entry.Copied"
+msgid "Link copied"
+msgstr "Link copied"
+
+msgctxt "UI.Entry.Link"
+msgid "Table link"
+msgstr "Table link"
+
+msgctxt "UI.Entry.Hint"
+msgid "Open this link on another device on the same Wi-Fi network."
+msgstr "Open this link on another device on the same Wi-Fi network."
+
+msgctxt "UI.Entry.First"
+msgid "Your session will be saved on the host PC."
+msgstr "Your session will be saved on the host PC."
+
+msgctxt "UI.Entry.Empty"
+msgid "No saved sessions on this device yet."
+msgstr "No saved sessions on this device yet."
+
+msgctxt "UI.Entry.Show"
+msgid "Show to guests"
+msgstr "Show to guests"
+
+msgctxt "UI.Entry.Hide"
+msgid "Stop sharing"
+msgstr "Stop sharing"
+
+msgctxt "UI.Entry.Watch"
+msgid "View the item as a guest"
+msgstr "View the item as a guest"
+
+msgctxt "UI.Entry.Showing"
+msgid "Guests on this network can see only the unidentified item. They can open the same table link."
+msgstr "Guests on this network can see only the unidentified item. They can open the same table link."
+
+msgctxt "UI.Entry.Close"
+msgid "Close"
+msgstr "Close"
+
+msgctxt "UI.Entry.Retry"
+msgid "Trying again in {seconds} s. Your action will not be duplicated."
+msgstr "Trying again in {seconds} s. Your action will not be duplicated."
+
+msgctxt "UI.Entry.Busy"
+msgid "The host is busy. Please try again."
+msgstr "The host is busy. Please try again."
+
+msgctxt "UI.Entry.Unavailable"
+msgid "Could not open the save. Your previous data is intact."
+msgstr "Could not open the save. Your previous data is intact."
+
+msgctxt "UI.Entry.Weapon"
+msgid "Weapon"
+msgstr "Weapon"
+
+msgctxt "UI.Entry.Light"
+msgid "Light"
+msgstr "Light"
+
+msgctxt "UI.Entry.Glow"
+msgid "Bright light {bright} ft · Dim light {dim} ft"
+msgstr "Bright light {bright} ft · Dim light {dim} ft"
+
+msgctxt "UI.Entry.Materials"
+msgid "Materials"
+msgstr "Materials"
+
+msgctxt "UI.Entry.Capacity"
+msgid "Capacity"
+msgstr "Capacity"
+
+msgctxt "UI.Entry.Pounds"
+msgid "{amount} lb"
+msgstr "{amount} lb"
+
+msgctxt "UI.Entry.Nonmagical"
+msgid "Nonmagical"
+msgstr "Nonmagical"
+
+msgctxt "UI.Entry.Versatile"
+msgid "Versatile {dice}"
+msgstr "Versatile {dice}"
+
+msgctxt "UI.Entry.One"
+msgid "One hand"
+msgstr "One hand"
+
+msgctxt "UI.Entry.Two"
+msgid "Two hands"
+msgstr "Two hands"
+
+msgctxt "UI.Entry.LightWeapon"
+msgid "Light"
+msgstr "Light"
+
+msgctxt "UI.Entry.BLUDGEONING"
+msgid "Bludgeoning"
+msgstr "Bludgeoning"
+
+msgctxt "UI.Entry.body"
+msgid "Body"
+msgstr "Body"
+
+msgctxt "UI.Entry.grip"
+msgid "Grip"
+msgstr "Grip"
+
+msgctxt "UI.Entry.steel"
+msgid "Steel"
+msgstr "Steel"
+
+msgctxt "UI.Entry.wood"
+msgid "Wood"
+msgstr "Wood"
+
+msgctxt "UI.Entry.iron"
+msgid "Iron"
+msgstr "Iron"
+
+msgctxt "UI.Entry.canvas"
+msgid "Canvas"
+msgstr "Canvas"
+
+msgctxt "UI.Entry.rubber"
+msgid "Rubber"
+msgstr "Rubber"
+
+msgctxt "UI.Entry.leather"
+msgid "Leather"
+msgstr "Leather"
+
+msgctxt "UI.Entry.quarterstaff"
+msgid "Quarterstaff"
+msgstr "Quarterstaff"
+
+msgctxt "UI.Entry.club"
+msgid "Club"
+msgstr "Club"

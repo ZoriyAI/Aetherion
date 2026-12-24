@@ -1,0 +1,27 @@
+{
+  "recipeVersion": "2.0",
+  "entityKind": "item",
+  "components": [
+    {
+      "type": "MaterialPartsComponent",
+      "parts": {
+        "body": "iron"
+      }
+    },
+    {
+      "type": "MagicStateComponent",
+      "nature": "CONFIRMED_NO",
+      "activeEffect": "INACTIVE"
+    },
+    {
+      "type": "KeyComponent",
+      "unlocksEntityId": "door:iron-gate#1"
+    }
+  ],
+  "skin": {
+    "nameRu": "Ключ от железных врат",
+    "nameEn": "Iron Gate Key",
+    "descriptionRu": "Железный ключ с тремя бородками. В кольцо продет обрывок алой нити.",
+    "descriptionEn": "An iron key with three teeth. A scrap of scarlet thread hangs from the bow."
+  }
+}

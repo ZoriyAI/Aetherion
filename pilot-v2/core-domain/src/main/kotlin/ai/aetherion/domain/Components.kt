@@ -117,6 +117,7 @@ data class LegalAction(
 )
 
 sealed interface DomainEvent {
+    data class GripChanged(val actorId: ActorId, val entityId: EntityId, val mode: GripMode) : DomainEvent
     data class EntityCreated(val entityId: EntityId) : DomainEvent
     data class Equipped(val actorId: ActorId, val entityId: EntityId) : DomainEvent
 }

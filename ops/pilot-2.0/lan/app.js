@@ -1,83 +1,85 @@
-const text = {
-  RU: {
-    title: 'Предметный стол', intro: 'Откройте сохранение на компьютере. Сравните, что об одном предмете узнают владелец и гость.',
-    lantern: 'Посох дозорного', baton: 'Плазменный фонарь-дубинка', open: 'Открыть',
-    owner: 'Вид владельца', guest: 'Вид гостя', change: 'К выбору предмета', loading: 'Открываем сохранение…',
-    retry: 'Повторить', error: 'Не удалось открыть сохранение. Проверьте подключение к компьютеру.',
-    busy: 'Стол выполняет другую команду. Попробуйте ещё раз.',
-    boundary: 'Два учебных сохранения. Здесь можно проверить предметы и смену языка. Создание героя и бой пока недоступны.',
-    language: 'English',
-  },
-  EN: {
-    title: 'Item table', intro: 'Open a save on the computer. Compare what the owner and a guest can learn about the same item.',
-    lantern: 'Watchman’s Rod', baton: 'Plasma Torch-Baton', open: 'Open',
-    owner: 'Owner view', guest: 'Guest view', change: 'Choose another item', loading: 'Opening the save…',
-    retry: 'Try again', error: 'Could not open the save. Check your connection to the computer.',
-    busy: 'The table is handling another command. Try again.',
-    boundary: 'Two sample saves. Inspect items and switch languages here. Character creation and combat are not available yet.',
-    language: 'Русский',
-  },
-};
-const el = id => document.getElementById(id);
-let locale = localStorage.getItem('p2locale') === 'EN' ? 'EN' : 'RU';
-let item, observer = 'p1';
-function control(parent, name, handler, primary = false, verb = '') {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = primary ? 's4-choice s4-primary' : 's4-choice';
-  btn.onclick = handler;
-  const title = document.createElement('strong');
-  title.textContent = name;
-  btn.append(title);
-  if (verb) {
-    const action = document.createElement('b');
-    action.textContent = verb;
-    btn.append(action);
-  }
-  el(parent).append(btn);
+import { createView } from './view.js';
+const messages=await fetch('/messages.json').then(response=>response.json());
+const lang=document.querySelector('#lang');
+const state={locale:localStorage.getItem('p2locale')==='EN'?'EN':'RU',sessions:[],pending:null,fault:null,current:null};
+const view=createView(state,messages,{begin,home,changeLanguage,retry});
+let timer;
+function begin(route,fields={},stateVersion=0) {
+  if(state.pending) return;
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  return perform({route,body:{...fields,stateVersion,operationId:id}});
 }
-function status(value) { el('output').textContent = value; }
-async function render() {
-  const t = text[locale];
-  document.documentElement.lang = locale.toLowerCase();
-  el('lang').textContent = t.language;
-  el('lang').lang = locale === 'RU' ? 'en' : 'ru';
-  el('title').textContent = item ? (observer === 'p1' ? t.owner : t.guest) : t.title;
-  el('intro').hidden = !!item;
-  el('intro').textContent = item ? '' : t.intro;
-  el('boundary').textContent = t.boundary;
-  el('samples').replaceChildren();
-  el('actions').replaceChildren();
-  status('');
-  if (!item) {
-    for (const key of ['lantern','baton']) {
-      control('samples',t[key],() => { item = key; observer = 'p1'; render(); },key === 'lantern', t.open);
-    }
-    return;
-  }
-  el('lang').disabled = true;
-  status(t.loading);
+async function perform(command) {
+  if(state.pending) return;
+  clearInterval(timer);
+  const {route,body}=command;
+  state.fault=null;
+  const controller=new AbortController();
+  state.pending=controller;
+  view.draw();
+  const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const r = await fetch('/open/' + item + '/' + observer + '/' + locale, {
-      method:'POST', headers:{ 'X-Preview':'1' }, signal: AbortSignal.timeout(25000),
+    const response=await fetch('/api/'+route,{
+      method:'POST',cache:'no-store',credentials:'same-origin',
+      headers:{'X-Preview':'1','Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:controller.signal
     });
-    if (!r.ok) throw Error(String(r.status));
-    status(await r.text());
-    control('actions',observer === 'p1' ? t.guest : t.owner,() => {
-      observer = observer === 'p1' ? 'p2' : 'p1';
-      render();
-    },true);
-  } catch (e) {
-    status(e.message === '429' ? t.busy : t.error);
-    control('actions', t.retry, render, true);
+    if(!response.ok) throw Error(String(response.status));
+    const value=await response.json();
+    if (state.pending!==controller) return;
+    if (route==='list') {
+      state.sessions=value.sessions;
+      state.canWatch=value.canWatch;
+    } else if (route==='show'||route==='hide') {
+      state.current.shown=value.shown;
+    } else {
+      state.current=value;
+      state.chosen=route==='create'?body.item:state.sessions.find(s=>s.session===body.session)?.item;
+    }
+  } catch(error) {
+    if(state.pending!==controller) return;
+    const key=({'400':'Entry.Denied','403':'Entry.Denied','409':'Entry.Conflict','429':'Entry.Busy','503':'Entry.Unavailable'})[error.message] || 'Error.Disconnected';
+    state.fault={key,command,seconds:5};
+    if(key==='Error.Disconnected'||key==='Entry.Busy') {
+      timer=setInterval(()=>{
+        if(!state.fault) return clearInterval(timer);
+        if(--state.fault.seconds<=0) retry();
+        else view.countdown();
+      },1000);
+    }
   } finally {
-    el('lang').disabled = false;
-    control('actions',t.change,() => { item = undefined; render(); });
+    clearTimeout(timeout);
+    if (state.pending===controller) {
+      state.pending=null;
+      view.draw();
+    }
   }
 }
-el('lang').onclick = () => {
-  locale = locale === 'RU' ? 'EN' : 'RU';
-  localStorage.setItem('p2locale',locale);
-  render();
-};
-render();
+function retry() { if(state.fault) perform(state.fault.command); }
+function home() {
+  clearInterval(timer);
+  state.pending?.abort();
+  state.pending=null;
+  state.current=null;
+  state.fault=null;
+  state.sessions=[];
+  state.canWatch=false;
+  state.chosen=null;
+  begin('list');
+}
+function changeLanguage() {
+  state.locale=state.locale==='RU'?'EN':'RU';
+  localStorage.setItem('p2locale',state.locale);
+  view.draw();
+}
+lang.addEventListener('click',changeLanguage);
+window.addEventListener('online',retry);
+window.addEventListener('pageshow',event=>{ if(event.persisted&&!state.pending) home(); });
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||state.pending||state.fault) return;
+  const {current}=state;
+  if (!current) return home();
+  if(current.details) begin('inspect',{session:current.session},current.stateVersion);
+  else begin('watch');
+});
+home();

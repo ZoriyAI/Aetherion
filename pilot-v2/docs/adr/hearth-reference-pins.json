@@ -1,0 +1,59 @@
+{
+  "standard": "Hearth & Ink",
+  "packs": [
+    {
+      "archive": "01-Aetherion-AAA-Hero-And-Concepts-RU.zip",
+      "bytes": 9827021,
+      "files": 14,
+      "sha256": "4a07651d8594e180699d63a61206d63d3f5e8c097bdbc4a30c8a56f2875eaa8c"
+    },
+    {
+      "archive": "02-Aetherion-AAA-WiFi-Items-And-States-RU.zip",
+      "bytes": 7769898,
+      "files": 14,
+      "sha256": "270b74354424160b5beb5125c85cd440d0ed8a08e779314374d4c761b0bd575c"
+    },
+    {
+      "archive": "03-Aetherion-AAA-Clean-Layers-And-Tokens-RU.zip",
+      "bytes": 13339475,
+      "files": 18,
+      "sha256": "ecec283cd3e4342e332743250fc72101f76879a091a1a8789306a4714b023dc8"
+    },
+    {
+      "archive": "04-Aetherion-Blender-And-Unreal-Pipeline-RU.zip",
+      "bytes": 17626,
+      "files": 13,
+      "sha256": "08ace30247c844222ce4ecbfc8045b90f564039824b6edd13d73c75c97d1a359"
+    },
+    {
+      "archive": "05-Aetherion-Localization-And-Triple-QA-RU.zip",
+      "bytes": 10268,
+      "files": 12,
+      "sha256": "24c0eb36e865cec5efa32dde64068e86480cbf47bce3f6e32fb76d0f465f3c54"
+    },
+    {
+      "archive": "06-Aetherion-AAA-Comparisons-And-WorldSkin-RU.zip",
+      "bytes": 5189345,
+      "files": 8,
+      "sha256": "ddd4d85a454f4dd744f729b2e667863783d0a0ad46c77afe5f5e812d882a141a"
+    },
+    {
+      "archive": "07-Aetherion-Mobile-App-Shell-Screens-RU.zip",
+      "bytes": 4165821,
+      "files": 13,
+      "sha256": "c1b5a5e87c859a42391e0e39079bd5ece1b8084311c581ce06ed33b6f9ff25d6"
+    },
+    {
+      "archive": "08-Aetherion-Mobile-Clean-Layers-And-Tokens-RU.zip",
+      "bytes": 2140463,
+      "files": 11,
+      "sha256": "af3c55711092ef84b9947ad7d0a4f19e870d470386a07640af201efe637eab01"
+    },
+    {
+      "archive": "09-Aetherion-Mobile-Shell-Architecture-And-Codex-Prompt-RU.zip",
+      "bytes": 8304,
+      "files": 10,
+      "sha256": "53d753f3e735c39b60d7a93c6ad14931c0d4b7e828b41e718fc77e3f333a4290"
+    }
+  ]
+}

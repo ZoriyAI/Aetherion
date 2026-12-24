@@ -32,7 +32,9 @@ class ReviewedItemComponentPolicy(grants: Set<LightCapabilityGrant>) : Additiona
 
     private fun allowedComponent(base: CatalogDomain?, component: Component): Boolean = when (component) {
         is WeaponComponent -> base == CatalogDomain.WEAPON
-        is MagicStateComponent -> component.nature == MagicNature.CONFIRMED_NO && component.activeEffect == ActiveMagicState.INACTIVE
+        is MagicStateComponent -> component.nature in setOf(MagicNature.CONFIRMED_NO, MagicNature.UNKNOWN) &&
+            component.activeEffect == ActiveMagicState.INACTIVE &&
+            !component.suppressed
         is EquippableComponent, is MaterialPartsComponent, is LightEmitterComponent -> true
         is ContainerComponent, is KeyComponent -> base == null
         else -> false

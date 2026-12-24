@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "name": "@aetherion/mobile-protocol",
+  "type": "module",
+  "engines": {"node": ">=24 <25"},
+  "scripts": {
+    "check": "../client-i18n/node_modules/.bin/tsc --ignoreConfig --strict --noEmit --target ES2023 --module NodeNext --erasableSyntaxOnly --skipLibCheck src/MobileSessionClient.ts && node --test test/*.test.mjs"
+  }
+}

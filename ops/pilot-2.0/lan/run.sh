@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Independent dev.2 operator utility. Nothing in this directory is loaded by the game.
+# Operator-only preview of synthetic saves. Keep previous installations intact.
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")"
-archive=$(realpath "${1:?Pass the server-app-2.0.0-dev.zip from v2.0.0-dev.2}")
-sha=e13adde582f1b7bbb3d5869c0178ca345d1814abf964c4f3c53a4715050938ac
-printf '%s  %s\n' "$sha" "$archive" | sha256sum --check --status -
+archive=$(realpath "${1:?Pass the server-app-2.0.0-dev.zip}")
+nic=${2:?Pass your Wi-Fi interface name}
+sha=${3:?Pass trusted ZIP SHA-256 from the matching verification manifest}
+[[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid expected distribution checksum' >&2; exit 1; }
 base="${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}/$sha"
 mkdir -p "$base"
-run=$(mktemp -d "$base/launch-XXXXXXXX")
-python3 -m zipfile -e "$archive" "$run"
-exec node preview.mjs "$run/server-app-2.0.0-dev" "$base/samples" "${2:?Pass your Wi-Fi interface name}"
+base=$(realpath "$base")
+cd "$(dirname "$0")"
+exec 9>"$base/launch.lock"
+flock -n 9 || { echo 'This operator preview is already running' >&2; exit 1; }
+python3 -B distribution.py "$archive" "$base" "$sha"
+exec node preview.mjs "$base/distribution/server-app-2.0.0-dev" "$base/samples" "$nic" "$sha"
