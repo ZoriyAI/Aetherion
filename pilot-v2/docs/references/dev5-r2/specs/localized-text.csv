@@ -1,0 +1,9 @@
+key,RU,EN,max_chars_320px
+UI.Seats.Title,Стол кампании · {taken} / 4 места,Campaign Table · {taken} / 4 Seats,34
+UI.Seats.Full,Все 4 места заняты (режим гостя),All 4 seats taken (guest view),36
+UI.Reaction.Banner,Окно реакции · Без таймера,Reaction Window · No Timer,28
+UI.Reaction.Shield,Щит (+5 КД),Shield (+5 AC),16
+UI.Reaction.OA,Атака по возможности,Opportunity Attack,22
+UI.Reaction.Skip,Пропустить реакцию (добровольно),Skip reaction (voluntary),34
+UI.Voice.HttpFallback,Микрофон недоступен по HTTP — ввод текстом,Mic unavailable over HTTP — text input active,46
+UI.Whisper.Banner,Личный шёпот Мастера,Private GM Whisper,24

@@ -37,6 +37,8 @@ jobs:
         run: python3 -B verification/ui-strings.py
       - name: Check architect reference hashes, layouts and localization
         run: python3 -B verification/dev4-visual.py
+      - name: Verify dev.5 r2 art and manifest errata
+        run: python3 -B verification/dev5-visual.py
       - name: Verify reversible catalog expansion and corrupt inputs
         run: python3 -B verification/catalog-migration-tests.py
       - name: Test Kotlin, architecture, licenses and distribution

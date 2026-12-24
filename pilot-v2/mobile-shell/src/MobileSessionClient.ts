@@ -16,6 +16,7 @@ export {validateGuestItem} from './browser/guest.mjs';
 export class MobileSessionClient {
   #campaign:string;
   #seat:string;
+  #turn:string | undefined;
   #version=0;
   #seq=0;
   #pending:Command | undefined;
@@ -37,7 +38,7 @@ export class MobileSessionClient {
     const operationId=operationUuid();
     this.#pending=Object.freeze({
       protocolVersion:'2.0',type:'COMMAND',campaignId:this.#campaign,actorId:this.#seat,
-      turnId:operationId,stateVersion:this.#version,
+      turnId:this.#turn ?? operationId,stateVersion:this.#version,
       payload:Object.freeze({actionId,operationId,args:structuredClone(args)}),
     });
     return structuredClone(this.#pending);
@@ -59,7 +60,8 @@ export class MobileSessionClient {
         !validVersion(frame.stateVersion)||!validVersion(frame.lastEventSeq)||!plain(frame.payload)||
         frame.stateVersion<this.#version||frame.lastEventSeq<this.#seq) return 'ignored';
     const ack=frame.payload.ackOperationId;
-    if (ack!==undefined && (ack!==this.#pending?.turnId || (frame.turnId!==undefined && frame.turnId!==ack))) return 'ignored';
+    const matchesPending=ack!==undefined && ack===this.#pending?.payload.operationId;
+    if (frame.type==='COMMAND_REJECTED' && !matchesPending) return 'ignored';
     if(frame.type==='DOMAIN_EVENTS'){
       if(frame.lastEventSeq===this.#seq) return 'ignored';
       if(this.#syncing||frame.lastEventSeq!==this.#seq+1){ this.#syncing=true;return 'resume'; }
@@ -70,10 +72,11 @@ export class MobileSessionClient {
       return 'resume';
     } else if(frame.type==='PONG') return 'applied';
     else if(frame.type!=='STATE_SNAPSHOT'&&frame.type!=='WELCOME') return 'ignored';
+    if(frame.turnId) this.#turn=frame.turnId;
     this.#version=frame.stateVersion;
     this.#seq=frame.lastEventSeq;
     this.#syncing=false;
-    if(ack!==undefined) this.#pending=undefined;
+    if(matchesPending) this.#pending=undefined;
     return 'applied';
   }
 }

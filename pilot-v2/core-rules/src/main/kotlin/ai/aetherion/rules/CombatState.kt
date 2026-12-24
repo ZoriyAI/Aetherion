@@ -94,7 +94,8 @@ data class Combatant(
 
     // Only the condition caused by reaching zero ends on healing. Independent effects survive.
     private fun withVitalConditions(): Combatant {
-        if (actor.hp.value == 0 && !death.dead) {
+        if (death.dead) return copy(conditions = conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
+        if (actor.hp.value == 0) {
             return copy(conditions = conditions + fallen, unconsciousFromHp = unconsciousFromHp || Condition.UNCONSCIOUS !in conditions)
         }
         if (!unconsciousFromHp) return this

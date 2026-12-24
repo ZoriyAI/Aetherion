@@ -1,0 +1,9 @@
+from_state,trigger,to_state,ws_message,preserves_operation_id
+lobby_seats_09,tap_open_seat,session0_text_11,COMMAND(seat.claim),true
+session0_text_11,submit_text,session0_text_11,COMMAND(dialogue.submit),true
+session0_text_11,ws_whisper,private_whisper_12,DOMAIN_EVENTS(PrivateWhisper),true
+combat_turn_07,ws_reaction_window,reaction_decision_10,DOMAIN_EVENTS(OpenReactionWindow),true
+reaction_decision_10,tap_reaction_shield,combat_turn_07,COMMAND(reaction.shield accept=true),true
+reaction_decision_10,tap_reaction_oa,combat_turn_07,COMMAND(reaction.opportunity_attack accept=true),true
+reaction_decision_10,tap_reaction_skip,combat_turn_07,COMMAND(reaction.decline accept=false),true
+reaction_decision_10,wifi_drop_and_resume,reaction_decision_10,RESUME -> STATE_SNAPSHOT(same reactionWindowId),true

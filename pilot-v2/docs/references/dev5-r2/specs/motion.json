@@ -1,0 +1,10 @@
+{
+  "reduced_motion_fallback": "opacity_120ms",
+  "reaction_forced_timer_ms": null,
+  "reconnect_backoff_ms": [
+    1000,
+    2000,
+    4000,
+    5000
+  ]
+}

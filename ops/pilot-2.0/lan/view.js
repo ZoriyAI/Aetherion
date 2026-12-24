@@ -63,7 +63,7 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     if(picker.open) return;
     if(history.state?.picker && history.state.fromSheet) history.replaceState({sheet:true},'');
     else if(history.state?.picker) history.back();
-    if(trigger?.isConnected) trigger.focus();
+    if(!state.pending && trigger?.isConnected) trigger.focus();
   });
   window.addEventListener('popstate',()=>{
     if(picker.open) picker.close();

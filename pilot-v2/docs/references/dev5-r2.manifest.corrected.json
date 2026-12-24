@@ -1,0 +1,119 @@
+{
+  "title": "Aetherion Pilot 2.0 v2.0.0-dev.5 — AAA визуальные сцены и спецификации",
+  "release": "v2.0.0-dev.5",
+  "commit": "72379ad0e6d75660fce26f06eb634873ef86c240",
+  "generated_at": "2026-12-24T16:30:06.432797+00:00",
+  "file_count": 22,
+  "files": [
+    {
+      "path": "README-RU.md",
+      "bytes": 957,
+      "sha256": "e0d91cf4202466a15ce423498ec37d1b415bcce6242471f131245e717cae767c"
+    },
+    {
+      "path": "clean-layers/09-mobile-lobby-seats-clean.jpg",
+      "bytes": 263498,
+      "sha256": "934449496d1209d8b1e726b30c1378a938c4eba25f352ffa6a5359ec42c5f585"
+    },
+    {
+      "path": "clean-layers/10-mobile-reaction-decision-clean.jpg",
+      "bytes": 296584,
+      "sha256": "5a0493f769b943eb79d4b790f7cd5f109cedc1c33f6403b0da26a5bf9a241b79"
+    },
+    {
+      "path": "clean-layers/11-mobile-session0-text-keyboard-clean.jpg",
+      "bytes": 200643,
+      "sha256": "c9e92d08a3be95ad6d3e209b0aec4b7aab78fe2651c1bf0581cfe1cdcf29289d"
+    },
+    {
+      "path": "clean-layers/12-mobile-reconnect-whisper-clean.jpg",
+      "bytes": 270856,
+      "sha256": "0972663717d5f7ea485cf1f29039bd763ee4f0d2fbfa39f927eac9d716acf318"
+    },
+    {
+      "path": "composed-mobile/06-mobile-session0-chronicle-EN.jpg",
+      "bytes": 320411,
+      "sha256": "af8d41e7300e302d7efdc3a0740fdeccefc1977f321081c5463142aaf81743d7"
+    },
+    {
+      "path": "composed-mobile/07-mobile-combat-turn-EN.jpg",
+      "bytes": 282991,
+      "sha256": "8628162f75a79a7ac22dc6d3c74f394e2fa4bae9fa578a77c3cde73bdb65c58a"
+    },
+    {
+      "path": "composed-mobile/09-mobile-lobby-seats-EN.jpg",
+      "bytes": 323022,
+      "sha256": "d7f0ee715c35598c84df6b090fb21aec80dbe36ca73c2dc3056f73cd627433db"
+    },
+    {
+      "path": "composed-mobile/09-mobile-lobby-seats-RU.jpg",
+      "bytes": 326297,
+      "sha256": "84b8191a9dc0f96f3922b4d021a692771e91cec427329204aa268402fb6a6192"
+    },
+    {
+      "path": "composed-mobile/10-mobile-reaction-decision-EN.jpg",
+      "bytes": 360360,
+      "sha256": "8812ad4d6cbabcc9518006fb2acd86f6a8aaf3a41afa99cc6b27e62bb085996f"
+    },
+    {
+      "path": "composed-mobile/10-mobile-reaction-decision-RU.jpg",
+      "bytes": 361083,
+      "sha256": "9f69ad49b2e8d70d402a4fa7051ec8e3a6d96410b181770178df9debbfd230cf"
+    },
+    {
+      "path": "composed-mobile/11-mobile-session0-text-keyboard-EN.jpg",
+      "bytes": 215716,
+      "sha256": "c8806724eb8ca80d33346262d4964f97d90717729202b64ed007fc8cf442c04e"
+    },
+    {
+      "path": "composed-mobile/11-mobile-session0-text-keyboard-RU.jpg",
+      "bytes": 215699,
+      "sha256": "67d2f1ab850a187ec7245cbe2c47d4db54eea4a4d3d5d6d600d12321de24a0f1"
+    },
+    {
+      "path": "composed-mobile/12-mobile-reconnect-whisper-EN.jpg",
+      "bytes": 281313,
+      "sha256": "95b07bd66a47bb9414bdd4397b85f56686e47551541e79bbaa7f5dd082bd0f9f"
+    },
+    {
+      "path": "composed-mobile/12-mobile-reconnect-whisper-RU.jpg",
+      "bytes": 283972,
+      "sha256": "a19c35e44833ed93dab8842ebb9ced62a4f94b4a2a967115ef5c82e6d07aeff6"
+    },
+    {
+      "path": "composed-pc/08-pc-scifi-worldskin-EN.jpg",
+      "bytes": 262277,
+      "sha256": "baf092a8fde2b1249bb910721c236689b563528f8f230fa297e0ee10bdd01647"
+    },
+    {
+      "path": "specs/hit-areas.json",
+      "bytes": 2288,
+      "sha256": "6c91cbd3983d4de8e894b3ac5771ad77c7768a6ce82b11b236cb85ce876bf25f"
+    },
+    {
+      "path": "specs/layouts.json",
+      "bytes": 664,
+      "sha256": "017b38f32e4c2de5a010ee805066caf6581a9d89f82324080067fa37747aee8a"
+    },
+    {
+      "path": "specs/localized-text.csv",
+      "bytes": 801,
+      "sha256": "c1af97c50ac9b1a5584ec7c8b0a95e2bcd912ba827d4adc1148573038e1dc3a4"
+    },
+    {
+      "path": "specs/motion.json",
+      "bytes": 156,
+      "sha256": "b7e8e09e7fb05542003fbb0d26d4b3f24c4fe464502e31349eecba3c4ae59494"
+    },
+    {
+      "path": "specs/state-transitions.csv",
+      "bytes": 803,
+      "sha256": "697024332440f66f9fa219dbe6f38dd039dd3c2ca4f03f34961e7668799b4b23"
+    },
+    {
+      "path": "specs/tokens.json",
+      "bytes": 317,
+      "sha256": "289d574e4cd1b6f48144c8398e1c64cf276410d425e342e5938e5bf071e8415a"
+    }
+  ]
+}
