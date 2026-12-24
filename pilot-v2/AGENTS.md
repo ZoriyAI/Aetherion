@@ -55,3 +55,18 @@ Use the four approved Hearth & Ink scene layers and their registered hit areas.
 Ink belongs on parchment and labels on the actual drawer plates. No dark mobile
 panel overlays, raw address blocks, arrow lists, modal over the guest parcel,
 or baked text. Reserve safe areas once on #app. The link still opens in the browser.
+
+## Owner decision · reference handoff for each Pilot 2 prerelease
+
+Before inventing any new interaction, gameplay presentation or mobile/desktop
+layout, ask the architect in a complete, copyable Russian brief pinned to the
+published Pilot 2 source and checksums. Record missing states and unresolved
+mechanical choices. Request illustrated RU/EN frames, clean layers, geometry,
+interaction and accessibility specifications in independent verified ZIPs.
+Only implement approved compositions. Separate protocol proofs from playable
+screens and distinguish reference layers from real 3D runtime evidence.
+
+For each cycle the owner relays the architect brief and returns descriptions
+and archives. Verify the returned evidence and patches against this branch,
+fix the rule owner, run the release gates, then publish the next Pilot 2
+prerelease and a new full three-pass brief. No independent simplifications.

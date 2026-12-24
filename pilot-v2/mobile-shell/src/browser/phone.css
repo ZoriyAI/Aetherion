@@ -4,7 +4,7 @@
 .boot{display:block;color:var(--brass);font-size:28px;line-height:52px;text-align:center;text-decoration:none}
 #screen[aria-pressed=true] .expand,#screen[aria-pressed=false] .contract{display:none}
 
-@media(max-width:900px){
+@media (max-width:900px), (pointer:coarse) and (max-width:1100px){
   :root{--ink-page:#241810;--secondary-page:#563e2a;--crimson:#8a261c}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{--scene:var(--ledger);--w:min(100vw,max(320px,65dvh));--h:max(502px,100dvh);font-size:14px;overscroll-behavior-y:contain;background:var(--oak)}
@@ -14,7 +14,7 @@
   /* The same crop and coordinate system anchor the art, seals, compartments and pinned note. */
   body[data-mode]::before{background-image:var(--scene);background-size:121.75% 100%;background-position:center;position:absolute;width:var(--w);height:var(--h);margin-inline:auto}
   #app{
-    --top:max(28px,env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));
+    --top:calc(28px + env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));
     --left:max(14px,env(safe-area-inset-left,0px));--right:max(14px,env(safe-area-inset-right,0px));
     width:var(--w);height:var(--h);min-height:0;gap:0;padding:0;margin:auto
   }
@@ -32,6 +32,7 @@
   .ledger :where(button),#tray :where(button:not(.drawer-lang)){position:absolute;padding:0;background:none;box-shadow:none;margin:0;border:0;color:var(--parchment);text-shadow:0 1px 3px var(--oak),0 1px 7px #150703}
   .ribbon,.folio,.drawer-handle,.plate,.note h2{font:700 clamp(17px,5.2cqw,26px)/1.04 Hearth,Georgia,serif}
   .ribbon{position:absolute;top:19.6%;left:14%;width:72%;transform:translateY(-50%) rotate(-2deg);color:var(--sepia);text-align:center}
+  .ribbon::before{content:"";display:inline-block;width:.44em;height:.44em;border-radius:50%;margin-right:.38em;vertical-align:.08em;background:radial-gradient(circle at 35% 26%,#edb07c,var(--wax) 44%,#460c04);box-shadow:0 1px 2px #54270d7d}
   .at-table{position:absolute;top:30.5%;left:7%;right:7%;transform:translateY(-50%);display:flex;justify-content:center;gap:4px}
   .at-table button:is(.play,.watch),#tray .close-tray{position:relative;font:700 clamp(13px,4cqw,21px)/1.12 Hearth,Georgia,serif;text-shadow:0 1px 2px black,0 0 4px black,0 1px 6px black;padding:3px 8px}
   .at-table button::before{content:"✦";color:var(--metal);margin-right:5px}
@@ -74,7 +75,7 @@
   body[data-mode=owner] #app{padding:var(--top) var(--right) var(--bottom) var(--left)}
   body[data-mode=owner] #app header{position:static}
 }
-@media(max-width:900px) and (orientation:portrait){
+@media (max-width:900px) and (orientation:portrait), (pointer:coarse) and (max-width:1100px) and (orientation:portrait){
   /* The ring binder occupies the left 24% at the top of the page. */
   body[data-mode=owner]::before{background-image:url(/art/mobile-tome-parchment-clean.png);background-size:100% 100%;background-position:center}
   body[data-mode=owner] #app{height:100dvh;display:grid;grid-template-rows:max(55px,calc(17dvh - var(--top))) minmax(0,1fr) max(62px,calc(15dvh - var(--bottom)))}
@@ -98,14 +99,14 @@
   body[data-mode=owner] .actions button:not(.share){background:transparent;color:var(--ink)}
 }
 
-@media(max-width:900px) and (orientation:landscape){
+@media (max-width:900px) and (orientation:landscape), (pointer:coarse) and (max-width:1100px) and (orientation:landscape){
   body[data-mode=owner]::before{width:100%;height:100dvh;filter:brightness(.25)}
   body[data-mode=owner] #app{width:100vw;height:100dvh;padding-top:8px}
   .item .sheet{overflow:auto;overscroll-behavior:contain}
   .item .fact{border:none;background:none;box-shadow:none;margin:0;padding:6px}
   .item .actions{padding:6px 0}
 }
-@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+@media (max-width:900px) and (prefers-reduced-motion:no-preference){
   @keyframes draw-tray{from{transform:translateY(15vh);opacity:.75}}
   dialog[open] #tray{animation:draw-tray .19s ease-out}
 }

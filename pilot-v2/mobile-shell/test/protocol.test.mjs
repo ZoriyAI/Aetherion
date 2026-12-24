@@ -63,3 +63,11 @@ test('DEV3-BUG-01: reconcileStalePending unblocks client after newer STATE_SNAPS
   const next = client.command('choose', { value: 2 });
   assert.equal(next.stateVersion, 7);
 });
+
+test('plain LAN HTTP needs only getRandomValues and preserves the UUIDv4 on retry', () => {
+  const client = new MobileSessionClient('c','seat');
+  client.receive(snapshot);
+  const id = client.command('roll').turnId;
+  assert.match(id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  assert.equal(client.retry().turnId,id);
+});

@@ -1,9 +1,8 @@
 // One movable layer per painting. The mechanics and visibility of a save come from the host.
-export function ledger({stage,add,entry,button,state,openPicker,inspect,begin,play,draw}) {
+export function ledger({stage,add,entry,button,state,openPicker,inspect,begin,draw}) {
   const scene=add(stage,'section','ledger');
   add(scene,'h2','ribbon',entry('Ribbon'));
   const links=add(scene,'nav','at-table');
-  if(play) button(links,'Entry.Play',play,'play');
   if(state.canWatch) button(links,'Entry.Visit',()=>begin('watch'),'watch');
   const total=state.sessions.length;
   const page=Math.min(state.page||0,Math.max(0,Math.ceil(total/8)-1));

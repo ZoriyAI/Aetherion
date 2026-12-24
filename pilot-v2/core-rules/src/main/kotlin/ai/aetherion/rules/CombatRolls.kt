@@ -43,12 +43,20 @@ data class TestResult(
     val targetNumber: Int,
     val success: Boolean,
     val critical: Boolean = false,
+    val advantage: Boolean = false,
 )
 
 /** Modifiers supplied by the server after applicability checks for this test. */
 internal class CombatRolls(private val dice: DicePort) {
-    fun test(trigger: Trigger, kind: RollKind, bonus: Int, against: Int, modifiers: Map<ModifierId, Modifier>): TestResult {
-        val effects = modifiers.entries.sortedBy { it.key.raw }.map { it.value }
+    fun test(
+        trigger: Trigger,
+        kind: RollKind,
+        bonus: Int,
+        against: Int,
+        modifiers: Map<ModifierId, Modifier>,
+        situational: List<Modifier> = emptyList(),
+    ): TestResult {
+        val effects = modifiers.entries.sortedBy { it.key.raw }.map { it.value } + situational
         val face = d20(Modifier.Advantage in effects, Modifier.Disadvantage in effects)
         val total = total(effects, face, bonus)
         val attack = kind == RollKind.ATTACK
@@ -58,7 +66,16 @@ internal class CombatRolls(private val dice: DicePort) {
             attack && face == 20 -> true
             else -> total >= against
         }
-        return TestResult(trigger, kind, face, total, against, hit, isCritical(attack, hit, face, effects))
+        return TestResult(
+            trigger,
+            kind,
+            face,
+            total,
+            against,
+            hit,
+            isCritical(attack, hit, face, effects),
+            Modifier.Advantage in effects && Modifier.Disadvantage !in effects,
+        )
     }
 
     private fun isCritical(attack: Boolean, hit: Boolean, face: Int, effects: List<Modifier>) =

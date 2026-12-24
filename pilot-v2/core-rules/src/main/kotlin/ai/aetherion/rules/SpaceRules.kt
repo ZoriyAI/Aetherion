@@ -11,7 +11,12 @@ data class Flight(val flying: Boolean, val hover: Boolean, val speed: Feet) {
     fun falls(prone: Boolean, incapacitated: Boolean = false) = flying && !hover && (prone || incapacitated || speed.value == 0)
 }
 
-data class SightLine(val cover: Cover, val obscured: Boolean) {
+data class SightLine(
+    val cover: Cover,
+    val obscured: Boolean,
+    val attackerDetectsInvisible: Boolean = false,
+    val defenderDetectsInvisible: Boolean = false,
+) {
     val directPath get() = cover != Cover.TOTAL
     val visible get() = directPath && !obscured
     val defenseBonus get() = when (cover) {

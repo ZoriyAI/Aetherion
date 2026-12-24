@@ -9,7 +9,7 @@ function add(parent,tag,css,value) {
 }
 const choices=['staff','baton','key','pouch'];
 export function createView(state,messages,{begin,home,changeLanguage,retry}) {
-  const mobile=matchMedia('(max-width:900px)');
+  const mobile=matchMedia('(max-width:900px), (pointer:coarse) and (max-width:1100px)');
   mobile.addEventListener('change',()=>draw());
   const stage=byId('stage');
   const picker=byId('picker');

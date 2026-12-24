@@ -34,7 +34,7 @@ export class MobileSessionClient {
 
   command(actionId:string,args:Payload={}):Command {
     if (this.#syncing || this.#pending || !actionId.trim()) throw Error('AWAITING_SNAPSHOT_OR_ACK');
-    const operationId=crypto.randomUUID();
+    const operationId=operationUuid();
     this.#pending=Object.freeze({
       protocolVersion:'2.0',type:'COMMAND',campaignId:this.#campaign,actorId:this.#seat,
       turnId:operationId,stateVersion:this.#version,
@@ -76,4 +76,12 @@ export class MobileSessionClient {
     if(ack!==undefined) this.#pending=undefined;
     return 'applied';
   }
+}
+
+// LAN HTTP does not expose randomUUID in all browsers. Keep a single UUIDv4 per user action.
+export function operationUuid():string {
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  return Array.from(bytes,(value,i)=>([4,6,8,10].includes(i)?'-':'')+value.toString(16).padStart(2,'0')).join('');
 }

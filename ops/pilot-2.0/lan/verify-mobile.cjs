@@ -74,8 +74,22 @@ async function exercise(engine) {
     await owner.locator('.drawer-handle').tap();
     assert.equal(await owner.locator('dialog[open] .socket').count(),4);
     await capture(owner,'drawer');
+    async function verifyCells(){
+      assert.deepEqual(await owner.locator('#tray .socket').evaluateAll(cells=>cells.map(cell=>{
+        const box=cell.getBoundingClientRect();
+        const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+        const plate=cell.querySelector('.plate');
+        return (plate.scrollWidth<=plate.clientWidth+1 && cell.contains(hit)) ? cell.dataset.item : null;
+      })),['staff','baton','key','pouch']);
+    }
+    await verifyCells();
     await owner.locator('.drawer-lang').tap();
     await capture(owner,'drawer-en');
+    await verifyCells();
+    await owner.setViewportSize({width:320,height:568});
+    await capture(owner,'drawer320');
+    await verifyCells();
+    await owner.setViewportSize({width:390,height:844});
     await owner.locator('.drawer-lang').tap();
     await owner.locator('[data-item=staff]').tap();
     await owner.locator('.share').waitFor();
@@ -100,6 +114,10 @@ async function exercise(engine) {
     await guest.locator('body[data-mode=guest] .home').waitFor();
     assert.equal(await guest.locator('.fact,.save,.share,.more').count(),0);
     await capture(guest,'shared');
+    assert(await guest.locator('.note').evaluate(note=>{
+      const box=note.getBoundingClientRect();
+      return box.left>innerWidth*.50 && box.top>innerHeight*.5 && box.right<=innerWidth;
+    }));
     await guest.locator('#lang').tap();
     await guest.setViewportSize({width:320,height:568});
     await capture(guest,'guest320-en');
