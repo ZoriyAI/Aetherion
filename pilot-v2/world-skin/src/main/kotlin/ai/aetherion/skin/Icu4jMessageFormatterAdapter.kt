@@ -49,6 +49,7 @@ class Icu4jMessageFormatterAdapter : MessageFormatterPort {
     private fun unwrap(argument: MessageArgument): Any = when (argument) {
         is MessageArgument.Text -> argument.value
         is MessageArgument.Count -> argument.value
+        is MessageArgument.Decimal -> argument.value
     }
 
     private fun formatter(pattern: String, locale: SkinLocale): MessageFormat = try {

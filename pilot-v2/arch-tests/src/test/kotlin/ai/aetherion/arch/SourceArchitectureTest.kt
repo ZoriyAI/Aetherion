@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 class SourceArchitectureTest {
     @Test
     fun `Kotlin source preserves typed IDs and read only collections after JVM erasure`() {
-        val source = listOf("core-domain", "core-rules").flatMap { ArchitecturePolicy.sources(it) }
+        val source = listOf("core-domain", "core-rules", "observer-projection").flatMap { ArchitecturePolicy.sources(it) }
         val violations = source.flatMap { (path, text) ->
             ArchitecturePolicy.sourceViolations(text).map { "$path: $it" }
         }

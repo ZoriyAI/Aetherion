@@ -37,4 +37,10 @@ class ObserverView internal constructor(
 ) {
     val entities: List<ObserverEntityView> = immutableList(entities)
     val rolls: List<ObserverRollView> = immutableList(rolls)
+
+    private fun keyFields() = listOf(actorId, stateVersion, entities, rolls)
+
+    override fun equals(other: Any?): Boolean = this === other || (other is ObserverView && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }

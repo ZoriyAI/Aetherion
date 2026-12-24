@@ -23,6 +23,11 @@ enum class SkinLocale(val languageTag: String) { RU("ru-RU"), EN("en-US") }
 sealed interface MessageArgument {
     data class Text(val value: String) : MessageArgument
     data class Count(val value: Long) : MessageArgument
+    data class Decimal(val value: Double) : MessageArgument {
+        init {
+            require(value.isFinite()) { "decimal_argument_must_be_finite" }
+        }
+    }
 }
 
 /** External presentation library types never appear in this port. */

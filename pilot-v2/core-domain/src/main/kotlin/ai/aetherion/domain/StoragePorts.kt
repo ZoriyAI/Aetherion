@@ -37,7 +37,7 @@ data class MonsterFacts(
     val fly: Feet?,
 )
 
-data class SpellFacts(val circle: Int, val ritual: Boolean, val concentration: Boolean)
+data class SpellFacts(val circle: Int, val ritual: Boolean, val concentration: Boolean, val castingTime: String? = null)
 
 data class CatalogFacts(val equipment: EquipmentFacts? = null, val monster: MonsterFacts? = null, val spell: SpellFacts? = null)
 
@@ -60,6 +60,10 @@ sealed interface AliasResolution {
         init {
             require(this.candidates.size > 1)
         }
+
+        override fun equals(other: Any?): Boolean = this === other || (other is Ambiguous && candidates == other.candidates)
+
+        override fun hashCode(): Int = candidates.hashCode()
     }
 }
 

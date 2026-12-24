@@ -35,6 +35,7 @@ object AiRecipeValidator {
         NONMAGICAL_ACTIVE_STATE,
         INVALID_CONTAINER,
         INVALID_MATERIAL_PARTS,
+        INVALID_CONSUMABLE,
     }
 
     data class ValidationResult(val errors: List<Rejection>) {
@@ -58,18 +59,28 @@ object AiRecipeValidator {
         is EquippableComponent -> validateEquippable(component, static)
         is LightEmitterComponent -> validateLight(component, static)
         is MagicStateComponent -> validateMagic(component, static)
+        else -> validateUtilityComponent(component, static)
+    }
+
+    private fun validateUtilityComponent(component: Component, static: Boolean): List<Rejection> = when (component) {
         is ContainerComponent -> validateContainer(component, static)
         is MaterialPartsComponent -> validateParts(component)
-        is KeyComponent, is ConsumableComponent -> emptyList()
+        is ConsumableComponent -> validateConsumable(component)
+        is KeyComponent -> emptyList()
         else -> listOf(Rejection.UNSUPPORTED_COMPONENT)
     }
+
+    private fun validateConsumable(component: ConsumableComponent): List<Rejection> =
+        if (component.charges.value in 0..100) emptyList() else listOf(Rejection.INVALID_CONSUMABLE)
 
     private fun validateParts(component: MaterialPartsComponent): List<Rejection> =
         if (component.parts.size in 1..64) emptyList() else listOf(Rejection.INVALID_MATERIAL_PARTS)
 
     private fun validateWeapon(weapon: WeaponComponent, tier: DiceCount): List<Rejection> = buildList {
         if (weapon.diceCount.value !in 1..tier.value) add(Rejection.WEAPON_DICE_OUT_OF_TIER_BOUNDS)
-        if (weapon.diceSides.value !in setOf(1, 4, 6, 8, 10, 12)) add(Rejection.INVALID_WEAPON_DIE_SIDES)
+        if (weapon.diceSides.value !in setOf(1, 4, 6, 8, 10, 12) || (weapon.diceSides.value == 1 && weapon.diceCount.value != 1)) {
+            add(Rejection.INVALID_WEAPON_DIE_SIDES)
+        }
         if (weapon.handsRequired.value !in 1..2) add(Rejection.INVALID_WEAPON_HANDS)
         validateWeaponRange(weapon.normalRangeFt, weapon.longRangeFt)?.let(::add)
     }
@@ -110,7 +121,8 @@ object AiRecipeValidator {
 
     private fun validateContainer(container: ContainerComponent, static: Boolean): List<Rejection> = buildList {
         if (!container.capacityLb.value.isFinite() ||
-            container.capacityLb.value < 0 ||
+            container.capacityLb.value < 0.0 ||
+            container.capacityLb.value > 10_000.0 ||
             container.containedEntityIds.size > 256 ||
             container.containedEntityIds.distinct().size != container.containedEntityIds.size
         ) {

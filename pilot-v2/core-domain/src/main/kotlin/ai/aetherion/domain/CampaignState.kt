@@ -12,11 +12,23 @@ class ActorState(
 ) {
     val activeConcentrations = buildList { addAll(activeConcentrations) }
     val slots = buildList { addAll(slots) }
+
+    private fun keyFields() = listOf(id, hp, maxHp, tempHp, activeConcentrations, slots)
+
+    override fun equals(other: Any?): Boolean = this === other || (other is ActorState && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }
 
 class CampaignState(actors: List<ActorState>, entities: List<WorldEntity> = emptyList()) {
     val actors = buildList { addAll(actors) }
     val entities = buildList { addAll(entities) }
+
+    private fun keyFields() = listOf(actors, entities)
+
+    override fun equals(other: Any?): Boolean = this === other || (other is CampaignState && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }
 
 enum class RuleRejection { UNKNOWN_ACTOR, UNKNOWN_ENTITY, ALREADY_EQUIPPED, NOT_EQUIPPABLE, INVALID_COMPOSITION, DUPLICATE_ENTITY }

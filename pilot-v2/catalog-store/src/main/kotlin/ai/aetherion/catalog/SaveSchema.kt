@@ -12,11 +12,17 @@ internal fun openSaves(path: Path, backupDirectory: Path): Connection = storageO
     val absolute = path.toAbsolutePath().normalize()
     Files.createDirectories(absolute.parent)
     val url = "jdbc:sqlite:${absolute.toUri()}"
-    DriverManager.getConnection(url).use { connection ->
-        connection.configureSafety()
-        if (Files.size(absolute) > 0) backupDatabase(connection, backupDirectory)
+    val flyway = configureFlyway(url)
+    val hasPendingMigrations = pendingMigrations(flyway)
+    if (hasPendingMigrations && Files.exists(absolute) && Files.size(absolute) > 0) {
+        DriverManager.getConnection(url).use { connection ->
+            connection.configureSafety()
+            backupDatabase(connection, backupDirectory)
+        }
     }
-    migrateSchema(url)
+    if (hasPendingMigrations) {
+        migrateSchema(flyway)
+    }
     DriverManager.getConnection(url).also { connection ->
         connection.configureSafety()
         connection.createStatement().use {
@@ -26,14 +32,21 @@ internal fun openSaves(path: Path, backupDirectory: Path): Connection = storageO
     }
 }
 
-private fun migrateSchema(url: String) {
+private fun configureFlyway(url: String): Flyway = Flyway.configure()
+    .dataSource(url, null, null)
+    .locations("classpath:db/migration")
+    .cleanDisabled(true)
+    .load()
+
+private fun pendingMigrations(flyway: Flyway): Boolean = try {
+    flyway.info().pending().isNotEmpty()
+} catch (failure: FlywayException) {
+    throw StorageFailure.Integrity("Save schema inspection failed", failure)
+}
+
+private fun migrateSchema(flyway: Flyway) {
     try {
-        Flyway.configure()
-            .dataSource(url, null, null)
-            .locations("classpath:db/migration")
-            .cleanDisabled(true)
-            .load()
-            .migrate()
+        flyway.migrate()
     } catch (failure: FlywayException) {
         throw StorageFailure.Integrity("Save schema migration failed", failure)
     }

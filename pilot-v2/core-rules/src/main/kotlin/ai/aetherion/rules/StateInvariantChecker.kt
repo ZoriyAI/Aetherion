@@ -30,6 +30,7 @@ class StateInvariantChecker {
     }
 
     private fun checkActor(actor: ActorState) {
+        require(actor.maxHp.value > 0)
         require(actor.hp.value <= actor.maxHp.value)
         require(actor.activeConcentrations.size <= 1)
         require(actor.slots.map { it.circle }.distinct().size == actor.slots.size)

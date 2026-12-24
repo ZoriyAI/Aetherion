@@ -28,4 +28,20 @@ class WeaponFacts(
         require((ranged || WeaponProperty.THROWN in properties) == (normalRange != null))
         require((WeaponProperty.VERSATILE in properties) == (versatileDamage != null))
     }
+
+    private fun keyFields() = listOf(
+        properties,
+        damageType,
+        damage,
+        fixedDamage,
+        mastery,
+        ranged,
+        normalRange,
+        longRange,
+        versatileDamage,
+    )
+
+    override fun equals(other: Any?): Boolean = this === other || (other is WeaponFacts && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }

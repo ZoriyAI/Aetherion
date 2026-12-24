@@ -30,6 +30,10 @@ class MaterialPartsComponent(parts: Map<PartId, MaterialId>) : Component {
     init {
         require(this.parts.isNotEmpty())
     }
+
+    override fun equals(other: Any?): Boolean = this === other || (other is MaterialPartsComponent && parts == other.parts)
+
+    override fun hashCode(): Int = parts.hashCode()
 }
 
 data class MagicStateComponent(
@@ -43,6 +47,12 @@ class ContainerComponent(val capacityLb: Pounds, containedEntityIds: List<Entity
     init {
         require(this.containedEntityIds.distinct().size == this.containedEntityIds.size)
     }
+
+    private fun keyFields() = listOf(capacityLb, containedEntityIds)
+
+    override fun equals(other: Any?): Boolean = this === other || (other is ContainerComponent && keyFields() == other.keyFields())
+
+    override fun hashCode(): Int = keyFields().hashCode()
 }
 
 data class KeyComponent(val unlocksEntityId: EntityId) : Component

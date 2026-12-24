@@ -73,7 +73,12 @@ private fun spell(connection: Connection, id: BlueprintId): SpellFacts? =
     }
 
 private fun spellFacts(rows: ResultSet): SpellFacts? = if (rows.next()) {
-    SpellFacts(rows.getInt("level"), rows.getBoolean("ritual"), rows.getBoolean("concentration"))
+    SpellFacts(
+        rows.getInt("level"),
+        rows.getBoolean("ritual"),
+        rows.getBoolean("concentration"),
+        rows.getString("casting_time"),
+    )
 } else {
     null
 }
