@@ -14,7 +14,7 @@
   /* The same crop and coordinate system anchor the art, seals, compartments and pinned note. */
   body[data-mode]::before{background-image:var(--scene);background-size:121.75% 100%;background-position:center;position:absolute;width:var(--w);height:var(--h);margin-inline:auto}
   #app{
-    --top:calc(28px + env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));
+    --top:max(28px,env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));
     --left:max(14px,env(safe-area-inset-left,0px));--right:max(14px,env(safe-area-inset-right,0px));
     width:var(--w);height:var(--h);min-height:0;gap:0;padding:0;margin:auto
   }

@@ -124,7 +124,8 @@ export class ItemAccess {
       const ready=await readFile(join(this.root,session,'ready'),'utf8').catch(e => {
         if (e.code!=='ENOENT') throw e;
       });
-      return {...grant,ready:ready ? Number(ready) : null};
+      if(ready!==undefined) requireThat(/^[1-9]\d*$/.test(ready) && Number.isSafeInteger(Number(ready)),409);
+      return {...grant,ready:ready===undefined ? null : Number(ready)};
     } catch (e) { if(e.code==='ENOENT') return null; throw e; }
   }
 
@@ -153,10 +154,22 @@ export class ItemAccess {
     else await writeFile(join(dir,'reservation.json'),JSON.stringify({owner:who,item:input.item,created:Date.now()}),{flag:'wx',mode:0o600});
     // A lost response may leave a committed database. WifiEntry resumes before considering the recipe.
     const view=await this.#open(session,'p1',previous?.ready ? undefined : input.item);
-    if(!previous?.ready) await writeFile(join(dir,'ready'),String(view.stateVersion),{flag:'wx',mode:0o600});
+    if(previous?.ready) requireThat(previous.ready===view.stateVersion,409);
+    else await publishReady(dir,view.stateVersion);
     return {...view,shown:this.#table?.session===session};
   }
 
+}
+
+// Never replace a different marker or accept an incomplete publication as a replay.
+async function publishReady(dir,version) {
+  const path=join(dir,'ready');
+  try {
+    await writeFile(path,String(version),{flag:'wx',mode:0o600});
+  } catch(error) {
+    if(error.code!=='EEXIST') throw error;
+    requireThat(await readFile(path,'utf8')===String(version),409);
+  }
 }
 
 export function freshSeat() {

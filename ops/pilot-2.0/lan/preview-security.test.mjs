@@ -98,3 +98,23 @@ test('only the current owner may change a shared item, no identity by URL or man
   await assert.rejects(api.request(other,'hide',input({session:first.session},1)),{status:403});
   await assert.rejects(api.request(other,'watch',input({session:first.session})),{status:400});
 });
+
+test('concurrent ready publication accepts only an identical completed version',async()=>{
+  for(const [version,conflict] of [['1',false],['2',true],['',true],['01',true]]) {
+    const root=mkdtempSync(join(tmpdir(),'p2-ready-'));
+    const api=new ItemAccess(root,async dir=>{
+      writeFileSync(join(dir,'ready'),version,{flag:'wx',mode:0o600});
+      const label={name:'key',description:'key'};
+      return {version:1,labels:{RU:label,EN:label}};
+    });
+    const owner=identity(), op=input({item:'key'});
+    const create=api.request(owner,'create',op);
+    if(conflict) await assert.rejects(create,{status:409});
+    else {
+      const result=await create;
+      assert.equal(result.stateVersion,1);
+      assert.equal((await api.request(owner,'list',input())).sessions.length,1);
+    }
+    assert.equal(readFileSync(join(root,readdirSync(root)[0],'ready'),'utf8'),version);
+  }
+});

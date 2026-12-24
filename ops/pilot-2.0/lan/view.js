@@ -30,7 +30,11 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     const list=add(parent,'div','choices');
     for(const item of choices) {
       const btn=button(list,'Entry.Choose.'+item,()=>{
-        if(picker.open) picker.close();
+        if(picker.open) {
+          // Commit the choice in place. An asynchronous Back can land after the next UI action.
+          if(history.state?.picker) history.replaceState({sheet:true},'');
+          picker.close();
+        }
         begin('create',{item});
       },'choice');
       btn.dataset.item=item;
@@ -52,13 +56,19 @@ export function createView(state,messages,{begin,home,changeLanguage,retry}) {
     fillPicker();
     picker.showModal();
     picker.scrollTop=0;
-    history.pushState({picker:true},'');
+    if(history.state?.sheet) history.replaceState({picker:true,fromSheet:true},'');
+    else history.pushState({picker:true},'');
   }
   picker.addEventListener('close',()=>{
-    if(history.state?.picker) history.back();
+    if(picker.open) return;
+    if(history.state?.picker && history.state.fromSheet) history.replaceState({sheet:true},'');
+    else if(history.state?.picker) history.back();
     if(trigger?.isConnected) trigger.focus();
   });
-  window.addEventListener('popstate',()=>{if(picker.open) picker.close();});
+  window.addEventListener('popstate',()=>{
+    if(picker.open) picker.close();
+    else if(!state.pending && state.current?.details && !history.state?.picker) home();
+  });
   let top;
   picker.addEventListener('touchstart',ev=>{top=picker.scrollTop===0?ev.touches[0].clientY:null;},{passive:true});
   picker.addEventListener('touchend',ev=>{

@@ -45,7 +45,7 @@ async function exercise(engine) {
     });
     const metrics=await page.evaluate(()=>({
       buttons:[...document.querySelectorAll('button')].filter(b=>b.offsetHeight)
-        .every(b=>b.offsetWidth>=44 && b.offsetHeight>=44),
+        .every(b=>b.offsetWidth>=48 && b.offsetHeight>=48),
       width:document.documentElement.scrollWidth<=innerWidth,
       text:document.body.innerText.trim().length,
       height:document.documentElement.scrollHeight-innerHeight,
