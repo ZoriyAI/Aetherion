@@ -55,6 +55,10 @@ scene() {
     bash bin/server-app --situation data/catalog-v2.sqlite "$run/situations" "$@"
 }
 scene table create examples/situation.json
+scene table review 0 p1 examples/speech.json examples/proposal.json | grep -Fx 'AWAIT_CONFIRMATION MOVE'
+scene table review 0 p1 examples/speech.json examples/invalid-cancel.json | grep -Fx 'REJECTED SCHEMA'
+scene table review 0 p2 examples/speech.json examples/proposal.json | grep -Fx 'REJECTED SOURCE'
+echo 'Intent proposal without execution PASS'
 scene table exchange 0 p1 examples/question.json >"$run/question.json"
 scene table fork 0 branch
 scene branch exchange 0 p1 examples/agreement.json >"$run/author.json"
@@ -100,3 +104,22 @@ for revision, seat in enumerate([2, 3, 1]):
         assert view['phase'] == 'MOVED' and view['remaining'] == 25 and 0 < view['hp'] <= 20
 PY
 printf 'Phone seat, restart, decline, accept and stale answer PASS\n'
+
+rest() {
+    bash bin/server-app --rest data/catalog-v2.sqlite "$run/recovery" rest-1 "$@"
+}
+rest start examples/short-rest.json >"$run/rest0"
+rest spend 0 p1 8 >"$run/rest1"
+rest read >"$run/reopen"
+cmp "$run/rest1" "$run/reopen"
+rest finish 1 p1 >"$run/rest2"
+python3 - "$run" <<'PYREST'
+import json, sys, pathlib
+root = pathlib.Path(sys.argv[1])
+a,b,c = [json.loads((root / f"rest{i}").read_text()) for i in range(3)]
+assert a["hp"]==3 and a["available"]==[8,8,6]
+assert 1<=b["lastRoll"]<=8 and b["lastDie"]==8 and b["lastRecovered"]==b["lastRoll"]+1
+assert b["hp"]==3+b["lastRecovered"] and b["available"]==[8,6] and b["revision"]==1
+assert c==dict(b, closed=True, revision=2)
+PYREST
+echo 'Short rest spend, restart and finish PASS'

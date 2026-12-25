@@ -75,6 +75,7 @@ internal class SituationTrial(private val storage: CampaignStoragePort, private 
 internal class SituationReadback(private val record: TrialRecord) {
     val draft get() = record.draft
     val version get() = record.events.size.toLong()
+    fun recorded(turn: ai.aetherion.domain.TurnId): Boolean = record.events.any { it.turn == turn.raw }
     private val clocks = record.processes.map { SituationClock(it.plan()) }.map { clock ->
         record.events.fold(clock) { state, entry ->
             val event = entry.evidence()

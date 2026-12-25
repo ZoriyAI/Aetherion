@@ -21,7 +21,7 @@ internal data class SceneSetup(val draft: TableDraft, val variants: List<DraftVa
 internal data class SpokenTurn(val turn: String, val kind: SpeechKind, val words: String, val outcome: ReviewedOutcome?)
 
 internal fun situationConsole(args: Array<String>) {
-    require(args.size >= 5) { "--situation catalog directory campaign create|fork|exchange|recall ..." }
+    require(args.size >= 5) { "--situation catalog directory campaign create|fork|exchange|review|recall ..." }
     val id = CampaignId(args[3])
     val root = Files.createDirectories(Path.of(args[2]))
     SqliteCatalogAdapter(Path.of(args[1]), expectedCatalogHash()).use { catalog ->
@@ -51,17 +51,18 @@ private fun invokeTrial(trial: SituationTrial, id: CampaignId, args: Array<Strin
             require(args.size == 6)
             showRecall(trial.read(id).recall(ActorId(args[5])))
         }
+        "review" -> reviewConsole(trial, id, args)
         "exchange" -> {
             require(args.size == 8)
             val input = trialInput<SpokenTurn>(args[7])
             val statement = Statement(ActorId(args[6]), TurnId(input.turn), input.kind, input.words)
             showRecall(trial.exchange(id, statement, args[5].toLong(), input.outcome))
         }
-        else -> error("Expected create, fork, exchange or recall")
+        else -> error("Expected create, fork, exchange, review or recall")
     }
 }
 
-private inline fun <reified T> trialInput(file: String): T {
+internal inline fun <reified T> trialInput(file: String): T {
     val path = Path.of(file)
     require(Files.size(path) in 1..65536)
     return trialJson.readValue(Files.readString(path), T::class.java)

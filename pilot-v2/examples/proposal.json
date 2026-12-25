@@ -1,0 +1,10 @@
+{
+  "actor": "p1",
+  "raw": "Отхожу к двери.",
+  "kind": "INTENT",
+  "intent": {
+    "type": "MOVE",
+    "target": "дверь"
+  },
+  "confidence": 1
+}

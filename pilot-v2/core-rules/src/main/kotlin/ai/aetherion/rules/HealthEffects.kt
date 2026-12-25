@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.RollKind
 
 internal class HealthEffects(private val damage: DamageRules) {
@@ -16,7 +17,7 @@ internal class HealthEffects(private val damage: DamageRules) {
     private fun alter(target: Combatant, op: Effect.Health): Combatant = when (op) {
         is Effect.Heal -> {
             require(op.amount >= 0 && !target.death.dead)
-            val hp = minOf(target.actor.maxHp.value.toLong(), target.actor.hp.value.toLong() + op.amount).toInt()
+            val hp = healedHp(target.actor.hp, target.actor.maxHp, op.amount).value
             target.update(hp = hp, track = if (hp > 0) DeathTrack() else target.death)
         }
         is Effect.GrantTempHp -> {
@@ -58,3 +59,6 @@ internal class HealthEffects(private val damage: DamageRules) {
         )
     }
 }
+
+internal fun healedHp(current: HitPoints, maximum: HitPoints, amount: Int): HitPoints =
+    HitPoints(minOf(maximum.value.toLong(), current.value.toLong() + amount).toInt())

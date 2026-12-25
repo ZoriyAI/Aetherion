@@ -1,0 +1,13 @@
+{
+  "owner": "p1",
+  "hp": 3,
+  "maximum": 20,
+  "constitution": 12,
+  "available": [
+    8,
+    8,
+    6
+  ],
+  "minutes": 60,
+  "interruptions": []
+}

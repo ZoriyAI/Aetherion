@@ -21,7 +21,12 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == "--replay") return replayStrike(args)
     if (args.firstOrNull() == "--phone") return phoneConsole(args)
     if (args.firstOrNull() == "--passage") return passageConsole(args)
+    if (args.firstOrNull() == "--rest") return restConsole(args)
     if (args.firstOrNull() == "--situation") return situationConsole(args)
+    itemConsole(args)
+}
+
+private fun itemConsole(args: Array<String>) {
     require(args.size in 5..6) { "catalog-file save-directory campaign-id observer-id RU|EN [new-recipe-file]" }
     val directory = Files.createDirectories(Path.of(args[1]))
     val id = CampaignId(args[2])
