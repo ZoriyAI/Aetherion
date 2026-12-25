@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Diagnostic tests against 376a861. Expected to be RED. No production override. */
+/** Regressions first reproduced on dev.6. Both checks must pass on dev.7. */
 class ConditionGapTest : CombatFixture() {
     @Test
     fun independentSourcesMustRemainDistinguishable() {
