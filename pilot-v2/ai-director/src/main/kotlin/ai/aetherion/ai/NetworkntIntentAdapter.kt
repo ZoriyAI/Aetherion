@@ -45,22 +45,21 @@ class NetworkntIntentAdapter : IntentPort {
         return IntentResult.Review(source, classify(node), node["confidence"]?.doubleValue())
     }
 
-    private fun classify(node: JsonNode): Proposal =
-        when (node["kind"].textValue()) {
-            "QUESTION" -> Proposal.Question
-            "DISCUSSION" -> Proposal.Discussion
-            "CANCEL" -> Proposal.CancelRequest
-            "CLARIFY" -> Proposal.Clarify(requireNotNull(node.detail("clarification_question")))
-            "INTENT" -> node["intent"].let {
-                Proposal.AwaitConfirmation(
-                    IntentVerb.valueOf(it["type"].textValue()),
-                    it.detail("direction"),
-                    it.detail("target"),
-                    it.detail("method"),
-                )
-            }
-            else -> throw IllegalArgumentException("Unknown proposal type")
+    private fun classify(node: JsonNode): Proposal = when (node["kind"].textValue()) {
+        "QUESTION" -> Proposal.Question
+        "DISCUSSION" -> Proposal.Discussion
+        "CANCEL" -> Proposal.CancelRequest
+        "CLARIFY" -> Proposal.Clarify(requireNotNull(node.detail("clarification_question")))
+        "INTENT" -> node["intent"].let {
+            Proposal.AwaitConfirmation(
+                IntentVerb.valueOf(it["type"].textValue()),
+                it.detail("direction"),
+                it.detail("target"),
+                it.detail("method"),
+            )
         }
+        else -> throw IllegalArgumentException("Unknown proposal type")
+    }
 
     private fun JsonNode.detail(field: String): String? = get(field)?.textValue()?.also { value ->
         require(value.isNotBlank() && value.none(Char::isISOControl))
