@@ -1,0 +1,7 @@
+{
+  "turn":"wheel", "kind":"DECLARATION", "words":"Прошу подержать ось, пока я вставляю чеку.",
+  "outcome":{
+    "turn":"wheel","actor":"p1","goal":"Помочь на пристани","words":"Прошу подержать ось, пока я вставляю чеку.",
+    "scope":"quay","source":"cart","fact":"wheel-repaired","witnesses":["clerk"],"promise":"Зайду проверить колесо утром"
+  }
+}

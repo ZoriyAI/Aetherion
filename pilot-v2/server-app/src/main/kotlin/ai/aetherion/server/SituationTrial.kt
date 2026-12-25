@@ -25,57 +25,61 @@ internal val trialJson = JsonMapper.builder().enable(com.fasterxml.jackson.core.
 
 /** Only the trusted adjudicator supplies outcomes. A proposed tick has no write path. */
 internal class SituationTrial(private val storage: CampaignStoragePort, private val pin: CampaignCatalogPin) {
-    private val engine = "situation-trial-1"
-
-    fun create(id: CampaignId, draft: TableDraft, plans: List<ProcessRecord>) {
+    fun create(id: CampaignId, draft: TableDraft, plans: List<ProcessRecord>, book: ContactBook? = null) {
         draft.checkExclusions()
-        store(id, TrialRecord(draft, plans, emptyList()), null)
+        store(id, SceneArchive(TrialRecord(draft, plans, emptyList()), book), null)
     }
 
     fun fork(origin: CampaignId, target: CampaignId, expected: Long) = storage.transaction { tx ->
-        val base = checked(requireNotNull(tx.load(origin)))
+        val base = requireNotNull(tx.load(origin))
+        decode(base)
         require(base.stateVersion == expected)
         tx.save(base.copy(campaignId = target))
     }
 
-    fun read(id: CampaignId): SituationReadback = SituationReadback(decode(checked(requireNotNull(storage.load(id)))))
+    fun read(id: CampaignId): SituationReadback = load(id).let { SituationReadback(it.record, it.linked) }
+
+    fun relay(id: CampaignId, expected: Long, hop: MessageHop) {
+        val base = load(id)
+        requireNotNull(base.book)
+        base.deliveries.firstOrNull { it.hop.turn == hop.turn }?.let {
+            require(it.hop == hop)
+            return
+        }
+        require(base.revision == expected)
+        val delivery = Delivery(base.record.events.size, hop)
+        store(id, base.copy(deliveries = base.deliveries + delivery), expected)
+    }
 
     fun commit(id: CampaignId, seat: ActorId, expected: Long, outcome: ReviewedOutcome) {
         require(outcome.actor == seat.raw)
-        val save = checked(requireNotNull(storage.load(id)))
-        val record = decode(save)
+        val archive = load(id)
+        val record = archive.record
         record.events.firstOrNull { it.turn == outcome.turn }?.let {
             require(it == outcome)
             return
         }
-        require(save.stateVersion == expected)
+        require(archive.revision == expected)
         record.draft.checkExclusions()
-        store(id, record.copy(events = record.events + outcome), expected)
+        store(id, archive.copy(record = record.copy(events = record.events + outcome)), expected)
     }
 
-    private fun store(id: CampaignId, record: TrialRecord, expected: Long?) {
-        val payload = trialJson.writeValueAsString(record)
-        val save = CampaignSave(id, 1, engine, pin, record.events.size.toLong(), payload)
-        checked(save)
+    private fun store(id: CampaignId, archive: SceneArchive, expected: Long?) {
+        val save = archive.encode(id, pin)
+        decode(save)
         storage.save(save, expected)
     }
 
-    private fun checked(save: CampaignSave): CampaignSave {
-        require(save.engineVersion == engine && save.saveSchemaVersion == 1 && save.pin == pin)
-        val record = decode(save)
-        require(record.events.size.toLong() == save.stateVersion)
-        SituationReadback(record)
-        return save
-    }
-
-    private fun decode(save: CampaignSave) = trialJson.readValue(save.payload, TrialRecord::class.java)
+    private fun load(id: CampaignId) = decode(requireNotNull(storage.load(id)))
+    private fun decode(save: CampaignSave) = SceneArchive.decode(save, pin)
 }
 
 /** Server-only read model, reconstructed from the same accepted record after every reopen. */
-internal class SituationReadback(private val record: TrialRecord) {
+internal class SituationReadback(private val record: TrialRecord, val linked: LinkedScene? = null) {
     val draft get() = record.draft
-    val version get() = record.events.size.toLong()
-    fun recorded(turn: ai.aetherion.domain.TurnId): Boolean = record.events.any { it.turn == turn.raw }
+    val version get() = record.events.size.toLong() + (linked?.deliveries?.size ?: 0)
+    fun recorded(turn: ai.aetherion.domain.TurnId): Boolean =
+        record.events.any { it.turn == turn.raw } || linked?.deliveries?.any { it.hop.turn == turn.raw } == true
     private val clocks = record.processes.map { SituationClock(it.plan()) }.map { clock ->
         record.events.fold(clock) { state, entry ->
             val event = entry.evidence()
@@ -95,6 +99,23 @@ internal class SituationReadback(private val record: TrialRecord) {
             require(draft.heroes.any { it.seat == event.actor })
             require(event.fact !in draft.rejected)
         }
+    }
+
+    fun journal(actor: ActorId): PersonalJournal {
+        val hero = draft.heroes.singleOrNull { it.seat == actor.raw }
+        require(hero != null || actor.raw in linked?.network?.actors.orEmpty())
+        val own = record.events.filter { it.actor == actor.raw }
+        val opening = draft.ideas.filter { hero != null && it.key in draft.opening }.map { it.wording }
+        return PersonalJournal(
+            version,
+            hero,
+            draft.premise.takeIf { hero != null },
+            opening,
+            known(actor).map { Observation(it.actor, it.fact) },
+            linked?.heard(actor).orEmpty(),
+            own.map { it.goal },
+            commitments(actor),
+        )
     }
 
     fun factTrail() = record.events.map { it.evidence() }

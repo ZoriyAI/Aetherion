@@ -1,0 +1,61 @@
+package ai.aetherion.ai
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import java.net.HttpURLConnection
+import java.net.Proxy
+import java.net.URI
+
+/** Loopback only. Do not forward the group's words to proxies, redirects, logs or model tools. */
+class LocalStoryAdapter(
+    port: Int = System.getenv("AETHERION_AI_PORT")?.toInt() ?: 8080,
+    private val model: String = System.getenv("AETHERION_AI_MODEL") ?: "qwen4-local",
+) : StoryPort {
+    private val json = ObjectMapper()
+    private val address = URI.create("http://127.0.0.1:$port/v1/chat/completions").toURL()
+    init {
+        require(port in 1..65535 && model.isNotBlank())
+    }
+
+    override fun propose(role: StoryRole, publicContext: String): String {
+        val connection = address.openConnection(Proxy.NO_PROXY) as HttpURLConnection
+        return try {
+            connection.apply {
+                instanceFollowRedirects = false
+                connectTimeout = 3000
+                readTimeout = 240000
+                doOutput = true
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json")
+            }
+            connection.outputStream.use { it.write(json.writeValueAsBytes(request(role, publicContext))) }
+            require(connection.responseCode == 200)
+            val data = connection.inputStream.use { it.readNBytes(65537) }
+            require(data.size in 1..65536)
+            val choice = json.readTree(data).path("choices").single()
+            require(choice.path("finish_reason").asText() == "stop")
+            requireNotNull(choice.path("message").path("content").textValue())
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun request(role: StoryRole, context: String): Map<String, Any> {
+        val properties = role.fields.associateWith { field ->
+            if (field == "kind") {
+                mapOf("type" to "string", "enum" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
+            } else {
+                mapOf("type" to "string")
+            }
+        }
+        val schema = mapOf("type" to "object", "properties" to properties, "required" to role.fields, "additionalProperties" to false)
+        val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
+        return mapOf(
+            "model" to model,
+            "temperature" to 0.35,
+            "max_tokens" to 600,
+            "chat_template_kwargs" to mapOf("enable_thinking" to false),
+            "messages" to listOf(mapOf("role" to "system", "content" to role.instruction()), mapOf("role" to "user", "content" to context)),
+            "response_format" to mapOf("type" to "json_schema", "json_schema" to format),
+        )
+    }
+}

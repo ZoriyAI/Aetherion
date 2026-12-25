@@ -10,7 +10,7 @@ import ai.aetherion.domain.TurnId
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Local, trusted referee only. A reviewed result is supplied separately from the player's words. */
+/** Isolated diagnostic fixture only. A reviewed result is supplied separately from the player's words. */
 @JvmRecord
 internal data class DraftVariant(val idea: WorldIdea, val roots: Set<String>)
 
@@ -35,14 +35,7 @@ internal fun situationConsole(args: Array<String>) {
 
 private fun invokeTrial(trial: SituationTrial, id: CampaignId, args: Array<String>) {
     when (args[4]) {
-        "create" -> {
-            require(args.size == 6)
-            val setup = trialInput<SceneSetup>(args[5])
-            val draft = setup.variants.fold(setup.draft) { state, variant ->
-                state.deriveOpening(variant.idea, variant.roots.map(::FactKey).toSet())
-            }
-            trial.create(id, draft, setup.plans)
-        }
+        "create" -> createTrial(trial, id, args)
         "fork" -> {
             require(args.size == 7)
             trial.fork(id, CampaignId(args[6]), args[5].toLong())
@@ -51,6 +44,7 @@ private fun invokeTrial(trial: SituationTrial, id: CampaignId, args: Array<Strin
             require(args.size == 6)
             showRecall(trial.read(id).recall(ActorId(args[5])))
         }
+        "journal", "chain", "tell" -> testimonyConsole(trial, id, args)
         "review" -> reviewConsole(trial, id, args)
         "exchange" -> {
             require(args.size == 8)
@@ -58,8 +52,17 @@ private fun invokeTrial(trial: SituationTrial, id: CampaignId, args: Array<Strin
             val statement = Statement(ActorId(args[6]), TurnId(input.turn), input.kind, input.words)
             showRecall(trial.exchange(id, statement, args[5].toLong(), input.outcome))
         }
-        else -> error("Expected create, fork, exchange, review or recall")
+        else -> error("Expected create, fork, exchange, review, recall, journal, chain or tell")
     }
+}
+
+private fun createTrial(trial: SituationTrial, id: CampaignId, args: Array<String>) {
+    require(args.size in 6..7)
+    val setup = trialInput<SceneSetup>(args[5])
+    val draft = setup.variants.fold(setup.draft) { state, variant ->
+        state.deriveOpening(variant.idea, variant.roots.map(::FactKey).toSet())
+    }
+    trial.create(id, draft, setup.plans, args.getOrNull(6)?.let { trialInput<ContactBook>(it) })
 }
 
 internal inline fun <reified T> trialInput(file: String): T {

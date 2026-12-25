@@ -9,7 +9,7 @@ internal fun phoneConsole(args: Array<String>) {
     require(args.size in 5..7)
     val path = Path.of(args[3])
     require(Files.size(path) in 1..65536)
-    val table = trialJson.readValue(Files.readString(path), PhoneTable::class.java)
+    val table = readPhoneTable(Files.readString(path))
     withPassage(args) { trial, store ->
         val id = CampaignId(table.id)
         if (args[4] == "init" && store.load(id) == null) trial.start(id, table.passage)

@@ -1,0 +1,10 @@
+{
+  "actors": ["p1", "p2", "clerk", "courier", "ferryman", "stranger"],
+  "links": [
+    {"key":"market","from":"clerk","to":"ferryman","accuracyPermille":600,"opens":null,"closes":null},
+    {"key":"letter","from":"clerk","to":"courier","accuracyPermille":950,
+     "opens":{"scope":"quay","source":"cart","fact":"wheel-repaired"},
+     "closes":{"scope":"quay","source":"road","fact":"pass-closed"}},
+    {"key":"crossing","from":"courier","to":"ferryman","accuracyPermille":900,"opens":null,"closes":null}
+  ]
+}

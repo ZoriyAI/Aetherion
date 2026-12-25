@@ -11,13 +11,13 @@ cannot override the current purpose, delivery or order of work.
 
 One shared phone, one direct browser link, 1–4 people, no installation, room,
 PIN, QR or multi-device setup. Defer networking across devices. Keep Pilot 1 frozen.
-The group chooses what to play. The leader describes the setting and opening
+The group chooses what to play. The player who starts the game describes the setting and opening
 situation. Each player chooses their own character, class and actions.
 The World Architect develops their premise. A metaclass changes the fiction,
 names and descriptions of a class and its abilities, preserving stable IDs,
 progression, costs, triggers, timing and effects. No label-driven mechanics.
 
-The GM runs the world under the book rules, accepts unforeseen intentions,
+Only the AI GM runs the world under the book rules, accepts unforeseen intentions,
 gives room to every player, adjudicates checks and consequences and remembers
 them beyond any model context. Ordinary world responses differ from a rules
 Reaction. Distinguish explicit rules, GM discretion and unsolved cases.
@@ -96,3 +96,8 @@ For each cycle the owner relays the architect brief and returns descriptions
 and archives. Verify the returned evidence and patches against this branch,
 fix the rule owner, run the release gates, then publish the next Pilot 2
 prerelease and a new full three-pass brief. No independent simplifications.
+
+## Owner correction · who runs the game
+
+A human describes the world at the start and plays their hero. Only the AI Architect develops the premise and only the AI GM plays the world and NPCs. No player, developer or operator can serve as a human GM in a game, enter the outcome, or hand-author a mandatory route. The group may clarify the premise, decline ideas and confirm its own decisions. Kotlin validates and persists effects. Diagnostic replay inputs stay separate from gameplay. If AI is unavailable, preserve the save, explain the interruption and allow retry. Never substitute a human referee or a scripted answer.
+The person who starts the campaign supplies the world premise for every party size, 1–4 on the same phone. Other seats never have to design the world. The AI Architect and AI GM create and develop places, people, conflicts, quests and opportunities. These remain optional. The starter has no special powers over the other heroes.

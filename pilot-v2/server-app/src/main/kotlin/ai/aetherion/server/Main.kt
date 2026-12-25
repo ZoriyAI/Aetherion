@@ -16,15 +16,19 @@ import java.util.UUID
 
 /** Local operator console for stage one. The network protocol has its own acceptance stage. */
 fun main(args: Array<String>) {
-    if (args.firstOrNull() == "--wifi-view") return WifiEntry.main(args.drop(1).toTypedArray())
-    if (args.firstOrNull() == "--inspect") return inspectRules(args)
-    if (args.firstOrNull() == "--breath") return replayBreath(args)
-    if (args.firstOrNull() == "--replay") return replayStrike(args)
-    if (args.firstOrNull() == "--phone") return phoneConsole(args)
-    if (args.firstOrNull() == "--passage") return passageConsole(args)
-    if (args.firstOrNull() == "--rest") return restConsole(args)
-    if (args.firstOrNull() == "--situation") return situationConsole(args)
-    itemConsole(args)
+    val mode = args.firstOrNull()
+    if (mode == "--wifi-view") return WifiEntry.main(args.drop(1).toTypedArray())
+    val commands = mapOf(
+        "--evening" to ::eveningConsole,
+        "--inspect" to ::inspectRules,
+        "--breath" to ::replayBreath,
+        "--replay" to ::replayStrike,
+        "--phone" to ::phoneConsole,
+        "--passage" to ::passageConsole,
+        "--rest" to ::restConsole,
+        "--situation" to ::situationConsole,
+    )
+    (commands[mode] ?: ::itemConsole)(args)
 }
 
 private fun itemConsole(args: Array<String>) {

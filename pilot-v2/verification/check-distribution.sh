@@ -130,3 +130,21 @@ grep -Fx 'scout saved=false damage=56 hp=4' "$run/fire.txt"
 grep -Fx 'guard saved=true damage=28 hp=32' "$run/fire.txt"
 test "$(wc -l <"$run/fire.txt")" = 3
 echo 'Shared fire cone and cover PASS'
+
+phone_table="${phone_table%/*}/map-table.json"
+phone init >"$run/map-hand"
+phone answer 0 DECLINE >"$run/map-first"
+phone answer 1 DECLINE >"$run/map-second"
+phone reveal 2 | grep -F '"remaining":25'
+scene social create examples/situation.json examples/contacts.json
+scene social exchange 0 p1 examples/wheel.json >"$run/wheel"
+scene social chain wheel clerk ferryman FEWEST | grep -F '"links":["market"]'
+scene social chain wheel clerk ferryman MOST_RELIABLE | grep -F '"reliability":0.855'
+scene social tell 1 examples/letter.json
+scene social tell 2 examples/crossing.json
+scene social journal ferryman | grep -F 'Кажется, телега снова на ходу.'
+scene social journal stranger | grep -F '"heard":[]'
+echo 'Map walk and rumor chain PASS'
+if printf '%s\n' '1' 'Лес' 'Ива' 'BARD' '' | AETHERION_AI_PORT=0 python3 -B examples/evening.py new offline --home "$run/evening" >"$run/offline" 2>&1; then exit 1; fi
+grep -F 'Повторите с последней записи.' "$run/offline"
+echo 'Unavailable AI never requests a human GM PASS'

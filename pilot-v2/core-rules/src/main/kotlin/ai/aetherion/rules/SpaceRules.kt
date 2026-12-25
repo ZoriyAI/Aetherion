@@ -105,9 +105,7 @@ internal fun Combatant.move(op: Effect.MoveActor, state: CombatState): Combatant
     state.requireWillingStep(this, op.destination)
     val metric = state.metric
     require(!immobile)
-    val terrainCost = if (op.difficult) 2 else 1
-    val crawlCost = if (Condition.PRONE in conditions) 1 else 0
-    val cost = metric.feet(point, op.destination) * (terrainCost + crawlCost)
+    val cost = metric.feet(point, op.destination) * walkingMultiplier(op.difficult)
     require(cost <= movementLeft)
     return copy(point = op.destination, movementLeft = movementLeft - cost)
 }
@@ -116,3 +114,9 @@ private val immobilizing =
     setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
 
 internal val Combatant.immobile get() = actor.hp.value == 0 || conditions.any { it in immobilizing }
+
+/** The planner quotes the same five-foot step the movement engine will charge. */
+fun Combatant.gridStepCost(difficult: Boolean): Feet = Feet(5 * walkingMultiplier(difficult))
+
+private fun Combatant.walkingMultiplier(difficult: Boolean): Int =
+    1 + (if (difficult) 1 else 0) + (if (Condition.PRONE in conditions) 1 else 0)
