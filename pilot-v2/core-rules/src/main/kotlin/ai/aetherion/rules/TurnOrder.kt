@@ -29,7 +29,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter
         }
         val movement = if (unit.immobile) 0.0 else unit.effectiveSpeed(speed)
-        return state.replace(unit.copy(resources = pools, movementLeft = movement, creature = creature))
+        return state.replace(unit.copy(resources = pools, movementLeft = movement, creature = creature)).copy(slotCasters = emptySet())
     }
 
     companion object {

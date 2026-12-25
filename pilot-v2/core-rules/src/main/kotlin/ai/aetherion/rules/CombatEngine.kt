@@ -2,16 +2,23 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CatalogRepository
+import ai.aetherion.domain.DiceCount
+import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.RollKind
 
 /** Single server adjudicator for an arbitrary roster. Commands are authorized by the caller. */
-class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, dice: DicePort) {
+class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, private val dice: DicePort) {
     val fireBreath = FireBreath(this, dice)
     private val rolls = CombatRolls(dice)
     private val checks = CombatChecks(rolls)
     private val health = HealthEffects(DamageRules(dice))
     private val world = WorldEffects(catalog, blueprints)
     private val invariants = StateInvariantChecker()
+
+    fun rollHealing(count: DiceCount, sides: DieSides): List<Int> {
+        require(count.value <= 18)
+        return List(count.value) { dice.checked(sides) }
+    }
 
     fun apply(state: CombatState, trigger: Trigger, effect: Effect): CombatState {
         require(state.window == null && state.awaitingConcentration == null)
@@ -72,6 +79,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
         if (test(state, target, trigger, op.predicate)) op.yes else op.no
 
     private fun economy(state: CombatState, target: Combatant, trigger: Trigger, op: Effect, chain: Int): CombatState = when (op) {
+        is Effect.CastWithSlot -> state.spendForCasting(trigger, op.circle)
         is Effect.SpendResource -> state.replace(target.adjust(op.resource, op.amount, true))
         is Effect.RestoreResource -> state.replace(target.adjust(op.resource, op.amount, false))
         is Effect.RegisterModifier -> {

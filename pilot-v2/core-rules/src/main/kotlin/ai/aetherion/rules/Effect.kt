@@ -7,6 +7,7 @@ import ai.aetherion.domain.Feet
 import ai.aetherion.domain.LightEmitterComponent
 import ai.aetherion.domain.ModifierId
 import ai.aetherion.domain.Point3
+import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.SpellId
 import ai.aetherion.domain.WeaponStrike
 
@@ -43,6 +44,7 @@ sealed interface Effect {
     data class MutateMagicState(val instance: EntityId, val suppress: Boolean) : World
     data class RevealObserverKnowledge(val instance: EntityId) : World
 
+    data class CastWithSlot(val circle: SpellCircle) : Effect
     data class SpendResource(val resource: Resource, val amount: Int = 1) : Effect
     data class RestoreResource(val resource: Resource, val amount: Int = 1) : Effect
     data class RegisterModifier(val key: ModifierId, val value: Modifier?) : Effect

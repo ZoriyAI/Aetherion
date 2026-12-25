@@ -141,10 +141,12 @@ data class CombatState(
     val sight: SightLine? = null,
     val metric: DistanceMetric = DistanceMetric.EUCLIDEAN_3D,
     val lines: Map<Pair<ActorId, ActorId>, SightLine> = emptyMap(),
+    val slotCasters: Set<ActorId> = emptySet(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
         require(version >= 0)
+        require(fighters.keys.containsAll(slotCasters))
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }
