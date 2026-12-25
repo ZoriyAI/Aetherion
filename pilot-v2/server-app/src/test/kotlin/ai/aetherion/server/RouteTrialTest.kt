@@ -17,19 +17,19 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-internal class RouteTrialTest : SituationTrialFixture() {
-    private val dice = ArrayDeque<Int>()
-    private val used = mutableListOf<Int>()
-    private val walker = Marcher("runner", Cell(1, 0, 0), 20, 20, 0, 14, 30, true, emptySet(), "held", 2)
-    private val guard = walker.copy(key = "watch", cell = Cell(0, 0, 0), concentration = null)
-    private val blade = BoundaryAttack("watch", 5, Cover.NONE, false, false, false, 4, 1, 6, DamageType.SLASHING, 2)
-    private val leg = RouteCell(Cell(2, 0, 0), false, listOf(blade))
-    private val route = RouteRecord("runner", "now", TravelKind.WALK, null, false, listOf(walker, guard), listOf(leg))
-    private val defender = ActorId("watch")
-    private val mover = ActorId("runner")
-    private val reaction = Resource(Pool.REACTION)
+internal abstract class RouteTrialFixture : SituationTrialFixture() {
+    protected val dice = ArrayDeque<Int>()
+    protected val used = mutableListOf<Int>()
+    protected val walker = Marcher("runner", Cell(1, 0, 0), 20, 20, 0, 14, 30, true, emptySet(), "held", 2)
+    protected val guard = walker.copy(key = "watch", cell = Cell(0, 0, 0), concentration = null)
+    protected val blade = BoundaryAttack("watch", 5, Cover.NONE, false, false, false, 4, 1, 6, DamageType.SLASHING, 2)
+    protected val leg = RouteCell(Cell(2, 0, 0), false, listOf(blade))
+    protected val route = RouteRecord("runner", "now", TravelKind.WALK, null, false, listOf(walker, guard), listOf(leg))
+    protected val defender = ActorId("watch")
+    protected val mover = ActorId("runner")
+    protected val reaction = Resource(Pool.REACTION)
 
-    private fun reopen(block: (RouteTrial) -> Unit) = useStore { db ->
+    protected fun reopen(block: (RouteTrial) -> Unit) = useStore { db ->
         val file = Path.of(System.getProperty("aetherion.root"), "data", "catalog-v2.sqlite")
         SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
             val live = DicePort {
@@ -39,7 +39,9 @@ internal class RouteTrialTest : SituationTrialFixture() {
             block(RouteTrial(db, pin, { CombatEngine(catalog, ReviewedBlueprints { null }, it) }, live))
         }
     }
+}
 
+internal class RouteTrialTest : RouteTrialFixture() {
     @Test
     fun resumeBeforeAttackAndSaveThenReadWithoutReroll() {
         reopen { assertEquals(defender, it.start(base, route).progress.waitingFor) }
@@ -111,7 +113,9 @@ internal class RouteTrialTest : SituationTrialFixture() {
         assertEquals(25.0, after.state.fighters.getValue(mover).movementLeft)
         assertTrue(used.isEmpty())
     }
+}
 
+internal class PhonePassageTest : RouteTrialFixture() {
     @Test
     fun phoneHandoffOmitsChoicesAndActorIdsAndConcentrationReturnsToMover() {
         val seats = listOf(PhoneSeat("runner", "mercury"), PhoneSeat("watch", "cobalt"))
