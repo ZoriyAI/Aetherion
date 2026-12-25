@@ -19,6 +19,8 @@ fun main(args: Array<String>) {
     if (args.firstOrNull() == "--wifi-view") return WifiEntry.main(args.drop(1).toTypedArray())
     if (args.firstOrNull() == "--inspect") return inspectRules(args)
     if (args.firstOrNull() == "--replay") return replayStrike(args)
+    if (args.firstOrNull() == "--passage") return passageConsole(args)
+    if (args.firstOrNull() == "--situation") return situationConsole(args)
     require(args.size in 5..6) { "catalog-file save-directory campaign-id observer-id RU|EN [new-recipe-file]" }
     val directory = Files.createDirectories(Path.of(args[1]))
     val id = CampaignId(args[2])

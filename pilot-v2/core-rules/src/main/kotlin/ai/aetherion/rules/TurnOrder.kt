@@ -27,15 +27,11 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
         val pools = unit.resources.mapValues { (key, counter) ->
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter
         }
-        val immobile = unit.actor.hp.value == 0 || unit.conditions.any { it in immobilizing }
-        return state.replace(unit.copy(resources = pools, movementLeft = if (immobile) 0.0 else unit.effectiveSpeed(speed)))
+        return state.replace(unit.copy(resources = pools, movementLeft = if (unit.immobile) 0.0 else unit.effectiveSpeed(speed)))
     }
 
     companion object {
         private val renewed = setOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION)
-        private val immobilizing =
-            setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
-
         fun roll(entries: List<InitiativeEntry>, combat: CombatState, dice: DicePort): TurnOrder {
             require(entries.size == combat.fighters.size && entries.map { it.id }.toSet() == combat.fighters.keys)
             val roller = CombatRolls(dice)

@@ -1,0 +1,9 @@
+{
+  "turn":"ask-clerk", "kind":"DECLARATION", "words":"При свидетеле обещаю вернуть карту до заката",
+  "outcome":{
+    "turn":"ask-clerk","actor":"p1","goal":"Сравнить карты",
+    "words":"При свидетеле обещаю вернуть карту до заката",
+    "scope":"archive","source":"desk","fact":"return-agreed",
+    "witnesses":["clerk"],"promise":"Вернуть карту до заката"
+  }
+}

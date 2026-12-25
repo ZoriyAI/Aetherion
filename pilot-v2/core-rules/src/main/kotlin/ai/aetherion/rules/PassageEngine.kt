@@ -1,0 +1,88 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
+
+/** Resolve an agreed grid route one step at a time, pausing before crossing each threatened boundary. */
+class PassageEngine(private val combat: CombatEngine) {
+    fun begin(state: CombatState, request: Passage): PassageProgress {
+        val order = request.copy(steps = request.steps.map { it.copy(options = it.options.toList()) })
+        val unit = state.fighters.getValue(order.mover)
+        if (order.travel is Travel.UsingReaction && !unit.canReact()) {
+            require(state.window == null && state.awaitingConcentration == null)
+            return PassageProgress(order, state, stopped = true)
+        }
+        order.validate(state)
+        val started = if (order.travel is Travel.UsingReaction) {
+            val self = Trigger(order.mover, order.mover, order.turn)
+            combat.apply(state, self, Effect.SpendResource(Resource(Pool.REACTION)))
+        } else {
+            state
+        }
+        return advance(PassageProgress(order, started))
+    }
+
+    fun answer(progress: PassageProgress, actor: ActorId, version: Long, accept: Boolean): PassageProgress {
+        val result = combat.respond(progress.state, actor, version, accept)
+        val after = if (accept) {
+            val step = progress.order.steps[progress.cursor]
+            val option = step.options[progress.nextOption - 1]
+            val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
+            val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
+            combat.apply(result, trigger, hit)
+        } else {
+            result
+        }
+        return advance(progress.copy(state = after))
+    }
+
+    fun concentration(progress: PassageProgress, actor: ActorId, version: Long, bonus: Int): PassageProgress {
+        val saved = combat.concentrationSave(progress.state, actor, version, bonus)
+        return advance(progress.copy(state = saved))
+    }
+
+    private fun advance(initial: PassageProgress): PassageProgress {
+        var progress = initial
+        while (!progress.completed && progress.waitingFor == null) {
+            val order = progress.order
+            if (order.provokes && progress.state.fighters.getValue(order.mover).immobile) {
+                return progress.copy(stopped = true)
+            }
+            val step = order.steps[progress.cursor]
+            val pending = offer(progress, step)
+            if (pending != null) return pending
+            val next = move(progress, step)
+            progress = progress.copy(state = next, cursor = progress.cursor + 1, nextOption = 0)
+        }
+        return progress
+    }
+
+    private fun offer(progress: PassageProgress, step: PassageStep): PassageProgress? {
+        val order = progress.order
+        if (!order.provokes) return null
+        for (index in progress.nextOption until step.options.size) {
+            val option = step.options[index]
+            if (option.crosses(progress.state, order.mover, step.to)) {
+                val attack = Effect.AttackRoll(option.attackBonus, option.sight)
+                val trigger = Trigger(order.mover, option.reactor, order.turn)
+                val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
+                return progress.copy(state = combat.apply(progress.state, trigger, open), nextOption = index + 1)
+            }
+        }
+        return null
+    }
+
+    private fun move(progress: PassageProgress, step: PassageStep): CombatState {
+        val order = progress.order
+        val trigger = Trigger(order.mover, order.mover, order.turn)
+        val effect = when (order.travel) {
+            Travel.Walk -> Effect.MoveActor(step.to, step.difficult)
+            is Travel.UsingReaction, is Travel.Displacement -> Effect.ForcedMovement(step.to, Feet(5))
+            Travel.Teleport -> {
+                val from = progress.state.fighters.getValue(order.mover).point
+                Effect.ForcedMovement(step.to, Feet(progress.state.metric.feet(from, step.to).toInt()))
+            }
+        }
+        return combat.apply(progress.state, trigger, effect)
+    }
+}

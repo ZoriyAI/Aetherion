@@ -102,10 +102,15 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
 
 /** Voluntary movement only. Crawling costs one additional foot even on difficult terrain. */
 internal fun Combatant.move(op: Effect.MoveActor, metric: DistanceMetric): Combatant {
-    require(!unableToAct && Condition.GRAPPLED !in conditions && Condition.RESTRAINED !in conditions)
+    require(!immobile)
     val terrainCost = if (op.difficult) 2 else 1
     val crawlCost = if (Condition.PRONE in conditions) 1 else 0
     val cost = metric.feet(point, op.destination) * (terrainCost + crawlCost)
     require(cost <= movementLeft)
     return copy(point = op.destination, movementLeft = movementLeft - cost)
 }
+
+private val immobilizing =
+    setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
+
+internal val Combatant.immobile get() = actor.hp.value == 0 || conditions.any { it in immobilizing }

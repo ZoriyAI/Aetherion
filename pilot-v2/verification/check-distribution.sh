@@ -32,3 +32,39 @@ grep -F 'MultipleSpheres(centers=4, radius=Feet(value=40))' "$run/meteor.txt"
 bash bin/server-app --replay data/catalog-v2.sqlite examples/strike.json >"$run/strike.txt"
 grep -F 'critical=true' "$run/strike.txt"
 grep -Fx 'Remaining HP: 9' "$run/strike.txt"
+
+# Each line starts a new JVM. Only the committed decision may advance the interrupted step.
+passage() {
+    bash bin/server-app --passage data/catalog-v2.sqlite "$run/passages" "$@"
+}
+passage walk start examples/passage.json >"$run/open.json"
+grep -F '"waitingFor":"guard"' "$run/open.json"
+passage walk read >"$run/reopened.json"
+cmp "$run/open.json" "$run/reopened.json"
+passage walk decide 0 guard DECLINE >"$run/declined.json"
+grep -F '"remainingFeet":25.0' "$run/declined.json"
+grep -F '"completed":true' "$run/declined.json"
+passage attack start examples/passage.json >"$run/open-attack.json"
+passage attack decide 0 guard ACCEPT >"$run/resolved.json"
+passage attack read >"$run/resolved-again.json"
+cmp "$run/resolved.json" "$run/resolved-again.json"
+printf 'Passage restart, decline and accepted strike PASS\n'
+
+scene() {
+    bash bin/server-app --situation data/catalog-v2.sqlite "$run/situations" "$@"
+}
+scene table create examples/situation.json
+scene table exchange 0 p1 examples/question.json >"$run/question.json"
+scene table fork 0 branch
+scene branch exchange 0 p1 examples/agreement.json >"$run/author.json"
+scene branch exchange 0 p1 examples/agreement.json >"$run/retry.json"
+cmp "$run/author.json" "$run/retry.json"
+scene branch recall clerk >"$run/clerk.json"
+scene branch recall p2 >"$run/absent.json"
+scene table recall p1 >"$run/original.json"
+cmp "$run/question.json" "$run/original.json"
+cmp "$run/absent.json" "$run/original.json"
+grep -Fx '{"events":[],"ownPromises":[]}' "$run/absent.json"
+grep -Fx '{"events":[{"turn":"ask-clerk","fact":"return-agreed"}],"ownPromises":[]}' "$run/clerk.json"
+grep -F '"ownPromises":["Вернуть карту до заката"]' "$run/author.json"
+printf 'Situation question, fork, witness and promise PASS\n'

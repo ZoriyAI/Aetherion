@@ -1,0 +1,17 @@
+{
+  "draft": {
+    "leader":"p1",
+    "premise":"Хотим выяснить происхождение карт в портовом архиве. Без обязательного поединка.",
+    "ideas":[
+      {"key":"charts","author":"p1","wording":"Есть два варианта карты"},
+      {"key":"duel","author":"p2","wording":"Обязательная дуэль"}
+    ],
+    "rejected":["duel"], "opening":["charts"],
+    "heroes":[
+      {"seat":"p1","character":"Лея","basis":"ROGUE","skin":"Архивист"},
+      {"seat":"p2","character":"Дан","basis":"BARD","skin":null}
+    ]
+  },
+  "variants":[{"idea":{"key":"inks","author":"p2","wording":"Следы разных чернил"},"roots":["charts"]}],
+  "plans":[]
+}

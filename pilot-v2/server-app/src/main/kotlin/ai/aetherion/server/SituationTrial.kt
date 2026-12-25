@@ -15,18 +15,20 @@ import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.MapperFeature
 import com.fasterxml.jackson.databind.json.JsonMapper
 
+internal val trialJson = JsonMapper.builder().enable(com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+    .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+    .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+    .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+    .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+    .build()
+
 /** Only the trusted adjudicator supplies outcomes. A proposed tick has no write path. */
 internal class SituationTrial(private val storage: CampaignStoragePort, private val pin: CampaignCatalogPin) {
-    private val codec = JsonMapper.builder().enable(com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-        .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
-        .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
-        .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
-        .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
-        .build()
     private val engine = "situation-trial-1"
 
     fun create(id: CampaignId, draft: TableDraft, plans: List<ProcessRecord>) {
+        draft.checkExclusions()
         store(id, TrialRecord(draft, plans, emptyList()), null)
     }
 
@@ -47,11 +49,12 @@ internal class SituationTrial(private val storage: CampaignStoragePort, private 
             return
         }
         require(save.stateVersion == expected)
+        record.draft.checkExclusions()
         store(id, record.copy(events = record.events + outcome), expected)
     }
 
     private fun store(id: CampaignId, record: TrialRecord, expected: Long?) {
-        val payload = codec.writeValueAsString(record)
+        val payload = trialJson.writeValueAsString(record)
         val save = CampaignSave(id, 1, engine, pin, record.events.size.toLong(), payload)
         checked(save)
         storage.save(save, expected)
@@ -65,7 +68,7 @@ internal class SituationTrial(private val storage: CampaignStoragePort, private 
         return save
     }
 
-    private fun decode(save: CampaignSave) = codec.readValue(save.payload, TrialRecord::class.java)
+    private fun decode(save: CampaignSave) = trialJson.readValue(save.payload, TrialRecord::class.java)
 }
 
 /** Server-only read model, reconstructed from the same accepted record after every reopen. */
@@ -97,8 +100,14 @@ internal class SituationReadback(private val record: TrialRecord) {
     fun effects() = clocks.flatMap { it.facts }
     fun commitments(actor: ActorId) = record.events.filter { it.actor == actor.raw }.mapNotNull { it.promise }
 
-    fun witnessedBy(actor: ActorId) = record.events.filter { actor.raw in it.witnesses || it.actor == actor.raw }
-        .map { FactKey(it.fact) }
+    private fun known(actor: ActorId) = record.events.filter { actor.raw in it.witnesses || it.actor == actor.raw }
+    fun witnessedBy(actor: ActorId) = known(actor).map { FactKey(it.fact) }
+
+    fun recall(actor: ActorId, limit: Int = 10): Recall {
+        require(limit in 1..100)
+        val visible = known(actor).takeLast(limit).map { KnownEvent(ai.aetherion.domain.TurnId(it.turn), FactKey(it.fact)) }
+        return Recall(visible, commitments(actor))
+    }
 
     fun view(key: ProcessId, actor: ActorId?): ProcessView? {
         if (actor != null && draft.heroes.none { it.seat == actor.raw }) return null

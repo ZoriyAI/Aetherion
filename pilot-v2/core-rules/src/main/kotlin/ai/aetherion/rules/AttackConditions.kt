@@ -5,6 +5,9 @@ internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: Si
     buildList {
         val close = metric.feet(attacker.point, defender.point) <= 5.0
         if (attacker.conditions.any { it in hindered }) add(Modifier.Disadvantage)
+        if (attacker.instancesOf(Condition.GRAPPLED).any { it.source != null && it.source != defender.actor.id }) {
+            add(Modifier.Disadvantage)
+        }
         if (defender.conditions.any { it in vulnerable }) add(Modifier.Advantage)
         if (Condition.PRONE in defender.conditions) add(if (close) Modifier.Advantage else Modifier.Disadvantage)
         if (close && defender.conditions.any { it in helpless }) add(Modifier.CriticalOnHit)

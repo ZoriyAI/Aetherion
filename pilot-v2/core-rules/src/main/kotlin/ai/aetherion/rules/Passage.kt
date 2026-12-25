@@ -1,0 +1,93 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
+import ai.aetherion.domain.Point3
+import ai.aetherion.domain.TurnId
+import ai.aetherion.domain.WeaponStrike
+
+/** Only a trusted resolver can supply the legal melee options, visibility and simultaneous order. */
+data class MeleeOption(
+    val reactor: ActorId,
+    val reach: Feet,
+    val sight: SightLine,
+    val attackBonus: Int,
+    val strike: WeaponStrike,
+    val damageBonus: Int,
+) {
+    init {
+        require(reach.value > 0)
+        strike.dice?.let { require(it.count.value <= 1000 && it.sides.value > 1) }
+    }
+
+    internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {
+        val defender = state.fighters.getValue(reactor)
+        val moving = state.fighters.getValue(mover)
+        if (!defender.canReact() || !defender.canStrike(mover)) return false
+        if (!sight.visible || Condition.BLINDED in defender.conditions) return false
+        if (Condition.INVISIBLE in moving.conditions && !sight.attackerDetectsInvisible) return false
+        val from = state.metric.feet(defender.point, moving.point)
+        return from <= reach.value && state.metric.feet(defender.point, destination) > reach.value
+    }
+}
+
+internal fun Combatant.canReact() = !unableToAct && (resources[Resource(Pool.REACTION)]?.left ?: 0) > 0
+
+internal fun Combatant.canStrike(target: ActorId) = instancesOf(Condition.CHARMED).none { it.source == target }
+
+data class PassageStep(val to: Point3, val difficult: Boolean, val options: List<MeleeOption>) {
+    init {
+        require(options.map { it.reactor }.distinct().size == options.size)
+    }
+}
+
+sealed interface Travel {
+    data object Walk : Travel
+    data class UsingReaction(val allowance: Feet) : Travel
+    data class Displacement(val maximum: Feet) : Travel
+    data object Teleport : Travel
+}
+
+data class Passage(
+    val mover: ActorId,
+    val turn: TurnId,
+    val travel: Travel,
+    val steps: List<PassageStep>,
+    val disengaged: Boolean = false,
+) {
+    init {
+        require(steps.isNotEmpty() && steps.size <= 1024)
+        require(travel != Travel.Teleport || steps.size == 1)
+    }
+
+    internal val provokes get() = !disengaged && (travel == Travel.Walk || travel is Travel.UsingReaction)
+
+    internal fun validate(state: CombatState) {
+        require(state.window == null && state.awaitingConcentration == null)
+        require(state.metric == DistanceMetric.TACTICAL_GRID_5FT)
+        var unit = state.fighters.getValue(mover)
+        if (travel is Travel.UsingReaction) unit = unit.copy(movementLeft = travel.allowance.value.toDouble())
+        if (travel is Travel.Displacement) require(steps.size * 5 <= travel.maximum.value)
+        for (step in steps) {
+            require(step.options.all { it.reactor != mover && it.reactor in state.fighters })
+            val distance = state.metric.feet(unit.point, step.to)
+            require(if (travel == Travel.Teleport) distance > 0 else distance == 5.0)
+            unit = when (travel) {
+                Travel.Walk, is Travel.UsingReaction -> unit.move(Effect.MoveActor(step.to, step.difficult), state.metric)
+                else -> unit.copy(point = step.to)
+            }
+        }
+    }
+}
+
+/** The step at cursor has not yet been charged. The responder at nextOption - 1 owns a pending attack. */
+data class PassageProgress internal constructor(
+    val order: Passage,
+    val state: CombatState,
+    val cursor: Int = 0,
+    val nextOption: Int = 0,
+    val stopped: Boolean = false,
+) {
+    val completed get() = cursor == order.steps.size
+    val waitingFor get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target
+}
