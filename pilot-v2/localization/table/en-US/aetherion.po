@@ -368,3 +368,103 @@ msgstr "Voice (PTT)"
 msgctxt "UI.Combat.ShieldBadge"
 msgid "Shield · Reaction"
 msgstr "Shield · Reaction"
+
+msgctxt "UI.Phone.Pass"
+msgid "Pass the phone"
+msgstr "Pass the phone"
+
+msgctxt "UI.Phone.Seat"
+msgid "Player {seat}"
+msgstr "Player {seat}"
+
+msgctxt "UI.Phone.Private"
+msgid "Open only on your turn."
+msgstr "Open only on your turn."
+
+msgctxt "UI.Phone.Open"
+msgid "I'm ready"
+msgstr "I'm ready"
+
+msgctxt "UI.Phone.Turn"
+msgid "Reaction · Player {seat}"
+msgstr "Reaction · Player {seat}"
+
+msgctxt "UI.Phone.Leaving"
+msgid "Player {seat} is leaving your reach."
+msgstr "Player {seat} is leaving your reach."
+
+msgctxt "UI.Phone.LeavingNPC"
+msgid "Your opponent is leaving your reach."
+msgstr "Your opponent is leaving your reach."
+
+msgctxt "UI.Phone.Strike"
+msgid "Attack"
+msgstr "Attack"
+
+msgctxt "UI.Phone.NoShield"
+msgid "Shield unavailable"
+msgstr "Shield unavailable"
+
+msgctxt "UI.Phone.Save"
+msgid "Concentration"
+msgstr "Concentration"
+
+msgctxt "UI.Phone.Roll"
+msgid "Roll the save"
+msgstr "Roll the save"
+
+msgctxt "UI.Phone.Constitution"
+msgid "Make a Constitution saving throw to maintain concentration."
+msgstr "Make a Constitution saving throw to maintain concentration."
+
+msgctxt "UI.Phone.Moved"
+msgid "Step complete"
+msgstr "Step complete"
+
+msgctxt "UI.Phone.Stopped"
+msgid "Movement stopped"
+msgstr "Movement stopped"
+
+msgctxt "UI.Phone.Result"
+msgid "HP {hp} · Movement left {feet} ft"
+msgstr "HP {hp} · Movement left {feet} ft"
+
+msgctxt "UI.Phone.Table"
+msgid "Return to the table"
+msgstr "Return to the table"
+
+msgctxt "UI.Phone.Group"
+msgid "For the table"
+msgstr "For the table"
+
+msgctxt "UI.Phone.Check"
+msgid "Check the table"
+msgstr "Check the table"
+
+msgctxt "UI.Phone.Hold"
+msgid "The table is private"
+msgstr "The table is private"
+
+msgctxt "UI.Phone.Wait"
+msgid "One moment…"
+msgstr "One moment…"
+
+msgctxt "UI.Phone.Retry"
+msgid "Connection interrupted"
+msgstr "Connection interrupted"
+
+msgctxt "UI.Phone.Refresh"
+msgid "Read the saved state before continuing."
+msgstr "Read the saved state before continuing."
+
+msgctxt "UI.Phone.Hidden"
+msgid "Personal message closed"
+msgstr "Personal message closed"
+
+msgctxt "UI.Phone.Close"
+msgid "Hide"
+msgstr "Hide"
+
+msgctxt "UI.Phone.Calm"
+msgid "No time limit"
+msgstr "No time limit"

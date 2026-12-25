@@ -90,3 +90,28 @@ UI.Session0.Place,World: {world},Мир: {world},"Dev.4 composed artwork, transl
 UI.Session0.Hero,Hero: {hero},Герой: {hero},"Dev.4 composed artwork, translated overlay"
 UI.Combat.Voice,Voice (PTT),Голос (PTT),"Dev.4 composed artwork, translated overlay"
 UI.Combat.ShieldBadge,Shield · Reaction,Щит · Реакция,"Dev.4 composed artwork, translated overlay"
+UI.Phone.Pass,Pass the phone,Передайте телефон,Shared phone
+UI.Phone.Seat,Player {seat},Игрок {seat},Neutral recipient
+UI.Phone.Private,Open only on your turn.,Откройте только в свою очередь.,Concealed screen
+UI.Phone.Open,I'm ready,Я на месте,Affirmative reveal
+UI.Phone.Turn,Reaction · Player {seat},Реакция · Игрок {seat},Opportunity
+UI.Phone.Leaving,Player {seat} is leaving your reach.,Игрок {seat} выходит из вашей досягаемости.,Visible target
+UI.Phone.LeavingNPC,Your opponent is leaving your reach.,Противник выходит из вашей досягаемости.,Visible NPC
+UI.Phone.Strike,Attack,Атаковать,Opportunity attack only
+UI.Phone.NoShield,Shield unavailable,Щит недоступен,Inert ornament
+UI.Phone.Save,Concentration,Концентрация,Saving throw
+UI.Phone.Roll,Roll the save,Бросить кость,Constitution save
+UI.Phone.Constitution,Make a Constitution saving throw to maintain concentration.,Нужен спасбросок Телосложения для сохранения концентрации.,Required save
+UI.Phone.Moved,Step complete,Путь пройден,Movement done
+UI.Phone.Stopped,Movement stopped,Движение прервано,Movement stopped
+UI.Phone.Result,HP {hp} · Movement left {feet} ft,Хиты {hp} · Осталось {feet} фт,Moving player's own result
+UI.Phone.Table,Return to the table,Вернуться к столу,Hide personal result
+UI.Phone.Group,For the table,Для всей группы,Public result
+UI.Phone.Check,Check the table,Проверить состояние,Refresh only
+UI.Phone.Hold,The table is private,Стол закрыт,Not available to another browser
+UI.Phone.Wait,One moment…,Подождите…,Pending
+UI.Phone.Retry,Connection interrupted,Связь прервалась,Connection uncertainty
+UI.Phone.Refresh,Read the saved state before continuing.,Перед продолжением прочтите сохранённое состояние.,Avoid duplicate commands
+UI.Phone.Hidden,Personal message closed,Личное сообщение закрыто,Concealment
+UI.Phone.Close,Hide,Скрыть,Leave private view
+UI.Phone.Calm,No time limit,Без таймера,Optional reaction

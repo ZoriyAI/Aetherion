@@ -1,0 +1,115 @@
+{
+  "id": "first-table",
+  "seats": [
+    {
+      "actor": "walker",
+      "whisper": ""
+    },
+    {
+      "actor": "guard",
+      "whisper": "Под аркой виден синий герб."
+    },
+    {
+      "actor": "scout",
+      "whisper": "У ворот горит фонарь."
+    }
+  ],
+  "passage": {
+    "mover": "walker",
+    "turn": "walk-1",
+    "kind": "WALK",
+    "grantedFeet": null,
+    "disengaged": false,
+    "roster": [
+      {
+        "key": "walker",
+        "cell": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "hp": 20,
+        "maxHp": 20,
+        "temporary": 0,
+        "armor": 14,
+        "remaining": 30,
+        "hasReaction": true,
+        "conditions": [],
+        "concentration": null,
+        "saveBonus": 2
+      },
+      {
+        "key": "guard",
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "hp": 18,
+        "maxHp": 18,
+        "temporary": 0,
+        "armor": 15,
+        "remaining": 30,
+        "hasReaction": true,
+        "conditions": [],
+        "concentration": null,
+        "saveBonus": 1
+      },
+      {
+        "key": "scout",
+        "cell": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "hp": 18,
+        "maxHp": 18,
+        "temporary": 0,
+        "armor": 15,
+        "remaining": 30,
+        "hasReaction": true,
+        "conditions": [],
+        "concentration": null,
+        "saveBonus": 1
+      }
+    ],
+    "route": [
+      {
+        "cell": {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        "difficult": false,
+        "attacks": [
+          {
+            "owner": "guard",
+            "reach": 5,
+            "cover": "NONE",
+            "obscured": false,
+            "detectsMover": false,
+            "detectedByMover": false,
+            "attackBonus": 4,
+            "dice": 1,
+            "sides": 6,
+            "type": "SLASHING",
+            "damageBonus": 2
+          },
+          {
+            "owner": "scout",
+            "reach": 5,
+            "cover": "NONE",
+            "obscured": false,
+            "detectsMover": false,
+            "detectedByMover": false,
+            "attackBonus": 4,
+            "dice": 1,
+            "sides": 6,
+            "type": "SLASHING",
+            "damageBonus": 2
+          }
+        ]
+      }
+    ]
+  }
+}

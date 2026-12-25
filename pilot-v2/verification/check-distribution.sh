@@ -15,6 +15,7 @@ cmp build/generated/licenses/THIRD-PARTY-NOTICES.txt "$home/THIRD-PARTY-NOTICES.
 cmp data/catalog-v2.sqlite "$home/data/catalog-v2.sqlite"
 test -s "$home/LICENSE-SRD-5.2.1-CC-BY-4.0.txt"
 test -s "$home/ATTRIBUTION.md"
+phone_table="$PWD/../ops/pilot-2.0/lan/examples/table.json"
 cd "$home"
 launch() {
     bash bin/server-app data/catalog-v2.sqlite "$run/saves" demo "$@" 2>>"$run/migration.log"
@@ -68,3 +69,34 @@ grep -Fx '{"events":[],"ownPromises":[]}' "$run/absent.json"
 grep -Fx '{"events":[{"turn":"ask-clerk","fact":"return-agreed"}],"ownPromises":[]}' "$run/clerk.json"
 grep -F '"ownPromises":["Вернуть карту до заката"]' "$run/author.json"
 printf 'Situation question, fork, witness and promise PASS\n'
+
+phone() {
+    bash bin/server-app --phone data/catalog-v2.sqlite "$run/phone" "$phone_table" "$@"
+}
+phone init >"$run/hand-0"
+phone reveal 0 >"$run/view-0"
+phone answer 0 DECLINE >"$run/hand-1"
+phone init >"$run/reopened-1"
+cmp "$run/hand-1" "$run/reopened-1"
+phone reveal 1 >"$run/view-1"
+phone answer 1 ACCEPT >"$run/hand-2"
+if phone answer 1 ACCEPT >"$run/duplicate" 2>&1; then exit 1; fi
+phone status >"$run/reopened-2"
+cmp "$run/hand-2" "$run/reopened-2"
+phone reveal 2 >"$run/view-2"
+python3 -B - "$run" "$phone_table" <<'PY'
+import json, pathlib, sys
+root, sample = map(pathlib.Path, sys.argv[1:])
+seats = json.loads(sample.read_text())['seats']
+for revision, seat in enumerate([2, 3, 1]):
+    assert json.loads((root / f'hand-{revision}').read_text()) == {'revision': revision, 'seat': seat}
+    view = json.loads((root / f'view-{revision}').read_text())
+    assert view['seat'] == seat and view['revision'] == revision
+    assert view.get('message', '') == seats[seat-1]['whisper']
+    if revision < 2:
+        assert view['phase'] == 'OPPORTUNITY' and view['targetSeat'] == 1
+        assert view.get('remaining') is None and view.get('hp') is None
+    else:
+        assert view['phase'] == 'MOVED' and view['remaining'] == 25 and 0 < view['hp'] <= 20
+PY
+printf 'Phone seat, restart, decline, accept and stale answer PASS\n'

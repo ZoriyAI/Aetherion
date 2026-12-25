@@ -1,0 +1,55 @@
+@font-face{font-family:Hearth;src:url('/art/cormorant-garamond-latin-700-normal.woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Hearth;src:url('/art/cormorant-garamond-cyrillic-700-normal.woff2');font-weight:700;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:Reader;src:url('/art/noto-sans-latin-400-normal.woff2');font-display:swap}
+@font-face{font-family:Reader;src:url('/art/noto-sans-cyrillic-400-normal.woff2');font-display:swap;unicode-range:U+0400-052F}
+* {box-sizing:border-box}
+body {margin:0;background:#100b08;color:#ffedc0;font-family:Hearth,Georgia,serif}
+#app {
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height:100dvh; display:grid; place-items:center;
+}
+#board {
+  height:min(216.41vw,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  min-height:540px; width:min(100%,max(300px,calc(46.21dvh - env(safe-area-inset-top) * .46 - env(safe-area-inset-bottom) * .46)));
+  max-width:100vw;position:relative;container-type:inline-size;background-size:100% 100%;
+  text-align:center;text-shadow:0 1px 3px #140700,0 0 4px #000;
+}
+.letter {background-image:url('/art/letter.jpg')}
+.decision {background-image:url('/art/decision.jpg')}
+header {position:absolute;inset:2.6% 7% auto;display:flex;align-items:center;justify-content:space-between}
+header strong {font-size:max(1.23rem,6.1cqw);letter-spacing:.045em;text-transform:uppercase}
+button {
+  background:none;border:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;
+  min-width:48px;min-height:48px;touch-action:manipulation;text-shadow:inherit;padding:0;
+}
+button:active {color:#fff}
+button:focus-visible {outline:3px solid #ffca72;outline-offset:1px}
+#locale {font-size:max(1rem,4.7cqw);min-width:72px}
+#turn {position:absolute;inset:0}
+header {z-index:1}
+#turn>* {position:absolute;display:grid;place-content:center;line-height:1.13;margin:0;overflow-wrap:anywhere}
+#title {inset:13% 5% auto;height:8%;font-size:max(1.16rem,5.7cqw);outline:none}
+#detail {font:1rem/1.36 Reader,serif;text-wrap:pretty}
+.letter #detail {inset:32% 23% auto 14%;height:22%;color:#341c0e;text-shadow:none;font-size:max(1rem,4.7cqw)}
+#turn[data-phase="HANDOFF"] #detail {font:700 max(1.65rem,8cqw)/1.15 Hearth,serif}
+#compass {inset:75% 17% auto;height:19%;align-content:end;padding-bottom:2%;font-size:max(1.13rem,5.4cqw)}
+.decision #title {color:#ffedc0;text-shadow:0 1px 3px #140700,0 0 4px #000;inset:13% 22% auto;font-size:max(.94rem,4.6cqw)}
+.decision #detail {inset:27.2% 12% auto;height:15.4%;font:700 max(1rem,5.1cqw)/1.12 Hearth,serif}
+#personal {max-height:6.45dvh;overflow:auto;font:400 max(.84rem,3.7cqw)/1.22 Reader,sans-serif;margin:.48em 0 0}
+#accept,#shield {top:47%;width:36%;height:23%;font-size:max(.98rem,4.7cqw);align-content:end}
+#accept {left:54%}
+#shield {left:10%;color:#d8c8a8;font-size:max(.83rem,4.1cqw)}
+#shield::before {content:"";position:absolute;inset:2% -5% 18%;background:#0c080577;border-radius:50%}
+#decline {inset:72% 10% auto;height:13%;padding-inline:16%;font-size:max(.96rem,4.5cqw);color:#321c0d;text-shadow:none}
+#timing {top:88.5%;left:10%;height:6.8%;font-size:max(.92rem,4.4cqw)}
+#conceal {top:88.5%;right:9%;width:32%;height:6.8%;font-size:max(1rem,4.6cqw)}
+.letter #conceal {top:62%;right:34%;color:#2b1809;text-shadow:none}
+@media(max-height:620px) {
+  header {top:1%}
+  #personal {margin-top:.18em}
+  .decision #detail {font-size:1rem}
+  #compass {top:74%;height:21%}
+}
+@media(forced-colors:active) {
+  button {border:1px solid ButtonText}
+}

@@ -15,7 +15,13 @@ import java.security.SecureRandom
 /** Local referee verification. No network entry and no raw journal in the receipt. */
 internal fun passageConsole(args: Array<String>) {
     require(args.size >= 5) { "--passage catalog directory campaign start|read|decide ..." }
-    val id = CampaignId(args[3])
+    withPassage(args) { trial, _ ->
+        val result = executePassage(trial, CampaignId(args[3]), args)
+        println(snapshotJson.writeValueAsString(result.refereeReceipt()))
+    }
+}
+
+internal fun withPassage(args: Array<String>, run: (RouteTrial, SqliteCampaignStorageAdapter) -> Unit) {
     val directory = Files.createDirectories(Path.of(args[2]))
     SqliteCatalogAdapter(Path.of(args[1]), expectedCatalogHash()).use { catalog ->
         SqliteCampaignStorageAdapter(directory.resolve("passages.sqlite"), directory.resolve("backups")).use { store ->
@@ -23,8 +29,7 @@ internal fun passageConsole(args: Array<String>) {
             val random = SecureRandom()
             val engine = { rolls: DicePort -> CombatEngine(catalog, ReviewedBlueprints { null }, rolls) }
             val trial = RouteTrial(store, pin, engine, DicePort { random.nextInt(it.value) + 1 })
-            val result = executePassage(trial, id, args)
-            println(snapshotJson.writeValueAsString(result.refereeReceipt()))
+            run(trial, store)
         }
     }
 }

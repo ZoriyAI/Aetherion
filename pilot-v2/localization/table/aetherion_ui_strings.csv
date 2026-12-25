@@ -90,3 +90,28 @@ UI.Session0.Place,World: {world},"Dev.4 composed artwork, translated overlay"
 UI.Session0.Hero,Hero: {hero},"Dev.4 composed artwork, translated overlay"
 UI.Combat.Voice,Voice (PTT),"Dev.4 composed artwork, translated overlay"
 UI.Combat.ShieldBadge,Shield · Reaction,"Dev.4 composed artwork, translated overlay"
+UI.Phone.Pass,Pass the phone,Shared phone
+UI.Phone.Seat,Player {seat},Neutral recipient
+UI.Phone.Private,Open only on your turn.,Concealed screen
+UI.Phone.Open,I'm ready,Affirmative reveal
+UI.Phone.Turn,Reaction · Player {seat},Opportunity
+UI.Phone.Leaving,Player {seat} is leaving your reach.,Visible target
+UI.Phone.LeavingNPC,Your opponent is leaving your reach.,Visible NPC
+UI.Phone.Strike,Attack,Opportunity attack only
+UI.Phone.NoShield,Shield unavailable,Inert ornament
+UI.Phone.Save,Concentration,Saving throw
+UI.Phone.Roll,Roll the save,Constitution save
+UI.Phone.Constitution,Make a Constitution saving throw to maintain concentration.,Required save
+UI.Phone.Moved,Step complete,Movement done
+UI.Phone.Stopped,Movement stopped,Movement stopped
+UI.Phone.Result,HP {hp} · Movement left {feet} ft,Moving player's own result
+UI.Phone.Table,Return to the table,Hide personal result
+UI.Phone.Group,For the table,Public result
+UI.Phone.Check,Check the table,Refresh only
+UI.Phone.Hold,The table is private,Not available to another browser
+UI.Phone.Wait,One moment…,Pending
+UI.Phone.Retry,Connection interrupted,Connection uncertainty
+UI.Phone.Refresh,Read the saved state before continuing.,Avoid duplicate commands
+UI.Phone.Hidden,Personal message closed,Concealment
+UI.Phone.Close,Hide,Leave private view
+UI.Phone.Calm,No time limit,Optional reaction

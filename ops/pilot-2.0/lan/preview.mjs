@@ -1,4 +1,5 @@
-// Wi-Fi item entry. Only the Kotlin runtime projects item state.
+// Home Wi-Fi preview. Kotlin owns the projections for the selected mode.
+import { openTable } from './table-access.mjs';
 import { jvmEnvironment, permittedPeer } from './boundary.mjs';
 import { ItemAccess, RequestError, browserCookie, freshSeat } from './access.mjs';
 import { createServer } from 'node:http';
@@ -11,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [home, sampleRoot, nic, checksum] = process.argv.slice(2);
-const release = 'v2.0.0-dev.8';
+const release = 'v2.0.0-dev.9';
 if (!/^[a-f0-9]{64}$/.test(checksum)) throw Error('Expected verified operator distribution');
 const ipv4 = networkInterfaces()[nic]?.filter(row => row.family === 'IPv4' && !row.internal);
 if (ipv4?.length !== 1) throw Error('Select a single active home Wi-Fi IPv4 interface');
@@ -36,12 +37,22 @@ const client = await stat(localClient).then(stat => stat.isDirectory(), error =>
   return false;
 }) ? localClient : join(bundled,'../../../pilot-v2/mobile-shell/src/browser');
 const assets = new Map();
+const tableFile = process.env.AETHERION_TABLE_FILE;
+if (tableFile) {
+  const layers = join(bundled,'../../../pilot-v2/docs/references/dev5-r2/clean-layers');
+  for (const [name,file] of [['decision','10-mobile-reaction-decision'],['letter','12-mobile-reconnect-whisper']]) {
+    assets.set('/art/'+name+'.jpg',{mime:'image/jpeg',bytes:await readFile(join(layers,file+'-clean.jpg'))});
+  }
+  for (const [file,mime] of [['table.js','text/javascript'],['table.css','text/css']]) {
+    assets.set('/'+file,{mime,bytes:await readFile(join(bundled,file))});
+  }
+}
 for (const name of ['window.mjs', 'guest.mjs', 'phone.css', 'scenes.mjs', 'skin.css']) {
   const mime = name.endsWith('.css') ? 'text/css' : 'text/javascript; charset=utf-8';
   assets.set('/client/'+name, {mime,bytes:await readFile(join(client,name))});
 }
 for (const [path, file, mime] of [
-  ['/', 'index.html', 'text/html; charset=utf-8'],
+  ['/', tableFile ? 'table.html' : 'index.html', 'text/html; charset=utf-8'],
   ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
   ['/view.js', 'view.js', 'text/javascript; charset=utf-8'],
   ['/launch.css', 'launch.css', 'text/css'],
@@ -66,6 +77,11 @@ const service = new ItemAccess(sampleRoot,async (dir,role,item) => {
   });
   return JSON.parse(stdout);
 });
+const table = tableFile ? await openTable(sampleRoot,tableFile,async (dir,file,...op)=>{
+  const args=['bin/server-app','--phone','data/catalog-v2.sqlite',dir,file,...op];
+  const {stdout}=await exec('/bin/bash',args,{cwd:home,timeout:20000,maxBuffer:131072,env:jvmEnvironment(process.env)});
+  return JSON.parse(stdout);
+}) : null;
 const listeners = new Set();
 // Keep idle mobile connections bounded. A dropped stream reconnects and refreshes.
 setInterval(() => {
@@ -84,7 +100,7 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
   if (req.headers.host !== host || !permittedPeer(req.socket.remoteAddress, peers) ||
       (req.headers.origin && req.headers.origin !== origin)) return reply(403);
   if (req.method === 'GET') {
-    if (req.url === '/changes') {
+    if (req.url === '/changes' && !table) {
       if (!browserCookie(req.headers.cookie) || req.headers.accept !== 'text/event-stream') return reply(403);
       if (listeners.size >= 8) return reply(204);
       res.writeHead(200, {'Content-Type':'text/event-stream', 'Cache-Control':'no-store'});
@@ -93,7 +109,7 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
       res.on('close', () => listeners.delete(res));
       return;
     }
-    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:'item-preview'}), 'application/json');
+    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:table ? 'table-passage' : 'item-preview'}), 'application/json');
     if ((req.url === '/' || req.url === '/join') && !browserCookie(req.headers.cookie)) {
       res.setHeader('Set-Cookie',freshSeat());
     }
@@ -101,7 +117,7 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
     return file ? reply(200, file.bytes, file.mime) : reply(404);
   }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-preview'] !== '1') return reply(403);
-  const match = /^\/api\/(list|create|watch|show|hide|inspect)$/.exec(req.url);
+  const match = table ? /^\/api\/table\/(status|reveal|answer)$/.exec(req.url) : /^\/api\/(list|create|watch|show|hide|inspect)$/.exec(req.url);
   const length = Number(req.headers['content-length']);
   if (!match || req.headers['transfer-encoding'] || !Number.isInteger(length) || length < 1 || length>1024 ||
       req.headers['content-type']!=='application/json') return reply(400);
@@ -109,7 +125,7 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
     const chunks=[];
     for await (const chunk of req) chunks.push(chunk);
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    const result=await service.request(browserCookie(req.headers.cookie),match[1],input);
+    const result=await (table ?? service).request(browserCookie(req.headers.cookie),match[1],input);
     reply(200,JSON.stringify(result),'application/json');
     if (match[1] === 'show' || match[1] === 'hide') {
       for (const stream of listeners) if (!stream.write('data: change\n\n')) stream.end();

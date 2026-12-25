@@ -111,4 +111,48 @@ internal class RouteTrialTest : SituationTrialFixture() {
         assertEquals(25.0, after.state.fighters.getValue(mover).movementLeft)
         assertTrue(used.isEmpty())
     }
+
+    @Test
+    fun phoneHandoffOmitsChoicesAndActorIdsAndConcentrationReturnsToMover() {
+        val seats = listOf(PhoneSeat("runner", "mercury"), PhoneSeat("watch", "cobalt"))
+        val table = PhoneTable("original", seats, route)
+        reopen { session ->
+            session.start(base, route)
+            val phone = PhonePassage(session, table)
+            assertEquals(Handoff(0, 2), phone.resume())
+            val wire = snapshotJson.readTree(snapshotJson.writeValueAsBytes(phone.resume()))
+            assertEquals(setOf("seat", "revision"), wire.fieldNames().asSequence().toSet())
+            val message = phone.reveal(0)
+            assertEquals(PersonalTurn(0, 2, PhonePhase.OPPORTUNITY, "cobalt", null, null, 1), message)
+            assertThrows(IllegalArgumentException::class.java) { phone.answer(0, RouteChoice.CONCENTRATION_SAVE) }
+            dice.addAll(listOf(16, 3))
+            assertEquals(Handoff(1, 1), phone.answer(0, RouteChoice.ACCEPT))
+        }
+        reopen { session ->
+            val phone = PhonePassage(session, table)
+            assertThrows(IllegalArgumentException::class.java) { phone.reveal(0) }
+            assertThrows(IllegalArgumentException::class.java) { phone.answer(0, RouteChoice.DECLINE) }
+            assertThrows(IllegalArgumentException::class.java) { phone.answer(1, RouteChoice.ACCEPT) }
+            assertEquals(PhonePhase.SAVE, phone.reveal(1).phase)
+            assertEquals("mercury", phone.reveal(1).message)
+            dice.add(19)
+            assertEquals(Handoff(2, 1), phone.answer(1, RouteChoice.CONCENTRATION_SAVE))
+            assertEquals(PersonalTurn(2, 1, PhonePhase.MOVED, "mercury", 25.0, 15, null), phone.reveal(2))
+            assertEquals(listOf(20, 6, 20), used)
+        }
+    }
+
+    @Test
+    fun nonPlayerMoverHasNoPrivateResultAndUnassignedRespondersAreRejected() = reopen { session ->
+        val passage = route.copy(roster = listOf(walker.copy(concentration = null), guard))
+        val party = PhoneTable("original", listOf(PhoneSeat("watch", "private")), passage)
+        assertThrows(IllegalArgumentException::class.java) { party.copy(seats = emptyList()) }
+        assertThrows(IllegalArgumentException::class.java) { party.copy(seats = party.seats + party.seats) }
+        assertThrows(IllegalArgumentException::class.java) { party.copy(seats = listOf(PhoneSeat("runner", ""))) }
+        assertThrows(IllegalArgumentException::class.java) { party.copy(passage = route) }
+        session.start(base, passage)
+        val phone = PhonePassage(session, party)
+        assertEquals(Handoff(1, 0), phone.answer(0, RouteChoice.DECLINE))
+        assertEquals(PersonalTurn(1, 0, PhonePhase.MOVED, "", null, null, null), phone.reveal(1))
+    }
 }
