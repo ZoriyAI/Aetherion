@@ -6,6 +6,10 @@ internal class HealthEffects(private val damage: DamageRules) {
     fun resolve(state: CombatState, trigger: Trigger, op: Effect.Health): CombatState {
         val target = state.fighters.getValue(trigger.target)
         if (op is Effect.DealDamage) return hurt(state, trigger, target, op)
+        if (op is Effect.ApplyCondition) {
+            val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version))
+            return state.replace(target.applyInstance(application))
+        }
         return state.replace(alter(target, op))
     }
 
@@ -27,8 +31,7 @@ internal class HealthEffects(private val damage: DamageRules) {
     }
 
     private fun status(target: Combatant, op: Effect.Health): Combatant = when (op) {
-        is Effect.ApplyCondition -> target.changeCondition(op.condition, true)
-        is Effect.RemoveCondition -> target.changeCondition(op.condition, false)
+        is Effect.RemoveCondition -> target.endInstance(op)
         is Effect.StartConcentration -> {
             require(!target.unableToAct)
             target.update(concentration = listOf(op.spell))

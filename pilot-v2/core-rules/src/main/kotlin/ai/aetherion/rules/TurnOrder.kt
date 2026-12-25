@@ -1,6 +1,7 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.RollKind
 
 data class InitiativeEntry(val id: ActorId, val dexterityBonus: Int, val surprised: Boolean = false, val group: String? = null)
 
@@ -27,7 +28,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter
         }
         val immobile = unit.actor.hp.value == 0 || unit.conditions.any { it in immobilizing }
-        return state.replace(unit.copy(resources = pools, movementLeft = if (immobile) 0.0 else speed))
+        return state.replace(unit.copy(resources = pools, movementLeft = if (immobile) 0.0 else unit.effectiveSpeed(speed)))
     }
 
     companion object {
@@ -53,7 +54,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
         }
 
         private fun initiativeEffects(actor: Combatant, surprised: Boolean): List<Modifier> {
-            val active = actor.modifiers.entries.sortedBy { it.key.raw }.map { it.value } + actor.abilityConditions()
+            val active = actor.testModifiers(RollKind.ABILITY_CHECK) + actor.abilityConditions()
             return buildList {
                 if (Condition.INVISIBLE in actor.conditions || Modifier.Advantage in active) add(Modifier.Advantage)
                 if (surprised || actor.unableToAct || Modifier.Disadvantage in active) add(Modifier.Disadvantage)

@@ -14,7 +14,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     RollKind.ABILITY_CHECK,
                     check.bonus,
                     check.dc.value,
-                    source.modifiers,
+                    source,
                     source.abilityConditions(),
                 ),
             )
@@ -24,7 +24,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     RollKind.SAVING_THROW,
                     check.bonus,
                     check.dc.value,
-                    target.modifiers,
+                    target,
                 ),
             )
             is Effect.ContestedCheck -> contest(state, trigger, check, source, target)
@@ -36,7 +36,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         require(!source.unableToAct && op.path.directPath)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
         val effects = attackModifiers(source, target, op.path, state.metric)
-        val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source.modifiers, effects)
+        val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects)
         return state.copy(test = result, sight = op.path)
     }
 
@@ -48,13 +48,13 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         source: Combatant,
         target: Combatant,
     ): CombatState {
-        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, 0, target.modifiers, target.abilityConditions())
+        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, 0, target, target.abilityConditions())
         val result = rolls.test(
             trigger,
             RollKind.ABILITY_CHECK,
             op.challenger,
             Math.addExact(defense.total, 1),
-            source.modifiers,
+            source,
             source.abilityConditions(),
         )
         return state.copy(test = result)
@@ -63,7 +63,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
     private fun death(state: CombatState, trigger: Trigger, op: Effect.DeathSave, target: Combatant): CombatState {
         require(trigger.source == trigger.target && !target.death.dead && !target.death.stable && target.actor.hp.value == 0)
         val dc = requireNotNull(RollDifficulty.resolve(RollKind.DEATH_SAVE).dc)
-        val rolled = rolls.test(trigger, RollKind.DEATH_SAVE, op.bonus, dc.value, target.modifiers)
+        val rolled = rolls.test(trigger, RollKind.DEATH_SAVE, op.bonus, dc.value, target)
         val autoFail = Modifier.AutoFail in target.modifiers.values
         val result = rolled.copy(
             success = when {

@@ -1,0 +1,61 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.RollKind
+
+/** A starting condition has no recorded caster or application version. */
+data class ConditionInstance(val condition: Condition, val source: ActorId?, val version: Long) {
+    init {
+        require(version >= 0 && (source == null) == (version == 0L))
+    }
+}
+
+internal fun Combatant.applyInstance(instance: ConditionInstance): Combatant {
+    require(!death.dead)
+    val type = instance.condition
+    val active = instancesOf(type)
+    require(instance !in active)
+    return changeInstances(type, active + instance)
+}
+
+internal fun Combatant.endInstance(op: Effect.RemoveCondition): Combatant {
+    val type = op.condition
+    val active = instancesOf(type)
+    val next = when {
+        op.instance != null -> {
+            require(op.instance in active)
+            active - op.instance
+        }
+        type == Condition.EXHAUSTION && active.isNotEmpty() -> active - requireNotNull(active.maxByOrNull { it.version })
+        else -> emptySet()
+    }
+    return changeInstances(type, next)
+}
+
+private fun Combatant.changeInstances(type: Condition, next: Set<ConditionInstance>): Combatant {
+    val remaining = conditionInstances.filterNot { it.condition == type }.toSet() + next
+    val updated = changeCondition(type, next.isNotEmpty(), remaining)
+    if (type != Condition.EXHAUSTION) return updated
+    if (updated.exhaustionLevel == 6) {
+        return updated.update(hp = 0, track = DeathTrack(dead = true)).copy(movementLeft = 0.0)
+    }
+    return if (updated.exhaustionLevel > exhaustionLevel) {
+        updated.copy(movementLeft = (movementLeft - FEET_PER_LEVEL).coerceAtLeast(0.0))
+    } else {
+        updated
+    }
+}
+
+internal fun Combatant.effectiveSpeed(speed: Double) = (speed - exhaustionLevel * FEET_PER_LEVEL).coerceAtLeast(0.0)
+
+internal fun Combatant.testModifiers(kind: RollKind): List<Modifier> {
+    val standard = modifiers.entries.sortedBy { it.key.raw }.mapNotNull { (_, value) ->
+        when (value) {
+            Modifier.ConcentrationAdvantage -> Modifier.Advantage.takeIf { kind == RollKind.CONCENTRATION }
+            else -> value
+        }
+    }
+    return if (exhaustionLevel == 0) standard else standard + Modifier.Flat(-2 * exhaustionLevel)
+}
+
+private const val FEET_PER_LEVEL = 5.0

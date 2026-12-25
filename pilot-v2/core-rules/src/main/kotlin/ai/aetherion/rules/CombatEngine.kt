@@ -24,7 +24,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, d
         require(actor == trigger.target && state.version == version)
         val dc = requireNotNull(state.impact?.concentrationDc)
         val target = state.fighters.getValue(actor)
-        val test = rolls.test(trigger, RollKind.CONCENTRATION, bonus, dc.value, target.modifiers)
+        val test = rolls.test(trigger, RollKind.CONCENTRATION, bonus, dc.value, target)
         val result = if (test.success) target else target.update(concentration = emptyList())
         return checked(state.replace(result).copy(test = test, awaitingConcentration = null))
     }

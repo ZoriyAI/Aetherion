@@ -62,6 +62,7 @@ data class Combatant(
     val resources: Map<Resource, Counter> = emptyMap(),
     val modifiers: Map<ModifierId, Modifier> = emptyMap(),
     val form: MonsterFacts? = null,
+    internal val conditionInstances: Set<ConditionInstance> = emptySet(),
     internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
 ) {
     init {
@@ -71,6 +72,11 @@ data class Combatant(
         require(actor.activeConcentrations.size <= 1)
         require(resources.keys.none { it.pool == Pool.SPELL_SLOT })
     }
+    fun instancesOf(type: Condition): Set<ConditionInstance> {
+        if (type !in conditions || (type == Condition.UNCONSCIOUS && unconsciousFromHp)) return emptySet()
+        return conditionInstances.filter { it.condition == type }.toSet().ifEmpty { setOf(ConditionInstance(type, null, 0)) }
+    }
+    val exhaustionLevel get() = instancesOf(Condition.EXHAUSTION).size
     val unableToAct get() = actor.hp.value == 0 || conditions.any { it in incapacitating }
     val effectiveAc get() = form?.armorClass ?: ac
 
@@ -94,7 +100,13 @@ data class Combatant(
 
     // Only the condition caused by reaching zero ends on healing. Independent effects survive.
     private fun withVitalConditions(): Combatant {
-        if (death.dead) return copy(conditions = conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
+        if (death.dead) {
+            return copy(
+                conditions = conditions - Condition.UNCONSCIOUS,
+                conditionInstances = conditionInstances.filterNot { it.condition == Condition.UNCONSCIOUS }.toSet(),
+                unconsciousFromHp = false,
+            )
+        }
         if (actor.hp.value == 0) {
             return copy(conditions = conditions + fallen, unconsciousFromHp = unconsciousFromHp || Condition.UNCONSCIOUS !in conditions)
         }
@@ -102,9 +114,10 @@ data class Combatant(
         return copy(conditions = conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
     }
 
-    internal fun changeCondition(condition: Condition, apply: Boolean): Combatant {
+    internal fun changeCondition(condition: Condition, apply: Boolean, active: Set<ConditionInstance>): Combatant {
         val updated = if (apply) conditions + condition else conditions - condition
         val next = copy(
+            conditionInstances = active,
             conditions = if (Condition.UNCONSCIOUS in updated) updated + Condition.PRONE else updated,
             unconsciousFromHp = unconsciousFromHp && condition != Condition.UNCONSCIOUS,
         ).withVitalConditions()

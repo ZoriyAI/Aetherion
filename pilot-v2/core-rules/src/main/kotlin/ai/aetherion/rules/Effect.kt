@@ -25,7 +25,7 @@ sealed interface Effect {
     data class GrantTempHp(val amount: Int, val replace: Boolean) : Health
     data class ModifyMaxHp(val delta: Int) : Health
     data class ApplyCondition(val condition: Condition) : Health
-    data class RemoveCondition(val condition: Condition) : Health
+    data class RemoveCondition(val condition: Condition, val instance: ConditionInstance? = null) : Health
     data class StartConcentration(val spell: SpellId) : Health
     data object BreakConcentration : Health
 

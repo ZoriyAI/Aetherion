@@ -2,7 +2,6 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.DieSides
-import ai.aetherion.domain.ModifierId
 import ai.aetherion.domain.RollKind
 
 fun interface DicePort {
@@ -15,6 +14,7 @@ sealed interface Modifier {
     data object AutoFail : Modifier
     data object CriticalOnHit : Modifier
     data object Advantage : Modifier
+    data object ConcentrationAdvantage : Modifier
     data object Disadvantage : Modifier
     data class Flat(val value: Int) : Modifier
     data class BonusDie(val sides: DieSides) : Modifier
@@ -53,10 +53,10 @@ internal class CombatRolls(private val dice: DicePort) {
         kind: RollKind,
         bonus: Int,
         against: Int,
-        modifiers: Map<ModifierId, Modifier>,
+        roller: Combatant,
         situational: List<Modifier> = emptyList(),
     ): TestResult {
-        val effects = modifiers.entries.sortedBy { it.key.raw }.map { it.value } + situational
+        val effects = roller.testModifiers(kind) + situational
         val (face, total) = score(effects, bonus)
         val attack = kind == RollKind.ATTACK
         val hit = when {
