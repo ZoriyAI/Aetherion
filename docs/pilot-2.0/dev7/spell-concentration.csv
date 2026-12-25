@@ -1,0 +1,340 @@
+id,name_en,srd521_pdf_page,level,ritual,base_duration_concentration
+spell:acid-arrow,Acid Arrow,107,2,0,0
+spell:acid-splash,Acid Splash,107,0,0,0
+spell:aid,Aid,107,2,0,0
+spell:alarm,Alarm,107,1,1,0
+spell:alter-self,Alter Self,107,2,0,1
+spell:animal-friendship,Animal Friendship,107,1,0,0
+spell:animal-messenger,Animal Messenger,108,2,1,0
+spell:animal-shapes,Animal Shapes,108,8,0,0
+spell:animate-dead,Animate Dead,108,3,0,0
+spell:animate-objects,Animate Objects,108,5,0,1
+spell:antilife-shell,Antilife Shell,109,5,0,1
+spell:antimagic-field,Antimagic Field,109,8,0,1
+spell:antipathysympathy,Antipathy/Sympathy,109,8,0,0
+spell:arcane-eye,Arcane Eye,110,4,0,1
+spell:arcane-hand,Arcane Hand,110,5,0,1
+spell:arcane-lock,Arcane Lock,110,2,0,0
+spell:arcane-sword,Arcane Sword,110,7,0,1
+spell:arcanists-magic-aura,Arcanist's Magic Aura,110,2,0,0
+spell:astral-projection,Astral Projection,111,9,0,0
+spell:augury,Augury,111,2,1,0
+spell:aura-of-life,Aura of Life,111,4,0,1
+spell:awaken,Awaken,111,5,0,0
+spell:bane,Bane,112,1,0,1
+spell:banishment,Banishment,112,4,0,1
+spell:barkskin,Barkskin,112,2,0,0
+spell:beacon-of-hope,Beacon of Hope,112,3,0,1
+spell:befuddlement,Befuddlement,112,8,0,0
+spell:bestow-curse,Bestow Curse,112,3,0,1
+spell:black-tentacles,Black Tentacles,113,4,0,1
+spell:blade-barrier,Blade Barrier,113,6,0,1
+spell:bless,Bless,113,1,0,1
+spell:blight,Blight,113,4,0,0
+spell:blindnessdeafness,Blindness/Deafness,113,2,0,0
+spell:blink,Blink,113,3,0,0
+spell:blur,Blur,114,2,0,1
+spell:burning-hands,Burning Hands,114,1,0,0
+spell:call-lightning,Call Lightning,114,3,0,1
+spell:calm-emotions,Calm Emotions,114,2,0,1
+spell:chain-lightning,Chain Lightning,114,6,0,0
+spell:charm-monster,Charm Monster,114,4,0,0
+spell:charm-person,Charm Person,115,1,0,0
+spell:chill-touch,Chill Touch,115,0,0,0
+spell:chromatic-orb,Chromatic Orb,115,1,0,0
+spell:circle-of-death,Circle of Death,115,6,0,0
+spell:clairvoyance,Clairvoyance,115,3,0,1
+spell:clone,Clone,115,8,0,0
+spell:cloudkill,Cloudkill,116,5,0,1
+spell:color-spray,Color Spray,116,1,0,0
+spell:command,Command,116,1,0,0
+spell:commune,Commune,116,5,1,0
+spell:commune-with-nature,Commune with Nature,116,5,1,0
+spell:comprehend-languages,Comprehend Languages,117,1,1,0
+spell:compulsion,Compulsion,117,4,0,1
+spell:cone-of-cold,Cone of Cold,117,5,0,0
+spell:confusion,Confusion,117,4,0,1
+spell:conjure-animals,Conjure Animals,117,3,0,1
+spell:conjure-celestial,Conjure Celestial,118,7,0,1
+spell:conjure-elemental,Conjure Elemental,118,5,0,1
+spell:conjure-fey,Conjure Fey,118,6,0,1
+spell:conjure-minor-elementals,Conjure Minor Elementals,118,4,0,1
+spell:conjure-woodland-beings,Conjure Woodland Beings,118,4,0,1
+spell:contact-other-plane,Contact Other Plane,119,5,1,0
+spell:contagion,Contagion,119,5,0,0
+spell:contingency,Contingency,119,6,0,0
+spell:continual-flame,Continual Flame,119,2,0,0
+spell:control-water,Control Water,119,4,0,1
+spell:control-weather,Control Weather,120,8,0,1
+spell:counterspell,Counterspell,120,3,0,0
+spell:create-food-and-water,Create Food and Water,120,3,0,0
+spell:create-or-destroy-water,Create or Destroy Water,121,1,0,0
+spell:create-undead,Create Undead,121,6,0,0
+spell:creation,Creation,121,5,0,0
+spell:cure-wounds,Cure Wounds,121,1,0,0
+spell:dancing-lights,Dancing Lights,121,0,0,1
+spell:darkness,Darkness,122,2,0,1
+spell:darkvision,Darkvision,122,2,0,0
+spell:daylight,Daylight,122,3,0,0
+spell:death-ward,Death Ward,122,4,0,0
+spell:delayed-blast-fireball,Delayed Blast Fireball,122,7,0,1
+spell:demiplane,Demiplane,122,8,0,0
+spell:detect-evil-and-good,Detect Evil and Good,123,1,0,1
+spell:detect-magic,Detect Magic,123,1,1,1
+spell:detect-poison-and-disease,Detect Poison and Disease,123,1,1,1
+spell:detect-thoughts,Detect Thoughts,123,2,0,1
+spell:dimension-door,Dimension Door,123,4,0,0
+spell:disguise-self,Disguise Self,124,1,0,0
+spell:disintegrate,Disintegrate,124,6,0,0
+spell:dispel-evil-and-good,Dispel Evil and Good,124,5,0,1
+spell:dispel-magic,Dispel Magic,124,3,0,0
+spell:dissonant-whispers,Dissonant Whispers,124,1,0,0
+spell:divination,Divination,125,4,1,0
+spell:divine-favor,Divine Favor,125,1,0,0
+spell:divine-smite,Divine Smite,125,1,0,0
+spell:divine-word,Divine Word,125,7,0,0
+spell:dominate-beast,Dominate Beast,125,4,0,1
+spell:dominate-monster,Dominate Monster,125,8,0,1
+spell:dominate-person,Dominate Person,126,5,0,1
+spell:dragons-breath,Dragon's Breath,126,2,0,1
+spell:dream,Dream,126,5,0,0
+spell:druidcraft,Druidcraft,126,0,0,0
+spell:earthquake,Earthquake,127,8,0,1
+spell:eldritch-blast,Eldritch Blast,127,0,0,0
+spell:elementalism,Elementalism,127,0,0,0
+spell:enhance-ability,Enhance Ability,127,2,0,1
+spell:enlargereduce,Enlarge/Reduce,127,2,0,1
+spell:ensnaring-strike,Ensnaring Strike,128,1,0,1
+spell:entangle,Entangle,128,1,0,1
+spell:enthrall,Enthrall,128,2,0,1
+spell:etherealness,Etherealness,128,7,0,0
+spell:expeditious-retreat,Expeditious Retreat,129,1,0,1
+spell:eyebite,Eyebite,129,6,0,1
+spell:fabricate,Fabricate,129,4,0,0
+spell:faerie-fire,Faerie Fire,129,1,0,1
+spell:faithful-hound,Faithful Hound,129,4,0,0
+spell:false-life,False Life,129,1,0,0
+spell:fear,Fear,130,3,0,1
+spell:feather-fall,Feather Fall,130,1,0,0
+spell:find-familiar,Find Familiar,130,1,1,0
+spell:find-steed,Find Steed,130,2,0,0
+spell:find-the-path,Find the Path,131,6,0,1
+spell:find-traps,Find Traps,131,2,0,0
+spell:finger-of-death,Finger of Death,131,7,0,0
+spell:fire-bolt,Fire Bolt,132,0,0,0
+spell:fire-shield,Fire Shield,132,4,0,0
+spell:fire-storm,Fire Storm,132,7,0,0
+spell:fireball,Fireball,131,3,0,0
+spell:flame-blade,Flame Blade,132,2,0,1
+spell:flame-strike,Flame Strike,132,5,0,0
+spell:flaming-sphere,Flaming Sphere,132,2,0,1
+spell:flesh-to-stone,Flesh to Stone,133,6,0,1
+spell:floating-disk,Floating Disk,133,1,1,0
+spell:fly,Fly,133,3,0,1
+spell:fog-cloud,Fog Cloud,133,1,0,1
+spell:forbiddance,Forbiddance,133,6,1,0
+spell:forcecage,Forcecage,134,7,0,1
+spell:foresight,Foresight,134,9,0,0
+spell:freedom-of-movement,Freedom of Movement,134,4,0,0
+spell:freezing-sphere,Freezing Sphere,134,6,0,0
+spell:gaseous-form,Gaseous Form,134,3,0,1
+spell:gate,Gate,135,9,0,1
+spell:geas,Geas,135,5,0,0
+spell:gentle-repose,Gentle Repose,135,2,1,0
+spell:giant-insect,Giant Insect,135,4,0,1
+spell:glibness,Glibness,136,8,0,0
+spell:globe-of-invulnerability,Globe of Invulnerability,136,6,0,1
+spell:glyph-of-warding,Glyph of Warding,136,3,0,0
+spell:goodberry,Goodberry,137,1,0,0
+spell:grease,Grease,137,1,0,0
+spell:greater-invisibility,Greater Invisibility,137,4,0,1
+spell:greater-restoration,Greater Restoration,137,5,0,0
+spell:guardian-of-faith,Guardian of Faith,137,4,0,0
+spell:guards-and-wards,Guards and Wards,137,6,0,0
+spell:guidance,Guidance,138,0,0,1
+spell:guiding-bolt,Guiding Bolt,138,1,0,0
+spell:gust-of-wind,Gust of Wind,138,2,0,1
+spell:hallow,Hallow,138,5,0,0
+spell:hallucinatory-terrain,Hallucinatory Terrain,139,4,0,0
+spell:harm,Harm,139,6,0,0
+spell:haste,Haste,139,3,0,1
+spell:heal,Heal,139,6,0,0
+spell:healing-word,Healing Word,139,1,0,0
+spell:heat-metal,Heat Metal,139,2,0,1
+spell:hellish-rebuke,Hellish Rebuke,140,1,0,0
+spell:heroes-feast,Heroes' Feast,140,6,0,0
+spell:heroism,Heroism,140,1,0,1
+spell:hex,Hex,140,1,0,1
+spell:hideous-laughter,Hideous Laughter,140,1,0,1
+spell:hold-monster,Hold Monster,140,5,0,1
+spell:hold-person,Hold Person,141,2,0,1
+spell:holy-aura,Holy Aura,141,8,0,1
+spell:hunters-mark,Hunter's Mark,141,1,0,1
+spell:hypnotic-pattern,Hypnotic Pattern,141,3,0,1
+spell:ice-knife,Ice Knife,141,1,0,0
+spell:ice-storm,Ice Storm,141,4,0,0
+spell:identify,Identify,142,1,1,0
+spell:illusory-script,Illusory Script,142,1,1,0
+spell:imprisonment,Imprisonment,142,9,0,0
+spell:incendiary-cloud,Incendiary Cloud,142,8,0,1
+spell:inflict-wounds,Inflict Wounds,143,1,0,0
+spell:insect-plague,Insect Plague,143,5,0,1
+spell:instant-summons,Instant Summons,143,6,1,0
+spell:invisibility,Invisibility,143,2,0,1
+spell:irresistible-dance,Irresistible Dance,143,6,0,1
+spell:jump,Jump,143,1,0,0
+spell:knock,Knock,143,2,0,0
+spell:legend-lore,Legend Lore,144,5,0,0
+spell:lesser-restoration,Lesser Restoration,144,2,0,0
+spell:levitate,Levitate,144,2,0,1
+spell:light,Light,144,0,0,0
+spell:lightning-bolt,Lightning Bolt,144,3,0,0
+spell:locate-animals-or-plants,Locate Animals or Plants,144,2,1,0
+spell:locate-creature,Locate Creature,145,4,0,1
+spell:locate-object,Locate Object,145,2,0,1
+spell:longstrider,Longstrider,145,1,0,0
+spell:mage-armor,Mage Armor,145,1,0,0
+spell:mage-hand,Mage Hand,145,0,0,0
+spell:magic-circle,Magic Circle,145,3,0,0
+spell:magic-jar,Magic Jar,146,6,0,0
+spell:magic-missile,Magic Missile,146,1,0,0
+spell:magic-mouth,Magic Mouth,146,2,1,0
+spell:magic-weapon,Magic Weapon,146,2,0,0
+spell:magnificent-mansion,Magnificent Mansion,147,7,0,0
+spell:major-image,Major Image,147,3,0,1
+spell:mass-cure-wounds,Mass Cure Wounds,147,5,0,0
+spell:mass-heal,Mass Heal,147,9,0,0
+spell:mass-healing-word,Mass Healing Word,148,3,0,0
+spell:mass-suggestion,Mass Suggestion,148,6,0,0
+spell:maze,Maze,148,8,0,1
+spell:meld-into-stone,Meld into Stone,148,3,1,0
+spell:mending,Mending,148,0,0,0
+spell:message,Message,148,0,0,0
+spell:meteor-swarm,Meteor Swarm,149,9,0,0
+spell:mind-blank,Mind Blank,149,8,0,0
+spell:mind-spike,Mind Spike,149,2,0,1
+spell:minor-illusion,Minor Illusion,149,0,0,0
+spell:mirage-arcane,Mirage Arcane,149,7,0,0
+spell:mirror-image,Mirror Image,150,2,0,0
+spell:mislead,Mislead,150,5,0,1
+spell:misty-step,Misty Step,150,2,0,0
+spell:modify-memory,Modify Memory,150,5,0,1
+spell:moonbeam,Moonbeam,150,2,0,1
+spell:move-earth,Move Earth,151,6,0,1
+spell:nondetection,Nondetection,151,3,0,0
+spell:pass-without-trace,Pass without Trace,151,2,0,1
+spell:passwall,Passwall,151,5,0,0
+spell:phantasmal-force,Phantasmal Force,151,2,0,1
+spell:phantasmal-killer,Phantasmal Killer,152,4,0,1
+spell:phantom-steed,Phantom Steed,152,3,1,0
+spell:planar-ally,Planar Ally,152,6,0,0
+spell:planar-binding,Planar Binding,152,5,0,0
+spell:plane-shift,Plane Shift,153,7,0,0
+spell:plant-growth,Plant Growth,153,3,0,0
+spell:poison-spray,Poison Spray,153,0,0,0
+spell:polymorph,Polymorph,153,4,0,1
+spell:power-word-heal,Power Word Heal,154,9,0,0
+spell:power-word-kill,Power Word Kill,154,9,0,0
+spell:power-word-stun,Power Word Stun,154,8,0,0
+spell:prayer-of-healing,Prayer of Healing,154,2,0,0
+spell:prestidigitation,Prestidigitation,154,0,0,0
+spell:prismatic-spray,Prismatic Spray,154,7,0,0
+spell:prismatic-wall,Prismatic Wall,155,9,0,0
+spell:private-sanctum,Private Sanctum,156,4,0,0
+spell:produce-flame,Produce Flame,156,0,0,0
+spell:programmed-illusion,Programmed Illusion,156,6,0,0
+spell:project-image,Project Image,156,7,0,1
+spell:protection-from-energy,Protection from Energy,157,3,0,1
+spell:protection-from-evil-and-good,Protection from Evil and Good,157,1,0,1
+spell:protection-from-poison,Protection from Poison,157,2,0,0
+spell:purify-food-and-drink,Purify Food and Drink,157,1,1,0
+spell:raise-dead,Raise Dead,157,5,0,0
+spell:ray-of-enfeeblement,Ray of Enfeeblement,157,2,0,1
+spell:ray-of-frost,Ray of Frost,157,0,0,0
+spell:ray-of-sickness,Ray of Sickness,158,1,0,0
+spell:regenerate,Regenerate,158,7,0,0
+spell:reincarnate,Reincarnate,158,5,0,0
+spell:remove-curse,Remove Curse,158,3,0,0
+spell:resilient-sphere,Resilient Sphere,158,4,0,1
+spell:resistance,Resistance,158,0,0,1
+spell:resurrection,Resurrection,158,7,0,0
+spell:reverse-gravity,Reverse Gravity,159,7,0,1
+spell:revivify,Revivify,159,3,0,0
+spell:rope-trick,Rope Trick,159,2,0,0
+spell:sacred-flame,Sacred Flame,159,0,0,0
+spell:sanctuary,Sanctuary,159,1,0,0
+spell:scorching-ray,Scorching Ray,159,2,0,0
+spell:scrying,Scrying,160,5,0,1
+spell:searing-smite,Searing Smite,160,1,0,0
+spell:secret-chest,Secret Chest,160,4,0,0
+spell:see-invisibility,See Invisibility,160,2,0,0
+spell:seeming,Seeming,160,5,0,0
+spell:sending,Sending,161,3,0,0
+spell:sequester,Sequester,161,7,0,0
+spell:shapechange,Shapechange,161,9,0,1
+spell:shatter,Shatter,161,2,0,0
+spell:shield,Shield,161,1,0,0
+spell:shield-of-faith,Shield of Faith,162,1,0,1
+spell:shillelagh,Shillelagh,162,0,0,0
+spell:shining-smite,Shining Smite,162,2,0,1
+spell:shocking-grasp,Shocking Grasp,162,0,0,0
+spell:silence,Silence,162,2,1,1
+spell:silent-image,Silent Image,162,1,0,1
+spell:simulacrum,Simulacrum,162,7,0,0
+spell:sleep,Sleep,163,1,0,1
+spell:sleet-storm,Sleet Storm,163,3,0,1
+spell:slow,Slow,163,3,0,1
+spell:sorcerous-burst,Sorcerous Burst,163,0,0,0
+spell:spare-the-dying,Spare the Dying,163,0,0,0
+spell:speak-with-animals,Speak with Animals,164,1,1,0
+spell:speak-with-dead,Speak with Dead,164,3,0,0
+spell:speak-with-plants,Speak with Plants,164,3,0,0
+spell:spider-climb,Spider Climb,164,2,0,1
+spell:spike-growth,Spike Growth,164,2,0,1
+spell:spirit-guardians,Spirit Guardians,164,3,0,1
+spell:spiritual-weapon,Spiritual Weapon,165,2,0,1
+spell:starry-wisp,Starry Wisp,165,0,0,0
+spell:stinking-cloud,Stinking Cloud,165,3,0,1
+spell:stone-shape,Stone Shape,165,4,0,0
+spell:stoneskin,Stoneskin,165,4,0,1
+spell:storm-of-vengeance,Storm of Vengeance,165,9,0,1
+spell:suggestion,Suggestion,166,2,0,1
+spell:summon-dragon,Summon Dragon,166,5,0,1
+spell:sunbeam,Sunbeam,166,6,0,1
+spell:sunburst,Sunburst,167,8,0,0
+spell:symbol,Symbol,167,7,0,0
+spell:telekinesis,Telekinesis,167,5,0,1
+spell:telepathic-bond,Telepathic Bond,168,5,1,0
+spell:teleport,Teleport,168,7,0,0
+spell:teleportation-circle,Teleportation Circle,168,5,0,0
+spell:thaumaturgy,Thaumaturgy,169,0,0,0
+spell:thunderwave,Thunderwave,169,1,0,0
+spell:time-stop,Time Stop,169,9,0,0
+spell:tiny-hut,Tiny Hut,169,3,1,0
+spell:tongues,Tongues,169,3,0,0
+spell:transport-via-plants,Transport via Plants,170,6,0,0
+spell:tree-stride,Tree Stride,170,5,0,1
+spell:true-polymorph,True Polymorph,170,9,0,1
+spell:true-resurrection,True Resurrection,170,9,0,0
+spell:true-seeing,True Seeing,171,6,0,0
+spell:true-strike,True Strike,171,0,0,0
+spell:tsunami,Tsunami,171,8,0,1
+spell:unseen-servant,Unseen Servant,171,1,1,0
+spell:vampiric-touch,Vampiric Touch,171,3,0,1
+spell:vicious-mockery,Vicious Mockery,171,0,0,0
+spell:vitriolic-sphere,Vitriolic Sphere,172,4,0,0
+spell:wall-of-fire,Wall of Fire,172,4,0,1
+spell:wall-of-force,Wall of Force,172,5,0,1
+spell:wall-of-ice,Wall of Ice,172,6,0,1
+spell:wall-of-stone,Wall of Stone,173,5,0,1
+spell:wall-of-thorns,Wall of Thorns,173,6,0,1
+spell:warding-bond,Warding Bond,173,2,0,0
+spell:water-breathing,Water Breathing,173,3,1,0
+spell:water-walk,Water Walk,173,3,1,0
+spell:web,Web,174,2,0,1
+spell:weird,Weird,174,9,0,1
+spell:wind-walk,Wind Walk,174,6,0,0
+spell:wind-wall,Wind Wall,174,3,0,1
+spell:wish,Wish,175,9,0,0
+spell:word-of-recall,Word of Recall,175,6,0,0
+spell:zone-of-truth,Zone of Truth,175,2,0,0
