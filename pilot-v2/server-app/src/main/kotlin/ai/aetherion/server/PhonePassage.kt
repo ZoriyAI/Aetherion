@@ -70,8 +70,13 @@ internal class PhonePassage(private val trial: RouteTrial, private val table: Ph
         val ownResult = recipient != 0 && progress.waitingFor == null
         val target = if (phase == PhonePhase.OPPORTUNITY) table.seat(table.passage.mover) else null
         return PersonalTurn(
-            expected, recipient, phase, note,
-            owner.movementLeft.takeIf { ownResult }, owner.actor.hp.value.takeIf { ownResult }, target,
+            expected,
+            recipient,
+            phase,
+            note,
+            owner.movementLeft.takeIf { ownResult },
+            owner.actor.hp.value.takeIf { ownResult },
+            target,
         )
     }
 
