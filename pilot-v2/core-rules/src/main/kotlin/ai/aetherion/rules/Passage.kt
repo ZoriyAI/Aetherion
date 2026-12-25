@@ -73,7 +73,7 @@ data class Passage(
             val distance = state.metric.feet(unit.point, step.to)
             require(if (travel == Travel.Teleport) distance > 0 else distance == 5.0)
             unit = when (travel) {
-                Travel.Walk, is Travel.UsingReaction -> unit.move(Effect.MoveActor(step.to, step.difficult), state.metric)
+                Travel.Walk, is Travel.UsingReaction -> unit.move(Effect.MoveActor(step.to, step.difficult), state)
                 else -> unit.copy(point = step.to)
             }
         }

@@ -14,7 +14,7 @@ import ai.aetherion.domain.WeaponStrike
 sealed interface Effect {
     sealed interface Check : Effect
     data class AttackRoll(val bonus: Int, val path: SightLine) : Check
-    data class SavingThrow(val bonus: Int, val dc: DifficultyClass) : Check
+    data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null) : Check
     data class AbilityCheck(val bonus: Int, val dc: DifficultyClass) : Check
     data class ContestedCheck(val challenger: Int, val defender: Int) : Check
     data class DeathSave(val bonus: Int) : Check
@@ -49,6 +49,8 @@ sealed interface Effect {
     data class OpenReactionWindow(val onAccept: Effect, val againstProvoker: Boolean = false) : Effect
     data class ConditionalBranch(val predicate: Predicate, val yes: Effect, val no: Effect?) : Effect
 }
+
+enum class SaveAbility { STR, DEX, CON, INT, WIS, CHA }
 
 enum class DamageBasis { DIRECT, ATTACK, SAVE_FOR_HALF }
 enum class Predicate { LAST_SUCCESS, BLOODIED, AT_ZERO, CONCENTRATING }

@@ -18,8 +18,10 @@ internal class DamageRules(private val dice: DicePort) {
         val value = roll(strike, bonus, critical)
         val raw = if (half) value / 2 else value
         val mods = fighter.modifiers.values
-        val reduced = reduce(raw, strike.type, mods)
-        val resisted = if (Modifier.Resistance(strike.type) in mods) reduced / 2 else reduced
+        val immune = fighter.body?.traits?.immuneDamage?.contains(strike.type) == true
+        val reduced = if (immune) 0 else reduce(raw, strike.type, mods)
+        val resistant = fighter.body?.traits?.resistantDamage?.contains(strike.type) == true
+        val resisted = if (resistant || Modifier.Resistance(strike.type) in mods) reduced / 2 else reduced
         val taken = if (Modifier.Vulnerability(strike.type) in mods) Math.multiplyExact(resisted, 2) else resisted
         val absorbed = minOf(taken, fighter.actor.tempHp.value)
         val remaining = taken - absorbed

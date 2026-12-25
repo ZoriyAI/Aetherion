@@ -1,0 +1,9 @@
+{
+  "monster:balor": {"page":261,"damage":["FIRE","POISON"],"resist":["COLD","LIGHTNING"],"conditions":["CHARMED","FRIGHTENED","POISONED"]},
+  "monster:skeleton": {"page":325,"damage":["POISON"],"conditions":["EXHAUSTION","POISONED"]},
+  "monster:berserker": {"page":263,"bloodiedFrenzy":true},
+  "monster:red-dragon-wyrmling": {"page":318,"damage":["FIRE"],"fireCone":{"feet":15,"dc":13,"d6":7,"rechargeFrom":5}},
+  "monster:young-red-dragon": {"page":318,"damage":["FIRE"],"fireCone":{"feet":30,"dc":17,"d6":16,"rechargeFrom":5}},
+  "monster:adult-red-dragon": {"page":319,"damage":["FIRE"],"fireCone":{"feet":60,"dc":21,"d6":17,"rechargeFrom":5},"legendary":{"normal":3,"lair":4}},
+  "monster:ancient-red-dragon": {"page":319,"damage":["FIRE"],"fireCone":{"feet":90,"dc":24,"d6":26,"rechargeFrom":5},"legendary":{"normal":4,"lair":5}}
+}

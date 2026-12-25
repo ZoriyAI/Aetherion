@@ -38,12 +38,13 @@ sealed interface Modifier {
 data class TestResult(
     val trigger: Trigger,
     val kind: RollKind,
-    val natural: Int,
-    val total: Int,
+    val natural: Int?,
+    val total: Int?,
     val targetNumber: Int,
     val success: Boolean,
     val critical: Boolean = false,
     val advantage: Boolean = false,
+    val automaticFailure: Boolean = false,
 )
 
 /** Modifiers supplied by the server after applicability checks for this test. */

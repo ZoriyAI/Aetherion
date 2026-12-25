@@ -14,23 +14,7 @@ import ai.aetherion.domain.SpellId
 import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WorldEntity
 
-enum class Condition {
-    BLINDED,
-    CHARMED,
-    DEAFENED,
-    EXHAUSTION,
-    FRIGHTENED,
-    GRAPPLED,
-    INCAPACITATED,
-    INVISIBLE,
-    PARALYZED,
-    PETRIFIED,
-    POISONED,
-    PRONE,
-    RESTRAINED,
-    STUNNED,
-    UNCONSCIOUS,
-}
+typealias Condition = ai.aetherion.domain.Condition
 
 enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY }
 data class Resource(val pool: Pool, val circle: Int = 0) {
@@ -62,6 +46,7 @@ data class Combatant(
     val resources: Map<Resource, Counter> = emptyMap(),
     val modifiers: Map<ModifierId, Modifier> = emptyMap(),
     val form: MonsterFacts? = null,
+    val creature: CreatureState? = null,
     internal val conditionInstances: Set<ConditionInstance> = emptySet(),
     internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
 ) {
@@ -78,7 +63,8 @@ data class Combatant(
     }
     val exhaustionLevel get() = instancesOf(Condition.EXHAUSTION).size
     val unableToAct get() = actor.hp.value == 0 || conditions.any { it in incapacitating }
-    val effectiveAc get() = form?.armorClass ?: ac
+    internal val body get() = form ?: creature?.facts
+    val effectiveAc get() = body?.armorClass ?: ac
 
     internal fun update(
         hp: Int = actor.hp.value,
@@ -154,6 +140,7 @@ data class CombatState(
     val awaitingConcentration: Trigger? = null,
     val sight: SightLine? = null,
     val metric: DistanceMetric = DistanceMetric.EUCLIDEAN_3D,
+    val lines: Map<Pair<ActorId, ActorId>, SightLine> = emptyMap(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })

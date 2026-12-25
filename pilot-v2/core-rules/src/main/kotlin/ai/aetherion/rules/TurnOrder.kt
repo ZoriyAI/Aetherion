@@ -20,14 +20,16 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
     val current get() = entries[index].actor
     fun advance() = if (index == entries.lastIndex) copy(index = 0, round = Math.incrementExact(round)) else copy(index = index + 1)
 
-    fun startTurn(state: CombatState, speed: Double): CombatState {
+    fun startTurn(state: CombatState, speed: Double, dice: DicePort? = null): CombatState {
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
         val unit = state.fighters.getValue(current)
+        val creature = unit.creature?.start(round, dice)
         val pools = unit.resources.mapValues { (key, counter) ->
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter
         }
-        return state.replace(unit.copy(resources = pools, movementLeft = if (unit.immobile) 0.0 else unit.effectiveSpeed(speed)))
+        val movement = if (unit.immobile) 0.0 else unit.effectiveSpeed(speed)
+        return state.replace(unit.copy(resources = pools, movementLeft = movement, creature = creature))
     }
 
     companion object {
@@ -37,7 +39,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
             val roller = CombatRolls(dice)
             val groups = mutableMapOf<Triple<String, Int, List<Modifier>>, Pair<Int, Int>>()
             val rolls = entries.map { entry ->
-                val effects = initiativeEffects(combat.fighters.getValue(entry.id), entry.surprised)
+                val effects = initiativeEffects(combat, combat.fighters.getValue(entry.id), entry.surprised)
                 val group = entry.group
                 val (face, total) = if (group == null) {
                     roller.score(effects, entry.dexterityBonus)
@@ -49,8 +51,8 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
             return TurnOrder(rolls.sortedByDescending { it.total })
         }
 
-        private fun initiativeEffects(actor: Combatant, surprised: Boolean): List<Modifier> {
-            val active = actor.testModifiers(RollKind.ABILITY_CHECK) + actor.abilityConditions()
+        private fun initiativeEffects(combat: CombatState, actor: Combatant, surprised: Boolean): List<Modifier> {
+            val active = actor.testModifiers(RollKind.ABILITY_CHECK) + combat.abilityConditions(actor)
             return buildList {
                 if (Condition.INVISIBLE in actor.conditions || Modifier.Advantage in active) add(Modifier.Advantage)
                 if (surprised || actor.unableToAct || Modifier.Disadvantage in active) add(Modifier.Disadvantage)

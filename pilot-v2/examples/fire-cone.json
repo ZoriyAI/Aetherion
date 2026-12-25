@@ -1,0 +1,9 @@
+{
+  "actor":"drake", "face":12, "initiative":16, "turn":"drake-1", "monster":"monster:young-red-dragon", "x":1, "y":0, "z":0,
+  "targets":[
+    {"id":"scout","x":15,"y":0,"z":0,"ac":15,"hp":60,"dexSave":2,"cover":"NONE"},
+    {"id":"guard","x":20,"y":5,"z":0,"ac":16,"hp":60,"dexSave":1,"cover":"HALF"},
+    {"id":"sheltered","x":25,"y":0,"z":0,"ac":14,"hp":35,"dexSave":0,"cover":"TOTAL"}
+  ],
+  "rolls":[1,6,2,5,3,4,1,6,2,5,3,4,1,6,3,4,14,14]
+}

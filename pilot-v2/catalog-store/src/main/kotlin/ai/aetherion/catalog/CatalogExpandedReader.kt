@@ -60,6 +60,7 @@ private fun monsterFacts(rows: ResultSet): MonsterFacts = MonsterFacts(
     CatalogJsonFacts.strings(rows.getString("resistances_json")),
     CatalogJsonFacts.strings(rows.getString("immunities_json")),
     catalogEnum<MovementChoice>(rows.getString("movement_choice")),
+    ReviewedTraits.lookup(BlueprintId(rows.getString("entity_id"))),
 )
 
 internal fun spell(connection: Connection, id: BlueprintId): SpellFacts? =

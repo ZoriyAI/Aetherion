@@ -8,6 +8,7 @@ internal class HealthEffects(private val damage: DamageRules) {
         val target = state.fighters.getValue(trigger.target)
         if (op is Effect.DealDamage) return hurt(state, trigger, target, op)
         if (op is Effect.ApplyCondition) {
+            if (target.body?.traits?.immuneConditions?.contains(op.condition) == true) return state
             val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version))
             return state.replace(target.applyInstance(application))
         }
@@ -48,7 +49,7 @@ internal class HealthEffects(private val damage: DamageRules) {
         if (attack) {
             require(test?.kind == RollKind.ATTACK)
             val ac = Math.addExact(target.armor(), requireNotNull(state.sight).defenseBonus)
-            if (!test.success || (test.natural != 20 && test.total < ac)) return state.copy(test = null, impact = null)
+            if (!test.success || (test.natural != 20 && requireNotNull(test.total) < ac)) return state.copy(test = null, impact = null)
         }
         if (half) require(test?.kind == RollKind.SAVING_THROW)
         val (next, impact) = damage.apply(target, op.strike, op.bonus, attack && test?.critical == true, half && test?.success == true)

@@ -18,6 +18,7 @@ import java.util.UUID
 fun main(args: Array<String>) {
     if (args.firstOrNull() == "--wifi-view") return WifiEntry.main(args.drop(1).toTypedArray())
     if (args.firstOrNull() == "--inspect") return inspectRules(args)
+    if (args.firstOrNull() == "--breath") return replayBreath(args)
     if (args.firstOrNull() == "--replay") return replayStrike(args)
     if (args.firstOrNull() == "--phone") return phoneConsole(args)
     if (args.firstOrNull() == "--passage") return passageConsole(args)

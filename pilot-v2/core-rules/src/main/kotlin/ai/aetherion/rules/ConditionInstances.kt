@@ -55,7 +55,16 @@ internal fun Combatant.testModifiers(kind: RollKind): List<Modifier> {
             else -> value
         }
     }
-    return if (exhaustionLevel == 0) standard else standard + Modifier.Flat(-2 * exhaustionLevel)
+    return buildList {
+        addAll(standard)
+        if (exhaustionLevel > 0) add(Modifier.Flat(-2 * exhaustionLevel))
+        if (body?.traits?.bloodiedFrenzy == true &&
+            actor.hp.value <= actor.maxHp.value / 2 &&
+            kind in setOf(RollKind.ATTACK, RollKind.SAVING_THROW, RollKind.CONCENTRATION, RollKind.DEATH_SAVE)
+        ) {
+            add(Modifier.Advantage)
+        }
+    }
 }
 
 private const val FEET_PER_LEVEL = 5.0

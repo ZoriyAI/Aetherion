@@ -123,3 +123,10 @@ assert b["hp"]==3+b["lastRecovered"] and b["available"]==[8,6] and b["revision"]
 assert c==dict(b, closed=True, revision=2)
 PYREST
 echo 'Short rest spend, restart and finish PASS'
+
+bash bin/server-app --breath data/catalog-v2.sqlite examples/fire-cone.json >"$run/fire.txt"
+grep -Fx 'Shared fire damage: 56' "$run/fire.txt"
+grep -Fx 'scout saved=false damage=56 hp=4' "$run/fire.txt"
+grep -Fx 'guard saved=true damage=28 hp=32' "$run/fire.txt"
+test "$(wc -l <"$run/fire.txt")" = 3
+echo 'Shared fire cone and cover PASS'

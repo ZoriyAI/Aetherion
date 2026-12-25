@@ -73,4 +73,5 @@ data class MonsterFacts(
     val resistances: List<String>? = null,
     val immunities: List<String>? = null,
     val movementChoice: MovementChoice? = null,
+    val traits: MonsterTraits = MonsterTraits(),
 )

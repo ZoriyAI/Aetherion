@@ -101,7 +101,9 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
 }
 
 /** Voluntary movement only. Crawling costs one additional foot even on difficult terrain. */
-internal fun Combatant.move(op: Effect.MoveActor, metric: DistanceMetric): Combatant {
+internal fun Combatant.move(op: Effect.MoveActor, state: CombatState): Combatant {
+    state.requireWillingStep(this, op.destination)
+    val metric = state.metric
     require(!immobile)
     val terrainCost = if (op.difficult) 2 else 1
     val crawlCost = if (Condition.PRONE in conditions) 1 else 0
