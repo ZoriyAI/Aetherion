@@ -1,0 +1,183 @@
+{
+  "previous_zip_sha256": "8a25bfa9521ae2388c5573afe277e17edbc45fa4f339eda84c084cfa2e7530c2",
+  "zip_sha256": "e56c5f46c42388a6759b3b53f92b349b693fb87d2d1835daff9cd9946acac474",
+  "zip_bytes": 33869,
+  "unpacked_bytes": 67257,
+  "crc_ok": true,
+  "verified_hashes": 26,
+  "manifest_entries": 25,
+  "criteria_ids": [
+    "F1",
+    "C1",
+    "A1",
+    "R1",
+    "S1",
+    "M1",
+    "E1"
+  ],
+  "same_files": 16,
+  "files": {
+    "00-VERDICT-OWNER-RU.md": {
+      "status": "changed",
+      "bytes": 2794,
+      "sha256": "8b56aa4c716782c3c3a57b6edcf4a6d2fa02d12b1cfbe613224d0c89746baaf6",
+      "previous_sha256": "240fe9fd4a0cf7830d3c50b54bdcac88f28610a325237493fcd20c3590499825"
+    },
+    "01-RESEARCH-SOURCES.md": {
+      "status": "identical",
+      "bytes": 5457,
+      "sha256": "520e022b26288958430f7dac00e3a06319521bb06e835f3614797fff9c60699a",
+      "previous_sha256": "520e022b26288958430f7dac00e3a06319521bb06e835f3614797fff9c60699a"
+    },
+    "01b-RESEARCH-GM-PRACTICE.md": {
+      "status": "identical",
+      "bytes": 5267,
+      "sha256": "ef91a423b340d6a951d4087e1c9369f2815ed75f18a4506613e4102951b5740c",
+      "previous_sha256": "ef91a423b340d6a951d4087e1c9369f2815ed75f18a4506613e4102951b5740c"
+    },
+    "02-CORRECTED-CONCEPT.md": {
+      "status": "identical",
+      "bytes": 5338,
+      "sha256": "f4c0d8033525060835db7bb91325a5315c979e00f26edb2c3fc68561f2aab391",
+      "previous_sha256": "f4c0d8033525060835db7bb91325a5315c979e00f26edb2c3fc68561f2aab391"
+    },
+    "03-CORRECTIONS-TO-CODEX-DOC.md": {
+      "status": "identical",
+      "bytes": 1378,
+      "sha256": "2a503eccf060df645d35f090907d9906630a0730036546215453ba934a27470c",
+      "previous_sha256": "2a503eccf060df645d35f090907d9906630a0730036546215453ba934a27470c"
+    },
+    "04-AI-GM-ARCHITECTURE.md": {
+      "status": "identical",
+      "bytes": 4161,
+      "sha256": "810dccaca53335b37ab454f6ce0754673bd3b246b707f9bb5d03fe0cd557e43c",
+      "previous_sha256": "810dccaca53335b37ab454f6ce0754673bd3b246b707f9bb5d03fe0cd557e43c"
+    },
+    "05-WORLD-ARCHITECT-ARCHITECTURE.md": {
+      "status": "identical",
+      "bytes": 3582,
+      "sha256": "63e406f0c579cc9c71cf64b8ae2f8276c13699997334e0dc4e3cffbb0688ad52",
+      "previous_sha256": "63e406f0c579cc9c71cf64b8ae2f8276c13699997334e0dc4e3cffbb0688ad52"
+    },
+    "06-SYSTEM-INSTRUCTIONS.md": {
+      "status": "identical",
+      "bytes": 2763,
+      "sha256": "439eeef6d9ca36a8321acfcbc9bd17bfc60ea1521a47861e8a792e475353468f",
+      "previous_sha256": "439eeef6d9ca36a8321acfcbc9bd17bfc60ea1521a47861e8a792e475353468f"
+    },
+    "07-SESSION-ALGORITHMS.md": {
+      "status": "added",
+      "bytes": 2732,
+      "sha256": "12b55242124bbae61db8ff59636c8ac53f98b9b5cc3a398cb26d268a5f2624fb",
+      "previous_sha256": null
+    },
+    "08-DIALOGUE-EXAMPLES.md": {
+      "status": "added",
+      "bytes": 2437,
+      "sha256": "e894bc9e880dfd1170759ff8439c48a1b694753beac517923eda6b471259598e",
+      "previous_sha256": null
+    },
+    "09-WORLD-MEMORY-DESIGN.md": {
+      "status": "identical",
+      "bytes": 2180,
+      "sha256": "41434142238e08eb22e0f5853101bb348d3d50bfac547133f78ac1acfaa94495",
+      "previous_sha256": "41434142238e08eb22e0f5853101bb348d3d50bfac547133f78ac1acfaa94495"
+    },
+    "10-WORLD-AND-METACLASS-METHODOLOGY.md": {
+      "status": "added",
+      "bytes": 1546,
+      "sha256": "f7cb1facaf87e3359a0e58bd0fd507024029df2dc8e58d43e472dd9e4958e35b",
+      "previous_sha256": null
+    },
+    "11-RULES-COMPLIANCE-MATRIX.md": {
+      "status": "added",
+      "bytes": 1600,
+      "sha256": "9367a3e6b933e5c42bce48a03265383558556aa514abd0906e46f6bdc057879e",
+      "previous_sha256": null
+    },
+    "12-MISSING-MECHANICS.md": {
+      "status": "identical",
+      "bytes": 1178,
+      "sha256": "5ceb2cbc467c4891721311edcd0d459a5d4d88e235445f2e30f3fb12e7202207",
+      "previous_sha256": "5ceb2cbc467c4891721311edcd0d459a5d4d88e235445f2e30f3fb12e7202207"
+    },
+    "13-READINESS-CRITERIA.md": {
+      "status": "identical",
+      "bytes": 3826,
+      "sha256": "993adbd329776182acebdab8d91ac3c706c0158a643614ec64722bc911c891af",
+      "previous_sha256": "993adbd329776182acebdab8d91ac3c706c0158a643614ec64722bc911c891af"
+    },
+    "14-EVALUATION-TABLES.md": {
+      "status": "added",
+      "bytes": 1328,
+      "sha256": "7c5b3b7ae5a51b2424f2648cf16d2966530e5fe7e892a78e567bdf45cfc0a2ba",
+      "previous_sha256": null
+    },
+    "15-PLAYER-QUESTIONNAIRES.md": {
+      "status": "identical",
+      "bytes": 1316,
+      "sha256": "38d175733b765e07e07544430366eddaf7272970c486029d217f2866a08184c0",
+      "previous_sha256": "38d175733b765e07e07544430366eddaf7272970c486029d217f2866a08184c0"
+    },
+    "16-OBSERVER-FORMS.md": {
+      "status": "identical",
+      "bytes": 1093,
+      "sha256": "10516c18484e719bae6bb71722ab866b440a2893a5db74eb98f2f03b9edb3987",
+      "previous_sha256": "10516c18484e719bae6bb71722ab866b440a2893a5db74eb98f2f03b9edb3987"
+    },
+    "17-TEST-SCENARIOS.md": {
+      "status": "identical",
+      "bytes": 1762,
+      "sha256": "be7c0eb7e9462c07580d96b2fe0a29cd1df37efdcd2f38209e927545a60e1a0b",
+      "previous_sha256": "be7c0eb7e9462c07580d96b2fe0a29cd1df37efdcd2f38209e927545a60e1a0b"
+    },
+    "18-POSITIVE-NEGATIVE-EXAMPLES.md": {
+      "status": "added",
+      "bytes": 1678,
+      "sha256": "bac2e1ff1f7c1075ff3131d11314675164ad2afabea3067dc7374cfe3f4cb704",
+      "previous_sha256": null
+    },
+    "19-ROADMAP.md": {
+      "status": "identical",
+      "bytes": 1119,
+      "sha256": "2873205907adf653123921bbe2f7c01db2c1f8f3917c8a77bd27025024170ffb",
+      "previous_sha256": "2873205907adf653123921bbe2f7c01db2c1f8f3917c8a77bd27025024170ffb"
+    },
+    "20-MASTER-PROMPT-FOR-CODEX.md": {
+      "status": "identical",
+      "bytes": 2921,
+      "sha256": "36ff388b73f11f2154c93c75dd2b6be8e87200a8aad5557b0b9baba3ab08a21c",
+      "previous_sha256": "36ff388b73f11f2154c93c75dd2b6be8e87200a8aad5557b0b9baba3ab08a21c"
+    },
+    "21-THREE-PASSES-RESULTS.md": {
+      "status": "changed",
+      "bytes": 1736,
+      "sha256": "d4128d00f1817e51984ca2fd0f644f086ca86bfc2ca1836a9af380bf86ae3952",
+      "previous_sha256": "17c59ef62aec8b3a2edfc02e0a1adcc41c0b4e6cee94557bdbd86e9cb0a7ab37"
+    },
+    "README.md": {
+      "status": "identical",
+      "bytes": 3928,
+      "sha256": "b024d0a411e3550295b4db98459c4fdd522ba2a2feaac4059b3b41cee86fa7cb",
+      "previous_sha256": "b024d0a411e3550295b4db98459c4fdd522ba2a2feaac4059b3b41cee86fa7cb"
+    },
+    "SHA256SUMS.txt": {
+      "status": "changed",
+      "bytes": 2417,
+      "sha256": "89507f65d620851db315d23f34a5df2a4f4f2d3850f8964393cd31544df1ef86",
+      "previous_sha256": "1a3880cdac7a9c07b17c6aaee10831d1bc9d5ae3edf6524eb9bb524449e1d263"
+    },
+    "manifest.json": {
+      "status": "changed",
+      "bytes": 1236,
+      "sha256": "5cf1fbe0f6e807276bb3cc3ea9bd28dac47d645d1112b6dc2d82ed0a3a2b7336",
+      "previous_sha256": "088e175deb2ee21a9582a89c0ec3534d62f904707cd49146f1165114c7bb4b6f"
+    },
+    "tables/criteria.csv": {
+      "status": "added",
+      "bytes": 484,
+      "sha256": "a9ad4cddfbeb59964883f891fc20e2fed0963b5caa1366e627f17f061702cea7",
+      "previous_sha256": null
+    }
+  }
+}

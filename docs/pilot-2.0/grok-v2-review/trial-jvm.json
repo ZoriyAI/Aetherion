@@ -1,0 +1,104 @@
+{
+  "baseline": "66670a6bd6eb1e1b01e6a807ccc3d4e1240492eb",
+  "branch": "pilot-2.0/situation-proof",
+  "coverage": "JVM and local gates only. No playtest, phone or GM.",
+  "command": "./gradlew --offline --no-daemon --max-workers=3 --console=plain --continue test check :server-app:distZip",
+  "totals": {
+    "tests": 315,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "modules": {
+    "ai-director": {
+      "tests": 82,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "arch-tests": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "catalog-store": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "core-rules": {
+      "tests": 71,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "observer-projection": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "server-app": {
+      "tests": 70,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "world-skin": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "selected_cases": {
+    "ArchitectureGatesTest": [
+      "core accepts only domain stdlib and JVM implementation types()",
+      "production dependencies obey every directed module boundary()",
+      "core cannot call nondeterministic clocks randomness IO or UI accessors()",
+      "ICU bytecode and imports belong only to world skin formatter adapter()",
+      "domain values components and events have only final instance fields()",
+      "all seven production modules have bytecode and source coverage()"
+    ],
+    "SituationClockTest": [
+      "unknown cause text alone wrong scope or another source do not change pressure()",
+      "invalid limits marks changes and undiscoverable clocks are rejected()",
+      "terminal outcomes are irreversible and retries cannot generate a second signal()",
+      "large additions clamp without integer wraparound()",
+      "multiple marks fire in order and stay true after a reduction and recrossing()"
+    ],
+    "CombatRulesTest": [
+      "attackNaturalFacesAndCancellation()",
+      "layersAndConcentrationUseDamageBeforeTempHp()",
+      "savesChecksAndDeathHaveDistinctNaturalRules()",
+      "noDamageDiceUntilReactionAndNeverWhenShieldStopsHit()",
+      "nonStackingImmunityThresholdAndHalfSave()"
+    ],
+    "InitiativeConditionsTest": [
+      "debuff sources do not stack and never persist on another attack()",
+      "surprise selects the lesser face and never skips the player while identical monsters roll together()",
+      "validate roster before consuming entropy and recover only the current actor turn pools()",
+      "ties use supplied table order and advantage cancels surprise()",
+      "prone advantage and helpless critical use actual distance including height()",
+      "special detection negates invisibility and an incapacitated source cannot roll()"
+    ],
+    "SituationControlsTest": [
+      "crossing several milestones and retrying at capacity creates a single fact after restart()",
+      "a veto cannot be smuggled into a consequence and passing the phone never transfers authorship()",
+      "the same pressure can conceal different promises and witnesses even with clocks disabled()",
+      "different words world and metaclass do not change the effect of a verified cause()"
+    ],
+    "SituationTrialTest": [
+      "stopped source is never restored by later noise or reloading()",
+      "same accepted draft supports a free method an audible approach and an intact original after reopening()",
+      "a private clue only reveals the matching process to its witness()",
+      "retry after reopen does not repeat milestones and a stale change or foreign choice fails()"
+    ],
+    "TabletopRuleProbeTest": [
+      "poison hinders a check but not an unrelated save and two disadvantages still cancel against one advantage()",
+      "a reaction spent before the first turn recharges on that actors turn only()"
+    ]
+  }
+}

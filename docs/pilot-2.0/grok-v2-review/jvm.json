@@ -1,0 +1,112 @@
+{
+  "revision": "9df4f13552cfb1cd4fdd0aa8c6278374a839339f",
+  "runtime": "OpenJDK 21.0.13.1",
+  "directory": "pilot-v2",
+  "level": "JVM tests. No browser, physical device or player session.",
+  "selected_command": "./gradlew --no-daemon --offline --console=plain --max-workers=3 :server-app:test --tests '*InitiativeConditionsTest' --tests '*Dev4ConditionLifecycleTest'",
+  "selected_subset": {
+    "tests": 13,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "full_command": "./gradlew --no-daemon --offline --console=plain --max-workers=3 test",
+  "full": {
+    "tests": 300,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "modules": {
+    "ai-director": {
+      "tests": 82,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "arch-tests": {
+      "tests": 23,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "catalog-store": {
+      "tests": 43,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "core-rules": {
+      "tests": 66,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "observer-projection": {
+      "tests": 12,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "server-app": {
+      "tests": 60,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "world-skin": {
+      "tests": 14,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    }
+  },
+  "selected_and_architecture": [
+    {
+      "name": "ai.aetherion.arch.ArchitectureGatesTest",
+      "tests": 6,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0,
+      "cases": [
+        "core accepts only domain stdlib and JVM implementation types()",
+        "production dependencies obey every directed module boundary()",
+        "core cannot call nondeterministic clocks randomness IO or UI accessors()",
+        "ICU bytecode and imports belong only to world skin formatter adapter()",
+        "domain values components and events have only final instance fields()",
+        "all seven production modules have bytecode and source coverage()"
+      ]
+    },
+    {
+      "name": "ai.aetherion.server.Dev4ConditionLifecycleTest",
+      "tests": 7,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0,
+      "cases": [
+        "only hp caused unconsciousness ends with hp recovery()",
+        "poison affects either check participant and cancels advantage but not a saving throw()",
+        "zero hp unconsciousness persists through stabilization and temp hp and waking leaves prone()",
+        "initiative applies scoped modifiers once including a bonus die and surprise cancellation()",
+        "crawl and difficult ground are additive while forced movement spends nothing()",
+        "dying by failed saves and by damage both end the hp based unconscious state()",
+        "attack on fallen actor within five feet causes critical failures before a death save()"
+      ]
+    },
+    {
+      "name": "ai.aetherion.server.InitiativeConditionsTest",
+      "tests": 6,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0,
+      "cases": [
+        "debuff sources do not stack and never persist on another attack()",
+        "surprise selects the lesser face and never skips the player while identical monsters roll together()",
+        "validate roster before consuming entropy and recover only the current actor turn pools()",
+        "ties use supplied table order and advantage cancels surprise()",
+        "prone advantage and helpless critical use actual distance including height()",
+        "special detection negates invisibility and an incapacitated source cannot roll()"
+      ]
+    }
+  ]
+}
