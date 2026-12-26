@@ -102,6 +102,20 @@ test('only the complete one-line Kotlin wrapper is exposed', () => {
   }
 });
 
+test('opaque game identity crosses the wrapper outside the unchanged handoff projection', () => {
+  const view = {phase:'HANDOFF',revision:5,seat:'p2'};
+  const envelope = {status:200,view,gameId:'a'.repeat(32)};
+  assert.deepEqual(campaignEnvelope(JSON.stringify(envelope)),envelope);
+  assert.deepEqual(Object.keys(envelope.view).sort(),['phase','revision','seat']);
+  for (const gameId of [null,0,{},'', 'A'.repeat(32),'a'.repeat(31),'a'.repeat(33)]) {
+    assert.throws(() => campaignEnvelope(JSON.stringify({...envelope,gameId})));
+  }
+  for (const invalid of [{...envelope,secret:'private'},{...envelope,view:null},
+    ...[400,409,503].map(status => ({status,view:null,gameId:envelope.gameId}))]) {
+    assert.throws(() => campaignEnvelope(JSON.stringify(invalid)));
+  }
+});
+
 test('real child stdin preserves exact bytes; timeout and noisy output fail closed', async () => {
   const home = await fresh();
   await mkdir(join(home, 'bin'));
@@ -112,6 +126,9 @@ test('real child stdin preserves exact bytes; timeout and noisy output fail clos
   const raw = Buffer.from(' {"duplicate":1,"duplicate":2}\n');
   assert.deepEqual(await run(captured, raw), {status:200,view:null});
   assert.deepEqual(await readFile(captured), raw);
+  const bound = {status:200,view:{phase:'HANDOFF',revision:5,seat:'p2'},gameId:'a'.repeat(32)};
+  await writeFile(script, 'cat > "$3"\nprintf \'%s\\n\' \'' + JSON.stringify(bound) + '\'\n');
+  assert.deepEqual(await run(captured, raw),bound,'real child preserves top-level identity without altering view');
   await writeFile(script, 'exec /bin/sleep 10\n');
   const begin = Date.now();
   await assert.rejects(campaignRunner(home, process.env, {timeout:30,output:1024})(captured, read), {status:503});

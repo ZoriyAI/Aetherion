@@ -45,7 +45,7 @@ through its adapter. Run the shared MessageFormatterPort contract on both platfo
 Develop and release Pilot 2 only. Freeze Pilot 1, including its maintenance branches.
 Treat prior Pilot 1 reports as historical evidence. Do not edit, deploy or request
 new patches for Pilot 1. Keep approved reference art and data separate from legacy code.
-The Wi-Fi entry opens sample item saves. Gameplay is a separate milestone.
+The item preview is separate from the shared-phone campaign. Verify gameplay through the campaign client.
 The dev.1 roadmap is historical. Consult ../docs/pilot-2.0/README.md for current instructions.
 Check current implementation before applying old tasks or audit patches.
 
@@ -111,3 +111,19 @@ One phone serves the table. Never require a second device or a human GM.
 Model selection and credentials belong to the server. An explicitly configured
 cluster gateway can replace local inference. Retrieve episodes only from the
 current observer's journal projection. Similarity cannot establish facts.
+
+## Owner milestone and campaign continuity
+
+Use [the dev.21 criteria](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) throughout dev.18–21.
+During each release, use the research assistant plus available local and cluster helpers.
+Check primary published rules and first-person player and GM accounts independently of Gemini.
+Turn findings into reproducible tests in a real campaign. Keep human acceptance separate.
+A model suggestion, a catalog row and a green isolated test cannot establish tabletop fidelity.
+
+Follow [ADR-0046](docs/adr/ADR-0046-campaign-history.md). Persist the entire accepted
+session from world creation, causal changes and object origins. Use third normal form,
+automatic integer keys, stable game/session identities, explicit foreign keys, dictionaries,
+creation and modification times and an independent world clock. Preserve role visibility.
+The players must be able to pause and resume without explaining the game to either AI.
+Keep generated objects inside their game. Defer export and shared-library ingestion until
+the owner requests them after actual play.

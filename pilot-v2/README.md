@@ -1,5 +1,7 @@
 # Aetherion Pilot 2.0
 
+[Рубеж dev.21](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](docs/adr/ADR-0046-campaign-history.md) · Работа над dev.18.
+
 [Запуск dev.17](../docs/pilot-2.0/LAUNCH-dev.17-RU.md) · [Проверка каталога и кампании](docs/architecture/GEMINI-07-REVIEW-RU.md). Ниже сохранены предыдущие этапы.
 
 [Проверка второго аудита Gemini](docs/architecture/GEMINI-02-REVIEW-RU.md) · Уязвимость скелета, автопровал, выбор при потере концентрации, захват и очарование. Приведены воспроизводимые проверки и границы игры по ссылке.

@@ -94,9 +94,18 @@ interface CampaignTransaction {
 
     /** Null expectedVersion means create only. Updates must advance by exactly one. */
     fun save(save: CampaignSave, expectedVersion: Long? = null)
+
+    /** Append after saving the same revision, or IMPORT an unjournaled save before updating it. */
+    fun appendEvent(id: CampaignId, event: CampaignEvent)
+
+    /** Ordered ascending, with revisions in (after, through]. Use after = -1 to include revision zero. */
+    fun history(id: CampaignId, after: Long, through: Long): List<CampaignEvent>
 }
 
 interface CampaignStoragePort : CampaignTransaction {
+    /** Stable internal game identity; null until the first CREATE/IMPORT has been recorded. */
+    fun gameId(id: CampaignId): String?
+
     fun <T> transaction(action: (CampaignTransaction) -> T): T
 }
 

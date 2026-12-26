@@ -1,0 +1,90 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.StorageFailure
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.ArrayNode
+import com.fasterxml.jackson.databind.node.ObjectNode
+import java.security.MessageDigest
+import java.util.HexFormat
+
+/** Private replay codec. An array edit keeps the unchanged prefix and replaces only its tail. */
+internal object CampaignDelta {
+    fun encode(before: CampaignSessionV2?, after: CampaignSessionV2): String {
+        val start = tree(before)
+        val end = tree(after)
+        val delta = trialJson.createObjectNode().put("format", 1).put("from", hash(start)).put("to", hash(end))
+        delta.put("worldMinute", after.minute)
+        changes(start, end, emptyList(), delta.putArray("edits"))
+        return delta.toString()
+    }
+
+    fun verifyHead(delta: String, state: CampaignSessionV2) {
+        val entry = trialJson.readTree(delta)
+        if (entry.required("to").textValue() != hash(tree(state)) || !matchesTime(entry, state.minute)) {
+            throw StorageFailure.Integrity("History and snapshot disagree")
+        }
+    }
+
+    private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
+        val value = delta.path("worldMinute")
+        return value.isIntegralNumber && value.canConvertToLong() && value.longValue() == minute
+    }
+
+    private fun tree(state: CampaignSessionV2?): ObjectNode =
+        if (state == null) trialJson.createObjectNode() else trialJson.valueToTree(state)
+
+    private fun hash(root: ObjectNode): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(trialJson.writeValueAsBytes(root)))
+
+    private fun changes(old: ObjectNode, new: ObjectNode, path: List<String>, edits: ArrayNode) {
+        (old.fieldNames().asSequence() + new.fieldNames().asSequence()).distinct().forEach { name ->
+            val left = old.get(name)
+            val right = new.get(name)
+            val at = path + name
+            when {
+                left == right -> Unit
+                left is ObjectNode && right is ObjectNode -> changes(left, right, at, edits)
+                left is ArrayNode && right is ArrayNode -> tail(left, right, edit(edits, at))
+                right == null -> edit(edits, at).put("absent", true)
+                else -> edit(edits, at).set<JsonNode>("value", right)
+            }
+        }
+    }
+
+    private fun edit(edits: ArrayNode, path: List<String>): ObjectNode =
+        edits.addObject().also { it.set<JsonNode>("path", trialJson.valueToTree(path)) }
+
+    private fun tail(old: ArrayNode, new: ArrayNode, edit: ObjectNode) {
+        val limit = minOf(old.size(), new.size())
+        val length = (0 until limit).firstOrNull { old[it] != new[it] } ?: limit
+        val suffix = edit.put("keep", length).putArray("tail")
+        for (index in length until new.size()) suffix.add(new[index])
+    }
+
+    fun apply(root: ObjectNode, encoded: String) {
+        val delta = trialJson.readTree(encoded)
+        require(delta.required("format").intValue() == 1 && delta.required("from").textValue() == hash(root))
+        val edits = delta.required("edits")
+        require(edits.isArray)
+        edits.forEach { replayEdit(root, it) }
+        require(delta.required("to").textValue() == hash(root))
+        require(matchesTime(delta, root.required("minute").longValue()))
+    }
+
+    private fun replayEdit(root: ObjectNode, edit: JsonNode) {
+        val path = edit.required("path").map { requireNotNull(it.textValue()) }
+        val parent = path.dropLast(1).fold(root) { node, key -> node.required(key) as ObjectNode }
+        val name = path.last()
+        when {
+            edit.has("keep") -> {
+                val array = parent.required(name) as ArrayNode
+                val length = edit.required("keep").intValue()
+                require(length in 0..array.size())
+                while (array.size() > length) array.remove(array.size() - 1)
+                array.addAll(edit.required("tail") as ArrayNode)
+            }
+            edit.path("absent").booleanValue() -> requireNotNull(parent.remove(name))
+            else -> parent.set<JsonNode>(name, edit.required("value"))
+        }
+    }
+}

@@ -69,11 +69,15 @@ internal class TurnDispatcher(
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall) }
 
-    fun read(id: CampaignId) = storage.load(id)?.let { decode(it).publicView(battle) }
+    fun read(id: CampaignId) = storage.load(id)?.let { checkedSnapshot(it).publicView(battle) }
+
+    private fun checkedSnapshot(save: CampaignSave) = decode(save).also {
+        CampaignChronicle.verifySnapshot(storage, save.campaignId, it)
+    }
 
     fun dispatch(id: CampaignId, command: CampaignCommand): Map<String, Any?> {
         val base = storage.load(id)
-        val current = base?.let(::decode)
+        val current = base?.let(::checkedSnapshot)
         if (command.repeatOf(current?.base)) return requireNotNull(current).publicView(battle)
         validateRevision(command, current?.base)
         val change: () -> CampaignSessionV2 = if (current == null) {
@@ -87,7 +91,7 @@ internal class TurnDispatcher(
             val actual = tx.load(id)
             if (actual != base) return@transaction concurrentResult(actual, command)
             val result = change()
-            write(tx, id, result, command, current?.base)
+            write(tx, id, result, command, current)
         }
     }
 
@@ -102,12 +106,13 @@ internal class TurnDispatcher(
         id: CampaignId,
         result: CampaignSessionV2,
         command: CampaignCommand,
-        current: CampaignSessionV1?,
+        current: CampaignSessionV2?,
     ): Map<String, Any?> {
-        val latest = result.base.copy(receipts = current?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
+        val latest = result.base.copy(receipts = current?.base?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
         val save = CampaignSave(id, 1, format, pin, latest.revision, trialJson.writeValueAsString(result.copy(base = latest)))
-        val view = decode(save).publicView(battle)
-        tx.save(save, current?.revision)
+        val after = decode(save)
+        val view = after.publicView(battle)
+        CampaignChronicle.commit(tx, save, command, current, after)
         return view
     }
 

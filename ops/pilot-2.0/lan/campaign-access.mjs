@@ -21,11 +21,15 @@ export function campaignEnvironment(source) {
 export function campaignEnvelope(stdout) {
   requireThat(typeof stdout === 'string' && /^[^\r\n]+\n?$/.test(stdout));
   const value = JSON.parse(stdout);
-  requireThat(value && Object.keys(value).length === 2 && Object.hasOwn(value, 'view'));
+  requireThat(value && typeof value === 'object' && !Array.isArray(value));
+  const bound = Object.hasOwn(value, 'gameId');
+  requireThat(Object.keys(value).length === (bound ? 3 : 2) && Object.hasOwn(value, 'view'));
   requireThat([200, 400, 409, 503].includes(value.status));
   requireThat(value.status === 200
     ? value.view === null || typeof value.view === 'object' && !Array.isArray(value.view)
     : value.view === null);
+  requireThat(!bound || value.status === 200 && value.view !== null
+    && typeof value.gameId === 'string' && /^[a-f0-9]{32}$/.test(value.gameId));
   return value;
 }
 

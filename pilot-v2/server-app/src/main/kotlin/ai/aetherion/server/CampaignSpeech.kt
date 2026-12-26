@@ -52,6 +52,7 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
             emptyList()
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
+        tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
         if (state.battle != null) tree.put("duelClosed", true)
         tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))
         tree.put("restMinutesElapsed", state.minute)

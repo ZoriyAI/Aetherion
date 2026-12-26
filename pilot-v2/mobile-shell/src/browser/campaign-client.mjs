@@ -3,16 +3,19 @@ export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
-export function commandFor(view, verb, input, starter, operation = operationId()) {
+const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb)) throw Error('INVALID_COMMAND');
-  return {operation, expected:view?.revision ?? 0, seat:view?.seat ?? starter, verb, input};
+  if (gameId !== null && !validGameId(gameId)) throw Error('INVALID_COMMAND');
+  return {operation, expected:view?.revision ?? 0, seat:view?.seat ?? starter, verb, input, ...(gameId === null ? {} : {gameId})};
 }
 export function validateRecovery(value) {
   if (value === null) return null;
-  const keys = ['operation','expected','seat','verb','input'];
+  const keys = ['operation','expected','seat','verb','input',...(Object.hasOwn(value ?? {},'gameId') ? ['gameId'] : [])];
   if (!value || Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value,key))
     || !/^[0-9a-f]{32}$/.test(value.operation) || !Number.isSafeInteger(value.expected) || value.expected < 0
     || !/^p[1-4]$/.test(value.seat) || !campaignVerbs.includes(value.verb)
+    || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)) throw Error('INVALID_RECOVERY');
   return value;
 }
@@ -118,12 +121,17 @@ function validateLine(value) {
     || !['FREE','QUESTION','FOLLOW','DECLINE'].includes(value.kind)) throw Error('INVALID_RESPONSE');
 }
 export async function campaignRequest(input = {}, fetcher = globalThis.fetch, signal) {
+  return (await campaignResponse(input,fetcher,signal)).view;
+}
+async function campaignResponse(input, fetcher, signal) {
   const response = await fetcher('/api/campaign', {method:'POST', credentials:'same-origin', cache:'no-store',
     headers:{'Content-Type':'application/json','X-Preview':'1'}, body:JSON.stringify(input), signal});
   if (!response.ok) throw Error(String(response.status));
   const result = await response.json();
   if (!result || result.status !== response.status || !Object.hasOwn(result,'view') || input.operation && result.view === null) throw Error('INVALID_RESPONSE');
-  return validateCampaignView(result.view);
+  if (Object.hasOwn(result,'gameId') && (!validGameId(result.gameId) || result.view === null)
+    || Object.hasOwn(input,'gameId') && result.gameId !== input.gameId) throw Error('INVALID_RESPONSE');
+  return {...result,view:validateCampaignView(result.view)};
 }
 
 export class CampaignClient {
@@ -138,9 +146,11 @@ export class CampaignClient {
     this.busy = false;
     this.fault = null;
     this.pending = null;
+    this.gameId = null;
     this.storageFault = false;
     try { this.pending = validateRecovery(JSON.parse(storage?.getItem('p2campaignOperation') ?? 'null')); }
     catch { this.storageFault = true; }
+    this.gameId = this.pending?.gameId ?? null;
   }
   persist() {
     try { this.storage?.setItem('p2campaignOperation', JSON.stringify(this.pending)); }
@@ -152,12 +162,17 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
-    this.pending = commandFor(this.view, verb, input, starter, operationId(this.random));
+    this.pending = commandFor(this.view, verb, input, starter, operationId(this.random), this.gameId);
     this.persist();
     return this.perform(this.pending);
   }
   async retry() {
     if (this.busy) return false;
+    if (this.pending && (!this.loaded || !this.pending.gameId)) {
+      const pending = this.pending;
+      if (!await this.resume()) return false;
+      if (this.pending !== pending) return true;
+    }
     return this.perform(this.pending ?? {});
   }
   async perform(body) {
@@ -167,12 +182,14 @@ export class CampaignClient {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      this.adopt(await campaignRequest(body, this.fetcher, controller.signal));
+      const result = await campaignResponse(body, this.fetcher, controller.signal);
+      this.adopt(result.view,result.gameId ?? null);
       this.loaded = true;
       if (body.operation) { this.pending = null; this.persist(); }
       return true;
     } catch (error) {
       this.fault = error.message;
+      if (error.message === 'INVALID_RESPONSE') this.loaded = false;
       if (['400','403','409'].includes(error.message) && body.operation) {
         this.pending = null;
         this.persist();
@@ -185,18 +202,21 @@ export class CampaignClient {
       this.changed(this);
     }
   }
-  adopt(view) {
+  adopt(view, gameId = null) {
+    if (this.gameId !== null && gameId !== this.gameId) throw Error('INVALID_RESPONSE');
     const previous = this.view;
     if (previous && (!view || view.revision < previous.revision
       || view.revision === previous.revision && (view.seat !== previous.seat || view.phase !== previous.phase))) {
       throw Error('INVALID_RESPONSE');
     }
+    this.gameId = gameId;
     this.view = view;
     if (this.isPendingStale(view)) { this.pending = null; this.persist(); }
     else if (view?.phase === 'HANDOFF') this.persist();
   }
   isPendingStale(view) {
     if (!this.pending) return false;
+    if ((this.pending.gameId ?? null) !== this.gameId) return true;
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
@@ -205,7 +225,8 @@ export class CampaignClient {
   }
   async refreshAfterConflict(signal) {
     try {
-      this.adopt(await campaignRequest({}, this.fetcher, signal));
+      const result = await campaignResponse({}, this.fetcher, signal);
+      this.adopt(result.view,result.gameId ?? null);
       this.loaded = true;
     } catch (error) {
       this.loaded = false;

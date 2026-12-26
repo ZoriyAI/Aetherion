@@ -9,6 +9,7 @@ import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.StorageFailure
 import ai.aetherion.rules.DicePort
 import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.node.ObjectNode
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.SecureRandom
@@ -19,10 +20,14 @@ internal fun campaignConsole(args: Array<String>) {
         val content = System.`in`.readNBytes(16385)
         require(content.size in 2..16384)
         val tree = trialJson.readTree(content)
-        require(tree.isObject)
+        require(tree is ObjectNode)
+        val gameId = tree.remove("gameId")?.let {
+            require(it.isTextual && it.textValue().matches(Regex("[a-f0-9]{32}")))
+            it.textValue()
+        }
         val cmd = if (tree.isEmpty) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
         val directory = Files.createDirectories(Path.of(args[2]))
-        mapOf("status" to 200, "view" to campaignRequest(Path.of(args[1]), directory, cmd))
+        campaignRequest(Path.of(args[1]), directory, cmd, gameId)
     } catch (_: StorageFailure.Conflict) {
         errorResponse(409)
     } catch (_: JsonProcessingException) {
@@ -37,19 +42,40 @@ internal fun campaignConsole(args: Array<String>) {
 
 private fun errorResponse(code: Int) = mapOf("status" to code, "view" to null)
 
-private fun campaignRequest(file: Path, directory: Path, command: CampaignCommand?): Map<String, Any?>? {
+private fun campaignRequest(file: Path, directory: Path, command: CampaignCommand?, gameId: String?): Map<String, Any?> {
     val id = CampaignId("table")
     val random = SecureRandom()
     val dice = DicePort { random.nextInt(it.value) + 1 }
-    val recall = if (System.getenv("AETHERION_RECALL") == "0") null else LocalEpisodeRecall(directory)
     val model = StoryPort(::requestStory)
     return SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
         val pin = CampaignCatalogPin(catalog.identity.snapshotSha256, catalog.identity.registrySha256)
         SqliteCampaignStorageAdapter(directory.resolve("campaign.sqlite"), directory.resolve("backups")).use { storage ->
+            val current = storage.gameId(id)
+            verifyGame(gameId, current)
+            val recall = gameRecall(directory, current)
             val turns = TurnDispatcher(storage, pin, model, catalog, dice, recall)
-            turns.handle(id, command)
+            val view = turns.handle(id, command)
+            response(view, storage.gameId(id))
         }
     }
+}
+
+// Legacy saves have no durable identity until their first committed migration.
+private fun gameRecall(directory: Path, gameId: String?): EpisodeRecall? {
+    if (gameId == null || System.getenv("AETHERION_RECALL") == "0") return null
+    val index = LocalEpisodeRecall(directory)
+    val scope = CampaignId(gameId)
+    return EpisodeRecall { _, line, publicHistory -> index.search(scope, line, publicHistory) }
+}
+
+private fun verifyGame(requested: String?, current: String?) {
+    if (requested != null && current != requested) throw StorageFailure.Conflict("Wrong campaign")
+}
+
+private fun response(view: Map<String, Any?>?, gameId: String?) = buildMap<String, Any?> {
+    put("status", 200)
+    put("view", view)
+    if (view != null && gameId != null) put("gameId", gameId)
 }
 
 private fun requestStory(role: ai.aetherion.ai.StoryRole, context: String): String = try {

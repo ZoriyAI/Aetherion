@@ -74,10 +74,14 @@ test('a disconnected operation retries the exact bytes and resumes after a new c
   await client.resume();
   assert.equal(await client.command('EDIT',{premise:'A different world'}),false);
   assert.equal(await client.command('ACCEPT'),false);
-  const restarted = new CampaignClient({storage,fetcher:async (_,request) => {sent.push(request.body); return response(draft(3));}});
+  const restarted = new CampaignClient({storage,fetcher:async (_,request) => {
+    sent.push(request.body);
+    return response(draft(request.body === '{}' ? 2 : 3));
+  }});
   assert.ok(restarted.pending);
   assert.equal(await restarted.retry(),true);
-  assert.equal(sent[1],sent[2]);
+  assert.equal(sent[2],'{}','restored retry first verifies the current game');
+  assert.equal(sent[1],sent[3]);
   assert.equal(restarted.view.revision,3);
   assert.equal(storage.getItem('p2campaignOperation'),'null');
 });

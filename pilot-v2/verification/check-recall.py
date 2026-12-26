@@ -63,6 +63,7 @@ def ask(enabled=True):
 
 with HTTPServer(("127.0.0.1", 0), Story) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    scopes = set()
     for name in ("first", "second"):
         directory, revision, seat = ROOT / name, 0, "p1"
         group = [dict(seat=who, character=who, basis="ROGUE", skin=None) for who in ("p1", "p2")]
@@ -78,7 +79,12 @@ with HTTPServer(("127.0.0.1", 0), Story) as server:
             seat = "p2"
             command("REVEAL", {})
             assert ask() == [promise], "a shared scene is public and indexed separately for the second viewer"
+        with sqlite3.connect((directory / "campaign.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+            [(game_id,)] = db.execute("SELECT game_id FROM campaign_identity").fetchall()
+            assert game_id not in scopes and len(game_id) == 32
+            scopes.add(game_id)
         with sqlite3.connect((directory / "episode-index.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+            assert db.execute("SELECT DISTINCT campaign FROM episodes").fetchall() == [(game_id,)]
             rows = db.execute("SELECT observer, length(vector), typeof(vector) FROM episodes ORDER BY observer").fetchall()
             assert rows == [(s, 1536, "blob") for s in (["p1", "p2"] if name == "first" else ["p1"])], rows
         assert promise.encode() not in (directory / "episode-index.sqlite").read_bytes()

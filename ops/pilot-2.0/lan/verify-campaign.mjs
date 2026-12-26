@@ -59,7 +59,11 @@ async function browser() {
   assert.equal(page.status, 200);
   return page.headers['set-cookie'][0].split(';')[0];
 }
+const games = new Map();
 async function send(cookie, command, expected = 200) {
+  if (games.has(cookie) && command?.verb && command.verb !== 'CREATE') {
+    command = {gameId:games.get(cookie), ...command};
+  }
   const response = await http(origin + '/api/campaign', {method:'POST',
     body:typeof command === 'string' ? command : JSON.stringify(command),
     headers:{Origin:origin, 'X-Preview':'1', 'Content-Type':'application/json', Cookie:cookie}});
@@ -67,7 +71,15 @@ async function send(cookie, command, expected = 200) {
   assert.equal(response.status, expected);
   const result = JSON.parse(response.text);
   assert.equal(result.status, expected);
-  assert.deepEqual(Object.keys(result).sort(), ['status','view']);
+  if (expected === 200 && result.view !== null) {
+    assert.deepEqual(Object.keys(result).sort(), ['gameId','status','view']);
+    assert.match(result.gameId, /^[a-f0-9]{32}$/);
+    if (games.has(cookie)) assert.equal(result.gameId, games.get(cookie), 'identity must survive reload');
+    else {
+      assert.ok(![...games.values()].includes(result.gameId), 'each new game receives a distinct identity');
+      games.set(cookie, result.gameId);
+    }
+  } else assert.deepEqual(Object.keys(result).sort(), ['status','view']);
   if (expected !== 200) assert.equal(result.view, null);
   return validateCampaignView(result.view);
 }
@@ -96,6 +108,11 @@ try {
     await send(cookie, {...create, operation:randomBytes(16).toString('hex')}, 409);
     const duplicate = JSON.stringify(command(view.revision, seat, 'REJECT')).replace('"verb":"REJECT"', '"verb":"ACCEPT","verb":"REJECT"');
     await send(cookie, duplicate, 400);
+    if (count === 4) {
+      const edit = command(view.revision, seat, 'EDIT', {premise:'Другая игра'});
+      await send(cookie, {...edit, gameId:games.get(solo)}, 409);
+      assert.equal(modelCalls, before, 'mismatched game must be rejected before the Architect');
+    }
     await send(cookie, JSON.stringify({}) + ' {}', 400);
     assert.deepEqual(await send(cookie, {}), view);
     assert.equal(modelCalls, before);

@@ -7,8 +7,21 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 @JvmRecord
 internal data class WorldDraft(val group: Company, val world: Setting)
 
-internal fun campaignDraft(group: Company, director: StoryPort): CampaignSessionV2 {
+internal fun campaignDraft(group: Company, director: StoryPort, editing: CampaignSessionV2? = null): CampaignSessionV2 {
     val context = trialJson.valueToTree<ObjectNode>(group).put("sceneResidents", true)
+    if (editing != null) {
+        require(editing.base.phase == CampaignPhase.DRAFT)
+        context.set<ObjectNode>(
+            "editingDraft",
+            trialJson.valueToTree(
+                mapOf(
+                    "group" to editing.base.story.group,
+                    "world" to editing.base.story.world,
+                    "people" to editing.residents.publicPeople(editing.base.story.world),
+                ),
+            ),
+        )
+    }
     val raw = director.propose(StoryRole.ARCHITECT, context.toString())
     return modelOutput {
         require(raw.length in 2..8192)
@@ -38,7 +51,7 @@ internal fun revise(state: CampaignSessionV2, cmd: CampaignCommand, director: St
     val group = base.story.group
     if (cmd.verb == CampaignVerb.EDIT) {
         cmd.fields("premise")
-        val edited = campaignDraft(group.copy(premise = cmd.text("premise")), director)
+        val edited = campaignDraft(group.copy(premise = cmd.text("premise")), director, state.takeIf { base.phase == CampaignPhase.DRAFT })
         if (base.phase != CampaignPhase.DRAFT) return edited
         return edited.copy(
             base = edited.base.copy(previous = base.previous + WorldDraft(group, base.story.world)),

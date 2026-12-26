@@ -4,7 +4,6 @@ import ai.aetherion.domain.CampaignCatalogPin
 import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignSave
 import ai.aetherion.domain.CampaignStoragePort
-import ai.aetherion.domain.CampaignTransaction
 import ai.aetherion.domain.StorageFailure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -73,57 +72,4 @@ class SqliteCampaignStorageContractTest : CampaignStorageContractTest() {
 
 class FakeCampaignStorageContractTest : CampaignStorageContractTest() {
     override fun withStorage(action: (CampaignStoragePort) -> Unit) = action(FakeCampaignStorage())
-}
-
-internal class FakeCampaignStorage : CampaignStoragePort {
-    private var saves = emptyMap<CampaignId, CampaignSave>()
-
-    override fun load(id: CampaignId): CampaignSave? = saves[id]
-
-    override fun save(save: CampaignSave, expectedVersion: Long?) {
-        val previous = saves[save.campaignId]
-        if (previous == null && expectedVersion != null || previous != null && expectedVersion != previous.stateVersion) {
-            throw StorageFailure.Conflict("Campaign state version conflict")
-        }
-        if (previous != null) validateUpdate(previous, save)
-        saves = saves + (save.campaignId to save)
-    }
-
-    override fun <T> transaction(action: (CampaignTransaction) -> T): T {
-        val original = saves
-        val session = FakeTransaction(this)
-        try {
-            return action(session)
-        } catch (failure: Throwable) {
-            saves = original
-            throw failure
-        } finally {
-            session.finish()
-        }
-    }
-
-    private fun validateUpdate(previous: CampaignSave, save: CampaignSave) {
-        if (save.stateVersion != previous.stateVersion + 1) throw StorageFailure.Conflict("Version must advance")
-        if (previous.pin != save.pin || previous.saveSchemaVersion != save.saveSchemaVersion) {
-            throw StorageFailure.Integrity("Protected pin or schema")
-        }
-    }
-}
-
-private class FakeTransaction(private val storage: FakeCampaignStorage) : CampaignTransaction {
-    private var active = true
-
-    override fun load(id: CampaignId): CampaignSave? {
-        check(active)
-        return storage.load(id)
-    }
-
-    override fun save(save: CampaignSave, expectedVersion: Long?) {
-        check(active)
-        storage.save(save, expectedVersion)
-    }
-
-    fun finish() {
-        active = false
-    }
 }

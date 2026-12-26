@@ -43,7 +43,7 @@ for (const [name,view] of [['revision',play(6)],['seat',play(5,'p2')],['older sa
 
 test('same-turn reads retain exact request for explicit retry including 503',async () => {
   const pending = speech();
-  const {client,storage,sent} = restored(pending,[response(play()),response(null,503),response(play(6))]);
+  const {client,storage,sent} = restored(pending,[response(play()),response(play()),response(null,503),response(play()),response(play(6))]);
   assert.equal(await client.resume(),true);
   assert.deepEqual(client.pending,pending);
   assert.equal(await client.command('ROLL'),false);
@@ -52,31 +52,36 @@ test('same-turn reads retain exact request for explicit retry including 503',asy
   assert.equal(client.fault,'503');
   assert.equal(storage.getItem(key),JSON.stringify(pending));
   assert.equal(await client.retry(),true);
-  assert.equal(sent[1],sent[2]);
+  assert.equal(sent[1],'{}');
+  assert.equal(sent[3],'{}');
+  assert.equal(sent[2],sent[4]);
   assert.equal(client.pending,null);
 });
 
 test('lost CREATE can resume an absent save and explicitly retry its original envelope',async () => {
   const pending = commandFor(null,'CREATE',company,'p1',operation);
-  const {client,storage,sent} = restored(pending,[response(null),response({...play(1),phase:'DRAFT'})]);
+  const {client,storage,sent} = restored(pending,[response(null),response(null),response({...play(1),phase:'DRAFT'})]);
   assert.equal(await client.resume(),true);
   assert.deepEqual(client.pending,pending);
   assert.equal(await client.retry(),true);
-  assert.equal(sent[1],JSON.stringify(pending));
+  assert.equal(sent[1],'{}');
+  assert.equal(sent[2],JSON.stringify(pending));
   assert.equal(storage.getItem(key),'null');
 });
 
 test('lost REVEAL stays retryable only on its exact opaque handoff revision',async () => {
   const view = handoff();
   const pending = commandFor(view,'REVEAL',{},null,operation);
-  const {client,storage,sent} = restored(pending,[response(view),response(null,503),response(play(7,'p2'))]);
+  const {client,storage,sent} = restored(pending,[response(view),response(view),response(null,503),response(view),response(play(7,'p2'))]);
   assert.equal(await client.resume(),true);
   assert.deepEqual(client.pending,pending);
   assert.deepEqual(Object.keys(JSON.parse(storage.getItem(key)).input),[]);
   assert.equal(await client.retry(),false);
   assert.equal(client.fault,'503');
   assert.equal(await client.retry(),true);
-  assert.equal(sent[1],sent[2]);
+  assert.equal(sent[1],'{}');
+  assert.equal(sent[3],'{}');
+  assert.equal(sent[2],sent[4]);
   assert.equal(storage.getItem(key),'null');
 });
 
@@ -110,13 +115,14 @@ test('live handoff clears pending text before changed callback observes the curt
 
 for (const status of [400,403,409]) {
   test('terminal ' + status + ' settles restored operation; conflict refresh never replays it',async () => {
-    const {client,storage,sent} = restored(speech(),[response(null,status),response(handoff())]);
+    const {client,storage,sent} = restored(speech(),[response(play()),response(null,status),response(handoff())]);
     assert.equal(await client.retry(),false);
     assert.equal(client.fault,String(status));
     assert.equal(client.pending,null);
     assert.equal(storage.getItem(key),'null');
-    assert.equal(sent.length,status === 409 ? 2 : 1);
-    if (status === 409) { assert.equal(sent[1],'{}'); assert.equal(client.view.phase,'HANDOFF'); }
+    assert.equal(sent[0],'{}','restored retry first verifies the current game');
+    assert.equal(sent.length,status === 409 ? 3 : 2);
+    if (status === 409) { assert.equal(sent[2],'{}'); assert.equal(client.view.phase,'HANDOFF'); }
   });
 }
 
