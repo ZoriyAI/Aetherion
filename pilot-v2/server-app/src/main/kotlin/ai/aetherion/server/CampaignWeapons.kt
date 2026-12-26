@@ -9,6 +9,7 @@ import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.MagicNature
 import ai.aetherion.domain.WeaponCategory
 import ai.aetherion.domain.WeaponFacts
+import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.domain.WeaponProperty
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CheckAbility
@@ -24,7 +25,7 @@ internal data class CampaignWeapon(
     val damageModifier: Int,
 )
 
-/** ADR-0040: ordinary one-handed melee use only, without mastery or Light attack grants. */
+/** ADR-0040: one-handed melee. Mastery requires a separate class choice under ADR-0050. */
 internal class CampaignWeapons(catalog: CatalogRepository) {
     private val entries = ReviewedCampaignWeaponPolicy.read(catalog).associate { row ->
         row.id to Entry(row.category == WeaponCategory.SIMPLE_MELEE, requireNotNull(row.facts.equipment?.weapon))
@@ -32,6 +33,26 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
 
     fun options(): List<Map<String, Any>> = entries.map { (id, entry) ->
         mapOf("id" to id.raw, "finesse" to (WeaponProperty.FINESSE in entry.facts.properties))
+    }
+
+    fun trainingOptions(basis: ClassBasis): List<Map<String, String>> = entries
+        .filterValues { eligible(basis, it) }
+        .map { (id, entry) -> mapOf("id" to id.raw, "mastery" to entry.facts.mastery.name) }
+
+    fun mastery(basis: ClassBasis, id: String): WeaponMastery {
+        val entry = requireNotNull(entries[BlueprintId(id)])
+        require(eligible(basis, entry))
+        return entry.facts.mastery
+    }
+
+    private fun eligible(basis: ClassBasis, entry: Entry): Boolean {
+        val props = entry.facts.properties
+        return basis.masteryLimit() > 0 &&
+            CharacterSheetClassRules.forClass(basis).weapons.proficient(
+                entry.simple,
+                WeaponProperty.LIGHT in props,
+                WeaponProperty.FINESSE in props,
+            )
     }
 
     fun resolve(sheet: CharacterSheet, id: String, ability: String): CampaignWeapon {

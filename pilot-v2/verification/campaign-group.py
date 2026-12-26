@@ -156,7 +156,7 @@ def battle(probe):
     group = probe.view["battle"]
     assert {member["id"] for member in group["members"]} == {"p1", "p2", "resident:opening", "resident:second"}
     for member in group["members"]:
-        assert set(member) == {"id", "name", "x", "y", "down"}
+        assert set(member) == {"id", "name", "x", "y", "down", "prone"}
     assert "initiative" not in group
     assert probe.view["seat"] != "p3" and group["acting"] != "p3"
     return group

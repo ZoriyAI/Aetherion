@@ -15,9 +15,17 @@ internal data class HeldWeapon(val owner: String, val instanceId: String, val id
     fun view() = mapOf("instanceId" to instanceId, "id" to id, "ability" to ability)
 }
 
+private fun CampaignCommand.startingWeapon(fields: ObjectNode): HeldWeapon? {
+    if (!fields.has("weapon") && !fields.has("weaponAbility")) return null
+    val id = requireNotNull(fields.remove("weapon")?.textValue())
+    val ability = requireNotNull(fields.remove("weaponAbility")?.textValue())
+    return HeldWeapon(seat, "item:" + operation, id, ability)
+}
+
 internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(base.active !in base.sheets && base.plan == null && cmd.seat == base.active)
     val fields = cmd.input.deepCopy<ObjectNode>()
+    val chosen = selectTraining(fields.remove("masteries"))
     val choice = fields.remove("preparedCureWounds")
     val spells = if (choice == null) {
         prepared
@@ -26,13 +34,7 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         require(engine.canPrepareCure(base.story.group.heroes.single { it.seat == cmd.seat }.basis))
         prepared + cmd.seat
     }
-    val selection = if (fields.has("weapon") || fields.has("weaponAbility")) {
-        val id = requireNotNull(fields.remove("weapon")?.textValue())
-        val ability = requireNotNull(fields.remove("weaponAbility")?.textValue())
-        HeldWeapon(cmd.seat, "item:" + cmd.operation, id, ability)
-    } else {
-        null
-    }
+    val selection = cmd.startingWeapon(fields)
     require(fields.fieldNames().asSequence().toSet() == sheetFields)
     val input = trialJson.treeToValue(fields, CharacterSheetInput::class.java)
     val next = base.copy(sheets = base.sheets + (base.active to input))
@@ -43,7 +45,13 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         engine.weapons.resolve(sheet, selection.id, selection.ability)
         equipped + (cmd.seat to selection)
     }
-    return copy(base = next, actors = actors + (base.active to ActorRuntimeState.fresh(sheet)), equipped = items, prepared = spells)
+    return copy(
+        base = next,
+        actors = actors + (base.active to ActorRuntimeState.fresh(sheet)),
+        equipped = items,
+        prepared = spells,
+        training = chosen,
+    )
 }
 
 @JvmRecord
@@ -57,6 +65,7 @@ internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: Ba
     base = next,
     battle = result.journal,
     party = null,
+    replayGear = null,
     activity = null,
     actors = actors + (base.active to result.actor),
     residents = residents.observe(result),

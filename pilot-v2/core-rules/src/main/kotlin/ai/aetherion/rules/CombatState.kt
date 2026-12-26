@@ -149,11 +149,15 @@ data class CombatState(
     val lines: Map<Pair<ActorId, ActorId>, SightLine> = emptyMap(),
     val slotCasters: Set<ActorId> = emptySet(),
     internal val resistibleSaveVersion: Long? = null,
+    val timedMasteries: TimedMasteries = TimedMasteries(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
         require(version >= 0)
         require(fighters.keys.containsAll(slotCasters))
+        require(fighters.keys.containsAll(timedMasteries.turnsStarted.keys))
+        require(timedMasteries.current == null || timedMasteries.current in fighters)
+        require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }

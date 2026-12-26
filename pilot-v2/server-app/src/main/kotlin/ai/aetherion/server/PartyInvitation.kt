@@ -66,3 +66,12 @@ internal fun CampaignSessionV1.transferTo(seat: String): CampaignSessionV1 = cop
     answer = null,
     lastRoll = null,
 )
+
+/** New duels with mastery use the same attack pipeline as a party. Existing duel journals stay replayable. */
+internal fun CampaignSessionV2.trainedDuel(engine: CampaignBattle, key: ResidentKey, speed: Int): CampaignSessionV2 {
+    val challenge = PartyChallenge(listOf(PartyHero(actor(), speed)), listOf(key))
+    val target = residents.person(key, base.story.world)
+    val next = record(requireNotNull(base.pending), "Началась схватка.", "Противник — " + target.take(120) + ".")
+    val ready = copy(base = next, activity = null, residents = residents.copy(pending = null))
+    return ready.withParty(engine.group.start(ready, challenge))
+}

@@ -29,6 +29,7 @@ internal class CharacterSheet(
     armorTable: HeroArmorTable,
     val held: HeldWeapon? = null,
     val preparedCureWounds: Boolean = false,
+    val trainedWeapons: Set<String> = emptySet(),
 ) {
     val level = CharacterLevel(1)
     val proficiencyBonus = 2

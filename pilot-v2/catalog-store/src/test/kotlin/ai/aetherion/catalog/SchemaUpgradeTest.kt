@@ -23,10 +23,11 @@ class SchemaUpgradeTest {
         val backups = retained.resolve("backups")
         SqliteCampaignStorageAdapter(path, backups).use { storage ->
             assertEquals(sampleSave(), storage.load(sampleSave().campaignId))
+            storage.save(sampleSave().copy(stateVersion = 1), 0)
         }
         val backup = Files.list(backups).use { it.toList().single() }
         assertVersionOneBackup(backup)
-        assertEquals("4", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("5", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
     }
 
     @Test

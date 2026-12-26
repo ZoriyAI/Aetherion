@@ -1,3 +1,5 @@
+import {trainingSummary,trainingFields} from './campaign-training.mjs';
+import {carriedEquipment} from './campaign-gear.mjs';
 import {skills} from './campaign-words.mjs';
 import {formKit} from './campaign-forms.mjs';
 
@@ -37,6 +39,7 @@ export function sheetInput(values) {
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
     ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
+    ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
 }
 
@@ -89,9 +92,15 @@ export function characterSheet(parent, ctx) {
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));
-  if (client.view.sheet) return confirmedSheet(detail,client.view.sheet,kit,t);
+  if (client.view.sheet) {
+    confirmedSheet(detail,client.view.sheet,kit,t);
+    trainingSummary(detail,client.view.training,kit,t);
+    carriedEquipment(detail,ctx,kit);
+    return;
+  }
   const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
+  trainingFields(form,client.view.training,kit,values,t);
   kit.button(form,'saveSheet',null,true);
   form.onsubmit = event => {
     event.preventDefault();

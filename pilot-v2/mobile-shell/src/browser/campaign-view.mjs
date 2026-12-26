@@ -2,6 +2,7 @@ import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
+import {incomingGearOffer} from './campaign-gear.mjs';
 export function renderCampaign(ctx) {
   const {document,state,client} = ctx;
   const t = key => {
@@ -153,6 +154,7 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.answer,env);
   checkResult(sheet,env);

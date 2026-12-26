@@ -1,9 +1,10 @@
+import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
-
 // Literal messages have no grammatical interpolation or rule semantics.
 export const words = {
   RU: {
     ...equipment.RU,
+    ...gearWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
     CONTINUE:'Начать новый вечер', groupCombat:'Общая схватка', groupHelp:'Основной противник включён. Других жителей выбирайте отдельно. Каждый приглашённый герой решит за себя.',
     primaryOpponent:'Основной противник', inviteHeroes:'Пригласить героев', confirmGroup:'Подтвердить общую схватку',
@@ -16,7 +17,6 @@ export const words = {
     CURE_SELF:'Лечение ран на себя', cureCost:'1 действие + 1 ячейка заклинания 1-го круга. Нужна свободная рука.',
     cureExplicit:'После уточнения ведущего для применения нажмите «Лечение ран на себя». Реплика сама по себе не применяет заклинание.',
     cureFullHp:'Здоровье полное: восстановление 0 HP. Действие и ячейка всё равно потратятся. Можно применить, если это ваш выбор.',
-
     weapon:'Предмет героя в руке (необязательно)', weaponAbility:'Характеристика удара оружием', unarmed:'Без оружия',
     weaponHelp:'Укажите уже имеющееся оружие. Новое снаряжение не выдаётся. Характеристику выберите явно; Ловкость доступна только для фехтовального оружия.',
     weaponGrip:'Одноручный хват, ближний бой, досягаемость 5 футов.', WEAPON:'Удар оружием', ACCEPT_WEAPON:'Реакция: удар оружием', acceptWeaponReaction:'Реакция: удар оружием',
@@ -125,6 +125,7 @@ export const words = {
   },
   EN: {
     ...equipment.EN,
+    ...gearWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
     CONTINUE:'Begin another evening', groupCombat:'Group combat', groupHelp:'The primary foe is included. Choose other residents individually. Each invited hero decides for themselves.',
     primaryOpponent:'Primary foe', inviteHeroes:'Invite heroes', confirmGroup:'Confirm group combat',
@@ -137,7 +138,6 @@ export const words = {
     CURE_SELF:'Cure Wounds on self', cureCost:'1 action + 1 level-1 spell slot. A free hand is required.',
     cureExplicit:'After the GM asks for clarification, press “Cure Wounds on self” to cast. Speech alone does not cast this spell.',
     cureFullHp:'Health is full: restores 0 HP. The action and spell slot will still be spent. You may cast if that is your choice.',
-
     weapon:'Hero’s weapon in hand (optional)', weaponAbility:'Weapon attack ability', unarmed:'No weapon',
     weaponHelp:'Declare a weapon the hero already has. No equipment is granted. Choose the ability explicitly; Dexterity is available only for Finesse weapons.',
     weaponGrip:'One-handed grip, melee attack, 5-foot reach.', WEAPON:'Weapon attack', ACCEPT_WEAPON:'Reaction: weapon attack', acceptWeaponReaction:'Reaction: weapon attack',

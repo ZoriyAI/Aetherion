@@ -34,20 +34,41 @@ internal object CampaignDelta {
     private fun tree(state: CampaignSessionV2?): ObjectNode {
         if (state == null) return trialJson.createObjectNode()
         val tree = trialJson.valueToTree<ObjectNode>(state)
+        if (state.pack == null) tree.remove("pack")
+        if (state.training.isEmpty()) tree.remove("training")
+        if (state.replayGear == null) tree.remove("replayGear")
         if (state.party == null) tree.remove("party")
         if (state.rally == null) tree.remove("rally")
         return tree
     }
 
+    fun decodeCurrent(payload: String): CampaignSessionV2 {
+        val tree = trialJson.readValue(payload, ObjectNode::class.java)
+        require(tree.has("rally") && tree.has("party"))
+        if (listOf("pack", "replayGear", "training").none { tree.has(it) }) return decodeHistory(tree)
+        return trialJson.treeToValue(tree, CampaignSessionV2::class.java)
+    }
+
     fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
         val complete = tree.deepCopy()
+        if (!complete.has("pack")) complete.putNull("pack")
+        if (!complete.has("training")) complete.putObject("training")
+        if (!complete.has("replayGear")) complete.putNull("replayGear")
         if (!complete.has("rally")) complete.putNull("rally")
         if (!complete.has("party")) complete.putNull("party")
         return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
     }
 
-    private fun hash(root: ObjectNode): String =
-        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(trialJson.writeValueAsBytes(root)))
+    // Deltas may introduce optional sections in any order. Match the snapshot's field order
+    // without rewriting earlier formats or reordering embedded receipts and historic maps.
+    private fun hash(root: ObjectNode): String {
+        val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
+        for (name in listOf("rally", "party", "pack", "training", "replayGear")) {
+            ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }
+        }
+        val bytes = trialJson.writeValueAsBytes(ordered)
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    }
 
     private fun changes(old: ObjectNode, new: ObjectNode, path: List<String>, edits: ArrayNode) {
         (old.fieldNames().asSequence() + new.fieldNames().asSequence()).distinct().forEach { name ->

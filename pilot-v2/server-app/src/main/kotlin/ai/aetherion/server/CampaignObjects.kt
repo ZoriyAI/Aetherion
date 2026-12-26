@@ -32,7 +32,8 @@ internal object CampaignObjects {
             val seat = hero.seat
             val identity = "hero:$seat"
             val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
-            add(image(identity, "HERO", fields, "class:" + hero.basis.name))
+            val training = state.training[seat]?.let { mapOf("masteries" to it) }.orEmpty()
+            add(image(identity, "HERO", fields + training, "class:" + hero.basis.name))
             addAll(equipment(state, seat))
         }
     }
@@ -41,8 +42,13 @@ internal object CampaignObjects {
         val sheet = state.base.sheets[seat] ?: return@buildList
         val owner = "hero:$seat"
         val held = mapOf("owner" to owner)
-        state.equipped[seat]?.let { weapon ->
-            add(image(weapon.instanceId, "WEAPON", held + ("ability" to weapon.ability), weapon.id, owner))
+        val items = listOfNotNull(state.equipped[seat]) + state.pack?.stowed.orEmpty().filter { it.owner == seat }
+        items.forEach { weapon ->
+            val origin = "hero:" + (state.pack?.origins?.get(weapon.instanceId) ?: seat)
+            // Keep the original V4 image byte-for-byte for a weapon in hand. V5 projects absent held as true.
+            val grip = if (state.equipped[seat] == weapon) emptyMap() else mapOf("held" to false)
+            val status = held + ("ability" to weapon.ability) + grip
+            add(image(weapon.instanceId, "WEAPON", status, weapon.id, origin))
         }
         sheet.armor?.let { add(image("armor:$seat", "ARMOR", held, it.blueprintId.raw, owner)) }
         if (sheet.shield) add(image("shield:$seat", "SHIELD", held, HeroArmor.SHIELD.blueprintId.raw, owner))

@@ -47,8 +47,8 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         require(!source.unableToAct && source.canStrike(trigger.target) && op.path.directPath)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
         val effects = attackModifiers(source, target, op.path, state.metric) + state.fear(source, trigger.target, op.path)
-        val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects)
-        return state.copy(test = result, sight = op.path)
+        val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects + state.masteryAttackModifiers(trigger))
+        return state.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
     }
 
     /** An explicit opposed test only. Grapple and Shove use a target save. Ties keep the status quo. */

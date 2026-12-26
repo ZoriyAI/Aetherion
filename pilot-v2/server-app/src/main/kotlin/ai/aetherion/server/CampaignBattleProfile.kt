@@ -9,6 +9,7 @@ import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.Feet
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.Point3
+import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Combatant
@@ -33,6 +34,12 @@ internal class CampaignBattleProfile(
     val npcSpeed = baseline.walk
 
     val maximumHp = baseline.hitPoints
+
+    fun trainedMastery(sheet: CharacterSheet): WeaponMastery? {
+        val held = sheet.held ?: return null
+        require(held.owner == sheet.hero.raw)
+        return if (held.id in sheet.trainedWeapons) weapons.mastery(sheet.basis, held.id) else null
+    }
 
     fun weapon(sheet: CharacterSheet): MeleeOption {
         val held = requireNotNull(sheet.held)

@@ -32,6 +32,7 @@ internal enum class CampaignVerb {
     BATTLE,
     REACT,
     CONTINUE,
+    GEAR,
 }
 
 @JvmRecord
@@ -124,7 +125,7 @@ internal class TurnDispatcher(
             "campaign-v1" -> CampaignSessionV2.upgrade(trialJson.readValue(save.payload, CampaignSessionV1::class.java), battle.armorTable)
             "campaign-v2", "campaign-v3" -> migrateCampaign(save, battle)
             "campaign-v4" -> readPreParty(trialJson.readValue(save.payload, com.fasterxml.jackson.databind.node.ObjectNode::class.java))
-            format -> trialJson.readValue(save.payload, CampaignSessionV2::class.java)
+            format -> CampaignDelta.decodeCurrent(save.payload)
             else -> throw IllegalArgumentException("Unsupported campaign")
         }
         require(session.base.revision == save.stateVersion && session.base.receipts.isNotEmpty())

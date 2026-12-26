@@ -53,8 +53,10 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     return when (info.current()?.version?.version) {
-        "2" -> pending == listOf("3", "4")
-        "3" -> pending == listOf("4")
+        "1" -> pending == listOf("2", "3", "4", "5")
+        "2" -> pending == listOf("3", "4", "5")
+        "3" -> pending == listOf("4", "5")
+        "4" -> pending == listOf("5")
         else -> false
     }
 }
@@ -74,6 +76,10 @@ internal fun hasCampaignHistory(connection: Connection): Boolean = connection.pr
 
 internal fun hasCampaignSessionBoundaries(connection: Connection): Boolean = connection.prepareStatement(
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'assign_continued_campaign_session'",
+).use { query -> query.executeQuery().use { it.next() } }
+
+internal fun hasCampaignWeaponHistory(connection: Connection): Boolean = connection.prepareStatement(
+    "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_weapon_state'",
 ).use { query -> query.executeQuery().use { it.next() } }
 
 private fun backupBeforeSchemaUpgrade(url: String, path: Path, backupDirectory: Path, pending: Boolean) {

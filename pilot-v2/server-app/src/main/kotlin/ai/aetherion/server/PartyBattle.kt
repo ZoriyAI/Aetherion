@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
@@ -11,6 +12,8 @@ import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.InitiativeEntry
 import ai.aetherion.rules.ReviewedBlueprints
 import ai.aetherion.rules.TurnOrder
+
+private val timedReactions = setOf(WeaponMastery.SAP, WeaponMastery.VEX, WeaponMastery.SLOW)
 
 /** Bounded open field. The only resident profile admitted here is the pinned commoner baseline. */
 internal class PartyBattle(
@@ -29,11 +32,14 @@ internal class PartyBattle(
     fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
         val actors = formation(game, log.challenge, log.initialHp)
         var frame = engine.replayFaces(log.initiative, actors::start)
+        val turn = mutableListOf(frame)
         for (step in log.decisions) {
             require(step.owner == frame.next.raw)
             frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it) }
+            if (turn.last().order != frame.order) turn.clear()
+            turn.add(frame)
         }
-        return summary(log, actors, frame)
+        return summary(log, actors, frame).copy(turnFrames = turn.toList())
     }
 
     fun act(game: CampaignSessionV2, before: PartyResult, key: String): PartyResult {
@@ -42,7 +48,8 @@ internal class PartyBattle(
         val faces = mutableListOf<ThrownFace>()
         val after = actors.play(before.frame, key, engine.recording(faces))
         val decision = PartyDecision(before.frame.next.raw, key, faces.toList())
-        return summary(log.copy(decisions = log.decisions + decision), actors, after)
+        val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
+        return summary(log.copy(decisions = log.decisions + decision), actors, after).copy(turnFrames = turn)
     }
 
     private fun summary(log: PartyJournal, actors: PartyField, frame: CampaignBattleFrame): PartyResult {
@@ -114,7 +121,10 @@ private class PartyField(
         outcome(frame) != null -> emptyList()
         frame.state.window != null -> buildList {
             add("ACCEPT")
-            if (sheets[frame.next]?.held != null) add("ACCEPT_WEAPON")
+            sheets[frame.next]?.takeIf { it.held != null }?.let { sheet ->
+                add("ACCEPT_WEAPON")
+                profile.trainedMastery(sheet)?.takeIf { it in timedReactions }?.let { add("ACCEPT_" + it.name) }
+            }
             add("DECLINE")
         }
         frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
@@ -130,6 +140,8 @@ private class PartyField(
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
             "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
+            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW" ->
+                movement.answer(clean, BattleOrder.ACCEPT_WEAPON, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
             "CONCENTRATION_SAVE" -> movement.concentration(clean)
             "END_TURN" -> turns.advance(clean, dice)
             "DEATH_SAVE" -> turns.deathSave(clean, combat)

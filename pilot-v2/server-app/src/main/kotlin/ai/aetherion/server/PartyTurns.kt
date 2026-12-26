@@ -6,6 +6,7 @@ import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.masteryAdjustedSpeed
 
 internal class PartyTurns(
     private val sheets: Map<ActorId, CharacterSheet>,
@@ -74,7 +75,7 @@ internal class PartyTurns(
         val trigger = Trigger(id, id, TurnId("battle-${frame.order.round}-${frame.order.index}"))
         val result = combat.apply(frame.state, trigger, Effect.DeathSave(0))
         val unit = result.fighters.getValue(id)
-        val walking = (speed(id) - 5 * unit.exhaustionLevel).coerceAtLeast(0.0)
+        val walking = (result.masteryAdjustedSpeed(id, speed(id)) - 5 * unit.exhaustionLevel).coerceAtLeast(0.0)
         val actor = if (unit.actor.hp.value > 0) unit.copy(movementLeft = walking) else unit
         return frame.copy(state = result.copy(fighters = result.fighters + (id to actor)), deathSaveDue = false)
     }

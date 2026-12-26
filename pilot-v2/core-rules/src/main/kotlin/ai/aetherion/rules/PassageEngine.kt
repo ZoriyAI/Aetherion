@@ -2,6 +2,7 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.Feet
+import ai.aetherion.domain.WeaponMastery
 
 /** Resolve an agreed grid route one step at a time, pausing before crossing each threatened boundary. */
 class PassageEngine(private val combat: CombatEngine) {
@@ -29,7 +30,9 @@ class PassageEngine(private val combat: CombatEngine) {
         version: Long,
         accept: Boolean,
         useAlternative: Boolean = false,
+        weaponMastery: WeaponMastery? = null,
     ): PassageProgress {
+        require(weaponMastery == null || weaponMastery in timedProperties)
         val window = requireNotNull(progress.state.window)
         val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
         require(window.againstProvoker && window.trigger.target == offered.reactor)
@@ -41,7 +44,7 @@ class PassageEngine(private val combat: CombatEngine) {
         val after = if (accept) {
             val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
             val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
-            combat.apply(result, trigger, hit)
+            applyMastery(combat.apply(result, trigger, hit), trigger, weaponMastery)
         } else {
             result
         }
@@ -66,12 +69,26 @@ class PassageEngine(private val combat: CombatEngine) {
                 return progress.copy(stopped = true)
             }
             val step = order.steps[progress.cursor]
+            if (!canAffordStep(progress, step)) return progress.copy(stopped = true)
             val pending = offer(progress, step)
             if (pending != null) return pending
             val next = move(progress, step)
             progress = progress.copy(state = next, cursor = progress.cursor + 1, nextOption = 0)
         }
         return progress
+    }
+
+    private fun canAffordStep(progress: PassageProgress, step: PassageStep): Boolean {
+        if (progress.order.travel != Travel.Walk) return true
+        val unit = progress.state.fighters.getValue(progress.order.mover)
+        return unit.gridStepCost(step.difficult).value <= unit.movementLeft
+    }
+
+    private fun applyMastery(state: CombatState, trigger: Trigger, mastery: WeaponMastery?): CombatState {
+        val impact = state.impact
+        if (mastery == null || impact == null) return state
+        if (mastery != WeaponMastery.SAP && impact.taken == 0) return state
+        return state.applyTimedMastery(trigger.source, trigger.target, mastery)
     }
 
     private fun offer(progress: PassageProgress, step: PassageStep): PassageProgress? {

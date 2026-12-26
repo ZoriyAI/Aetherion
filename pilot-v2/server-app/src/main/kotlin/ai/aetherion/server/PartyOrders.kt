@@ -19,7 +19,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
                 choose(game, current, null)
                     ?: throw StorageFailure.Unavailable("Invalid resident tactic", IllegalStateException("UNKNOWN"))
             }
-            current.reaction -> reaction(cmd).name
+            current.reaction -> partyReaction(cmd)
             else -> {
                 require(cmd.verb == CampaignVerb.BATTLE)
                 cmd.fields("order")
@@ -43,13 +43,16 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         return Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
     }
 
+    private fun targetName(game: CampaignSessionV2, target: String) = game.base.story.group.heroes.find { it.seat == target }?.character
+        ?: game.residents.keys().find { it.instance == target }?.let { game.residents.person(it, game.base.story.world) }
+
     private fun describe(game: CampaignSessionV2, key: String): String {
         val target = key.substringAfter(':', "")
-        val name = game.base.story.group.heroes.find { it.seat == target }?.character
-            ?: game.residents.keys().find { it.instance == target }?.let { game.residents.person(it, game.base.story.world) }
+        val name = targetName(game, target)
         val action = when (key.substringBefore(':')) {
             "CURE" -> "Лечение ран с расходом действия и ячейки"
             "WEAPON" -> "Атака оружием"
+            "SAP", "SLOW", "VEX", "TOPPLE", "PUSH5", "PUSH10" -> "Атака с мастерством оружия"
             "STRIKE" -> "Безоружный удар"
             "RETREAT" -> "Шаг от цели"
             "APPROACH" -> "Шаг к цели"
@@ -61,15 +64,26 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?): String? {
         val story = game.base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
-        val scene = mapOf(
+        val scene = mutableMapOf<String, Any?>(
             "person" to actor?.let { game.residents.person(it, story.world) },
             "need" to actor?.let { game.residents.need(it, story.world) },
             "battle" to current.view(game),
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
+        if (current.npc) scene["turnHistory"] = PartyTactics.history(current)
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
         val key = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
         return key.takeIf { it in current.legal }
     }
+}
+
+private fun partyReaction(cmd: CampaignCommand): String {
+    if (!cmd.input.has("mastery")) return reaction(cmd).name
+    require(cmd.verb == CampaignVerb.REACT)
+    cmd.fields("accept", "weapon", "mastery")
+    require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
+    val selection = cmd.text("mastery")
+    require(selection in setOf("SAP", "SLOW", "VEX"))
+    return "ACCEPT_" + selection
 }

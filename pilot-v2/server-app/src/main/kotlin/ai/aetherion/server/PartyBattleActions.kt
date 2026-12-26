@@ -35,7 +35,7 @@ internal class PartyBattleActions(
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
         "STRIKE", "WEAPON" -> strike(frame, target, kind == "WEAPON")
-        else -> error("Expected a targeted party action")
+        else -> strike(frame, target, true, PartyWeaponMasteryOrder.valueOf(kind))
     }
 
     private fun option(actor: ActorId, weapon: Boolean): MeleeOption {
@@ -44,7 +44,12 @@ internal class PartyBattleActions(
         return profile.option(sheets.values.first(), profile.npc).copy(reactor = actor)
     }
 
-    private fun strike(frame: CampaignBattleFrame, target: ActorId, weapon: Boolean): CampaignBattleFrame {
+    private fun strike(
+        frame: CampaignBattleFrame,
+        target: ActorId,
+        weapon: Boolean,
+        mastery: PartyWeaponMasteryOrder? = null,
+    ): CampaignBattleFrame {
         val actor = frame.order.current
         val trigger = Trigger(actor, target, turn(frame))
         val choice = option(actor, weapon).copy(sight = frame.state.lines.getValue(actor to target))
@@ -53,7 +58,19 @@ internal class PartyBattleActions(
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
         val attack = combat.apply(armored, trigger, Effect.AttackRoll(choice.attackBonus, choice.sight))
         val after = combat.apply(attack, trigger, Effect.DealDamage(choice.strike, choice.damageBonus, DamageBasis.ATTACK))
-        val state = if (sheet == null) after else CampaignBattleArmor.clear(after, sheet)
+        val affected = if (mastery == null) {
+            after
+        } else {
+            PartyWeaponMastery.resolve(
+                after,
+                trigger,
+                requireNotNull(sheet),
+                mastery,
+                requireNotNull(attack.test).success,
+                combat,
+            )
+        }
+        val state = if (sheet == null) affected else CampaignBattleArmor.clear(affected, sheet)
         return frame.copy(state = state, hit = requireNotNull(attack.test).success, damage = after.impact?.taken ?: 0)
     }
 

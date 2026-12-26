@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
+import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.Condition
@@ -52,7 +53,7 @@ internal class PartyBattleMovement(
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
     }
 
-    fun answer(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+    fun answer(frame: CampaignBattleFrame, order: BattleOrder, mastery: WeaponMastery? = null): CampaignBattleFrame {
         require(order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.DECLINE))
         val progress = requireNotNull(frame.passage)
         val reactor = frame.next
@@ -60,7 +61,14 @@ internal class PartyBattleMovement(
         val clean = frame.state.copy(test = null, impact = null)
         val scoped = if (sheet == null) clean else CampaignBattleArmor.apply(clean, sheet)
         val accept = order != BattleOrder.DECLINE
-        val result = passage.answer(progress.withState(scoped), reactor, frame.state.version, accept, order == BattleOrder.ACCEPT_WEAPON)
+        val result = passage.answer(
+            progress.withState(scoped),
+            reactor,
+            frame.state.version,
+            accept,
+            order == BattleOrder.ACCEPT_WEAPON,
+            mastery,
+        )
         return finish(frame, result).copy(
             hit = if (accept) result.state.impact != null else null,
             damage = if (accept) result.state.impact?.taken ?: 0 else null,

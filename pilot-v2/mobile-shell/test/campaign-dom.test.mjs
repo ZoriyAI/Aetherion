@@ -401,3 +401,74 @@ test('group healing never infers another hero HP from the current hero resources
   assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes(words.EN.cureFullHp),false);
   assert.ok(ctx.nodes.get('campaign-sheet').textContent.includes(words.EN.cureTargetExplicit));
 });
+
+const masteryTraining = {limit:2,options:[{id:'weapon:dagger',mastery:'NICK'},{id:'weapon:mace',mastery:'SAP'},
+  {id:'weapon:shortsword',mastery:'VEX'}],selected:[]};
+const carriedPack = () => ({items:[{instanceId:'issued-dagger',id:'weapon:dagger',ability:'DEX',finesse:true,held:true},
+  {instanceId:'issued-mace',id:'weapon:mace',ability:'STR',finesse:false,held:false}],recipients:[{seat:'p2',name:'Companion'}],offer:null});
+for (const locale of ['RU','EN']) {
+  test(`${locale} optional mastery choices retain arbitrary distinct selection up to server limit and disclose Nick`,() => {
+    const ctx=context({...base('FIGHTER'),training:masteryTraining},locale,{...sheet});ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet');
+    let form=walk(content).find(node => node.tagName === 'form' && byName(node,'masteries'));
+    const choices=inputs(form,'masteries');
+    assert.ok(content.textContent.includes(words[locale].NICKHelp));
+    submit(form);assert.equal(Object.hasOwn(ctx.sent.at(-1).input,'masteries'),false);
+    change(choices[2],true);change(choices[0],true);
+    assert.equal(choices[1].disabled,true);submit(form);
+    assert.deepEqual(ctx.sent.at(-1).input.masteries,['weapon:dagger','weapon:shortsword']);
+    ctx.state.locale=locale === 'RU' ? 'EN' : 'RU';ctx.draw();
+    form=walk(content).find(node => node.tagName === 'form' && byName(node,'masteries'));
+    assert.deepEqual(inputs(form,'masteries').filter(input => input.checked).map(input => input.value),['weapon:dagger','weapon:shortsword']);
+    change(inputs(form,'masteries')[0],false);assert.equal(inputs(form,'masteries')[1].disabled,false);
+  });
+  test(`${locale} own pack forms require deliberate ability and recipient and preserve exact weapon instance`,() => {
+    const ctx=context({...groupView(),pack:carriedPack()},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet');
+    const rows=walk(content).filter(node => node.tagName === 'fieldset' && byName(node,'ability'));
+    assert.equal(rows.length,2);
+    const equip=walk(rows[1]).find(node => node.tagName === 'form' && byName(node,'ability'));
+    assert.deepEqual(byName(equip,'ability').children.map(node => node.value),['','STR']);
+    submit(equip);assert.equal(ctx.sent.length,0);change(byName(equip,'ability'),'STR');submit(equip);
+    assert.deepEqual(ctx.sent.pop(),{verb:'GEAR',input:{action:'EQUIP',instanceId:'issued-mace',ability:'STR'}});
+    button(rows[0],words[locale].stowWeapon).onclick();
+    assert.deepEqual(ctx.sent.pop(),{verb:'GEAR',input:{action:'STOW',instanceId:'issued-dagger'}});
+    const offer=walk(rows[0]).find(node => node.tagName === 'form' && byName(node,'to'));
+    submit(offer);assert.equal(ctx.sent.length,0);change(byName(offer,'to'),'p2');submit(offer);
+    assert.deepEqual(ctx.sent.pop(),{verb:'GEAR',input:{action:'OFFER',instanceId:'issued-dagger',to:'p2'}});
+    ctx.client.view.battle={...battle,person:'Person'};ctx.draw();assert.equal(byName(content,'to'),undefined);assert.equal(byName(content,'ability'),undefined);
+  });
+  test(`${locale} incoming offer is exclusive, uses hero name and clears all weapon content behind HANDOFF`,() => {
+    const ctx=context({...groupView(),pack:{...carriedPack(),offer:{from:'p2',name:'Companion',instanceId:'offered-mace',id:'weapon:mace'}}},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    assert.ok(content.textContent.includes('Companion'));
+    assert.ok(content.textContent.includes(words[locale]['weapon:mace']));
+    assert.equal(content.textContent.includes('offered-mace'),false);
+    assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'next'),undefined);assert.equal(byName(content,'to'),undefined);
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].CONTINUE,words[locale].acceptGear,words[locale].declineGear]);
+    for (const [key,action] of [['acceptGear','ACCEPT'],['declineGear','DECLINE']]) {
+      button(actions,words[locale][key]).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'GEAR',input:{action,instanceId:'offered-mace'}});
+    }
+    ctx.client.view={phase:'HANDOFF',revision:3,seat:'p2'};ctx.draw();
+    assert.equal(content.textContent.includes('Companion'),false);assert.equal(content.textContent.includes(words[locale]['weapon:mace']),false);
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].reveal]);
+  });
+  test(`${locale} mastery attacks and reactions forward server legal choices with public target names and timed descriptions`,() => {
+    const members=[{id:'p1',name:'Hero',x:0,y:0,down:false},{id:'resident:opening',name:'Person',x:5,y:0,down:false,prone:true}];
+    const legal=['WEAPON:resident:opening','SAP:resident:opening','VEX:resident:opening','SLOW:resident:opening','PUSH5:resident:opening','PUSH10:resident:opening','TOPPLE:resident:opening'];
+    const ctx=context({...groupView(),battle:{...battle,person:'Person',members,acting:'p1',legal,effects:[{source:'p1',target:'resident:opening',mastery:'SAP'}]}},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    assert.ok(content.textContent.includes(words[locale].SAPHelp));assert.ok(content.textContent.includes(words[locale].PRONE));
+    assert.equal(content.textContent.includes('resident:opening'),false);
+    for (const order of legal) {
+      const control=buttons(actions).find(node => node.textContent.startsWith(words[locale][order.split(':')[0]]) && node.textContent.includes('Person'));
+      assert.ok(control,order);control.onclick();assert.deepEqual(ctx.sent.pop(),{verb:'BATTLE',input:{order}});
+    }
+    ctx.client.view.battle={...ctx.client.view.battle,reaction:true,legal:['ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','DECLINE']};ctx.draw();
+    for (const mastery of ['SAP','VEX','SLOW']) {
+      button(actions,words[locale]['ACCEPT_'+mastery]).onclick();
+      assert.deepEqual(ctx.sent.pop(),{verb:'REACT',input:{accept:true,weapon:true,mastery}});
+    }
+    button(actions,words[locale].acceptWeaponReaction).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'REACT',input:{accept:true,weapon:true}});
+  });
+}

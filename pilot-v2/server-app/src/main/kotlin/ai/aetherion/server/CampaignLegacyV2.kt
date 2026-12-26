@@ -42,6 +42,9 @@ private fun migrateBattle(old: com.fasterxml.jackson.databind.JsonNode, v2: Bool
 }
 
 internal fun readPreParty(root: ObjectNode): CampaignSessionV2 {
+    require(root.path("pack").isNull || !root.has("pack"))
+    require(root.path("replayGear").isNull || !root.has("replayGear"))
+    require(!root.has("training") || root.path("training").isObject && root.path("training").isEmpty)
     require(root.path("party").isNull || !root.has("party"))
     require(root.path("rally").isNull || !root.has("rally"))
     return CampaignDelta.decodeHistory(root)

@@ -49,6 +49,7 @@ internal data class PartyResult(
     val frame: CampaignBattleFrame,
     val legal: List<String>,
     val outcome: EncounterResult?,
+    val turnFrames: List<CampaignBattleFrame> = listOf(frame),
 ) {
     val npc get() = frame.next.raw !in actors
     val reaction get() = frame.state.window != null
@@ -65,18 +66,23 @@ internal data class PartyResult(
                 "x" to unit.point.x.toInt(),
                 "y" to unit.point.y.toInt(),
                 "down" to (unit.actor.hp.value == 0),
+                "prone" to (ai.aetherion.rules.Condition.PRONE in unit.conditions),
             )
         }
         val focus = frame.state.fighters.getValue(frame.next)
-        val nearest = frame.state.fighters.filterKeys { (it.raw in actors) == npc }.values
+        val others = frame.state.fighters.filterKeys { (it.raw in actors) == npc }.values
+        val nearest = others.filter { it.actor.hp.value > 0 }.ifEmpty { others }
             .minOf { frame.state.metric.feet(focus.point, it.point) }.toInt()
+        val effects = frame.state.timedMasteries.effects.map {
+            mapOf("source" to it.source.raw, "target" to it.target.raw, "mastery" to it.mastery.name)
+        }
         return mapOf(
             "next" to if (npc) "npc" else frame.next.raw, "acting" to frame.next.raw, "members" to members,
             "person" to names.getValue(journal.challenge.opponents.first().instance), "reaction" to reaction, "ended" to (outcome != null),
             "round" to frame.order.round, "distance" to nearest, "canAct" to ("DISENGAGE" in legal),
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
-            "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
+            "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
         )
     }
 }

@@ -34,6 +34,7 @@ internal class CampaignPlay(
             cmd.fields()
             return { state }
         }
+        if (state.pack?.offer != null || cmd.verb == CampaignVerb.GEAR) return { state.changeGear(cmd, engine) }
         if (state.rally != null) return { state.answerInvitation(cmd, engine) }
         val party = state.groupEncounter(engine)
         if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
@@ -88,6 +89,7 @@ internal class CampaignPlay(
             val speed = cmd.walkingSpeed()
             val key = requireNotNull(state.residents.pending)
             require(!state.residents.ambiguous(state.base.story.world, key))
+            if (state.base.active in state.training) return state.trainedDuel(engine, key, speed)
             val resident = state.residents.memories[key]?.health
             val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
             val target = state.residents.person(key, state.base.story.world)

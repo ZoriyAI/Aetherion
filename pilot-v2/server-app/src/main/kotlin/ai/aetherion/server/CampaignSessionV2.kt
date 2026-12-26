@@ -25,6 +25,9 @@ internal data class CampaignSessionV2(
     val prepared: Set<String> = emptySet(),
     val rally: PartyRally? = null,
     val party: PartyJournal? = null,
+    val pack: CampaignPack? = null,
+    val training: Map<String, List<String>> = emptyMap(),
+    val replayGear: Map<String, HeldWeapon>? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared))
@@ -41,8 +44,13 @@ internal data class CampaignSessionV2(
 
     fun actor() = actors.getValue(base.active)
 
-    fun sheet(table: HeroArmorTable, seat: String = base.active) =
-        base.sheets.getValue(seat).build(base.story.group.heroes.single { it.seat == seat }, table, equipped[seat], seat in prepared)
+    fun sheet(table: HeroArmorTable, seat: String = base.active) = base.sheets.getValue(seat).build(
+        base.story.group.heroes.single { it.seat == seat },
+        table,
+        equipped[seat],
+        seat in prepared,
+        training[seat].orEmpty().toSet(),
+    )
 
     fun validate(engine: CampaignBattle) {
         residents.validate(base, engine.residentMaximum)
@@ -50,19 +58,19 @@ internal data class CampaignSessionV2(
         require(battle == null || party == null)
         require((battle == null && party == null) == residents.memories.isEmpty())
         validateRally()
-        require(equipped.values.map { it.instanceId }.distinct().size == equipped.size)
-        equipped.forEach { (seat, item) ->
-            require(item.owner == seat && item.instanceId.removePrefix("item:") in base.receipts)
-            engine.weapons.resolve(sheet(engine.armorTable, seat), item.id, item.ability)
-        }
+        require(equipped.all { (seat, item) -> seat == item.owner })
+        validatePack(engine)
+        validateTraining(engine)
+        validateReplayGear(engine)
         actors.forEach { (seat, actor) -> actor.toCombatant(sheet(engine.armorTable, seat)) }
     }
 
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
-        val result = engine.resume(sheet(engine.armorTable, it.initial.hero), it)
+        val result = engine.resume(replayContext().sheet(engine.armorTable, it.initial.hero), it)
         val memory = requireNotNull(residents.memories[it.opponent])
         require(result.resident == memory.health && it.initial.hero in memory.fought)
         if (!result.ended) {
+            require(replayGear == null && pack?.offer == null)
             require(result.actor == actor() && base.phase == CampaignPhase.PLAY && rest == null && base.pending == null)
         }
         result
@@ -84,7 +92,10 @@ internal data class CampaignSessionV2(
             val names = call.challenge.opponents.map { residents.person(it, base.story.world) }
             mapOf("rally" to mapOf("starter" to call.challenge.heroes.first().initial.hero, "opponents" to names))
         }.orEmpty()
+        val fight = battleView(engine)
         return view + extra + mapOf(
+            "pack" to packView(engine, fight?.get("ended") == false),
+            "training" to trainingView(engine.weapons, hero.basis),
             "runtime" to runtime?.view(),
             "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),
             "preparedCureWounds" to (base.active in prepared),
@@ -94,7 +105,7 @@ internal data class CampaignSessionV2(
             "rest" to rest?.let {
                 mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
             },
-            "battle" to battleView(engine),
+            "battle" to fight,
             "minute" to minute,
         )
     }

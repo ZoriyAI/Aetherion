@@ -5,6 +5,7 @@ import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.masteryAdjustedSpeed
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
 internal class PartyBattleActionsLegality(
@@ -29,6 +30,9 @@ internal class PartyBattleActionsLegality(
             if ((actor in sheets) != (target in sheets) && canStrike(frame, unit, recipient)) {
                 add("STRIKE:${target.raw}")
                 if (sheets[actor]?.held != null) add("WEAPON:${target.raw}")
+                sheets[actor]?.let { sheet ->
+                    addAll(PartyWeaponMastery.legal(frame, sheet, target, profile).map { "${it.name}:${target.raw}" })
+                }
             }
         }
     }
@@ -55,7 +59,8 @@ internal class PartyBattleActionsLegality(
         val base = speeds.getValue(actor)
         val walking = sheets[actor]?.let { CampaignBattleArmor.speed(it, base) } ?: base
         val unit = frame.state.fighters.getValue(actor)
-        return (walking - 5 * unit.exhaustionLevel).coerceAtLeast(0) / 2.0
+        val adjusted = frame.state.masteryAdjustedSpeed(actor, walking.toDouble())
+        return (adjusted - 5 * unit.exhaustionLevel).coerceAtLeast(0.0) / 2.0
     }
 
     private fun canStand(frame: CampaignBattleFrame, unit: Combatant): Boolean {

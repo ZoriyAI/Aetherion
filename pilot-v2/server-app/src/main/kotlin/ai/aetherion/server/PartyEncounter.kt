@@ -20,6 +20,7 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         rally = null,
         battle = null,
         party = result.journal,
+        replayGear = null,
         actors = actors + result.actors,
         residents = residents.copy(memories = residents.memories + observed, pending = null),
     )
@@ -40,12 +41,13 @@ private fun CampaignSessionV1.concludeParty(result: EncounterResult): CampaignSe
 
 internal fun CampaignSessionV2.groupEncounter(engine: CampaignBattle): PartyResult? {
     val log = party ?: return null
-    val result = engine.group.resume(this, log)
+    val result = engine.group.resume(replayContext(), log)
     result.residents.forEach { (key, unit) ->
         val memory = residents.memories.getValue(key)
         require(memory.health == unit && memory.fought.containsAll(result.actors.keys))
     }
     if (result.outcome == null) {
+        require(replayGear == null && pack?.offer == null)
         require(result.actors.all { (seat, actor) -> actors[seat] == actor })
         require(base.active in result.actors && (result.npc || result.frame.next.raw == base.active))
         checkActiveParty()

@@ -103,13 +103,21 @@ export function battle(parent, env) {
       const row = add(members,'section','','fact');
       add(row,'strong',member.name);
       fact(row,'positionX',member.x,env); fact(row,'positionY',member.y,env);
+      if (member.prone) add(row,'p',t('PRONE'));
       if (member.down) add(row,'p',t('residentDown'));
     }
   }
+  masteryEffects(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
     if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
     if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
+    for (const mastery of ['SAP','VEX','SLOW']) {
+      if (combat.legal.includes('ACCEPT_' + mastery)) {
+        add(parent,'p',t(mastery + 'Help'));
+        button(actions,'ACCEPT_' + mastery,() => send('REACT',{accept:true,weapon:true,mastery}));
+      }
+    }
     button(actions,'declineReaction',() => send('REACT',{accept:false}));
     return;
   }
@@ -119,6 +127,8 @@ export function battle(parent, env) {
   for (const order of combat.legal) {
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
+    const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(action) ? action.replace(/5|10/g,'') : null;
+    if (mastery) add(parent,'p',t(mastery + 'Help'));
     const control = button(actions,action,() => send('BATTLE',{order}));
     if (separator >= 0) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
@@ -141,5 +151,19 @@ function cureHelp(parent,{client,add,t}) {
     const runtime = client.view.runtime;
     const self = client.view.battle.legal.includes('CURE_SELF') || client.view.battle.legal.includes('CURE:' + client.view.seat);
     if (self && runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
+  }
+}
+
+function masteryEffects(parent, combat, env) {
+  const {add,t} = env;
+  if (!combat.effects?.length) return;
+  const detail = add(parent,'details');
+  add(detail,'summary',t('masteryEffects'));
+  for (const effect of combat.effects) {
+    const row = add(detail,'section','','fact');
+    add(row,'strong',t(effect.mastery));
+    fact(row,'effectSource',combat.members.find(member => member.id === effect.source).name,env);
+    fact(row,'target',combat.members.find(member => member.id === effect.target).name,env);
+    add(row,'p',t(effect.mastery + 'Help'));
   }
 }
