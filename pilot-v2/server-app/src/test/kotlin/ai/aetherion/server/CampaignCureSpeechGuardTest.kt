@@ -72,4 +72,22 @@ internal class CampaignCureSpeechGuardTest : CampaignRuntimeFixture() {
 
     private fun usedSlots(view: Map<String, Any?>): Int =
         ((view["runtime"] as Map<*, *>)["slots"] as List<*>).sumOf { (it as Map<*, *>)["used"] as Int }
+
+    @Test
+    fun noLegalTacticCanTurnARefusalIntoAnAction() {
+        startWoundedDuel()
+        val before = run()
+        val legal = (before["battle"] as Map<*, *>)["legal"] as List<*>
+        assertTrue("STRIKE" in legal)
+        faces.addAll(listOf(1, 4, 5))
+        for (order in legal) {
+            action = order as String
+            val view = say("Не трачу последнее лечение.")
+            assertEquals(before["battle"], view["battle"], order)
+            assertEquals(before["runtime"], view["runtime"], order)
+            assertEquals(NarrationKind.ASK, (view["answer"] as Narration).kind)
+            assertEquals(view, run())
+        }
+        assertEquals(listOf(1, 4, 5), faces.toList())
+    }
 }

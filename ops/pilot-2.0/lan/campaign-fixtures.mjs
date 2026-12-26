@@ -24,7 +24,10 @@ export function modelFixture(input) {
   };
   const current = context.current;
   if (schema.name === 'TACTIC') {
-    if (context.person === 'Лея') return {order:current ? 'CURE_SELF' : 'END_TURN'};
+    if (context.person === 'Лея') {
+      if (!current) return {order:'END_TURN'};
+      return {order:current.words === 'Не трачу последнее лечение.' ? 'STRIKE' : 'CURE_SELF'};
+    }
     const order = context.battle.reaction ? 'DECLINE' : context.battle.distance === 5 ? 'RETREAT' : 'TRUCE';
     assert.ok(schema.schema.properties.order.enum.includes(order));
     return {order};

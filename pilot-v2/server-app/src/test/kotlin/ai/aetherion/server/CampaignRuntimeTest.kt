@@ -76,7 +76,10 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         val full = (say("Бой без оружия")["runtime"] as Map<*, *>)["currentHp"] as Int
         faces.addAll(listOf(19, 1, 20))
         send(CampaignVerb.CONFIRM, mapOf("speed" to 35))
-        val pause = say("Делаю шаг назад")
+        val proposed = say("Делаю шаг назад")
+        assertEquals(NarrationKind.ASK, (proposed["answer"] as Narration).kind)
+        assertEquals(proposed, run())
+        val pause = send(CampaignVerb.BATTLE, mapOf("order" to "RETREAT"))
         assertEquals("npc", (pause["battle"] as Map<*, *>)["next"])
         action = "ACCEPT"
         val strike = send(CampaignVerb.NPC_STEP)

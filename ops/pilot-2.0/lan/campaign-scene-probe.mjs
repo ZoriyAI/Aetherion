@@ -30,6 +30,10 @@ export async function sceneProbe({cookie, send, command, line, restart}) {
   await restart();
   assert.deepEqual(await send(cookie, {}), view);
   assert.deepEqual(await send(cookie, refusal), view);
+  await step('SPEAK', line('p1','Лечу себя.'));
+  assert.equal(view.answer.kind, 'ASK');
+  assert.deepEqual(view.battle, before.battle);
+  assert.deepEqual(view.runtime, before.runtime);
   const cast = await step('BATTLE', {order:'CURE_SELF'});
   assert.equal(view.battle.dice.length, 2);
   assert.ok(view.battle.dice.every(n => Number.isInteger(n) && n >= 1 && n <= 8));

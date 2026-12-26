@@ -78,7 +78,10 @@ internal class CampaignArmedTest : CampaignRuntimeFixture() {
         begin(20, 1)
         action = "WEAPON"
         faces.addAll(listOf(12, 3))
-        val hit = say("Бью мечом")
+        val proposed = say("Бью мечом")
+        assertEquals(NarrationKind.ASK, (proposed["answer"] as Narration).kind)
+        assertEquals(listOf(12, 3), faces.toList())
+        val hit = send(CampaignVerb.BATTLE, mapOf("order" to "WEAPON"))
         assertEquals(3, battle(hit)["damage"])
         assertFalse(battle(hit)["ended"] as Boolean)
         assertEquals(hit, run())

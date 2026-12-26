@@ -4,6 +4,17 @@ import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.StorageFailure
 
+private val battleProposals = mapOf(
+    BattleOrder.STRIKE to "ударить без оружия",
+    BattleOrder.WEAPON to "атаковать оружием",
+    BattleOrder.APPROACH to "шагнуть ближе",
+    BattleOrder.RETREAT to "отступить на шаг",
+    BattleOrder.DISENGAGE to "использовать Отход",
+    BattleOrder.END_TURN to "завершить ход",
+    BattleOrder.STAND to "встать",
+    BattleOrder.CURE_SELF to "потратить действие и ячейку на лечение себя",
+)
+
 @JvmRecord
 internal data class Tactic(val order: String)
 
@@ -21,25 +32,30 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             val answer = modelOutput { decodeStory(raw, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
             return { state.copy(base = state.base.copy(answer = answer)) }
         }
-        val order = resolveOrder(state, current, cmd, npc, line) ?: return { clarify(state) }
+        if (line != null) {
+            require(!npc && !current.reaction && line.kind == MoveKind.FREE)
+            val proposal = choose(state, current, line)
+            return { clarify(state, proposal) }
+        }
+        val order = resolveOrder(state, current, cmd, npc)
         return {
             val next = engine.act(state.sheet(engine.armorTable), current.journal, order)
             apply(state, next)
         }
     }
 
-    private fun clarify(state: CampaignSessionV2): CampaignSessionV2 {
-        val ask = Narration(NarrationKind.ASK, "Уточните одно допустимое действие в бою.", "")
+    private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?): CampaignSessionV2 {
+        val action = battleProposals[proposal]
+        val text = if (action == null) {
+            "Уточните одно допустимое действие в бою."
+        } else {
+            "Вы хотите $action? Пока ничего не произошло. Выберите действие или уточните намерение."
+        }
+        val ask = Narration(NarrationKind.ASK, text, "")
         return state.copy(base = state.base.copy(answer = ask))
     }
 
-    private fun resolveOrder(
-        state: CampaignSessionV2,
-        current: BattleOutcome,
-        cmd: CampaignCommand,
-        npc: Boolean,
-        line: HeroLine?,
-    ): BattleOrder? = when {
+    private fun resolveOrder(state: CampaignSessionV2, current: BattleOutcome, cmd: CampaignCommand, npc: Boolean): BattleOrder = when {
         npc -> {
             require(cmd.verb == CampaignVerb.NPC_STEP)
             cmd.fields()
@@ -47,10 +63,6 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
                 ?: throw StorageFailure.Unavailable("NPC tactic returned UNKNOWN", IllegalStateException("UNKNOWN"))
         }
         current.reaction -> reaction(cmd)
-        line != null -> {
-            require(line.kind == MoveKind.FREE)
-            choose(state, current, line)?.takeUnless { it == BattleOrder.CURE_SELF }
-        }
         else -> {
             require(cmd.verb == CampaignVerb.BATTLE)
             cmd.fields("order")

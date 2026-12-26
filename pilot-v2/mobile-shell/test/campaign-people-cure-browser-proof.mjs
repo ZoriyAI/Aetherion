@@ -108,7 +108,9 @@ try {
       assert.equal(await page.locator('#campaign-status').getAttribute('role'),'status');
       await cure.dispatchEvent('click');
       assert.equal(sent.length,previous+1);
-      await page.screenshot({path:new URL('dev17-waiting-'+locale+'.png',import.meta.url).pathname,fullPage:true});
+      if (process.env.PROOF_SCREENSHOTS) {
+        await page.screenshot({path:process.env.PROOF_SCREENSHOTS+'/dev17-waiting-'+locale+'.png',fullPage:true});
+      }
       releaseCure();
       await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='false');
       assert.deepEqual(sent.at(-1).input,{order:'CURE_SELF'});
