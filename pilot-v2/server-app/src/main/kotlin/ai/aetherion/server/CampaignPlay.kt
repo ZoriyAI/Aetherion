@@ -12,6 +12,7 @@ internal class CampaignPlay(
     private val dice: DicePort,
     private val engine: CampaignBattle,
     recall: EpisodeRecall?,
+    private val audit: DraftAudit,
 ) {
     private val speech = CampaignSpeech(director, recall, engine.armorTable)
     private val fight = CampaignOrders(engine, director)
@@ -24,7 +25,7 @@ internal class CampaignPlay(
                 cmd.fields()
                 state.copy(base = base.copy(phase = CampaignPhase.PLAY))
             } else {
-                revise(state, cmd, director)
+                revise(state, cmd, director, audit)
             }
             return { next }
         }

@@ -29,6 +29,7 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
         connection.close()
         throw StorageFailure.Integrity("Failed to validate weapon snapshot", failure)
     }
+    private val translations = lazy { CatalogTranslations(expectedSha256, path.resolveSibling("catalog-text-v1.sqlite")) }
     private val aliasResolutions = AtomicLong()
     override val identity: CatalogIdentity = storageOperation("catalog.identity") {
         CatalogIdentity(expectedSha256, metadata("catalogSnapshotSha256"), metadata("registrySha256"))
@@ -72,6 +73,11 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
     }
 
     @Synchronized
+    fun discovery(graphFile: Path): CatalogSearch = storageOperation("catalog.discovery") {
+        CatalogDiscovery(connection, ReviewedRuleGraph(this, graphFile), weapons, translations.value)
+    }
+
+    @Synchronized
     override fun resolveAlias(key: LegacyCatalogKey): AliasResolution = storageOperation("catalog.alias") {
         aliasResolutions.incrementAndGet()
         val matches = connection.prepareStatement(
@@ -95,7 +101,13 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
     }
 
     @Synchronized
-    override fun close() = storageOperation("catalog.close") { connection.close() }
+    override fun close() = storageOperation("catalog.close") {
+        try {
+            if (translations.isInitialized()) translations.value.close()
+        } finally {
+            connection.close()
+        }
+    }
 
     private fun metadata(key: String): Sha256 = connection.prepareStatement("SELECT value FROM catalog_meta WHERE key = ?").use { query ->
         query.setString(1, key)

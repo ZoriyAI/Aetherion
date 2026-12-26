@@ -53,7 +53,8 @@ private fun campaignRequest(file: Path, directory: Path, command: CampaignComman
             val current = storage.gameId(id)
             verifyGame(gameId, current)
             val recall = gameRecall(directory, current)
-            val turns = TurnDispatcher(storage, pin, model, catalog, dice, recall)
+            val audit = architectJournal(directory, command, current)
+            val turns = TurnDispatcher(storage, pin, model, catalog, dice, recall, audit)
             val view = turns.handle(id, command)
             response(view, storage.gameId(id))
         }

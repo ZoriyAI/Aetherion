@@ -1,0 +1,92 @@
+package ai.aetherion.server
+
+import ai.aetherion.ai.StoryPort
+import ai.aetherion.ai.StoryRole
+import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.StorageFailure
+import ai.aetherion.rules.DicePort
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+
+internal class ArchitectGenerationTest : CampaignRuntimeFixture() {
+    private val good = trialJson.writeValueAsString(
+        Setting("Мыс", "Сава", "Найти карту неизвестного острова", "Ветер", "Спасти лодку", "Посетить сад"),
+    )
+    private val log get() = directory.resolve("architect-attempts.jsonl")
+    private val create get() = cmd(CampaignVerb.CREATE, group)
+
+    private fun generate(command: CampaignCommand, model: StoryPort) {
+        val path = Path.of(System.getProperty("aetherion.root"), "data", "catalog-v2.sqlite")
+        SqliteCatalogAdapter(path, expectedCatalogHash()).use { catalog ->
+            useStore {
+                val audit = architectJournal(directory, command, it.gameId(base))
+                TurnDispatcher(it, pin, model, catalog, DicePort { error("Unexpected dice") }, audit = audit).dispatch(base, command)
+            }
+        }
+    }
+
+    private fun statuses() = Files.readAllLines(log).map { trialJson.readTree(it).path("status").textValue() }
+
+    @Test
+    fun correctionPreservesThePremiseAndCommitsOnlyTheRevalidatedProposalOnce() {
+        val contexts = mutableListOf<String>()
+        val model = StoryPort { role, context ->
+            assertEquals(StoryRole.ARCHITECT, role)
+            contexts += context
+            if (contexts.size == 1) """{"place":"PRIVATE_INVALID_TEXT"}""" else good
+        }
+        generate(create, model)
+        generate(create, model)
+        assertEquals(2, contexts.size)
+        assertEquals("MISSING_FIELD:person", trialJson.readTree(contexts.last()).path("validationError").asText())
+        assertTrue(contexts.all { trialJson.readTree(it).path("premise").asText() == group.premise })
+        assertFalse("PRIVATE_INVALID_TEXT" in contexts.last())
+        assertEquals(listOf("REQUESTED", "REGENERATE", "REQUESTED", "VALIDATED"), statuses())
+        val journal = Files.readString(log)
+        listOf(group.premise, "PRIVATE_INVALID_TEXT", "Сава", "Найти карту").forEach { assertFalse(it in journal) }
+        useStore { assertEquals(1, it.history(base, 0L, Long.MAX_VALUE).size) }
+    }
+
+    @Test
+    fun secondFailureCannotAdvanceWorldAndUnknownKeysCannotEnterLogs() {
+        val invalid = StoryPort { _, _ -> """{"secretKey":"secretValue"}""" }
+        assertThrows(StorageFailure.Unavailable::class.java) { generate(create, invalid) }
+        assertEquals(listOf("REQUESTED", "REGENERATE", "REQUESTED", "EXHAUSTED"), statuses())
+        assertFalse("secret" in Files.readString(log))
+        useStore { assertNull(it.load(base)) }
+        generate(create, StoryPort { _, _ -> good })
+        val edit = CampaignCommand("b".repeat(32), 1, "p1", CampaignVerb.EDIT, trialJson.readTree("""{"premise":"Другой мир"}"""))
+        assertThrows(StorageFailure.Unavailable::class.java) { generate(edit, invalid) }
+        val event = trialJson.readTree(Files.readAllLines(log).last())
+        assertEquals("EXHAUSTED", event.path("status").asText())
+        assertEquals(edit.operation, event.path("operation").asText())
+        assertEquals(2, event.path("attempt").asInt())
+        useStore {
+            assertEquals(it.gameId(base), event.path("gameId").asText())
+            assertEquals(1L, it.load(base)?.stateVersion)
+        }
+    }
+
+    @Test
+    fun providerFailureDoesNotGenerateAgainOrLogExceptionText() {
+        val offline = StoryPort { _, _ -> throw StorageFailure.Unavailable("PRIVATE", IOException("PRIVATE")) }
+        assertThrows(StorageFailure.Unavailable::class.java) { generate(create, offline) }
+        assertEquals(listOf("REQUESTED", "UNAVAILABLE"), statuses())
+        assertFalse("PRIVATE" in Files.readString(log))
+        useStore { assertNull(it.load(base)) }
+    }
+
+    @Test
+    fun journalFailureStopsBeforeModelAndSave() {
+        Files.createDirectory(log)
+        assertThrows(IOException::class.java) { generate(create, StoryPort { _, _ -> error("unexpected model call") }) }
+        useStore { assertNull(it.load(base)) }
+    }
+}

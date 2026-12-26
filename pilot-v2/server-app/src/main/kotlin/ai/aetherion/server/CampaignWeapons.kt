@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.catalog.selectAcceptedWeapons
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
@@ -65,8 +66,6 @@ private object ReviewedCampaignWeaponPolicy {
     // The fingerprint is canonical JSON arrays of signature fields in canonical ID order. It contains
     // no independent runtime numbers or hand-picked ID list; any content change needs renewed review.
     private const val REVIEWED_SHA256 = "cef23136b10772f9bad902ee13527c4f19133bd4a565d8f046ca1ed8d179931b"
-    private val categories = setOf(WeaponCategory.SIMPLE_MELEE, WeaponCategory.MARTIAL_MELEE)
-    private val properties = setOf(WeaponProperty.LIGHT, WeaponProperty.FINESSE, WeaponProperty.THROWN, WeaponProperty.VERSATILE)
 
     fun read(catalog: CatalogRepository): List<CatalogRecord> {
         val rows = catalog.listAccepted(CatalogDomain.WEAPON).sortedBy { it.id.raw }
@@ -74,7 +73,10 @@ private object ReviewedCampaignWeaponPolicy {
         val bytes = trialJson.writeValueAsBytes(rows.map(::signature))
         val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
         require(hash == REVIEWED_SHA256) { "Campaign weapons require source review" }
-        return rows.filter(::supported)
+        return selectAcceptedWeapons(rows, campaignWeaponFilter).filter { record ->
+            val facts = requireNotNull(record.facts.equipment?.weapon)
+            !facts.ranged && facts.handsRequired.value == 1
+        }
     }
 
     private fun signature(row: CatalogRecord): List<String?> {
@@ -91,13 +93,5 @@ private object ReviewedCampaignWeaponPolicy {
             facts.mastery.name, facts.ranged.toString(), facts.normalRange?.value?.toString(), facts.longRange?.value?.toString(),
             facts.versatileDamage?.count?.value?.toString(), facts.versatileDamage?.sides?.value?.toString(),
         )
-    }
-
-    private fun supported(row: CatalogRecord): Boolean {
-        val facts = requireNotNull(row.facts.equipment?.weapon)
-        return row.category in categories &&
-            !facts.ranged &&
-            facts.handsRequired.value == 1 &&
-            facts.properties.all { it in properties }
     }
 }

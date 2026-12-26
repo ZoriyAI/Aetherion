@@ -127,3 +127,17 @@ creation and modification times and an independent world clock. Preserve role vi
 The players must be able to pause and resume without explaining the game to either AI.
 Keep generated objects inside their game. Defer export and shared-library ingestion until
 the owner requests them after actual play.
+
+Use [ADR-0047](docs/adr/ADR-0047-catalog-selection.md) for all catalog domains.
+Build selection from checked dictionaries, typed ranges and stable enum code mappings.
+Use names and translations for presentation only. An unknown fact stays unknown under
+negation. Filter an observer's permitted facts before matching, ranking or counting.
+After matching by identity, resolve presentation with the language dictionary and
+the prototype/language key. Never guess a fallback or infer mechanics from a label.
+Validate every required type-specific field of AI proposals before persistence.
+Reject missing, null, blank, unknown or conflicting mandatory data atomically.
+Do not create placeholder rows for absent optional objects. Run affected tests
+immediately after a change and check the full architecture before publication.
+On invalid Architect drafts, regenerate once with a safe validation code and
+revalidate from scratch. Keep attempt diagnostics private, separate from
+committed history and free of prompts, player text, model outputs and secrets.

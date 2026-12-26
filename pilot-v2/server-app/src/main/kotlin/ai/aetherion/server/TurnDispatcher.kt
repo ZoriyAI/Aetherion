@@ -64,10 +64,11 @@ internal class TurnDispatcher(
     private val catalog: SqliteCatalogAdapter,
     private val dice: DicePort,
     private val recall: EpisodeRecall? = null,
+    private val audit: DraftAudit = DraftAudit.NONE,
 ) {
     private val format = "campaign-v4"
     private val battle by lazy { CampaignBattle(catalog, dice) }
-    private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall) }
+    private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit) }
 
     fun read(id: CampaignId) = storage.load(id)?.let { checkedSnapshot(it).publicView(battle) }
 
@@ -133,7 +134,7 @@ internal class TurnDispatcher(
         require(cmd.verb == CampaignVerb.CREATE)
         val party = trialJson.treeToValue(cmd.input, Company::class.java)
         require(party.starter == cmd.seat)
-        return campaignDraft(party, director)
+        return campaignDraft(party, director, audit = audit)
     }
 
     private fun validateRevision(command: CampaignCommand, current: CampaignSessionV1?) {

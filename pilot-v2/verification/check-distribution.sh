@@ -148,3 +148,32 @@ echo 'Map walk and rumor chain PASS'
 if printf '%s\n' '1' 'Лес' 'Ива' 'BARD' '' | AETHERION_AI_PORT=0 python3 -B examples/evening.py new offline --home "$run/evening" >"$run/offline" 2>&1; then exit 1; fi
 grep -F 'Повторите с последней записи.' "$run/offline"
 echo 'Unavailable AI never requests a human GM PASS'
+
+python3 -B - <<'PY'
+import json
+import subprocess
+
+def search(request):
+    result = subprocess.run(
+        ["bash", "bin/server-app", "--catalog-search", "data/catalog-v2.sqlite"],
+        input=json.dumps(request), capture_output=True, text=True, check=True,
+    )
+    return json.loads(result.stdout)
+
+terms = search({"dictionary": True})
+assert terms["languages"] == {"RU": "ru-RU", "EN": "en-US"}
+query = {"all": [
+    {"field": "category", "code": "armor:medium"},
+    {"field": "base_ac", "min": 14},
+    {"field": "stealth_disadvantage", "code": "false"},
+    {"field": "base_cost_cp", "max": 40000},
+]}
+for locale, expected in (("RU", "Кираса"), ("EN", "Breastplate")):
+    answer = search({"filter": query, "locale": locale})
+    assert answer["total"] == 1
+    match, = answer["matches"]
+    assert (match["id"], match["name"]) == ("armor:breastplate", expected)
+query["all"].append({"field": "magic_nature", "code": "confirmed_no"})
+assert search({"filter": query}) == {"total": 0, "matches": []}
+print("Typed selection, language dictionary and unknown magic PASS")
+PY
