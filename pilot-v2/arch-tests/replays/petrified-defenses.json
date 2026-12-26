@@ -1,0 +1,9 @@
+{
+  "replayId": "petrified-defenses",
+  "catalogSha256": "69e104f9f8264f0a986e0ac8a66eccc3c8765649ab70c48667eead4974f6c30b",
+  "subjects": ["harbor-statue", "orbital-scout"],
+  "commands": [
+    {"petrified": false, "poisonedAfterAttempt": true, "poisonDamage": 7, "hpAfter": 23},
+    {"petrified": true, "poisonedAfterAttempt": false, "poisonDamage": 7, "hpAfter": 27}
+  ]
+}

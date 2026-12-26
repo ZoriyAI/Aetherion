@@ -10,6 +10,12 @@ data class ConditionInstance(val condition: Condition, val source: ActorId?, val
     }
 }
 
+internal fun Combatant.immuneTo(condition: Condition): Boolean = body?.traits?.immuneConditions?.contains(condition) == true ||
+    (condition == Condition.POISONED && Condition.PETRIFIED in conditions)
+
+// Immunity suspends the effects of an earlier application without losing its source or duration.
+internal val Combatant.affectedByPoison get() = Condition.POISONED in conditions && !immuneTo(Condition.POISONED)
+
 internal fun Combatant.applyInstance(instance: ConditionInstance): Combatant {
     require(!death.dead)
     val type = instance.condition

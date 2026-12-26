@@ -4,7 +4,7 @@ package ai.aetherion.rules
 internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: SightLine, metric: DistanceMetric): List<Modifier> =
     buildList {
         val close = metric.feet(attacker.point, defender.point) <= 5.0
-        if (attacker.conditions.any { it in hindered }) add(Modifier.Disadvantage)
+        if (attacker.hinderedOnAttack()) add(Modifier.Disadvantage)
         if (attacker.instancesOf(Condition.GRAPPLED).any { it.source != null && it.source != defender.actor.id }) {
             add(Modifier.Disadvantage)
         }
@@ -14,6 +14,8 @@ internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: Si
         addAll(visibilityModifiers(attacker, defender, sight))
     }
 
+private fun Combatant.hinderedOnAttack() = affectedByPoison || conditions.any { it in hindered }
+
 private fun visibilityModifiers(attacker: Combatant, defender: Combatant, sight: SightLine): List<Modifier> = buildList {
     if (sight.obscured || unseen(attacker, sight.defenderDetectsInvisible)) add(Modifier.Advantage)
     if (sight.obscured || unseen(defender, sight.attackerDetectsInvisible)) add(Modifier.Disadvantage)
@@ -22,5 +24,5 @@ private fun visibilityModifiers(attacker: Combatant, defender: Combatant, sight:
 private fun unseen(subject: Combatant, perceived: Boolean) = Condition.INVISIBLE in subject.conditions && !perceived
 
 private val helpless = setOf(Condition.UNCONSCIOUS, Condition.PARALYZED)
-private val hindered = setOf(Condition.PRONE, Condition.POISONED, Condition.BLINDED, Condition.RESTRAINED)
+private val hindered = setOf(Condition.PRONE, Condition.BLINDED, Condition.RESTRAINED)
 private val vulnerable = helpless + setOf(Condition.BLINDED, Condition.RESTRAINED, Condition.STUNNED, Condition.PETRIFIED)

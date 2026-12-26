@@ -82,7 +82,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
 }
 
 internal fun CombatState.abilityConditions(unit: Combatant): List<Modifier> = buildList {
-    if (Condition.POISONED in unit.conditions) add(Modifier.Disadvantage)
+    if (unit.affectedByPoison) add(Modifier.Disadvantage)
     addAll(fear(unit))
 }
 

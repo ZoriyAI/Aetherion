@@ -8,7 +8,7 @@ internal class HealthEffects(private val damage: DamageRules) {
         val target = state.fighters.getValue(trigger.target)
         if (op is Effect.DealDamage) return hurt(state, trigger, target, op)
         if (op is Effect.ApplyCondition) {
-            if (target.body?.traits?.immuneConditions?.contains(op.condition) == true) return state
+            if (target.immuneTo(op.condition)) return state
             val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version))
             return state.replace(target.applyInstance(application))
         }
