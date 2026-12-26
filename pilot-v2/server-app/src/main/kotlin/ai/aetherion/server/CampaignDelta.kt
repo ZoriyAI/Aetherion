@@ -30,8 +30,21 @@ internal object CampaignDelta {
         return value.isIntegralNumber && value.canConvertToLong() && value.longValue() == minute
     }
 
-    private fun tree(state: CampaignSessionV2?): ObjectNode =
-        if (state == null) trialJson.createObjectNode() else trialJson.valueToTree(state)
+    // Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
+    private fun tree(state: CampaignSessionV2?): ObjectNode {
+        if (state == null) return trialJson.createObjectNode()
+        val tree = trialJson.valueToTree<ObjectNode>(state)
+        if (state.party == null) tree.remove("party")
+        if (state.rally == null) tree.remove("rally")
+        return tree
+    }
+
+    fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
+        val complete = tree.deepCopy()
+        if (!complete.has("rally")) complete.putNull("rally")
+        if (!complete.has("party")) complete.putNull("party")
+        return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
+    }
 
     private fun hash(root: ObjectNode): String =
         HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(trialJson.writeValueAsBytes(root)))

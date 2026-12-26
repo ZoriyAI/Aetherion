@@ -1,0 +1,76 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.TurnId
+import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.Condition
+import ai.aetherion.rules.DamageBasis
+import ai.aetherion.rules.Effect
+import ai.aetherion.rules.MeleeOption
+import ai.aetherion.rules.Pool
+import ai.aetherion.rules.Resource
+import ai.aetherion.rules.Trigger
+
+/** ADR-0048: target and resource policy around the existing rules engine. */
+internal class PartyBattleActions(
+    private val sheets: Map<ActorId, CharacterSheet>,
+    private val speeds: Map<ActorId, Int>,
+    private val profile: CampaignBattleProfile,
+    private val combat: CombatEngine,
+) {
+    private val choices = PartyBattleActionsLegality(sheets, speeds, profile)
+
+    fun legal(frame: CampaignBattleFrame): List<String> = choices.legal(frame)
+
+    fun apply(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
+        require(key in legal(frame))
+        val ready = frame.copy(hit = null, damage = null, healed = null)
+        return when (key) {
+            BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
+            BattleOrder.STAND.name -> stand(ready)
+            else -> targeted(ready, key.substringBefore(':'), ActorId(key.substringAfter(':')))
+        }
+    }
+
+    private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
+        "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
+        "STRIKE", "WEAPON" -> strike(frame, target, kind == "WEAPON")
+        else -> error("Expected a targeted party action")
+    }
+
+    private fun option(actor: ActorId, weapon: Boolean): MeleeOption {
+        val sheet = sheets[actor]
+        if (sheet != null) return if (weapon) profile.weapon(sheet) else profile.option(sheet, actor)
+        return profile.option(sheets.values.first(), profile.npc).copy(reactor = actor)
+    }
+
+    private fun strike(frame: CampaignBattleFrame, target: ActorId, weapon: Boolean): CampaignBattleFrame {
+        val actor = frame.order.current
+        val trigger = Trigger(actor, target, turn(frame))
+        val choice = option(actor, weapon).copy(sight = frame.state.lines.getValue(actor to target))
+        val sheet = sheets[actor]
+        val paid = spendAction(frame)
+        val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
+        val attack = combat.apply(armored, trigger, Effect.AttackRoll(choice.attackBonus, choice.sight))
+        val after = combat.apply(attack, trigger, Effect.DealDamage(choice.strike, choice.damageBonus, DamageBasis.ATTACK))
+        val state = if (sheet == null) after else CampaignBattleArmor.clear(after, sheet)
+        return frame.copy(state = state, hit = requireNotNull(attack.test).success, damage = after.impact?.taken ?: 0)
+    }
+
+    private fun spendAction(frame: CampaignBattleFrame) = combat.apply(
+        frame.state,
+        Trigger(frame.order.current, frame.order.current, turn(frame)),
+        Effect.SpendResource(Resource(Pool.ACTION)),
+    )
+
+    private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame {
+        val actor = frame.order.current
+        val left = frame.state.fighters.getValue(actor).movementLeft - choices.standCost(frame)
+        val state = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.RemoveCondition(Condition.PRONE))
+        return frame.copy(
+            state = state.copy(fighters = state.fighters + (actor to state.fighters.getValue(actor).copy(movementLeft = left))),
+        )
+    }
+
+    private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
+}

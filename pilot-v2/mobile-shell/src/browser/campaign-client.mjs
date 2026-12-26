@@ -1,11 +1,24 @@
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
+const emptyInput = value => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0;
+const rallyInput = value => value && typeof value === 'object' && !Array.isArray(value)
+  && (value.join === false && Object.keys(value).sort().join(',') === 'join'
+    || value.join === true && [30,35].includes(value.speed) && Object.keys(value).sort().join(',') === 'join,speed');
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb)) throw Error('INVALID_COMMAND');
+  if (verb === 'CONTINUE' && (view?.phase !== 'PLAY' || !emptyInput(input))) throw Error('INVALID_COMMAND');
+  if (verb === 'CONFIRM' && Object.hasOwn(input,'opponents')) {
+    const group = view?.activity?.group;
+    if (!group || ![30,35].includes(input.speed) || Object.keys(input).sort().join(',') !== 'opponents,speed'
+      || !Array.isArray(input.opponents) || input.opponents[0] !== group.primary
+      || input.opponents.some(id => id !== group.primary && !group.options.some(option => option.id === id))
+      || new Set(input.opponents).size !== input.opponents.length
+      || !group.invitees.length && input.opponents.length < 2) throw Error('INVALID_COMMAND');
+  }
   if (gameId !== null && !validGameId(gameId)) throw Error('INVALID_COMMAND');
   return {operation, expected:view?.revision ?? 0, seat:view?.seat ?? starter, verb, input, ...(gameId === null ? {} : {gameId})};
 }
@@ -16,7 +29,8 @@ export function validateRecovery(value) {
     || !/^[0-9a-f]{32}$/.test(value.operation) || !Number.isSafeInteger(value.expected) || value.expected < 0
     || !/^p[1-4]$/.test(value.seat) || !campaignVerbs.includes(value.verb)
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
-    || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)) throw Error('INVALID_RECOVERY');
+    || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
+    || value.verb === 'CONTINUE' && !emptyInput(value.input)) throw Error('INVALID_RECOVERY');
   return value;
 }
 export function validateCampaignView(view) {
@@ -31,6 +45,7 @@ export function validateCampaignView(view) {
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   validateContent(view);
   validateSceneAdditions(view);
+  validateGroupView(view);
   return view;
 }
 function validateContent(view) {
@@ -95,8 +110,50 @@ function validateRuntimeView(view) {
     || typeof battle.canAct !== 'boolean' || typeof battle.canMove !== 'boolean'
     || !(battle.hit == null || typeof battle.hit === 'boolean') || !(battle.damage == null || integer(battle.damage))
     || !Array.isArray(battle.dice) || battle.dice.some(face => !integer(face)) || !Array.isArray(battle.legal)
-    || battle.legal.some(order => !battleOrders.includes(order))
+    || battle.legal.some(order => !battleOrders.includes(order) && !targetOrder(order))
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
+}
+const residentIds = ['resident:opening','resident:second','resident:third'];
+function targetOrder(value) {
+  return typeof value === 'string' && /^(STRIKE|WEAPON|APPROACH|RETREAT|CURE):(p[1-4]|resident:(opening|second|third))$/.test(value);
+}
+function validateGroupView(view) {
+  const {activity,battle,rally,company,people} = view;
+  const names = new Map(company?.heroes.map(hero => [hero.seat,hero.character]) ?? []);
+  for (const [index,person] of (people ?? (view.world ? [view.world] : [])).entries()) names.set(residentIds[index],person.person);
+  const group = activity?.group;
+  if (group !== undefined) {
+    if (view.phase !== 'PLAY' || activity.kind !== 'DUEL' || !group
+      || Object.keys(group).sort().join(',') !== 'invitees,options,primary'
+      || !residentIds.includes(group.primary) || !names.has(group.primary)
+      || names.get(group.primary) !== (activity.person ?? view.world.person)
+      || !Array.isArray(group.options) || group.options.some(option => !option
+        || Object.keys(option).sort().join(',') !== 'id,name'
+        || !residentIds.includes(option.id) || option.id === group.primary || names.get(option.id) !== option.name)
+      || new Set(group.options.map(option => option.id)).size !== group.options.length
+      || !Array.isArray(group.invitees) || group.invitees.some(seat => seat === view.seat || !company.heroes.some(hero => hero.seat === seat))
+      || new Set(group.invitees).size !== group.invitees.length) throw Error('INVALID_RESPONSE');
+  }
+  if (rally !== undefined && (view.phase !== 'PLAY' || !rally
+    || Object.keys(rally).sort().join(',') !== 'opponents,starter'
+    || rally.starter === view.seat || !company.heroes.some(hero => hero.seat === rally.starter)
+    || !Array.isArray(rally.opponents) || !rally.opponents.length
+    || rally.opponents.some(name => typeof name !== 'string' || !name.trim() || !residentIds.some(id => names.get(id) === name))
+    || new Set(rally.opponents).size !== rally.opponents.length
+    || activity || battle || view.rest || view.plan)) throw Error('INVALID_RESPONSE');
+  if (!battle) return;
+  const grouped = battle.members !== undefined || battle.acting !== undefined;
+  if (grouped && (view.phase !== 'PLAY' || !Array.isArray(battle.members) || !battle.members.length
+    || battle.members.some(member => !member || Object.keys(member).sort().join(',') !== 'down,id,name,x,y'
+      || !names.has(member.id) || names.get(member.id) !== member.name
+      || !Number.isSafeInteger(member.x) || !Number.isSafeInteger(member.y) || typeof member.down !== 'boolean')
+    || new Set(battle.members.map(member => member.id)).size !== battle.members.length
+    || !battle.members.some(member => member.id === battle.acting)
+    || (battle.next === 'npc' ? !residentIds.includes(battle.acting) : battle.acting !== battle.next)
+    || battle.next !== 'npc' && !battle.members.some(member => member.id === battle.next))) throw Error('INVALID_RESPONSE');
+  for (const order of battle.legal) {
+    if (targetOrder(order) && (!grouped || !battle.members.some(member => member.id === order.slice(order.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
+  }
 }
 function validateWeaponView({weaponOptions, equippedWeapon}) {
   const identity = value => typeof value === 'string' && /^weapon:[a-z]+(?:-[a-z]+)*$/.test(value);
@@ -162,7 +219,10 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
-    this.pending = commandFor(this.view, verb, input, starter, operationId(this.random), this.gameId);
+    if (this.view?.phase === 'HANDOFF' && (verb !== 'REVEAL' || !emptyInput(input))) return false;
+    if (this.view?.rally && verb !== 'CONTINUE' && (verb !== 'CONFIRM' || !rallyInput(input))) return false;
+    const pending = commandFor(this.view, verb, input, starter, operationId(this.random), this.gameId);
+    this.pending = pending;
     this.persist();
     return this.perform(this.pending);
   }
@@ -220,6 +280,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (verb === 'CONTINUE' && view.phase !== 'PLAY') return true;
     if (view.phase === 'HANDOFF') return verb !== 'REVEAL' || Object.keys(input).length !== 0;
     return verb === 'REVEAL';
   }

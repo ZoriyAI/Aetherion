@@ -194,10 +194,10 @@ for (const locale of ['RU','EN']) {
     assert.deepEqual(ctx.sent.at(-1),{verb:'SPEAK',input:{line:{seat:'p1',kind:'FREE',thread:null,words:'I approach without striking.'},confirmed:true}});
     ctx.state.review = null; ctx.client.view.battle = {...battle,next:'npc'}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
-    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP]);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].CONTINUE,words[locale].NPC_STEP]);
     ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','DECLINE']}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
-    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].acceptReaction,words[locale].declineReaction]);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].CONTINUE,words[locale].acceptReaction,words[locale].declineReaction]);
     ctx.client.view = {...base('FIGHTER'),sheet,runtime,activity:{kind:'DUEL'}}; ctx.draw();
     assert.ok(content.textContent.includes(ctx.client.view.world.person));
     assert.ok(content.textContent.includes(words[locale].duelFacts));
@@ -304,7 +304,7 @@ for (const locale of ['RU','EN']) {
     assert.equal(ctx.sent.at(-1).input.line.kind,'FREE');
     ctx.state.review = null;
     ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','ACCEPT_WEAPON','DECLINE']}; ctx.draw();
-    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].acceptReaction,words[locale].acceptWeaponReaction,words[locale].declineReaction]);
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].CONTINUE,words[locale].acceptReaction,words[locale].acceptWeaponReaction,words[locale].declineReaction]);
     button(actions,words[locale].acceptWeaponReaction).onclick();
     assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true,weapon:true}});
     button(actions,words[locale].acceptReaction).onclick();
@@ -328,3 +328,76 @@ for (const locale of ['RU','EN']) {
     assert.deepEqual(ctx.sent,[]);
   });
 }
+
+const groupPeople = ['Person','Scout','Ferrier'].map(person => ({person,need:person === 'Person' ? 'Need' : 'Other need',down:false,wounded:false}));
+function groupView() {
+  const view = {...base('FIGHTER'),sheet,people:groupPeople};
+  view.company.heroes.push({seat:'p2',character:'Companion',basis:'BARD'});
+  return view;
+}
+const groupProposal = {kind:'DUEL',person:'Person',group:{primary:'resident:opening',options:[{id:'resident:second',name:'Scout'},{id:'resident:third',name:'Ferrier'}],invitees:['p2']}};
+for (const locale of ['RU','EN']) {
+  test(`${locale} group combat is opt-in, includes primary and preserves legacy duel confirmation`,() => {
+    const ctx = context({...groupView(),activity:groupProposal},locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet'), form = walk(content).find(node => node.tagName === 'form');
+    const extras = inputs(form,'opponents');
+    assert.deepEqual(extras.map(node => node.checked),[false,false]);
+    const confirm = button(form,words[locale].confirmGroup);
+    confirm.onclick(); assert.equal(ctx.sent.length,0);
+    change(byName(form,'speed'),'35');
+    submit(form); assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{speed:35}});
+    confirm.onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{speed:35,opponents:['resident:opening']}});
+    change(extras[1],true); confirm.onclick();
+    assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{speed:35,opponents:['resident:opening','resident:third']}});
+    ctx.client.view.activity = {...groupProposal,group:{...groupProposal.group,invitees:[]}};
+    ctx.state.activityForm = {}; ctx.draw();
+    const soloForm = walk(content).find(node => node.tagName === 'form');
+    const soloConfirm = button(soloForm,words[locale].confirmGroup);
+    assert.equal(soloConfirm.disabled,true); change(byName(soloForm,'speed'),'30');
+    soloConfirm.onclick(); assert.equal(ctx.sent.length,0);
+    change(inputs(soloForm,'opponents')[0],true); assert.equal(soloConfirm.disabled,false);
+    soloConfirm.onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{speed:30,opponents:['resident:opening','resident:second']}});
+  });
+  test(`${locale} rally offers only explicit participation and CONTINUE, HANDOFF stays private`,() => {
+    const ctx = context({...groupView(),seat:'p2',rally:{starter:'p1',opponents:['Person','Ferrier']}},locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet'), actions = ctx.nodes.get('campaign-actions');
+    assert.equal(byName(content,'words'),undefined); assert.equal(byName(content,'next'),undefined);
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].CONTINUE,words[locale].declineCombat]);
+    const form = walk(content).find(node => node.tagName === 'form');
+    submit(form); assert.equal(ctx.sent.length,0);
+    change(byName(form,'speed'),'30'); submit(form);
+    assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{join:true,speed:30}});
+    button(actions,words[locale].declineCombat).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{join:false}});
+    button(actions,words[locale].CONTINUE).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONTINUE',input:{}});
+    ctx.client.view = {phase:'HANDOFF',revision:3,seat:'p2'}; ctx.draw();
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].reveal]);
+    assert.equal(content.textContent.includes('Ferrier'),false);
+    assert.equal(content.textContent.includes('Companion'),false);
+  });
+  test(`${locale} target orders show exact public names and cost, forwarded without client mechanics`,() => {
+    const members = [{id:'p1',name:'Hero',x:0,y:0,down:false},{id:'p2',name:'Companion',x:0,y:-5,down:true},
+      {id:'resident:opening',name:'Person',x:5,y:0,down:false},{id:'resident:third',name:'Ferrier',x:5,y:-5,down:false}];
+    const legal = ['STRIKE:resident:third','WEAPON:resident:opening','APPROACH:resident:third','RETREAT:resident:opening','CURE:p2','END_TURN'];
+    const ctx = context({...groupView(),battle:{...battle,person:'Person',members,acting:'p1',legal}},locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet'), actions = ctx.nodes.get('campaign-actions');
+    for (const order of legal) {
+      const action = order.split(':')[0], target = order.slice(order.indexOf(':') + 1);
+      const control = buttons(actions).find(node => node.textContent.startsWith(words[locale][action]) && (!order.includes(':') || node.textContent.includes(members.find(member => member.id === target).name)));
+      assert.ok(control,order); control.onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'BATTLE',input:{order}});
+      if (action === 'CURE') { assert.ok(control.textContent.includes(words[locale].cureCost)); assert.equal(control.attributes['aria-describedby'],'cure-cost cure-explicit'); }
+    }
+    assert.ok(content.textContent.includes('-5')); assert.ok(content.textContent.includes(words[locale].combatMembers));
+    button(actions,words[locale].CONTINUE).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONTINUE',input:{}});
+    ctx.client.view.battle = {...ctx.client.view.battle,next:'npc',acting:'resident:third',legal:['TRUCE']}; ctx.draw();
+    assert.ok(content.textContent.includes('Ferrier'));
+    button(actions,words[locale].NPC_STEP).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'NPC_STEP',input:{}});
+  });
+}
+
+test('group healing never infers another hero HP from the current hero resources',() => {
+  const ctx = context({...groupView(),runtime:{...runtime,currentHp:11,maxHp:11},battle:{...battle,person:'Person',acting:'p1',
+    members:[{id:'p1',name:'Hero',x:0,y:0,down:false},{id:'p2',name:'Companion',x:0,y:5,down:true},{id:'resident:opening',name:'Person',x:5,y:0,down:false}],legal:['CURE:p2']}},'EN');
+  ctx.draw();
+  assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes(words.EN.cureFullHp),false);
+  assert.ok(ctx.nodes.get('campaign-sheet').textContent.includes(words.EN.cureTargetExplicit));
+});

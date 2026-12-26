@@ -70,18 +70,6 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
     }
 
-    private fun reaction(cmd: CampaignCommand): BattleOrder {
-        require(cmd.verb == CampaignVerb.REACT)
-        if (cmd.input.has("weapon")) {
-            cmd.fields("accept", "weapon")
-            require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
-            return BattleOrder.ACCEPT_WEAPON
-        }
-        cmd.fields("accept")
-        require(cmd.input.path("accept").isBoolean)
-        return if (cmd.input.path("accept").booleanValue()) BattleOrder.ACCEPT else BattleOrder.DECLINE
-    }
-
     private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder? {
         val story = state.base.story
         val scene = mapOf(
@@ -114,4 +102,16 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
         return state.withEncounter(answer, next)
     }
+}
+
+internal fun reaction(cmd: CampaignCommand): BattleOrder {
+    require(cmd.verb == CampaignVerb.REACT)
+    if (cmd.input.has("weapon")) {
+        cmd.fields("accept", "weapon")
+        require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
+        return BattleOrder.ACCEPT_WEAPON
+    }
+    cmd.fields("accept")
+    require(cmd.input.path("accept").isBoolean)
+    return if (cmd.input.path("accept").booleanValue()) BattleOrder.ACCEPT else BattleOrder.DECLINE
 }

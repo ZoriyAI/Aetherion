@@ -1,0 +1,145 @@
+import {formKit,fact} from './campaign-forms.mjs';
+function encounterPerson(view, encounter) {
+  if (encounter.person != null) return encounter.person;
+  if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
+  return view.world.person;
+}
+export function openBattle(view) { return view.battle && !view.battle.ended ? view.battle : null; }
+export function activity(parent, env) {
+  const {client,add,button,t,actions,send,document} = env;
+  const proposal = client.view.activity;
+  if (!proposal) return;
+  add(parent,'h3',t(proposal.kind));
+  if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
+  button(actions,'cancel',() => send('CANCEL'));
+  if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
+  fact(parent,'person',encounterPerson(client.view,proposal),env);
+  add(parent,'p',t('duelFacts'));
+  const values = env.state.activityForm ??= {};
+  const kit = formKit(document,t,values);
+  const form = kit.add(parent,'form');
+  const speed = kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]);
+  speed.inputMode = 'numeric';
+  kit.add(form,'p',t('speedHelp'));
+  kit.button(form,'confirmActivity',null,true);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (form.reportValidity()) send('CONFIRM',{speed:Number(values.speed)});
+  };
+  if (proposal.group) groupProposal(form,proposal.group,values,env);
+}
+function groupProposal(form, group, values, env) {
+  const {add,t,send,button,client} = env;
+  const choices = add(form,'fieldset');
+  add(choices,'legend',t('groupCombat'));
+  add(choices,'p',t('groupHelp'));
+  fact(choices,'primaryOpponent',encounterPerson(client.view,client.view.activity),env);
+  values.opponents ??= [];
+  const controls = [];
+  for (const option of group.options) {
+    const label = add(choices,'label',option.name);
+    const input = add(label,'input');
+    input.type = 'checkbox'; input.name = 'opponents'; input.value = option.id;
+    input.checked = values.opponents.includes(option.id);
+    controls.push(input);
+    input.onchange = () => {
+      values.opponents = controls.filter(control => control.checked).map(control => control.value);
+      confirm.disabled = !group.invitees.length && !values.opponents.length;
+    };
+  }
+  if (group.invitees.length) {
+    fact(choices,'inviteHeroes',group.invitees.map(seat => client.view.company.heroes.find(hero => hero.seat === seat).character).join(' · '),env);
+  }
+  const confirm = button(choices,'confirmGroup',() => {
+    const opponents = [group.primary,...group.options.filter(option => values.opponents.includes(option.id)).map(option => option.id)];
+    if ((group.invitees.length || opponents.length > 1) && form.reportValidity()) send('CONFIRM',{speed:Number(values.speed),opponents});
+  });
+  confirm.disabled = !group.invitees.length && !values.opponents.length;
+}
+export function rally(parent, env) {
+  const {client,add,t,document,send,actions,button,state} = env;
+  add(parent,'h3',t('groupInvitation'));
+  fact(parent,'invitedBy',client.view.company.heroes.find(hero => hero.seat === client.view.rally.starter).character,env);
+  fact(parent,'opponents',client.view.rally.opponents.join(' · '),env);
+  add(parent,'p',t('rallyHelp'));
+  const values = state.activityForm ??= {};
+  const kit = formKit(document,t,values);
+  const form = add(parent,'form');
+  kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]).inputMode = 'numeric';
+  add(form,'p',t('speedHelp'));
+  kit.button(form,'joinCombat',null,true);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (form.reportValidity()) send('CONFIRM',{join:true,speed:Number(values.speed)});
+  };
+  button(actions,'declineCombat',() => send('CONFIRM',{join:false}));
+}
+export function rest(parent, env) {
+  const {client,add,button,t,actions,send} = env;
+  const result = client.view.rest;
+  if (!result) return;
+  add(parent,'h3',t('SHORT'));
+  if (result.face != null) fact(parent,'die',result.face,env);
+  fact(parent,'healed',result.healed,env);
+  if (result.canSpend) button(actions,'REST_SPEND',() => send('REST_SPEND'));
+  button(actions,'REST_FINISH',() => send('REST_FINISH'));
+}
+export function battle(parent, env) {
+  const {client,add,button,t,actions,send} = env;
+  const combat = client.view.battle;
+  if (!combat) return;
+  add(parent,'h3',t('battle'));
+  fact(parent,'person',encounterPerson(client.view,combat),env);
+  if (combat.healed != null) fact(parent,'healed',combat.healed,env);
+  for (const key of ['round','distance']) fact(parent,key,combat[key],env);
+  if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
+  if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
+  if (combat.damage != null) fact(parent,'damage',combat.damage,env);
+  fact(parent,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
+  if (combat.members) {
+    const members = add(parent,'details');
+    add(members,'summary',t('combatMembers'));
+    for (const member of combat.members) {
+      const row = add(members,'section','','fact');
+      add(row,'strong',member.name);
+      fact(row,'positionX',member.x,env); fact(row,'positionY',member.y,env);
+      if (member.down) add(row,'p',t('residentDown'));
+    }
+  }
+  if (combat.ended) return add(parent,'p',t(combat.outcome));
+  if (combat.reaction && combat.next === client.view.seat) {
+    if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
+    if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
+    button(actions,'declineReaction',() => send('REACT',{accept:false}));
+    return;
+  }
+  if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
+  if (combat.next !== client.view.seat) return;
+  cureHelp(parent,env);
+  for (const order of combat.legal) {
+    const separator = order.indexOf(':');
+    const action = separator < 0 ? order : order.slice(0,separator);
+    const control = button(actions,action,() => send('BATTLE',{order}));
+    if (separator >= 0) {
+      const target = combat.members.find(member => member.id === order.slice(separator + 1));
+      add(control,'span',' · '); add(control,'span',t('target'));
+      add(control,'span',': '); add(control,'span',target.name);
+      if (action === 'CURE') {
+        add(control,'span',' · '); add(control,'span',t('cureCost'));
+        control.setAttribute('aria-describedby','cure-cost cure-explicit'
+          + (target.id === client.view.seat && client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
+      }
+    }
+    if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
+      'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
+  }
+}
+function cureHelp(parent,{client,add,t}) {
+  if (client.view.battle.legal.some(order => order === 'CURE_SELF' || order.startsWith('CURE:'))) {
+    add(parent,'p',t('cureCost')).id = 'cure-cost';
+    add(parent,'p',t(client.view.battle.members ? 'cureTargetExplicit' : 'cureExplicit')).id = 'cure-explicit';
+    const runtime = client.view.runtime;
+    const self = client.view.battle.legal.includes('CURE_SELF') || client.view.battle.legal.includes('CURE:' + client.view.seat);
+    if (self && runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
+  }
+}

@@ -52,7 +52,7 @@ const args = [launcher, resolve(archive), nic, checksum];
 let preview;
 const start = async () => {
   preview = await startPreview('/bin/bash', args, env, origin, join(root, 'server.log'));
-  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v4');
+  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v5');
 };
 async function browser() {
   const page = await http(origin + '/campaign');

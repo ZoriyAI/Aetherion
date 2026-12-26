@@ -157,7 +157,7 @@ internal class CampaignV3ReadTest : CampaignRuntimeFixture() {
         val after = run(decline, old)
         assertEquals(10, (after["battle"] as Map<*, *>)["distance"])
         assertEquals(after, run(decline, old))
-        useStore { assertEquals("campaign-v4", it.load(old)?.engineVersion) }
+        useStore { assertEquals("campaign-v5", it.load(old)?.engineVersion) }
         assertTrue(faces.isEmpty())
     }
 }

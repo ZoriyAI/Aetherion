@@ -67,7 +67,7 @@ internal class TurnDispatcher(
     private val recall: EpisodeRecall? = null,
     private val audit: DraftAudit = DraftAudit.NONE,
 ) {
-    private val format = "campaign-v4"
+    private val format = "campaign-v5"
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit) }
 
@@ -123,6 +123,7 @@ internal class TurnDispatcher(
         val session = when (save.engineVersion) {
             "campaign-v1" -> CampaignSessionV2.upgrade(trialJson.readValue(save.payload, CampaignSessionV1::class.java), battle.armorTable)
             "campaign-v2", "campaign-v3" -> migrateCampaign(save, battle)
+            "campaign-v4" -> readPreParty(trialJson.readValue(save.payload, com.fasterxml.jackson.databind.node.ObjectNode::class.java))
             format -> trialJson.readValue(save.payload, CampaignSessionV2::class.java)
             else -> throw IllegalArgumentException("Unsupported campaign")
         }

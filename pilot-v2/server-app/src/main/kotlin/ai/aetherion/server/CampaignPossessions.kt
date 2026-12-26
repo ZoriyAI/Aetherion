@@ -56,6 +56,7 @@ internal data class CampaignResident(val instanceId: String, val hp: Int, val ma
 internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: BattleOutcome) = copy(
     base = next,
     battle = result.journal,
+    party = null,
     activity = null,
     actors = actors + (base.active to result.actor),
     residents = residents.observe(result),

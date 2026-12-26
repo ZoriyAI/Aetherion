@@ -22,7 +22,7 @@ internal fun migrateCampaign(save: CampaignSave, engine: CampaignBattle): Campai
         pending = ResidentKey.OPENING.takeIf { root.path("activity").asText() == "DUEL" },
     )
     root.set<ObjectNode>("residents", trialJson.valueToTree(cast))
-    val state = trialJson.treeToValue(root, CampaignSessionV2::class.java)
+    val state = readPreParty(root)
     if (!v2) require(requireNotNull(health).isNull == (state.battle == null))
     val journal = state.battle ?: return state
     val result = engine.resume(state.sheet(engine.armorTable, journal.initial.hero), journal)
@@ -39,4 +39,10 @@ private fun migrateBattle(old: com.fasterxml.jackson.databind.JsonNode, v2: Bool
             old.putNull("residentHp")
         }
     }
+}
+
+internal fun readPreParty(root: ObjectNode): CampaignSessionV2 {
+    require(root.path("party").isNull || !root.has("party"))
+    require(root.path("rally").isNull || !root.has("rally"))
+    return CampaignDelta.decodeHistory(root)
 }

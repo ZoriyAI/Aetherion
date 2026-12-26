@@ -76,7 +76,7 @@ internal object CampaignChronicle {
         val imported = event.verb == "IMPORT"
         require((before == null) == (imported || event.verb == "CREATE"))
         CampaignDelta.apply(tree, event.delta)
-        val next = trialJson.treeToValue(tree, CampaignSessionV2::class.java)
+        val next = CampaignDelta.decodeHistory(tree)
         require(next.base.revision == event.revision)
         if (!imported) {
             val expected = before?.base?.revision ?: 0L

@@ -1,0 +1,144 @@
+package ai.aetherion.server
+
+import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.ActorState
+import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.CombatState
+import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.DistanceMetric
+import ai.aetherion.rules.InitiativeEntry
+import ai.aetherion.rules.ReviewedBlueprints
+import ai.aetherion.rules.TurnOrder
+
+/** Bounded open field. The only resident profile admitted here is the pinned commoner baseline. */
+internal class PartyBattle(
+    private val engine: CampaignBattle,
+    private val catalog: SqliteCatalogAdapter,
+    private val profile: CampaignBattleProfile,
+) {
+    fun start(game: CampaignSessionV2, challenge: PartyChallenge): PartyResult {
+        val hp = challenge.opponents.associateWith { game.residents.memories[it]?.health?.hp ?: profile.maximumHp }
+        val rolls = mutableListOf<ThrownFace>()
+        val actors = formation(game, challenge, hp)
+        val frame = actors.start(engine.recording(rolls))
+        return summary(PartyJournal(challenge, hp, rolls.toList(), emptyList()), actors, frame)
+    }
+
+    fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
+        val actors = formation(game, log.challenge, log.initialHp)
+        var frame = engine.replayFaces(log.initiative, actors::start)
+        for (step in log.decisions) {
+            require(step.owner == frame.next.raw)
+            frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it) }
+        }
+        return summary(log, actors, frame)
+    }
+
+    fun act(game: CampaignSessionV2, before: PartyResult, key: String): PartyResult {
+        val log = before.journal
+        val actors = formation(game, log.challenge, log.initialHp)
+        val faces = mutableListOf<ThrownFace>()
+        val after = actors.play(before.frame, key, engine.recording(faces))
+        val decision = PartyDecision(before.frame.next.raw, key, faces.toList())
+        return summary(log.copy(decisions = log.decisions + decision), actors, after)
+    }
+
+    private fun summary(log: PartyJournal, actors: PartyField, frame: CampaignBattleFrame): PartyResult {
+        val heroes = log.challenge.heroes.associate {
+            val id = it.initial.hero
+            id to it.initial.update(frame.state.fighters.getValue(ActorId(id)))
+        }
+        val opponents = log.challenge.opponents.associateWith { key ->
+            val unit = frame.state.fighters.getValue(ActorId(key.instance))
+            CampaignResident(key.instance, unit.actor.hp.value, profile.maximumHp)
+        }
+        return PartyResult(log, heroes, opponents, frame, actors.legal(frame), actors.outcome(frame))
+    }
+
+    private fun formation(game: CampaignSessionV2, party: PartyChallenge, hp: Map<ResidentKey, Int>): PartyField {
+        val sheets = party.sheets(game, engine)
+        val speeds = party.heroes.associate { ActorId(it.initial.hero) to it.speed } +
+            party.opponents.associate { ActorId(it.instance) to profile.npcSpeed }
+        val anchor = party.heroes.first().initial.point.point()
+        val offsets = listOf(0.0, 5.0, -5.0, 10.0)
+        val fighters = linkedMapOf<ActorId, Combatant>()
+        party.heroes.forEachIndexed { i, entry ->
+            val id = ActorId(entry.initial.hero)
+            val hero = entry.initial.toCombatant(sheets.getValue(id))
+            fighters[id] = hero.copy(point = anchor.copy(y = anchor.y + offsets[i]))
+        }
+        party.opponents.forEachIndexed { i, key ->
+            val id = ActorId(key.instance)
+            val npc = profile.unit(anchor.copy(y = anchor.y + offsets[i]), hp.getValue(key))
+            fighters[id] = npc.copy(actor = ActorState(id, npc.actor.hp, npc.actor.maxHp))
+        }
+        val start = CombatState(fighters, metric = DistanceMetric.TACTICAL_GRID_5FT)
+        return PartyField(sheets, speeds, profile, start) { CombatEngine(catalog, ReviewedBlueprints { null }, it) }
+    }
+}
+
+private class PartyField(
+    private val sheets: Map<ActorId, CharacterSheet>,
+    private val speeds: Map<ActorId, Int>,
+    private val profile: CampaignBattleProfile,
+    private val initial: CombatState,
+    private val engine: (DicePort) -> CombatEngine,
+) {
+    private val lines = initial.fighters.keys.flatMap { a -> initial.fighters.keys.filter { it != a }.map { b -> a to b } }
+        .associateWith { profile.path }
+    private val turns = PartyTurns(sheets, speeds, profile)
+    private val preview = engine(DicePort { error("Preview must not roll") })
+    private val actions = PartyBattleActions(sheets, speeds, profile, preview)
+    private val motion = PartyBattleMovement(sheets, profile, preview)
+
+    fun start(source: DicePort): CampaignBattleFrame {
+        val entries = initial.fighters.keys.map { id ->
+            val sheet = sheets[id]
+            if (sheet != null) {
+                InitiativeEntry(id, profile.dexterity(sheet, id))
+            } else {
+                InitiativeEntry(id, profile.dexterity(sheets.values.first(), profile.npc), group = "commoner")
+            }
+        }
+        val armored = sheets.values.fold(initial, CampaignBattleArmor::apply)
+        val order = TurnOrder.roll(entries, armored, source)
+        val ready = order.startTurn(initial.copy(lines = lines), turns.speed(order.current), source)
+        return CampaignBattleFrame(ready, order)
+    }
+
+    fun outcome(frame: CampaignBattleFrame) = turns.outcome(frame)
+
+    fun legal(frame: CampaignBattleFrame): List<String> = when {
+        outcome(frame) != null -> emptyList()
+        frame.state.window != null -> buildList {
+            add("ACCEPT")
+            if (sheets[frame.next]?.held != null) add("ACCEPT_WEAPON")
+            add("DECLINE")
+        }
+        frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
+        frame.deathSaveDue -> listOf("DEATH_SAVE")
+        else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame)
+    }
+
+    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort): CampaignBattleFrame {
+        require(key in legal(frame))
+        val combat = engine(dice)
+        val movement = PartyBattleMovement(sheets, profile, combat)
+        val clean = frame.copy(hit = null, damage = null, healed = null)
+        val after = when (val verb = key.substringBefore(':')) {
+            "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
+            "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
+            "CONCENTRATION_SAVE" -> movement.concentration(clean)
+            "END_TURN" -> turns.advance(clean, dice)
+            "DEATH_SAVE" -> turns.deathSave(clean, combat)
+            "TRUCE" -> clean.copy(truce = true)
+            else -> PartyBattleActions(sheets, speeds, profile, combat).apply(clean, key)
+        }
+        // Relocation invalidates cached sight lines. All paths on this open field remain clear.
+        val open = after.state.copy(lines = lines)
+        val resolved = after.copy(state = open, passage = after.passage?.withState(open))
+        return turns.afterInterrupt(resolved, dice)
+    }
+}

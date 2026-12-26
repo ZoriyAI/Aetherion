@@ -1,5 +1,11 @@
 import {classes} from './campaign-words.mjs';
 
+export function fact(parent, label, content, {add,t}) {
+  const box = add(parent,'section','','fact');
+  add(box,'strong',t(label));
+  add(box,'p',String(content));
+}
+
 export function formKit(document, t, values) {
   function add(parent, tag, text = '', className = '') {
     const node = document.createElement(tag);

@@ -1,5 +1,6 @@
+import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
-import {formKit,creationForm,premiseForm,speechForm,transferForm} from './campaign-forms.mjs';
+import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 export function renderCampaign(ctx) {
   const {document,state,client} = ctx;
@@ -72,11 +73,6 @@ function handoff({sheet,actions,add,button,t,client,send}) {
   add(sheet,'h2',t('handoff'));
   add(sheet,'p',t(client.view.seat));
   button(actions,'reveal',() => send('REVEAL'));
-}
-function fact(parent, label, content, {add,t}) {
-  const box = add(parent,'section','','fact');
-  add(box,'strong',t(label));
-  add(box,'p',String(content));
 }
 function world(parent, env) {
   const {client,add,t} = env;
@@ -156,6 +152,8 @@ function play(env) {
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
+  env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.answer,env);
   checkResult(sheet,env);
   pending(sheet,env);
@@ -172,78 +170,4 @@ function play(env) {
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
-}
-function encounterPerson(view, encounter) {
-  if (encounter.person != null) return encounter.person;
-  if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
-  return view.world.person;
-}
-function openBattle(view) { return view.battle && !view.battle.ended ? view.battle : null; }
-function activity(parent, env) {
-  const {client,add,button,t,actions,send,document} = env;
-  const proposal = client.view.activity;
-  if (!proposal) return;
-  add(parent,'h3',t(proposal.kind));
-  if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
-  button(actions,'cancel',() => send('CANCEL'));
-  if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
-  fact(parent,'person',encounterPerson(client.view,proposal),env);
-  add(parent,'p',t('duelFacts'));
-  const values = env.state.activityForm ??= {};
-  const kit = formKit(document,t,values);
-  const form = kit.add(parent,'form');
-  const speed = kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]);
-  speed.inputMode = 'numeric';
-  kit.add(form,'p',t('speedHelp'));
-  kit.button(form,'confirmActivity',null,true);
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (form.reportValidity()) send('CONFIRM',{speed:Number(values.speed)});
-  };
-}
-function rest(parent, env) {
-  const {client,add,button,t,actions,send} = env;
-  const result = client.view.rest;
-  if (!result) return;
-  add(parent,'h3',t('SHORT'));
-  if (result.face != null) fact(parent,'die',result.face,env);
-  fact(parent,'healed',result.healed,env);
-  if (result.canSpend) button(actions,'REST_SPEND',() => send('REST_SPEND'));
-  button(actions,'REST_FINISH',() => send('REST_FINISH'));
-}
-function battle(parent, env) {
-  const {client,add,button,t,actions,send} = env;
-  const combat = client.view.battle;
-  if (!combat) return;
-  add(parent,'h3',t('battle'));
-  fact(parent,'person',encounterPerson(client.view,combat),env);
-  if (combat.healed != null) fact(parent,'healed',combat.healed,env);
-  for (const key of ['round','distance']) fact(parent,key,combat[key],env);
-  if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
-  if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
-  if (combat.damage != null) fact(parent,'damage',combat.damage,env);
-  if (combat.ended) return add(parent,'p',t(combat.outcome));
-  fact(parent,'battleNext',t(combat.next),env);
-  if (combat.reaction && combat.next === client.view.seat) {
-    if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
-    if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
-    button(actions,'declineReaction',() => send('REACT',{accept:false}));
-    return;
-  }
-  if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
-  if (combat.next !== client.view.seat) return;
-  cureHelp(parent,env);
-  for (const order of combat.legal) {
-    const control = button(actions,order,() => send('BATTLE',{order}));
-    if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
-      'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
-  }
-}
-function cureHelp(parent,{client,add,t}) {
-  if (client.view.battle.legal.includes('CURE_SELF')) {
-    add(parent,'p',t('cureCost')).id = 'cure-cost';
-    add(parent,'p',t('cureExplicit')).id = 'cure-explicit';
-    const runtime = client.view.runtime;
-    if (runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
-  }
 }

@@ -151,7 +151,7 @@ internal class CampaignLegacyBattleTest : CampaignRuntimeFixture() {
         val resumed = run(decline, oldId)
         assertEquals(10, (resumed["battle"] as Map<*, *>)["distance"])
         assertEquals(resumed, run(decline, oldId))
-        useStore { assertEquals("campaign-v4", it.load(oldId)?.engineVersion) }
+        useStore { assertEquals("campaign-v5", it.load(oldId)?.engineVersion) }
         assertEquals(expected, run())
         assertTrue(faces.isEmpty())
     }

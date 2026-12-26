@@ -1,0 +1,68 @@
+package ai.aetherion.server
+
+/** Gather explicit choices before initiative. The GM cannot join, equip or spend for an absent player. */
+internal class PartyInvitation(private val game: CampaignSessionV2) {
+    private val base = game.base
+    private val world = base.story.world
+    private val residents = game.residents
+    private val primary = requireNotNull(residents.pending)
+    private val excluded = residents.excluded(world, requireNotNull(base.pending).words)
+    private val optional = residents.available().filter { it != primary && it !in excluded && !residents.ambiguous(world, it) }
+    private val invitees = base.story.group.heroes.map { it.seat }.filter { it != base.active && (game.actors[it]?.currentHp ?: 0) > 0 }
+
+    fun fields(): Map<String, Any> {
+        if (optional.isEmpty() && invitees.isEmpty()) return emptyMap()
+        val options = optional.map { mapOf("id" to it.instance, "name" to residents.person(it, world)) }
+        return mapOf("group" to mapOf("primary" to primary.instance, "options" to options, "invitees" to invitees))
+    }
+
+    fun open(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
+        cmd.fields("speed", "opponents")
+        require(cmd.verb == CampaignVerb.CONFIRM && game.activity == ActivityKind.DUEL)
+        require(primary !in excluded && !residents.ambiguous(world, primary))
+        val nodes = cmd.input.path("opponents")
+        require(nodes.isArray && nodes.size() in 1..3 && nodes.first().textValue() == primary.instance)
+        val opponents =
+            listOf(primary) + nodes.drop(1).map { node -> requireNotNull(optional.singleOrNull { it.instance == node.textValue() }) }
+        require(invitees.isNotEmpty() || opponents.size > 1)
+        val challenge = PartyChallenge(listOf(PartyHero(game.actor(), cmd.walkingSpeed())), opponents)
+        val names = opponents.joinToString(", ") { residents.person(it, world) }
+        val next = game.record(requireNotNull(base.pending), "Вызов брошен.", "Противники — $names.")
+        val ready = game.copy(base = next, activity = null, residents = residents.copy(pending = null))
+        return ready.inviteOrBegin(challenge, invitees, engine)
+    }
+}
+
+internal fun CampaignCommand.walkingSpeed(): Int {
+    val value = input.path("speed")
+    require(value.isInt && value.intValue() in setOf(30, 35))
+    return value.intValue()
+}
+
+internal fun CampaignSessionV2.answerInvitation(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
+    val call = requireNotNull(rally)
+    require(cmd.verb == CampaignVerb.CONFIRM && cmd.seat == call.waiting.first() && cmd.input.path("join").isBoolean)
+    val challenge = if (cmd.input.path("join").booleanValue()) {
+        cmd.fields("join", "speed")
+        call.challenge.copy(heroes = call.challenge.heroes + PartyHero(actor(), cmd.walkingSpeed()))
+    } else {
+        cmd.fields("join")
+        call.challenge
+    }
+    return inviteOrBegin(challenge, call.waiting.drop(1), engine)
+}
+
+private fun CampaignSessionV2.inviteOrBegin(challenge: PartyChallenge, waiting: List<String>, engine: CampaignBattle): CampaignSessionV2 {
+    if (waiting.isNotEmpty()) {
+        return copy(base = base.transferTo(waiting.first()), rally = PartyRally(challenge, waiting))
+    }
+    val result = engine.group.start(this, challenge)
+    return withParty(result)
+}
+
+internal fun CampaignSessionV1.transferTo(seat: String): CampaignSessionV1 = copy(
+    active = seat,
+    phase = if (seat == active) CampaignPhase.PLAY else CampaignPhase.HANDOFF,
+    answer = null,
+    lastRoll = null,
+)

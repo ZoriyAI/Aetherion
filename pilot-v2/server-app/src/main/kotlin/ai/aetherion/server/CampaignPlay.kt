@@ -16,6 +16,7 @@ internal class CampaignPlay(
 ) {
     private val speech = CampaignSpeech(director, recall, engine.armorTable)
     private val fight = CampaignOrders(engine, director)
+    private val partyOrders = PartyOrders(engine, director)
 
     fun prepare(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
         val base = state.base
@@ -33,6 +34,14 @@ internal class CampaignPlay(
             cmd.fields()
             return { state }
         }
+        if (state.rally != null) return { state.answerInvitation(cmd, engine) }
+        val party = state.groupEncounter(engine)
+        if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
+        return outsideParty(id, state, cmd)
+    }
+
+    private fun outsideParty(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        val base = state.base
         val encounter = state.encounter(engine)
         if (encounter != null && !encounter.ended) return fight.prepare(state, encounter, cmd)
         if (state.rest != null) return { finishRest(state, cmd) }
@@ -74,13 +83,13 @@ internal class CampaignPlay(
         val kind = requireNotNull(state.activity)
         val line = requireNotNull(state.base.pending)
         if (kind == ActivityKind.DUEL) {
+            if (cmd.input.has("opponents")) return PartyInvitation(state).open(cmd, engine)
             cmd.fields("speed")
-            val speed = cmd.input.path("speed")
-            require(speed.isInt && speed.intValue() in setOf(30, 35))
+            val speed = cmd.walkingSpeed()
             val key = requireNotNull(state.residents.pending)
             require(!state.residents.ambiguous(state.base.story.world, key))
             val resident = state.residents.memories[key]?.health
-            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue(), resident, key)
+            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
             val target = state.residents.person(key, state.base.story.world)
             val next = state.record(line, "Началась схватка.", "Противник — " + target.take(120) + ".")
             return state.withEncounter(next, result)

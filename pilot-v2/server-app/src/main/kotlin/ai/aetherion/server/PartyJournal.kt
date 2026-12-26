@@ -1,0 +1,85 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.ActorId
+
+/** Only trusted snapshots and exact die faces cross the private replay boundary. */
+@JvmRecord
+internal data class PartyHero(val initial: ActorRuntimeState, val speed: Int) {
+    init {
+        require(initial.currentHp > 0 && speed in setOf(30, 35))
+    }
+}
+
+@JvmRecord
+internal data class PartyChallenge(val heroes: List<PartyHero>, val opponents: List<ResidentKey>) {
+    init {
+        require(heroes.size in 1..4 && heroes.map { it.initial.hero }.distinct().size == heroes.size)
+        require(opponents.size in 1..3 && opponents.distinct().size == opponents.size)
+    }
+}
+
+@JvmRecord
+internal data class PartyRally(val challenge: PartyChallenge, val waiting: List<String>) {
+    init {
+        require(waiting.isNotEmpty() && waiting.distinct() == waiting)
+        require(challenge.heroes.none { it.initial.hero in waiting })
+    }
+}
+
+@JvmRecord
+internal data class PartyDecision(val owner: String, val key: String, val rolls: List<ThrownFace>)
+
+@JvmRecord
+internal data class PartyJournal(
+    val challenge: PartyChallenge,
+    val initialHp: Map<ResidentKey, Int>,
+    val initiative: List<ThrownFace>,
+    val decisions: List<PartyDecision>,
+) {
+    init {
+        require(initialHp.keys == challenge.opponents.toSet() && initialHp.values.all { it > 0 })
+        require(initiative.isNotEmpty())
+    }
+}
+
+internal data class PartyResult(
+    val journal: PartyJournal,
+    val actors: Map<String, ActorRuntimeState>,
+    val residents: Map<ResidentKey, CampaignResident>,
+    val frame: CampaignBattleFrame,
+    val legal: List<String>,
+    val outcome: EncounterResult?,
+) {
+    val npc get() = frame.next.raw !in actors
+    val reaction get() = frame.state.window != null
+
+    fun view(game: CampaignSessionV2): Map<String, Any?> {
+        val names = game.base.story.group.heroes.associate { it.seat to it.character } +
+            residents.keys.associate { it.instance to game.residents.person(it, game.base.story.world) }
+        val faces = journal.decisions.lastOrNull()?.rolls ?: journal.initiative
+        val members = frame.order.entries.map {
+            val unit = frame.state.fighters.getValue(it.actor)
+            mapOf(
+                "id" to it.actor.raw,
+                "name" to names.getValue(it.actor.raw),
+                "x" to unit.point.x.toInt(),
+                "y" to unit.point.y.toInt(),
+                "down" to (unit.actor.hp.value == 0),
+            )
+        }
+        val focus = frame.state.fighters.getValue(frame.next)
+        val nearest = frame.state.fighters.filterKeys { (it.raw in actors) == npc }.values
+            .minOf { frame.state.metric.feet(focus.point, it.point) }.toInt()
+        return mapOf(
+            "next" to if (npc) "npc" else frame.next.raw, "acting" to frame.next.raw, "members" to members,
+            "person" to names.getValue(journal.challenge.opponents.first().instance), "reaction" to reaction, "ended" to (outcome != null),
+            "round" to frame.order.round, "distance" to nearest, "canAct" to ("DISENGAGE" in legal),
+            "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
+            "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
+            "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
+        )
+    }
+}
+
+internal fun PartyChallenge.sheets(game: CampaignSessionV2, engine: CampaignBattle) =
+    heroes.associate { ActorId(it.initial.hero) to game.sheet(engine.armorTable, it.initial.hero) }

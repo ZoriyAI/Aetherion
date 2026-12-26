@@ -115,7 +115,7 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         assertNull(result["activity"])
         useStore {
             val migrated = requireNotNull(it.load(base))
-            assertEquals("campaign-v4", migrated.engineVersion)
+            assertEquals("campaign-v5", migrated.engineVersion)
             assertEquals(pin, migrated.pin)
             assertEquals(old.receipts, trialJson.readValue(migrated.payload, CampaignSessionV2::class.java).base.receipts.take(1))
         }

@@ -15,6 +15,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     val weapons by lazy { CampaignWeapons(catalog) }
     val armorTable = HeroArmorTable.load(catalog)
     private val cure by lazy { CampaignBattleCure(catalog) }
+    val group by lazy { PartyBattle(this, catalog, profile) }
     private val profile by lazy { CampaignBattleProfile(catalog, weapons, cure) }
 
     val residentMaximum get() = profile.maximumHp
@@ -85,14 +86,14 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         )
     }
 
-    private fun recording(faces: MutableList<ThrownFace>) = DicePort { die ->
+    fun recording(faces: MutableList<ThrownFace>) = DicePort { die ->
         dice.roll(die).also {
             require(it in 1..die.value)
             faces.add(ThrownFace(die.value, it))
         }
     }
 
-    private fun <T> replayFaces(faces: List<ThrownFace>, action: (DicePort) -> T): T {
+    fun <T> replayFaces(faces: List<ThrownFace>, action: (DicePort) -> T): T {
         val iterator = faces.iterator()
         val source = DicePort { die ->
             require(iterator.hasNext())

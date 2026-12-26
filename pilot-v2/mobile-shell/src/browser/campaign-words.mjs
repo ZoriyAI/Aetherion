@@ -4,6 +4,13 @@ import {equipment} from './campaign-equipment.mjs';
 export const words = {
   RU: {
     ...equipment.RU,
+    cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
+    CONTINUE:'Начать новый вечер', groupCombat:'Общая схватка', groupHelp:'Основной противник включён. Других жителей выбирайте отдельно. Каждый приглашённый герой решит за себя.',
+    primaryOpponent:'Основной противник', inviteHeroes:'Пригласить героев', confirmGroup:'Подтвердить общую схватку',
+    groupInvitation:'Приглашение в схватку', invitedBy:'Кто приглашает', opponents:'Противники',
+    rallyHelp:'Решите, будет ли ваш герой участвовать. До ответа каждого героя схватка не начнётся.',
+    joinCombat:'Участвовать', declineCombat:'Остаться вне схватки', combatMembers:'Участники и положение',
+    positionX:'Положение по оси X (футы)', positionY:'Положение по оси Y (футы)', target:'Цель', CURE:'Лечение ран',
     residentDown:'Повержен', residentWounded:'Ранен',
     prepareCure:'Подготовить «Лечение ран» (необязательно)', preparedCure:'Подготовлено: «Лечение ран»',
     CURE_SELF:'Лечение ран на себя', cureCost:'1 действие + 1 ячейка заклинания 1-го круга. Нужна свободная рука.',
@@ -118,6 +125,13 @@ export const words = {
   },
   EN: {
     ...equipment.EN,
+    cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
+    CONTINUE:'Begin another evening', groupCombat:'Group combat', groupHelp:'The primary foe is included. Choose other residents individually. Each invited hero decides for themselves.',
+    primaryOpponent:'Primary foe', inviteHeroes:'Invite heroes', confirmGroup:'Confirm group combat',
+    groupInvitation:'Combat invitation', invitedBy:'Invited by', opponents:'Foes',
+    rallyHelp:'Decide whether your hero takes part. Combat waits for every invited hero to answer.',
+    joinCombat:'Take part', declineCombat:'Stay out of combat', combatMembers:'Participants and positions',
+    positionX:'X position (feet)', positionY:'Y position (feet)', target:'Target', CURE:'Cure Wounds',
     residentDown:'Down', residentWounded:'Wounded',
     prepareCure:'Prepare Cure Wounds (optional)', preparedCure:'Prepared: Cure Wounds',
     CURE_SELF:'Cure Wounds on self', cureCost:'1 action + 1 level-1 spell slot. A free hand is required.',
