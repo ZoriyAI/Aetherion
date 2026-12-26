@@ -29,6 +29,10 @@ internal class CampaignPlay(
             }
             return { next }
         }
+        if (cmd.verb == CampaignVerb.CONTINUE) {
+            cmd.fields()
+            return { state }
+        }
         val encounter = state.encounter(engine)
         if (encounter != null && !encounter.ended) return fight.prepare(state, encounter, cmd)
         if (state.rest != null) return { finishRest(state, cmd) }

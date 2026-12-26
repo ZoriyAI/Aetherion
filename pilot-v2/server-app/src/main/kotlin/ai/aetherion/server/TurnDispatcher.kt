@@ -31,6 +31,7 @@ internal enum class CampaignVerb {
     NPC_STEP,
     BATTLE,
     REACT,
+    CONTINUE,
 }
 
 @JvmRecord

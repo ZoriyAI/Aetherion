@@ -93,6 +93,22 @@ def check_pair(home, root, env, gm, create):
         assert db.execute("SELECT count(*) FROM campaign_object_lifetimes WHERE kind='RESIDENT'").fetchone() == (2,)
         assert not db.execute("SELECT 1 FROM sqlite_schema WHERE name LIKE '%export%'").fetchall()
     print("PASS separate game/session IDs, rejection before model, replay, UTC, zero object copies on handoff")
+    blocked = dict(operation(3, "CONTINUE", aid), seat="p2")
+    call(home, env, left, blocked, 400)
+    assert read_history(left) == rows
+    current = call(home, env, left, dict(operation(3, "REVEAL", aid), seat="p2"))
+    another = dict(operation(4, "CONTINUE", aid), seat="p2")
+    resumed = call(home, env, left, another)
+    assert resumed["gameId"] == aid and resumed["view"] == dict(current["view"], revision=5)
+    assert resumed == call(home, env, left, {}) == call(home, env, left, another)
+    call(home, env, left, dict(another, operation="c" * 32), 409)
+    call(home, env, left, dict(operation(5, "PASS", aid, next="p1"), seat="p2"))
+    timeline = read_history(left)
+    assert timeline[:3] == rows and len(timeline) == 6 and read_history(right) == before
+    assert all(r[0] == aid and r[5] == 0 for r in timeline) and gm.calls == count
+    assert [r[3] for r in timeline[3:]] == ["REVEAL", "CONTINUE", "PASS"]
+    assert timeline[3][1] == rows[0][1] != timeline[4][1] == timeline[5][1]
+    print("PASS explicit second session, new JVM per request, no new game, clock, duplicate or implicit session")
 
 
 def check_upgrade(old, home, folder, env, create):
@@ -101,14 +117,21 @@ def check_upgrade(old, home, folder, env, create):
     digest = hashlib.sha256(database.read_bytes()).digest()
     assert call(home, env, folder, {})["view"] == original["view"]
     assert hashlib.sha256(database.read_bytes()).digest() == digest
-    accepted = call(home, env, folder, operation(1, "ACCEPT"))
+    known = original.get("gameId")
+    accepted = call(home, env, folder, operation(1, "ACCEPT", known))
     assert accepted == call(home, env, folder, {})
-    assert [(r[2], r[3]) for r in read_history(folder)] == [(1, "IMPORT"), (2, "ACCEPT")]
+    assert [(r[2], r[3]) for r in read_history(folder)] == [(1, "CREATE" if known else "IMPORT"), (2, "ACCEPT")]
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as db:
         created, observed = db.execute("SELECT created_at, observed_at FROM campaign_game_lifetimes").fetchone()
-        assert created is None and observed.endswith("Z")
+        assert (created is not None) == bool(known) and observed.endswith("Z")
+    if known:
+        assert accepted["gameId"] == known
+    second = call(home, env, folder, operation(2, "CONTINUE", accepted["gameId"]))
+    assert second["gameId"] == accepted["gameId"]
+    history = read_history(folder)
+    assert history[0][1] == history[1][1] != history[2][1]
     assert len(list((folder / "backups").iterdir())) == 1
-    print("PASS legacy read unchanged, first write backup, import, original creation time unknown")
+    print("PASS legacy read unchanged, first write backup, session boundary, creation provenance preserved")
 
 
 def main():

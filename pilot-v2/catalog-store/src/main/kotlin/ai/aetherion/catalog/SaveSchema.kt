@@ -15,7 +15,7 @@ internal fun openSaves(path: Path, backupDirectory: Path, deferHistory: Boolean 
     val flyway = configureFlyway(url)
     val hasPendingMigrations = pendingMigrations(flyway)
     if (deferHistory && hasPendingMigrations && canDeferHistoryMigration(flyway)) {
-        validatePreHistorySchema(url)
+        validateDeferredSchema(url, flyway)
         return@storageOperation DriverManager.getConnection("$url?mode=ro").also { it.configureSafety() }
     }
     backupBeforeSchemaUpgrade(url, absolute, backupDirectory, hasPendingMigrations)
@@ -51,20 +51,29 @@ private fun verifyOrMigrate(flyway: Flyway, pending: Boolean) {
 
 private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
-    return info.current()?.version?.version == "2" && info.pending().map { it.version?.version } == listOf("3")
+    val pending = info.pending().map { it.version?.version }
+    return when (info.current()?.version?.version) {
+        "2" -> pending == listOf("3", "4")
+        "3" -> pending == listOf("4")
+        else -> false
+    }
 }
 
-private fun validatePreHistorySchema(url: String) {
+private fun validateDeferredSchema(url: String, flyway: Flyway) {
     try {
         Flyway.configure().dataSource(url, null, null).locations("classpath:db/migration")
-            .target("2").cleanDisabled(true).load().validate()
+            .target(flyway.info().current().version).cleanDisabled(true).load().validate()
     } catch (failure: FlywayException) {
-        throw StorageFailure.Integrity("Pre-history save schema validation failed", failure)
+        throw StorageFailure.Integrity("Deferred save schema validation failed", failure)
     }
 }
 
 internal fun hasCampaignHistory(connection: Connection): Boolean = connection.prepareStatement(
     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'campaign_events'",
+).use { query -> query.executeQuery().use { it.next() } }
+
+internal fun hasCampaignSessionBoundaries(connection: Connection): Boolean = connection.prepareStatement(
+    "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'assign_continued_campaign_session'",
 ).use { query -> query.executeQuery().use { it.next() } }
 
 private fun backupBeforeSchemaUpgrade(url: String, path: Path, backupDirectory: Path, pending: Boolean) {
