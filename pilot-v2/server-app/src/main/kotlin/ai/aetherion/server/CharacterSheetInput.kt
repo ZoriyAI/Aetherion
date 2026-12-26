@@ -1,0 +1,42 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.AbilityScore
+import ai.aetherion.domain.AbilityScores
+import ai.aetherion.domain.ActorId
+import ai.aetherion.rules.CharacterSheetDefense
+import ai.aetherion.rules.HeroArmor
+import ai.aetherion.rules.Skill
+import com.fasterxml.jackson.annotation.JsonProperty
+
+/** Explicit final scores and player choices. No generated or preferred character is supplied. */
+@JvmRecord
+internal data class CharacterSheetInput(
+    @param:JsonProperty(required = true) val strength: Int,
+    @param:JsonProperty(required = true) val dexterity: Int,
+    @param:JsonProperty(required = true) val constitution: Int,
+    @param:JsonProperty(required = true) val intelligence: Int,
+    @param:JsonProperty(required = true) val wisdom: Int,
+    @param:JsonProperty(required = true) val charisma: Int,
+    @param:JsonProperty(required = true) val classSkills: List<Skill>,
+    @param:JsonProperty(required = true) val background: CharacterSheetBackground,
+    @param:JsonProperty(required = true) val expertise: List<Skill>,
+    @param:JsonProperty(required = true) val armor: HeroArmor?,
+    @param:JsonProperty(required = true) val shield: Boolean,
+    @param:JsonProperty(required = true) val defense: CharacterSheetDefense,
+    @param:JsonProperty(required = true) val order: CharacterSheetOrder,
+) {
+    fun build(hero: TrialHero): CharacterSheet {
+        require(classSkills.distinct().size == classSkills.size && expertise.distinct().size == expertise.size)
+        val scores = AbilityScores(
+            AbilityScore(strength),
+            AbilityScore(dexterity),
+            AbilityScore(constitution),
+            AbilityScore(intelligence),
+            AbilityScore(wisdom),
+            AbilityScore(charisma),
+        )
+        return CharacterSheet(
+            ActorId(hero.seat), hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order,
+        )
+    }
+}

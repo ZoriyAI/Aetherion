@@ -18,9 +18,11 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     state.abilityConditions(source) + check.socialModifiers(source, target),
                 ),
             )
-            is Effect.SavingThrow -> state.copy(
-                test = savingThrow(trigger, check, target),
-            )
+            is Effect.SavingThrow -> {
+                val save = savingThrow(trigger, check, target)
+                val decision = if (!save.success && target.canResist) Math.incrementExact(state.version) else null
+                state.copy(test = save, resistibleSaveVersion = decision)
+            }
             is Effect.ContestedCheck -> contest(state, trigger, check, source, target)
             is Effect.DeathSave -> death(state, trigger, check, target)
         }
@@ -58,14 +60,16 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         target: Combatant,
     ): CombatState {
         val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, null, target, state.abilityConditions(target))
-        val result = rolls.test(
+        val targetNumber = defense.total?.let { if (it == Int.MAX_VALUE) null else it + 1 }
+        val rolled = rolls.test(
             trigger,
             RollKind.ABILITY_CHECK,
             op.challenger,
-            defense.total?.let { Math.incrementExact(it) },
+            targetNumber,
             source,
             state.abilityConditions(source),
         )
+        val result = if (defense.total == Int.MAX_VALUE) rolled.copy(success = false) else rolled
         return state.copy(test = result)
     }
 

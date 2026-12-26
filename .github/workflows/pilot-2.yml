@@ -2,7 +2,7 @@ name: Pilot 2 stage checks
 on:
   push:
     branches: ['pilot-2.0/**']
-    paths: ['pilot-v2/**', 'ops/pilot-2.0/lan/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
+    paths: ['AGENTS.md', '.agents/skills/**', 'pilot-v2/**', 'ops/pilot-2.0/lan/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
   pull_request:
     branches: ['pilot-2.0/kotlin-core']
 permissions:
@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify Pilot 2 developer skills
+        working-directory: .
+        run: python3 .agents/skills/aetherion-dnd24-rules-core/scripts/validate_skill_pack.py .agents/skills
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

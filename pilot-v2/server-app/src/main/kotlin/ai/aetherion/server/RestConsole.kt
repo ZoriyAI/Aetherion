@@ -17,10 +17,8 @@ internal fun restConsole(args: Array<String>) {
     SqliteCatalogAdapter(Path.of(args[1]), expectedCatalogHash()).use { catalog ->
         SqliteCampaignStorageAdapter(directory.resolve("rests.sqlite"), directory.resolve("backups")).use { storage ->
             val pin = CampaignCatalogPin(catalog.identity.snapshotSha256, catalog.identity.registrySha256)
-            val random = SecureRandom()
-            val trial = RestTrial(storage, pin, DicePort { random.nextInt(it.value) + 1 })
-            val view = trial.execute(CampaignId(args[3]), args)
-            println(snapshotJson.writeValueAsString(view.receipt()))
+            val result = restResult(args, storage, pin)
+            println(snapshotJson.writeValueAsString(result))
         }
     }
 }
@@ -54,3 +52,14 @@ private fun RestView.receipt(): Map<String, Any?> = mapOf(
     "lastRecovered" to last?.recovered?.value,
     "closed" to closed,
 )
+
+private fun restResult(args: Array<String>, storage: SqliteCampaignStorageAdapter, pin: CampaignCatalogPin): Any {
+    val random = SecureRandom()
+    val dice = DicePort { random.nextInt(it.value) + 1 }
+    val id = CampaignId(args[3])
+    return if (args[4].startsWith("long-")) {
+        LongRestTrial(storage, pin, dice).executeLong(id, args).receipt()
+    } else {
+        RestTrial(storage, pin, dice).execute(id, args).receipt()
+    }
+}

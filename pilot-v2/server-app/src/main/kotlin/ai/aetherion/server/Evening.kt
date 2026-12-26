@@ -7,7 +7,7 @@ import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignSave
 import ai.aetherion.domain.CampaignStoragePort
 
-private fun String.publicLine(limit: Int = 600) {
+internal fun String.publicLine(limit: Int = 600) {
     require(isNotBlank() && length <= limit && none { it.isISOControl() || it.category == CharCategory.FORMAT })
 }
 
@@ -79,8 +79,30 @@ internal data class Evening(val group: Company, val world: Setting, val history:
     fun progress() = history.map { it.hero }.filter { it.thread != null }.groupBy { it.seat }.mapValues { (_, actions) ->
         actions.associate { requireNotNull(it.thread) to it.kind }
     }
-    fun context(line: HeroLine) = trialJson.writeValueAsString(
-        mapOf("group" to group, "world" to world, "lastDecisions" to progress(), "recent" to history.takeLast(6), "current" to line),
+
+    /** A new goal is not an invitation to pitch the initial hooks again. */
+    private fun contextWorld(line: HeroLine): Map<String, String> = buildMap {
+        val decisions = progress()[line.seat].orEmpty()
+        put("place", world.place)
+        put("person", world.person)
+        put("need", world.need)
+        put("opening", world.opening)
+        for ((thread, idea) in mapOf(ThreadName.CENTRAL to world.central, ThreadName.SIDE to world.side)) {
+            val active = decisions[thread] == MoveKind.FOLLOW
+            val openQuestion = line.kind == MoveKind.QUESTION && decisions[thread] != MoveKind.DECLINE
+            if (active || openQuestion || line.thread == thread) put(thread.name.lowercase(), idea)
+        }
+    }
+
+    fun context(line: HeroLine, recalled: List<Exchange> = emptyList()) = trialJson.writeValueAsString(
+        buildMap {
+            put("group", group)
+            put("world", contextWorld(line))
+            put("lastDecisions", progress())
+            if (recalled.isNotEmpty()) put("recalled", recalled)
+            put("recent", history.takeLast(6))
+            put("current", line)
+        },
     )
 }
 
@@ -95,7 +117,7 @@ internal class EveningTable(
     fun start(id: CampaignId, group: Company): Evening {
         require(storage.load(id) == null)
         val text = director.propose(StoryRole.ARCHITECT, trialJson.writeValueAsString(group))
-        val world = decode(text, Setting::class.java)
+        val world = decodeStory(text, Setting::class.java)
         return Evening(group, world, emptyList()).also { write(id, it, null) }
     }
 
@@ -105,7 +127,7 @@ internal class EveningTable(
         base.requireSeat(line)
         if (!confirmed && line.kind != MoveKind.QUESTION) return null
         val response = director.propose(StoryRole.GM, base.context(line))
-        val gm = decode(response, Narration::class.java)
+        val gm = decodeStory(response, Narration::class.java)
         if (line.kind == MoveKind.QUESTION) require(gm.kind != NarrationKind.SCENE)
         if (line.thread != null && gm.kind != NarrationKind.SCENE) throw UnrecordedDecision()
         if (gm.kind == NarrationKind.SCENE) {
@@ -123,15 +145,15 @@ internal class EveningTable(
         return result
     }
 
-    private fun <T> decode(text: String, type: Class<T>): T {
-        require(text.length in 2..8192)
-        val tree = trialJson.readTree(text)
-        require(tree.isObject && tree.all { it.isTextual })
-        return trialJson.treeToValue(tree, type)
-    }
-
     private fun write(id: CampaignId, story: Evening, expected: Long?) {
         val payload = trialJson.writeValueAsString(story)
         storage.save(CampaignSave(id, 1, format, pin, story.history.size.toLong(), payload), expected)
     }
+}
+
+internal fun <T> decodeStory(text: String, type: Class<T>): T {
+    require(text.length in 2..8192)
+    val tree = trialJson.readTree(text)
+    require(tree.isObject && tree.all { it.isTextual })
+    return trialJson.treeToValue(tree, type)
 }

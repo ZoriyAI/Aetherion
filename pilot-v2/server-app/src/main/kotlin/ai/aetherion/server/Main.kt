@@ -19,6 +19,7 @@ fun main(args: Array<String>) {
     val mode = args.firstOrNull()
     if (mode == "--wifi-view") return WifiEntry.main(args.drop(1).toTypedArray())
     val commands = mapOf(
+        "--campaign" to ::campaignConsole,
         "--evening" to ::eveningConsole,
         "--inspect" to ::inspectRules,
         "--breath" to ::replayBreath,

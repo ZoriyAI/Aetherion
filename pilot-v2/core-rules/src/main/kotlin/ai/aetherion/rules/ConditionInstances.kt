@@ -31,6 +31,7 @@ internal fun Combatant.immuneTo(condition: Condition): Boolean = body?.traits?.i
     (condition == Condition.POISONED && Condition.PETRIFIED in conditions)
 
 // Immunity suspends the effects of an earlier application without losing its source or duration.
+internal val Combatant.affectedByGrapple get() = Condition.GRAPPLED in conditions && !immuneTo(Condition.GRAPPLED)
 internal val Combatant.affectedByPoison get() = Condition.POISONED in conditions && !immuneTo(Condition.POISONED)
 
 internal fun Combatant.applyInstance(instance: ConditionInstance): Combatant {

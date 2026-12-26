@@ -152,3 +152,28 @@ You are implementing AETHERION: Voice of Worlds strictly according to official D
 5. P0 BLOCKER: The 3D holographic GM face (gm_elder_head.glb) MUST be live, animated, and lip-synced via Three.js + Web Audio AnalyserNode + 16 ARKit blendshapes — NEVER static.
 6. Zero TODO/stub/Math.random/average-damage shortcuts in core engine code. If a D&D 2024 edge case is ambiguous, consult docs/00-15 or ask the user instead of inventing a shortcut.
 ```
+
+## Aetherion Pilot 2.0 · маршрутизация навыков D&D 2024
+
+### Жёсткие правила домена (SRD 5.2.1 / D&D 2024 ONLY)
+- **Только D&D 2024 (SRD 5.2.1, CC-BY-4.0).** Никогда не подставляйте правила D&D 2014 (SRD 5.1) из памяти модели (расовые ASI, старое Exhaustion, 2014 Surprise, возврат половины Hit Dice на Long Rest, запрет на бонусное заклинание + заклинание действием вместо правила «1 слот заклинания в ход»).
+- **Движок владеет математикой, LLM владеет нарративом.** Все броски, AC, DC, HP, слоты, состояния, концентрация и мутации мира исполняются в Kotlin с проверкой правил и атомарной записью сервера.
+- **Никаких упрощений и фейковых заглушек.** Недостающая механика помечается явно (`DATA_ONLY` / `PARTIAL` / `BLOCKED`), а не подменяется тихим no-op.
+- **Persist-before-narrate и Pre-spend validation.** Сначала проверка легальности действия и атомарная запись состояния (поле `revision` в общей кампании), и только потом выдача итогового рассказа игроку.
+
+### Карта скилов Codex (`.agents/skills/`)
+Активируйте нужный скил явно (`$<skill-name>`) или через `/skills` перед изменением соответствующего слоя:
+- `$aetherion-dnd24-rules-core` — базовые правила D&D 2024, d20 Tests, 15 состояний, Short/Long Rest (`T-05`), лист героя 1-го уровня (`T-06`), проверка расхождений 2024 vs 2014.
+- `$aetherion-dnd24-combat-mastery` — боевой автомат, инициатива/Surprise, 8 Weapon Masteries по фазам (проект ADR-0030, `T-07`), концентрация, Legendary Resistance (`GEM3-001`), граппл (`GEM3-002`).
+- `$aetherion-dnd24-spells-catalog` — `SpellsWave1` (`T-08`), каталог `catalog-v2.sqlite` (`accepted` и `reference`, отдельно условия эффектов), `reviewed-traits.json`, лицензионная чистота CC-BY-4.0.
+- `$aetherion-gm-session-contract` — `CampaignSessionV1` (`ADR-0031`, `T-01`), `WorldDraft` (`DRAFT -> canon`, `T-02`), неблокирующий `NarrationKind.RULE` (`T-03`), `mobile-shell` (`T-04`), границы ИИ-ГМ.
+- `$aetherion-pilot-rules` — повтор заявки, восстановление партии, проверка передачи устройства и выпуск. Сначала прочитайте `pilot-v2/AGENTS.md`. Ссылки на T-07, T-08 и проект ADR-0030 обозначают план. Сверяйте наличие файла и рабочую реализацию.
+
+### Проверка из корня репозитория
+
+```bash
+python3 .agents/skills/aetherion-dnd24-rules-core/scripts/validate_skill_pack.py .agents/skills
+(cd pilot-v2 && bash gradlew --no-daemon test check :server-app:distZip)
+(cd pilot-v2 && bash verification/check-distribution.sh)
+(cd pilot-v2 && PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh)
+```

@@ -1,5 +1,6 @@
 // Home Wi-Fi preview. Kotlin owns the projections for the selected mode.
 import { openTable } from './table-access.mjs';
+import { CampaignAccess, campaignBody, campaignRunner } from './campaign-access.mjs';
 import { jvmEnvironment, permittedPeer } from './boundary.mjs';
 import { ItemAccess, RequestError, browserCookie, freshSeat } from './access.mjs';
 import { createServer } from 'node:http';
@@ -12,7 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [home, sampleRoot, nic, checksum] = process.argv.slice(2);
-const release = 'v2.0.0-dev.12';
+const release = 'v2.0.0-dev.13';
 if (!/^[a-f0-9]{64}$/.test(checksum)) throw Error('Expected verified operator distribution');
 const ipv4 = networkInterfaces()[nic]?.filter(row => row.family === 'IPv4' && !row.internal);
 if (ipv4?.length !== 1) throw Error('Select a single active home Wi-Fi IPv4 interface');
@@ -38,6 +39,17 @@ const client = await stat(localClient).then(stat => stat.isDirectory(), error =>
 }) ? localClient : join(bundled,'../../../pilot-v2/mobile-shell/src/browser');
 const assets = new Map();
 const tableFile = process.env.AETHERION_TABLE_FILE;
+const campaignMode = process.env.AETHERION_CAMPAIGN === '1';
+if (campaignMode && tableFile) throw Error('Campaign and table-passage modes cannot be combined');
+const campaign = campaignMode ? new CampaignAccess(sampleRoot, campaignRunner(home)) : null;
+if (campaign) {
+  const modules = (await readdir(client)).filter(name => /^campaign(?:-[a-z]+)?\.mjs$/.test(name));
+  for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
+    ['campaign.css', 'text/css; charset=utf-8'], ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {
+    assets.set(name === 'campaign.html' ? '/campaign' : '/client/' + name,
+      { mime, bytes: await readFile(join(client, name)) });
+  }
+}
 if (tableFile) {
   const layers = join(bundled,'../../../pilot-v2/docs/references/dev5-r2/clean-layers');
   for (const [name,file] of [['decision','10-mobile-reaction-decision'],['letter','12-mobile-reconnect-whisper']]) {
@@ -64,6 +76,10 @@ const dictionary = JSON.parse(assets.get('/messages.json').bytes.toString('utf8'
 const payload = JSON.stringify(dictionary).replaceAll('<', '\\u003c');
 page.bytes = Buffer.from(page.bytes.toString('utf8').replace('__AETHERION_DICTIONARY__', () => payload));
 assets.set('/join',page);
+if (campaign) {
+  assets.set('/', assets.get('/campaign'));
+  assets.set('/join', assets.get('/campaign'));
+}
 for (const file of await readdir(join(bundled,'art'))) {
   if (!/^[a-z0-9-]+\.(png|woff2)$/.test(file)) continue;
   assets.set('/art/'+file,{mime:file.endsWith('.png')?'image/png':'font/woff2',bytes:await readFile(join(bundled,'art',file))});
@@ -94,13 +110,17 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   function reply(status, body='', mime='text/plain; charset=utf-8') {
+    if (campaign && req.url === '/api/campaign' && !body) {
+      body = JSON.stringify({status, view:null});
+      mime = 'application/json; charset=utf-8';
+    }
     res.writeHead(status, { 'Content-Type': mime });
     res.end(body);
   }
   if (req.headers.host !== host || !permittedPeer(req.socket.remoteAddress, peers) ||
       (req.headers.origin && req.headers.origin !== origin)) return reply(403);
   if (req.method === 'GET') {
-    if (req.url === '/changes' && !table) {
+    if (req.url === '/changes' && !table && !campaign) {
       if (!browserCookie(req.headers.cookie) || req.headers.accept !== 'text/event-stream') return reply(403);
       if (listeners.size >= 8) return reply(204);
       res.writeHead(200, {'Content-Type':'text/event-stream', 'Cache-Control':'no-store'});
@@ -109,14 +129,24 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
       res.on('close', () => listeners.delete(res));
       return;
     }
-    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:table ? 'table-passage' : 'item-preview'}), 'application/json');
-    if ((req.url === '/' || req.url === '/join') && !browserCookie(req.headers.cookie)) {
+    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:campaign ? 'campaign-v1' : table ? 'table-passage' : 'item-preview'}), 'application/json');
+    if ((req.url === '/' || req.url === '/join' || campaign && req.url === '/campaign') && !browserCookie(req.headers.cookie)) {
       res.setHeader('Set-Cookie',freshSeat());
     }
     const file = assets.get(req.url);
     return file ? reply(200, file.bytes, file.mime) : reply(404);
   }
   if (req.method !== 'POST' || req.headers.origin !== origin || req.headers['x-preview'] !== '1') return reply(403);
+  if (campaign) {
+    if (req.url !== '/api/campaign') return reply(400);
+    try {
+      const result = await campaign.request(browserCookie(req.headers.cookie), await campaignBody(req));
+      return reply(result.status, JSON.stringify(result), 'application/json; charset=utf-8');
+    } catch (error) {
+      const status = error instanceof RequestError ? error.status : 503;
+      return reply(status, JSON.stringify({status, view:null}), 'application/json; charset=utf-8');
+    }
+  }
   const match = table ? /^\/api\/table\/(status|reveal|answer)$/.exec(req.url) : /^\/api\/(list|create|watch|show|hide|inspect)$/.exec(req.url);
   const length = Number(req.headers['content-length']);
   if (!match || req.headers['transfer-encoding'] || !Number.isInteger(length) || length < 1 || length>1024 ||

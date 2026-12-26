@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, writeFile, readFile, stat, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { CampaignAccess, campaignBody, campaignEnvironment, campaignEnvelope, campaignRunner, campaignLimits } from './campaign-access.mjs';
+
+const owner = 'a'.repeat(64), other = 'b'.repeat(64);
+const fresh = () => mkdtemp(join(tmpdir(), 'aetherion-campaign-contract-'));
+const read = Buffer.from('{}');
+
+test('browser digest directories are private, stable after restart and separate from samples', async () => {
+  const root = await fresh(), calls = [];
+  const run = async (dir, bytes) => { calls.push({dir, bytes}); return {status:200, view:null}; };
+  const first = new CampaignAccess(root, run);
+  await first.request(owner, read);
+  await first.request(other, read);
+  await new CampaignAccess(root, run).request(owner, read);
+  assert.equal(calls[0].dir, calls[2].dir);
+  assert.notEqual(calls[0].dir, calls[1].dir);
+  assert.equal(calls[0].dir, join(root, 'campaigns', createHash('sha256').update(owner).digest('hex')));
+  for (const dir of [join(root, 'campaigns'), calls[0].dir, calls[1].dir]) {
+    assert.equal((await stat(dir)).mode & 0o077, 0);
+  }
+  assert.equal(calls[0].bytes, read);
+  await assert.rejects(first.request(null, read), {status:403});
+  await assert.rejects(first.request('../escape', read), {status:403});
+  await assert.rejects(first.request(owner, Buffer.alloc(16385)), {status:400});
+});
+
+test('never follow a replaced campaigns root or browser directory', async () => {
+  for (const level of ['campaigns', 'browser']) {
+    const root = await fresh(), outside = await fresh();
+    const digest = createHash('sha256').update(owner).digest('hex');
+    if (level === 'browser') await mkdir(join(root, 'campaigns'), {mode:0o700});
+    await symlink(outside, level === 'campaigns' ? join(root, 'campaigns') : join(root, 'campaigns', digest));
+    await assert.rejects(new CampaignAccess(root, async () => assert.fail('must not run')).request(owner, read), {status:503});
+  }
+});
+
+test('one active JVM and three queued requests, overflow fails and failure releases queue', async () => {
+  const root = await fresh(), gates = [], starts = [];
+  const api = new CampaignAccess(root, async (_dir, bytes) => {
+    starts.push(bytes.toString());
+    await new Promise(resolve => gates.push(resolve));
+    if (bytes.toString() === 'bad') throw new Error('adapter failure');
+    return {status:200, view:null};
+  });
+  const requests = ['bad', '2', '3', '4'].map(value => api.request(owner, Buffer.from(value)));
+  const failure = assert.rejects(requests[0], /adapter failure/);
+  await assert.rejects(api.request(other, read), {status:503});
+  for (let i = 0; i < requests.length; i++) {
+    while (gates.length <= i) await new Promise(resolve => setTimeout(resolve, 2));
+    assert.equal(starts.length, i + 1);
+    gates[i]();
+    if (i === 0) await failure; else await requests[i];
+  }
+  assert.deepEqual(starts, ['bad', '2', '3', '4']);
+});
+
+test('framing is bounded and exact malformed/duplicate JSON reaches strict Kotlin unchanged', async () => {
+  const raw = Buffer.from(' {"verb":"CREATE", "verb":"REJECT"} ');
+  const request = (bytes, headers = {}) => Object.assign(Readable.from([bytes]), {headers:{
+    'content-type':'application/json', 'content-length':String(bytes.length), ...headers,
+  }});
+  assert.deepEqual(await campaignBody(request(raw)), raw);
+  for (const headers of [
+    {'content-type':'text/plain'}, {'content-length':'16385'}, {'content-length':'0'},
+    {'content-length':undefined}, {'content-length':'1'}, {'content-length':'100'},
+    {'transfer-encoding':'chunked'}, {'content-encoding':'gzip'},
+  ]) await assert.rejects(campaignBody(request(raw, headers)), {status:400});
+  const invalid = Buffer.from([0xff]);
+  assert.deepEqual(await campaignBody(request(invalid)), invalid);
+});
+
+test('key file path, model and recall are server-only allowlisted; raw key, JVM injection and proxies stay out', () => {
+  const env = campaignEnvironment({PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk',
+    AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model', AETHERION_RECALL:'0',
+    AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_AI_KEY:'synthetic-key-must-not-pass',
+    JAVA_OPTS:'injected', JAVA_TOOL_OPTIONS:'injected', JDK_JAVA_OPTIONS:'injected',
+    HTTP_PROXY:'private', AETHERION_CAMPAIGN:'1', EXAMPLE_SECRET:'secret'});
+  assert.deepEqual(env, {PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk', LANG:'C.UTF-8',
+    JAVA_OPTS:'-Xmx192m', AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model',
+    AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_RECALL:'0'});
+  assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_AI_KEY_FILE'));
+});
+
+test('JVM deadline covers two sequential model read/connect budgets and commit overhead', () => {
+  assert.ok(campaignLimits.timeout >= 2 * (240000 + 3000) + 10000);
+});
+
+test('only the complete one-line Kotlin wrapper is exposed', () => {
+  for (const status of [200,400,409,503]) {
+    assert.deepEqual(campaignEnvelope(JSON.stringify({status,view:null}) + '\n'), {status,view:null});
+  }
+  for (const output of ['log\n{"status":200,"view":null}', '{"status":200}',
+    '{"status":201,"view":null}', '{"status":400,"view":{}}',
+    '{"status":200,"view":[],"secret":"private"}', '{"status":200,"view":[]}']) {
+    assert.throws(() => campaignEnvelope(output));
+  }
+});
+
+test('real child stdin preserves exact bytes; timeout and noisy output fail closed', async () => {
+  const home = await fresh();
+  await mkdir(join(home, 'bin'));
+  const script = join(home, 'bin', 'server-app');
+  const captured = join(home, 'stdin');
+  await writeFile(script, 'cat > "$3"\nprintf \'{"status":200,"view":null}\\n\'\n');
+  const run = campaignRunner(home, process.env);
+  const raw = Buffer.from(' {"duplicate":1,"duplicate":2}\n');
+  assert.deepEqual(await run(captured, raw), {status:200,view:null});
+  assert.deepEqual(await readFile(captured), raw);
+  await writeFile(script, 'exec /bin/sleep 10\n');
+  const begin = Date.now();
+  await assert.rejects(campaignRunner(home, process.env, {timeout:30,output:1024})(captured, read), {status:503});
+  assert.ok(Date.now() - begin < 3000);
+  await writeFile(script, 'printf \'private-log\\n{"status":200,"view":null}\\n\'\n');
+  await assert.rejects(run(captured, read), {status:503});
+  await writeFile(script, 'printf "%2048s" "x"\n');
+  await assert.rejects(campaignRunner(home, process.env, {timeout:1000,output:1024})(captured, read), {status:503});
+});

@@ -23,8 +23,8 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
     fun apply(state: CombatState, trigger: Trigger, effect: Effect): CombatState {
         require(state.window == null && state.awaitingConcentration == null)
         invariants.check(state.campaign())
-        val result = execute(state, trigger, effect, 1, 0)
-        return checked(result)
+        val base = state.copy(resistibleSaveVersion = null)
+        return checked(execute(base, trigger, effect, 1, 0))
     }
 
     fun concentrationSave(state: CombatState, actor: ActorId, version: Long, bonus: Int): CombatState {
@@ -33,15 +33,15 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         val dc = requireNotNull(state.impact?.concentrationDc)
         val target = state.fighters.getValue(actor)
         val test = rolls.test(trigger, RollKind.CONCENTRATION, bonus, dc.value, target)
-        if (!test.success && target.canResist) return checked(state.copy(test = test))
+        if (!test.success && target.canResist) return checked(state.copy(test = test, resistibleSaveVersion = null))
         val result = if (test.success) target else target.update(concentration = emptyList())
-        return checked(state.replace(result).copy(test = test, awaitingConcentration = null))
+        return checked(state.replace(result).copy(test = test, awaitingConcentration = null, resistibleSaveVersion = null))
     }
 
     fun respond(state: CombatState, actor: ActorId, nonce: Long, accept: Boolean): CombatState {
         val window = requireNotNull(state.window)
         require(window.nonce == nonce && state.version == nonce && actor == window.trigger.target)
-        val base = state.copy(window = null)
+        val base = state.copy(window = null, resistibleSaveVersion = null)
         if (!accept) return checked(base)
         val responder = base.fighters.getValue(actor)
         require(!responder.unableToAct)
@@ -66,7 +66,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         return when (op) {
             is Effect.Check -> checks.resolve(state, trigger, op)
             is Effect.Health -> health.resolve(state, trigger, op).releaseBrokenGrapples()
-            is Effect.World -> world.apply(state, trigger, op)
+            is Effect.World -> world.apply(state, trigger, op).releaseBrokenGrapples()
             is Effect.Spatial -> spatial(state, trigger, op, target).releaseBrokenGrapples()
             is Effect.ConditionalBranch -> {
                 val branch = select(state, target, trigger, op)

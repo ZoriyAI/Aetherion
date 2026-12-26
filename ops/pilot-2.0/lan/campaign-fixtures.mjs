@@ -1,0 +1,40 @@
+// Isolated integration-test data. Never imported by the gameplay server or browser.
+import assert from 'node:assert/strict';
+
+export const checkFixture = Object.freeze({skill:'PERCEPTION', ability:'WIS', dc:'15',
+  onSuccess:'Герой заметил след сигнального огня', onFailure:'Сигнал остался неразличим'});
+
+export function fighterSheet() {
+  return {strength:16, dexterity:14, constitution:14, intelligence:10, wisdom:12, charisma:8,
+    classSkills:['PERCEPTION','SURVIVAL'], background:'SOLDIER', expertise:[],
+    armor:'CHAIN_MAIL', shield:true, defense:'STANDARD', order:'NONE'};
+}
+
+export function modelFixture(input) {
+  const schema = input.response_format.json_schema;
+  if (Object.keys(checkFixture).every(field => Object.hasOwn(schema.schema.properties, field))) {
+    return {...checkFixture};
+  }
+  const context = JSON.parse(input.messages[1].content);
+  if (schema.name === 'ARCHITECT') return {
+    place:'Тестовая пристань', person:'Смотритель', need:'Сохранить маяк', opening:context.premise.slice(0, 80),
+    central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
+  };
+  const current = context.current;
+  const kind = current?.kind === 'QUESTION' ? 'ANSWER'
+    : current?.words === 'clarify' ? 'ASK' : current?.words === 'rule' ? 'RULE' : 'SCENE';
+  return {kind, reply:'Смотритель услышал героя', development:kind === 'SCENE' ? 'Смотритель запомнил решение' : ''};
+}
+
+export function assertCheckResult(view) {
+  const result = view.lastRoll;
+  assert.ok(result && typeof result === 'object', 'public lastRoll must be present');
+  assert.ok(Number.isInteger(result.roll) && result.roll >= 1 && result.roll <= 20);
+  assert.deepEqual(result.dice, [result.roll], 'trained WIS PERCEPTION has one ordinary d20');
+  assert.ok(Number.isInteger(result.total));
+  assert.equal(result.total, result.roll + 3, 'FIGHTER WIS 12 and trained PERCEPTION grant +3');
+  assert.equal(result.dc, Number(checkFixture.dc));
+  assert.equal(typeof result.success, 'boolean');
+  assert.equal(result.success, result.total >= result.dc);
+  assert.equal(result.outcome, result.success ? checkFixture.onSuccess : checkFixture.onFailure);
+}

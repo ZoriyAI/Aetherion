@@ -50,6 +50,7 @@ fun CombatState.resolveConcentrationResistance(actor: ActorId, expectedVersion: 
     val unit = fighters.getValue(actor)
     return replace(unit.update(concentration = emptyList())).copy(
         awaitingConcentration = null,
+        resistibleSaveVersion = null,
         version = Math.incrementExact(version),
     )
 }
@@ -59,13 +60,14 @@ fun CombatState.useLegendaryResistance(actor: ActorId, expectedVersion: Long): C
     require(version == expectedVersion && window == null)
     val save = requireNotNull(test)
     require(save.trigger.target == actor && !save.success)
-    require(awaitingResistance || (awaitingConcentration == null && save.kind == RollKind.SAVING_THROW))
+    require(awaitingResistance || (awaitingConcentration == null && save.kind == RollKind.SAVING_THROW && resistibleSaveVersion == version))
     val unit = fighters.getValue(actor)
     val monster = requireNotNull(unit.creature)
     require(unit.canResist)
     val paid = monster.copy(resistanceSpent = monster.resistanceSpent + 1)
     return replace(unit.copy(creature = paid)).copy(
         test = save.copy(success = true),
+        resistibleSaveVersion = null,
         awaitingConcentration = null,
         version = Math.incrementExact(version),
     )

@@ -4,11 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** Loopback only. Do not forward the group's words to proxies, redirects, logs or model tools. */
 class LocalStoryAdapter(
     port: Int = System.getenv("AETHERION_AI_PORT")?.toInt() ?: 8080,
     private val model: String = System.getenv("AETHERION_AI_MODEL") ?: "qwen4-local",
+    private val keyFile: String? = System.getenv("AETHERION_AI_KEY_FILE"),
 ) : StoryPort {
     private val json = ObjectMapper()
     private val address = URI.create("http://127.0.0.1:$port/v1/chat/completions").toURL()
@@ -25,6 +28,7 @@ class LocalStoryAdapter(
                 readTimeout = 240000
                 doOutput = true
                 requestMethod = "POST"
+                authorize(this)
                 setRequestProperty("Content-Type", "application/json")
             }
             connection.outputStream.use { it.write(json.writeValueAsBytes(request(role, publicContext))) }
@@ -39,8 +43,19 @@ class LocalStoryAdapter(
         }
     }
 
+    private fun authorize(connection: HttpURLConnection) {
+        val path = Path.of(keyFile ?: return)
+        require(path.isAbsolute && Files.isRegularFile(path) && Files.size(path) in 1..4096)
+        val key = Files.readString(path).trim()
+        require(key.isNotEmpty() && key.all { it.code in 33..126 })
+        connection.setRequestProperty("Authorization", "Bearer $key")
+    }
+
     private fun request(role: StoryRole, context: String): Map<String, Any> {
+        val question = role == StoryRole.GM && json.readTree(context).path("current").path("kind").asText() == "QUESTION"
         val properties = role.fields.associateWith { field ->
+            if (question && field == "kind") return@associateWith mapOf("type" to "string", "enum" to listOf("ANSWER"))
+            if (question && field == "development") return@associateWith mapOf("type" to "string", "enum" to listOf(""))
             if (field == "kind") {
                 mapOf("type" to "string", "enum" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
             } else {

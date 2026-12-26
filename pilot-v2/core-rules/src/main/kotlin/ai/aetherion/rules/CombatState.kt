@@ -142,6 +142,7 @@ data class CombatState(
     val metric: DistanceMetric = DistanceMetric.EUCLIDEAN_3D,
     val lines: Map<Pair<ActorId, ActorId>, SightLine> = emptyMap(),
     val slotCasters: Set<ActorId> = emptySet(),
+    internal val resistibleSaveVersion: Long? = null,
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })

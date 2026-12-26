@@ -101,3 +101,13 @@ prerelease and a new full three-pass brief. No independent simplifications.
 
 A human describes the world at the start and plays their hero. Only the AI Architect develops the premise and only the AI GM plays the world and NPCs. No player, developer or operator can serve as a human GM in a game, enter the outcome, or hand-author a mandatory route. The group may clarify the premise, decline ideas and confirm its own decisions. Kotlin validates and persists effects. Diagnostic replay inputs stay separate from gameplay. If AI is unavailable, preserve the save, explain the interruption and allow retry. Never substitute a human referee or a scripted answer.
 The person who starts the campaign supplies the world premise for every party size, 1–4 on the same phone. Other seats never have to design the world. The AI Architect and AI GM create and develop places, people, conflicts, quests and opportunities. These remain optional. The starter has no special powers over the other heroes.
+
+## Delivery and development guidance
+
+Use the repository skill router in the root AGENTS.md for Pilot 2.
+The direct link loads our mobile-shell client. Keep request ordering, operation
+identity, revision conflicts, recovery and phone handoff under client control.
+One phone serves the table. Never require a second device or a human GM.
+Model selection and credentials belong to the server. An explicitly configured
+cluster gateway can replace local inference. Retrieve episodes only from the
+current observer's journal projection. Similarity cannot establish facts.

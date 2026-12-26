@@ -1,0 +1,107 @@
+package ai.aetherion.server
+
+import ai.aetherion.ai.StoryPort
+import ai.aetherion.ai.StoryRole
+import com.fasterxml.jackson.annotation.JsonIgnore
+
+internal enum class CampaignPhase { DRAFT, REJECTED, PLAY, HANDOFF }
+
+@JvmRecord
+internal data class CampaignSessionV1(
+    val story: Evening,
+    val phase: CampaignPhase,
+    val active: String,
+    val previous: List<WorldDraft>,
+    val answer: Narration?,
+    val pending: HeroLine?,
+    val receipts: List<String>,
+    val lastDigest: String,
+    val sheets: Map<String, CharacterSheetInput>,
+    val plan: CampaignCheck?,
+    val lastRoll: CampaignRoll?,
+) {
+    @get:JsonIgnore
+    val revision get() = receipts.size.toLong()
+    init {
+        require(story.group.heroes.any { it.seat == active })
+        if (phase == CampaignPhase.DRAFT || phase == CampaignPhase.REJECTED) {
+            require(active == story.group.starter && story.history.isEmpty())
+        } else {
+            require(previous.isEmpty())
+        }
+        require(pending == null || pending.seat == active && phase == CampaignPhase.PLAY)
+        require(plan == null || pending?.kind == MoveKind.FREE && active in sheets)
+        sheets.forEach { (seat, input) -> input.build(story.group.heroes.single { it.seat == seat }) }
+        require(receipts.size == receipts.toSet().size)
+    }
+
+    fun activeSheet() = sheets[active]?.build(story.group.heroes.single { it.seat == active })
+
+    fun publicView(): Map<String, Any?> = buildMap {
+        put("revision", revision)
+        put("phase", phase)
+        put("seat", active)
+        if (phase == CampaignPhase.HANDOFF) return@buildMap
+        put("company", story.group)
+        if (phase == CampaignPhase.REJECTED) return@buildMap
+        put("world", story.world)
+        if (phase == CampaignPhase.DRAFT) {
+            put("canUndo", previous.isNotEmpty())
+            return@buildMap
+        }
+        put("decisions", story.progress())
+        put("recent", story.history.takeLast(6))
+        put("answer", answer)
+        put("pending", pending)
+        put("sheet", sheets[active])
+        put(
+            "stats",
+            activeSheet()?.let {
+                mapOf(
+                    "hp" to it.maximumHp.value,
+                    "ac" to it.armorClass.value,
+                    "proficiency" to it.proficiencyBonus,
+                )
+            },
+        )
+        put("plan", plan)
+        put("lastRoll", lastRoll)
+    }
+
+    fun play(line: HeroLine, director: StoryPort, recalled: List<Exchange>): CampaignSessionV1 {
+        require(phase == CampaignPhase.PLAY && line.seat == active)
+        require(plan == null || line.kind == MoveKind.QUESTION)
+        val context = story.context(line, recalled)
+        val response = director.propose(StoryRole.GM, context)
+        val narration = decodeStory(response, Narration::class.java)
+        if (line.kind == MoveKind.QUESTION) {
+            require(narration.kind != NarrationKind.SCENE)
+            return copy(answer = narration)
+        }
+        if (narration.kind == NarrationKind.SCENE) {
+            val next = story.copy(history = story.history + Exchange(line, narration))
+            return copy(story = next, answer = narration, pending = null, plan = null, lastRoll = null)
+        }
+        if (line.thread != null && narration.kind == NarrationKind.ANSWER) throw UnrecordedDecision()
+        return suspendMove(line, director, context, narration)
+    }
+
+    private fun suspendMove(line: HeroLine, director: StoryPort, context: String, narration: Narration): CampaignSessionV1 {
+        val proposed = if (narration.kind == NarrationKind.RULE && line.kind == MoveKind.FREE && active in sheets) {
+            CampaignCheck.propose(director, context)
+        } else {
+            null
+        }
+        return copy(answer = narration, pending = line, plan = proposed, lastRoll = null)
+    }
+
+    companion object {
+        fun draft(group: Company, director: StoryPort): CampaignSessionV1 {
+            val proposal = director.propose(StoryRole.ARCHITECT, trialJson.writeValueAsString(group))
+            val draft = Evening(group, decodeStory(proposal, Setting::class.java), emptyList())
+            return CampaignSessionV1(
+                draft, CampaignPhase.DRAFT, group.starter, emptyList(), null, null, emptyList(), "", emptyMap(), null, null,
+            )
+        }
+    }
+}

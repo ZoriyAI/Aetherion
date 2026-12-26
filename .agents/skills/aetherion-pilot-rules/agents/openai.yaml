@@ -1,0 +1,6 @@
+interface:
+  display_name: "Aetherion · сквозная проверка партии"
+  short_description: "Проверить путь от заявки до сохранения и передачи телефона"
+  default_prompt: "Используй $aetherion-pilot-rules для сквозной проверки действия, повторного открытия SQLite и выдачи на одном телефоне."
+policy:
+  allow_implicit_invocation: true

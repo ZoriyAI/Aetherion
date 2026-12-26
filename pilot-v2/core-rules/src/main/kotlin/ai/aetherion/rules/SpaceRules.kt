@@ -111,9 +111,9 @@ internal fun Combatant.move(op: Effect.MoveActor, state: CombatState): Combatant
 }
 
 private val immobilizing =
-    setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
+    setOf(Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
 
-internal val Combatant.immobile get() = actor.hp.value == 0 || conditions.any { it in immobilizing }
+internal val Combatant.immobile get() = actor.hp.value == 0 || affectedByGrapple || conditions.any { it in immobilizing }
 
 /** The planner quotes the same five-foot step the movement engine will charge. */
 fun Combatant.gridStepCost(difficult: Boolean): Feet = Feet(5 * walkingMultiplier(difficult))

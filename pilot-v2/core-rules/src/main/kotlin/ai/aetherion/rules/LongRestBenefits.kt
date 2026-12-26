@@ -1,0 +1,64 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.HitPoints
+import ai.aetherion.domain.SlotCount
+
+internal object LongRestBenefits {
+    fun apply(unit: Combatant, profile: LongRestProfile, recovery: LongRestRecovery): Combatant {
+        require(!unit.death.dead)
+        val candidate = unit.instancesOf(Condition.EXHAUSTION)
+            .filter { it in recovery.eligibleExhaustion }.maxByOrNull { it.version }
+        val rested = candidate?.let { unit.endInstance(Effect.RemoveCondition(Condition.EXHAUSTION, it)) } ?: unit
+        val before = rested.actor
+        val maximum = HitPoints(maxOf(before.maxHp.value, profile.normalMaximumHp.value))
+        val actor = ActorState(
+            before.id,
+            maximum,
+            maximum,
+            slots = before.slots.map { it.copy(used = SlotCount(0)) },
+            activeConcentrations = before.activeConcentrations,
+        )
+        val resources = rested.resources.mapValues { (resource, counter) ->
+            when (resource.pool) {
+                Pool.FOCUS, Pool.RAGE, Pool.CHANNEL_DIVINITY -> counter.copy(left = counter.maximum)
+                Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION -> counter
+                Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
+            }
+        }
+        return rested.copy(
+            actor = actor,
+            resources = resources,
+            death = DeathTrack(),
+            creature = rested.creature?.afterCompletedRest()?.copy(resistanceSpent = 0),
+        )
+    }
+
+    fun shortRest(unit: Combatant, profile: LongRestProfile): Combatant {
+        val resources = unit.resources.mapValues { (resource, counter) ->
+            when (resource.pool) {
+                Pool.FOCUS -> counter.copy(left = counter.maximum)
+                Pool.RAGE, Pool.CHANNEL_DIVINITY -> counter.copy(left = minOf(counter.maximum.toLong(), counter.left.toLong() + 1).toInt())
+                Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION -> counter
+                Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
+            }
+        }
+        val before = unit.actor
+        val slots = before.slots.map { slot ->
+            val recovered = profile.shortRestSlotRecovery[slot.circle]?.value ?: 0
+            slot.copy(used = SlotCount(maxOf(0, slot.used.value - recovered)))
+        }
+        require(before.slots.map { it.circle }.containsAll(profile.shortRestSlotRecovery.keys))
+        val actor = ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, slots)
+        return unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest())
+    }
+
+    fun sleep(unit: Combatant): Pair<Combatant, ConditionInstance> {
+        val version = Math.incrementExact(unit.conditionInstances.maxOfOrNull { it.version } ?: 0L)
+        val condition = ConditionInstance(Condition.UNCONSCIOUS, unit.actor.id, version)
+        return unit.applyInstance(condition) to condition
+    }
+
+    fun wake(unit: Combatant, condition: ConditionInstance?): Combatant =
+        if (condition == null) unit else unit.endInstance(Effect.RemoveCondition(Condition.UNCONSCIOUS, condition))
+}

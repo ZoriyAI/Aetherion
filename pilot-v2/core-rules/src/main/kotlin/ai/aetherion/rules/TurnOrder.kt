@@ -23,14 +23,15 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
     fun startTurn(state: CombatState, speed: Double, dice: DicePort? = null): CombatState {
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
-        val unit = state.fighters.getValue(current)
-        if (unit.death.dead) return state.replace(unit.copy(movementLeft = 0.0)).copy(slotCasters = emptySet())
+        val ready = state.copy(slotCasters = emptySet(), resistibleSaveVersion = null)
+        val unit = ready.fighters.getValue(current)
+        if (unit.death.dead) return ready.replace(unit.copy(movementLeft = 0.0))
         val creature = unit.creature?.start(round, dice)
         val pools = unit.resources.mapValues { (key, counter) ->
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter
         }
         val movement = if (unit.immobile) 0.0 else unit.effectiveSpeed(speed)
-        return state.replace(unit.copy(resources = pools, movementLeft = movement, creature = creature)).copy(slotCasters = emptySet())
+        return ready.replace(unit.copy(resources = pools, movementLeft = movement, creature = creature))
     }
 
     companion object {
