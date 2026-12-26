@@ -22,6 +22,14 @@ export async function sceneProbe({cookie, send, command, line, restart}) {
   assert.equal(view.battle.person, 'Лея');
   if (view.battle.next === 'npc') await step('NPC_STEP');
   assert.ok(view.battle.legal.includes('CURE_SELF'));
+  const before = view;
+  const refusal = await step('SPEAK', line('p1','Не трачу последнее лечение.'));
+  assert.equal(view.answer.kind, 'ASK');
+  assert.deepEqual(view.battle, before.battle);
+  assert.deepEqual(view.runtime, before.runtime);
+  await restart();
+  assert.deepEqual(await send(cookie, {}), view);
+  assert.deepEqual(await send(cookie, refusal), view);
   const cast = await step('BATTLE', {order:'CURE_SELF'});
   assert.equal(view.battle.dice.length, 2);
   assert.ok(view.battle.dice.every(n => Number.isInteger(n) && n >= 1 && n <= 8));

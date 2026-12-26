@@ -32,3 +32,6 @@
  body.campaign[data-mode=owner] .sheet::before{pointer-events:none}
  body.campaign[data-mode=owner] .actions{margin:0 0 max(10px,var(--bottom));padding:4px;max-height:25dvh}
 }
+
+#campaign-status { margin:4px 0 0;max-width:28em;font-size:12px;line-height:1.35;color:#fff1d2; }
+#campaign-status:empty { display:none; }

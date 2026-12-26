@@ -1,7 +1,6 @@
 import {words} from './campaign-words.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
-
 export function renderCampaign(ctx) {
   const {document,state,client} = ctx;
   const t = key => {
@@ -13,11 +12,11 @@ export function renderCampaign(ctx) {
   const sheet = document.getElementById('campaign-sheet');
   const actions = document.getElementById('campaign-actions');
   const stage = document.getElementById('stage');
+  if (waiting(ctx,t,stage)) return;
   sheet.replaceChildren(); actions.replaceChildren();
   document.documentElement.lang = state.locale === 'RU' ? 'ru' : 'en';
   document.querySelector('.book-title').textContent = t('title');
   document.getElementById('lang').textContent = state.locale === 'RU' ? 'EN' : 'RU';
-  stage.setAttribute('aria-busy',String(client.busy));
   const env = {...ctx,t,...kit,sheet,actions};
   if (client.busy) return notice(env,'waiting');
   if (client.fault) return failure(env);
@@ -34,7 +33,16 @@ export function renderCampaign(ctx) {
   if (view.phase === 'PLAY') return play(env);
   draft(env);
 }
-
+function waiting({document,client},t,stage) {
+  const status = document.getElementById('campaign-status');
+  if (status) status.textContent = client.busy ? t('waiting') : '';
+  stage.setAttribute('aria-busy',String(client.busy));
+  document.getElementById('lang').disabled = Boolean(client.busy);
+  if (client.busy && client.loaded) {
+    for (const control of stage.querySelectorAll?.('button,input,select,textarea') ?? []) control.disabled = true;
+    return true;
+  }
+}
 function draft(env) {
   const {client,sheet,add,button,t,actions,send} = env;
   const {view} = client;
@@ -47,12 +55,10 @@ function draft(env) {
   } else add(sheet,'p',t('revise'));
   premiseForm(sheet,env);
 }
-
 function notice({sheet,add,t}, key) {
   const text = add(sheet,'p',t(key));
   text.setAttribute('role','status');
 }
-
 function failure(env) {
   const {sheet,actions,add,button,t,client} = env;
   const messages = {'400':'invalid','403':'denied','409':'conflict','INVALID_RESPONSE':'unknown'};
@@ -62,19 +68,16 @@ function failure(env) {
   button(actions,'retry',() => client.retry());
   if (!client.pending) button(actions,'refresh',() => client.resume());
 }
-
 function handoff({sheet,actions,add,button,t,client,send}) {
   add(sheet,'h2',t('handoff'));
   add(sheet,'p',t(client.view.seat));
   button(actions,'reveal',() => send('REVEAL'));
 }
-
 function fact(parent, label, content, {add,t}) {
   const box = add(parent,'section','','fact');
   add(box,'strong',t(label));
   add(box,'p',String(content));
 }
-
 function world(parent, env) {
   const {client,add,t} = env;
   fact(parent,'place',client.view.world.place,env);
@@ -87,14 +90,12 @@ function world(parent, env) {
   for (const key of ['opening','central','side']) fact(parent,key,client.view.world[key],env);
   add(parent,'p',t('optional'),'hint');
 }
-
 function narration(parent, value, env) {
   const {add,t} = env;
   add(parent,'h3',t(value.kind));
   add(parent,'p',value.reply);
   if (value.development) add(parent,'p',value.development);
 }
-
 function history(parent, env) {
   const {client,add,t} = env;
   const detail = add(parent,'details');
@@ -117,7 +118,6 @@ function history(parent, env) {
     }
   }
 }
-
 function checkResult(parent, env) {
   const result = env.client.view.lastRoll;
   if (!result) return;
@@ -126,7 +126,6 @@ function checkResult(parent, env) {
   for (const [label,key] of [['die','roll'],['total','total'],['dc','dc'],['outcome','outcome']]) fact(parent,label,result[key],env);
   env.add(parent,'p',env.t(result.success ? 'success' : 'failure'));
 }
-
 function pending(parent, env) {
   const {client,add,button,t,actions,send} = env;
   const {view} = client;
@@ -142,7 +141,6 @@ function pending(parent, env) {
     if (view.sheet) button(actions,'roll',() => send('ROLL'));
   }
 }
-
 function review(parent, env) {
   const {state,client,add,t,button,draw,send,actions} = env;
   if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
@@ -153,7 +151,6 @@ function review(parent, env) {
   button(actions,'confirm',() => send('SPEAK',{line:state.review,confirmed:true}));
   button(actions,'change',() => { state.review = null; draw(); });
 }
-
 function play(env) {
   const {client,sheet,add,t,state} = env;
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
@@ -176,7 +173,6 @@ function play(env) {
   world(detail,env);
   history(sheet,env);
 }
-
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
   if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
@@ -236,6 +232,18 @@ function battle(parent, env) {
   }
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
   if (combat.next !== client.view.seat) return;
-  if (combat.legal.includes('CURE_SELF')) add(parent,'p',t('cureCost'));
-  for (const order of combat.legal) button(actions,order,() => send('BATTLE',{order}));
+  cureHelp(parent,env);
+  for (const order of combat.legal) {
+    const control = button(actions,order,() => send('BATTLE',{order}));
+    if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
+      'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
+  }
+}
+function cureHelp(parent,{client,add,t}) {
+  if (client.view.battle.legal.includes('CURE_SELF')) {
+    add(parent,'p',t('cureCost')).id = 'cure-cost';
+    add(parent,'p',t('cureExplicit')).id = 'cure-explicit';
+    const runtime = client.view.runtime;
+    if (runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
+  }
 }

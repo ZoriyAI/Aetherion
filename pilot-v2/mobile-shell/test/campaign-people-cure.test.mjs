@@ -104,3 +104,20 @@ for (const locale of ['RU','EN']) {
     assert.ok(content.textContent.includes(words[locale].preparedCure)); assert.equal(byName(content,'preparedCureWounds'),undefined);
   });
 }
+
+for (const locale of ['RU','EN']) {
+  test(locale+' full HP warns without removing explicit cure or casting from ASK',() => {
+    const ctx=context({...base(),battle,answer:{kind:'ASK',reply:'Clarify'},runtime:{currentHp:10,maxHp:10,tempHp:0,death:{successes:0,failures:0,stable:false,dead:false},conditions:[],exhaustion:0,slots:[],concentration:null,resources:[],movementLeft:30,availableHitDice:[],lastLongRest:null}},locale);
+    ctx.draw();
+    assert.ok(ctx.nodes.get('campaign-sheet').textContent.includes(words[locale].cureFullHp));
+    assert.ok(ctx.nodes.get('campaign-sheet').textContent.includes(words[locale].cureExplicit));
+    assert.deepEqual(ctx.sent,[]);
+    button(ctx.nodes.get('campaign-actions'),words[locale].CURE_SELF).onclick();
+    assert.deepEqual(ctx.sent,[{verb:'BATTLE',input:{order:'CURE_SELF'}}]);
+    ctx.client.view.runtime.currentHp=9; ctx.draw();
+    assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes(words[locale].cureFullHp),false);
+    ctx.client.busy=true;
+    const prior=ctx.nodes.get('campaign-sheet').children[0]; ctx.draw();
+    assert.equal(ctx.nodes.get('campaign-sheet').children[0],prior);
+  });
+}

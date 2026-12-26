@@ -61,8 +61,8 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
     private fun classify(state: CampaignSessionV2, line: HeroLine): CampaignSessionV2? {
         val allowed = available(state, line)
         if (allowed.isEmpty()) return null
-        val named = state.residents.mentioned(state.base.story.world, line.words)
-        val candidates = allowed.filterValues { it == null || named.isEmpty() || it in named }
+        val selection = DuelSelection(state.residents, state.base.story.world, line.words)
+        val candidates = allowed.filterValues { it == null || selection.canOffer(it) }
         val context = activityContext(state, line, candidates)
         val raw = director.propose(StoryRole.ACTIVITY, context)
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
@@ -73,7 +73,7 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         }
         modelOutput { require(offer.kind in allowed) }
         val target = allowed[offer.kind]
-        if (conflictingTarget(target, named)) {
+        if (target != null && !selection.matches(target)) {
             val ask = Narration(NarrationKind.ASK, "С кем именно вы хотите начать поединок?", "")
             return state.copy(base = state.base.respond(line, director, context, ask))
         }
@@ -84,9 +84,6 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
             residents = state.residents.copy(pending = target),
         )
     }
-
-    private fun conflictingTarget(target: ResidentKey?, named: List<ResidentKey>) =
-        target != null && named.isNotEmpty() && named.singleOrNull() != target
 
     private fun activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
         val world = state.base.story.world
@@ -117,5 +114,20 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
                 put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
             }
         }
+    }
+}
+
+private class DuelSelection(residents: SceneResidents, world: Setting, private val words: String) {
+    private val excluded = residents.excluded(world, words)
+    private val ambiguous = residents.keys().filter { residents.ambiguous(world, it) }
+    private val named = residents.mentioned(world, words).filterNot { it in excluded }
+
+    fun canOffer(key: ResidentKey) = key !in excluded && key !in ambiguous && (named.isEmpty() || key in named)
+
+    // Excluding a person never authorizes a different opponent. Require an explicit alternative.
+    fun matches(key: ResidentKey): Boolean {
+        if (!canOffer(key)) return false
+        if (SceneResidents.hasExclusion(words) && excluded.isEmpty()) return false
+        return if (excluded.isNotEmpty()) named.singleOrNull() == key else named.size <= 1
     }
 }

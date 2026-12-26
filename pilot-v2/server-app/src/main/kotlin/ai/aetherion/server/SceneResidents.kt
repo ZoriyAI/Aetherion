@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import java.text.Normalizer
+
 internal enum class ResidentKey(val instance: String) {
     OPENING("resident:opening"),
     SECOND("resident:second"),
@@ -36,15 +38,34 @@ internal data class SceneResidents(
     fun available() = keys().filter { memories[it]?.health?.hp != 0 }
 
     /** Conservative constraint on the proposal, never a decision to fight. Inflected names still need confirmation. */
-    fun mentioned(world: Setting, words: String) = keys().filter { key ->
-        val literal = Regex.escape(person(key, world).trim())
-        Regex("(?<![\\p{L}\\p{N}_])$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(words)
+    fun mentioned(world: Setting, words: String): List<ResidentKey> {
+        val normalized = normalizeName(words)
+        return keys().filter { key ->
+            val literal = Regex.escape(normalizeName(person(key, world)))
+            Regex("(?<![\\p{L}\\p{N}_])$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+        }
+    }
+
+    /** Conservative guard for resident names explicitly negated or excluded from a duel proposal. */
+    fun excluded(world: Setting, words: String): List<ResidentKey> {
+        val normalized = normalizeName(words)
+        return keys().filter { key ->
+            val literal = Regex.escape(normalizeName(person(key, world)))
+            val prefix = "(?:не(?:\\s+\\p{L}+){0,3}|без|кроме|защищ\\p{L}*|" +
+                "not(?:\\s+\\p{L}+){0,3}|don['’]?t(?:\\s+\\p{L}+){0,3}|except|without|spare|protect)"
+            Regex("(?<![\\p{L}\\p{N}_])$prefix\\s+$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+        }
+    }
+
+    fun ambiguous(world: Setting, key: ResidentKey): Boolean {
+        val name = normalizeName(person(key, world))
+        return keys().any { it != key && normalizeName(person(it, world)).equals(name, ignoreCase = true) }
     }
 
     fun validate(base: CampaignSessionV1, maxHp: Int) {
         require(previous.size == base.previous.size)
-        previous.zip(base.previous).forEach { (people, draft) -> distinct(people, draft.world) }
-        distinct(neighbours, base.story.world)
+        previous.zip(base.previous).forEach { (people, draft) -> validateStored(people, draft.world) }
+        validateStored(neighbours, base.story.world)
         require(pending == null || pending in available())
         memories.forEach { (id, memory) ->
             require(id in keys() && memory.health.instanceId == id.instance && memory.health.maxHp == maxHp)
@@ -70,10 +91,24 @@ internal data class SceneResidents(
     }
 
     companion object {
-        fun distinct(people: List<Neighbour>, world: Setting) {
+        private val spaces = Regex("(?U)\\s+")
+        private val negative = Regex("(?<![\\p{L}\\p{N}_])(?:не|not|don['’]?t)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
+
+        fun hasExclusion(words: String) = negative.containsMatchIn(normalizeName(words))
+
+        internal fun normalizeName(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).trim().replace(spaces, " ")
+
+        // v4 allowed visually identical names. Never merge identities or rewrite history when opening that save.
+        private fun validateStored(people: List<Neighbour>, world: Setting) {
             require(people.size <= 2)
             val names = listOf(world.person) + people.map { it.person }
             require(names.map { it.trim().lowercase() }.distinct().size == names.size)
+        }
+
+        fun distinct(people: List<Neighbour>, world: Setting) {
+            require(people.size <= 2)
+            val names = listOf(world.person) + people.map { it.person }
+            require(names.map { normalizeName(it).lowercase() }.distinct().size == names.size)
         }
     }
 }

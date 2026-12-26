@@ -3,7 +3,9 @@ export const words = {
   RU: {
     residentDown:'Повержен', residentWounded:'Ранен',
     prepareCure:'Подготовить «Лечение ран» (необязательно)', preparedCure:'Подготовлено: «Лечение ран»',
-    CURE_SELF:'Лечение ран на себя', cureCost:'Действие и одна ячейка заклинания 1-го круга.',
+    CURE_SELF:'Лечение ран на себя', cureCost:'1 действие + 1 ячейка заклинания 1-го круга. Нужна свободная рука.',
+    cureExplicit:'После уточнения ведущего для применения нажмите «Лечение ран на себя». Реплика сама по себе не применяет заклинание.',
+    cureFullHp:'Здоровье полное: восстановление 0 HP. Действие и ячейка всё равно потратятся. Можно применить, если это ваш выбор.',
 
     weapon:'Предмет героя в руке (необязательно)', weaponAbility:'Характеристика удара оружием', unarmed:'Без оружия',
     weaponHelp:'Укажите уже имеющееся оружие. Новое снаряжение не выдаётся. Характеристику выберите явно; Ловкость доступна только для фехтовального оружия.',
@@ -87,7 +89,7 @@ export const words = {
     hit:"Попадание",
     miss:"Промах",
     damage:"Урон",
-    title:'Кампания', loading:'Читаем сохранение…', waiting:'Ждём ответ сервера…', refresh:'Открыть сохранение', retry:'Повторить запрос',
+    title:'Кампания', loading:'Читаем сохранение…', waiting:'Ведущий думает… Сцену можно читать. Запрос уже отправлен; дождитесь ответа.', refresh:'Открыть сохранение', retry:'Повторить запрос',
     storage:'Браузер не сохранил ключ запроса. До восстановления связи оставьте эту страницу открытой.',
     recovery:'Остался запрос без подтверждения. Повтор использует тот же ключ и не создаёт второе действие.',
     fault:'Связь с ведущим прервана. Сохранение остаётся на сервере. Повторите запрос.', invalid:'Сервер отклонил данные. Проверьте заполнение и откройте сохранение.',
@@ -119,7 +121,9 @@ export const words = {
   EN: {
     residentDown:'Down', residentWounded:'Wounded',
     prepareCure:'Prepare Cure Wounds (optional)', preparedCure:'Prepared: Cure Wounds',
-    CURE_SELF:'Cure Wounds on self', cureCost:'Action and one level-1 spell slot.',
+    CURE_SELF:'Cure Wounds on self', cureCost:'1 action + 1 level-1 spell slot. A free hand is required.',
+    cureExplicit:'After the GM asks for clarification, press “Cure Wounds on self” to cast. Speech alone does not cast this spell.',
+    cureFullHp:'Health is full: restores 0 HP. The action and spell slot will still be spent. You may cast if that is your choice.',
 
     weapon:'Hero’s weapon in hand (optional)', weaponAbility:'Weapon attack ability', unarmed:'No weapon',
     weaponHelp:'Declare a weapon the hero already has. No equipment is granted. Choose the ability explicitly; Dexterity is available only for Finesse weapons.',
@@ -203,7 +207,7 @@ export const words = {
     hit:"Hit",
     miss:"Miss",
     damage:"Damage",
-    title:'Campaign', loading:'Reading the save…',waiting:'Waiting for the server…',refresh:'Open saved campaign',retry:'Retry request',
+    title:'Campaign', loading:'Reading the save…',waiting:'The GM is thinking… You can read the scene. Your request is sent; please wait for the reply.',refresh:'Open saved campaign',retry:'Retry request',
     storage:'The browser could not retain the request key. Keep this page open until the connection returns.',
     recovery:'A request has no acknowledgement yet. Retrying uses the same key and does not create a second action.',
     fault:'The connection to the GM was interrupted. Your save remains on the server. Retry the request.',invalid:'The server rejected the input. Check the fields and open the save.',

@@ -73,6 +73,7 @@ internal class CampaignPlay(
             val speed = cmd.input.path("speed")
             require(speed.isInt && speed.intValue() in setOf(30, 35))
             val key = requireNotNull(state.residents.pending)
+            require(!state.residents.ambiguous(state.base.story.world, key))
             val resident = state.residents.memories[key]?.health
             val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue(), resident, key)
             val target = state.residents.person(key, state.base.story.world)

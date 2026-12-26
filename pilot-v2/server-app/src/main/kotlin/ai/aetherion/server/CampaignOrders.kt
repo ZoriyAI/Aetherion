@@ -49,7 +49,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         current.reaction -> reaction(cmd)
         line != null -> {
             require(line.kind == MoveKind.FREE)
-            choose(state, current, line)
+            choose(state, current, line)?.takeUnless { it == BattleOrder.CURE_SELF }
         }
         else -> {
             require(cmd.verb == CampaignVerb.BATTLE)

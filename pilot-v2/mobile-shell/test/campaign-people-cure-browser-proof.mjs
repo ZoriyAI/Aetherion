@@ -13,6 +13,7 @@ const world = {place:'City',person:'Keeper',need:'Storm',opening:'Gate',central:
 const people = [{person:'Keeper',need:'Storm',down:false,wounded:false},
   {person:'Ferrier',need:'Bridge',down:false,wounded:true},{person:'Scout',need:'Map',down:true,wounded:true}];
 const play = revision => ({phase:'PLAY',revision,seat:'p1',company,world,people,recent:[],decisions:{}});
+const runtime = {currentHp:10,maxHp:10,tempHp:0,death:{successes:0,failures:0,stable:false,dead:false},conditions:[],exhaustion:0,slots:[{circle:1,used:0,maximum:2,shortRestRecovery:0}],concentration:null,resources:[],movementLeft:30,availableHitDice:[8],lastLongRest:null};
 const combat = {next:'p1',reaction:false,ended:false,round:1,distance:5,canAct:true,canMove:true,
   hit:null,damage:null,dice:[],legal:['CURE_SELF','END_TURN'],person:'Ferrier',healed:null};
 const browser = await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:['--no-sandbox']});
@@ -24,6 +25,7 @@ try {
     const errors = [],sent = [];
     page.on('pageerror',error => errors.push(error.message));
     page.on('console',message => {if(message.type()==='error') errors.push(message.text());});
+    let releaseCure;
     let current = {...play(1),phase:'DRAFT',canUndo:false};
     await page.route('http://pilot.test/**',async route => {
       const path = new URL(route.request().url()).pathname;
@@ -36,9 +38,12 @@ try {
           else if (body.verb === 'SHEET') current = {...play(revision),sheet:body.input,
             preparedCureWounds:body.input.preparedCureWounds === true,activity:{kind:'DUEL',person:'Ferrier'}};
           else if (body.verb === 'CONFIRM') current = {...current,revision,activity:null,
-            battle:{...combat,legal:prepared?combat.legal:['STRIKE','END_TURN']}};
-          else if (body.verb === 'BATTLE' && body.input.order === 'CURE_SELF') current = {...current,revision,
-            battle:{...current.battle,healed:7,dice:[3,4],legal:['END_TURN']}};
+            runtime,answer:{kind:'ASK',reply:'Please clarify your intention.',development:''},battle:{...combat,legal:prepared?combat.legal:['STRIKE','END_TURN']}};
+          else if (body.verb === 'BATTLE' && body.input.order === 'CURE_SELF') {
+            await new Promise(resolve => { releaseCure=resolve; });
+            current = {...current,revision,runtime:{...runtime,slots:[{circle:1,used:1,maximum:2,shortRestRecovery:0}]},
+              battle:{...current.battle,healed:0,dice:[3,4],legal:['END_TURN']}};
+          }
           else if (body.verb === 'BATTLE' && body.input.order === 'END_TURN') current = {...current,revision,
             battle:{...current.battle,ended:true,outcome:'TRUCE',healed:null,legal:[]}};
           else throw Error('Unexpected fixture command: '+body.verb);
@@ -87,10 +92,27 @@ try {
     if(prepared) {
       assert.ok((await page.locator('#campaign-sheet').textContent()).includes(t.cureCost));
       assert.ok(await cure.evaluate(node=>node.getBoundingClientRect().height>=48));
+      assert.ok((await page.locator('#campaign-sheet').textContent()).includes(t.cureFullHp));
+      assert.ok((await page.locator('#campaign-sheet').textContent()).includes(t.cureExplicit));
+      const input=page.locator('[name=words]');
+      await input.fill(locale==='RU'?'Не трачу лечение':'I do not spend my healing');
+      const draft=await input.inputValue();
+      const previous=sent.length;
       await cure.click();
+      await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='true');
+      assert.ok((await page.locator('#campaign-sheet').textContent()).includes('Ferrier'));
+      assert.equal(await input.inputValue(),draft);
+      assert.equal(await input.isDisabled(),true);
+      assert.equal(await cure.isDisabled(),true);
+      assert.equal(await page.locator('#campaign-status').textContent(),t.waiting);
+      assert.equal(await page.locator('#campaign-status').getAttribute('role'),'status');
+      await cure.dispatchEvent('click');
+      assert.equal(sent.length,previous+1);
+      await page.screenshot({path:new URL('dev17-waiting-'+locale+'.png',import.meta.url).pathname,fullPage:true});
+      releaseCure();
       await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='false');
       assert.deepEqual(sent.at(-1).input,{order:'CURE_SELF'});
-      assert.equal(await page.locator('#campaign-sheet > section.fact').filter({hasText:t.healed}).textContent(),t.healed+'7');
+      assert.equal(await page.locator('#campaign-sheet > section.fact').filter({hasText:t.healed}).textContent(),t.healed+'0');
     }
     await page.getByRole('button',{name:t.END_TURN,exact:true}).click();
     await page.getByText(t.TRUCE,{exact:true}).waitFor();
