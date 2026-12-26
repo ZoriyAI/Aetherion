@@ -1,0 +1,96 @@
+package ai.aetherion.server
+
+import ai.aetherion.rules.Condition
+import ai.aetherion.rules.Pool
+import ai.aetherion.rules.Resource
+import ai.aetherion.rules.gridStepCost
+
+/** An allowlist projection: never serialize the frame, private opponent profile or journal. */
+internal class CampaignBattleView(private val sheet: CharacterSheet, private val profile: CampaignBattleProfile, private val speed: Int) {
+    fun outcome(frame: CampaignBattleFrame): String? {
+        val hero = frame.state.fighters.getValue(sheet.hero)
+        return when {
+            hero.death.dead -> "HERO_DEAD"
+            hero.death.stable -> "HERO_STABLE"
+            frame.state.fighters.getValue(profile.npc).actor.hp.value == 0 -> "NPC_DOWN"
+            frame.truce -> "TRUCE"
+            else -> null
+        }
+    }
+
+    fun ended(frame: CampaignBattleFrame) = outcome(frame) != null
+
+    fun legal(frame: CampaignBattleFrame): List<String> {
+        if (ended(frame)) return emptyList()
+        if (frame.state.window != null) return listOf(BattleOrder.ACCEPT.name, BattleOrder.DECLINE.name)
+        if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
+        if (frame.deathSaveDue) return listOf(BattleOrder.DEATH_SAVE.name)
+        return ordinary(frame).map { it.name }
+    }
+
+    private fun ordinary(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        addAll(actions(frame))
+        addAll(movement(frame))
+        if (frame.order.current == profile.npc && frame.state.fighters.getValue(sheet.hero).actor.hp.value > 0) add(BattleOrder.TRUCE)
+        add(BattleOrder.END_TURN)
+    }
+
+    private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
+        val canAct = !unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
+        if (canAct) {
+            if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) add(BattleOrder.STRIKE)
+            add(BattleOrder.DISENGAGE)
+        }
+    }
+
+    private fun movement(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        if (mobile(frame)) {
+            if (distance(frame) > 5) add(BattleOrder.APPROACH)
+            add(BattleOrder.RETREAT)
+        }
+        if (canStand(frame)) add(BattleOrder.STAND)
+    }
+
+    fun standCost(frame: CampaignBattleFrame): Double {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        val base = if (frame.order.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else profile.npcSpeed
+        return ((base - 5 * unit.exhaustionLevel).coerceAtLeast(0) / 2).toDouble()
+    }
+
+    private fun canStand(frame: CampaignBattleFrame): Boolean {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        return Condition.PRONE in unit.conditions && !immobile(frame) && standCost(frame) > 0 && unit.movementLeft >= standCost(frame)
+    }
+
+    private fun mobile(frame: CampaignBattleFrame): Boolean {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        return !immobile(frame) && unit.movementLeft >= unit.gridStepCost(false).value
+    }
+
+    private fun immobile(frame: CampaignBattleFrame): Boolean {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        val blocking = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
+        return unit.actor.hp.value == 0 || unit.conditions.any { it in blocking }
+    }
+
+    private fun distance(frame: CampaignBattleFrame) = frame.state.metric.feet(
+        frame.state.fighters.getValue(sheet.hero).point,
+        frame.state.fighters.getValue(profile.npc).point,
+    ).toInt()
+
+    fun view(frame: CampaignBattleFrame, faces: List<ThrownFace>): Map<String, Any?> {
+        val choices = legal(frame)
+        return mapOf(
+            "next" to frame.next.raw, "reaction" to (frame.state.window != null), "ended" to ended(frame),
+            "round" to frame.order.round, "distance" to distance(frame), "canAct" to (BattleOrder.DISENGAGE.name in choices),
+            "canMove" to (BattleOrder.RETREAT.name in choices || BattleOrder.APPROACH.name in choices),
+            "hit" to frame.hit, "damage" to frame.damage,
+            "dice" to faces.map {
+                it.result
+            },
+            "legal" to choices, "outcome" to outcome(frame),
+        )
+    }
+}

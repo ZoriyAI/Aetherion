@@ -1,0 +1,76 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.Point3
+import ai.aetherion.domain.TurnId
+import ai.aetherion.rules.CheckAbility
+import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.Passage
+import ai.aetherion.rules.PassageEngine
+import ai.aetherion.rules.PassageProgress
+import ai.aetherion.rules.PassageStep
+import ai.aetherion.rules.Travel
+
+internal class CampaignBattleMovement(
+    private val sheet: CharacterSheet,
+    private val profile: CampaignBattleProfile,
+    private val combat: CombatEngine,
+) {
+    private val passage = PassageEngine(combat)
+
+    fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        val actor = frame.order.current
+        val other = if (actor == sheet.hero) profile.npc else sheet.hero
+        val destination = destination(frame, order)
+        val step = PassageStep(destination, false, listOf(profile.option(sheet, other)))
+        val route = Passage(actor, turn(frame), Travel.Walk, listOf(step), actor in frame.disengaged)
+        return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
+    }
+
+    fun answer(frame: CampaignBattleFrame, accept: Boolean): CampaignBattleFrame {
+        val progress = requireNotNull(frame.passage)
+        val penalized = progress.withState(CampaignBattleArmor.apply(frame.state, sheet))
+        val result = passage.answer(penalized, frame.next, frame.state.version, accept)
+        return finish(frame, result).copy(
+            hit = if (accept) result.state.impact != null else null,
+            damage = if (accept) {
+                result.state.impact?.taken
+                    ?: 0
+            } else {
+                null
+            },
+        )
+    }
+
+    fun concentration(frame: CampaignBattleFrame): CampaignBattleFrame {
+        val actor = requireNotNull(frame.state.awaitingConcentration).target
+        require(actor == sheet.hero)
+        val bonus = sheet.savingThrowBonus(CheckAbility.CON)
+        val progress = frame.passage
+        if (progress != null) return finish(frame, passage.concentration(progress, actor, frame.state.version, bonus))
+        return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus))
+    }
+
+    fun destination(frame: CampaignBattleFrame, order: BattleOrder): Point3 {
+        val actor = frame.order.current
+        val other = if (actor == sheet.hero) profile.npc else sheet.hero
+        val from = frame.state.fighters.getValue(actor).point
+        val toward = frame.state.fighters.getValue(other).point
+        val direction = if (toward.x > from.x) 1 else -1
+        val factor = if (order == BattleOrder.APPROACH) 1 else -1
+        return from.copy(x = from.x + direction * factor * 5.0)
+    }
+
+    private fun finish(frame: CampaignBattleFrame, progress: PassageProgress): CampaignBattleFrame {
+        val state = CampaignBattleArmor.clear(progress.state, sheet)
+        return frame.copy(
+            state = state,
+            passage = progress.withState(state).takeUnless {
+                it.completed || it.stopped
+            },
+            hit = null,
+            damage = null,
+        )
+    }
+
+    private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
+}

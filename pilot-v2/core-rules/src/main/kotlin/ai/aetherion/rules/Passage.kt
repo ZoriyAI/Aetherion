@@ -90,4 +90,10 @@ data class PassageProgress internal constructor(
 ) {
     val completed get() = cursor == order.steps.size
     val waitingFor get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target
+
+    /** Retain the suspended route while the trusted caller scopes temporary test modifiers. */
+    fun withState(next: CombatState): PassageProgress {
+        require(next.fighters.keys == state.fighters.keys && next.version == state.version)
+        return copy(state = next)
+    }
 }

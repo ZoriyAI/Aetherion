@@ -57,6 +57,12 @@ data class Combatant(
         require(actor.activeConcentrations.size <= 1)
         require(resources.keys.none { it.pool == Pool.SPELL_SLOT })
     }
+
+    /** Exact recorded sources, including independent unconsciousness alongside zero HP. */
+    fun recordedConditionInstances(): Set<ConditionInstance> = conditionInstances.toSet()
+
+    fun isUnconsciousFromHp(): Boolean = unconsciousFromHp
+
     fun instancesOf(type: Condition): Set<ConditionInstance> {
         if (type !in conditions || (type == Condition.UNCONSCIOUS && unconsciousFromHp)) return emptySet()
         return conditionInstances.filter { it.condition == type }.toSet().ifEmpty { setOf(ConditionInstance(type, null, 0)) }

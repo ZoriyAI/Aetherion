@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {characterSheet,classSkillsFor,classSkillCount} from '../src/browser/campaign-sheet.mjs';
+import {renderCampaign} from '../src/browser/campaign-view.mjs';
+import {validateCampaignView,commandFor} from '../src/browser/campaign-client.mjs';
+import {words,skills} from '../src/browser/campaign-words.mjs';
+
+// Minimal DOM port for exercising the production renderers and their event handlers under Node.
+class Element {
+  constructor(tag) { this.tagName = tag; this.children = []; this.listeners = {}; this.value = ''; this.attributes = {}; }
+  append(node) {
+    if (node.parent) node.parent.children = node.parent.children.filter(child => child !== node);
+    this.children.push(node); node.parent = this;
+  }
+  replaceChildren() { for (const node of this.children) node.parent = null; this.children = []; this.text = ''; }
+  set textContent(value) { this.replaceChildren(); this.text = String(value); }
+  get textContent() { return (this.text ?? '') + this.children.map(node => node.textContent).join(' '); }
+  setAttribute(key,value) { this.attributes[key] = value; }
+  addEventListener(key,fn) { (this.listeners[key] ??= []).push(fn); }
+  setCustomValidity(message) { this.validationMessage = message; }
+  reportValidity() {
+    return walk(this).filter(node => ['input','select','textarea'].includes(node.tagName)).every(node => {
+      if (node.validationMessage || node.required && !node.value) return false;
+      if (node.tagName === 'select' && node.value && !node.children.some(option => option.value === node.value)) return false;
+      return node.type !== 'number' || !node.value || Number.isInteger(Number(node.value))
+        && Number(node.value) >= Number(node.min ?? -Infinity) && Number(node.value) <= Number(node.max ?? Infinity);
+    });
+  }
+}
+const walk = node => [node,...node.children.flatMap(walk)];
+const inputs = (node,name) => walk(node).filter(item => item.tagName === 'input' && item.name === name);
+const byName = (node,name) => walk(node).find(item => item.name === name);
+const buttons = node => walk(node).filter(item => item.tagName === 'button');
+const button = (node,label) => buttons(node).find(item => item.textContent === label);
+function change(node,value) {
+  if (node.type === 'checkbox') node.checked = value; else node.value = value;
+  node.oninput?.(); node.onchange?.();
+  for (const listener of node.listeners.change ?? []) listener();
+}
+const submit = form => form.onsubmit({preventDefault(){}});
+const scores = {strength:15,dexterity:14,constitution:13,intelligence:12,wisdom:10,charisma:8};
+const hero = basis => ({seat:'p1',character:'Hero',basis,skin:null});
+const base = basis => ({phase:'PLAY',revision:2,seat:'p1',company:{starter:'p1',premise:'Open world',heroes:[hero(basis)]},
+  world:{place:'Place',person:'Person',need:'Need',opening:'Opening',central:'Opportunity',side:'Other'},recent:[],decisions:{}});
+const sheet = {...scores,classSkills:['ATHLETICS','PERCEPTION'],expertise:[],background:'SOLDIER',armor:null,shield:false,defense:'STANDARD',order:'NONE'};
+const runtime = {currentHp:3,maxHp:11,tempHp:2,death:{successes:1,failures:2,stable:false,dead:false},conditions:['PRONE'],exhaustion:1,
+  slots:[{circle:1,used:1,maximum:2,shortRestRecovery:0}],concentration:'spell:light',resources:[{pool:'ACTION',left:0,maximum:1}],
+  movementLeft:15,availableHitDice:[10],lastLongRest:8};
+function context(view,locale = 'EN',values = {}) {
+  const nodes = new Map(['campaign-sheet','campaign-actions','stage','lang','title'].map(id => [id,new Element('div')]));
+  const document = {createElement:tag => new Element(tag),documentElement:{},getElementById:id => nodes.get(id),querySelector:() => nodes.get('title')};
+  const state = {locale,sheets:{p1:values},speech:{},transfer:{},review:null,activityForm:{}};
+  const sent = [];
+  const ctx = {document,state,client:{view,loaded:true},t:key => { assert.ok(Object.hasOwn(words[locale],key),key); return words[locale][key]; },send:(verb,input = {}) => sent.push({verb,input})};
+  ctx.draw = () => renderCampaign(ctx);
+  return {...ctx,sent,nodes};
+}
+const expected = {
+  BARBARIAN:['ANIMAL_HANDLING','ATHLETICS','INTIMIDATION','NATURE','PERCEPTION','SURVIVAL'],
+  BARD:skills,
+  CLERIC:['HISTORY','INSIGHT','MEDICINE','PERSUASION','RELIGION'],
+  DRUID:['ANIMAL_HANDLING','ARCANA','INSIGHT','MEDICINE','NATURE','PERCEPTION','RELIGION','SURVIVAL'],
+  FIGHTER:['ACROBATICS','ANIMAL_HANDLING','ATHLETICS','HISTORY','INSIGHT','INTIMIDATION','PERCEPTION','PERSUASION','SURVIVAL'],
+  MONK:['ACROBATICS','ATHLETICS','HISTORY','INSIGHT','RELIGION','STEALTH'],
+  PALADIN:['ATHLETICS','INSIGHT','INTIMIDATION','MEDICINE','PERSUASION','RELIGION'],
+  RANGER:['ANIMAL_HANDLING','ATHLETICS','INSIGHT','INVESTIGATION','NATURE','PERCEPTION','STEALTH','SURVIVAL'],
+  ROGUE:['ACROBATICS','ATHLETICS','DECEPTION','INSIGHT','INTIMIDATION','INVESTIGATION','PERCEPTION','PERSUASION','SLEIGHT_OF_HAND','STEALTH'],
+  SORCERER:['ARCANA','DECEPTION','INSIGHT','INTIMIDATION','PERSUASION','RELIGION'],
+  WARLOCK:['ARCANA','DECEPTION','HISTORY','INTIMIDATION','INVESTIGATION','NATURE','RELIGION'],
+  WIZARD:['ARCANA','HISTORY','INSIGHT','INVESTIGATION','MEDICINE','NATURE','RELIGION'],
+};
+const counts = {BARD:3,RANGER:3,ROGUE:4};
+for (const locale of ['RU','EN']) for (const [basis,allowed] of Object.entries(expected)) {
+  test(`${locale} ${basis} actual sheet controls expose legal choices and enforce the exact count`,() => {
+    const ctx = context(base(basis),locale);
+    const parent = new Element('div'); characterSheet(parent,ctx);
+    const options = inputs(parent,'classSkills');
+    assert.deepEqual(options.map(node => node.value).sort(),[...allowed].sort());
+    const count = counts[basis] ?? 2;
+    assert.equal(classSkillCount(basis),count);
+    assert.ok(parent.textContent.includes('0 / ' + count));
+    const form = walk(parent).find(node => node.tagName === 'form');
+    for (const [key,value] of Object.entries(scores)) change(byName(form,key),String(value));
+    change(byName(form,'background'),'SAGE'); change(byName(form,'defense'),'STANDARD');
+    change(byName(form,'order'),basis === 'CLERIC' ? 'PROTECTOR' : basis === 'DRUID' ? 'WARDEN' : 'NONE');
+    submit(form); assert.equal(ctx.sent.length,0);
+    options.slice(0,count).forEach(node => change(node,true));
+    if (basis === 'ROGUE') inputs(form,'expertise').slice(0,2).forEach(node => change(node,true));
+    submit(form); assert.equal(ctx.sent.length,1);
+    assert.equal(ctx.sent[0].verb,'SHEET');
+    assert.deepEqual(ctx.sent[0].input.classSkills,options.slice(0,count).map(node => node.value));
+    change(options[count],true); submit(form); assert.equal(ctx.sent.length,1);
+    assert.ok(parent.textContent.includes((count + 1) + ' / ' + count));
+  });
+}
+test('unknown class fails closed and hidden stale choices never reach the sheet command',() => {
+  assert.throws(() => classSkillsFor('UNKNOWN'),/UNKNOWN_CLASS/);
+  const ctx = context(base('UNKNOWN'));
+  const parent = new Element('div'); characterSheet(parent,ctx);
+  assert.equal(inputs(parent,'classSkills').length,0);
+  assert.equal(button(parent,words.EN.saveSheet),undefined);
+  assert.ok(parent.textContent.includes(words.EN.unknownClass));
+  const stale = context(base('FIGHTER'),'EN',{...sheet,classSkills:['ARCANA','ATHLETICS','ATHLETICS','PERCEPTION'],expertise:['ARCANA']});
+  characterSheet(new Element('div'),stale);
+  assert.deepEqual(stale.state.sheets.p1.classSkills,['ATHLETICS','PERCEPTION']);
+  assert.deepEqual(stale.state.sheets.p1.expertise,[]);
+});
+test('Rogue expertise follows current class proficiencies and background, pruning hidden selections',() => {
+  const ctx = context(base('ROGUE'),'EN',{background:'SAGE',classSkills:['ACROBATICS','ATHLETICS','DECEPTION','PERCEPTION'],expertise:['ARCANA','PERCEPTION']});
+  const parent = new Element('div'); characterSheet(parent,ctx);
+  assert.ok(inputs(parent,'expertise').some(node => node.value === 'ARCANA' && node.checked));
+  assert.equal(inputs(parent,'expertise').some(node => node.value === 'ANIMAL_HANDLING'),false);
+  change(byName(parent,'background'),'CRIMINAL');
+  assert.equal(inputs(parent,'expertise').some(node => node.value === 'ARCANA'),false);
+  assert.ok(inputs(parent,'expertise').some(node => node.value === 'STEALTH'));
+  assert.deepEqual(ctx.state.sheets.p1.expertise,['PERCEPTION']);
+  change(inputs(parent,'classSkills').find(node => node.value === 'PERCEPTION'),false);
+  assert.deepEqual(ctx.state.sheets.p1.expertise,[]);
+});
+const battle = {next:'p1',reaction:false,ended:false,round:2,distance:5,canAct:true,canMove:true,hit:null,damage:null,dice:[],legal:['STRIKE','END_TURN']};
+for (const locale of ['RU','EN']) {
+  test(`${locale} runtime is server-projected and combat buttons send only legal intent`,() => {
+    const ctx = context({...base('FIGHTER'),sheet,runtime,battle},locale);
+    ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet');
+    const actions = ctx.nodes.get('campaign-actions');
+    assert.ok(content.textContent.includes('3 / 11'));
+    assert.ok(content.textContent.includes(words[locale].PRONE));
+    assert.ok(content.textContent.includes(words[locale].exhaustion));
+    assert.ok(byName(content,'words'));
+    assert.equal(button(actions,words[locale].RETREAT),undefined);
+    button(actions,words[locale].STRIKE).onclick();
+    assert.deepEqual(ctx.sent,[{verb:'BATTLE',input:{order:'STRIKE'}}]);
+    assert.equal(inputs(content,'currentHp').length,0);
+  });
+  test(`${locale} rest and activity use explicit confirmation, with required declared duel Speed`,() => {
+    const ctx = context({...base('FIGHTER'),sheet,runtime,activity:{kind:'DUEL'}},locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet');
+    const speed = byName(content,'speed');
+    assert.equal(speed.value,''); assert.equal(speed.required,true);
+    assert.deepEqual(speed.children.map(node => node.value),['','30','35']);
+    const form = walk(content).find(node => node.tagName === 'form' && byName(node,'speed'));
+    submit(form); assert.equal(ctx.sent.length,0);
+    change(speed,'35'); ctx.draw();
+    const retainedForm = walk(content).find(node => node.tagName === 'form' && byName(node,'speed'));
+    assert.equal(byName(retainedForm,'speed').value,'35'); submit(retainedForm);
+    assert.deepEqual(ctx.sent,[{verb:'CONFIRM',input:{speed:35}}]);
+    ctx.client.view = {...base('FIGHTER'),sheet,runtime,rest:{canSpend:false,healed:3,face:2}}; ctx.draw();
+    const actions = ctx.nodes.get('campaign-actions');
+    assert.equal(button(actions,words[locale].REST_SPEND),undefined);
+    button(actions,words[locale].REST_FINISH).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'REST_FINISH',input:{}});
+  });
+}
+test('NPC and reaction windows never choose automatically; ended battle restores ordinary controls',() => {
+  const ctx = context({...base('FIGHTER'),sheet,runtime,battle:{...battle,next:'npc',legal:['TRUCE']}}); ctx.draw();
+  const actions = ctx.nodes.get('campaign-actions');
+  assert.equal(ctx.sent.length,0);
+  assert.equal(button(actions,words.EN.TRUCE),undefined);
+  button(actions,words.EN.NPC_STEP).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'NPC_STEP',input:{}});
+  ctx.client.view.battle = {...battle,next:'p1',reaction:true}; ctx.draw();
+  assert.equal(button(actions,words.EN.NPC_STEP),undefined);
+  button(actions,words.EN.declineReaction).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:false}});
+  button(actions,words.EN.acceptReaction).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true}});
+  ctx.client.view.company.heroes.push({...hero('BARD'),seat:'p2'});
+  ctx.client.view.battle = {...battle,ended:true,outcome:'TRUCE'}; ctx.draw();
+  assert.ok(byName(ctx.nodes.get('campaign-sheet'),'next'));
+  ctx.client.view = {phase:'HANDOFF',revision:3,seat:'p2'}; ctx.draw();
+  assert.ok(!ctx.nodes.get('campaign-sheet').textContent.includes('3 / 11'));
+  assert.deepEqual(buttons(actions).map(node => node.textContent),[words.EN.reveal]);
+});
+test('new activity verbs retain operation recovery and malformed runtime fails before rendering',() => {
+  const view = {...base('FIGHTER'),sheet,runtime,battle};
+  assert.equal(validateCampaignView(view),view);
+  for (const verb of ['CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT']) {
+    assert.equal(commandFor(view,verb,{},null,'0'.repeat(32)).verb,verb);
+  }
+  for (const patch of [{currentHp:-1},{conditions:['UNKNOWN']},{resources:[{pool:'UNKNOWN',left:1,maximum:1}]},{exhaustion:null}]) {
+    assert.throws(() => validateCampaignView({...view,runtime:{...runtime,...patch}}),/INVALID_RESPONSE/);
+  }
+  for (const key of ['runtime','rest','activity','battle']) {
+    assert.throws(() => validateCampaignView({phase:'HANDOFF',revision:3,seat:'p2',[key]:null}),/INVALID_RESPONSE/);
+  }
+});
+
+for (const locale of ['RU','EN']) {
+  test(`${locale} hero turn accepts confirmed FREE speech and QUESTION while NPC and reaction wait`,() => {
+    const ctx = context({...base('FIGHTER'),sheet,runtime,battle},locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet');
+    assert.deepEqual(byName(content,'kind').children.map(node => node.value),['FREE','QUESTION']);
+    change(byName(content,'words'),'I approach without striking.');
+    submit(walk(content).find(node => node.tagName === 'form' && byName(node,'words')));
+    button(ctx.nodes.get('campaign-actions'),words[locale].confirm).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'SPEAK',input:{line:{seat:'p1',kind:'FREE',thread:null,words:'I approach without striking.'},confirmed:true}});
+    ctx.state.review = null; ctx.client.view.battle = {...battle,next:'npc'}; ctx.draw();
+    assert.equal(byName(content,'words'),undefined);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP]);
+    ctx.client.view.battle = {...battle,reaction:true}; ctx.draw();
+    assert.equal(byName(content,'words'),undefined);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].acceptReaction,words[locale].declineReaction]);
+    ctx.client.view = {...base('FIGHTER'),sheet,runtime,activity:{kind:'DUEL'}}; ctx.draw();
+    assert.ok(content.textContent.includes(ctx.client.view.world.person));
+    assert.ok(content.textContent.includes(words[locale].duelFacts));
+  });
+}

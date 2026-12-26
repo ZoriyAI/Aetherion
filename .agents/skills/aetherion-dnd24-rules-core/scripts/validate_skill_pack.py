@@ -63,6 +63,40 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return meta, body
 
 
+def visible_markdown(text: str) -> str:
+    """Exclude disabled text and code examples from reference-table identity checks."""
+    text = re.sub(r"<!--.*?(?:-->|$)", "", text, flags=re.DOTALL)
+    lines = []
+    fence = None
+    for line in text.splitlines():
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is not None:
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def agent_fields(text: str) -> dict[tuple[str, str], list[str]]:
+    """Read the existing simple interface/policy mappings without counting comments."""
+    fields: dict[tuple[str, str], list[str]] = {}
+    section = ""
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            section = line.strip().removesuffix(":")
+        elif match := re.fullmatch(r" +([a-z_]+):\s*(.*)", line):
+            value = match[2].split(" #", 1)[0].strip().strip("\"'")
+            if value:
+                fields.setdefault((section, match[1]), []).append(value)
+    return fields
+
+
 def validate_skills_dir(skills_dir: Path) -> list[str]:
     errors: list[str] = []
     if not skills_dir.is_dir():
@@ -124,10 +158,12 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
             errors.append(f"{sdir.name}: missing agents/openai.yaml")
         else:
             oy = openai_yaml.read_text(encoding="utf-8")
-            for req_key in ("display_name:", "short_description:", "default_prompt:", "allow_implicit_invocation:"):
-                if req_key not in oy:
-                    errors.append(f"{sdir.name}/agents/openai.yaml: missing '{req_key}'")
-            prompt = next((line for line in oy.splitlines() if line.strip().startswith("default_prompt:")), "")
+            fields = agent_fields(oy)
+            for section, req_key in (("interface", "display_name"), ("interface", "short_description"),
+                                     ("interface", "default_prompt"), ("policy", "allow_implicit_invocation")):
+                if len(fields.get((section, req_key), [])) != 1:
+                    errors.append(f"{sdir.name}/agents/openai.yaml: expected one nonempty '{section}.{req_key}'")
+            prompt = " ".join(fields.get(("interface", "default_prompt"), []))
             if not re.search(r"\$" + re.escape(name) + r"(?![a-z0-9-])", prompt):
                 errors.append(f"{sdir.name}/agents/openai.yaml: default_prompt must reference '${name}'")
 
@@ -141,7 +177,7 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
         ("aetherion-kotlin-qa-verification", "mutation-and-negative-tests-map.md", EXPECTED_TASKS),
     )
     mandatory = {name for name, _, _ in tables} | {
-        "aetherion-mobile-lan-i18n", "aetherion-gm-session-contract"
+        "aetherion-mobile-lan-i18n", "aetherion-gm-session-contract", "aetherion-pilot-rules"
     }
     for name in sorted(mandatory - seen_names):
         errors.append(f"Missing required skill: {name}")
@@ -152,7 +188,7 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
             continue
         rows = re.findall(
             r"^\|(?:\s*[0-9]+\s*\|)?\s*`([A-Za-z0-9_ -]+)`\s*\|[^\n]*\|\s*$",
-            ref.read_text(encoding="utf-8"), re.MULTILINE,
+            visible_markdown(ref.read_text(encoding="utf-8")), re.MULTILINE,
         )
         if sorted(rows) != sorted(expected):
             errors.append(f"{name}: expected each domain row once, found {rows}")

@@ -21,6 +21,12 @@ class ShortRest private constructor(
 ) {
     val available: List<DieSides> = buildList { addAll(dice) }
 
+    /** Apply the existing feature policy only to this completed rest's owner and HP snapshot. */
+    fun recoverFeatures(unit: Combatant, profile: LongRestProfile): Combatant {
+        require(unit.actor.id == owner && unit.actor.hp == hp && unit.actor.maxHp == maximum && !unit.death.dead)
+        return LongRestBenefits.shortRest(unit, profile)
+    }
+
     fun spend(actor: ActorId, die: DieSides, rolls: DicePort): RestStep {
         require(actor == owner && die in available)
         val face = rolls.checked(die)

@@ -5,6 +5,7 @@ import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.CharacterSheetDefense
 import ai.aetherion.rules.HeroArmor
+import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonProperty
 
@@ -25,7 +26,7 @@ internal data class CharacterSheetInput(
     @param:JsonProperty(required = true) val defense: CharacterSheetDefense,
     @param:JsonProperty(required = true) val order: CharacterSheetOrder,
 ) {
-    fun build(hero: TrialHero): CharacterSheet {
+    fun build(hero: TrialHero, table: HeroArmorTable): CharacterSheet {
         require(classSkills.distinct().size == classSkills.size && expertise.distinct().size == expertise.size)
         val scores = AbilityScores(
             AbilityScore(strength),
@@ -36,7 +37,10 @@ internal data class CharacterSheetInput(
             AbilityScore(charisma),
         )
         return CharacterSheet(
-            ActorId(hero.seat), hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order,
+            ActorId(
+                hero.seat,
+            ),
+            hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table,
         )
     }
 }

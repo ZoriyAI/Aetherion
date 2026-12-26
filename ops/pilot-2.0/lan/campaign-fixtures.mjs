@@ -21,6 +21,16 @@ export function modelFixture(input) {
     central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
   };
   const current = context.current;
+  if (schema.name === 'TACTIC') {
+    const order = context.battle.reaction ? 'DECLINE' : context.battle.distance === 5 ? 'RETREAT' : 'TRUCE';
+    assert.ok(schema.schema.properties.order.enum.includes(order));
+    return {order};
+  }
+  if (['SHORT', 'LONG', 'DUEL'].includes(current?.words)) {
+    assert.ok(context.activities.includes(current.words));
+    assert.ok(schema.schema.properties.kind.enum.includes(current.words));
+    return {kind:current.words, reply:'Условия подходят', development:''};
+  }
   const kind = current?.kind === 'QUESTION' ? 'ANSWER'
     : current?.words === 'clarify' ? 'ASK' : current?.words === 'rule' ? 'RULE' : 'SCENE';
   return {kind, reply:'Смотритель услышал героя', development:kind === 'SCENE' ? 'Смотритель запомнил решение' : ''};

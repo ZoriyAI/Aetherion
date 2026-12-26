@@ -4,29 +4,64 @@ import {formKit} from './campaign-forms.mjs';
 const abilities = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
 const armor = ['PADDED','LEATHER','STUDDED_LEATHER','HIDE','CHAIN_SHIRT','SCALE_MAIL','BREASTPLATE','HALF_PLATE','RING_MAIL','CHAIN_MAIL','SPLINT','PLATE'];
 
+const classSkillsByBasis = {
+  BARBARIAN:['ANIMAL_HANDLING','ATHLETICS','INTIMIDATION','NATURE','PERCEPTION','SURVIVAL'],
+  BARD:skills,
+  CLERIC:['HISTORY','INSIGHT','MEDICINE','PERSUASION','RELIGION'],
+  DRUID:['ANIMAL_HANDLING','ARCANA','INSIGHT','MEDICINE','NATURE','PERCEPTION','RELIGION','SURVIVAL'],
+  FIGHTER:['ACROBATICS','ANIMAL_HANDLING','ATHLETICS','HISTORY','INSIGHT','INTIMIDATION','PERSUASION','PERCEPTION','SURVIVAL'],
+  MONK:['ACROBATICS','ATHLETICS','HISTORY','INSIGHT','RELIGION','STEALTH'],
+  PALADIN:['ATHLETICS','INSIGHT','INTIMIDATION','MEDICINE','PERSUASION','RELIGION'],
+  RANGER:['ANIMAL_HANDLING','ATHLETICS','INSIGHT','INVESTIGATION','NATURE','PERCEPTION','STEALTH','SURVIVAL'],
+  ROGUE:['ACROBATICS','ATHLETICS','DECEPTION','INSIGHT','INTIMIDATION','INVESTIGATION','PERCEPTION','PERSUASION','SLEIGHT_OF_HAND','STEALTH'],
+  SORCERER:['ARCANA','DECEPTION','INSIGHT','INTIMIDATION','PERSUASION','RELIGION'],
+  WARLOCK:['ARCANA','DECEPTION','HISTORY','INTIMIDATION','INVESTIGATION','NATURE','RELIGION'],
+  WIZARD:['ARCANA','HISTORY','INSIGHT','INVESTIGATION','MEDICINE','NATURE','RELIGION'],
+};
+
+const skillCounts = {BARBARIAN:2,BARD:3,CLERIC:2,DRUID:2,FIGHTER:2,MONK:2,PALADIN:2,RANGER:3,ROGUE:4,SORCERER:2,WARLOCK:2,WIZARD:2};
+const backgroundSkills = {ACOLYTE:['INSIGHT','RELIGION'],CRIMINAL:['SLEIGHT_OF_HAND','STEALTH'],SAGE:['ARCANA','HISTORY'],SOLDIER:['ATHLETICS','INTIMIDATION']};
+export function classSkillsFor(basis) {
+  if (!Object.hasOwn(classSkillsByBasis,basis)) throw Error('UNKNOWN_CLASS');
+  return [...classSkillsByBasis[basis]];
+}
+export function classSkillCount(basis) { classSkillsFor(basis); return skillCounts[basis]; }
+function retainedChoices(values,key,allowed) {
+  values[key] = [...new Set(values[key] ?? [])].filter(value => allowed.includes(value));
+}
+function expertiseFor(values) { return [...new Set([...values.classSkills,...(backgroundSkills[values.background] ?? [])])]; }
+
 export function sheetInput(values) {
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order};
 }
 
-function checks(parent, key, list, kit, values, t) {
+function checks(parent, key, list, count, kit, values, t, changed = () => {}) {
+  retainedChoices(values,key,list);
   const group = kit.add(parent,'fieldset');
   kit.add(group,'legend',t(key));
+  const status = kit.add(group,'p');
+  status.setAttribute('role','status');
+  const inputs = [];
+  const update = () => {
+    status.textContent = values[key].length + ' / ' + count;
+    for (const input of inputs) input.setCustomValidity(values[key].length === count ? '' : t('chooseSkillCount'));
+  };
   for (const skill of list) {
     const label = kit.add(group,'label','','check');
     const input = kit.add(label,'input');
-    input.type = 'checkbox';
-    input.name = key;
-    input.value = skill;
-    input.checked = values[key]?.includes(skill) === true;
+    input.type = 'checkbox'; input.name = key; input.value = skill;
+    input.checked = values[key].includes(skill);
+    inputs.push(input);
     kit.add(label,'span',t(skill));
     input.onchange = () => {
-      const chosen = new Set(values[key]);
-      if (input.checked) chosen.add(skill); else chosen.delete(skill);
-      values[key] = [...chosen];
+      values[key] = inputs.filter(item => item.checked).map(item => item.value);
+      update(); changed();
     };
   }
+  update();
+  return group;
 }
 
 export function characterSheet(parent, ctx) {
@@ -38,12 +73,17 @@ export function characterSheet(parent, ctx) {
   detail.open = !client.view.sheet;
   kit.add(detail,'summary',t('sheet'));
   kit.add(detail,'p',t('sheetHelp'));
+  if (!Object.hasOwn(classSkillsByBasis,basis)) {
+    kit.add(detail,'p',t('unknownClass')).setAttribute('role','alert');
+    return;
+  }
   if (client.view.stats) {
     for (const key of ['hp','ac','proficiency']) {
       kit.add(detail,'strong',t(key));
       kit.add(detail,'p',String(client.view.stats[key]));
     }
   }
+  if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) return confirmedSheet(detail,client.view.sheet,kit,t);
   const form = sheetFields(detail,kit,values,t,basis);
   kit.button(form,'saveSheet',null,true);
@@ -75,9 +115,17 @@ function sheetFields(detail, kit, values, t, basis) {
     const input = kit.field(form,key,key,{type:'number'});
     input.min = '1'; input.max = '20'; input.step = '1'; input.inputMode = 'numeric';
   }
-  kit.select(form,'background','background',[['',t('choose')],...['ACOLYTE','CRIMINAL','SAGE','SOLDIER'].map(key => [key,t(key)])]);
-  checks(form,'classSkills',skills,kit,values,t);
-  if (basis === 'ROGUE') checks(form,'expertise',skills,kit,values,t);
+  const background = kit.select(form,'background','background',[['',t('choose')],...Object.keys(backgroundSkills).map(key => [key,t(key)])]);
+  const expertise = kit.add(form,'div');
+  const refreshExpertise = () => {
+    expertise.replaceChildren();
+    if (basis === 'ROGUE') checks(expertise,'expertise',expertiseFor(values),2,kit,values,t);
+    else values.expertise = [];
+  };
+  checks(form,'classSkills',classSkillsFor(basis),classSkillCount(basis),kit,values,t,refreshExpertise);
+  form.append(expertise);
+  background.addEventListener('change',refreshExpertise);
+  refreshExpertise();
   kit.select(form,'armor','armor',[['',t('none')],...armor.map(key => [key,t(key)])],true);
   const shield = kit.add(form,'label','','check');
   const shieldInput = kit.add(shield,'input');
@@ -89,4 +137,27 @@ function sheetFields(detail, kit, values, t, basis) {
   const orders = basis === 'CLERIC' ? ['PROTECTOR','THAUMATURGE'] : basis === 'DRUID' ? ['WARDEN','MAGICIAN'] : ['NONE'];
   kit.select(form,'order','order',[['',t('choose')],...orders.map(key => [key,t(key)])]);
   return form;
+}
+
+function runtimeSheet(parent, runtime, kit, t) {
+  const value = (key, text) => { kit.add(parent,'strong',t(key)); kit.add(parent,'p',String(text)); };
+  value('currentHp',runtime.currentHp + ' / ' + runtime.maxHp);
+  value('tempHp',runtime.tempHp);
+  value('deathSuccesses',runtime.death.successes);
+  value('deathFailures',runtime.death.failures);
+  if (runtime.death.stable) kit.add(parent,'p',t('stable'));
+  if (runtime.death.dead) kit.add(parent,'p',t('dead'));
+  value('conditions',runtime.conditions.length ? runtime.conditions.map(key => t(key)).join(' · ') : t('none'));
+  value('exhaustion',runtime.exhaustion);
+  value('concentration',runtime.concentration ?? t('none'));
+  value('movementLeft',runtime.movementLeft);
+  value('availableHitDice',runtime.availableHitDice.length ? runtime.availableHitDice.join(' · ') : t('none'));
+  value('lastLongRest',runtime.lastLongRest ?? t('none'));
+  kit.add(parent,'strong',t('slots'));
+  if (!runtime.slots.length) kit.add(parent,'p',t('none'));
+  for (const slot of runtime.slots) {
+    value('circle',slot.circle); value('usedSlots',slot.used + ' / ' + slot.maximum);
+    value('shortRestRecovery',slot.shortRestRecovery);
+  }
+  for (const resource of runtime.resources) value(resource.pool,resource.left + ' / ' + resource.maximum);
 }

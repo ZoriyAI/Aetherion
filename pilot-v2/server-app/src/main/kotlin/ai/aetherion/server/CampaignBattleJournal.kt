@@ -1,0 +1,59 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.rules.CombatState
+import ai.aetherion.rules.PassageProgress
+import ai.aetherion.rules.TurnOrder
+
+internal enum class BattleOrder {
+    STRIKE,
+    APPROACH,
+    RETREAT,
+    DISENGAGE,
+    END_TURN,
+    ACCEPT,
+    DECLINE,
+    DEATH_SAVE,
+    CONCENTRATION_SAVE,
+    STAND,
+    TRUCE,
+}
+
+/** Private replay material. The caller persists this atomically; only outcome.view is public. */
+@JvmRecord
+internal data class BattleJournal(
+    val initial: ActorRuntimeState,
+    val speed: Int,
+    val initiative: List<ThrownFace>,
+    val decisions: List<BattleDecision>,
+) {
+    init {
+        require(speed >= 0 && initial.currentHp > 0)
+        require(initiative.isNotEmpty())
+    }
+}
+
+@JvmRecord
+internal data class BattleDecision(val order: BattleOrder, val rolls: List<ThrownFace>)
+
+internal data class BattleOutcome(
+    val journal: BattleJournal,
+    val actor: ActorRuntimeState,
+    val next: String,
+    val reaction: Boolean,
+    val ended: Boolean,
+    val view: Map<String, Any?>,
+)
+
+internal data class CampaignBattleFrame(
+    val state: CombatState,
+    val order: TurnOrder,
+    val passage: PassageProgress? = null,
+    val disengaged: Set<ActorId> = emptySet(),
+    val deathSaveDue: Boolean = false,
+    val truce: Boolean = false,
+    val hit: Boolean? = null,
+    val damage: Int? = null,
+) {
+    val next get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
+}

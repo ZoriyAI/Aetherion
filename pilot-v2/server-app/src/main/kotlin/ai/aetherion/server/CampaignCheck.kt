@@ -29,7 +29,7 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
                 CampaignCheck(
                     Skill.valueOf(field("skill")),
                     CheckAbility.valueOf(field("ability")),
-                    field("dc").toInt(),
+                    field("dc").toInt().also { require(it.toString() == field("dc")) },
                     field("onSuccess"),
                     field("onFailure"),
                 )
@@ -43,11 +43,15 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
 @JvmRecord
 internal data class CampaignRoll(val roll: Int, val dice: List<Int>, val total: Int, val dc: Int, val success: Boolean, val outcome: String)
 
-internal fun CampaignSessionV1.roll(catalog: SqliteCatalogAdapter, dice: DicePort): CampaignSessionV1 {
+internal fun CampaignSessionV1.roll(
+    catalog: SqliteCatalogAdapter,
+    dice: DicePort,
+    actor: ActorRuntimeState,
+    sheet: CharacterSheet,
+): CampaignSessionV1 {
     val action = requireNotNull(pending)
     val proposal = requireNotNull(plan)
-    val sheet = requireNotNull(activeSheet())
-    val test = sheet.rollCheck(proposal.skill, proposal.ability, proposal.dc, dice, catalog)
+    val test = sheet.rollCheck(proposal.skill, proposal.ability, proposal.dc, dice, catalog, actor)
     val outcome = if (test.success) proposal.onSuccess else proposal.onFailure
     val result = CampaignRoll(test.roll, test.dice, test.total, proposal.dc, test.success, outcome)
     val resolved = Narration(NarrationKind.SCENE, outcome, "${proposal.skill} · ${test.total} / ${proposal.dc}")

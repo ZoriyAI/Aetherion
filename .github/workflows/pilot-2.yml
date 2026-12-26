@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 .agents/skills/aetherion-dnd24-rules-core/scripts/validate_skill_pack.py .agents/skills
           python3 -B .agents/skills/aetherion-kotlin-qa-verification/scripts/check_sheet_tables.py
+          python3 -B .agents/skills/aetherion-kotlin-qa-verification/scripts/test_validators.py
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

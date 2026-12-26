@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 
 class HeroArmorTest {
     private val trained = HeroArmorCategory.entries.toSet()
+    private val table = HeroArmorTable.load(armorTestCatalog())
 
     @Test
     fun everySrdArmorAndShieldHasItsBookValue() {
@@ -43,13 +44,13 @@ class HeroArmorTest {
 
     @Test
     fun untrainedArmorAndShieldHaveDifferentConsequences() {
-        val armor = HeroArmorRules.resolve(scores(14), HeroArmor.PLATE, true, emptySet(), CharacterSheetDefense.STANDARD)
+        val armor = HeroArmorRules.resolve(scores(14), HeroArmor.PLATE, true, emptySet(), CharacterSheetDefense.STANDARD, table)
         assertEquals(18, armor.armorClass.value)
         assertFalse(armor.canCastSpells)
         assertTrue(armor.disadvantage(CheckAbility.STR))
         assertTrue(armor.disadvantage(CheckAbility.DEX))
         assertFalse(armor.disadvantage(CheckAbility.WIS))
-        val shield = HeroArmorRules.resolve(scores(14), null, true, emptySet(), CharacterSheetDefense.STANDARD)
+        val shield = HeroArmorRules.resolve(scores(14), null, true, emptySet(), CharacterSheetDefense.STANDARD, table)
         assertEquals(12, shield.armorClass.value)
         assertTrue(shield.canCastSpells)
         assertFalse(shield.disadvantage(CheckAbility.STR))
@@ -77,21 +78,21 @@ class HeroArmorTest {
 
     @Test
     fun unarmoredFormulasAreAlternativesAndRespectShieldRestrictions() {
-        val barbarian = HeroArmorRules.resolve(scores(14), null, true, trained, CharacterSheetDefense.BARBARIAN)
-        val monk = HeroArmorRules.resolve(scores(14), null, false, trained, CharacterSheetDefense.MONK)
+        val barbarian = HeroArmorRules.resolve(scores(14), null, true, trained, CharacterSheetDefense.BARBARIAN, table)
+        val monk = HeroArmorRules.resolve(scores(14), null, false, trained, CharacterSheetDefense.MONK, table)
         assertEquals(17, barbarian.armorClass.value)
         assertEquals(16, monk.armorClass.value)
         assertThrows(IllegalArgumentException::class.java) {
-            HeroArmorRules.resolve(scores(14), null, true, trained, CharacterSheetDefense.MONK)
+            HeroArmorRules.resolve(scores(14), null, true, trained, CharacterSheetDefense.MONK, table)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            HeroArmorRules.resolve(scores(14), HeroArmor.LEATHER, false, trained, CharacterSheetDefense.BARBARIAN)
+            HeroArmorRules.resolve(scores(14), HeroArmor.LEATHER, false, trained, CharacterSheetDefense.BARBARIAN, table)
         }
         assertThrows(IllegalArgumentException::class.java) { resolve(HeroArmor.SHIELD, 14) }
     }
 
     private fun resolve(armor: HeroArmor?, dexterity: Int, shield: Boolean = false, strength: Int = 16): HeroArmorProfile =
-        HeroArmorRules.resolve(scores(dexterity, strength), armor, shield, trained, CharacterSheetDefense.STANDARD)
+        HeroArmorRules.resolve(scores(dexterity, strength), armor, shield, trained, CharacterSheetDefense.STANDARD, table)
 
     private fun scores(dexterity: Int, strength: Int = 16) = AbilityScores(
         AbilityScore(strength),

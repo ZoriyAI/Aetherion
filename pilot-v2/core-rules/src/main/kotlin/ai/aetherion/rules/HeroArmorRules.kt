@@ -23,33 +23,37 @@ object HeroArmorRules {
         shield: Boolean,
         training: Set<HeroArmorCategory>,
         defense: CharacterSheetDefense,
+        table: HeroArmorTable,
     ): HeroArmorProfile {
         require(armor != HeroArmor.SHIELD)
         require(defense == CharacterSheetDefense.STANDARD || armor == null)
         require(defense != CharacterSheetDefense.MONK || !shield)
         val dexterity = modifier(scores, CheckAbility.DEX)
-        val base = armor?.let { armored(it, dexterity) } ?: unarmored(scores, dexterity, defense)
-        val shieldBonus = if (shield && HeroArmorCategory.SHIELD in training) HeroArmor.SHIELD.baseAc else 0
+        val equipment = armor?.let { table[it] }
+        val base = equipment?.let { armored(it, dexterity) } ?: unarmored(scores, dexterity, defense)
+        val shieldBonus = if (shield && HeroArmorCategory.SHIELD in training) table[HeroArmor.SHIELD].baseAc.value else 0
         val untrained = armor != null && armor.category !in training
         return HeroArmorProfile(
             ArmorClass(base + shieldBonus),
             untrained,
-            armor?.stealthDisadvantage == true,
+            equipment?.stealthDisadvantage == true,
             !untrained,
-            speedReduction(armor, scores),
+            speedReduction(equipment, scores),
         )
     }
 
-    private fun speedReduction(armor: HeroArmor?, scores: AbilityScores): Feet {
-        val requiredStrength = armor?.strength ?: return Feet(0)
+    private fun speedReduction(armor: HeroArmorEntry?, scores: AbilityScores): Feet {
+        val requiredStrength = armor?.strengthMinimum?.value ?: return Feet(0)
         return Feet(if (scores.strength.value < requiredStrength) 10 else 0)
     }
 
-    private fun armored(armor: HeroArmor, dexterity: Int): Int = armor.baseAc + when (armor.category) {
-        HeroArmorCategory.LIGHT -> dexterity
-        HeroArmorCategory.MEDIUM -> minOf(2, dexterity)
-        HeroArmorCategory.HEAVY -> 0
-        HeroArmorCategory.SHIELD -> error("A shield is not body armor")
+    private fun armored(armor: HeroArmorEntry, dexterity: Int): Int {
+        val modifier = when {
+            !armor.addsDexModifier -> 0
+            armor.dexModifierCap != null -> minOf(armor.dexModifierCap.value, dexterity)
+            else -> dexterity
+        }
+        return armor.baseAc.value + modifier
     }
 
     private fun unarmored(scores: AbilityScores, dexterity: Int, defense: CharacterSheetDefense): Int = 10 + dexterity + when (defense) {

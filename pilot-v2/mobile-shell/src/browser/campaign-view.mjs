@@ -123,7 +123,7 @@ function checkResult(parent, env) {
 function pending(parent, env) {
   const {client,add,button,t,actions,send} = env;
   const {view} = client;
-  if (!view.pending) return;
+  if (!view.pending || view.activity) return;
   add(parent,'h3',t('pending'));
   add(parent,'blockquote',view.pending.words);
   button(actions,'cancel',() => send('CANCEL'));
@@ -155,13 +155,71 @@ function play(env) {
   if (client.view.answer) narration(sheet,client.view.answer,env);
   checkResult(sheet,env);
   pending(sheet,env);
-  if (!client.view.plan) {
+  activity(sheet,env);
+  rest(sheet,env);
+  battle(sheet,env);
+  const combat = openBattle(client.view);
+  if (!client.view.plan && !client.view.rest && !client.view.activity && (!combat || !combat.reaction && combat.next === client.view.seat)) {
     if (state.review) review(sheet,env); else speechForm(sheet,env);
   }
-  if (!client.view.pending && !state.review) transferForm(sheet,env);
+  if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transferForm(sheet,env);
   characterSheet(sheet,env);
   const detail = add(sheet,'details');
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
+}
+
+function openBattle(view) { return view.battle && !view.battle.ended ? view.battle : null; }
+function activity(parent, env) {
+  const {client,add,button,t,actions,send,document} = env;
+  const proposal = client.view.activity;
+  if (!proposal) return;
+  add(parent,'h3',t(proposal.kind));
+  if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
+  button(actions,'cancel',() => send('CANCEL'));
+  if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
+  fact(parent,'person',client.view.world.person,env);
+  add(parent,'p',t('duelFacts'));
+  const values = env.state.activityForm ??= {};
+  const kit = formKit(document,t,values);
+  const form = kit.add(parent,'form');
+  const speed = kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]);
+  speed.inputMode = 'numeric';
+  kit.add(form,'p',t('speedHelp'));
+  kit.button(form,'confirmActivity',null,true);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (form.reportValidity()) send('CONFIRM',{speed:Number(values.speed)});
+  };
+}
+function rest(parent, env) {
+  const {client,add,button,t,actions,send} = env;
+  const result = client.view.rest;
+  if (!result) return;
+  add(parent,'h3',t('SHORT'));
+  if (result.face != null) fact(parent,'die',result.face,env);
+  fact(parent,'healed',result.healed,env);
+  if (result.canSpend) button(actions,'REST_SPEND',() => send('REST_SPEND'));
+  button(actions,'REST_FINISH',() => send('REST_FINISH'));
+}
+function battle(parent, env) {
+  const {client,add,button,t,actions,send} = env;
+  const combat = client.view.battle;
+  if (!combat) return;
+  add(parent,'h3',t('battle'));
+  for (const key of ['round','distance']) fact(parent,key,combat[key],env);
+  if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
+  if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
+  if (combat.damage != null) fact(parent,'damage',combat.damage,env);
+  if (combat.ended) return add(parent,'p',t(combat.outcome));
+  fact(parent,'battleNext',t(combat.next),env);
+  if (combat.reaction && combat.next === client.view.seat) {
+    button(actions,'acceptReaction',() => send('REACT',{accept:true}));
+    button(actions,'declineReaction',() => send('REACT',{accept:false}));
+    return;
+  }
+  if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
+  if (combat.next !== client.view.seat) return;
+  for (const order of combat.legal) button(actions,order,() => send('BATTLE',{order}));
 }

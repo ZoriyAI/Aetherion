@@ -13,7 +13,25 @@ import com.fasterxml.jackson.databind.JsonNode
 import java.security.MessageDigest
 import java.util.HexFormat
 
-internal enum class CampaignVerb { CREATE, EDIT, UNDO, REJECT, ACCEPT, SPEAK, PASS, REVEAL, CANCEL, SHEET, ROLL }
+internal enum class CampaignVerb {
+    CREATE,
+    EDIT,
+    UNDO,
+    REJECT,
+    ACCEPT,
+    SPEAK,
+    PASS,
+    REVEAL,
+    CANCEL,
+    SHEET,
+    ROLL,
+    CONFIRM,
+    REST_SPEND,
+    REST_FINISH,
+    NPC_STEP,
+    BATTLE,
+    REACT,
+}
 
 @JvmRecord
 internal data class CampaignCommand(
@@ -47,58 +65,61 @@ internal class TurnDispatcher(
     private val dice: DicePort,
     private val recall: EpisodeRecall? = null,
 ) {
-    private val format = "campaign-v1"
+    private val format = "campaign-v2"
+    private val battle by lazy { CampaignBattle(catalog, dice) }
+    private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall) }
 
-    fun read(id: CampaignId) = storage.load(id)?.let { decode(it).publicView() }
+    fun read(id: CampaignId) = storage.load(id)?.let { decode(it).publicView(battle) }
 
     fun dispatch(id: CampaignId, command: CampaignCommand): Map<String, Any?> {
         val base = storage.load(id)
         val current = base?.let(::decode)
-        if (command.repeatOf(current)) return requireNotNull(current).publicView()
-        validateRevision(command, current)
-        val change = when {
-            current == null -> create(command)
-            command.verb == CampaignVerb.ROLL -> null
-            else -> advance(id, current, command)
+        if (command.repeatOf(current?.base)) return requireNotNull(current).publicView(battle)
+        validateRevision(command, current?.base)
+        val change: () -> CampaignSessionV2 = if (current == null) {
+            val draft = CampaignSessionV2.upgrade(create(command), battle.armorTable)
+            ({ draft })
+        } else {
+            require(command.seat == current.base.active)
+            play.prepare(id, current, command)
         }
         return storage.transaction { tx ->
             val actual = tx.load(id)
             if (actual != base) return@transaction concurrentResult(actual, command)
-            val result = change ?: roll(requireNotNull(current), command)
-            write(tx, id, result, command, current)
+            val result = change()
+            write(tx, id, result, command, current?.base)
         }
     }
 
     private fun concurrentResult(actual: CampaignSave?, command: CampaignCommand): Map<String, Any?> {
         val saved = actual?.let(::decode)
-        if (!command.repeatOf(saved)) conflict()
-        return requireNotNull(saved).publicView()
-    }
-
-    private fun roll(current: CampaignSessionV1, command: CampaignCommand): CampaignSessionV1 {
-        require(current.phase == CampaignPhase.PLAY && current.active == command.seat)
-        command.fields()
-        return current.roll(catalog, dice)
+        if (!command.repeatOf(saved?.base)) conflict()
+        return requireNotNull(saved).publicView(battle)
     }
 
     private fun write(
         tx: CampaignTransaction,
         id: CampaignId,
-        result: CampaignSessionV1,
+        result: CampaignSessionV2,
         command: CampaignCommand,
         current: CampaignSessionV1?,
     ): Map<String, Any?> {
-        val next = result.copy(receipts = current?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
-        val save = CampaignSave(id, 1, format, pin, next.revision, trialJson.writeValueAsString(next))
-        val view = decode(save).publicView()
+        val latest = result.base.copy(receipts = current?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
+        val save = CampaignSave(id, 1, format, pin, latest.revision, trialJson.writeValueAsString(result.copy(base = latest)))
+        val view = decode(save).publicView(battle)
         tx.save(save, current?.revision)
         return view
     }
 
-    private fun decode(save: CampaignSave): CampaignSessionV1 {
-        require(save.engineVersion == format && save.saveSchemaVersion == 1 && save.pin == pin)
-        val session = trialJson.readValue(save.payload, CampaignSessionV1::class.java)
-        require(session.revision == save.stateVersion && session.receipts.isNotEmpty())
+    private fun decode(save: CampaignSave): CampaignSessionV2 {
+        require(save.saveSchemaVersion == 1 && save.pin == pin)
+        val session = when (save.engineVersion) {
+            "campaign-v1" -> CampaignSessionV2.upgrade(trialJson.readValue(save.payload, CampaignSessionV1::class.java), battle.armorTable)
+            format -> trialJson.readValue(save.payload, CampaignSessionV2::class.java)
+            else -> throw IllegalArgumentException("Unsupported campaign")
+        }
+        require(session.base.revision == save.stateVersion && session.base.receipts.isNotEmpty())
+        session.validate(battle.armorTable)
         return session
     }
 
@@ -107,49 +128,6 @@ internal class TurnDispatcher(
         val party = trialJson.treeToValue(cmd.input, Company::class.java)
         require(party.starter == cmd.seat)
         return CampaignSessionV1.draft(party, director)
-    }
-
-    private fun advance(id: CampaignId, current: CampaignSessionV1, cmd: CampaignCommand): CampaignSessionV1 {
-        require(cmd.seat == current.active)
-        if (current.phase == CampaignPhase.DRAFT || current.phase == CampaignPhase.REJECTED) return revise(current, cmd, director)
-        if (current.phase == CampaignPhase.HANDOFF) {
-            require(cmd.verb == CampaignVerb.REVEAL)
-            cmd.fields()
-            return current.copy(phase = CampaignPhase.PLAY)
-        }
-        if (cmd.verb == CampaignVerb.PASS) {
-            cmd.fields("next")
-            val next = cmd.text("next")
-            require(next != current.active && current.pending == null)
-            return current.copy(phase = CampaignPhase.HANDOFF, active = next, answer = null, lastRoll = null)
-        }
-        if (cmd.verb == CampaignVerb.CANCEL) {
-            cmd.fields()
-            require(current.pending != null)
-            return current.copy(answer = null, pending = null, plan = null)
-        }
-        if (cmd.verb == CampaignVerb.SHEET) {
-            require(current.active !in current.sheets && current.plan == null)
-            val sheet = trialJson.treeToValue(cmd.input, CharacterSheetInput::class.java)
-            return current.copy(sheets = current.sheets + (current.active to sheet))
-        }
-        return speak(id, current, cmd)
-    }
-
-    private fun speak(id: CampaignId, current: CampaignSessionV1, cmd: CampaignCommand): CampaignSessionV1 {
-        require(cmd.verb == CampaignVerb.SPEAK)
-        cmd.fields("line", "confirmed")
-        val line = trialJson.treeToValue(cmd.input.get("line"), HeroLine::class.java)
-        require(cmd.input.path("confirmed").isBoolean)
-        require(line.kind == MoveKind.QUESTION || cmd.input.path("confirmed").booleanValue())
-        require(line.seat == current.active)
-        val journal = current.story.history.dropLast(6)
-        val recalled = try {
-            recall?.search(id, line, journal).orEmpty().filter { it in journal }.take(2)
-        } catch (_: Exception) {
-            emptyList()
-        }
-        return current.play(line, director, recalled)
     }
 
     private fun validateRevision(command: CampaignCommand, current: CampaignSessionV1?) {

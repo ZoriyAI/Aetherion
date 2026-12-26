@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 internal val trialJson = JsonMapper.builder().enable(com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
     .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
     .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+    .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
     .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
     .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
     .enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)

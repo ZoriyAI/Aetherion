@@ -1,5 +1,5 @@
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -39,6 +39,7 @@ function validateContent(view) {
   if (['place','person','need','opening','central','side'].some(key => typeof world[key] !== 'string')) throw Error('INVALID_RESPONSE');
   if (view.phase === 'DRAFT') return;
   if (!Array.isArray(view.recent) || !view.decisions || typeof view.decisions !== 'object') throw Error('INVALID_RESPONSE');
+  validateRuntimeView(view);
   if (view.answer) validateNarration(view.answer);
   for (const event of view.recent) { validateNarration(event.gm); validateLine(event.hero); }
   if (view.pending) validateLine(view.pending);
@@ -46,6 +47,36 @@ function validateContent(view) {
     || !Number.isSafeInteger(view.plan.dc) || typeof view.plan.onSuccess !== 'string'
     || typeof view.plan.onFailure !== 'string')) throw Error('INVALID_RESPONSE');
 }
+function validateRuntimeView(view) {
+  const {runtime,activity,rest,battle} = view;
+  const integer = value => Number.isSafeInteger(value) && value >= 0;
+  const count = value => value && integer(value.left) && integer(value.maximum) && value.left <= value.maximum;
+  if (runtime && (!integer(runtime.currentHp) || !integer(runtime.maxHp) || runtime.currentHp > runtime.maxHp
+    || !integer(runtime.tempHp) || !runtime.death || !integer(runtime.death.successes) || !integer(runtime.death.failures)
+    || typeof runtime.death.stable !== 'boolean' || typeof runtime.death.dead !== 'boolean'
+    || !Array.isArray(runtime.conditions) || runtime.conditions.some(key => !conditionNames.includes(key))
+    || !integer(runtime.exhaustion) || !Array.isArray(runtime.slots) || runtime.slots.some(slot => !integer(slot.circle)
+      || !integer(slot.used) || !integer(slot.maximum) || slot.used > slot.maximum || !integer(slot.shortRestRecovery))
+    || !(runtime.concentration === null || typeof runtime.concentration === 'string')
+    || !Array.isArray(runtime.resources) || runtime.resources.some(pool => !count(pool) || !poolNames.includes(pool.pool))
+    || !Number.isFinite(runtime.movementLeft) || runtime.movementLeft < 0 || !Array.isArray(runtime.availableHitDice)
+    || runtime.availableHitDice.some(sides => ![4,6,8,10,12,20,100].includes(sides))
+    || !(runtime.lastLongRest === null || integer(runtime.lastLongRest)))) throw Error('INVALID_RESPONSE');
+  if (activity && !['SHORT','LONG','DUEL'].includes(activity.kind)) throw Error('INVALID_RESPONSE');
+  if (rest && (typeof rest.canSpend !== 'boolean' || !integer(rest.healed)
+    || !(rest.face == null || integer(rest.face)))) throw Error('INVALID_RESPONSE');
+  if (battle && (!/^p[1-4]$|^npc$/.test(battle.next) || typeof battle.reaction !== 'boolean'
+    || typeof battle.ended !== 'boolean' || !integer(battle.round) || !Number.isFinite(battle.distance) || battle.distance < 0
+    || typeof battle.canAct !== 'boolean' || typeof battle.canMove !== 'boolean'
+    || !(battle.hit == null || typeof battle.hit === 'boolean') || !(battle.damage == null || integer(battle.damage))
+    || !Array.isArray(battle.dice) || battle.dice.some(face => !integer(face)) || !Array.isArray(battle.legal)
+    || battle.legal.some(order => !battleOrders.includes(order))
+    || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
+}
+const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
+const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY'];
+const battleOrders = ['STRIKE','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE'];
+const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'
     || typeof value.development !== 'string') throw Error('INVALID_RESPONSE');

@@ -1,0 +1,69 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.HitPoints
+import ai.aetherion.domain.SpellId
+import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.Pool
+
+internal object RuntimeStateMapping {
+    fun fresh(sheet: CharacterSheet) = ActorRuntimeState(
+        sheet.hero.raw, sheet.armorClass.value, sheet.maximumHp.value, sheet.maximumHp.value, 0,
+        RuntimeDeath(0, 0, false, false), emptySet(), emptyList(), false,
+        levelOneSlots(sheet.basis), null,
+        listOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION).map { RuntimePool(it, 1, 1) },
+        RuntimePoint(0.0, 0.0, 0.0), 0.0, listOf(sheet.hitDie.value), null,
+    )
+
+    fun toCombatant(state: ActorRuntimeState, sheet: CharacterSheet): Combatant = with(state) {
+        require(hero == sheet.hero.raw && armorClass == sheet.armorClass.value)
+        require(availableHitDice.all { it == sheet.hitDie.value })
+        require(slots.map { it.copy(used = 0) } == levelOneSlots(sheet.basis))
+        Combatant(
+            ActorState(
+                ActorId(hero),
+                HitPoints(currentHp),
+                HitPoints(maxHp),
+                HitPoints(tempHp),
+                listOfNotNull(concentration?.let(::SpellId)),
+                slots.map { it.slot() },
+            ),
+            sheet.armorClass, point.point(), movementLeft, death.track(), conditions,
+            resources.associate { it.resource() to it.counter() },
+            conditionInstances = conditionInstances.map { it.instance() }.toSet(), unconsciousFromHp = unconsciousFromHp,
+        )
+    }
+
+    fun update(state: ActorRuntimeState, unit: Combatant): ActorRuntimeState = with(state) {
+        require(unit.actor.id.raw == hero && unit.ac.value == armorClass)
+        require(unit.modifiers.isEmpty() && unit.form == null && unit.creature == null)
+        require(unit.actor.activeConcentrations.size <= 1)
+        require(unit.actor.slots.map { it.circle.value }.toSet() == slots.map { it.circle }.toSet())
+        copy(
+            currentHp = unit.actor.hp.value, maxHp = unit.actor.maxHp.value, tempHp = unit.actor.tempHp.value,
+            death = RuntimeDeath(unit.death.successes, unit.death.failures, unit.death.stable, unit.death.dead),
+            conditions = unit.conditions.toSet(),
+            conditionInstances = unit.recordedConditionInstances().map {
+                RuntimeCondition(it.condition, it.source?.raw, it.version, it.grappleRange?.value)
+            },
+            unconsciousFromHp = unit.isUnconsciousFromHp(),
+            slots = unit.actor.slots.map { slot ->
+                val prior = slots.single { it.circle == slot.circle.value }
+                require(slot.max.value == prior.maximum)
+                prior.copy(used = slot.used.value)
+            },
+            concentration = unit.actor.activeConcentrations.singleOrNull()?.raw,
+            resources = unit.resources.map { (key, counter) -> RuntimePool(key.pool, counter.left, counter.maximum) },
+            point = RuntimePoint(unit.point.x, unit.point.y, unit.point.z), movementLeft = unit.movementLeft,
+        )
+    }
+
+    private fun levelOneSlots(basis: ClassBasis): List<RuntimeSlot> = when (basis) {
+        ClassBasis.BARD, ClassBasis.CLERIC, ClassBasis.DRUID, ClassBasis.PALADIN, ClassBasis.RANGER,
+        ClassBasis.SORCERER, ClassBasis.WIZARD,
+        -> listOf(RuntimeSlot(1, 0, 2, 0))
+        ClassBasis.WARLOCK -> listOf(RuntimeSlot(1, 0, 1, 1))
+        ClassBasis.BARBARIAN, ClassBasis.FIGHTER, ClassBasis.MONK, ClassBasis.ROGUE -> emptyList()
+    }
+}

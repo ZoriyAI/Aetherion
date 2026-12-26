@@ -24,10 +24,21 @@ enum class StoryRole(val task: String, val fields: List<String>) {
         верни skill=NONE и прочие поля пустыми. Не подменяй механику проверкой навыка.
         skill: ATHLETICS ACROBATICS SLEIGHT_OF_HAND STEALTH ARCANA HISTORY INVESTIGATION NATURE RELIGION
         ANIMAL_HANDLING INSIGHT MEDICINE PERCEPTION SURVIVAL DECEPTION INTIMIDATION PERFORMANCE PERSUASION.
-        ability: STR DEX CON INT WIS CHA в зависимости от способа. dc: строка из 5, 10, 15, 20, 25, 30.
+        ability: STR DEX CON INT WIS CHA в зависимости от способа. dc: целое от 5 до 30 в строке без ведущих нулей.
         onSuccess и onFailure — разные конкретные наблюдаемые последствия на русском, без чисел и решения за героя.
         """,
         listOf("skill", "ability", "dc", "onSuccess", "onFailure"),
+    ),
+    TACTIC(
+        """
+        Выбирай только один order из battle.legal. Если ход у npc, реши за жителя по его цели, риску и истории.
+        TRUCE означает, что житель сам прекращает бой. ACCEPT и DECLINE относятся к реакции жителя.
+        На ходе героя точно переведи его реплику current в одно допустимое действие, без выбора за него.
+        Если приказ неоднозначен, требует нескольких действий или отсутствует в списке, верни UNKNOWN.
+        STRIKE — удар без оружия. RETREAT и APPROACH — один шаг. DISENGAGE — действие Отход без шага.
+        END_TURN завершает ход. STAND — подняться с земли. Не добавляй иных полей.
+        """,
+        listOf("order"),
     ),
     GM(
         """
@@ -44,6 +55,14 @@ enum class StoryRole(val task: String, val fields: List<String>) {
         lastDecisions у каждого героя свои. Один герой не берёт задание за остальных. Если это QUESTION, обязательно верни ANSWER без развития. Учитывай героя и последнюю реплику.
         На неясность верни ASK с одним уточнением, на риск, бой, проверку,
         перемещение по карте или изменение ресурсов RULE. Для ANSWER, ASK, RULE в development верни пустую строку.
+        current.words — единственная новая заявка. recent и recalled уже закончились, не исполняй их заново.
+        Никогда не предлагай отдых, если герой сейчас явно не хочет отдыхать или спать.
+        Исключения для FREE возможны только из activities. Для явного желания спокойно отдохнуть
+        верни SHORT для часа или LONG для восьми часов сна, только если ничто не мешает такому отдыху.
+        DUEL возможен только для явно заявленной безоружной схватки вдвоём с world.person, если это обычный
+        безоружный обыватель, оба видят друг друга в пяти футах на открытом месте, готовы и не застигнуты врасплох.
+        Для SHORT, LONG и DUEL скажи в reply, что предлагается, не объявляй результат, development оставь пустым.
+        Для прочих схваток верни RULE. Если duelClosed, учитывай исход боя и не возвращай поверженного жителя.
         Никогда не назначай броски, успех проверки, урон, предметы, награду или численные изменения.
         """,
         listOf("kind", "reply", "development"),

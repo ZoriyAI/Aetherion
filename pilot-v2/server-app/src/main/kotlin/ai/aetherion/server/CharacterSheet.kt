@@ -9,6 +9,7 @@ import ai.aetherion.rules.CharacterSheetDefense
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.HeroArmor
 import ai.aetherion.rules.HeroArmorRules
+import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.HeroSkills
 import ai.aetherion.rules.Skill
 import ai.aetherion.rules.SkillTraining
@@ -25,6 +26,7 @@ internal class CharacterSheet(
     val shield: Boolean,
     val defense: CharacterSheetDefense,
     val order: CharacterSheetOrder,
+    armorTable: HeroArmorTable,
 ) {
     val level = CharacterLevel(1)
     val proficiencyBonus = 2
@@ -49,7 +51,7 @@ internal class CharacterSheet(
     }
 
     val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON))
-    val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense)
+    val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable)
     val armorClass get() = armorProfile.armorClass
 
     fun abilityModifier(ability: CheckAbility): Int = Math.floorDiv(score(ability) - 10, 2)

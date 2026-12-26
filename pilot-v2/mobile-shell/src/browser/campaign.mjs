@@ -2,7 +2,7 @@ import {CampaignClient} from './campaign-client.mjs';
 import {renderCampaign} from './campaign-view.mjs';
 
 export function startCampaign(document, host = globalThis) {
-  const state = {locale:'RU',creation:{},edits:{},speech:{},transfer:{},sheets:{},review:null};
+  const state = {locale:'RU',creation:{},edits:{},speech:{},transfer:{},sheets:{},activityForm:{},review:null};
   let storage;
   try {
     storage = host.sessionStorage;
@@ -13,6 +13,7 @@ export function startCampaign(document, host = globalThis) {
     if (revision !== client.view?.revision) {
       state.review = null;
       state.edits = {};
+      state.activityForm = {};
       revision = client.view?.revision;
     }
     draw();

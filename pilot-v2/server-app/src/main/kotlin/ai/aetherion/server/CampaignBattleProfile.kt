@@ -1,0 +1,58 @@
+package ai.aetherion.server
+
+import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ArmorClass
+import ai.aetherion.domain.Cover
+import ai.aetherion.domain.DamageType
+import ai.aetherion.domain.Feet
+import ai.aetherion.domain.HitPoints
+import ai.aetherion.domain.Point3
+import ai.aetherion.domain.WeaponStrike
+import ai.aetherion.rules.CheckAbility
+import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.Counter
+import ai.aetherion.rules.MeleeOption
+import ai.aetherion.rules.Pool
+import ai.aetherion.rules.Resource
+import ai.aetherion.rules.SightLine
+
+/**
+ * ADR-0039 field policy admits the fingerprinted SRD 5.2.1 p275 baseline directly from SQLite.
+ * The row remains REFERENCE. No action, Training trait or prose from it is executed.
+ */
+internal class CampaignBattleProfile(catalog: SqliteCatalogAdapter) {
+    val npc = ActorId("npc")
+    val path = SightLine(Cover.NONE, false)
+    private val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
+    val npcSpeed = baseline.walk
+
+    fun unit(origin: Point3): Combatant = Combatant(
+        ActorState(npc, HitPoints(baseline.hitPoints), HitPoints(baseline.hitPoints)),
+        ArmorClass(baseline.armorClass),
+        origin.copy(x = origin.x + 5.0),
+        0.0,
+        resources = listOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION).associate { Resource(it) to Counter(1, 1) },
+    )
+
+    fun dexterity(sheet: CharacterSheet, actor: ActorId): Int =
+        if (actor == npc) Math.floorDiv(baseline.dexterity - 10, 2) else sheet.abilityModifier(CheckAbility.DEX)
+
+    fun strength(sheet: CharacterSheet, actor: ActorId): Int =
+        if (actor == npc) Math.floorDiv(baseline.strength - 10, 2) else sheet.abilityModifier(CheckAbility.STR)
+
+    fun attackBonus(sheet: CharacterSheet, actor: ActorId): Int = strength(sheet, actor) +
+        if (actor == npc) npcProficiency() else sheet.proficiencyBonus
+
+    /** Monster proficiency follows the CR table; only the reviewed CR 0 baseline is admitted. */
+    private fun npcProficiency(): Int = when (baseline.challengeRating) {
+        0.0 -> 2
+        else -> error("Unreviewed commoner challenge rating")
+    }
+
+    fun strike(sheet: CharacterSheet, actor: ActorId) = WeaponStrike(DamageType.BLUDGEONING, null, 1 + strength(sheet, actor))
+
+    fun option(sheet: CharacterSheet, actor: ActorId) =
+        MeleeOption(actor, Feet(5), path, attackBonus(sheet, actor), strike(sheet, actor), 0)
+}

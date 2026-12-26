@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
+import ai.aetherion.rules.HeroArmorTable
 import com.fasterxml.jackson.annotation.JsonIgnore
 
 internal enum class CampaignPhase { DRAFT, REJECTED, PLAY, HANDOFF }
@@ -31,13 +32,13 @@ internal data class CampaignSessionV1(
         }
         require(pending == null || pending.seat == active && phase == CampaignPhase.PLAY)
         require(plan == null || pending?.kind == MoveKind.FREE && active in sheets)
-        sheets.forEach { (seat, input) -> input.build(story.group.heroes.single { it.seat == seat }) }
+        require(sheets.keys.all { seat -> story.group.heroes.any { it.seat == seat } })
         require(receipts.size == receipts.toSet().size)
     }
 
-    fun activeSheet() = sheets[active]?.build(story.group.heroes.single { it.seat == active })
+    fun activeSheet(table: HeroArmorTable) = sheets[active]?.build(story.group.heroes.single { it.seat == active }, table)
 
-    fun publicView(): Map<String, Any?> = buildMap {
+    fun publicView(table: HeroArmorTable): Map<String, Any?> = buildMap {
         put("revision", revision)
         put("phase", phase)
         put("seat", active)
@@ -56,7 +57,7 @@ internal data class CampaignSessionV1(
         put("sheet", sheets[active])
         put(
             "stats",
-            activeSheet()?.let {
+            activeSheet(table)?.let {
                 mapOf(
                     "hp" to it.maximumHp.value,
                     "ac" to it.armorClass.value,
@@ -68,12 +69,9 @@ internal data class CampaignSessionV1(
         put("lastRoll", lastRoll)
     }
 
-    fun play(line: HeroLine, director: StoryPort, recalled: List<Exchange>): CampaignSessionV1 {
+    fun respond(line: HeroLine, director: StoryPort, context: String, narration: Narration): CampaignSessionV1 {
         require(phase == CampaignPhase.PLAY && line.seat == active)
         require(plan == null || line.kind == MoveKind.QUESTION)
-        val context = story.context(line, recalled)
-        val response = director.propose(StoryRole.GM, context)
-        val narration = decodeStory(response, Narration::class.java)
         if (line.kind == MoveKind.QUESTION) {
             require(narration.kind != NarrationKind.SCENE)
             return copy(answer = narration)

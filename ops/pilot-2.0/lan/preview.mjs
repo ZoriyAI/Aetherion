@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [home, sampleRoot, nic, checksum] = process.argv.slice(2);
-const release = 'v2.0.0-dev.13';
+const release = 'v2.0.0-dev.14';
 if (!/^[a-f0-9]{64}$/.test(checksum)) throw Error('Expected verified operator distribution');
 const ipv4 = networkInterfaces()[nic]?.filter(row => row.family === 'IPv4' && !row.internal);
 if (ipv4?.length !== 1) throw Error('Select a single active home Wi-Fi IPv4 interface');
@@ -129,7 +129,7 @@ const server = createServer({ requestTimeout: 5000, headersTimeout: 5000, maxHea
       res.on('close', () => listeners.delete(res));
       return;
     }
-    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:campaign ? 'campaign-v1' : table ? 'table-passage' : 'item-preview'}), 'application/json');
+    if (req.url === '/health') return reply(200, JSON.stringify({version:release, mode:campaign ? 'campaign-v2' : table ? 'table-passage' : 'item-preview'}), 'application/json');
     if ((req.url === '/' || req.url === '/join' || campaign && req.url === '/campaign') && !browserCookie(req.headers.cookie)) {
       res.setHeader('Set-Cookie',freshSeat());
     }

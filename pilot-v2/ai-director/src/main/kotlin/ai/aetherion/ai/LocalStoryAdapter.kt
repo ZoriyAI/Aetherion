@@ -1,5 +1,6 @@
 package ai.aetherion.ai
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.net.HttpURLConnection
 import java.net.Proxy
@@ -52,16 +53,8 @@ class LocalStoryAdapter(
     }
 
     private fun request(role: StoryRole, context: String): Map<String, Any> {
-        val question = role == StoryRole.GM && json.readTree(context).path("current").path("kind").asText() == "QUESTION"
-        val properties = role.fields.associateWith { field ->
-            if (question && field == "kind") return@associateWith mapOf("type" to "string", "enum" to listOf("ANSWER"))
-            if (question && field == "development") return@associateWith mapOf("type" to "string", "enum" to listOf(""))
-            if (field == "kind") {
-                mapOf("type" to "string", "enum" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
-            } else {
-                mapOf("type" to "string")
-            }
-        }
+        val data = json.readTree(context)
+        val properties = role.fields.associateWith { field -> fieldSchema(role, field, data) }
         val schema = mapOf("type" to "object", "properties" to properties, "required" to role.fields, "additionalProperties" to false)
         val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
         return mapOf(
@@ -71,6 +64,34 @@ class LocalStoryAdapter(
             "chat_template_kwargs" to mapOf("enable_thinking" to false),
             "messages" to listOf(mapOf("role" to "system", "content" to role.instruction()), mapOf("role" to "user", "content" to context)),
             "response_format" to mapOf("type" to "json_schema", "json_schema" to format),
+        )
+    }
+
+    private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        val question = role == StoryRole.GM && data.path("current").path("kind").asText() == "QUESTION"
+        val allowed = when {
+            question -> QUESTION_ENUMS[field]
+            field == "kind" -> NARRATION_KINDS + data.path("activities").map { it.asText() }.filter { it in ACTIVITIES }
+            role == StoryRole.CHECK -> CHECK_ENUMS[field]
+            role == StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } + "UNKNOWN"
+            else -> null
+        }
+        return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
+    }
+
+    private companion object {
+        val NARRATION_KINDS = listOf("SCENE", "ANSWER", "ASK", "RULE")
+        val ACTIVITIES = setOf("SHORT", "LONG", "DUEL")
+        val QUESTION_ENUMS = mapOf("kind" to listOf("ANSWER"), "development" to listOf(""))
+        val CHECK_ENUMS = mapOf(
+            "skill" to listOf(
+                "ATHLETICS", "ACROBATICS", "SLEIGHT_OF_HAND", "STEALTH",
+                "ARCANA", "HISTORY", "INVESTIGATION", "NATURE", "RELIGION",
+                "ANIMAL_HANDLING", "INSIGHT", "MEDICINE", "PERCEPTION", "SURVIVAL",
+                "DECEPTION", "INTIMIDATION", "PERFORMANCE", "PERSUASION", "NONE",
+            ),
+            "ability" to listOf("STR", "DEX", "CON", "INT", "WIS", "CHA", ""),
+            "dc" to (5..30).map(Int::toString) + "",
         )
     }
 }

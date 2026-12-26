@@ -1,27 +1,24 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.BlueprintId
+
 enum class HeroArmorCategory { LIGHT, MEDIUM, HEAVY, SHIELD }
 
-/** SRD 5.2.1 p.92. A shield is a separate held item, never a suit of armor. */
-enum class HeroArmor(
-    val category: HeroArmorCategory,
-    val baseAc: Int,
-    val strength: Int? = null,
-    val stealthDisadvantage: Boolean = false,
-) {
-    PADDED(HeroArmorCategory.LIGHT, 11, stealthDisadvantage = true),
-    LEATHER(HeroArmorCategory.LIGHT, 11),
-    STUDDED_LEATHER(HeroArmorCategory.LIGHT, 12),
-    HIDE(HeroArmorCategory.MEDIUM, 12),
-    CHAIN_SHIRT(HeroArmorCategory.MEDIUM, 13),
-    SCALE_MAIL(HeroArmorCategory.MEDIUM, 14, stealthDisadvantage = true),
-    BREASTPLATE(HeroArmorCategory.MEDIUM, 14),
-    HALF_PLATE(HeroArmorCategory.MEDIUM, 15, stealthDisadvantage = true),
-    RING_MAIL(HeroArmorCategory.HEAVY, 14, stealthDisadvantage = true),
-    CHAIN_MAIL(HeroArmorCategory.HEAVY, 16, 13, true),
-    SPLINT(HeroArmorCategory.HEAVY, 17, 15, true),
-    PLATE(HeroArmorCategory.HEAVY, 18, 15, true),
-    SHIELD(HeroArmorCategory.SHIELD, 2),
+/** Stable choices only. Numeric equipment facts belong to the pinned catalog. */
+enum class HeroArmor(val category: HeroArmorCategory, val blueprintId: BlueprintId) {
+    PADDED(HeroArmorCategory.LIGHT, BlueprintId("armor:padded-armor")),
+    LEATHER(HeroArmorCategory.LIGHT, BlueprintId("armor:leather-armor")),
+    STUDDED_LEATHER(HeroArmorCategory.LIGHT, BlueprintId("armor:studded-leather-armor")),
+    HIDE(HeroArmorCategory.MEDIUM, BlueprintId("armor:hide-armor")),
+    CHAIN_SHIRT(HeroArmorCategory.MEDIUM, BlueprintId("armor:chain-shirt")),
+    SCALE_MAIL(HeroArmorCategory.MEDIUM, BlueprintId("armor:scale-mail")),
+    BREASTPLATE(HeroArmorCategory.MEDIUM, BlueprintId("armor:breastplate")),
+    HALF_PLATE(HeroArmorCategory.MEDIUM, BlueprintId("armor:half-plate-armor")),
+    RING_MAIL(HeroArmorCategory.HEAVY, BlueprintId("armor:ring-mail")),
+    CHAIN_MAIL(HeroArmorCategory.HEAVY, BlueprintId("armor:chain-mail")),
+    SPLINT(HeroArmorCategory.HEAVY, BlueprintId("armor:splint-armor")),
+    PLATE(HeroArmorCategory.HEAVY, BlueprintId("armor:plate-armor")),
+    SHIELD(HeroArmorCategory.SHIELD, BlueprintId("armor:shield")),
 }
 
 enum class CharacterSheetDefense { STANDARD, BARBARIAN, MONK }

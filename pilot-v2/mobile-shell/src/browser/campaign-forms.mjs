@@ -98,7 +98,8 @@ export function speechForm(sheet, ctx) {
   values.kind ??= 'FREE';
   const {add,field,select,button} = formKit(document,t,values);
   const form = add(sheet,'form');
-  const kinds = ctx.client.view.pending ? ['FREE','QUESTION'] : ['FREE','QUESTION','FOLLOW','DECLINE'];
+  const battle = ctx.client.view.battle;
+  const kinds = ctx.client.view.pending || battle && !battle.ended ? ['FREE','QUESTION'] : ['FREE','QUESTION','FOLLOW','DECLINE'];
   if (!kinds.includes(values.kind)) values.kind = 'FREE';
   const kind = select(form,'kind','kind',kinds.map(key => [key,t(key)]));
   kind.addEventListener('change',draw);

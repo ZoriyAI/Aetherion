@@ -48,7 +48,7 @@ const args = [launcher, resolve(archive), nic, checksum];
 let preview;
 const start = async () => {
   preview = await startPreview('/bin/bash', args, env, origin, join(root, 'server.log'));
-  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v1');
+  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v2');
 };
 async function browser() {
   const page = await http(origin + '/campaign');
@@ -162,17 +162,58 @@ try {
     assertCheckResult(await send(roll.cookie, {}));
     assert.equal(modelCalls,before);
   }
+  await runtimeProbe(solo, beforeSolo);
+  assert.deepEqual(await send(party, {}), beforeParty, 'another campaign must stay untouched');
   const campaigns = join(root, checksum, 'samples', 'campaigns');
   const directories = await readdir(campaigns);
   assert.equal(directories.length, 2);
   for (const directory of directories) assert.equal((await stat(join(campaigns, directory))).mode & 0o077, 0);
   const receipt = {status:'PASS',subject:'HTTP -> verified JVM -> SQLite campaign wiring',
     model:'local deterministic test fixture',modelCalls,partySizes:[1,4],checks,
-    sheetsAndRolls:rolls.length, persistedRolls:true,
+    sheetsAndRolls:rolls.length, persistedRolls:true, runtime:true, pausedReaction:true,
     physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
   await writeFile(join(root, 'result.json'), JSON.stringify(receipt, null, 2) + '\n', {mode:0o600,flag:'wx'});
   console.log(JSON.stringify(receipt));
 } finally {
   await stopPreview(preview);
   await new Promise(resolve => model.close(resolve));
+}
+
+
+async function runtimeProbe(cookie, view) {
+  const step = async (verb, input) => {
+    const cmd = command(view.revision, 'p1', verb, input);
+    view = await send(cookie, cmd);
+    return cmd;
+  };
+  assert.equal(view.stats.ac, 18, 'admitted chain mail and trained shield');
+  await step('SPEAK', line('p1', 'SHORT'));
+  assert.equal(view.minute, 0);
+  await step('CONFIRM');
+  assert.equal(view.minute, 60);
+  const spent = await step('REST_SPEND');
+  assert.equal(view.runtime.availableHitDice.length, 0);
+  assert.deepEqual(await send(cookie, spent), view);
+  await step('REST_FINISH');
+  await step('SPEAK', line('p1', 'LONG'));
+  await step('CONFIRM');
+  assert.deepEqual(view.runtime.availableHitDice, [10]);
+  assert.equal(view.minute, 540);
+  await step('SPEAK', line('p1', 'DUEL'));
+  await step('CONFIRM', {speed:30});
+  if (view.battle.next === 'p1') await step('BATTLE', {order:'END_TURN'});
+  await step('NPC_STEP');
+  assert.equal(view.battle.next, 'p1');
+  assert.equal(view.battle.reaction, true);
+  assert.equal(view.battle.distance, 5);
+  assert.equal(JSON.stringify(view).includes('initiative'), false);
+  await stopPreview(preview);
+  await start();
+  assert.deepEqual(await send(cookie, {}), view);
+  await send(cookie, command(view.revision, 'p1', 'NPC_STEP'), 400);
+  const declined = await step('REACT', {accept:false});
+  assert.equal(view.battle.distance, 10);
+  assert.deepEqual(await send(cookie, declined), view);
+  await step('NPC_STEP');
+  assert.equal(view.battle.outcome, 'TRUCE');
 }

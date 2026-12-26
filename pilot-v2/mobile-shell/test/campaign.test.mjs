@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {CampaignClient,commandFor,validateRecovery,validateCampaignView,campaignRequest} from '../src/browser/campaign-client.mjs';
 import {words,classes,skills} from '../src/browser/campaign-words.mjs';
-import {sheetInput} from '../src/browser/campaign-sheet.mjs';
+import {sheetInput,classSkillsFor} from '../src/browser/campaign-sheet.mjs';
 
 const operation = '0'.repeat(32);
 const company = count => ({starter:'p' + count,premise:'A city above the clouds',heroes:Array.from({length:count},(_,i) =>
@@ -139,4 +139,16 @@ test('DOM modules delegate all network ownership to the campaign client',async (
     assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML/,name);
     assert.ok(source.split('\n').length <= 250,name);
   }
+});
+
+test('classSkillsFor restricts sheet skill choices to SRD 5.2.1 legal skills per class',() => {
+  const barb = classSkillsFor('BARBARIAN');
+  assert.equal(barb.length,6);
+  assert.equal(barb.includes('ARCANA'),false);
+  assert.equal(barb.includes('ATHLETICS'),true);
+  const cleric = classSkillsFor('CLERIC');
+  assert.equal(cleric.length,5);
+  assert.equal(cleric.includes('STEALTH'),false);
+  assert.equal(cleric.includes('RELIGION'),true);
+  assert.equal(classSkillsFor('BARD').length,18);
 });
