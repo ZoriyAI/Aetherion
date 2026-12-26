@@ -1,6 +1,6 @@
 interface:
   display_name: "Aetherion D&D 2024 Core Rules"
-  short_description: "SRD 5.2.1 core rules, 15 conditions, rests, L1 hero sheet, anti-2014 guardrails."
-  default_prompt: "Use $aetherion-dnd24-rules-core to verify and implement D&D 2024 (SRD 5.2.1) core rules in Aetherion without 2014 rule leakage."
+  short_description: "SRD 5.2.1 d20 Tests, Action Economy, 15 conditions, LongRest (T-05), anti-2014 guardrails."
+  default_prompt: "Use $aetherion-dnd24-rules-core to verify and implement D&D 2024 (SRD 5.2.1) core rules, conditions, and rests in Aetherion."
 policy:
   allow_implicit_invocation: true

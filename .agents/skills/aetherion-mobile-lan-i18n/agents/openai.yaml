@@ -1,0 +1,6 @@
+interface:
+  display_name: "Aetherion Mobile LAN & i18n"
+  short_description: "Single-URL mobile-shell (T-04), shared-phone seat handoff, whisper isolation, RU/EN client-i18n."
+  default_prompt: "Use $aetherion-mobile-lan-i18n to implement or audit Aetherion's mobile-shell, seat whisper isolation, LAN protocol, and RU/EN i18n."
+policy:
+  allow_implicit_invocation: true

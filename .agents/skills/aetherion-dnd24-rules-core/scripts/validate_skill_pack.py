@@ -6,7 +6,7 @@ Checks:
 2. SKILL.md stays under 5,000 words (progressive disclosure budget).
 3. agents/openai.yaml exists and includes display_name, short_description, and $skill-name in default_prompt.
 4. All relative markdown links in SKILL.md resolve to existing files (1-level-deep references/scripts).
-5. Domain completeness: all 15 SRD 5.2.1 conditions and all 8 Weapon Masteries are documented.
+5. Check complete, unique rows for conditions, masteries, classes, armor, spells and QA cases.
 """
 
 from __future__ import annotations
@@ -24,6 +24,22 @@ EXPECTED_CONDITIONS = [
 EXPECTED_MASTERIES = [
     "CLEAVE", "GRAZE", "NICK", "PUSH", "SAP", "SLOW", "TOPPLE", "VEX",
 ]
+
+EXPECTED_CLASSES = [
+    "Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
+    "Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard",
+]
+
+EXPECTED_SPELLS_WAVE1 = [
+    "Light", "Fire Bolt", "Cure Wounds", "Shield", "Magic Missile",
+    "Bless", "Healing Word", "Burning Hands", "Faerie Fire", "Thunderwave",
+]
+
+EXPECTED_ARMOR = [
+    "PADDED", "LEATHER", "STUDDED_LEATHER", "HIDE", "CHAIN_SHIRT", "SCALE_MAIL",
+    "BREASTPLATE", "HALF_PLATE", "RING_MAIL", "CHAIN_MAIL", "SPLINT", "PLATE", "SHIELD",
+]
+EXPECTED_TASKS = [f"T-{n:02}" for n in range(1, 9)]
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
@@ -98,7 +114,7 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
             target = match.group(1).strip()
             if target.startswith(("http://", "https://", "mailto:", "#")):
                 continue
-            resolved = (sdir / target).resolve()
+            resolved = (sdir / target.split("#", 1)[0]).resolve()
             if not resolved.exists():
                 errors.append(f"{sdir.name}/SKILL.md: broken relative link '{target}'")
 
@@ -111,16 +127,21 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
             for req_key in ("display_name:", "short_description:", "default_prompt:", "allow_implicit_invocation:"):
                 if req_key not in oy:
                     errors.append(f"{sdir.name}/agents/openai.yaml: missing '{req_key}'")
-            if f"${name}" not in oy:
+            prompt = next((line for line in oy.splitlines() if line.strip().startswith("default_prompt:")), "")
+            if not re.search(r"\$" + re.escape(name) + r"(?![a-z0-9-])", prompt):
                 errors.append(f"{sdir.name}/agents/openai.yaml: default_prompt must reference '${name}'")
 
     # A mention in prose must not mask a missing or duplicated reference row.
     tables = (
         ("aetherion-dnd24-rules-core", "conditions-15-srd521.md", EXPECTED_CONDITIONS),
         ("aetherion-dnd24-combat-mastery", "weapon-masteries-8.md", EXPECTED_MASTERIES),
+        ("aetherion-dnd24-character-builder", "classes-12-l1-matrix.md", EXPECTED_CLASSES),
+        ("aetherion-dnd24-character-builder", "armor-ac-and-creation-2024.md", EXPECTED_ARMOR),
+        ("aetherion-dnd24-spells-catalog", "spellcasting-2024-rules.md", EXPECTED_SPELLS_WAVE1),
+        ("aetherion-kotlin-qa-verification", "mutation-and-negative-tests-map.md", EXPECTED_TASKS),
     )
     mandatory = {name for name, _, _ in tables} | {
-        "aetherion-dnd24-spells-catalog", "aetherion-gm-session-contract"
+        "aetherion-mobile-lan-i18n", "aetherion-gm-session-contract"
     }
     for name in sorted(mandatory - seen_names):
         errors.append(f"Missing required skill: {name}")
@@ -130,7 +151,7 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
             errors.append(f"Missing reference table: {name}")
             continue
         rows = re.findall(
-            r"^\|(?:\s*[0-9]+\s*\|)?\s*`([A-Z_]+)`\s*\|[^\n]*\|\s*$",
+            r"^\|(?:\s*[0-9]+\s*\|)?\s*`([A-Za-z0-9_ -]+)`\s*\|[^\n]*\|\s*$",
             ref.read_text(encoding="utf-8"), re.MULTILINE,
         )
         if sorted(rows) != sorted(expected):
@@ -148,7 +169,7 @@ def main() -> int:
             print(f"  - {err}")
         return 1
     skill_count = len([p for p in target.iterdir() if p.is_dir()])
-    print(f"VALIDATION PASSED: {skill_count} skills verified, 15/15 SRD 5.2.1 conditions, 8/8 Weapon Masteries, 0 broken links.")
+    print(f"VALIDATION PASSED: {skill_count} skills verified, 15/15 SRD 5.2.1 conditions, 8/8 Weapon Masteries, 12/12 classes, 13/13 armor rows, 10/10 SpellsWave1, 8/8 QA tasks, 0 broken skill links.")
     return 0
 
 

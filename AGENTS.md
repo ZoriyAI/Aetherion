@@ -163,16 +163,20 @@ You are implementing AETHERION: Voice of Worlds strictly according to official D
 
 ### Карта скилов Codex (`.agents/skills/`)
 Активируйте нужный скил явно (`$<skill-name>`) или через `/skills` перед изменением соответствующего слоя:
-- `$aetherion-dnd24-rules-core` — базовые правила D&D 2024, d20 Tests, 15 состояний, Short/Long Rest (`T-05`), лист героя 1-го уровня (`T-06`), проверка расхождений 2024 vs 2014.
+- `$aetherion-dnd24-rules-core` — тесты к20, экономика действий, 15 состояний и отдых T-05.
+- `$aetherion-dnd24-character-builder` — T-06, лист первого уровня, 12 классов, предыстории, владения, 12 доспехов и щит.
 - `$aetherion-dnd24-combat-mastery` — боевой автомат, инициатива/Surprise, 8 Weapon Masteries по фазам (проект ADR-0030, `T-07`), концентрация, Legendary Resistance (`GEM3-001`), граппл (`GEM3-002`).
 - `$aetherion-dnd24-spells-catalog` — `SpellsWave1` (`T-08`), каталог `catalog-v2.sqlite` (`accepted` и `reference`, отдельно условия эффектов), `reviewed-traits.json`, лицензионная чистота CC-BY-4.0.
 - `$aetherion-gm-session-contract` — `CampaignSessionV1` (`ADR-0031`, `T-01`), `WorldDraft` (`DRAFT -> canon`, `T-02`), неблокирующий `NarrationKind.RULE` (`T-03`), `mobile-shell` (`T-04`), границы ИИ-ГМ.
+- `$aetherion-mobile-lan-i18n` — T-04, загружаемый клиент, сетевые повторы, передача телефона, границы личных данных и локализация RU/EN.
+- `$aetherion-kotlin-qa-verification` — проверки Kotlin, ArchUnit, отрицательные случаи и мутации T-01–T-08, обе распаковки.
 - `$aetherion-pilot-rules` — повтор заявки, восстановление партии, проверка передачи устройства и выпуск. Сначала прочитайте `pilot-v2/AGENTS.md`. Ссылки на T-07, T-08 и проект ADR-0030 обозначают план. Сверяйте наличие файла и рабочую реализацию.
 
 ### Проверка из корня репозитория
 
 ```bash
 python3 .agents/skills/aetherion-dnd24-rules-core/scripts/validate_skill_pack.py .agents/skills
+python3 -B .agents/skills/aetherion-kotlin-qa-verification/scripts/check_sheet_tables.py
 (cd pilot-v2 && bash gradlew --no-daemon test check :server-app:distZip)
 (cd pilot-v2 && bash verification/check-distribution.sh)
 (cd pilot-v2 && PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh)

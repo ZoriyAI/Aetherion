@@ -21,3 +21,15 @@
 - **No Quantum Ogre Railroading**: If players decline a quest hook, the world moves forward with logical consequences rather than reskinning the same encounter behind the next door.
 - **Witness-Scoped Memory**: Only NPCs who observed an action (or heard about it through a plausible channel) know about it.
 - **Spotlight Balance**: In 2–4 player sessions, track silent seats and invite quiet players into the scene naturally before advancing high-stakes beats.
+
+## Three roles and refusal paths at dev.13
+
+| Responsibility | Allowed | Refuse |
+|---|---|---|
+| Architect | Derive a provisional Setting from starter input and exclusions | Automatic acceptance or reintroducing an excluded premise |
+| Intent interpreter | Propose a clarification or an intent using the active seat and visible objects | Different actor, invented targets, direct costs and mutations |
+| Scene and NPC narrator | Describe committed consequences and witnessed facts | Leaking secrets, reversing a failed roll or spending resources |
+
+`IntentReview.kt` belongs to SituationTrial. A stale source or duplicate turn yields `IntentResult.Rejected(STALE)`. A seat outside the group yields NOT_SEATED. Test invalid model JSON and a forged actor through NetworkntIntentAdapter. A `reference` catalog record cannot authorize an effect. Verify that guard separately at catalog resolution. Do not invent a parser result for a path that never calls this adapter.
+
+In the client, `TurnDispatcher` checks seat, expected revision, operation and payload. Test 409, a safe retry, malformed input and wrong-seat access through POST /api/campaign. A rejected command must preserve the exact previous revision, resources and journal. A declined quest is a valid decision, distinct from a rejected protocol input.

@@ -1,6 +1,6 @@
 interface:
   display_name: "Aetherion GM & Session Contract"
-  short_description: "CampaignSessionV1 (ADR-0031), WorldDraft DRAFT->canon, RULE clarify loop, AI-GM boundaries."
-  default_prompt: "Use $aetherion-gm-session-contract to design or verify Aetherion's CampaignSessionV1, WorldDraft gate, and AI-GM contracts."
+  short_description: "CampaignSessionV1 (T-01), WorldDraft (T-02), RULE loop (T-03), 3 AI roles, 5 legacy saves."
+  default_prompt: "Use $aetherion-gm-session-contract to design or verify CampaignSessionV1, WorldDraft, and the 3 AI-GM role contracts."
 policy:
   allow_implicit_invocation: true

@@ -1,11 +1,11 @@
 ---
 name: aetherion-dnd24-rules-core
-description: Use when implementing, auditing, or fixing core D&D 2024 (SRD 5.2.1) tabletop rules in Aetherion Pilot 2.0, including d20 Tests, Advantage/Disadvantage, Action Economy, Short/Long Rest (T-05), Level-1 Character Sheet (T-06), Origin Feats, Background ASIs, and the 15 official conditions. Do NOT use for UI styling or non-rules DevOps tasks.
+description: Use when implementing, auditing, or fixing core D&D 2024 (SRD 5.2.1) tabletop rules in Aetherion Pilot 2.0, including d20 Tests, Advantage/Disadvantage, Action Economy, Short/Long Rest (T-05), and the 15 official conditions. Do NOT use for character sheet building (use aetherion-dnd24-character-builder) or UI styling.
 license: MIT
 metadata:
   domain: dnd-2024-srd-5.2.1
   project: aetherion-pilot-2.0
-  version: "1.0.1"
+  version: "2.0.1"
 ---
 
 # Aetherion D&D 2024 Core Rules (SRD 5.2.1)
@@ -16,7 +16,7 @@ You are implementing **D&D 2024 (SRD 5.2.1, CC-BY-4.0)** — **never D&D 2014 (S
 ## When to Use
 - Implementing or modifying d20 Tests (Ability Checks, Saving Throws, Attack Rolls), Proficiency Bonus, Advantage/Disadvantage, Heroic Inspiration.
 - Implementing `LongRest` (`T-05`), `ShortRest`, interrupted rest logic, or Hit Dice recovery.
-- Building `CharacterSheetV1` (`T-06`): Species, Background (ability score increases + Origin Feat), Class L1, AC calculation, proficiencies, equipment, spell slots.
+- Route hero creation and equipment to $aetherion-dnd24-character-builder.
 - Implementing or verifying any of the **15 SRD 5.2.1 conditions** (see [`references/conditions-15-srd521.md`](references/conditions-15-srd521.md)).
 
 ## Core Domain Ontology (How D&D 2024 Structures Rules)
@@ -36,10 +36,7 @@ You are implementing **D&D 2024 (SRD 5.2.1, CC-BY-4.0)** — **never D&D 2014 (S
    - **Short Rest** (SRD 5.2.1, Rules Glossary) requires at least 1 HP at the start and 1 hour of light activity. Rolling Initiative, casting a non-cantrip or taking damage interrupts it without benefits. At completion spend Hit Point Dice one at a time, restoring max(1, roll + CON modifier) up to maximum HP. Decide after each roll. Refresh eligible features.
    - **Long Rest** starts at 1+ HP and at least 16 hours after finishing the previous Long Rest. Require 8+ hours, at least 6 hours of sleep and at most 2 hours of light activity. The three Short Rest interruptions also stop a Long Rest immediately. One hour of walking or physical exertion also stops it. After at least an hour of rest, an interruption grants Short Rest benefits. Immediate resumption adds one hour per interruption. Completion restores normal HP maximum, HP, spent Hit Point Dice, reduced ability scores and eligible features. Reduce Exhaustion by one level.
 
-4. **Character Creation L1 (`T-06`, D&D 2024 Exact Rules)**
-   - Ability score increases (`+2/+1` or `+1/+1/+1`) come from **Background**, NOT Species.
-   - **Origin Feat** comes from Background (plus Human's Versatile trait).
-   - Base AC without armor = `10 + DEX mod`; light/medium/heavy armor formulas must come from catalog armor rows (never hardcoded magic numbers).
+   - In LongRestTest, LongRestInterruptionTest and LongRestResourcesTest, exercise attempted early completion, interruption and the 2014 half-dice mutation. Use LongRestTrialTest for persistence. A successful rules test alone does not make rest available in the shared campaign.
 
 ## Verification Workflow
 1. Read [`references/dnd24-vs-2014-deltas.md`](references/dnd24-vs-2014-deltas.md) and [`references/conditions-15-srd521.md`](references/conditions-15-srd521.md) before touching rule code.

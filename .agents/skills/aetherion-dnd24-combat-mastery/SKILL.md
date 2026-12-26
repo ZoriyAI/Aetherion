@@ -5,7 +5,7 @@ license: MIT
 metadata:
   domain: dnd-2024-combat
   project: aetherion-pilot-2.0
-  version: "1.0.1"
+  version: "2.0.1"
 ---
 
 # Aetherion D&D 2024 Combat Engine & Weapon Mastery
@@ -30,7 +30,7 @@ The Kotlin engine (`core-rules`) **owns 100% of combat math, dice rolling, turn 
    - Apply **Advantage** if `INVISIBLE`, **Disadvantage** if `INCAPACITATED` or `SURPRISED`.
    - Expire start-of-turn / end-of-turn timed effects deterministically (e.g., `Slow` ends at start of attacker's next turn; `Vex` expires at end of attacker's next turn).
 
-3. Verify permission to use the chosen weapon’s mastery before applying it.
+3. Verify mastery access for this weapon kind separately from weapon proficiency. Reject a second Nick extra attack in the same turn or a Push against a Huge or Gargantuan creature. Keep the legal attack and its damage distinct from an ineligible rider. Test each rejection with resource and position assertions.
 
    **Phased Weapon Mastery Execution (`proposed ADR-0030` — Never Monolithic `applyOnHit`)**
    - Load [`references/weapon-masteries-8.md`](references/weapon-masteries-8.md) before coding any mastery.

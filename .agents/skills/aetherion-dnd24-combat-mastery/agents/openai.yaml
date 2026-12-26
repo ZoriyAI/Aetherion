@@ -1,6 +1,6 @@
 interface:
   display_name: "Aetherion D&D 2024 Combat & Mastery"
-  short_description: "Deterministic combat state machine, 8 Weapon Masteries (ADR-0030), concentration, invariants."
+  short_description: "CombatEngine, 8 Weapon Masteries by phase (T-07), concentration, GEM3-001/002 invariants."
   default_prompt: "Use $aetherion-dnd24-combat-mastery to implement or audit Aetherion combat mechanics and Weapon Mastery phases under SRD 5.2.1."
 policy:
   allow_implicit_invocation: true

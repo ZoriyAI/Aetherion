@@ -5,7 +5,7 @@ license: MIT
 metadata:
   domain: ai-gm-session-contract
   project: aetherion-pilot-2.0
-  version: "1.0.1"
+  version: "2.0.1"
 ---
 
 # Aetherion AI-GM & Campaign Session Contract
@@ -23,6 +23,7 @@ Unify Aetherion's working subsystems (`Evening`, `SituationTrial`, `CombatEngine
 
 1. **Single Authoritative State (`revision`) & `Persist-Before-Narrate`**
    - Every state mutation increments `revision` via TurnDispatcher and CampaignStoragePort on SQLite atomically **before** any narration response is emitted to clients.
+   - Read [legacy save families](references/legacy-saves-consolidation.md). A stale expected revision or conflicting operation returns 409 without partial writes. The exact latest operation and digest may be replayed safely. Never reuse the saved roll for a different operation.
    - Never let the LLM hand-craft raw save JSON; all state mutations pass through typed Kotlin domain commands / factories.
 
 2. **`DRAFT -> Canon` Gate (`T-02` / `WorldDraft`)**
@@ -35,7 +36,7 @@ Unify Aetherion's working subsystems (`Evening`, `SituationTrial`, `CombatEngine
 
 4. **Prompt-Injection Quarantine & Two-View Visibility**
    - Wrap untrusted player text in a typed boundary (`PlayerText` pattern) before inserting into AI-GM prompts.
-   - Strictly separate **Player-Visible State** (scene, public HP/conditions, party journal) from **GM-Only State** (hidden traps, NPC secrets, unrevealed triggers) so mobile/SSE payloads never leak spoilers.
+   - Strictly separate **Player-Visible State** (scene, public HP/conditions, party journal) from **GM-Only State** (hidden traps, NPC secrets, unrevealed triggers) so client payloads never leak spoilers.
 
 5. **Tabletop Pacing & Player Agency**
    - Read [`references/ai-gm-boundaries-and-draft-gate.md`](references/ai-gm-boundaries-and-draft-gate.md) for the live-table pacing checklist (silent-player nudge, no railroading when players refuse a hook, witness-scoped memory).
@@ -43,3 +44,7 @@ Unify Aetherion's working subsystems (`Evening`, `SituationTrial`, `CombatEngine
 ## Verification Workflow
 1. Test full end-to-end Day-1 -> Save -> Reload -> Day-2 continuity under `SqliteCampaignStorageAdapter`.
 2. Run JVM, `client-i18n`, `mobile-shell`, LAN, and both `verification/check-distribution.sh` modes (`default` and `PILOT_PYTHON_UNZIP=1`).
+
+## Three bounded roles
+
+The architect proposes a draft. Intent interpretation can only propose what the active player meant. The narrator gives voice to the world and NPCs. See [role and rejection boundaries](references/ai-gm-boundaries-and-draft-gate.md). These are three responsibilities, not a requirement for three models. Reproduce errors through the actual entry point before asserting an IntentReview rejection. Always test that malformed proposals cannot change the save.

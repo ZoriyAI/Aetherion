@@ -5,7 +5,7 @@ license: MIT
 metadata:
   domain: dnd-2024-spells-catalog
   project: aetherion-pilot-2.0
-  version: "1.0.1"
+  version: "2.0.1"
 ---
 
 # Aetherion D&D 2024 Spells & SRD 5.2.1 Catalog
@@ -31,6 +31,7 @@ metadata:
    - Read [`references/spellcasting-2024-rules.md`](references/spellcasting-2024-rules.md) before coding any spell.
    - **One Spell with a Spell Slot per Turn**: A caster may expend a spell slot for at most **one** spell per turn (cantrips, racial/item/feat casts that do not expend a slot, and Reaction spells on *another* creature's turn do not violate this rule).
    - **Concentration**: Casting a new Concentration spell immediately drops the prior Concentration spell *before* the new spell resolves; verify against `verification/spell-concentration.py` (`339` headers, `133` concentration, `29` ritual).
+   - Test a second slot expenditure on the same turn, then a legal cast on another turn. Utility, healing, control and ward effects use their own typed handlers. Never dereference `damage!!`. Test Light and Bless without a damage field. The ten entries are a target list and require individual execution evidence.
    - **Pre-Spend Validation**: Validate slot level, range, sight/LOS, components, and target eligibility *before* deducting the spell slot.
 
 ## Verification Workflow

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Aetherion Kotlin QA & Mutation Gate"
+  short_description: "23 ArchUnit rules, ktlint/detekt, Red-Before-Fix, mutation kills (T-01..T-08), distZip checks."
+  default_prompt: "Use $aetherion-kotlin-qa-verification to run Aetherion's full QA, ArchUnit, negative/mutation test, and distribution verification gate."
+policy:
+  allow_implicit_invocation: true
