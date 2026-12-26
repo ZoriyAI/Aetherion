@@ -25,7 +25,7 @@ internal object CampaignObjects {
             return@buildList
         }
         add(image("place:opening", "PLACE", mapOf("name" to story.world.place, "opening" to story.world.opening)))
-        add(image("clock:world", "CLOCK", state.minute))
+        add(image("clock:world", "CLOCK", mapOf("minute" to state.minute)))
         addAll(threads(story))
         addAll(residents(state))
         story.group.heroes.forEach { hero ->
@@ -52,6 +52,7 @@ internal object CampaignObjects {
         }
         sheet.armor?.let { add(image("armor:$seat", "ARMOR", held, it.blueprintId.raw, owner)) }
         if (sheet.shield) add(image("shield:$seat", "SHIELD", held, HeroArmor.SHIELD.blueprintId.raw, owner))
+        state.spells[seat].orEmpty().forEach { id -> add(image("prepared:$seat:$id", "SPELL", held, id, owner)) }
         if (seat in state.prepared) add(image("prepared:$seat:cure", "SPELL", held, "spell:cure-wounds", owner))
     }
 

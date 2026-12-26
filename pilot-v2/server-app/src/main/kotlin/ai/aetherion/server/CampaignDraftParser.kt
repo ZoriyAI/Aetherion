@@ -8,7 +8,10 @@ import java.text.Normalizer
 /** Safe diagnostic code only; never include generated text or unknown field names. */
 internal class InvalidCampaignDraft(val reason: String, cause: Throwable? = null) : IllegalArgumentException(reason, cause)
 
-private val missingText = setOf("null", "undefined", "unknown", "n/a", "tbd", "неизвестно", "нет данных", "не указано")
+private val missingText = setOf(
+    "null", "undefined", "unknown", "n/a", "tbd", "none", "todo", "placeholder",
+    "неизвестно", "нет данных", "не указано", "пусто", "отсутствует",
+)
 private val draftFields = StoryRole.ARCHITECT.fields.toSet()
 private val neighbourFields = setOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
 private val invisibleDraftCharacters = Regex("[\\p{M}\\p{Z}\\p{C}\\u115F\\u1160\\u2800\\u3164\\uFFA0]")

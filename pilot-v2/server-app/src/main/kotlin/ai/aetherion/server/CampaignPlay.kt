@@ -89,7 +89,7 @@ internal class CampaignPlay(
             val speed = cmd.walkingSpeed()
             val key = requireNotNull(state.residents.pending)
             require(!state.residents.ambiguous(state.base.story.world, key))
-            if (state.base.active in state.training) return state.trainedDuel(engine, key, speed)
+            if (state.base.active in state.training || state.base.active in state.spells) return state.trainedDuel(engine, key, speed)
             val resident = state.residents.memories[key]?.health
             val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
             val target = state.residents.person(key, state.base.story.world)

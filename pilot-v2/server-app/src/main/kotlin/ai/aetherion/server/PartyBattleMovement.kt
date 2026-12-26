@@ -28,7 +28,7 @@ internal class PartyBattleMovement(
         return buildList {
             frame.order.entries.map { it.actor }.filter { it != frame.order.current }.forEach { target ->
                 for (order in listOf(BattleOrder.APPROACH, BattleOrder.RETREAT)) {
-                    if (destination(frame, order, target) != null) add("${order.name}:${target.raw}")
+                    if (partyMovementDestination(frame, order, target) != null) add("${order.name}:${target.raw}")
                 }
             }
         }
@@ -36,7 +36,7 @@ internal class PartyBattleMovement(
 
     fun move(frame: CampaignBattleFrame, order: BattleOrder, target: ActorId): CampaignBattleFrame {
         require(mobile(frame))
-        val destination = requireNotNull(destination(frame, order, target))
+        val destination = requireNotNull(partyMovementDestination(frame, order, target))
         val actor = frame.order.current
         val options = frame.order.entries.map { it.actor }.filter { it != actor && opposing(it, actor) }.map { reactor ->
             val sheet = sheets[reactor]
@@ -99,25 +99,6 @@ internal class PartyBattleMovement(
         return unit.actor.hp.value > 0 && unit.conditions.none { it in blocked } && unit.movementLeft >= unit.gridStepCost(false).value
     }
 
-    private fun destination(frame: CampaignBattleFrame, order: BattleOrder, target: ActorId): Point3? {
-        require(order == BattleOrder.APPROACH || order == BattleOrder.RETREAT)
-        val actor = frame.order.current
-        if (target == actor || target !in frame.state.fighters) return null
-        val unit = frame.state.fighters.getValue(actor)
-        val toward = frame.state.fighters.getValue(target).point
-        if (unit.point.z != toward.z) return null
-        val distance = frame.state.metric.feet(unit.point, toward)
-        if (order == BattleOrder.APPROACH && distance <= 5.0) return null
-        val occupied = frame.state.fighters.filterKeys { it != actor }.values.map { it.point }.toSet()
-        val fears = unit.instancesOf(Condition.FRIGHTENED).map { instance ->
-            val origin = instance.source?.let { frame.state.fighters[it]?.point } ?: return null
-            origin to frame.state.metric.feet(unit.point, origin)
-        }
-        return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { point ->
-            fears.all { (origin, before) -> frame.state.metric.feet(point, origin) >= before }
-        }
-    }
-
     private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)
 
     private fun finish(frame: CampaignBattleFrame, progress: PassageProgress): CampaignBattleFrame {
@@ -131,4 +112,23 @@ internal class PartyBattleMovement(
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
+}
+
+internal fun partyMovementDestination(frame: CampaignBattleFrame, order: BattleOrder, target: ActorId): Point3? {
+    require(order == BattleOrder.APPROACH || order == BattleOrder.RETREAT)
+    val actor = frame.order.current
+    if (target == actor || target !in frame.state.fighters) return null
+    val unit = frame.state.fighters.getValue(actor)
+    val toward = frame.state.fighters.getValue(target).point
+    if (unit.point.z != toward.z) return null
+    val distance = frame.state.metric.feet(unit.point, toward)
+    if (order == BattleOrder.APPROACH && distance <= 5.0) return null
+    val occupied = frame.state.fighters.filterKeys { it != actor }.values.map { it.point }.toSet()
+    val fears = unit.instancesOf(Condition.FRIGHTENED).map { instance ->
+        val origin = instance.source?.let { frame.state.fighters[it]?.point } ?: return null
+        origin to frame.state.metric.feet(unit.point, origin)
+    }
+    return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { point ->
+        fears.all { (origin, before) -> frame.state.metric.feet(point, origin) >= before }
+    }
 }

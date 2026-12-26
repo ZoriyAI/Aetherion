@@ -30,6 +30,7 @@ internal class CharacterSheet(
     val held: HeldWeapon? = null,
     val preparedCureWounds: Boolean = false,
     val trainedWeapons: Set<String> = emptySet(),
+    val spells: Set<CampaignSpell> = emptySet(),
 ) {
     val level = CharacterLevel(1)
     val proficiencyBonus = 2

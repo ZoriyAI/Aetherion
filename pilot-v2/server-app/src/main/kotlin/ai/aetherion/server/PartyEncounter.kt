@@ -42,6 +42,7 @@ private fun CampaignSessionV1.concludeParty(result: EncounterResult): CampaignSe
 internal fun CampaignSessionV2.groupEncounter(engine: CampaignBattle): PartyResult? {
     val log = party ?: return null
     val result = engine.group.resume(replayContext(), log)
+    tacticalPlan?.validate(result, base.revision)
     result.residents.forEach { (key, unit) ->
         val memory = residents.memories.getValue(key)
         require(memory.health == unit && memory.fought.containsAll(result.actors.keys))

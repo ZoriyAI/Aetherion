@@ -29,7 +29,7 @@ internal class PartyTacticsTest : PartyTacticsFixture() {
         send(CampaignVerb.REACT, mapOf("accept" to false))
         reveal("p2")
         send(CampaignVerb.REACT, mapOf("accept" to false))
-        npc("APPROACH:p1")
+        npc("END_TURN")
         val steps = requests.last()["turnHistory"]["decisions"]
         assertEquals(listOf("STRIKE:p2", "RETREAT:p1", "DECLINE", "DECLINE"), steps.map { it["order"].asText() })
         assertEquals(listOf(false, false, false, true), steps.map { it["moved"].asBoolean() })
@@ -42,18 +42,22 @@ internal class PartyTacticsTest : PartyTacticsFixture() {
     @Test
     fun threeEmptyRoundTripsAreVisibleAsActualRevisitsIncludingAllSixDeclines() {
         start()
-        faces.add(19)
-        npc("STRIKE:p2")
-        repeat(3) {
-            npc("RETREAT:p1")
-            if (who != "p1") reveal("p1")
-            send(CampaignVerb.REACT, mapOf("accept" to false))
-            reveal("p2")
-            send(CampaignVerb.REACT, mapOf("accept" to false))
-            npc("APPROACH:p1")
+        val history = withParty { engine, game, initial ->
+            faces.add(19)
+            var result = engine.group.act(game, initial, "STRIKE:p2")
+            repeat(3) {
+                result = engine.group.act(game, result, "RETREAT:p1")
+                assertEquals(listOf("ACCEPT", "DECLINE"), result.legal)
+                result = engine.group.act(game, result, "DECLINE")
+                assertEquals(listOf("ACCEPT", "DECLINE"), result.legal)
+                result = engine.group.act(game, result, "DECLINE")
+                assertTrue("APPROACH:p1" in result.legal)
+                result = engine.group.act(game, result, "APPROACH:p1")
+            }
+            val restored = engine.group.resume(game, result.journal)
+            assertEquals(result, restored)
+            trialJson.valueToTree<JsonNode>(PartyTactics.history(restored))
         }
-        npc("END_TURN")
-        val history = requests.last()["turnHistory"]
         val steps = history["decisions"]
         assertEquals(13, steps.size())
         assertEquals(6, steps.count { it["order"].asText() == "DECLINE" })

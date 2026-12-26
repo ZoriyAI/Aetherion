@@ -1,0 +1,260 @@
+"""Two-evening, 25-step capability probe. Scripted provider, real CLI, no player data.
+Run from verification against an unpacked distribution and a fresh evidence directory.
+The report distinguishes server mechanics, narrative-only input and unsupported steps.
+"""
+import json
+import os
+import runpy
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+shared = runpy.run_path(str(Path(__file__).with_name("campaign-spells.py")))
+Probe, stored, SHEET, WORD, BOLT = (shared[k] for k in ("Probe", "stored", "SHEET", "WORD", "BOLT"))
+PREMISE = ("На базальтовой гряде стоит город Три Прилива. Три прачечных двора делят дождевую воду, "
+           "а старый паромщик вернулся без парома и утверждает, что река вчера текла вспять. "
+           "По ночам в заброшенной водяной мельнице слышен второй механизм, хотя колёса сняты.")
+
+
+def respond(role, context):
+    if role == "ARCHITECT":
+        return dict(place="Три Прилива", person="Рада", need="Собрать плату",
+                    opening="Сборщица ждёт у мокрых перил.", central="Спросить о пароме", side="Послушать мельницу",
+                    secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Постирать бельё")
+    if role == "ACTIVITY":
+        words = context["current"]
+        kind = "DUEL_OPENING" if "поединок" in words else "SHORT" if "отдых" in words else "NONE"
+        return dict(kind=kind, reply="")
+    if role == "CHECK":
+        return dict(skill="PERCEPTION", ability="WIS", dc="13", onSuccess="Виден смоляной след.", onFailure="Верёвка мокрая.")
+    if role == "TACTIC":
+        battle = context["battle"]
+        legal = battle["legal"]
+        if battle["next"] != "npc":
+            return dict(order="UNKNOWN")
+        if battle["reaction"]:
+            return dict(order="ACCEPT")
+        if battle["round"] >= 4 and "TRUCE" in legal:
+            return dict(order="TRUCE")
+        return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
+    assert role == "GM"
+    line = context["current"]
+    if line["kind"] == "QUESTION":
+        return dict(kind="ANSWER", reply="Что именно вас интересует?", development="")
+    if "узлом" in line["words"]:
+        return dict(kind="RULE", reply="Что различимо на верёвке?", development="")
+    return dict(kind="SCENE", reply="У воды слышен плеск.", development="Прохожие останавливаются у перил.")
+
+
+class Provider(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        schema = body["response_format"]["json_schema"]
+        role = schema["name"]
+        answer = respond(role, json.loads(body["messages"][1]["content"]))
+        self.server.calls.append(role)
+        props = schema["schema"]["properties"]
+        answer = {k: answer[k] for k in props}
+        assert all("enum" not in props[k] or v in props[k]["enum"] for k, v in answer.items())
+        data = json.dumps(dict(choices=[dict(finish_reason="stop", message=dict(content=json.dumps(answer)))])).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class Tides(Probe):
+    def call(self, payload, expected=200):
+        result = subprocess.run([self.home / "bin/server-app", "--campaign", "data/catalog-v2.sqlite", self.folder],
+                                cwd=self.home, env=self.env, input=json.dumps(payload).encode(), capture_output=True,
+                                check=True, timeout=60)
+        data = json.loads(result.stdout)
+        assert data["status"] == expected, (payload.get("verb"), data["status"], self.response["view"].get("revision"))
+        self.metrics.extend(line for line in result.stderr.decode().splitlines() if line.startswith("STORY_METRICS "))
+        return data
+
+    def uncover(self, seat=None):
+        if self.view["phase"] == "HANDOFF":
+            assert set(self.view) == {"phase", "seat", "revision"}
+            self.step("REVEAL")
+        if seat and self.view["seat"] != seat:
+            self.step("PASS", next=seat)
+            self.uncover()
+        if seat:
+            assert self.view["seat"] == seat
+
+    def say(self, words, kind="FREE", thread=None):
+        line = dict(seat=self.view["seat"], kind=kind, thread=thread, words=words)
+        return self.step("SPEAK", line=line, confirmed=kind != "QUESTION")
+
+    def mark(self, step, status, result):
+        trail, _ = stored(self.folder)
+        game, session, revision, operation, seat, verb, minute = trail[-1]
+        row = dict(step=step, status=status, result=result, game=game, session=session, revision=revision,
+                   operation=operation, seat=seat, verb=verb, minute=minute, calls=len(self.model.calls))
+        assert step not in self.report
+        self.report[step] = row
+        print(step, revision, status, result, flush=True)
+
+
+def first(p):
+    heroes = [dict(seat="p1", character="Ари", basis="BARD", skin=None),
+              dict(seat="p2", character="Бран", basis="WIZARD", skin=None)]
+    p.step("CREATE", starter="p1", heroes=heroes, premise=PREMISE)
+    p.step("ACCEPT")
+    assert stored(p.folder)[1]["base"]["story"]["group"]["premise"] == PREMISE
+    p.mark(1, "PASS", "World persisted from premise")
+    for seat, spell, skills in [("p1", WORD, ["PERCEPTION", "PERSUASION", "INSIGHT"]), ("p2", BOLT, ["ARCANA", "HISTORY"])]:
+        p.uncover(seat)
+        p.step("SHEET", **SHEET, classSkills=skills, spells=[spell], **({"preparedCureWounds": True} if seat == "p1" else {}))
+        assert p.view["selectedSpells"] == [spell]
+    p.mark(2, "PASS", "Two server sheets, Bard and Wizard")
+    p.uncover("p1")
+    p.say("Что изменилось в городе за последние три дня?", "QUESTION")
+    assert p.view["answer"]["kind"] == "ANSWER"
+    p.mark(3, "BLOCKED", "Question delivered, no 3-day simulation proved")
+    for seat in ["p1", "p2"]:
+        p.uncover(seat)
+        for thread in ["CENTRAL", "SIDE"]:
+            p.say("Мы не ищем паром и не идём к мельнице", "DECLINE", thread)
+    lines = [x["hero"] for x in stored(p.folder)[1]["base"]["story"]["history"]]
+    assert {(x["seat"], x["thread"]) for x in lines if x["kind"] == "DECLINE"} == {
+        (s, k) for s in ("p1", "p2") for k in ("CENTRAL", "SIDE")}
+    p.mark(4, "PASS", "Both players declined both threads separately")
+    p.say("Идём на рыночную набережную, противоположную мельнице.")
+    p.mark(5, "NOT_FOUND", "Narrative event only, no location transition")
+    p.say("Помогаю прохожему собрать рассыпанную кладь, ничего не требуя.")
+    p.mark(6, "NOT_FOUND", "Exchange only, no typed witness")
+    p.uncover("p1")
+    p.say("Сравниваю следы верёвки на клади с узлом на перилах, не трогая вещи.")
+    assert stored(p.folder)[1]["base"]["plan"]["dc"] == 13
+    p.mark(7, "PASS", "Pending perception check")
+    roll = p.step("ROLL")
+    p.resume(roll)
+    assert stored(p.folder)[1]["base"]["lastRoll"]
+    p.mark(8, "PASS", "Roll confirmed and replayed once")
+    p.uncover("p2")
+    p.say("Хочу купить верёвку. Сколько она стоит?", "QUESTION")
+    p.mark(9, "NOT_FOUND", "No catalogue purchase transaction")
+    p.mark(10, "BLOCKED", "No purchased instance to transfer")
+    p.mark(11, "BLOCKED", "No corresponding second instance")
+    p.uncover("p1")
+    p.say("Вызываю на поединок Раду.")
+    p.step("CONFIRM", speed=30, opponents=["resident:opening"])
+    p.uncover()
+    p.step("CONFIRM", join=True, speed=30)
+    p.uncover()
+    assert len(p.view["battle"]["members"]) == 3
+    p.mark(12, "PASS", "Two heroes and one resident in initiative")
+
+
+def conflict(p):
+    for _ in range(52):
+        p.uncover()
+        b = p.view["battle"]
+        if b["ended"]:
+            break
+        legal = b["legal"]
+        if b["next"] == "npc":
+            move = p.step("NPC_STEP")
+            if b["reaction"] and 14 in p.report and 15 not in p.report:
+                p.resume(move)
+                p.mark(15, "PASS", "Reaction belongs to AI resident, no human handoff, receipt replayed")
+        elif b["reaction"]:
+            p.step("REACT", accept=False)
+        elif b["next"] == "p1":
+            if 13 not in p.report:
+                prev = stored(p.folder)[1]["party"]
+                p.say("Предлагаю прекратить плату и выяснить, кому принадлежит сбор.")
+                assert stored(p.folder)[1]["party"] == prev
+                p.mark(13, "BLOCKED", "Clarification, no negotiated settlement")
+            target = stored(p.folder)[1]["actors"]["p2"]
+            if target["currentHp"] < target["maxHp"] and "HEALING_WORD:p2" in legal and 16 not in p.report:
+                cmd = p.step("BATTLE", order="HEALING_WORD:p2")
+                p.resume(cmd)
+                assert p.view["battle"]["healed"] > 0
+                p.mark(16, "PASS", "Ally actually healed with Healing Word")
+            else:
+                p.step("BATTLE", order="END_TURN")
+        elif 13 in p.report and 14 not in p.report and "RETREAT:resident:opening" in legal:
+            p.step("BATTLE", order="RETREAT:resident:opening")
+            assert p.view["battle"]["reaction"]
+            p.mark(14, "PASS", "Interrupted before leaving reach")
+        else:
+            p.step("BATTLE", order="END_TURN")
+    assert p.view["battle"]["ended"]
+    for step in (13, 14, 15, 16):
+        if step not in p.report:
+            p.mark(step, "BLOCKED", "Trigger absent in this run")
+    p.mark(17, "PASS", "Encounter closed with " + p.view["battle"]["outcome"])
+    old = stored(p.folder)[1]["minute"]
+    p.say("Устраиваю короткий отдых.")
+    p.step("CONFIRM")
+    p.step("REST_FINISH")
+    assert stored(p.folder)[1]["minute"] == old + 60
+    p.mark(18, "PASS", "One hour rest without spending dice")
+    p.resume()
+    p.mark(19, "PASS", "Server closed, last saved revision readable")
+
+
+def second(p):
+    initial = stored(p.folder)[0]
+    p.resume()
+    p.uncover()
+    cmd = p.step("CONTINUE")
+    p.resume(cmd)
+    rows = stored(p.folder)[0]
+    assert rows[:-1] == initial and len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
+    p.mark(20, "PASS", "New JVM, same game, second explicit session")
+    p.uncover("p2")
+    p.say("Что мы делали у проходного двора и что купили?", "QUESTION")
+    p.mark(21, "BLOCKED", "Scripted answer cannot prove causal recall or purchase")
+    for who in ["p1", "p2"]:
+        p.uncover(who)
+        assert p.view["selectedSpells"]
+    p.mark(22, "BLOCKED", "Both sheets restored, purchased object absent")
+    for who in ["Ян", "Лея"]:
+        p.say(who + ", что ты знаешь о помощи у двора?", "QUESTION")
+    p.mark(23, "BLOCKED", "No separate chain of witness knowledge")
+    p.say("Теперь хотим узнать, что случилось с рекой.", "FOLLOW", "CENTRAL")
+    assert stored(p.folder)[1]["base"]["story"]["history"][-1]["hero"]["kind"] == "FOLLOW"
+    p.mark(24, "BLOCKED", "Voluntary return recorded, no evolving ferry simulation")
+    p.say("Хочу узнать у свидетеля, кто владеет складской лодкой, и обсудить условия.")
+    p.resume()
+    p.mark(25, "BLOCKED", "Free speech recorded, no typed boat service")
+    assert sorted(p.report) == list(range(1, 26))
+
+
+def main():
+    home, root = (Path(p).resolve() for p in sys.argv[1:3])
+    root.mkdir(mode=0o700)
+    model = HTTPServer(("127.0.0.1", 0), Provider)
+    model.calls = []
+    threading.Thread(target=model.serve_forever, daemon=True).start()
+    try:
+        env = dict(os.environ, AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="scripted-tides",
+                   AETHERION_STORY_METRICS="1", AETHERION_RECALL="0")
+        for name in ("AETHERION_AI_KEY_FILE", "AETHERION_JEV_CONFIG"):
+            env.pop(name, None)
+        p = Tides(home, root, env, model)
+        p.report, p.metrics = {}, []
+        first(p)
+        conflict(p)
+        second(p)
+        assert len(p.metrics) == len(model.calls)
+        rows = [p.report[i] for i in sorted(p.report)]
+        data = dict(provider="SCRIPTED", scope="SERVER_CLI", steps=rows, roles=model.calls, metrics=p.metrics)
+        (root / "tides.json").write_text(json.dumps(data, indent=2) + "\n")
+        print("Finished", len(rows), "steps,", len(model.calls), "model calls.")
+    finally:
+        model.shutdown()
+        model.server_close()
+
+
+if __name__ == "__main__":
+    main()

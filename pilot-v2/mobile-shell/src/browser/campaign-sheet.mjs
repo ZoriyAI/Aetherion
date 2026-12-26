@@ -33,11 +33,13 @@ function retainedChoices(values,key,allowed) {
 }
 function expertiseFor(values) { return [...new Set([...values.classSkills,...(backgroundSkills[values.background] ?? [])])]; }
 
-export function sheetInput(values) {
+export function sheetInput(values, spellOptions = []) {
+  const spells = [...new Set(values.spells ?? [])].filter(id => spellOptions.includes(id));
   if (values.weapon && !['STR','DEX'].includes(values.weaponAbility)) throw Error('INVALID_WEAPON_ABILITY');
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
+    ...(spells.length ? {spells} : {}),
     ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
     ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
@@ -92,6 +94,10 @@ export function characterSheet(parent, ctx) {
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));
+  if (client.view.selectedSpells?.length) {
+    kit.add(detail,'strong',t('selectedSpells'));
+    for (const id of client.view.selectedSpells) kit.add(detail,'p',t(id));
+  }
   if (client.view.sheet) {
     confirmedSheet(detail,client.view.sheet,kit,t);
     trainingSummary(detail,client.view.training,kit,t);
@@ -100,14 +106,32 @@ export function characterSheet(parent, ctx) {
   }
   const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
+  spellFields(form,kit,values,t,client.view.spellOptions ?? []);
   trainingFields(form,client.view.training,kit,values,t);
   kit.button(form,'saveSheet',null,true);
   form.onsubmit = event => {
     event.preventDefault();
-    if (form.reportValidity()) send('SHEET',sheetInput(values));
+    if (form.reportValidity()) send('SHEET',sheetInput(values,client.view.spellOptions ?? []));
   };
 }
 
+function spellFields(form, kit, values, t, options) {
+  retainedChoices(values,'spells',options);
+  if (!options.length) return;
+  const group = kit.add(form,'fieldset');
+  kit.add(group,'legend',t('spells'));
+  kit.add(group,'p',t('spellChoiceHelp'));
+  const inputs = [];
+  for (const id of options) {
+    const label = kit.add(group,'label','','check');
+    const input = kit.add(label,'input');
+    input.type = 'checkbox'; input.name = 'spells'; input.value = id; input.checked = values.spells.includes(id);
+    inputs.push(input);
+    input.onchange = () => { values.spells = inputs.filter(item => item.checked).map(item => item.value); };
+    kit.add(label,'span',t(id));
+    kit.add(group,'p',t(id + 'Cost'));
+  }
+}
 function preparationField(form, kit, values, t, admitted) {
   if (!admitted) { values.preparedCureWounds = false; return; }
   const label = kit.add(form,'label','','check');

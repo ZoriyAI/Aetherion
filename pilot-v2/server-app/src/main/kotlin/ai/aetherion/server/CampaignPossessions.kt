@@ -27,7 +27,8 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
     val fields = cmd.input.deepCopy<ObjectNode>()
     val chosen = selectTraining(fields.remove("masteries"))
     val choice = fields.remove("preparedCureWounds")
-    val spells = if (choice == null) {
+    val choices = selectSpells(fields.remove("spells"), engine)
+    val cures = if (choice == null) {
         prepared
     } else {
         require(choice.isBoolean && choice.booleanValue())
@@ -49,7 +50,8 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         base = next,
         actors = actors + (base.active to ActorRuntimeState.fresh(sheet)),
         equipped = items,
-        prepared = spells,
+        prepared = cures,
+        spells = choices,
         training = chosen,
     )
 }

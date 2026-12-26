@@ -1,6 +1,6 @@
 // Home Wi-Fi preview. Kotlin owns the projections for the selected mode.
 import { openTable } from './table-access.mjs';
-import { CampaignAccess, campaignBody, campaignRunner } from './campaign-access.mjs';
+import { CampaignAccess, campaignBody, campaignRuntime } from './campaign-access.mjs';
 import { jvmEnvironment, permittedPeer } from './boundary.mjs';
 import { ItemAccess, RequestError, browserCookie, freshSeat } from './access.mjs';
 import { createServer } from 'node:http';
@@ -41,9 +41,9 @@ const assets = new Map();
 const tableFile = process.env.AETHERION_TABLE_FILE;
 const campaignMode = process.env.AETHERION_CAMPAIGN === '1';
 if (campaignMode && tableFile) throw Error('Campaign and table-passage modes cannot be combined');
-const campaign = campaignMode ? new CampaignAccess(sampleRoot, campaignRunner(home)) : null;
+const campaign = campaignMode ? new CampaignAccess(sampleRoot, await campaignRuntime(home, sampleRoot)) : null;
 if (campaign) {
-  const modules = (await readdir(client)).filter(name => /^campaign(?:-[a-z]+)?\.mjs$/.test(name));
+  const modules = (await readdir(client)).filter(name => /^campaign(?:-[a-z]+)*\.mjs$/.test(name));
   for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
     ['campaign.css', 'text/css; charset=utf-8'], ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {
     assets.set(name === 'campaign.html' ? '/campaign' : '/client/' + name,

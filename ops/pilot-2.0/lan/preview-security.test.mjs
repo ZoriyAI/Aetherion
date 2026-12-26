@@ -27,6 +27,14 @@ test('JAVA_HOME is forwarded only if supplied and arbitrary environment secrets 
   assert.ok(!('JAVA_HOME' in jvmEnvironment({})));
 });
 
+test('item and phone JVM environment never receives Jev configuration or credentials', () => {
+  const env = jvmEnvironment({PATH:'/bin', HOME:'/private',
+    AETHERION_JEV_CONFIG:'/private/test-only/jev.json', AETHERION_JEV_ENABLED:'1',
+    AETHERION_JEV_MODEL:'untrusted-model', AETHERION_JEV_KEY_FILE:'/private/ignored.key',
+    AETHERION_JEV_KEY:'synthetic-jev-key-must-not-pass', TYPESAFE_API_KEY:'synthetic-provider-key-must-not-pass'});
+  assert.deepEqual(env, {PATH:'/bin', HOME:'/private', LANG:'C.UTF-8', JAVA_OPTS:'-Xmx192m'});
+});
+
 test('verified extraction is reused and modified jars or the wrong ZIP are refused', () => {
   const dir = mkdtempSync(join(tmpdir(), 'p2-distribution-'));
   const zip = join(dir, 'sample.zip');

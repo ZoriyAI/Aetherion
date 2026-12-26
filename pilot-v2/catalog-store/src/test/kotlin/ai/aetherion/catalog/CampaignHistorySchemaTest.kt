@@ -16,7 +16,7 @@ class CampaignHistorySchemaTest {
         val retained = Files.createTempDirectory("aetherion-history-schema-")
         val path = retained.resolve("saves.sqlite")
         val save = sampleSave().copy(stateVersion = 1)
-        val first = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, "initial")
+        val first = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, """{"image":"initial"}""")
         val second = first.copy(key = "weapon-2")
         SqliteCampaignStorageAdapter(path, retained.resolve("backups")).use { storage ->
             storage.transaction { tx ->
@@ -51,7 +51,7 @@ class CampaignHistorySchemaTest {
         val path = retained.resolve("saves.sqlite")
         val left = sampleSave("left").copy(stateVersion = 1)
         val right = left.copy(campaignId = CampaignId("right"))
-        val obj = ObjectVersion("weapon", "WEAPON", null, null, "initial")
+        val obj = ObjectVersion("weapon", "WEAPON", null, null, """{"image":"initial"}""")
         SqliteCampaignStorageAdapter(path, retained.resolve("backups")).use { storage ->
             storage.transaction { tx ->
                 listOf(left, right).forEach { save ->
@@ -66,7 +66,7 @@ class CampaignHistorySchemaTest {
                 connection.createStatement().use { query ->
                     query.executeUpdate(
                         "INSERT INTO campaign_object_versions(object_pk,event_pk,previous_version_pk,ordinal,state) " +
-                            "SELECT r.object_pk,l.event_pk,r.version_pk,1,'forged' " +
+                            "SELECT r.object_pk,l.event_pk,r.version_pk,1,'{}' " +
                             "FROM campaign_object_trail l CROSS JOIN campaign_object_trail r " +
                             "WHERE l.campaign_id='left' AND r.campaign_id='right'",
                     )
@@ -90,7 +90,7 @@ class CampaignHistorySchemaTest {
                     historyEvent(
                         4,
                         "IMPORT",
-                        objects = listOf(ObjectVersion("hero", "HERO", "class:fighter", null, "known image")),
+                        objects = listOf(ObjectVersion("hero", "HERO", "class:fighter", null, """{"image":"known"}""")),
                     ),
                 )
             }

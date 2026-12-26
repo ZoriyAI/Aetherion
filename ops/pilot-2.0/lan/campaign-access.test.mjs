@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, writeFile, readFile, stat, symlink } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { CampaignAccess, campaignBody, campaignEnvironment, campaignEnvelope, campaignRunner, campaignLimits } from './campaign-access.mjs';
+import { CampaignAccess, campaignBody, campaignEnvironment, campaignEnvelope, campaignRunner, campaignLimits, campaignRuntime, campaignMetrics } from './campaign-access.mjs';
 
 const owner = 'a'.repeat(64), other = 'b'.repeat(64);
 const fresh = () => mkdtemp(join(tmpdir(), 'aetherion-campaign-contract-'));
@@ -75,16 +75,21 @@ test('framing is bounded and exact malformed/duplicate JSON reaches strict Kotli
   assert.deepEqual(await campaignBody(request(invalid)), invalid);
 });
 
-test('key file path, model and recall are server-only allowlisted; raw key, JVM injection and proxies stay out', () => {
+test('only server AI settings and the Jev config path are allowlisted; raw keys, JVM injection and proxies stay out', () => {
   const env = campaignEnvironment({PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk',
     AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model', AETHERION_RECALL:'0',
     AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_AI_KEY:'synthetic-key-must-not-pass',
+    AETHERION_JEV_CONFIG:'/private/test-only/jev.json', AETHERION_JEV_KEY:'synthetic-jev-key-must-not-pass',
+    AETHERION_JEV_ENABLED:'1', AETHERION_JEV_MODEL:'untrusted-model', AETHERION_JEV_KEY_FILE:'/private/ignored.key',
+    TYPESAFE_API_KEY:'synthetic-provider-key-must-not-pass',
     JAVA_OPTS:'injected', JAVA_TOOL_OPTIONS:'injected', JDK_JAVA_OPTIONS:'injected',
     HTTP_PROXY:'private', AETHERION_CAMPAIGN:'1', EXAMPLE_SECRET:'secret'});
   assert.deepEqual(env, {PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk', LANG:'C.UTF-8',
     JAVA_OPTS:'-Xmx192m', AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model',
-    AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_RECALL:'0'});
+    AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_RECALL:'0',
+    AETHERION_JEV_CONFIG:'/private/test-only/jev.json'});
   assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_AI_KEY_FILE'));
+  assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_JEV_CONFIG'), 'absent config must remain absent');
 });
 
 test('JVM deadline covers two sequential model read/connect budgets and commit overhead', () => {
@@ -137,4 +142,30 @@ test('real child stdin preserves exact bytes; timeout and noisy output fail clos
   await assert.rejects(run(captured, read), {status:503});
   await writeFile(script, 'printf "%2048s" "x"\n');
   await assert.rejects(campaignRunner(home, process.env, {timeout:1000,output:1024})(captured, read), {status:503});
+});
+
+test('campaign JVM uses its private scratch with spaces, rejecting a symlink and option injection', async () => {
+  const home = await fresh(), samples = join(home, 'private table');
+  await mkdir(join(home, 'bin'));
+  await writeFile(join(home, 'bin', 'server-app'), `cat >/dev/null
+echo "$JAVA_OPTS" > "$3"
+echo '{"status":200,"view":null}'
+`);
+  const run = await campaignRuntime(home, samples);
+  const capture = join(home, 'options');
+  await run(capture, read);
+  const scratch = join(samples, 'jvm-tmp');
+  assert.equal((await stat(scratch)).mode & 0o777, 0o700);
+  assert.equal((await readFile(capture, 'utf8')).trim(), "-Xmx192m '-Djava.io.tmpdir=" + scratch + "'");
+  await symlink(samples, join(home, 'jvm-tmp'));
+  await assert.rejects(campaignRuntime(home, home), {status:503});
+  await assert.rejects(campaignRuntime(home, home + "' -Xmx2g '"), {status:503});
+});
+
+test('transport measurements are opt-in and never forward arbitrary stderr or context', () => {
+  const row = 'STORY_METRICS role=TACTIC calls=1 transportRetries=0 ms=124 completed=true input=null output=16';
+  assert.equal(campaignEnvironment({AETHERION_STORY_METRICS:'1'}).AETHERION_STORY_METRICS, '1');
+  assert.equal(campaignEnvironment({AETHERION_STORY_METRICS:'true'}).AETHERION_STORY_METRICS, undefined);
+  const bad = ['private', 'prefix ' + row, row + ' private', row.replace('TACTIC', 'private'), row.replace('16', '-1')];
+  assert.deepEqual(campaignMetrics([row, ...bad].join('\n')), [row]);
 });

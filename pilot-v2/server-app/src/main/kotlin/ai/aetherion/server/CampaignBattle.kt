@@ -18,6 +18,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     val group by lazy { PartyBattle(this, catalog, profile) }
     private val profile by lazy { CampaignBattleProfile(catalog, weapons, cure) }
 
+    val casting get() = profile.casting
     val residentMaximum get() = profile.maximumHp
 
     fun canPrepareCure(basis: ClassBasis): Boolean = cure.canPrepare(basis)

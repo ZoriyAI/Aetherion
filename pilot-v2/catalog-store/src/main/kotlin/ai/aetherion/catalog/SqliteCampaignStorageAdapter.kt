@@ -13,7 +13,7 @@ class SqliteCampaignStorageAdapter(private val path: Path, private val backupDir
     CampaignStoragePort,
     AutoCloseable {
     private var connection = openSaves(path, backupDirectory)
-    private var historyMigrationPending = !hasCampaignWeaponHistory(connection)
+    private var historyMigrationPending = !hasCampaignHistoryIntegrity(connection)
 
     @Synchronized
     override fun gameId(id: CampaignId): String? = storageOperation("saves.gameId") {

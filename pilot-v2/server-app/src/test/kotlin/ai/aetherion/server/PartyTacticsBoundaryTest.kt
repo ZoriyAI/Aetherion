@@ -27,9 +27,11 @@ internal class PartyTacticsBoundaryTest : PartyTacticsFixture() {
         faces.addAll(listOf(20, 1))
         invite("resident:second")
         val before = saved()
+        val legal = withParty { _, _, current -> current.legal }
         action = "RETREAT:resident:opening"
         say("Я отступаю от противника")
         assertFalse(requests.last().has("turnHistory"))
+        assertEquals(legal, requests.last()["battle"]["legal"].map { it.asText() })
         assertEquals(before.party, saved().party)
         assertEquals(before.actors, saved().actors)
         assertTrue(faces.isEmpty())
@@ -48,6 +50,7 @@ internal class PartyTacticsBoundaryTest : PartyTacticsFixture() {
         val request = requests.last()
         val history = request["turnHistory"]
         assertTrue(request["battle"]["reaction"].asBoolean())
+        assertEquals(listOf("ACCEPT", "DECLINE"), request["battle"]["legal"].map { it.asText() })
         assertEquals("p1", history["actor"].asText())
         assertEquals(1, history["decisions"].size())
         assertEquals("RETREAT:resident:opening", history["decisions"][0]["order"].asText())

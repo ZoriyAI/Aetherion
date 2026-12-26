@@ -1,0 +1,22 @@
+package ai.aetherion.server
+
+import com.fasterxml.jackson.databind.JsonNode
+
+internal enum class CampaignSpell(val id: String) {
+    HEALING_WORD("spell:healing-word"),
+    FIRE_BOLT("spell:fire-bolt"),
+}
+
+internal fun CampaignSessionV2.selectSpells(input: JsonNode?, engine: CampaignBattle): Map<String, List<String>> {
+    if (input == null) return spells
+    require(input.isArray && !input.isEmpty && input.size() <= CampaignSpell.entries.size)
+    val choices = input.map { requireNotNull(it.textValue()) }
+    checkChoices(choices, base.active, engine)
+    return spells + (base.active to choices)
+}
+
+internal fun CampaignSessionV2.checkChoices(choices: List<String>, seat: String, engine: CampaignBattle) {
+    val basis = base.story.group.heroes.single { it.seat == seat }.basis
+    require(choices.isNotEmpty() && choices.distinct().size == choices.size)
+    require(engine.casting.options(basis).map { it.id }.containsAll(choices))
+}

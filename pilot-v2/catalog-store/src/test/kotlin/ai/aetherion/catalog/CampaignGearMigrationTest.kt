@@ -13,8 +13,8 @@ import java.sql.DriverManager
 
 class CampaignGearMigrationTest {
     @Test
-    fun `V1 through V4 reads preserve bytes and first GEAR write backs up original schema`() {
-        (1..4).forEach(::assertGearLegacyVersion)
+    fun `V1 through V5 reads preserve bytes and first GEAR write backs up original schema`() {
+        (1..5).forEach(::assertGearLegacyVersion)
     }
 
     @Test
@@ -87,7 +87,7 @@ private fun createGearLegacySave(path: Path, version: Int, image: String = gearW
 }
 
 private fun assertGearUpgrade(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("5", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("6", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
     assertEquals(
         "1:hero:p1:1,2:hero:p2:0",
         queryTestText(

@@ -46,7 +46,8 @@ internal class CombatChecks(private val rolls: CombatRolls) {
     private fun attack(state: CombatState, trigger: Trigger, op: Effect.AttackRoll, source: Combatant, target: Combatant): CombatState {
         require(!source.unableToAct && source.canStrike(trigger.target) && op.path.directPath)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
-        val effects = attackModifiers(source, target, op.path, state.metric) + state.fear(source, trigger.target, op.path)
+        val effects = attackModifiers(source, target, op.path, state.metric) + state.fear(source, trigger.target, op.path) +
+            state.rangedAttackModifiers(trigger, op)
         val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects + state.masteryAttackModifiers(trigger))
         return state.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
     }

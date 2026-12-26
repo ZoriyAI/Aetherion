@@ -16,7 +16,7 @@ internal fun historyEvent(
     verb: String,
     operation: String = "operation-$revision",
     objects: List<ObjectVersion> = emptyList(),
-) = CampaignEvent(revision, operation, "p1", verb, "verified input $revision", "exact delta $revision", objects)
+) = CampaignEvent(revision, operation, "p1", verb, """{"verifiedInput":$revision}""", """{"exactDelta":$revision}""", objects)
 
 abstract class CampaignHistoryContractTest {
     protected abstract fun withStorage(action: (CampaignStoragePort) -> Unit)
@@ -25,7 +25,7 @@ abstract class CampaignHistoryContractTest {
     fun `history preserves ordered exact revisions and isolates same keys in forked campaigns`() = withStorage { storage ->
         val first = sampleSave("left").copy(stateVersion = 1)
         val second = first.copy(campaignId = CampaignId("right"))
-        val obj = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, "initial")
+        val obj = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, """{"image":"initial"}""")
         val created = historyEvent(1, "CREATE", objects = listOf(obj))
         storage.transaction { tx ->
             tx.save(first)
@@ -33,7 +33,7 @@ abstract class CampaignHistoryContractTest {
             tx.save(second)
             tx.appendEvent(second.campaignId, created)
         }
-        val changed = historyEvent(2, "SPEAK", objects = listOf(obj.copy(state = "changed")))
+        val changed = historyEvent(2, "SPEAK", objects = listOf(obj.copy(state = """{"image":"changed"}""")))
         storage.transaction { tx ->
             tx.save(first.copy(stateVersion = 2, payload = "changed"), 1)
             tx.appendEvent(first.campaignId, changed)

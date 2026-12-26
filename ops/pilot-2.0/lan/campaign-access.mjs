@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, lstat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { jvmEnvironment } from './boundary.mjs';
 import { RequestError } from './access.mjs';
 
@@ -12,10 +12,18 @@ const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(stat
 
 export function campaignEnvironment(source) {
   const environment = jvmEnvironment(source);
-  for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE', 'AETHERION_RECALL']) {
+  for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE', 'AETHERION_RECALL',
+    'AETHERION_JEV_CONFIG']) {
     if (source[name] !== undefined) environment[name] = source[name];
   }
+  if (source.AETHERION_STORY_METRICS === "1") environment.AETHERION_STORY_METRICS = "1";
   return environment;
+}
+
+// Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
+export function campaignMetrics(stderr) {
+  const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
+  return stderr.split(/\r?\n/u).filter(line => sample.test(line));
 }
 
 export function campaignEnvelope(stdout) {
@@ -33,14 +41,26 @@ export function campaignEnvelope(stdout) {
   return value;
 }
 
-export function campaignRunner(home, source = process.env, limits = campaignLimits) {
+// Gradle's launcher parses JAVA_OPTS with xargs. Only insert a server-owned, single quoted argument.
+export async function campaignRuntime(home, sampleRoot) {
+  const scratch = resolve(sampleRoot, 'jvm-tmp');
+  requireThat(!/[\r\n']/.test(scratch), 503);
+  await privateDirectory(scratch);
+  return campaignRunner(home, process.env, campaignLimits, scratch);
+}
+
+export function campaignRunner(home, source = process.env, limits = campaignLimits, scratch = null) {
   const env = campaignEnvironment(source);
+  if (scratch) env.JAVA_OPTS += " '-Djava.io.tmpdir=" + scratch + "'";
   return (dir, bytes) => new Promise((resolve, reject) => {
     const args = ['bin/server-app', '--campaign', 'data/catalog-v2.sqlite', dir];
     let inputError;
     const child = execFile('/bin/bash', args, {
       cwd: home, env, timeout: limits.timeout, maxBuffer: limits.output, killSignal: 'SIGKILL',
-    }, (error, stdout) => {
+    }, (error, stdout, stderr) => {
+      if (env.AETHERION_STORY_METRICS === '1') {
+        for (const sample of campaignMetrics(stderr)) console.error(sample);
+      }
       if (error || inputError) return reject(new RequestError(503));
       try { resolve(campaignEnvelope(stdout)); }
       catch { reject(new RequestError(503)); }

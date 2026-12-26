@@ -27,6 +27,7 @@ internal class CampaignBattleProfile(
     catalog: SqliteCatalogAdapter,
     private val weapons: CampaignWeapons = CampaignWeapons(catalog),
     val cure: CampaignBattleCure = CampaignBattleCure(catalog),
+    val casting: CampaignCasting = CampaignCasting(catalog),
 ) {
     val npc = ActorId("npc")
     val path = SightLine(Cover.NONE, false)

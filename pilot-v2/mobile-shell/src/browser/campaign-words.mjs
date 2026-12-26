@@ -1,10 +1,11 @@
 import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
+import {spellWords} from './campaign-spellwords.mjs';
 // Literal messages have no grammatical interpolation or rule semantics.
 export const words = {
   RU: {
     ...equipment.RU,
-    ...gearWords.RU,
+    ...gearWords.RU, ...spellWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
     CONTINUE:'Начать новый вечер', groupCombat:'Общая схватка', groupHelp:'Основной противник включён. Других жителей выбирайте отдельно. Каждый приглашённый герой решит за себя.',
     primaryOpponent:'Основной противник', inviteHeroes:'Пригласить героев', confirmGroup:'Подтвердить общую схватку',
@@ -115,7 +116,7 @@ export const words = {
     ruleWait:'Исход ещё не определён. Нужен проверенный расчёт по правилам. Можно уточнить намерение или отменить его.',
     rulePlan:'Ведущий предложил проверку. Бросок выполняет движок по подтверждённому листу героя.',roll:'Выполнить проверку', lastRoll:'Проверка движка',
     die:'Кость',dice:'Все кости проверки',total:'Итог',dc:'Сложность',success:'Успех',failure:'Неудача',outcome:'Последствие',onSuccess:'При успехе',onFailure:'При неудаче',skill:'Навык',ability:'Характеристика',
-    sheet:'Лист героя',saveSheet:'Подтвердить лист героя',sheetHelp:'Итоговые характеристики и выбранные владения проверит сервер. Этот лист пока не охватывает вид, черты и заклинания.',
+    sheet:'Лист героя',saveSheet:'Подтвердить лист героя',sheetHelp:'Итоговые характеристики и выбранные владения проверит сервер. Лист пока не охватывает вид, черты и полный выбор заклинаний.',
     strength:'Сила',dexterity:'Ловкость',constitution:'Телосложение',intelligence:'Интеллект',wisdom:'Мудрость',charisma:'Харизма',
     classSkills:'Навыки класса',expertise:'Компетентность',background:'Предыстория',armor:'Доспех',defense:'Формула защиты',order:'Божественный или первобытный порядок',
     hp:'Хиты',ac:'Класс Доспеха',proficiency:'Бонус мастерства',none:'Нет',STANDARD:'Обычная защита',BARBARIAN:'Защита варвара',MONK:'Защита монаха',
@@ -125,7 +126,7 @@ export const words = {
   },
   EN: {
     ...equipment.EN,
-    ...gearWords.EN,
+    ...gearWords.EN, ...spellWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
     CONTINUE:'Begin another evening', groupCombat:'Group combat', groupHelp:'The primary foe is included. Choose other residents individually. Each invited hero decides for themselves.',
     primaryOpponent:'Primary foe', inviteHeroes:'Invite heroes', confirmGroup:'Confirm group combat',
@@ -236,7 +237,7 @@ export const words = {
     ruleWait:'The outcome has not been determined. A verified rules calculation is needed. Clarify your intention or cancel it.',
     rulePlan:'The GM proposes a check. The engine rolls using your confirmed character sheet.',roll:'Make the check',lastRoll:'Engine check',
     die:'Die',dice:'All check dice',total:'Total',dc:'Difficulty Class',success:'Success',failure:'Failure',outcome:'Consequence',onSuccess:'On success',onFailure:'On failure',skill:'Skill',ability:'Ability',
-    sheet:'Character sheet',saveSheet:'Confirm character sheet',sheetHelp:'The server validates final ability scores and chosen proficiencies. This sheet does not yet cover species, feats or spells.',
+    sheet:'Character sheet',saveSheet:'Confirm character sheet',sheetHelp:'The server validates final ability scores and chosen proficiencies. The sheet does not yet cover species, feats or the full spell selection.',
     strength:'Strength',dexterity:'Dexterity',constitution:'Constitution',intelligence:'Intelligence',wisdom:'Wisdom',charisma:'Charisma',
     classSkills:'Class skills',expertise:'Expertise',background:'Background',armor:'Armor',defense:'Defense formula',order:'Divine or primal order',
     hp:'Hit Points',ac:'Armor Class',proficiency:'Proficiency Bonus',none:'None',STANDARD:'Standard defense',BARBARIAN:'Barbarian defense',MONK:'Monk defense',

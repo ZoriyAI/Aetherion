@@ -34,8 +34,10 @@ internal object CampaignDelta {
     private fun tree(state: CampaignSessionV2?): ObjectNode {
         if (state == null) return trialJson.createObjectNode()
         val tree = trialJson.valueToTree<ObjectNode>(state)
+        if (state.tacticalPlan == null) tree.remove("tacticalPlan")
         if (state.pack == null) tree.remove("pack")
         if (state.training.isEmpty()) tree.remove("training")
+        if (state.spells.isEmpty()) tree.remove("spells")
         if (state.replayGear == null) tree.remove("replayGear")
         if (state.party == null) tree.remove("party")
         if (state.rally == null) tree.remove("rally")
@@ -45,12 +47,19 @@ internal object CampaignDelta {
     fun decodeCurrent(payload: String): CampaignSessionV2 {
         val tree = trialJson.readValue(payload, ObjectNode::class.java)
         require(tree.has("rally") && tree.has("party"))
-        if (listOf("pack", "replayGear", "training").none { tree.has(it) }) return decodeHistory(tree)
+        if (listOf("pack", "replayGear", "training").none { tree.has(it) }) {
+            require(!tree.has("spells"))
+            return decodeHistory(tree)
+        }
+        if (!tree.has("tacticalPlan")) tree.putNull("tacticalPlan")
+        if (!tree.has("spells")) tree.putObject("spells")
         return trialJson.treeToValue(tree, CampaignSessionV2::class.java)
     }
 
     fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
         val complete = tree.deepCopy()
+        if (!complete.has("tacticalPlan")) complete.putNull("tacticalPlan")
+        if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("pack")) complete.putNull("pack")
         if (!complete.has("training")) complete.putObject("training")
         if (!complete.has("replayGear")) complete.putNull("replayGear")
@@ -63,7 +72,7 @@ internal object CampaignDelta {
     // without rewriting earlier formats or reordering embedded receipts and historic maps.
     private fun hash(root: ObjectNode): String {
         val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
-        for (name in listOf("rally", "party", "pack", "training", "replayGear")) {
+        for (name in listOf("rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan")) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }
         }
         val bytes = trialJson.writeValueAsBytes(ordered)

@@ -75,7 +75,23 @@ internal class CampaignReplayIntegrityTest : CampaignRuntimeFixture() {
         send(CampaignVerb.CONFIRM)
         val history = events()
         val clock = history.flatMap { it.objects }.filter { it.key == "clock:world" }
-        assertEquals(listOf("0", "60", "120"), clock.map { it.state })
+        assertEquals(listOf(0, 60, 120).map { "{\"minute\":$it}" }, clock.map { it.state })
+        val legacy = history.map { event ->
+            event.copy(
+                objects = event.objects.map { image ->
+                    if (image.key == "clock:world") {
+                        image.copy(state = trialJson.readTree(image.state).required("minute").asText())
+                    } else {
+                        image
+                    }
+                },
+            )
+        }
+        assertEquals(120L, CampaignChronicle.restore(legacy).minute)
+        val wrong = legacy.map { event ->
+            event.copy(objects = event.objects.map { if (it.key == "clock:world") it.copy(state = "999") else it })
+        }
+        assertThrows(IllegalArgumentException::class.java) { CampaignChronicle.restore(wrong) }
         assertTrue(history.drop(4).none { "Первая встреча" in it.delta })
         assertEquals(60L, CampaignChronicle.restore(history.take(6)).minute)
         assertEquals(120L, CampaignChronicle.restore(history).minute)

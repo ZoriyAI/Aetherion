@@ -34,6 +34,14 @@ internal class PartyBattleActions(
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
+        "HEALING_WORD", "FIRE_BOLT" -> profile.casting.perform(
+            CampaignSpell.valueOf(kind),
+            sheets.getValue(frame.order.current),
+            frame,
+            target,
+            frame.state.fighters.keys - sheets.keys,
+            combat,
+        )
         "STRIKE", "WEAPON" -> strike(frame, target, kind == "WEAPON")
         else -> strike(frame, target, true, PartyWeaponMasteryOrder.valueOf(kind))
     }

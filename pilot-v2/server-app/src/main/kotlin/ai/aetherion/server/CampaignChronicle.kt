@@ -66,10 +66,17 @@ internal object CampaignChronicle {
         var previous: CampaignSessionV2? = null
         for (event in events) {
             val current = replay(root, event, previous)
-            require(event.objects == CampaignObjects.changes(previous, current)) { "Object history does not match event" }
+            require(matchesObjects(event, previous, current)) { "Object history does not match event" }
             previous = current
         }
         return requireNotNull(previous)
+    }
+
+    private fun matchesObjects(event: CampaignEvent, previous: CampaignSessionV2?, current: CampaignSessionV2): Boolean {
+        val expected = CampaignObjects.changes(previous, current)
+        if (event.objects == expected) return true
+        // Before Flyway V6 the sole scalar image was the decimal world minute. Match its exact value and identity.
+        return event.objects == expected.map { if (it.key == "clock:world") it.copy(state = current.minute.toString()) else it }
     }
 
     private fun replay(tree: ObjectNode, event: CampaignEvent, before: CampaignSessionV2?): CampaignSessionV2 {

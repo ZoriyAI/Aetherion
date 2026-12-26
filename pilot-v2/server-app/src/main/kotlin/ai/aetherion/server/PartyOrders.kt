@@ -16,6 +16,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
             current.npc -> {
                 require(cmd.verb == CampaignVerb.NPC_STEP)
                 cmd.fields()
+                if (game.tacticalPlan != null && !current.reaction) return execute(game, current, "END_TURN")
                 choose(game, current, null)
                     ?: throw StorageFailure.Unavailable("Invalid resident tactic", IllegalStateException("UNKNOWN"))
             }
@@ -26,8 +27,17 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
                 cmd.text("order")
             }
         }
-        require(key in current.legal)
-        return { game.withParty(engine.group.act(game, current, key)) }
+        return execute(game, current, key)
+    }
+
+    private fun execute(game: CampaignSessionV2, current: PartyResult, key: String): () -> CampaignSessionV2 {
+        val plan = if (current.npc) TacticalPlan.open(key, current, game.base.revision + 1) else null
+        val step = plan?.step ?: key
+        require(step in current.legal)
+        return {
+            val after = engine.group.act(game, current, step)
+            game.withParty(after).copy(tacticalPlan = (plan ?: game.tacticalPlan)?.retained(after))
+        }
     }
 
     private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): Narration {
@@ -39,42 +49,31 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         }
         require(line.kind == MoveKind.FREE)
         val proposal = choose(game, current, line)
-        val prompt = proposal?.let { describe(game, it) } ?: "Уточните действие и цель."
-        return Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
-    }
-
-    private fun targetName(game: CampaignSessionV2, target: String) = game.base.story.group.heroes.find { it.seat == target }?.character
-        ?: game.residents.keys().find { it.instance == target }?.let { game.residents.person(it, game.base.story.world) }
-
-    private fun describe(game: CampaignSessionV2, key: String): String {
-        val target = key.substringAfter(':', "")
-        val name = targetName(game, target)
-        val action = when (key.substringBefore(':')) {
-            "CURE" -> "Лечение ран с расходом действия и ячейки"
-            "WEAPON" -> "Атака оружием"
-            "SAP", "SLOW", "VEX", "TOPPLE", "PUSH5", "PUSH10" -> "Атака с мастерством оружия"
-            "STRIKE" -> "Безоружный удар"
-            "RETREAT" -> "Шаг от цели"
-            "APPROACH" -> "Шаг к цели"
-            else -> return "Подтвердите действие или уточните намерение."
+        val prompt = partyPrompt(proposal) { target ->
+            game.base.story.group.heroes.find { hero -> hero.seat == target }?.character
+                ?: game.residents.keys().find { resident -> resident.instance == target }
+                    ?.let { resident -> game.residents.person(resident, game.base.story.world) }
         }
-        return "$action. Цель — ${requireNotNull(name)}?"
+        return Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
     }
 
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?): String? {
         val story = game.base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
+        val candidates = PartyTactics.candidates(current)
         val scene = mutableMapOf<String, Any?>(
             "person" to actor?.let { game.residents.person(it, story.world) },
             "need" to actor?.let { game.residents.need(it, story.world) },
-            "battle" to current.view(game),
+            "battle" to (current.view(game) + ("legal" to candidates)),
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
+        val plans = TacticalPlan.options(current, candidates)
+        if (plans.isNotEmpty()) scene["planOptions"] = plans
         if (current.npc) scene["turnHistory"] = PartyTactics.history(current)
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
         val key = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
-        return key.takeIf { it in current.legal }
+        return key.takeIf { it in candidates || it in plans }
     }
 }
 
@@ -86,4 +85,36 @@ private fun partyReaction(cmd: CampaignCommand): String {
     val selection = cmd.text("mastery")
     require(selection in setOf("SAP", "SLOW", "VEX"))
     return "ACCEPT_" + selection
+}
+
+private val selfPrompts = mapOf(
+    "DISENGAGE" to "Использовать Отход и потратить действие?",
+    "STAND" to "Встать, потратив часть перемещения?",
+    "END_TURN" to "Завершить ход?",
+)
+
+private val targetActions = mapOf(
+    "WEAPON" to "Атака оружием",
+    "STRIKE" to "Безоружный удар",
+    "RETREAT" to "Шаг от цели",
+    "APPROACH" to "Шаг к цели",
+    "HEALING_WORD" to "Лечащее слово с расходом бонусного действия и ячейки",
+    "FIRE_BOLT" to "Огненный снаряд с расходом действия без ячейки",
+    "CURE" to "Лечение ран с расходом действия и ячейки",
+    "SAP" to "Атака с ослаблением",
+    "SLOW" to "Атака с замедлением",
+    "VEX" to "Атака с досаждением",
+    "TOPPLE" to "Атака с опрокидыванием",
+    "PUSH5" to "Атака с отталкиванием на 5 футов",
+    "PUSH10" to "Атака с отталкиванием на 10 футов",
+)
+
+internal fun partyPrompt(key: String?, targetName: (String) -> String?): String {
+    val ask = "Уточните действие и цель."
+    if (key == null) return ask
+    selfPrompts[key]?.let { return it }
+    val action = targetActions[key.substringBefore(':')] ?: return ask
+    val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
+    val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask
+    return "$action. Цель — $name?"
 }

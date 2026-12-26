@@ -15,6 +15,7 @@ export function validateCampaignView(view) {
   validateGroupView(view);
   validateGearView(view);
   validateTrainingView(view);
+  validateSpellView(view);
   return view;
 }
 function validateContent(view) {
@@ -84,7 +85,7 @@ function validateRuntimeView(view) {
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
 function targetOrder(value) {
-  return typeof value === 'string' && /^(STRIKE|WEAPON|APPROACH|RETREAT|CURE|SAP|VEX|SLOW|PUSH5|PUSH10|TOPPLE):(p[1-4]|resident:(opening|second|third))$/.test(value);
+  return typeof value === 'string' && /^(STRIKE|WEAPON|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|SAP|VEX|SLOW|PUSH5|PUSH10|TOPPLE):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -128,6 +129,15 @@ function validateGroupView(view) {
   for (const order of battle.legal) {
     if (targetOrder(order) && (!grouped || !battle.members.some(member => member.id === order.slice(order.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
   }
+}
+export function spellList(value) {
+  return Array.isArray(value) && value.every(id => typeof id === 'string' && /^spell:[a-z]+(?:-[a-z]+)*$/.test(id))
+    && new Set(value).size === value.length;
+}
+function validateSpellView(view) {
+  if (!Object.hasOwn(view,'spellOptions') && !Object.hasOwn(view,'selectedSpells')) return;
+  if (view.phase !== 'PLAY' || !spellList(view.spellOptions) || !spellList(view.selectedSpells)
+    || view.sheet && view.spellOptions.length || !view.sheet && view.selectedSpells.length) throw Error('INVALID_RESPONSE');
 }
 function validateWeaponView({weaponOptions, equippedWeapon}) {
   const identity = value => typeof value === 'string' && /^weapon:[a-z]+(?:-[a-z]+)*$/.test(value);

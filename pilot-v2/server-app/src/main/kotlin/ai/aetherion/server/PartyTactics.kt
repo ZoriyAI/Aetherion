@@ -4,6 +4,8 @@ import ai.aetherion.domain.Point3
 
 /** Private model input only; recorded replay supplies facts, never a new combat restriction. */
 internal object PartyTactics {
+    fun candidates(current: PartyResult): List<String> = PartyTacticsCandidates.select(current)
+
     fun history(current: PartyResult): PartyTacticsTurn {
         val log = current.journal
         val chronological = current.turnFrames

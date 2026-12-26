@@ -28,9 +28,11 @@ internal data class CampaignSessionV2(
     val pack: CampaignPack? = null,
     val training: Map<String, List<String>> = emptyMap(),
     val replayGear: Map<String, HeldWeapon>? = null,
+    val spells: Map<String, List<String>> = emptyMap(),
+    val tacticalPlan: TacticalPlan? = null,
 ) {
     init {
-        require(actors.keys.containsAll(prepared))
+        require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
         require(minute >= 0 && actors.keys == base.sheets.keys)
         actors.forEach { (seat, actor) ->
             require(actor.hero == seat)
@@ -50,14 +52,17 @@ internal data class CampaignSessionV2(
         equipped[seat],
         seat in prepared,
         training[seat].orEmpty().toSet(),
+        spells[seat].orEmpty().map { id -> CampaignSpell.entries.single { it.id == id } }.toSet(),
     )
 
     fun validate(engine: CampaignBattle) {
         residents.validate(base, engine.residentMaximum)
+        spells.forEach { (seat, choices) -> checkChoices(choices, seat, engine) }
         prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
         require(battle == null || party == null)
         require((battle == null && party == null) == residents.memories.isEmpty())
         validateRally()
+        require(tacticalPlan == null || party != null)
         require(equipped.all { (seat, item) -> seat == item.owner })
         validatePack(engine)
         validateTraining(engine)
@@ -97,6 +102,8 @@ internal data class CampaignSessionV2(
             "pack" to packView(engine, fight?.get("ended") == false),
             "training" to trainingView(engine.weapons, hero.basis),
             "runtime" to runtime?.view(),
+            "spellOptions" to if (runtime == null) engine.casting.options(hero.basis).map { it.id } else emptyList(),
+            "selectedSpells" to spells[base.active].orEmpty(),
             "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),
             "preparedCureWounds" to (base.active in prepared),
             "weaponOptions" to engine.weapons.options().filter { runtime == null || it["id"] == equipped[base.active]?.id },

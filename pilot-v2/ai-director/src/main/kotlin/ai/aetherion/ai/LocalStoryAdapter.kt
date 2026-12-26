@@ -13,6 +13,7 @@ class LocalStoryAdapter(
     port: Int = System.getenv("AETHERION_AI_PORT")?.toInt() ?: 8080,
     private val model: String = System.getenv("AETHERION_AI_MODEL") ?: "qwen4-local",
     private val keyFile: String? = System.getenv("AETHERION_AI_KEY_FILE"),
+    private val measure: (StoryMeasurement) -> Unit = ::reportStoryMeasurement,
 ) : StoryPort {
     private val json = ObjectMapper()
     private val address = URI.create("http://127.0.0.1:$port/v1/chat/completions").toURL()
@@ -21,6 +22,9 @@ class LocalStoryAdapter(
     }
 
     override fun propose(role: StoryRole, publicContext: String): String {
+        val started = System.nanoTime()
+        var usage: JsonNode? = null
+        var completed = false
         val connection = address.openConnection(Proxy.NO_PROXY) as HttpURLConnection
         return try {
             connection.apply {
@@ -36,11 +40,16 @@ class LocalStoryAdapter(
             require(connection.responseCode == 200)
             val data = connection.inputStream.use { it.readNBytes(65537) }
             require(data.size in 1..65536)
-            val choice = json.readTree(data).path("choices").single()
+            val response = json.readTree(data)
+            usage = response.path("usage")
+            val choice = response.path("choices").single()
             require(choice.path("finish_reason").asText() == "stop")
-            requireNotNull(choice.path("message").path("content").textValue())
+            requireNotNull(choice.path("message").path("content").textValue()).also { completed = true }
         } finally {
             connection.disconnect()
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val sample = StoryMeasurement(role, elapsed, completed, usage.tokens("prompt_tokens"), usage.tokens("completion_tokens"))
+            runCatching { measure(sample) }
         }
     }
 
@@ -75,7 +84,8 @@ class LocalStoryAdapter(
             StoryRole.ARCHITECT -> null
             StoryRole.GM -> if (isQuestion(data)) QUESTION_ENUMS[field] else NARRATOR_ENUMS[field]
             StoryRole.CHECK -> CHECK_ENUMS[field]
-            StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } + "UNKNOWN"
+            StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } +
+                data.path("planOptions").map { it.asText() } + "UNKNOWN"
             StoryRole.ACTIVITY -> if (field == "kind") {
                 data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK")
             } else {

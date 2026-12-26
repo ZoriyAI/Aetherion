@@ -15,11 +15,11 @@ abstract class CampaignObjectHistoryTest {
     @Test
     fun `same basis objects keep distinct identities origins and all changed states`() = withStorage { storage ->
         val save = sampleSave().copy(stateVersion = 1)
-        val first = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, "held by hero-1")
-        val second = first.copy(key = "weapon-2", state = "held by hero-2")
-        val child = first.copy(key = "weapon-derived", parent = first.key, state = "derived initial image")
+        val first = ObjectVersion("weapon-1", "WEAPON", "weapon:dagger", null, """{"image":"held by hero-1"}""")
+        val second = first.copy(key = "weapon-2", state = """{"image":"held by hero-2"}""")
+        val child = first.copy(key = "weapon-derived", parent = first.key, state = """{"image":"derived initial image"}""")
         val created = historyEvent(1, "CREATE", objects = listOf(child, first, second))
-        val changed = historyEvent(2, "SPEAK", objects = listOf(first.copy(state = "changed")))
+        val changed = historyEvent(2, "SPEAK", objects = listOf(first.copy(state = """{"image":"changed"}""")))
         val gone = historyEvent(3, "SPEAK", objects = listOf(first.copy(state = null)))
         storage.transaction { tx ->
             tx.save(save)
@@ -32,7 +32,7 @@ abstract class CampaignObjectHistoryTest {
         assertEquals(listOf(created, changed, gone), storage.history(save.campaignId, -1, 3))
         assertNotEquals(first.key, second.key)
         assertEquals(
-            listOf(first.state, "changed", null),
+            listOf(first.state, """{"image":"changed"}""", null),
             storage.history(save.campaignId, -1, 3)
                 .flatMap { it.objects }.filter { it.key == first.key }.map { it.state },
         )
@@ -41,7 +41,7 @@ abstract class CampaignObjectHistoryTest {
     @Test
     fun `identity changes missing parents cycles and missing initial images roll back`() = withStorage { storage ->
         val save = sampleSave().copy(stateVersion = 1)
-        val first = ObjectVersion("first", "WEAPON", "weapon:dagger", null, "initial")
+        val first = ObjectVersion("first", "WEAPON", "weapon:dagger", null, """{"image":"initial"}""")
         val created = historyEvent(1, "CREATE", objects = listOf(first))
         storage.transaction {
             it.save(save)
@@ -70,7 +70,7 @@ abstract class CampaignObjectHistoryTest {
     @Test
     fun `stored event does not retain caller mutable object list`() = withStorage { storage ->
         val save = sampleSave().copy(stateVersion = 1)
-        val obj = ObjectVersion("hero-1", "HERO", "class:fighter", null, "initial")
+        val obj = ObjectVersion("hero-1", "HERO", "class:fighter", null, """{"image":"initial"}""")
         val objects = mutableListOf(obj)
         storage.transaction { tx ->
             tx.save(save)

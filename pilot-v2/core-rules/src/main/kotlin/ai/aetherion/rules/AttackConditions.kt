@@ -24,7 +24,7 @@ private fun visibilityModifiers(attacker: Combatant, defender: Combatant, sight:
     if (sight.obscured || unseen(defender, sight.attackerDetectsInvisible)) add(Modifier.Disadvantage)
 }
 
-private fun unseen(subject: Combatant, perceived: Boolean) = Condition.INVISIBLE in subject.conditions && !perceived
+internal fun unseen(subject: Combatant, perceived: Boolean) = Condition.INVISIBLE in subject.conditions && !perceived
 
 private val helpless = setOf(Condition.UNCONSCIOUS, Condition.PARALYZED)
 private val hindered = setOf(Condition.PRONE, Condition.BLINDED, Condition.RESTRAINED)

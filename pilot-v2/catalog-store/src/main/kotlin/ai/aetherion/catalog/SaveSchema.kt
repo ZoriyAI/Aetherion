@@ -12,14 +12,17 @@ internal fun openSaves(path: Path, backupDirectory: Path, deferHistory: Boolean 
     val absolute = path.toAbsolutePath().normalize()
     Files.createDirectories(absolute.parent)
     val url = "jdbc:sqlite:${absolute.toUri()}"
-    val flyway = configureFlyway(url)
+    // Even a metadata-only writable SQLite connection can checkpoint and truncate a retained WAL on close.
+    val inspect = inspectionUrl(absolute, url, deferHistory)
+    val flyway = configureFlyway(inspect)
     val hasPendingMigrations = pendingMigrations(flyway)
     if (deferHistory && hasPendingMigrations && canDeferHistoryMigration(flyway)) {
-        validateDeferredSchema(url, flyway)
+        validateDeferredSchema(inspect, flyway)
         return@storageOperation DriverManager.getConnection("$url?mode=ro").also { it.configureSafety() }
     }
     backupBeforeSchemaUpgrade(url, absolute, backupDirectory, hasPendingMigrations)
-    verifyOrMigrate(flyway, hasPendingMigrations)
+    val schema = if (hasPendingMigrations && inspect != url) configureFlyway(url) else flyway
+    verifyOrMigrate(schema, hasPendingMigrations)
     DriverManager.getConnection(url).also { connection ->
         connection.configureSafety()
         connection.createStatement().use {
@@ -34,6 +37,9 @@ private fun configureFlyway(url: String): Flyway = Flyway.configure()
     .locations("classpath:db/migration")
     .cleanDisabled(true)
     .load()
+
+private fun inspectionUrl(path: Path, url: String, deferHistory: Boolean): String =
+    if (deferHistory && Files.isRegularFile(path) && Files.size(path) > 0L) "$url?mode=ro" else url
 
 private fun pendingMigrations(flyway: Flyway): Boolean = try {
     flyway.info().pending().isNotEmpty()
@@ -53,10 +59,11 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     return when (info.current()?.version?.version) {
-        "1" -> pending == listOf("2", "3", "4", "5")
-        "2" -> pending == listOf("3", "4", "5")
-        "3" -> pending == listOf("4", "5")
-        "4" -> pending == listOf("5")
+        "1" -> pending == listOf("2", "3", "4", "5", "6")
+        "2" -> pending == listOf("3", "4", "5", "6")
+        "3" -> pending == listOf("4", "5", "6")
+        "4" -> pending == listOf("5", "6")
+        "5" -> pending == listOf("6")
         else -> false
     }
 }
@@ -80,6 +87,10 @@ internal fun hasCampaignSessionBoundaries(connection: Connection): Boolean = con
 
 internal fun hasCampaignWeaponHistory(connection: Connection): Boolean = connection.prepareStatement(
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_weapon_state'",
+).use { query -> query.executeQuery().use { it.next() } }
+
+internal fun hasCampaignHistoryIntegrity(connection: Connection): Boolean = connection.prepareStatement(
+    "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'validate_campaign_events_json_utc'",
 ).use { query -> query.executeQuery().use { it.next() } }
 
 private fun backupBeforeSchemaUpgrade(url: String, path: Path, backupDirectory: Path, pending: Boolean) {

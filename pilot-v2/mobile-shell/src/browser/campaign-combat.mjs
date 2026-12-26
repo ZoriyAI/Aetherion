@@ -124,6 +124,7 @@ export function battle(parent, env) {
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
   if (combat.next !== client.view.seat) return;
   cureHelp(parent,env);
+  spellHelp(parent,env);
   for (const order of combat.legal) {
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
@@ -134,6 +135,11 @@ export function battle(parent, env) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       add(control,'span',' · '); add(control,'span',t('target'));
       add(control,'span',': '); add(control,'span',target.name);
+      if (['HEALING_WORD','FIRE_BOLT'].includes(action)) {
+        add(control,'span',' · '); add(control,'span',t(action + 'Cost'));
+        control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
+          + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
+      }
       if (action === 'CURE') {
         add(control,'span',' · '); add(control,'span',t('cureCost'));
         control.setAttribute('aria-describedby','cure-cost cure-explicit'
@@ -142,6 +148,17 @@ export function battle(parent, env) {
     }
     if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
       'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
+  }
+}
+function fullHp(view) { return view.runtime && view.runtime.currentHp === view.runtime.maxHp; }
+function spellHelp(parent,{client,add,t}) {
+  for (const action of ['HEALING_WORD','FIRE_BOLT']) {
+    if (!client.view.battle.legal.some(order => order.startsWith(action + ':'))) continue;
+    add(parent,'p',t(action + 'Cost')).id = action + '-cost';
+    add(parent,'p',t(action + 'Help')).id = action + '-help';
+  }
+  if (client.view.battle.legal.includes('HEALING_WORD:' + client.view.seat) && fullHp(client.view)) {
+    add(parent,'p',t('healingWordFullHp'),'hint').id = 'healing-word-full-hp';
   }
 }
 function cureHelp(parent,{client,add,t}) {

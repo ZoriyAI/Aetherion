@@ -1,5 +1,5 @@
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
-import {validateCampaignView} from './campaign-validation.mjs';
+import {validateCampaignView,spellList} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR'];
@@ -22,6 +22,9 @@ export function commandFor(view, verb, input, starter, operation = operationId()
       || new Set(input.opponents).size !== input.opponents.length
       || !group.invitees.length && input.opponents.length < 2) throw Error('INVALID_COMMAND');
   }
+  if (verb === 'SHEET' && Object.hasOwn(input,'spells') && (view?.phase !== 'PLAY' || view.sheet
+    || !spellList(input.spells) || !input.spells.length
+    || input.spells.some(id => !view.spellOptions?.includes(id)))) throw Error('INVALID_COMMAND');
   if (verb === 'GEAR' && !legalGear(view,input)) throw Error('INVALID_COMMAND');
   if (view?.pack?.offer && verb !== 'CONTINUE' && (verb !== 'GEAR' || !legalGear(view,input))) throw Error('INVALID_COMMAND');
   if (gameId !== null && !validGameId(gameId)) throw Error('INVALID_COMMAND');
@@ -36,7 +39,8 @@ export function validateRecovery(value) {
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
     || value.verb === 'CONTINUE' && !emptyInput(value.input)
-    || value.verb === 'GEAR' && !gearShape(value.input)) throw Error('INVALID_RECOVERY');
+    || value.verb === 'GEAR' && !gearShape(value.input)
+    || value.verb === 'SHEET' && Object.hasOwn(value.input,'spells') && (!spellList(value.input.spells) || !value.input.spells.length)) throw Error('INVALID_RECOVERY');
   return value;
 }
 export async function campaignRequest(input = {}, fetcher = globalThis.fetch, signal) {

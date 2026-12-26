@@ -38,7 +38,7 @@ export function validateGearView(view) {
 }
 export function validateTrainingView(view) {
   const {training} = view;
-  if (training === undefined) return;
+  if (training === undefined || (view.phase === 'PLAY' && training === null)) return;
   if (view.phase !== 'PLAY' || !training || Object.keys(training).sort().join(',') !== 'limit,options,selected'
     || !Number.isSafeInteger(training.limit) || training.limit < 1 || !Array.isArray(training.options)
     || training.options.some(option => !option || Object.keys(option).sort().join(',') !== 'id,mastery'

@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.EntityId
@@ -14,7 +15,9 @@ import ai.aetherion.domain.WeaponStrike
 /** Trusted, adjudicated rules program. Not a wire format for player or model input. */
 sealed interface Effect {
     sealed interface Check : Effect
-    data class AttackRoll(val bonus: Int, val path: SightLine) : Check
+
+    /** Null is melee; a non-null set is the trusted, exact opposition for a ranged attack. */
+    data class AttackRoll(val bonus: Int, val path: SightLine, val rangedEnemies: Set<ActorId>? = null) : Check
     data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null) : Check
     data class AbilityCheck(val bonus: Int, val dc: DifficultyClass, val social: Boolean = false) : Check
     data class ContestedCheck(val challenger: Int, val defender: Int) : Check

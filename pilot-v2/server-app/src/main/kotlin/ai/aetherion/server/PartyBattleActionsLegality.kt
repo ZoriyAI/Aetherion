@@ -21,6 +21,7 @@ internal class PartyBattleActionsLegality(
             add(BattleOrder.DISENGAGE.name)
             addAll(cures(frame))
         }
+        addAll(spells(frame))
         if (canStand(frame, unit)) add(BattleOrder.STAND.name)
     }
 
@@ -34,6 +35,15 @@ internal class PartyBattleActionsLegality(
                     addAll(PartyWeaponMastery.legal(frame, sheet, target, profile).map { "${it.name}:${target.raw}" })
                 }
             }
+        }
+    }
+
+    private fun spells(frame: CampaignBattleFrame): List<String> {
+        val sheet = sheets[frame.order.current] ?: return emptyList()
+        val enemies = frame.state.fighters.keys - sheets.keys
+        return sheet.spells.flatMap { spell ->
+            frame.state.fighters.keys.filter { profile.casting.available(spell, sheet, frame, it, enemies) }
+                .map { "${spell.name}:${it.raw}" }
         }
     }
 
