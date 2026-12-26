@@ -64,6 +64,7 @@ test('verified run.sh launch preserves server AI and Jev config paths without br
     assert.ok(paths.includes('/client/campaign-gear-words.mjs'));
     assert.ok(paths.includes('/client/campaign-gear-contract.mjs'));
     assert.ok(paths.includes('/client/campaign-purchase.mjs'));
+    assert.ok(paths.includes('/client/campaign-journey.mjs'));
     assert.ok(paths.includes('/client/campaign-purchase-words.mjs'));
     for (const path of paths) {
       const resource = await http(origin + path, {headers:{Cookie:cookie}});

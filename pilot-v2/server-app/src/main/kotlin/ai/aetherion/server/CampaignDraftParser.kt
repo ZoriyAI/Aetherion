@@ -89,3 +89,24 @@ private fun comparable(node: ObjectNode, field: String) =
 private fun draftRequirement(valid: Boolean, reason: String) {
     if (!valid) throw InvalidCampaignDraft(reason)
 }
+
+/** A new district cannot replace world threads or define prices. The campaign owns those values. */
+internal fun parseDistrict(group: Company, world: Setting, raw: String): Pair<District, Int> {
+    draftRequirement(raw.length in 2..8192, "DOCUMENT_SIZE")
+    val node = try {
+        trialJson.readTree(raw) as? ObjectNode ?: throw InvalidCampaignDraft("OBJECT_REQUIRED")
+    } catch (_: JsonProcessingException) {
+        throw InvalidCampaignDraft("MALFORMED_JSON")
+    }
+    val required = setOf("place", "person", "need", "opening", "feet") + neighbourFields
+    draftRequirement(node.fieldNames().asSequence().toSet() == required, "DISTRICT_FIELDS")
+    draftRequirement(node.all { it.isTextual }, "TEXT_REQUIRED")
+    val feet = node.remove("feet").textValue()
+    draftRequirement(feet in (FEET_PER_MINUTE..3000 step FEET_PER_MINUTE).map(Int::toString), "INVALID_DISTANCE")
+    draftText(node, "place", 120)
+    draftText(node, "person", 120)
+    draftText(node, "need", 240)
+    node.put("central", world.central).put("side", world.side)
+    val generated = parseCampaignDraft(group, node.toString())
+    return generated.district() to feet.toInt()
+}

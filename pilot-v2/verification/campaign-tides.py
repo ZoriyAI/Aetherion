@@ -20,11 +20,25 @@ PREMISE = ("На базальтовой гряде стоит город Три 
 
 def respond(role, context):
     if role == "ARCHITECT":
-        return dict(place="Три Прилива", person="Рада", need="Собрать плату",
-                    opening="Сборщица ждёт у мокрых перил.", central="Спросить о пароме", side="Послушать мельницу",
-                    secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Торговка продаёт кинжал, чтобы заплатить за стирку")
+        if context.get("localPassage"):
+            assert context["from"] == "Площадь" and "набережную" in context["current"]
+            return dict(place="Рыночная набережная", person="Рада", need="Собрать плату", feet="900",
+                        opening="У проходного двора Ян рассыпал кладь. Рада и Лея стоят поодаль.",
+                        secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Продать кинжал")
+        return dict(place="Площадь", person="Эрн", need="Сверить список лодок",
+                    opening="У городской доски стоит Эрн.", central="Спросить о пароме", side="Послушать мельницу",
+                    secondPerson="", secondNeed="", thirdPerson="", thirdNeed="")
     if role == "ACTIVITY":
         words = context["current"]
+        if "набережную" in words:
+            assert "WALK" in context["activities"]
+            return dict(kind="WALK", reply="")
+        if "на площадь" in words:
+            assert context["paths"] == {"place:opening": "Площадь"}
+            return dict(kind="RETURN", reply="place:opening")
+        if "рассыпанную кладь" in words:
+            assert context["beneficiaries"]["AID_SECOND"]["person"] == "Ян"
+            return dict(kind="AID_SECOND", reply="")
         if "куплю" in words.lower():
             assert "BUY_THIRD" in context["activities"] and "weapon:dagger" in context["vendors"]["BUY_THIRD"]["items"]
             assert "purseCp" not in context
@@ -45,6 +59,11 @@ def respond(role, context):
         return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
     assert role == "GM"
     line = context["current"]
+    if line["kind"] == "QUESTION" and ("купили" in line["words"] or "о помощи у двора" in line["words"]):
+        key = "MY_AID_AND_PURCHASES" if "купили" in line["words"] else (
+            "ASK_SECOND" if line["words"].startswith("Ян") else "ASK_OPENING")
+        assert key in context["memoryTopics"] and "рассыпанную кладь" not in json.dumps(context, ensure_ascii=False)
+        return dict(kind=key, reply="", development="")
     if line["kind"] == "QUESTION" and "кинжал" in line["words"]:
         reference = ("RECEIPT" if "купил" in line["words"] else "PRICE") + ":weapon:dagger"
         assert context["marketTopics"][reference] == "Кинжал" and "purseCp" not in context
@@ -134,10 +153,22 @@ def first(p):
     assert {(x["seat"], x["thread"]) for x in lines if x["kind"] == "DECLINE"} == {
         (s, k) for s in ("p1", "p2") for k in ("CENTRAL", "SIDE")}
     p.mark(4, "PASS", "Both players declined both threads separately")
-    p.say("Идём на рыночную набережную, противоположную мельнице.")
-    p.mark(5, "NOT_FOUND", "Narrative event only, no location transition")
+    walk(p, "Идём на рыночную набережную, противоположную мельнице.", "Площадь", "Рыночная набережная")
+    p.market = stored(p.folder)[1]["journey"]["current"]
+    assert "Эрн" not in str(p.view["people"])
+    with shared["database"](p.folder) as db:
+        assert db.execute("SELECT from_key, to_key, feet FROM campaign_route_trail").fetchall() == [
+            ("place:opening", p.market, 900)]
+    p.mark(5, "PASS", "Both agreed separately, validated route 900 ft, three minutes once, different residents")
+    cash = p.view["purseCp"]
     p.say("Помогаю прохожему собрать рассыпанную кладь, ничего не требуя.")
-    p.mark(6, "NOT_FOUND", "Exchange only, no typed witness")
+    assert p.view["activity"]["person"] == "Ян" and p.view["activity"]["kind"] == "AID"
+    p.resume()
+    p.aid = p.step("CONFIRM")
+    p.resume(p.aid)
+    assert p.view["purseCp"] == cash and not p.view["pack"]["items"]
+    check_aid(p)
+    p.mark(6, "PASS", "Confirmed help links Bran to Yan in the market, one record, no automatic reward")
     p.uncover("p1")
     p.say("Сравниваю следы верёвки на клади с узлом на перилах, не трогая вещи.")
     assert stored(p.folder)[1]["base"]["plan"]["dc"] == 13
@@ -157,11 +188,40 @@ def first(p):
     p.mark(12, "PASS", "Two heroes and one resident in initiative")
 
 
+def walk(p, words, origin, target):
+    assert p.view["seat"] == "p2"
+    old = p.view["minute"]
+    p.say(words)
+    road = p.view["activity"]
+    assert (road["from"], road["to"], road["feet"], road["minutes"]) == (origin, target, 900, 3)
+    assert p.view["world"]["place"] == origin
+    p.resume()
+    p.resume(p.step("CONFIRM"))
+    p.uncover("p1")
+    assert p.view["pending"] is None and p.view["minute"] == old and p.view["activity"] == road
+    p.resume(p.step("CONFIRM"))
+    p.uncover("p2")
+    assert p.view["world"]["place"] == target and p.view["minute"] == old + 3
+    with shared["database"](p.folder) as db:
+        rows = db.execute("SELECT object_key,place_key FROM campaign_hero_place_trail WHERE until_revision IS NULL "
+                          "ORDER BY object_key").fetchall()
+    here = stored(p.folder)[1]["journey"]["current"]
+    assert rows == [("hero:p1", here), ("hero:p2", here)]
+
+
+def check_aid(p):
+    with shared["database"](p.folder) as db:
+        rows = db.execute("SELECT object_key, helper_key, recipient_key, place_key, revision, words FROM campaign_aid_trail").fetchall()
+        assert len(rows) == 1 and "рассыпанную кладь" in rows[0][-1]
+        assert rows[0][:-1] == ("aid:" + p.aid["operation"], "hero:p2", "resident:second:" + p.market.split(":")[1],
+                                p.market, p.aid["expected"] + 1)
+
+
 def check_title(p, owner):
     with shared["database"](p.folder) as db:
         rows = db.execute("SELECT object_key, seller_key, buyer_key, price_cp, revision "
                           "FROM campaign_purchase_trail").fetchall()
-        assert rows == [(p.item, "resident:third", "hero:p2", 200, p.purchase_revision)]
+        assert rows == [(p.item, "resident:third:" + p.market.split(":")[1], "hero:p2", 200, p.purchase_revision)]
         history = db.execute("SELECT owner_key FROM campaign_weapon_ownership_trail "
                              "WHERE object_key=? ORDER BY revision", (p.item,)).fetchall()
         assert history == ([("hero:p2",)] if owner == "p2" else [("hero:p2",), ("hero:p1",)])
@@ -263,7 +323,11 @@ def second(p):
     p.mark(20, "PASS", "New JVM, same game, second explicit session")
     p.uncover("p2")
     p.say("Что мы делали у проходного двора и что купили?", "QUESTION")
-    p.mark(21, "BLOCKED", "No witness chain for aid, scripted response does not establish recall")
+    reply = p.view["answer"]["reply"]
+    assert all(part in reply for part in ["Ян", "рассыпанную кладь", "Лея", "Кинжал", "200 медных"])
+    check_aid(p)
+    check_title(p, "p1")
+    p.mark(21, "PASS", "Bran recalled assistance and sale from durable records in session two")
     for who in ["p1", "p2"]:
         p.uncover(who)
         assert p.view["selectedSpells"]
@@ -277,9 +341,16 @@ def second(p):
     p.say("Кто продал мне кинжал и за сколько я его купил?", "QUESTION")
     assert "Лея" in p.view["answer"]["reply"] and "200 медных" in p.view["answer"]["reply"]
     p.mark(22, "PASS", "Same purchase, seller, original buyer, single current owner, balance and two sheets restored")
-    for who in ["Ян", "Лея"]:
-        p.say(who + ", что ты знаешь о помощи у двора?", "QUESTION")
-    p.mark(23, "BLOCKED", "No separate chain of witness knowledge")
+    p.say("Ян, что ты знаешь о помощи у двора?", "QUESTION")
+    assert "рассыпанную кладь" in p.view["answer"]["reply"]
+    walk(p, "Возвращаемся на площадь.", "Рыночная набережная", "Площадь")
+    assert [r["person"] for r in p.view["people"]] == ["Эрн"]
+    p.say("Эрн, что ты знаешь о помощи у двора?", "QUESTION")
+    assert "нет личного свидетельства" in p.view["answer"]["reply"] and "кладь" not in p.view["answer"]["reply"]
+    check_aid(p)
+    check_title(p, "p1")
+    assert p.model.calls.count("ARCHITECT") == 2
+    p.mark(23, "PASS", "Beneficiary remembers, uninvolved resident in previous district does not, original route reused")
     p.say("Теперь хотим узнать, что случилось с рекой.", "FOLLOW", "CENTRAL")
     assert stored(p.folder)[1]["base"]["story"]["history"][-1]["hero"]["kind"] == "FOLLOW"
     p.mark(24, "BLOCKED", "Voluntary return recorded, no evolving ferry simulation")
@@ -308,6 +379,7 @@ def main():
         assert len(p.metrics) == len(model.calls)
         rows = [p.report[i] for i in sorted(p.report)]
         data = dict(provider="SCRIPTED", scope="SERVER_CLI", steps=rows, roles=model.calls, metrics=p.metrics,
+                    aid=dict(instanceId="aid:" + p.aid["operation"], revision=p.aid["expected"] + 1, place=p.market),
                     purchase=dict(instanceId=p.item, revision=p.purchase_revision, priceCp=200, buyer="p2", current="p1"))
         (root / "tides.json").write_text(json.dumps(data, indent=2) + "\n")
         print("Finished", len(rows), "steps,", len(model.calls), "model calls.")

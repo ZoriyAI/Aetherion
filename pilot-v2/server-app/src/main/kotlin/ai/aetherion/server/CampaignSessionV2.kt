@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.HeroArmorTable
 
-internal enum class ActivityKind { SHORT, LONG, DUEL, BUY }
+internal enum class ActivityKind { SHORT, LONG, DUEL, BUY, WALK, AID }
 
 @JvmRecord
 internal data class RestWindow(val face: Int?, val healed: Int) {
@@ -31,6 +31,7 @@ internal data class CampaignSessionV2(
     val spells: Map<String, List<String>> = emptyMap(),
     val tacticalPlan: TacticalPlan? = null,
     val market: CampaignMarket? = null,
+    val journey: CampaignJourney? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -39,7 +40,10 @@ internal data class CampaignSessionV2(
             require(actor.hero == seat)
             require((actor.lastLongRest ?: 0) <= minute)
         }
-        require(activity == null || (base.pending?.kind == MoveKind.FREE && base.plan == null && base.active in actors))
+        require(activity == null || (base.plan == null && base.active in actors))
+        require(activity == null || activity == ActivityKind.WALK || base.pending?.kind == MoveKind.FREE)
+        require((activity == ActivityKind.WALK) == (journey?.walk != null))
+        require((activity == ActivityKind.AID) == (journey?.helping != null))
         require((activity == ActivityKind.DUEL) == (residents.pending != null))
         require((activity == ActivityKind.BUY) == (market?.quote != null))
         require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
@@ -62,7 +66,8 @@ internal data class CampaignSessionV2(
         spells.forEach { (seat, choices) -> checkChoices(choices, seat, engine) }
         prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
         require(battle == null || party == null)
-        require((battle == null && party == null) == residents.memories.isEmpty())
+        validateLocalEncounter()
+        journey?.validate(this, engine.residentMaximum)
         validateRally()
         require(tacticalPlan == null || party != null)
         require(equipped.all { (seat, item) -> seat == item.owner })
@@ -71,6 +76,12 @@ internal data class CampaignSessionV2(
         validateTraining(engine)
         validateReplayGear(engine)
         actors.forEach { (seat, actor) -> actor.toCombatant(sheet(engine.armorTable, seat)) }
+    }
+
+    private fun validateLocalEncounter() {
+        val noBattle = battle == null && party == null
+        if (!noBattle) require(residents.memories.isNotEmpty())
+        if (noBattle && residents.memories.isNotEmpty()) require(!journey?.paths.isNullOrEmpty())
     }
 
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
@@ -82,57 +93,6 @@ internal data class CampaignSessionV2(
             require(result.actor == actor() && base.phase == CampaignPhase.PLAY && rest == null && base.pending == null)
         }
         result
-    }
-
-    private fun tableView(table: HeroArmorTable): Map<String, Any?> {
-        val view = base.publicView(table)
-        if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
-        return view + ("people" to residents.publicPeople(base.story.world))
-    }
-
-    fun publicView(engine: CampaignBattle): Map<String, Any?> {
-        val view = tableView(engine.armorTable)
-        if (base.phase != CampaignPhase.PLAY) return view
-        val runtime = actors[base.active]
-        val hero = base.story.group.heroes.single { it.seat == base.active }
-
-        val extra = rally?.let { call ->
-            val names = call.challenge.opponents.map { residents.person(it, base.story.world) }
-            mapOf("rally" to mapOf("starter" to call.challenge.heroes.first().initial.hero, "opponents" to names))
-        }.orEmpty()
-        val fight = battleView(engine)
-        return view + extra + moneyView(hero.basis) + mapOf(
-            "pack" to packView(engine, fight?.get("ended") == false),
-            "training" to trainingView(engine.weapons, hero.basis),
-            "runtime" to runtime?.view(),
-            "spellOptions" to if (runtime == null) engine.casting.options(hero.basis).map { it.id } else emptyList(),
-            "selectedSpells" to spells[base.active].orEmpty(),
-            "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),
-            "preparedCureWounds" to (base.active in prepared),
-            "weaponOptions" to engine.weapons.options().filter { runtime == null || it["id"] == equipped[base.active]?.id },
-            "equippedWeapon" to equipped[base.active]?.view(),
-            "activity" to activity?.let { activityView(it) },
-            "rest" to rest?.let {
-                mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
-            },
-            "battle" to fight,
-            "minute" to minute,
-        )
-    }
-
-    private fun battleView(engine: CampaignBattle): Map<String, Any?>? {
-        if (rally != null) return null
-        val shared = groupEncounter(engine)
-        if (shared != null) return shared.takeIf { base.active in it.actors }?.view(this)
-        val duel = encounter(engine)?.takeIf { it.actor.hero == base.active } ?: return null
-        return duel.view + ("person" to residents.person(duel.journal.opponent, base.story.world))
-    }
-
-    private fun activityView(kind: ActivityKind): Map<String, Any?> {
-        if (kind == ActivityKind.BUY) return requireNotNull(market?.quote).view(this)
-        val name = residents.pending?.let { residents.person(it, base.story.world) }
-        val group = if (kind == ActivityKind.DUEL) PartyInvitation(this).fields() else emptyMap()
-        return mapOf("kind" to kind, "person" to name) + group
     }
 
     fun record(line: HeroLine, reply: String, result: String): CampaignSessionV1 {

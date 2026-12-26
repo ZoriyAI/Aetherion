@@ -1,0 +1,56 @@
+package ai.aetherion.server
+
+import ai.aetherion.rules.HeroArmorTable
+
+private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
+    val view = base.publicView(table)
+    if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
+    return view + ("people" to residents.publicPeople(base.story.world))
+}
+
+internal fun CampaignSessionV2.publicView(engine: CampaignBattle): Map<String, Any?> {
+    val view = tableView(engine.armorTable)
+    if (base.phase != CampaignPhase.PLAY) return view
+    val runtime = actors[base.active]
+    val hero = base.story.group.heroes.single { it.seat == base.active }
+
+    val extra = rally?.let { call ->
+        val names = call.challenge.opponents.map { residents.person(it, base.story.world) }
+        mapOf("rally" to mapOf("starter" to call.challenge.heroes.first().initial.hero, "opponents" to names))
+    }.orEmpty()
+    val fight = battleView(engine)
+    return view + extra + moneyView(hero.basis) + mapOf(
+        "pack" to packView(engine, fight?.get("ended") == false),
+        "training" to trainingView(engine.weapons, hero.basis),
+        "runtime" to runtime?.view(),
+        "spellOptions" to if (runtime == null) engine.casting.options(hero.basis).map { it.id } else emptyList(),
+        "selectedSpells" to spells[base.active].orEmpty(),
+        "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),
+        "preparedCureWounds" to (base.active in prepared),
+        "weaponOptions" to engine.weapons.options().filter { runtime == null || it["id"] == equipped[base.active]?.id },
+        "equippedWeapon" to equipped[base.active]?.view(),
+        "activity" to activity?.let { activityView(it) },
+        "rest" to rest?.let {
+            mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
+        },
+        "battle" to fight,
+        "minute" to minute,
+    )
+}
+
+private fun CampaignSessionV2.battleView(engine: CampaignBattle): Map<String, Any?>? {
+    if (rally != null) return null
+    val shared = groupEncounter(engine)
+    if (shared != null) return shared.takeIf { base.active in it.actors }?.view(this)
+    val duel = encounter(engine)?.takeIf { it.actor.hero == base.active } ?: return null
+    return duel.view + ("person" to residents.person(duel.journal.opponent, base.story.world))
+}
+
+private fun CampaignSessionV2.activityView(kind: ActivityKind): Map<String, Any?> {
+    if (kind == ActivityKind.WALK) return walkView()
+    if (kind == ActivityKind.AID) return aidView()
+    if (kind == ActivityKind.BUY) return requireNotNull(market?.quote).view(this)
+    val name = residents.pending?.let { residents.person(it, base.story.world) }
+    val group = if (kind == ActivityKind.DUEL) PartyInvitation(this).fields() else emptyMap()
+    return mapOf("kind" to kind, "person" to name) + group
+}

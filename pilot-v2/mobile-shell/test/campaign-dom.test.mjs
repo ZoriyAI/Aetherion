@@ -508,3 +508,32 @@ for (const locale of ['RU','EN']) {
     assert.equal(content.textContent.includes('Person'),false);assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].reveal]);
   });
 }
+
+for (const locale of ['RU','EN']) {
+  test(`${locale} WALK personal vote after reveal needs no pending, names route/time and offers genuine refusal`,()=>{
+    const activity={kind:'WALK',from:'Place',to:'Orchard',feet:900,minutes:3,starter:'p1',returning:false};
+    const view={...groupView(),seat:'p2',activity,pending:null,battle:{...battle,person:'Person',ended:true,reaction:true,outcome:'TRUCE',legal:['ACCEPT']}};
+    assert.equal(validateCampaignView(view),view);
+    const ctx=context(view,locale);ctx.draw();const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    for(const text of ['Place','Orchard','900','3','Hero',words[locale].walkConsent,words[locale].walkHelp])assert.ok(content.textContent.includes(text),text);
+    assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'next'),undefined);assert.equal(byName(content,'speed'),undefined);assert.equal(byName(content,'strength'),undefined);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].declineWalk,words[locale].confirmWalk]);
+    button(actions,words[locale].confirmWalk).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{}});
+    button(actions,words[locale].declineWalk).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
+    ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.ok(content.textContent.includes(words[ctx.state.locale].walkConsent));
+    ctx.client.view={phase:'HANDOFF',revision:5,seat:'p1'};ctx.draw();
+    for(const text of ['Orchard','900','Hero',words[locale].walkConsent])assert.equal(content.textContent.includes(text),false);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[ctx.state.locale].reveal]);
+    button(actions,words[ctx.state.locale].reveal).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'REVEAL',input:{}});
+  });
+  test(`${locale} AID quotes original words and exact recipient, discloses no rewards or resources and never auto-confirms`,()=>{
+    const pending={seat:'p1',kind:'FREE',words:'I gather the fallen parcels.'};
+    const ctx=context({...base('FIGHTER'),activity:{kind:'AID',person:'Person',recipient:'resident:opening',words:pending.words},pending},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    for(const text of ['Person',pending.words,words[locale].aidHelp,words[locale].aidAdvice])assert.ok(content.textContent.includes(text),text);
+    assert.equal(content.textContent.includes('resident:opening'),false);assert.equal(ctx.sent.length,0);assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'strength'),undefined);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].declineAid,words[locale].confirmAid]);
+    button(actions,words[locale].confirmAid).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{}});
+    button(actions,words[locale].declineAid).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
+  });
+}

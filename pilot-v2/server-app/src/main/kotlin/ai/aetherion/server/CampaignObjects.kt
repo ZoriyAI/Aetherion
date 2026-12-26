@@ -24,11 +24,18 @@ internal object CampaignObjects {
             }
             return@buildList
         }
-        add(image("place:opening", "PLACE", mapOf("name" to story.world.place, "opening" to story.world.opening)))
+        val places = state.journey?.away.orEmpty() + (state.here() to state.district())
+        places.forEach { (id, site) -> add(image(id, "PLACE", mapOf("name" to site.place, "opening" to site.opening))) }
         add(image("clock:world", "CLOCK", mapOf("minute" to state.minute)))
         addAll(threads(story))
-        addAll(residents(state))
-        story.group.heroes.forEach { hero ->
+        places.forEach { (id, site) -> addAll(residents(id, site)) }
+        addAll(heroes(state))
+        addAll(roadsAndDeeds(state))
+    }
+
+    private fun heroes(state: CampaignSessionV2) = buildList {
+        val base = state.base
+        base.story.group.heroes.forEach { hero ->
             val seat = hero.seat
             val identity = "hero:$seat"
             val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
@@ -36,14 +43,28 @@ internal object CampaignObjects {
             val money = state.market?.funds?.get(seat)?.let {
                 mapOf("funds" to it, "balanceCp" to state.market.balance(seat, hero.basis))
             }.orEmpty()
-            add(image(identity, "HERO", fields + training + money, "class:" + hero.basis.name))
+            val location = state.journey?.let { mapOf("place" to it.current) }.orEmpty()
+            add(image(identity, "HERO", fields + training + money + location, "class:" + hero.basis.name))
             addAll(equipment(state, seat))
+        }
+    }
+
+    private fun roadsAndDeeds(state: CampaignSessionV2) = buildList {
+        val story = state.base.story
+        state.journey?.paths?.forEach {
+            val fields = mapOf("to" to it.to, "feet" to it.feet)
+            add(image("route:" + it.to.removePrefix("place:"), "ROUTE", fields, parent = it.from))
+        }
+        state.journey?.deeds?.forEach {
+            val line = story.history[it.position].hero
+            val fields = mapOf("helper" to "hero:" + line.seat, "place" to it.place, "words" to line.words)
+            add(image("aid:" + it.operation, "AID", fields, parent = residentId(it.place, it.recipient)))
         }
     }
 
     private fun receipt(state: CampaignSessionV2, weapon: HeldWeapon) =
         state.market?.purchases?.singleOrNull { it.instanceId == weapon.instanceId }?.let {
-            mapOf("purchase" to mapOf("seller" to it.quote.seller.instance, "priceCp" to it.quote.priceCp))
+            mapOf("purchase" to mapOf("seller" to state.sellerId(it), "priceCp" to it.quote.priceCp))
         }.orEmpty()
 
     private fun equipment(state: CampaignSessionV2, seat: String) = buildList {
@@ -64,15 +85,14 @@ internal object CampaignObjects {
         if (seat in state.prepared) add(image("prepared:$seat:cure", "SPELL", held, "spell:cure-wounds", owner))
     }
 
-    private fun residents(state: CampaignSessionV2) = state.residents.keys().map { key ->
-        val world = state.base.story.world
-        val residents = state.residents
+    private fun residents(place: String, site: District) = site.people.keys().map { key ->
+        val residents = site.people
         val details = mapOf(
-            "person" to residents.person(key, world),
-            "need" to residents.need(key, world),
+            "person" to site.resident(key),
+            "need" to if (key == ResidentKey.OPENING) site.need else residents.neighbours[key.ordinal - 1].need,
             "memory" to residents.memories[key],
         )
-        image(key.instance, "RESIDENT", details, "monster:commoner", "place:opening")
+        image(residentId(place, key), "RESIDENT", details, "monster:commoner", place)
     }
 
     private fun threads(story: Evening): List<ObjectVersion> {

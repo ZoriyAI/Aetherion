@@ -14,22 +14,16 @@ internal class CampaignPlay(
     recall: EpisodeRecall?,
     private val audit: DraftAudit,
 ) {
-    private val speech = CampaignSpeech(director, recall, engine)
+    private val speech = CampaignSpeech(director, recall, engine, audit)
     private val fight = CampaignOrders(engine, director)
     private val partyOrders = PartyOrders(engine, director)
 
     fun prepare(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
-        val base = state.base
-        if (base.phase != CampaignPhase.PLAY) {
-            val next = if (base.phase == CampaignPhase.HANDOFF) {
-                require(cmd.verb == CampaignVerb.REVEAL)
-                cmd.fields()
-                state.copy(base = base.copy(phase = CampaignPhase.PLAY))
-            } else {
-                revise(state, cmd, director, audit)
-            }
+        if (state.base.phase != CampaignPhase.PLAY) {
+            val next = enter(state, cmd)
             return { next }
         }
+        if (state.journey?.awaitingDecision() == true) return { state.decideJourney(cmd) }
         if (cmd.verb == CampaignVerb.CONTINUE) {
             cmd.fields()
             return { state }
@@ -39,6 +33,13 @@ internal class CampaignPlay(
         val party = state.groupEncounter(engine)
         if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
         return outsideParty(id, state, cmd)
+    }
+
+    private fun enter(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
+        if (state.base.phase != CampaignPhase.HANDOFF) return revise(state, cmd, director, audit)
+        require(cmd.verb == CampaignVerb.REVEAL)
+        cmd.fields()
+        return state.copy(base = state.base.copy(phase = CampaignPhase.PLAY))
     }
 
     private fun outsideParty(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
@@ -61,7 +62,7 @@ internal class CampaignPlay(
         }
         if (state.activity != null) return { confirm(state, cmd) }
         if (cmd.verb == CampaignVerb.SPEAK) {
-            val next = speech.propose(id, state, cmd.line())
+            val next = speech.propose(id, state, cmd)
             return { next }
         }
         return { ordinary(state, cmd) }

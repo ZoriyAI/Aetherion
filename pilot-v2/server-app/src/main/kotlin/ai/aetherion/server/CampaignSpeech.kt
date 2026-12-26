@@ -18,6 +18,7 @@ internal data class ActivityOffer(val kind: String, val reply: String) {
     init {
         when {
             kind == "ASK" -> reply.publicLine()
+            kind == "RETURN" -> require(reply == FIRST_PLACE || districtKey.matches(reply))
             kind.startsWith("BUY_") -> require(reply.startsWith("weapon:"))
             else -> require(reply.isEmpty())
         }
@@ -27,20 +28,28 @@ internal data class ActivityOffer(val kind: String, val reply: String) {
 @JvmRecord
 internal data class SceneOffer(val kind: String, val reply: String, val development: String)
 
-internal class CampaignSpeech(private val director: StoryPort, private val recall: EpisodeRecall?, private val engine: CampaignBattle) {
-    fun propose(id: CampaignId, state: CampaignSessionV2, line: HeroLine): CampaignSessionV2 {
+internal class CampaignSpeech(
+    private val director: StoryPort,
+    private val recall: EpisodeRecall?,
+    private val engine: CampaignBattle,
+    audit: DraftAudit,
+) {
+    private val walk = LocalWalk(director, audit)
+
+    fun propose(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
+        val line = cmd.line()
         val base = state.base
         require(base.plan == null || line.kind == MoveKind.QUESTION)
         val actor = state.actors[base.active]
         if (line.kind != MoveKind.QUESTION && actor != null) {
             require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
-        classify(state, line)?.let { return it }
+        classify(state, line, cmd.operation)?.let { return it }
         val context = context(id, state, line)
         val raw = director.propose(StoryRole.GM, context)
         val proposed = modelOutput {
             if (line.kind == MoveKind.QUESTION) {
-                CampaignMarketAnswers(state, engine).answer(raw)
+                CampaignMarketAnswers(state, engine).answer(raw, line)
             } else {
                 decodeStory(raw, Narration::class.java)
             }
@@ -49,7 +58,8 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
     }
 
     private fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine): String {
-        val base = state.base
+        val visible = state.withoutPrivateAid()
+        val base = visible.base
         val journal = base.story.history.dropLast(6)
         val recalled = try {
             recall?.search(id, line, journal).orEmpty().filter { it in journal }.take(2)
@@ -59,6 +69,8 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
         if (line.kind == MoveKind.QUESTION) {
+            val memory = AidMemory(state, engine, line).topics()
+            if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
             val topics = CampaignMarketAnswers(state, engine).topics()
             if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
         }
@@ -68,7 +80,7 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         return tree.toString()
     }
 
-    private fun classify(state: CampaignSessionV2, line: HeroLine): CampaignSessionV2? {
+    private fun classify(state: CampaignSessionV2, line: HeroLine, operation: String): CampaignSessionV2? {
         val allowed = available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
@@ -82,7 +94,25 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
             return state.copy(base = state.base.respond(line, director, context, clarification))
         }
         modelOutput { require(offer.kind in allowed) }
-        val target = allowed[offer.kind]
+        if (offer.kind == "WALK" || offer.kind == "RETURN") {
+            return modelOutput { walk.propose(state, line, offer, operation) }
+        }
+        return proposeActivity(state, line, offer, allowed[offer.kind], selection, context)
+    }
+
+    private fun proposeActivity(
+        state: CampaignSessionV2,
+        line: HeroLine,
+        offer: ActivityOffer,
+        target: ResidentKey?,
+        selection: DuelSelection,
+        context: String,
+    ): CampaignSessionV2 {
+        if (offer.kind.startsWith("AID_")) {
+            if (selection.canOffer(requireNotNull(target))) return state.offerAid(line, requireNotNull(target))
+            val ask = Narration(NarrationKind.ASK, "Кому вы хотите помочь?", "")
+            return state.copy(base = state.base.respond(line, director, context, ask))
+        }
         if (target != null && !selection.matches(target)) {
             val ask = targetQuestion(offer.kind)
             return state.copy(base = state.base.respond(line, director, context, ask))
@@ -107,10 +137,12 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
         return buildMap {
             put("SHORT", null)
+            if (state.canTravelTogether()) putAll(state.pathChoices())
             val last = state.actor().lastLongRest
             if (last == null || state.minute - last >= 960) put("LONG", null)
             val sales = state.marketOptions(engine.weapons)
             for (key in state.residents.available()) {
+                put("AID_" + key.name, key)
                 val kind = "BUY_" + key.name
                 if (kind in sales) put(kind, key)
                 put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
@@ -141,21 +173,9 @@ private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroL
             put("current", line.words)
             put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
             put("activities", allowed.keys)
-            val items = state.marketOptions(weapons).filterKeys { it in allowed }
-            if (items.isNotEmpty()) {
-                put("place", world.place)
-                put(
-                    "vendors",
-                    items.mapValues { (kind, ids) ->
-                        val key = requireNotNull(allowed[kind])
-                        mapOf(
-                            "person" to state.residents.person(key, world),
-                            "need" to state.residents.need(key, world),
-                            "items" to ids,
-                        )
-                    },
-                )
-            }
+            if ("WALK" in allowed) put("place", world.place)
+            if ("RETURN" in allowed) put("paths", requireNotNull(state.journey).exits())
+            putAll(localPeople(state, allowed))
             if (state.residents.neighbours.isNotEmpty()) {
                 put(
                     "targets",
@@ -166,4 +186,34 @@ private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroL
             }
         },
     )
+}
+
+/** Keep the selection model blind to the contents of assistance records, even via older episode recall. */
+internal fun CampaignSessionV2.withoutPrivateAid(): CampaignSessionV2 {
+    val hidden = privateAidPositions()
+    if (hidden.isEmpty()) return this
+    val story = base.story.copy(history = base.story.history.filterIndexed { index, _ -> index !in hidden })
+    return copy(base = base.copy(story = story))
+}
+
+internal fun CampaignSessionV2.privateAidPositions() = journey?.deeds.orEmpty().map { it.position }.toSet()
+
+private fun CampaignSessionV2.pathChoices(): Map<String, ResidentKey?> = buildMap {
+    put("WALK", null)
+    if (!journey?.exits().isNullOrEmpty()) put("RETURN", null)
+}
+
+private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<String, ResidentKey?>) = buildMap<String, Any> {
+    val world = state.base.story.world
+    fun describe(key: ResidentKey) = mapOf("person" to state.residents.person(key, world), "need" to state.residents.need(key, world))
+
+    val recipients = allowed.filterKeys { it.startsWith("AID_") }
+    if (recipients.isNotEmpty() && (state.residents.neighbours.isNotEmpty() || "WALK" in allowed)) {
+        put("beneficiaries", recipients.mapValues { describe(requireNotNull(it.value)) })
+    }
+    val items = state.marketOptions(weapons).filterKeys { it in allowed }
+    if (items.isNotEmpty()) {
+        put("place", world.place)
+        put("vendors", items.mapValues { (kind, ids) -> describe(requireNotNull(allowed[kind])) + ("items" to ids) })
+    }
 }

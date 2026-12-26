@@ -49,7 +49,18 @@ export function modelFixture(input) {
       assert.ok(!schema.schema.properties.kind.enum.includes('DUEL_OPENING'));
       return {kind:'DUEL_SECOND',reply:''};
     }
-    assert.deepEqual(Object.keys(context).sort(), ['activities', 'current', 'person']);
+    const fields = ['activities', 'current', 'person'];
+    if (context.activities.includes('WALK')) {
+      fields.push('place');
+      assert.ok(context.place);
+      if (context.activities.includes('AID_OPENING')) {
+        fields.push('beneficiaries');
+        const recipient = context.beneficiaries.AID_OPENING;
+        assert.deepEqual(context.beneficiaries, {AID_OPENING:{person:context.person,need:recipient.need}});
+        assert.ok(recipient.need);
+      }
+    }
+    assert.deepEqual(Object.keys(context).sort(), fields.sort());
     const kind = ['SHORT', 'LONG', 'DUEL'].includes(current) ? current : 'NONE';
     assert.ok(schema.schema.properties.kind.enum.includes(kind));
     return {kind, reply:''};

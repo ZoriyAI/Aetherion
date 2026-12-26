@@ -40,3 +40,15 @@ test('activity fixture classifies only the isolated current utterance and uses t
   assert.throws(() => modelFixture(input('ACTIVITY', properties, {...context,current:'DUEL'})));
   assert.throws(() => modelFixture(input('ACTIVITY', properties, {...context,recent:[]})));
 });
+
+test('a local walk only adds the current place and public recipient data to the single-resident scene', () => {
+  const properties = {kind:{enum:['SHORT','NONE','ASK','WALK','AID_OPENING']},reply:{type:'string'}};
+  const resident = {person:'Лея',need:'Разобрать почту'};
+  const context = {current:'SHORT',person:'Лея',activities:['SHORT','WALK','AID_OPENING'],
+    place:'Площадь',beneficiaries:{AID_OPENING:resident}};
+  const classify = fields => modelFixture(input('ACTIVITY', properties, {...context,...fields}));
+  assert.deepEqual(classify({}), {kind:'SHORT',reply:''});
+  assert.throws(() => classify({journal:[]}));
+  assert.throws(() => classify({beneficiaries:{AID_OPENING:{...resident,privateAid:[]}}}));
+  assert.throws(() => classify({activities:['SHORT']}));
+});

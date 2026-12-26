@@ -35,7 +35,8 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
         }
     }
 
-    fun sold(seller: ResidentKey, weapon: String) = purchases.any { it.quote.seller == seller && it.quote.weapon == weapon }
+    fun sold(state: CampaignSessionV2, seller: ResidentKey, weapon: String) =
+        purchases.any { state.sellerSite(it) == state.here() && it.quote.seller == seller && it.quote.weapon == weapon }
 
     fun validate(state: CampaignSessionV2, weapons: CampaignWeapons) {
         require(funds.isNotEmpty() && state.actors.keys.containsAll(funds.keys))
@@ -47,18 +48,19 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
         validatePurchases(state, weapons)
         quote?.let {
             require(state.base.active in funds && it.seller in state.residents.available())
-            require(it.priceCp == weapons.price(it.weapon) && !sold(it.seller, it.weapon))
+            require(it.priceCp == weapons.price(it.weapon) && !sold(state, it.seller, it.weapon))
         }
     }
     private fun validatePurchases(state: CampaignSessionV2, weapons: CampaignWeapons) {
         require(purchases.distinctBy { it.instanceId }.size == purchases.size)
-        require(purchases.distinctBy { it.quote.seller to it.quote.weapon }.size == purchases.size)
+        require(purchases.distinctBy { state.sellerId(it) to it.quote.weapon }.size == purchases.size)
         val items = state.equipped.values + state.pack?.stowed.orEmpty()
         purchases.forEach { sale ->
             val item = requireNotNull(items.singleOrNull { it.instanceId == sale.instanceId })
             require(item.id == sale.quote.weapon && sale.buyer in funds)
             require((state.pack?.origins?.get(item.instanceId) ?: item.owner) == sale.buyer)
-            require(sale.quote.seller in state.residents.keys() && sale.quote.priceCp == weapons.price(sale.quote.weapon))
+            require(sale.quote.seller in state.district(state.sellerSite(sale)).people.keys())
+            require(sale.quote.priceCp == weapons.price(sale.quote.weapon))
         }
     }
 }
@@ -70,7 +72,7 @@ internal fun CampaignSessionV2.confirmPurchase(cmd: CampaignCommand, weapons: Ca
     val quote = requireNotNull(ledger.quote)
     quote.confirm(cmd)
     require(actor().canHandleGear() && cmd.seat == base.active && quote.seller in residents.available())
-    require(!ledger.sold(quote.seller, quote.weapon) && weapons.price(quote.weapon) == quote.priceCp)
+    require(!ledger.sold(this, quote.seller, quote.weapon) && weapons.price(quote.weapon) == quote.priceCp)
     require(requireNotNull(ledger.balance(cmd.seat, basisOf(cmd.seat))) >= quote.priceCp)
     val item = HeldWeapon(cmd.seat, "item:" + cmd.operation, quote.weapon, "STR")
     val contents = pack ?: CampaignPack()
@@ -80,6 +82,7 @@ internal fun CampaignSessionV2.confirmPurchase(cmd: CampaignCommand, weapons: Ca
         base = next,
         activity = null,
         pack = contents.copy(stowed = contents.stowed + item),
+        journey = journey?.recordShop(item.instanceId),
         market = ledger.copy(purchases = ledger.purchases + purchase, quote = null),
     )
 }
@@ -89,7 +92,7 @@ internal fun CampaignSessionV2.marketOptions(weapons: CampaignWeapons): Map<Stri
     if (base.active !in ledger.funds) return emptyMap()
     return buildMap {
         for (resident in residents.available()) {
-            val available = weapons.forSale().filterNot { ledger.sold(resident, it) }
+            val available = weapons.forSale().filterNot { ledger.sold(this@marketOptions, resident, it) }
             if (available.isNotEmpty()) put("BUY_" + resident.name, available)
         }
     }

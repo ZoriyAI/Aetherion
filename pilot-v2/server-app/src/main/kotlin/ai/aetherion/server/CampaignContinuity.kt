@@ -11,7 +11,9 @@ internal object CampaignContinuity {
         story.requireSeat(line)
         val encounters = state.residents.memories.filterValues { line.seat in it.fought }
         val involved = encounters.values.flatMap { it.fought }.toSet() + line.seat
-        val older = story.history.dropLast(6).withIndex().toList()
+        val privatePositions = state.privateAidPositions()
+        val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
+        val older = publicRecords.dropLast(6)
         val selected = involved.flatMap { seat ->
             val records = older.filter { it.value.hero.seat == seat }
             listOfNotNull(records.firstOrNull(), records.lastOrNull())
@@ -22,7 +24,7 @@ internal object CampaignContinuity {
             PublicStoryEvidence(it.index + 1, it.value.hero, it.value.gm)
         }
         return mapOf(
-            "publicHistorySize" to story.history.size,
+            "publicHistorySize" to publicRecords.size,
             "partyDecisions" to partyDecisions(story),
             "evidence" to evidence,
             "residentEncounters" to encounters.map { (key, memory) ->

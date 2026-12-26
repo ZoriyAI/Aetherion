@@ -63,8 +63,13 @@ class LocalStoryAdapter(
 
     private fun request(role: StoryRole, context: String): Map<String, Any> {
         val data = json.readTree(context)
+        val passage = role == StoryRole.ARCHITECT && data.path("localPassage").asBoolean()
         val ensemble = role == StoryRole.ARCHITECT && data.path("sceneResidents").asBoolean()
-        val fields = if (ensemble) role.fields + NEIGHBOURS else role.fields
+        val fields = when {
+            passage -> LocalJourneyStory.PASSAGE_FIELDS
+            ensemble -> role.fields + NEIGHBOURS
+            else -> role.fields
+        }
         val properties = fields.associateWith { field -> fieldSchema(role, field, data) }
         val schema = mapOf("type" to "object", "properties" to properties, "required" to fields, "additionalProperties" to false)
         val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
@@ -74,31 +79,38 @@ class LocalStoryAdapter(
             "max_tokens" to if (role == StoryRole.TACTIC || role == StoryRole.ACTIVITY) 160 else 900,
             "chat_template_kwargs" to mapOf("enable_thinking" to false),
             "messages" to
-                listOf(mapOf("role" to "system", "content" to role.instruction(fields)), mapOf("role" to "user", "content" to context)),
+                listOf(
+                    mapOf("role" to "system", "content" to LocalJourneyStory.instruction(role, fields, data)),
+                    mapOf(
+                        "role" to "user",
+                        "content" to context,
+                    ),
+                ),
             "response_format" to mapOf("type" to "json_schema", "json_schema" to format),
         )
     }
 
     private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
         val allowed = when (role) {
-            StoryRole.ARCHITECT -> null
+            StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
             StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
             StoryRole.CHECK -> CHECK_ENUMS[field]
             StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } +
                 data.path("planOptions").map { it.asText() } + "UNKNOWN"
-            StoryRole.ACTIVITY -> if (field == "kind") {
-                data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK")
-            } else {
-                null
-            }
+            StoryRole.ACTIVITY -> activityChoices(field, data)
         }
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
     }
 
+    private fun activityChoices(field: String, data: JsonNode): List<String>? =
+        if (field == "kind") data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK") else null
+
     private fun questionChoices(field: String, data: JsonNode): List<String>? {
         if (field != "kind") return QUESTION_ENUMS[field]
-        val topics = data.path("marketTopics").fieldNames().asSequence()
-        return listOf("ANSWER") + topics.filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }
+        val market = data.path("marketTopics").fieldNames().asSequence()
+            .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
+        val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
+        return listOf("ANSWER") + market + memory
     }
 
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
@@ -107,7 +119,8 @@ class LocalStoryAdapter(
         val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
         val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
         val ACTIVITIES =
-            setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD")
+            setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD") +
+                LocalJourneyStory.JOURNEY_ACTIVITIES
         val QUESTION_ENUMS = mapOf("development" to listOf(""))
         val CHECK_ENUMS = mapOf(
             "skill" to listOf(

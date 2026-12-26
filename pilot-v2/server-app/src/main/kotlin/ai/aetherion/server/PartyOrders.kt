@@ -42,7 +42,8 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
 
     private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): Narration {
         if (line.kind == MoveKind.QUESTION) {
-            val context = trialJson.readTree(game.base.story.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
+            val visible = game.withoutPrivateAid().base.story
+            val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view(game)))
             val response = director.propose(StoryRole.GM, context.toString())
             return modelOutput { decodeStory(response, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
@@ -58,7 +59,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     }
 
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?): String? {
-        val story = game.base.story
+        val story = game.withoutPrivateAid().base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
         val candidates = PartyTactics.candidates(current)
         val scene = mutableMapOf<String, Any?>(

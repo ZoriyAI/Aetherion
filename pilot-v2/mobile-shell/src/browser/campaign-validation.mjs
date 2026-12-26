@@ -1,3 +1,4 @@
+import {validateJourneyView} from './campaign-journey.mjs';
 import {validatePurchaseView} from './campaign-purchase.mjs';
 import {validateGearView,validateTrainingView} from './campaign-gear-contract.mjs';
 
@@ -12,6 +13,7 @@ export function validateCampaignView(view) {
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   validatePurchaseView(view);
+  validateJourneyView(view);
   validateContent(view);
   validateSceneAdditions(view);
   validateGroupView(view);
@@ -52,7 +54,7 @@ function validateSceneAdditions(view) {
     if (target && (target.person !== undefined && !named(target.person)
       || (people?.length > 1 && target.person === undefined))) throw Error('INVALID_RESPONSE');
   }
-  if (activity && !['DUEL','BUY'].includes(activity.kind) && activity.person != null) throw Error('INVALID_RESPONSE');
+  if (activity && !['DUEL','BUY','AID'].includes(activity.kind) && activity.person != null) throw Error('INVALID_RESPONSE');
   for (const value of [canPrepareCure,preparedCureWounds]) {
     if (value !== undefined && (view.phase !== 'PLAY' || typeof value !== 'boolean')) throw Error('INVALID_RESPONSE');
   }
@@ -74,7 +76,7 @@ function validateRuntimeView(view) {
     || !Number.isFinite(runtime.movementLeft) || runtime.movementLeft < 0 || !Array.isArray(runtime.availableHitDice)
     || runtime.availableHitDice.some(sides => ![4,6,8,10,12,20,100].includes(sides))
     || !(runtime.lastLongRest === null || integer(runtime.lastLongRest)))) throw Error('INVALID_RESPONSE');
-  if (activity && !['SHORT','LONG','DUEL','BUY'].includes(activity.kind)) throw Error('INVALID_RESPONSE');
+  if (activity && !['SHORT','LONG','DUEL','BUY','WALK','AID'].includes(activity.kind)) throw Error('INVALID_RESPONSE');
   if (rest && (typeof rest.canSpend !== 'boolean' || !integer(rest.healed)
     || !(rest.face == null || integer(rest.face)))) throw Error('INVALID_RESPONSE');
   if (battle && (!/^p[1-4]$|^npc$/.test(battle.next) || typeof battle.reaction !== 'boolean'

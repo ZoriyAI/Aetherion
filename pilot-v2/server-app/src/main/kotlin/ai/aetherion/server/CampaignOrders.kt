@@ -25,7 +25,8 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line() else null
         if (line?.kind == MoveKind.QUESTION) {
             require(!npc && !current.reaction)
-            val context = trialJson.readTree(state.base.story.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
+            val visible = state.withoutPrivateAid().base.story
+            val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
             context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
             val raw = director.propose(StoryRole.GM, context.toString())
@@ -71,7 +72,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
     }
 
     private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder? {
-        val story = state.base.story
+        val story = state.withoutPrivateAid().base.story
         val scene = mapOf(
             "person" to state.residents.person(current.journal.opponent, story.world),
             "need" to state.residents.need(current.journal.opponent, story.world),

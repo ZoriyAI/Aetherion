@@ -16,10 +16,13 @@ internal class CampaignMarketAnswers(private val state: CampaignSessionV2, priva
         }
     }
 
-    fun answer(raw: String): Narration {
+    fun answer(raw: String, line: HeroLine): Narration {
         val response = decodeStory(raw, SceneOffer::class.java)
         require(response.development.isEmpty())
-        val text = if (response.kind == "ANSWER") {
+        val memory = AidMemory(state, engine, line).answer(response.kind)
+        val text = if (memory != null) {
+            memory
+        } else if (response.kind == "ANSWER") {
             if (state.market != null && monetaryTerms(response.reply).isNotEmpty()) {
                 "Уточните, о какой вещи и какой сделке вы спрашиваете."
             } else {
@@ -38,11 +41,13 @@ internal class CampaignMarketAnswers(private val state: CampaignSessionV2, priva
     }
 
     private fun receipt(id: String, name: String): String {
-        val entries = requireNotNull(purchases[id]).map {
-            val seller = state.residents.person(it.quote.seller, state.base.story.world)
+        val purchasesOfKind = requireNotNull(purchases[id])
+        val entries = purchasesOfKind.takeLast(3).map {
+            val seller = state.district(state.sellerSite(it)).resident(it.quote.seller)
             "Продавец — ${seller.take(90)}. Уплачено ${coins(it.quote.priceCp)}."
         }
-        return "Ваши покупки · $name. " + entries.joinToString(" ")
+        val heading = if (purchasesOfKind.size > entries.size) "Последние три покупки" else "Ваши покупки"
+        return "$heading · $name. " + entries.joinToString(" ")
     }
 
     private fun coins(cp: Long) = if (cp % 100L == 0L) "$cp медных монет (${cp / 100L} зм)" else "$cp медных монет"

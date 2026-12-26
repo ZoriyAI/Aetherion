@@ -1,3 +1,4 @@
+import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 function encounterPerson(view, encounter) {
@@ -10,6 +11,7 @@ export function activity(parent, env) {
   const {client,add,button,t,actions,send,document} = env;
   const proposal = client.view.activity;
   if (!proposal) return;
+  if (journeyActivity(client.view)) return journeyOffer(parent,env);
   add(parent,'h3',t(proposal.kind));
   button(actions,'cancel',() => send('CANCEL'));
   if (proposal.kind === 'BUY') purchaseOffer(parent,env);

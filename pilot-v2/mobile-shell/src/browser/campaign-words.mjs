@@ -4,6 +4,13 @@ import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
   RU: {
+    WALK:'Общая дорога', AID:'Помощь жителю', walkFrom:'Откуда', walkTo:'Куда', walkFeet:'Расстояние (футы)', walkMinutes:'Время пути (минуты)', walkStarter:'Кто предложил',
+    walkReturn:'Возвращение по знакомой дороге.', walkNew:'Путь к соседнему месту.',
+    walkHelp:'Все герои идут вместе. Группа отправится только после согласия каждого; только тогда пройдёт указанное время.',
+    walkConsent:'Вы решаете за своего героя. Можно отказаться: тогда все останутся на месте. Результат вернётся предложившему через передачу телефона.',
+    confirmWalk:'Согласен идти', declineWalk:'Отказаться от пути', confirmAid:'Оказать эту помощь', declineAid:'Отказаться от помощи',
+    aidHelp:'Это простая бытовая помощь без броска, награды, долга, преимущества и списания ресурсов. Факт появится только после вашего согласия.',
+    aidAdvice:'Совет ведущего и обсуждение не тратят ресурсы. Можно отказаться и уточнить намерение своими словами.',
     ...equipment.RU,
     ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
@@ -125,6 +132,13 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: {
+    WALK:'Travel together', AID:'Help a resident', walkFrom:'From', walkTo:'To', walkFeet:'Distance (feet)', walkMinutes:'Travel time (minutes)', walkStarter:'Proposed by',
+    walkReturn:'Return along a known road.', walkNew:'A path to a neighboring place.',
+    walkHelp:'All heroes travel together. The party leaves only when everyone agrees; only then does the stated time pass.',
+    walkConsent:'You decide for your own hero. You may refuse: everyone then stays here. The result returns to the proposer through a phone handoff.',
+    confirmWalk:'Agree to travel', declineWalk:'Decline this journey', confirmAid:'Give this help', declineAid:'Decline this help',
+    aidHelp:'This is simple everyday help without a roll, reward, debt, advantage or resource cost. It becomes a fact only after you agree.',
+    aidAdvice:'GM advice and discussion spend no resources. You may refuse and clarify your intention in your own words.',
     ...equipment.EN,
     ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',

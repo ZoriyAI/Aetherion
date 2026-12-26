@@ -34,7 +34,7 @@ internal object CampaignDelta {
     private fun tree(state: CampaignSessionV2?): ObjectNode {
         if (state == null) return trialJson.createObjectNode()
         val tree = trialJson.valueToTree<ObjectNode>(state)
-        listOf("market", "tacticalPlan", "pack", "replayGear", "party", "rally").forEach {
+        listOf("journey", "market", "tacticalPlan", "pack", "replayGear", "party", "rally").forEach {
             if (tree.path(it).isNull) tree.remove(it)
         }
         if (state.training.isEmpty()) tree.remove("training")
@@ -46,9 +46,10 @@ internal object CampaignDelta {
         val tree = trialJson.readValue(payload, ObjectNode::class.java)
         require(tree.has("rally") && tree.has("party"))
         if (listOf("pack", "replayGear", "training").none { tree.has(it) }) {
-            require(!tree.has("spells") && !tree.has("market"))
+            require(!tree.has("spells") && !tree.has("market") && !tree.has("journey"))
             return decodeHistory(tree)
         }
+        if (!tree.has("journey")) tree.putNull("journey")
         if (!tree.has("market")) tree.putNull("market")
         if (!tree.has("tacticalPlan")) tree.putNull("tacticalPlan")
         if (!tree.has("spells")) tree.putObject("spells")
@@ -57,14 +58,11 @@ internal object CampaignDelta {
 
     fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
         val complete = tree.deepCopy()
-        if (!complete.has("market")) complete.putNull("market")
-        if (!complete.has("tacticalPlan")) complete.putNull("tacticalPlan")
+        for (name in listOf("journey", "market", "tacticalPlan", "pack", "replayGear", "rally", "party")) {
+            if (!complete.has(name)) complete.putNull(name)
+        }
         if (!complete.has("spells")) complete.putObject("spells")
-        if (!complete.has("pack")) complete.putNull("pack")
         if (!complete.has("training")) complete.putObject("training")
-        if (!complete.has("replayGear")) complete.putNull("replayGear")
-        if (!complete.has("rally")) complete.putNull("rally")
-        if (!complete.has("party")) complete.putNull("party")
         return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
     }
 
@@ -72,7 +70,7 @@ internal object CampaignDelta {
     // without rewriting earlier formats or reordering embedded receipts and historic maps.
     private fun hash(root: ObjectNode): String {
         val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
-        for (name in listOf("rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market")) {
+        for (name in listOf("rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market", "journey")) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }
         }
         val bytes = trialJson.writeValueAsBytes(ordered)

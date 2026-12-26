@@ -1,3 +1,4 @@
+import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
@@ -153,7 +154,7 @@ function play(env) {
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
-  env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (!journeyActivity(client.view)) env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.answer,env);
@@ -167,7 +168,7 @@ function play(env) {
     if (state.review) review(sheet,env); else speechForm(sheet,env);
   }
   if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transferForm(sheet,env);
-  characterSheet(sheet,env);
+  if (!journeyActivity(client.view)) characterSheet(sheet,env);
   const detail = add(sheet,'details');
   add(detail,'summary',t('world'));
   world(detail,env);
