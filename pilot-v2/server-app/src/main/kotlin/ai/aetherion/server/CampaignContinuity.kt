@@ -23,6 +23,7 @@ internal object CampaignContinuity {
         }
         return mapOf(
             "publicHistorySize" to story.history.size,
+            "partyDecisions" to partyDecisions(story),
             "evidence" to evidence,
             "residentEncounters" to encounters.map { (key, memory) ->
                 mapOf(
@@ -33,5 +34,16 @@ internal object CampaignContinuity {
                 )
             },
         )
+    }
+
+    /** Separate an unanswered invitation from a refusal. Only discuss threads already acted on. */
+    private fun partyDecisions(story: Evening): Map<ThreadName, Map<String, List<Map<String, String>>>> {
+        val latest = story.progress()
+        val threads = ThreadName.entries.filter { thread -> latest.values.any { thread in it } }
+        return threads.associateWith { thread ->
+            fun members(kind: MoveKind?) = story.group.heroes.filter { latest[it.seat]?.get(thread) == kind }
+                .map { mapOf("seat" to it.seat, "name" to it.character) }
+            mapOf("accepted" to members(MoveKind.FOLLOW), "declined" to members(MoveKind.DECLINE), "undecided" to members(null))
+        }
     }
 }

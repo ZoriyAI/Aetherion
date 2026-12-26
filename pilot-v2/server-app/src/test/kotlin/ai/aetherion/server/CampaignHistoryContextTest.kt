@@ -51,6 +51,11 @@ internal class CampaignHistoryContextTest : CampaignRuntimeFixture() {
         assertEquals("Предлагаю Дине помощь, не обещая результата.", evidence.last()["intention"]["words"].textValue())
         assertEquals("Наблюдаемый итог.", evidence.last()["outcome"]["development"].textValue())
         assertEquals("DECLINE", context["lastDecisions"]["p1"]["CENTRAL"].textValue())
+        val choices = context["continuity"]["partyDecisions"]
+        assertFalse(choices.has("SIDE"))
+        assertTrue(choices["CENTRAL"]["accepted"].isEmpty)
+        assertEquals("p1", choices["CENTRAL"]["declined"].single()["seat"].textValue())
+        assertEquals(group.heroes[1].character, choices["CENTRAL"]["undecided"].single()["name"].textValue())
         assertFalse(context["world"].has("central"))
         assertFalse(context.toString().contains("Забытая зацепка"))
         assertFalse(context.has("sheets") || context.has("receipts") || context.has("previous"))
