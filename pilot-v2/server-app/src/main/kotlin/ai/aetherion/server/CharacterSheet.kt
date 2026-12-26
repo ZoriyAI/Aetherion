@@ -27,6 +27,7 @@ internal class CharacterSheet(
     val defense: CharacterSheetDefense,
     val order: CharacterSheetOrder,
     armorTable: HeroArmorTable,
+    val held: HeldWeapon? = null,
 ) {
     val level = CharacterLevel(1)
     val proficiencyBonus = 2

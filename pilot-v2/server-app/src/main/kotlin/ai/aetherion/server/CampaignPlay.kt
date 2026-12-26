@@ -53,13 +53,7 @@ internal class CampaignPlay(
                 require(next != base.active && base.pending == null)
                 state.copy(base = base.copy(phase = CampaignPhase.HANDOFF, active = next, answer = null, lastRoll = null))
             }
-            CampaignVerb.SHEET -> {
-                require(base.active !in base.sheets && base.plan == null)
-                val input = trialJson.treeToValue(cmd.input, CharacterSheetInput::class.java)
-                val next = base.copy(sheets = base.sheets + (base.active to input))
-                val runtime = ActorRuntimeState.fresh(requireNotNull(next.activeSheet(engine.armorTable)))
-                state.copy(base = next, actors = state.actors + (base.active to runtime))
-            }
+            CampaignVerb.SHEET -> state.addSheet(cmd, engine)
             CampaignVerb.ROLL -> {
                 cmd.fields()
                 require(base.plan != null)
@@ -77,9 +71,9 @@ internal class CampaignPlay(
             cmd.fields("speed")
             val speed = cmd.input.path("speed")
             require(speed.isInt && speed.intValue() in setOf(30, 35))
-            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue())
-            val next = state.record(line, "Начался бой без оружия.", "Противник — " + state.base.story.world.person.take(120) + ".")
-            return state.copy(base = next, activity = null, battle = result.journal, actors = state.actors + (cmd.seat to result.actor))
+            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue(), state.resident)
+            val next = state.record(line, "Началась схватка.", "Противник — " + state.base.story.world.person.take(120) + ".")
+            return state.withEncounter(next, result)
         }
         cmd.fields()
         val rest = RestKind.valueOf(kind.name)

@@ -7,6 +7,8 @@ import ai.aetherion.rules.TurnOrder
 
 internal enum class BattleOrder {
     STRIKE,
+    WEAPON,
+    ACCEPT_WEAPON,
     APPROACH,
     RETREAT,
     DISENGAGE,
@@ -26,6 +28,7 @@ internal data class BattleJournal(
     val speed: Int,
     val initiative: List<ThrownFace>,
     val decisions: List<BattleDecision>,
+    val residentHp: Int? = null,
 ) {
     init {
         require(speed >= 0 && initial.currentHp > 0)
@@ -39,6 +42,7 @@ internal data class BattleDecision(val order: BattleOrder, val rolls: List<Throw
 internal data class BattleOutcome(
     val journal: BattleJournal,
     val actor: ActorRuntimeState,
+    val resident: CampaignResident,
     val next: String,
     val reaction: Boolean,
     val ended: Boolean,

@@ -186,6 +186,14 @@ def validate_skills_dir(skills_dir: Path) -> list[str]:
         if not ref.is_file():
             errors.append(f"Missing reference table: {name}")
             continue
+        if name == "conditions-15-srd521.md":
+            text = visible_markdown(ref.read_text(encoding="utf-8"))
+            clause = re.search(r"^\|[^\n|]*\|\s*`PETRIFIED`\s*\|([^|]+)\|", text, re.MULTILINE)
+            # Pin only the reviewed distinction that was repeatedly reversed in external audits.
+            reviewed = ("resist all damage; immune to the Poisoned condition, "
+                        "resistant to Poison damage; **NO Unaware in 2024**")
+            if not clause or not clause[1].strip().endswith(reviewed):
+                errors.append(f"{name}: recheck Petrified against SRD 5.2.1 p. 186 before changing these clauses")
         rows = re.findall(
             r"^\|(?:\s*[0-9]+\s*\|)?\s*`([A-Za-z0-9_ -]+)`\s*\|[^\n]*\|\s*$",
             visible_markdown(ref.read_text(encoding="utf-8")), re.MULTILINE,

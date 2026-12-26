@@ -21,7 +21,7 @@ internal class CampaignControlTest : SituationTrialFixture() {
         val result = when (role) {
             StoryRole.ARCHITECT -> Setting("Порт", "Лев", "Ищет ключ", "Рассвет", "Ключ", "Огород")
             StoryRole.GM -> Narration(NarrationKind.SCENE, "Горожане отошли.", "У ворот пусто.")
-            StoryRole.TACTIC, StoryRole.CHECK -> error("unexpected check")
+            StoryRole.ACTIVITY, StoryRole.TACTIC, StoryRole.CHECK -> error("unexpected check")
         }
         trialJson.writeValueAsString(result)
     }

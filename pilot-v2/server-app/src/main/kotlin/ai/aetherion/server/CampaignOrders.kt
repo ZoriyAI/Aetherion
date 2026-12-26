@@ -2,9 +2,10 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
+import ai.aetherion.domain.StorageFailure
 
 @JvmRecord
-internal data class Tactic(val order: BattleOrder)
+internal data class Tactic(val order: String)
 
 internal class CampaignOrders(private val engine: CampaignBattle, private val director: StoryPort) {
     fun prepare(state: CampaignSessionV2, current: BattleOutcome, cmd: CampaignCommand): () -> CampaignSessionV2 {
@@ -19,37 +20,56 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             require(answer.kind == NarrationKind.ANSWER)
             return { state.copy(base = state.base.copy(answer = answer)) }
         }
-        val order = when {
-            npc -> {
-                require(cmd.verb == CampaignVerb.NPC_STEP)
-                cmd.fields()
-                choose(state, current, null)
-            }
-            current.reaction -> reaction(cmd)
-            line != null -> {
-                require(line.kind == MoveKind.FREE)
-                choose(state, current, line)
-            }
-            else -> {
-                require(cmd.verb == CampaignVerb.BATTLE)
-                cmd.fields("order")
-                BattleOrder.valueOf(cmd.text("order"))
-            }
-        }
+        val order = resolveOrder(state, current, cmd, npc, line) ?: return { clarify(state) }
         return {
             val next = engine.act(state.sheet(engine.armorTable), current.journal, order)
             apply(state, next)
         }
     }
 
+    private fun clarify(state: CampaignSessionV2): CampaignSessionV2 {
+        val ask = Narration(NarrationKind.ASK, "Уточните одно допустимое действие в бою.", "")
+        return state.copy(base = state.base.copy(answer = ask))
+    }
+
+    private fun resolveOrder(
+        state: CampaignSessionV2,
+        current: BattleOutcome,
+        cmd: CampaignCommand,
+        npc: Boolean,
+        line: HeroLine?,
+    ): BattleOrder? = when {
+        npc -> {
+            require(cmd.verb == CampaignVerb.NPC_STEP)
+            cmd.fields()
+            choose(state, current, null)
+                ?: throw StorageFailure.Unavailable("NPC tactic returned UNKNOWN", IllegalStateException("UNKNOWN"))
+        }
+        current.reaction -> reaction(cmd)
+        line != null -> {
+            require(line.kind == MoveKind.FREE)
+            choose(state, current, line)
+        }
+        else -> {
+            require(cmd.verb == CampaignVerb.BATTLE)
+            cmd.fields("order")
+            BattleOrder.valueOf(cmd.text("order"))
+        }
+    }
+
     private fun reaction(cmd: CampaignCommand): BattleOrder {
         require(cmd.verb == CampaignVerb.REACT)
+        if (cmd.input.has("weapon")) {
+            cmd.fields("accept", "weapon")
+            require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
+            return BattleOrder.ACCEPT_WEAPON
+        }
         cmd.fields("accept")
         require(cmd.input.path("accept").isBoolean)
         return if (cmd.input.path("accept").booleanValue()) BattleOrder.ACCEPT else BattleOrder.DECLINE
     }
 
-    private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder {
+    private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder? {
         val story = state.base.story
         val scene = mapOf(
             "person" to story.world.person,
@@ -59,7 +79,8 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             "recent" to story.history.takeLast(3),
         )
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
-        return decodeStory(response, Tactic::class.java).order
+        val raw = decodeStory(response, Tactic::class.java).order
+        return BattleOrder.entries.singleOrNull { it.name == raw && raw in (current.view["legal"] as List<*>) }
     }
 
     private fun apply(state: CampaignSessionV2, next: BattleOutcome): CampaignSessionV2 {
@@ -78,6 +99,6 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         } else {
             base.copy(answer = null)
         }
-        return state.copy(base = answer, battle = next.journal, actors = state.actors + (base.active to next.actor))
+        return state.withEncounter(answer, next)
     }
 }

@@ -26,10 +26,11 @@ export function modelFixture(input) {
     assert.ok(schema.schema.properties.order.enum.includes(order));
     return {order};
   }
-  if (['SHORT', 'LONG', 'DUEL'].includes(current?.words)) {
-    assert.ok(context.activities.includes(current.words));
-    assert.ok(schema.schema.properties.kind.enum.includes(current.words));
-    return {kind:current.words, reply:'Условия подходят', development:''};
+  if (schema.name === 'ACTIVITY') {
+    assert.deepEqual(Object.keys(context).sort(), ['activities', 'current', 'person']);
+    const kind = ['SHORT', 'LONG', 'DUEL'].includes(current) ? current : 'NONE';
+    assert.ok(schema.schema.properties.kind.enum.includes(kind));
+    return {kind, reply:''};
   }
   const kind = current?.kind === 'QUESTION' ? 'ANSWER'
     : current?.words === 'clarify' ? 'ASK' : current?.words === 'rule' ? 'RULE' : 'SCENE';

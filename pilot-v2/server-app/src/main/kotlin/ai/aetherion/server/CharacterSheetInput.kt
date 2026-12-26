@@ -26,7 +26,7 @@ internal data class CharacterSheetInput(
     @param:JsonProperty(required = true) val defense: CharacterSheetDefense,
     @param:JsonProperty(required = true) val order: CharacterSheetOrder,
 ) {
-    fun build(hero: TrialHero, table: HeroArmorTable): CharacterSheet {
+    fun build(hero: TrialHero, table: HeroArmorTable, held: HeldWeapon? = null): CharacterSheet {
         require(classSkills.distinct().size == classSkills.size && expertise.distinct().size == expertise.size)
         val scores = AbilityScores(
             AbilityScore(strength),
@@ -40,7 +40,7 @@ internal data class CharacterSheetInput(
             ActorId(
                 hero.seat,
             ),
-            hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table,
+            hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table, held,
         )
     }
 }

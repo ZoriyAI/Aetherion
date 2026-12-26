@@ -158,7 +158,7 @@ test('NPC and reaction windows never choose automatically; ended battle restores
   assert.equal(ctx.sent.length,0);
   assert.equal(button(actions,words.EN.TRUCE),undefined);
   button(actions,words.EN.NPC_STEP).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'NPC_STEP',input:{}});
-  ctx.client.view.battle = {...battle,next:'p1',reaction:true}; ctx.draw();
+  ctx.client.view.battle = {...battle,next:'p1',reaction:true,legal:['ACCEPT','DECLINE']}; ctx.draw();
   assert.equal(button(actions,words.EN.NPC_STEP),undefined);
   button(actions,words.EN.declineReaction).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:false}});
   button(actions,words.EN.acceptReaction).onclick(); assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true}});
@@ -195,11 +195,136 @@ for (const locale of ['RU','EN']) {
     ctx.state.review = null; ctx.client.view.battle = {...battle,next:'npc'}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
     assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP]);
-    ctx.client.view.battle = {...battle,reaction:true}; ctx.draw();
+    ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','DECLINE']}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
     assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].acceptReaction,words[locale].declineReaction]);
     ctx.client.view = {...base('FIGHTER'),sheet,runtime,activity:{kind:'DUEL'}}; ctx.draw();
     assert.ok(content.textContent.includes(ctx.client.view.world.person));
     assert.ok(content.textContent.includes(words[locale].duelFacts));
+  });
+}
+
+test('startCampaign clears all private drafts and DOM on HANDOFF and seat change via resume', async () => {
+  const {startCampaign} = await import('../src/browser/campaign.mjs');
+  const nodes = new Map(['campaign-sheet','campaign-actions','stage','lang','title'].map(id => [id,new Element('div')]));
+  const doc = {
+    createElement: tag => new Element(tag),
+    documentElement: {},
+    hidden: false,
+    getElementById: id => nodes.get(id),
+    querySelector: () => nodes.get('title'),
+    addEventListener: () => {},
+  };
+  let nextView = {...base('FIGHTER'), revision: 2, seat: 'p1'};
+  const host = {
+    fetch: async () => ({ok: true, status: 200, json: async () => ({status: 200, view: nextView})}),
+    crypto: {getRandomValues: arr => arr.fill(1)},
+    addEventListener: () => {},
+  };
+  const {client, state} = startCampaign(doc, host);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  state.speech.words = 'Secret p1 draft';
+  state.sheets.p1 = {strength: 15};
+  state.transfer.next = 'p2';
+  state.review = {seat:'p1',kind:'FREE',words:'Secret review'};
+  state.reviewRevision = 2;
+  state.edits = {premise:'Secret edit'};
+  state.activityForm = {speed:'35'};
+  nextView = {phase: 'HANDOFF', revision: 3, seat: 'p2'};
+  await client.resume();
+  assert.deepEqual(state.speech, {});
+  assert.deepEqual(state.sheets, {});
+  assert.deepEqual(state.transfer, {});
+  assert.equal(state.review,null);
+  assert.equal(state.reviewRevision,null);
+  assert.deepEqual(state.edits,{});
+  assert.deepEqual(state.activityForm,{});
+  assert.equal(nodes.get('campaign-sheet').textContent.includes('Secret'),false);
+  assert.deepEqual(buttons(nodes.get('campaign-actions')).map(node => node.textContent),[words.RU.reveal]);
+  state.speech = {words:'Secret curtain draft'};
+  state.sheets.p2 = {weapon:'weapon:dagger',weaponAbility:'DEX'};
+  state.review = {seat:'p2',kind:'FREE',words:'Secret curtain review'};
+  state.reviewRevision = 3;
+  nextView = {...base('FIGHTER'),revision:4,seat:'p2',company:{...base('FIGHTER').company,
+    heroes:[hero('FIGHTER'),{...hero('BARD'),seat:'p2'}]}};
+  await client.resume();
+  assert.equal(state.speech.words,undefined);
+  assert.equal(state.sheets.p2.weapon,undefined);
+  assert.equal(state.review,null);
+  assert.equal(nodes.get('campaign-sheet').textContent.includes('Secret'),false);
+});
+
+const weaponOptions = [{id:'weapon:dagger',finesse:true},{id:'weapon:longsword',finesse:false}];
+for (const locale of ['RU','EN']) {
+  test(`${locale} existing sheet requires explicit weapon ability, preserves choices across redraw and omits unarmed fields`,() => {
+    const ctx = context({...base('FIGHTER'),weaponOptions},locale,{...sheet});
+    ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet');
+    let form = walk(content).find(node => node.tagName === 'form' && byName(node,'weapon'));
+    assert.deepEqual(byName(form,'weapon').children.map(node => node.value),['','weapon:dagger','weapon:longsword']);
+    assert.equal(byName(form,'weapon').value,'');
+    assert.equal(byName(form,'weaponAbility'),undefined);
+    assert.ok(content.textContent.includes(words[locale]['weapon:dagger']));
+    change(byName(form,'weapon'),'weapon:dagger');
+    assert.equal(byName(form,'weaponAbility').value,'');
+    assert.deepEqual(byName(form,'weaponAbility').children.map(node => node.value),['','STR','DEX']);
+    submit(form); assert.equal(ctx.sent.length,0);
+    change(byName(form,'weaponAbility'),'DEX');
+    ctx.state.locale = locale === 'RU' ? 'EN' : 'RU'; ctx.draw();
+    form = walk(content).find(node => node.tagName === 'form' && byName(node,'weapon'));
+    assert.equal(byName(form,'weaponAbility').value,'DEX');
+    submit(form);
+    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:{...sheet,weapon:'weapon:dagger',weaponAbility:'DEX'}});
+    change(byName(form,'weapon'),'weapon:longsword');
+    assert.equal(byName(form,'weaponAbility').value,'');
+    assert.deepEqual(byName(form,'weaponAbility').children.map(node => node.value),['','STR']);
+    submit(form); assert.equal(ctx.sent.length,1);
+    change(byName(form,'weaponAbility'),'STR'); submit(form);
+    assert.equal(ctx.sent.at(-1).input.weaponAbility,'STR');
+    change(byName(form,'weapon'),''); submit(form);
+    assert.equal(byName(form,'weaponAbility'),undefined);
+    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:sheet});
+  });
+  test(`${locale} equipped identity and one-handed grip survive reload projection and combat preserves weapon intent`,() => {
+    const equippedWeapon = {id:'weapon:dagger',ability:'DEX',instanceId:'campaign-p1-weapon'};
+    const view = {...base('FIGHTER'),sheet,runtime,weaponOptions,equippedWeapon,battle:{...battle,legal:['WEAPON','STRIKE','END_TURN']}};
+    assert.equal(validateCampaignView(view),view);
+    const ctx = context(view,locale); ctx.draw();
+    const content = ctx.nodes.get('campaign-sheet'), actions = ctx.nodes.get('campaign-actions');
+    assert.ok(content.textContent.includes(words[locale]['weapon:dagger']));
+    assert.ok(content.textContent.includes(words[locale].weaponGrip));
+    assert.equal(byName(content,'weapon'),undefined);
+    assert.equal(ctx.sent.length,0);
+    button(actions,words[locale].WEAPON).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'BATTLE',input:{order:'WEAPON'}});
+    change(byName(content,'words'),locale === 'RU' ? 'Ударяю кинжалом противника.' : 'I strike the foe with my dagger.');
+    submit(walk(content).find(node => node.tagName === 'form' && byName(node,'words')));
+    button(actions,words[locale].confirm).onclick();
+    assert.equal(ctx.sent.at(-1).verb,'SPEAK');
+    assert.equal(ctx.sent.at(-1).input.line.kind,'FREE');
+    ctx.state.review = null;
+    ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','ACCEPT_WEAPON','DECLINE']}; ctx.draw();
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].acceptReaction,words[locale].acceptWeaponReaction,words[locale].declineReaction]);
+    button(actions,words[locale].acceptWeaponReaction).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true,weapon:true}});
+    button(actions,words[locale].acceptReaction).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true}});
+    ctx.client.view.battle.legal = ['ACCEPT','DECLINE']; ctx.draw();
+    assert.equal(button(actions,words[locale].acceptWeaponReaction),undefined);
+    button(actions,words[locale].declineReaction).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:false}});
+    ctx.client.view = {phase:'HANDOFF',revision:3,seat:'p2'}; ctx.draw();
+    assert.equal(content.textContent.includes(words[locale]['weapon:dagger']),false);
+    assert.equal(content.textContent.includes(words[locale].weaponGrip),false);
+  });
+  test(`${locale} a review from another seat at the same revision never appears or sends`,() => {
+    const view = {...base('FIGHTER'),sheet,company:{...base('FIGHTER').company,heroes:[hero('FIGHTER'),{...hero('BARD'),seat:'p2'}]}};
+    const ctx = context(view,locale);
+    ctx.state.review = {seat:'p2',kind:'FREE',thread:null,words:'PRIVATE-OLD-SEAT-REVIEW'};
+    ctx.state.reviewRevision = view.revision; ctx.draw();
+    assert.equal(ctx.state.review,null);
+    assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes('PRIVATE-OLD-SEAT-REVIEW'),false);
+    assert.equal(button(ctx.nodes.get('campaign-actions'),words[locale].confirm),undefined);
+    assert.deepEqual(ctx.sent,[]);
   });
 }

@@ -152,3 +152,47 @@ test('classSkillsFor restricts sheet skill choices to SRD 5.2.1 legal skills per
   assert.equal(cleric.includes('RELIGION'),true);
   assert.equal(classSkillsFor('BARD').length,18);
 });
+
+test('resume rejects older revisions and same-revision changes of privacy identity',async () => {
+  const current = draft(7,2);
+  for (const stale of [draft(6,2),{...current,seat:'p1'},{phase:'HANDOFF',revision:7,seat:'p2'},null]) {
+    const queue = [response(current),response(stale)];
+    const client = new CampaignClient({fetcher:async () => queue.shift()});
+    assert.equal(await client.resume(),true);
+    assert.equal(await client.resume(),false);
+    assert.equal(client.fault,'INVALID_RESPONSE');
+    assert.equal(client.view,current);
+    assert.equal(await client.command('ACCEPT'),false);
+  }
+});
+
+test('weapon choices stay paired and contain no client-computed equipment mechanics',() => {
+  const values = {strength:15,weapon:'weapon:dagger',weaponAbility:'DEX',damage:99,price:0,proficient:true};
+  const selected = sheetInput(values);
+  assert.deepEqual([selected.weapon,selected.weaponAbility],['weapon:dagger','DEX']);
+  for (const key of ['damage','price','proficient']) assert.equal(Object.hasOwn(selected,key),false);
+  for (const weapon of ['',undefined]) {
+    const input = sheetInput({...values,weapon});
+    assert.equal(Object.hasOwn(input,'weapon'),false);
+    assert.equal(Object.hasOwn(input,'weaponAbility'),false);
+  }
+  for (const weaponAbility of ['',undefined,'INT']) assert.throws(() => sheetInput({...values,weaponAbility}),/INVALID_WEAPON_ABILITY/);
+});
+
+test('weapon projections and legal orders are validated without leaking them into HANDOFF',() => {
+  const view = {...draft(),phase:'PLAY',recent:[],decisions:{},weaponOptions:[{id:'weapon:dagger',finesse:true}],
+    equippedWeapon:{id:'weapon:dagger',ability:'DEX',instanceId:'held-p1'}};
+  assert.equal(validateCampaignView(view),view);
+  for (const weaponOptions of [null,{},[{id:'dagger',finesse:true}],[{id:'weapon:dagger',finesse:'true'}],
+    [{id:'weapon:dagger',finesse:true},{id:'weapon:dagger',finesse:true}]]) {
+    assert.throws(() => validateCampaignView({...view,weaponOptions}),/INVALID_RESPONSE/);
+  }
+  for (const equippedWeapon of [{id:'weapon:club',ability:'STR',instanceId:'x'},
+    {...view.equippedWeapon,ability:'INT'},{...view.equippedWeapon,instanceId:''}]) {
+    assert.throws(() => validateCampaignView({...view,equippedWeapon}),/INVALID_RESPONSE/);
+  }
+  assert.throws(() => validateCampaignView({...view,weaponOptions:[{id:'weapon:dagger',finesse:false}]}),/INVALID_RESPONSE/);
+  for (const key of ['weaponOptions','equippedWeapon']) {
+    assert.throws(() => validateCampaignView({phase:'HANDOFF',revision:2,seat:'p1',[key]:null}),/INVALID_RESPONSE/);
+  }
+});

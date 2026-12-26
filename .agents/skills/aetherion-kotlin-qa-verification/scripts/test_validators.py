@@ -57,6 +57,14 @@ class ValidatorMutationTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("PASS CharacterSheetBackground rows: 4 backgrounds", result.stdout)
 
+    def test_pack_rejects_poison_damage_immunity_for_petrified(self):
+        self.mutate(CONDITIONS, "resistant to Poison damage", "immune to Poison damage")
+        self.rejected(PACK, ".agents/skills")
+
+    def test_pack_rejects_old_petrified_awareness_clause(self):
+        self.mutate(CONDITIONS, "**NO Unaware in 2024**", "**Unaware of surroundings**")
+        self.rejected(PACK, ".agents/skills")
+
     def test_pack_baseline(self):
         result = self.run_validator(PACK, ".agents/skills")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)

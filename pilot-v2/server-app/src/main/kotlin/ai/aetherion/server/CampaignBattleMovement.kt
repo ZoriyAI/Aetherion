@@ -21,15 +21,19 @@ internal class CampaignBattleMovement(
         val actor = frame.order.current
         val other = if (actor == sheet.hero) profile.npc else sheet.hero
         val destination = destination(frame, order)
-        val step = PassageStep(destination, false, listOf(profile.option(sheet, other)))
+        val alternate = if (other == sheet.hero && sheet.held != null) profile.weapon(sheet) else null
+        val offer = profile.option(sheet, other).copy(alternative = alternate)
+        val step = PassageStep(destination, false, listOf(offer))
         val route = Passage(actor, turn(frame), Travel.Walk, listOf(step), actor in frame.disengaged)
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
     }
 
-    fun answer(frame: CampaignBattleFrame, accept: Boolean): CampaignBattleFrame {
+    fun answer(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        val accept = order != BattleOrder.DECLINE
         val progress = requireNotNull(frame.passage)
         val penalized = progress.withState(CampaignBattleArmor.apply(frame.state, sheet))
-        val result = passage.answer(penalized, frame.next, frame.state.version, accept)
+        val chosen = order == BattleOrder.ACCEPT_WEAPON
+        val result = passage.answer(penalized, frame.next, frame.state.version, accept, chosen)
         return finish(frame, result).copy(
             hit = if (accept) result.state.impact != null else null,
             damage = if (accept) {

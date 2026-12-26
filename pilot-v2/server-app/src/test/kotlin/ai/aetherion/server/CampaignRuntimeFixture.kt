@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.CampaignId
 import ai.aetherion.rules.DicePort
 import org.junit.jupiter.api.Assertions.assertFalse
 import java.nio.file.Path
@@ -15,9 +16,10 @@ internal open class CampaignRuntimeFixture : SituationTrialFixture() {
     protected var action = "RETREAT"
     protected var revision = 0L
     protected var who = "p1"
-    protected val gm = StoryPort { role, context ->
+    protected open val gm = StoryPort { role, context ->
         val result = when (role) {
             StoryRole.ARCHITECT -> Setting("Мост", "Дина", "Ночлег", "Полдень", "Ключ", "Туман")
+            StoryRole.ACTIVITY -> ActivityOffer(reply.takeIf { it in listOf("SHORT", "LONG", "DUEL") } ?: "NONE", "")
             StoryRole.GM -> SceneOffer(reply, "Ветер стих.", "")
             StoryRole.CHECK -> mapOf("skill" to "NONE", "ability" to "", "dc" to "", "onSuccess" to "", "onFailure" to "")
             StoryRole.TACTIC -> {
@@ -28,13 +30,13 @@ internal open class CampaignRuntimeFixture : SituationTrialFixture() {
         trialJson.writeValueAsString(result)
     }
 
-    protected fun run(command: CampaignCommand? = null): Map<String, Any?> {
+    protected fun run(command: CampaignCommand? = null, id: CampaignId = base): Map<String, Any?> {
         val file = Path.of(System.getProperty("aetherion.root"), "data", "catalog-v2.sqlite")
         SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
             var view: Map<String, Any?>? = null
             useStore {
                 val turn = TurnDispatcher(it, pin, gm, catalog, DicePort { faces.removeFirst() })
-                view = if (command != null) turn.dispatch(base, command) else turn.read(base)
+                view = if (command != null) turn.dispatch(id, command) else turn.read(id)
             }
             return requireNotNull(view)
         }

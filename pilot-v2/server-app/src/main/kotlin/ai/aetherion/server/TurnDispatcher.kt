@@ -65,7 +65,7 @@ internal class TurnDispatcher(
     private val dice: DicePort,
     private val recall: EpisodeRecall? = null,
 ) {
-    private val format = "campaign-v2"
+    private val format = "campaign-v3"
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall) }
 
@@ -115,11 +115,12 @@ internal class TurnDispatcher(
         require(save.saveSchemaVersion == 1 && save.pin == pin)
         val session = when (save.engineVersion) {
             "campaign-v1" -> CampaignSessionV2.upgrade(trialJson.readValue(save.payload, CampaignSessionV1::class.java), battle.armorTable)
+            "campaign-v2" -> migrateCampaignV2(save.payload, battle)
             format -> trialJson.readValue(save.payload, CampaignSessionV2::class.java)
             else -> throw IllegalArgumentException("Unsupported campaign")
         }
         require(session.base.revision == save.stateVersion && session.base.receipts.isNotEmpty())
-        session.validate(battle.armorTable)
+        session.validate(battle)
         return session
     }
 

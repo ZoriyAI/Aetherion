@@ -32,9 +32,11 @@ function retainedChoices(values,key,allowed) {
 function expertiseFor(values) { return [...new Set([...values.classSkills,...(backgroundSkills[values.background] ?? [])])]; }
 
 export function sheetInput(values) {
+  if (values.weapon && !['STR','DEX'].includes(values.weaponAbility)) throw Error('INVALID_WEAPON_ABILITY');
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
-    armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order};
+    armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
+    ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
 }
 
 function checks(parent, key, list, count, kit, values, t, changed = () => {}) {
@@ -84,8 +86,9 @@ export function characterSheet(parent, ctx) {
     }
   }
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
+  if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.sheet) return confirmedSheet(detail,client.view.sheet,kit,t);
-  const form = sheetFields(detail,kit,values,t,basis);
+  const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
   kit.button(form,'saveSheet',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -109,7 +112,7 @@ function confirmedSheet(detail, sheet, kit, t) {
   if (sheet.shield) kit.add(detail,'p',t('shield'));
 }
 
-function sheetFields(detail, kit, values, t, basis) {
+function sheetFields(detail, kit, values, t, basis, weaponOptions) {
   const form = kit.add(detail,'form');
   for (const key of abilities) {
     const input = kit.field(form,key,key,{type:'number'});
@@ -127,6 +130,7 @@ function sheetFields(detail, kit, values, t, basis) {
   background.addEventListener('change',refreshExpertise);
   refreshExpertise();
   kit.select(form,'armor','armor',[['',t('none')],...armor.map(key => [key,t(key)])],true);
+  weaponFields(form,kit,values,t,weaponOptions);
   const shield = kit.add(form,'label','','check');
   const shieldInput = kit.add(shield,'input');
   shieldInput.type = 'checkbox'; shieldInput.name = 'shield'; shieldInput.checked = values.shield === true;
@@ -137,6 +141,34 @@ function sheetFields(detail, kit, values, t, basis) {
   const orders = basis === 'CLERIC' ? ['PROTECTOR','THAUMATURGE'] : basis === 'DRUID' ? ['WARDEN','MAGICIAN'] : ['NONE'];
   kit.select(form,'order','order',[['',t('choose')],...orders.map(key => [key,t(key)])]);
   return form;
+}
+
+function weaponFields(form, kit, values, t, options) {
+  if (values.weapon && !options.some(option => option.id === values.weapon)) {
+    values.weapon = ''; values.weaponAbility = '';
+  }
+  const weapon = kit.select(form,'weapon','weapon',[['',t('unarmed')],...options.map(option => [option.id,t(option.id)])],true);
+  kit.add(form,'p',t('weaponHelp'));
+  const choice = kit.add(form,'div');
+  const refresh = () => {
+    choice.replaceChildren();
+    const option = options.find(option => option.id === values.weapon);
+    if (!option) { values.weaponAbility = ''; return; }
+    if (!['STR',...(option.finesse ? ['DEX'] : [])].includes(values.weaponAbility)) values.weaponAbility = '';
+    kit.select(choice,'weaponAbility','weaponAbility',[['',t('choose')],['STR',t('STR')],...(option.finesse ? [['DEX',t('DEX')]] : [])]);
+    kit.add(choice,'p',t('weaponGrip'));
+  };
+  weapon.addEventListener('change',() => { values.weaponAbility = ''; refresh(); });
+  refresh();
+}
+
+function equippedWeapon(parent, weapon, kit, t) {
+  kit.add(parent,'strong',t('weapon'));
+  kit.add(parent,'p',t(weapon?.id ?? 'unarmed'));
+  if (!weapon) return;
+  kit.add(parent,'p',t('weaponGrip'));
+  kit.add(parent,'strong',t('weaponAbility'));
+  kit.add(parent,'p',t(weapon.ability));
 }
 
 function runtimeSheet(parent, runtime, kit, t) {

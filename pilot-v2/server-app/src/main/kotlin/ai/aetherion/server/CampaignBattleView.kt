@@ -22,7 +22,10 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (ended(frame)) return emptyList()
-        if (frame.state.window != null) return listOf(BattleOrder.ACCEPT.name, BattleOrder.DECLINE.name)
+        if (frame.state.window != null) {
+            val choices = listOf(BattleOrder.ACCEPT.name, BattleOrder.DECLINE.name)
+            return if (frame.next == sheet.hero && sheet.held != null) choices + BattleOrder.ACCEPT_WEAPON.name else choices
+        }
         if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
         if (frame.deathSaveDue) return listOf(BattleOrder.DEATH_SAVE.name)
         return ordinary(frame).map { it.name }
@@ -40,7 +43,10 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
         val canAct = !unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
         if (canAct) {
-            if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) add(BattleOrder.STRIKE)
+            if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
+                add(BattleOrder.STRIKE)
+                if (frame.order.current == sheet.hero && sheet.held != null) add(BattleOrder.WEAPON)
+            }
             add(BattleOrder.DISENGAGE)
         }
     }
@@ -91,6 +97,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
                 it.result
             },
             "legal" to choices, "outcome" to outcome(frame),
-        )
+        ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap())
     }
 }

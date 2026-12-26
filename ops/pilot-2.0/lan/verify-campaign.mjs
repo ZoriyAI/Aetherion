@@ -1,6 +1,7 @@
 // Real HTTP -> verified distribution -> JVM -> SQLite proof with a local test model.
 // This deterministic model is a test fixture, never a gameplay fallback or AI-quality claim.
 import assert from 'node:assert/strict';
+import {validateCampaignView} from '../../../pilot-v2/mobile-shell/src/browser/campaign-client.mjs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, writeFile, readdir, stat } from 'node:fs/promises';
@@ -19,7 +20,7 @@ assert.equal(addresses?.length, 1, 'select one active private IPv4 interface');
 const address = addresses[0].address;
 const root = await mkdtemp(join(tmpdir(), 'aetherion-campaign-jvm-'));
 console.log('Retained private verification directory: ' + root);
-let modelCalls = 0, unavailable = false;
+let modelCalls = 0, unavailable = false, unknown = false;
 const model = createServer(async (req, res) => {
   try {
     assert.equal(req.url, '/v1/chat/completions');
@@ -29,7 +30,8 @@ const model = createServer(async (req, res) => {
     assert.equal(input.model, 'campaign-http-contract');
     modelCalls++;
     if (unavailable) { res.writeHead(503).end(); return; }
-    const content = modelFixture(input);
+    const content = unknown && input.response_format.json_schema.name === 'TACTIC'
+      ? {order:'UNKNOWN'} : modelFixture(input);
     res.writeHead(200, {'Content-Type':'application/json'});
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(content)}}]}));
   } catch {
@@ -48,7 +50,7 @@ const args = [launcher, resolve(archive), nic, checksum];
 let preview;
 const start = async () => {
   preview = await startPreview('/bin/bash', args, env, origin, join(root, 'server.log'));
-  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v2');
+  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v3');
 };
 async function browser() {
   const page = await http(origin + '/campaign');
@@ -65,7 +67,7 @@ async function send(cookie, command, expected = 200) {
   assert.equal(result.status, expected);
   assert.deepEqual(Object.keys(result).sort(), ['status','view']);
   if (expected !== 200) assert.equal(result.view, null);
-  return result.view;
+  return validateCampaignView(result.view);
 }
 const command = (expected, seat, verb, input = {}) => ({
   operation:randomBytes(16).toString('hex'), expected, seat, verb, input,
@@ -130,11 +132,14 @@ try {
       assert.equal(view.decisions.p3.CENTRAL, 'DECLINE');
     }
     const active = count === 4 ? 'p2' : seat;
-    view = await send(cookie, command(view.revision, active, 'SHEET', fighterSheet()));
+    assert.equal(view.weaponOptions.length, 19);
+    const sheet = count === 1 ? {...fighterSheet(), weapon:'weapon:longsword', weaponAbility:'STR'} : fighterSheet();
+    view = await send(cookie, command(view.revision, active, 'SHEET', sheet));
+    assert.equal(view.equippedWeapon?.id, sheet.weapon);
     const withSheet = modelCalls;
     view = await send(cookie, command(view.revision, active, 'SPEAK', line(active, 'rule')));
     assert.equal(view.answer.kind, 'RULE');
-    assert.equal(modelCalls, withSheet + 2, 'sheet: narration then a separate check proposal');
+    assert.equal(modelCalls, withSheet + 3, 'sheet: activity classification, narration then a separate check proposal');
     const pending = view;
     await stopPreview(preview);
     await start();
@@ -170,7 +175,7 @@ try {
   for (const directory of directories) assert.equal((await stat(join(campaigns, directory))).mode & 0o077, 0);
   const receipt = {status:'PASS',subject:'HTTP -> verified JVM -> SQLite campaign wiring',
     model:'local deterministic test fixture',modelCalls,partySizes:[1,4],checks,
-    sheetsAndRolls:rolls.length, persistedRolls:true, runtime:true, pausedReaction:true,
+    sheetsAndRolls:rolls.length, persistedRolls:true, runtime:true, pausedReaction:true,unknownNpcRetry:true,armedReaction:true,
     physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
   await writeFile(join(root, 'result.json'), JSON.stringify(receipt, null, 2) + '\n', {mode:0o600,flag:'wx'});
   console.log(JSON.stringify(receipt));
@@ -201,7 +206,17 @@ async function runtimeProbe(cookie, view) {
   assert.equal(view.minute, 540);
   await step('SPEAK', line('p1', 'DUEL'));
   await step('CONFIRM', {speed:30});
-  if (view.battle.next === 'p1') await step('BATTLE', {order:'END_TURN'});
+  unknown = true;
+  if (view.battle.next === 'p1') {
+    const before = view.battle;
+    await step('SPEAK', line('p1', 'Неопределённая тактика'));
+    assert.equal(view.answer.kind, 'ASK');
+    assert.deepEqual(view.battle, before);
+    await step('BATTLE', {order:'END_TURN'});
+  }
+  await send(cookie, command(view.revision, 'p1', 'NPC_STEP'), 503);
+  assert.deepEqual(await send(cookie, {}), view);
+  unknown = false;
   await step('NPC_STEP');
   assert.equal(view.battle.next, 'p1');
   assert.equal(view.battle.reaction, true);
@@ -216,4 +231,18 @@ async function runtimeProbe(cookie, view) {
   assert.deepEqual(await send(cookie, declined), view);
   await step('NPC_STEP');
   assert.equal(view.battle.outcome, 'TRUCE');
+  const held = view.equippedWeapon;
+  await step('SPEAK', line('p1', 'DUEL'));
+  await step('CONFIRM', {speed:30});
+  if (view.battle.next === 'p1') await step('BATTLE', {order:'END_TURN'});
+  await step('NPC_STEP');
+  assert.ok(view.battle.legal.includes('ACCEPT_WEAPON'));
+  assert.deepEqual(view.equippedWeapon, held);
+  const accepted = await step('REACT', {accept:true,weapon:true});
+  assert.ok(view.battle.dice.length > 0);
+  assert.equal(view.battle.distance, view.battle.outcome === 'NPC_DOWN' ? 5 : 10);
+  await stopPreview(preview);
+  await start();
+  assert.deepEqual(await send(cookie, {}), view);
+  assert.deepEqual(await send(cookie, accepted), view);
 }

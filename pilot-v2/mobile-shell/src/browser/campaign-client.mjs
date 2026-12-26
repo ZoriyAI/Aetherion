@@ -40,6 +40,7 @@ function validateContent(view) {
   if (view.phase === 'DRAFT') return;
   if (!Array.isArray(view.recent) || !view.decisions || typeof view.decisions !== 'object') throw Error('INVALID_RESPONSE');
   validateRuntimeView(view);
+  validateWeaponView(view);
   if (view.answer) validateNarration(view.answer);
   for (const event of view.recent) { validateNarration(event.gm); validateLine(event.hero); }
   if (view.pending) validateLine(view.pending);
@@ -73,9 +74,19 @@ function validateRuntimeView(view) {
     || battle.legal.some(order => !battleOrders.includes(order))
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
+function validateWeaponView({weaponOptions, equippedWeapon}) {
+  const identity = value => typeof value === 'string' && /^weapon:[a-z]+(?:-[a-z]+)*$/.test(value);
+  if (weaponOptions !== undefined && (!Array.isArray(weaponOptions)
+    || weaponOptions.some(option => !option || !identity(option.id) || typeof option.finesse !== 'boolean')
+    || new Set(weaponOptions.map(option => option.id)).size !== weaponOptions.length)) throw Error('INVALID_RESPONSE');
+  if (equippedWeapon == null) return;
+  const option = weaponOptions?.find(option => option.id === equippedWeapon.id);
+  if (!option || !['STR','DEX'].includes(equippedWeapon.ability) || equippedWeapon.ability === 'DEX' && !option.finesse
+    || typeof equippedWeapon.instanceId !== 'string' || !equippedWeapon.instanceId) throw Error('INVALID_RESPONSE');
+}
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY'];
-const battleOrders = ['STRIKE','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE'];
+const battleOrders = ['STRIKE','WEAPON','ACCEPT_WEAPON','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'
@@ -135,7 +146,7 @@ export class CampaignClient {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      this.view = await campaignRequest(body, this.fetcher, controller.signal);
+      this.adopt(await campaignRequest(body, this.fetcher, controller.signal));
       this.loaded = true;
       if (body.operation) { this.pending = null; this.persist(); }
       return true;
@@ -153,9 +164,17 @@ export class CampaignClient {
       this.changed(this);
     }
   }
+  adopt(view) {
+    const previous = this.view;
+    if (previous && (!view || view.revision < previous.revision
+      || view.revision === previous.revision && (view.seat !== previous.seat || view.phase !== previous.phase))) {
+      throw Error('INVALID_RESPONSE');
+    }
+    this.view = view;
+  }
   async refreshAfterConflict(signal) {
     try {
-      this.view = await campaignRequest({}, this.fetcher, signal);
+      this.adopt(await campaignRequest({}, this.fetcher, signal));
       this.loaded = true;
     } catch (error) {
       this.loaded = false;

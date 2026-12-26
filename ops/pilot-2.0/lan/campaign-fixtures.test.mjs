@@ -31,3 +31,12 @@ test('check proof validates actual face, +3 total, DC, outcome and both success 
     assert.throws(() => assertCheckResult({lastRoll:{...success,...change}}));
   }
 });
+
+test('activity fixture classifies only the isolated current utterance and uses the available schema', () => {
+  const properties = {kind:{enum:['SHORT','NONE','ASK']},reply:{type:'string'}};
+  const context = {current:'SHORT', person:'Смотритель', activities:['SHORT']};
+  assert.deepEqual(modelFixture(input('ACTIVITY', properties, context)), {kind:'SHORT',reply:''});
+  assert.deepEqual(modelFixture(input('ACTIVITY', properties, {...context,current:'Обсудим ночлег'})), {kind:'NONE',reply:''});
+  assert.throws(() => modelFixture(input('ACTIVITY', properties, {...context,current:'DUEL'})));
+  assert.throws(() => modelFixture(input('ACTIVITY', properties, {...context,recent:[]})));
+});

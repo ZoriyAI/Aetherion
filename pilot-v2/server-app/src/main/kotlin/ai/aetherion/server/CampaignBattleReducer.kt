@@ -20,7 +20,7 @@ internal class CampaignBattleReducer(
     private val motion = CampaignBattleMovement(sheet, profile, combat)
 
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
-        BattleOrder.STRIKE -> strike(frame)
+        BattleOrder.STRIKE, BattleOrder.WEAPON -> strike(frame, order)
         BattleOrder.APPROACH, BattleOrder.RETREAT -> motion.move(frame, order)
         BattleOrder.DISENGAGE -> frame.copy(state = spendAction(frame), disengaged = frame.disengaged + frame.order.current)
         BattleOrder.STAND -> stand(frame)
@@ -30,24 +30,25 @@ internal class CampaignBattleReducer(
     }
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
-        BattleOrder.ACCEPT, BattleOrder.DECLINE -> motion.answer(frame, order == BattleOrder.ACCEPT)
+        BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.DECLINE -> motion.answer(frame, order)
         BattleOrder.CONCENTRATION_SAVE -> motion.concentration(frame)
         BattleOrder.DEATH_SAVE -> deathSave(frame)
         else -> error("Expected a pending reaction or saving throw")
     }
 
-    private fun strike(frame: CampaignBattleFrame): CampaignBattleFrame {
+    private fun strike(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val attacker = frame.order.current
         val target = if (attacker == sheet.hero) profile.npc else sheet.hero
         val trigger = Trigger(attacker, target, turn(frame))
+        val option = if (order == BattleOrder.WEAPON) profile.weapon(sheet) else profile.option(sheet, attacker)
         val paid = spendAction(frame)
         val attack = combat.apply(
             CampaignBattleArmor.apply(paid, sheet),
             trigger,
-            Effect.AttackRoll(profile.attackBonus(sheet, attacker), profile.path),
+            Effect.AttackRoll(option.attackBonus, option.sight),
         )
         val hit = requireNotNull(attack.test).success
-        val damage = Effect.DealDamage(profile.strike(sheet, attacker), result = DamageBasis.ATTACK)
+        val damage = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
         val after = combat.apply(attack, trigger, damage)
         return frame.copy(state = CampaignBattleArmor.clear(after, sheet), hit = hit, damage = after.impact?.taken ?: 0)
     }

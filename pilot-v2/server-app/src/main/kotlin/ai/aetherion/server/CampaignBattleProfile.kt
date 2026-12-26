@@ -22,14 +22,23 @@ import ai.aetherion.rules.SightLine
  * ADR-0039 field policy admits the fingerprinted SRD 5.2.1 p275 baseline directly from SQLite.
  * The row remains REFERENCE. No action, Training trait or prose from it is executed.
  */
-internal class CampaignBattleProfile(catalog: SqliteCatalogAdapter) {
+internal class CampaignBattleProfile(catalog: SqliteCatalogAdapter, private val weapons: CampaignWeapons = CampaignWeapons(catalog)) {
     val npc = ActorId("npc")
     val path = SightLine(Cover.NONE, false)
     private val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
     val npcSpeed = baseline.walk
 
-    fun unit(origin: Point3): Combatant = Combatant(
-        ActorState(npc, HitPoints(baseline.hitPoints), HitPoints(baseline.hitPoints)),
+    val maximumHp = baseline.hitPoints
+
+    fun weapon(sheet: CharacterSheet): MeleeOption {
+        val held = requireNotNull(sheet.held)
+        require(held.owner == sheet.hero.raw)
+        val weapon = weapons.resolve(sheet, held.id, held.ability)
+        return MeleeOption(sheet.hero, Feet(5), path, weapon.attackBonus, weapon.strike, weapon.damageModifier)
+    }
+
+    fun unit(origin: Point3, hp: Int? = null): Combatant = Combatant(
+        ActorState(npc, HitPoints((hp ?: maximumHp).also { require(it in 1..maximumHp) }), HitPoints(maximumHp)),
         ArmorClass(baseline.armorClass),
         origin.copy(x = origin.x + 5.0),
         0.0,

@@ -14,9 +14,13 @@ data class MeleeOption(
     val attackBonus: Int,
     val strike: WeaponStrike,
     val damageBonus: Int,
+    val alternative: MeleeOption? = null,
 ) {
     init {
         require(reach.value > 0)
+        alternative?.let {
+            require(it.reactor == reactor && it.reach == reach && it.sight == sight && it.alternative == null)
+        }
         strike.dice?.let { require(it.count.value <= 1000 && it.sides.value > 1) }
     }
 

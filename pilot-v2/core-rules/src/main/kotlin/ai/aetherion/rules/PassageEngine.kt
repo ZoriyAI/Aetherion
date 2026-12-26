@@ -22,11 +22,23 @@ class PassageEngine(private val combat: CombatEngine) {
         return advance(PassageProgress(order, started))
     }
 
-    fun answer(progress: PassageProgress, actor: ActorId, version: Long, accept: Boolean): PassageProgress {
-        val result = combat.respond(progress.state, actor, version, accept)
+    /** The client can select only a second strike bound to this crossing by the trusted resolver. */
+    fun answer(
+        progress: PassageProgress,
+        actor: ActorId,
+        version: Long,
+        accept: Boolean,
+        useAlternative: Boolean = false,
+    ): PassageProgress {
+        val window = requireNotNull(progress.state.window)
+        val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
+        require(window.againstProvoker && window.trigger.target == offered.reactor)
+        require(window.trigger.source == progress.order.mover && window.trigger.turn == progress.order.turn)
+        require(accept || !useAlternative)
+        val option = if (useAlternative) requireNotNull(offered.alternative) else offered
+        val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
+        val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         val after = if (accept) {
-            val step = progress.order.steps[progress.cursor]
-            val option = step.options[progress.nextOption - 1]
             val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
             val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
             combat.apply(result, trigger, hit)

@@ -68,19 +68,24 @@ class LocalStoryAdapter(
     }
 
     private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
-        val question = role == StoryRole.GM && data.path("current").path("kind").asText() == "QUESTION"
-        val allowed = when {
-            question -> QUESTION_ENUMS[field]
-            field == "kind" -> NARRATION_KINDS + data.path("activities").map { it.asText() }.filter { it in ACTIVITIES }
-            role == StoryRole.CHECK -> CHECK_ENUMS[field]
-            role == StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } + "UNKNOWN"
-            else -> null
+        val allowed = when (role) {
+            StoryRole.ARCHITECT -> null
+            StoryRole.GM -> if (isQuestion(data)) QUESTION_ENUMS[field] else NARRATOR_ENUMS[field]
+            StoryRole.CHECK -> CHECK_ENUMS[field]
+            StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } + "UNKNOWN"
+            StoryRole.ACTIVITY -> if (field == "kind") {
+                data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK")
+            } else {
+                null
+            }
         }
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
     }
 
+    private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
+
     private companion object {
-        val NARRATION_KINDS = listOf("SCENE", "ANSWER", "ASK", "RULE")
+        val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
         val ACTIVITIES = setOf("SHORT", "LONG", "DUEL")
         val QUESTION_ENUMS = mapOf("kind" to listOf("ANSWER"), "development" to listOf(""))
         val CHECK_ENUMS = mapOf(

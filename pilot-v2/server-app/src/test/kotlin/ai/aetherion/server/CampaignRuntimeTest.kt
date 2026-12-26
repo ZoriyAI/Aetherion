@@ -59,7 +59,8 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         action = "TRUCE"
         val truce = send(CampaignVerb.NPC_STEP)
         assertEquals("TRUCE", (truce["battle"] as Map<*, *>)["outcome"])
-        assertThrows(IllegalArgumentException::class.java) { say("Проверяю границу сцены") }
+        assertEquals(ActivityKind.DUEL, (say("Предлагаю новый поединок")["activity"] as Map<*, *>)["kind"])
+        send(CampaignVerb.CANCEL)
         val closed = send(CampaignVerb.PASS, mapOf("next" to "p2"))
         assertEquals(setOf("phase", "revision", "seat"), closed.keys)
         who = "p2"
@@ -111,7 +112,7 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         assertNull(result["activity"])
         useStore {
             val migrated = requireNotNull(it.load(base))
-            assertEquals("campaign-v2", migrated.engineVersion)
+            assertEquals("campaign-v3", migrated.engineVersion)
             assertEquals(pin, migrated.pin)
             assertEquals(old.receipts, trialJson.readValue(migrated.payload, CampaignSessionV2::class.java).base.receipts.take(1))
         }

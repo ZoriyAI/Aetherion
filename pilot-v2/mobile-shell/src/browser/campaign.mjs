@@ -9,13 +9,25 @@ export function startCampaign(document, host = globalThis) {
     if (host.localStorage.getItem('p2locale') === 'EN') state.locale = 'EN';
   } catch { /* Session proceeds in memory; the client displays the recovery limitation. */ }
   let revision = null;
+  let seat = null;
   const client = new CampaignClient({fetcher:host.fetch.bind(host),storage,random:host.crypto,changed:() => {
-    if (revision !== client.view?.revision) {
+    const view = client.view;
+    if (view?.phase === 'HANDOFF' || (seat !== null && seat !== view?.seat)) {
+      state.speech = {};
+      state.sheets = {};
+      state.transfer = {};
+      state.review = null;
+      state.reviewRevision = null;
+      state.edits = {};
+      state.activityForm = {};
+    }
+    if (revision !== view?.revision) {
       state.review = null;
       state.edits = {};
       state.activityForm = {};
-      revision = client.view?.revision;
+      revision = view?.revision;
     }
+    seat = view?.seat ?? null;
     draw();
   }});
   if (!storage) client.storageFault = true;

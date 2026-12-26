@@ -138,7 +138,7 @@ function pending(parent, env) {
 
 function review(parent, env) {
   const {state,client,add,t,button,draw,send,actions} = env;
-  if (state.reviewRevision !== client.view.revision) { state.review = null; return speechForm(parent,env); }
+  if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
   add(parent,'h3',t('confirmTitle'));
   add(parent,'p',t(state.review.kind));
   if (state.review.thread) add(parent,'p',t(state.review.thread));
@@ -215,7 +215,8 @@ function battle(parent, env) {
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   fact(parent,'battleNext',t(combat.next),env);
   if (combat.reaction && combat.next === client.view.seat) {
-    button(actions,'acceptReaction',() => send('REACT',{accept:true}));
+    if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
+    if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
     button(actions,'declineReaction',() => send('REACT',{accept:false}));
     return;
   }

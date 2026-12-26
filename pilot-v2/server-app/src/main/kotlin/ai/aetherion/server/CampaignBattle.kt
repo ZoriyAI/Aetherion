@@ -12,14 +12,16 @@ import ai.aetherion.rules.TurnOrder
 
 /** Bounded scene adapter to the shared rules engine; never an alternate combat engine. */
 internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private val dice: DicePort) {
+    val weapons by lazy { CampaignWeapons(catalog) }
     val armorTable = HeroArmorTable.load(catalog)
-    private val profile by lazy { CampaignBattleProfile(catalog) }
+    private val profile by lazy { CampaignBattleProfile(catalog, weapons) }
 
-    fun start(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int): BattleOutcome {
+    fun start(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, resident: CampaignResident? = null): BattleOutcome {
         require(actor.currentHp > 0 && speed >= 0)
         val faces = mutableListOf<ThrownFace>()
-        val initial = initial(sheet, actor, speed, recording(faces))
-        return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList()), initial, faces)
+        require(resident == null || resident.maxHp == profile.maximumHp)
+        val initial = initial(sheet, actor, speed, recording(faces), resident?.hp)
+        return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList(), resident?.hp), initial, faces)
     }
 
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
@@ -35,7 +37,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     }
 
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
-        var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it) }
+        var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         journal.decisions.forEach { decision ->
             require(decision.order.name in CampaignBattleView(sheet, profile, journal.speed).legal(frame))
             frame = replayFaces(decision.rolls) { reducer(sheet, journal.speed, it).apply(frame, decision.order) }
@@ -43,10 +45,10 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         return frame
     }
 
-    private fun initial(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, source: DicePort): CampaignBattleFrame {
+    private fun initial(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, source: DicePort, hp: Int?): CampaignBattleFrame {
         val hero = actor.toCombatant(sheet)
         require(hero.actor.id != profile.npc)
-        val npc = profile.unit(hero.point)
+        val npc = profile.unit(hero.point, hp)
         val state = CombatState(mapOf(hero.actor.id to hero, npc.actor.id to npc), metric = DistanceMetric.TACTICAL_GRID_5FT)
         val entries = listOf(hero.actor.id, profile.npc).map { InitiativeEntry(it, profile.dexterity(sheet, it)) }
         val initiative = TurnOrder.roll(entries, CampaignBattleArmor.apply(state, sheet), source)
@@ -62,6 +64,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         return BattleOutcome(
             journal,
             journal.initial.update(frame.state.fighters.getValue(sheet.hero)),
+            CampaignResident("resident:opening", frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
             frame.next.raw,
             frame.state.window != null,
             projection.ended(frame),

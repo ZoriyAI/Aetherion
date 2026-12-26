@@ -16,6 +16,7 @@ import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Travel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -25,6 +26,25 @@ class PassageBoundaryTest : CombatFixture() {
     private val step = PassageStep(Point3(10.0, 0.0, 0.0), false, listOf(option))
     private val order = Passage(target, turn, Travel.Walk, listOf(step))
     private val grid = initial(fighter(target).copy(point = Point3(5.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
+
+    @Test
+    fun noAlternateAttackMayChangeTheReactorReachOrSightOrBeInventedAtDecisionTime() {
+        val otherOptions = listOf(
+            option.copy(reactor = target),
+            option.copy(reach = Feet(10)),
+            option.copy(sight = SightLine(Cover.HALF, false)),
+            option.copy(alternative = option),
+        )
+        otherOptions.forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) { option.copy(alternative = invalid) }
+        }
+        val offer = motion.begin(grid, order)
+        assertThrows(IllegalArgumentException::class.java) {
+            motion.answer(offer, source, offer.state.version, accept = true, useAlternative = true)
+        }
+        assertTrue(thrown.isEmpty())
+        assertEquals(1, offer.state.fighters.getValue(source).resources.getValue(reaction).left)
+    }
 
     @Test
     fun failedConcentrationKeepsTheStepOpenUntilTheDragonChooses() {
