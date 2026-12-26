@@ -29,10 +29,11 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
 
     fun concentrationSave(state: CombatState, actor: ActorId, version: Long, bonus: Int): CombatState {
         val trigger = requireNotNull(state.awaitingConcentration)
-        require(actor == trigger.target && state.version == version)
+        require(actor == trigger.target && state.version == version && !state.awaitingResistance)
         val dc = requireNotNull(state.impact?.concentrationDc)
         val target = state.fighters.getValue(actor)
         val test = rolls.test(trigger, RollKind.CONCENTRATION, bonus, dc.value, target)
+        if (!test.success && target.canResist) return checked(state.copy(test = test))
         val result = if (test.success) target else target.update(concentration = emptyList())
         return checked(state.replace(result).copy(test = test, awaitingConcentration = null))
     }
@@ -64,9 +65,9 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         val target = state.fighters.getValue(trigger.target)
         return when (op) {
             is Effect.Check -> checks.resolve(state, trigger, op)
-            is Effect.Health -> health.resolve(state, trigger, op)
+            is Effect.Health -> health.resolve(state, trigger, op).releaseBrokenGrapples()
             is Effect.World -> world.apply(state, trigger, op)
-            is Effect.Spatial -> spatial(state, trigger, op, target)
+            is Effect.Spatial -> spatial(state, trigger, op, target).releaseBrokenGrapples()
             is Effect.ConditionalBranch -> {
                 val branch = select(state, target, trigger, op)
                 if (branch == null) state else execute(state, trigger, branch, depth + 1, chain)

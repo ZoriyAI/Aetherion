@@ -16,7 +16,7 @@ sealed interface Effect {
     sealed interface Check : Effect
     data class AttackRoll(val bonus: Int, val path: SightLine) : Check
     data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null) : Check
-    data class AbilityCheck(val bonus: Int, val dc: DifficultyClass) : Check
+    data class AbilityCheck(val bonus: Int, val dc: DifficultyClass, val social: Boolean = false) : Check
     data class ContestedCheck(val challenger: Int, val defender: Int) : Check
     data class DeathSave(val bonus: Int) : Check
 
@@ -25,7 +25,12 @@ sealed interface Effect {
     data class Heal(val amount: Int) : Health
     data class GrantTempHp(val amount: Int, val replace: Boolean) : Health
     data class ModifyMaxHp(val delta: Int) : Health
-    data class ApplyCondition(val condition: Condition) : Health
+    data class ApplyCondition(val condition: Condition, val grappleRange: Feet? = if (condition == Condition.GRAPPLED) Feet(5) else null) :
+        Health {
+        init {
+            require(if (condition == Condition.GRAPPLED) grappleRange != null && grappleRange.value > 0 else grappleRange == null)
+        }
+    }
     data class RemoveCondition(val condition: Condition, val instance: ConditionInstance? = null) : Health
     data class StartConcentration(val spell: SpellId) : Health
     data object BreakConcentration : Health

@@ -40,7 +40,7 @@ data class TestResult(
     val kind: RollKind,
     val natural: Int?,
     val total: Int?,
-    val targetNumber: Int,
+    val targetNumber: Int?,
     val success: Boolean,
     val critical: Boolean = false,
     val advantage: Boolean = false,
@@ -53,19 +53,18 @@ internal class CombatRolls(private val dice: DicePort) {
         trigger: Trigger,
         kind: RollKind,
         bonus: Int,
-        against: Int,
+        against: Int?,
         roller: Combatant,
         situational: List<Modifier> = emptyList(),
     ): TestResult {
+        require(against != null || kind == RollKind.ABILITY_CHECK)
         val effects = roller.testModifiers(kind) + situational
+        if (Modifier.AutoFail in effects) {
+            return TestResult(trigger, kind, null, null, against, false, automaticFailure = true)
+        }
         val (face, total) = score(effects, bonus)
         val attack = kind == RollKind.ATTACK
-        val hit = when {
-            Modifier.AutoFail in effects -> false
-            attack && face == 1 -> false
-            attack && face == 20 -> true
-            else -> total >= against
-        }
+        val hit = succeeds(attack, face, total, against)
         return TestResult(
             trigger,
             kind,
@@ -81,6 +80,12 @@ internal class CombatRolls(private val dice: DicePort) {
     fun score(effects: List<Modifier>, bonus: Int): Pair<Int, Int> {
         val face = d20(Modifier.Advantage in effects, Modifier.Disadvantage in effects)
         return face to total(effects, face, bonus)
+    }
+
+    private fun succeeds(attack: Boolean, face: Int, total: Int, against: Int?) = when {
+        attack && face == 1 -> false
+        attack && face == 20 -> true
+        else -> against == null || total >= against
     }
 
     private fun isCritical(attack: Boolean, hit: Boolean, face: Int, effects: List<Modifier>) =

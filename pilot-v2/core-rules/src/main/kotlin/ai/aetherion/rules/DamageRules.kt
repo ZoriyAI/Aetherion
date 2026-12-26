@@ -21,7 +21,7 @@ internal class DamageRules(private val dice: DicePort) {
         val immune = fighter.body?.traits?.immuneDamage?.contains(strike.type) == true
         val reduced = if (immune) 0 else reduce(raw, strike.type, mods)
         val resisted = if (fighter.resists(strike.type)) reduced / 2 else reduced
-        val taken = if (Modifier.Vulnerability(strike.type) in mods) Math.multiplyExact(resisted, 2) else resisted
+        val taken = if (fighter.vulnerable(strike.type)) Math.multiplyExact(resisted, 2) else resisted
         val absorbed = minOf(taken, fighter.actor.tempHp.value)
         val remaining = taken - absorbed
         val current = fighter.actor.hp.value
@@ -38,6 +38,9 @@ internal class DamageRules(private val dice: DicePort) {
     private fun Combatant.resists(type: DamageType): Boolean = Condition.PETRIFIED in conditions ||
         body?.traits?.resistantDamage?.contains(type) == true ||
         Modifier.Resistance(type) in modifiers.values
+
+    private fun Combatant.vulnerable(type: DamageType): Boolean = body?.traits?.vulnerableDamage?.contains(type) == true ||
+        Modifier.Vulnerability(type) in modifiers.values
 
     private fun roll(strike: WeaponStrike, bonus: Int, critical: Boolean): Int {
         var total = Math.addExact(strike.fixed ?: 0, bonus)

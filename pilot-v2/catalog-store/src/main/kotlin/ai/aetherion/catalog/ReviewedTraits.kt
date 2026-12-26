@@ -24,7 +24,7 @@ internal object ReviewedTraits {
 
     private fun read(row: JsonNode): MonsterTraits {
         require(row.number("page") > 0)
-        val fields = setOf("page", "damage", "conditions", "bloodiedFrenzy", "fireCone", "legendary", "resist")
+        val fields = setOf("page", "damage", "conditions", "bloodiedFrenzy", "fireCone", "legendary", "resist", "vulnerable")
         require(row.properties().all { it.key in fields })
         return MonsterTraits(
             row.keys<DamageType>("damage"),
@@ -39,6 +39,7 @@ internal object ReviewedTraits {
                 DailyResistance(it.number("normal"), it.number("lair"))
             },
             row.keys<DamageType>("resist"),
+            row.keys<DamageType>("vulnerable"),
         )
     }
 

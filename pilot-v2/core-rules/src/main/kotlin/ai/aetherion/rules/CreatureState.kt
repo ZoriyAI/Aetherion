@@ -34,14 +34,39 @@ data class CreatureState(
     fun afterCompletedRest() = copy(breathSpent = false)
 }
 
+internal val Combatant.canResist: Boolean
+    get() = !death.dead && form == null && (creature?.resistanceLeft ?: 0) > 0
+
+/** The same damage trigger stays pending, but its saving throw has already been rolled. */
+val CombatState.awaitingResistance: Boolean
+    get() = awaitingConcentration != null &&
+        test?.kind == RollKind.CONCENTRATION &&
+        test.trigger == awaitingConcentration &&
+        !test.success
+
+fun CombatState.resolveConcentrationResistance(actor: ActorId, expectedVersion: Long, spend: Boolean): CombatState {
+    require(awaitingResistance && awaitingConcentration?.target == actor && window == null && version == expectedVersion)
+    if (spend) return useLegendaryResistance(actor, expectedVersion)
+    val unit = fighters.getValue(actor)
+    return replace(unit.update(concentration = emptyList())).copy(
+        awaitingConcentration = null,
+        version = Math.incrementExact(version),
+    )
+}
+
 /** Explicit choice on a failed save, before resolving its consequences. */
 fun CombatState.useLegendaryResistance(actor: ActorId, expectedVersion: Long): CombatState {
-    require(version == expectedVersion && window == null && awaitingConcentration == null)
+    require(version == expectedVersion && window == null)
     val save = requireNotNull(test)
-    require(save.trigger.target == actor && save.kind == RollKind.SAVING_THROW && !save.success)
+    require(save.trigger.target == actor && !save.success)
+    require(awaitingResistance || (awaitingConcentration == null && save.kind == RollKind.SAVING_THROW))
     val unit = fighters.getValue(actor)
     val monster = requireNotNull(unit.creature)
-    require(!unit.death.dead && unit.form == null && monster.resistanceLeft > 0)
+    require(unit.canResist)
     val paid = monster.copy(resistanceSpent = monster.resistanceSpent + 1)
-    return replace(unit.copy(creature = paid)).copy(test = save.copy(success = true), version = Math.incrementExact(version))
+    return replace(unit.copy(creature = paid)).copy(
+        test = save.copy(success = true),
+        awaitingConcentration = null,
+        version = Math.incrementExact(version),
+    )
 }

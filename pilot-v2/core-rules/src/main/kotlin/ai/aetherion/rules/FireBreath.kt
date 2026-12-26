@@ -69,4 +69,7 @@ class FireBreath internal constructor(private val engine: CombatEngine, private 
 
     fun concentration(run: BreathRun, actor: ActorId, version: Long, bonus: Int): BreathRun =
         run.copy(state = engine.concentrationSave(run.state, actor, version, bonus))
+
+    fun resistance(run: BreathRun, actor: ActorId, version: Long, spend: Boolean): BreathRun =
+        run.copy(state = run.state.resolveConcentrationResistance(actor, version, spend))
 }

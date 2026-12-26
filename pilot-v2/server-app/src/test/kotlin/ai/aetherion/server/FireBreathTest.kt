@@ -18,6 +18,7 @@ import ai.aetherion.rules.InitiativeRoll
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.TurnOrder
 import ai.aetherion.rules.useLegendaryResistance
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -106,5 +107,29 @@ class FireBreathTest : CombatFixture() {
         assertThrows(IllegalArgumentException::class.java) { passed.useLegendaryResistance(target, passed.version) }
         val exhausted = success.step(hit).step(roll)
         assertThrows(IllegalArgumentException::class.java) { exhausted.useLegendaryResistance(target, exhausted.version) }
+    }
+
+    @Test
+    fun twoCastersInOneConeResolveTheirOwnSavesAndFocusInOrder() {
+        val ally = fighter(second).copy(point = Point3(30.0, 10.0, 0.0))
+        val both = ready.copy(fighters = ready.fighters + (second to ally))
+            .step(Effect.StartConcentration(SpellId("first-focus")), self)
+            .step(Effect.StartConcentration(SpellId("other-focus")), Trigger(second, second, turn))
+        val defenses = listOf(defense, FireDefense(second, Cover.NONE, 0))
+        faces.addAll(List(16) { 1 } + listOf(2, 3, 20, 11))
+        val started = rules.begin(both, order, turn, axis, defenses)
+        val firstHit = rules.resolve(rules.save(started), false)
+        assertThrows(IllegalArgumentException::class.java) { rules.save(firstHit) }
+        val firstDone = rules.concentration(firstHit, target, firstHit.state.version, 0)
+        assertTrue(firstDone.state.victim.actor.activeConcentrations.isEmpty())
+        assertEquals(14, firstDone.state.victim.actor.hp.value)
+        val secondHit = rules.resolve(rules.save(firstDone), false)
+        assertFalse(secondHit.completed)
+        val done = rules.concentration(secondHit, second, secondHit.state.version, 0)
+        assertTrue(done.completed)
+        val survivor = done.state.fighters.getValue(second).actor
+        assertEquals(listOf(SpellId("other-focus")), survivor.activeConcentrations)
+        assertEquals(22, survivor.hp.value)
+        assertEquals(List(16) { 6 } + List(4) { 20 }, thrown)
     }
 }

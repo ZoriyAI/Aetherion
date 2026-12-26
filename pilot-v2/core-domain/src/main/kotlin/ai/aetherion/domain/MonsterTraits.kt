@@ -37,4 +37,5 @@ data class MonsterTraits(
     val fireCone: FireCone? = null,
     val legendary: DailyResistance? = null,
     val resistantDamage: Set<DamageType> = emptySet(),
+    val vulnerableDamage: Set<DamageType> = emptySet(),
 )

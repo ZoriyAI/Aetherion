@@ -71,10 +71,13 @@ class HeroSkills(val hero: ActorId, level: CharacterLevel, private val scores: A
         dc: DifficultyClass,
         ability: CheckAbility = skill.usual,
         sense: RequiredSense = RequiredSense.UNSPECIFIED,
+        socialTarget: ActorId? = null,
     ): CombatState {
         val actor = requireNotNull(state.fighters[hero])
         require(!actor.unableToAct && !actor.cannotObserve(sense))
-        return engine.apply(state, Trigger(hero, hero, turn), Effect.AbilityCheck(bonus(skill, ability), dc))
+        require(socialTarget != hero)
+        val check = Effect.AbilityCheck(bonus(skill, ability), dc, social = socialTarget != null)
+        return engine.apply(state, Trigger(hero, socialTarget ?: hero, turn), check)
     }
 
     /** No dice are sampled. Null means the required observation is impossible. */

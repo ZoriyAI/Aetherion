@@ -9,7 +9,12 @@ internal class HealthEffects(private val damage: DamageRules) {
         if (op is Effect.DealDamage) return hurt(state, trigger, target, op)
         if (op is Effect.ApplyCondition) {
             if (target.immuneTo(op.condition)) return state
-            val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version))
+            op.grappleRange?.let { range ->
+                val grappler = state.fighters.getValue(trigger.source)
+                require(trigger.source != trigger.target && !grappler.unableToAct)
+                require(state.metric.feet(grappler.point, target.point) <= range.value)
+            }
+            val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version), op.grappleRange)
             return state.replace(target.applyInstance(application))
         }
         return state.replace(alter(target, op))
@@ -21,15 +26,17 @@ internal class HealthEffects(private val damage: DamageRules) {
             val hp = healedHp(target.actor.hp, target.actor.maxHp, op.amount).value
             target.update(hp = hp, track = if (hp > 0) DeathTrack() else target.death)
         }
-        is Effect.GrantTempHp -> {
-            require(op.amount >= 0)
-            if (op.replace || target.actor.tempHp.value == 0) target.update(temp = op.amount) else target
-        }
+        is Effect.GrantTempHp -> grantTempHp(target, op)
         is Effect.ModifyMaxHp -> {
             val maximum = Math.addExact(target.actor.maxHp.value, op.delta)
             target.update(maximum = maximum, hp = minOf(maximum, target.actor.hp.value))
         }
         else -> status(target, op)
+    }
+
+    private fun grantTempHp(target: Combatant, op: Effect.GrantTempHp): Combatant {
+        require(op.amount >= 0 && !target.death.dead)
+        return if (op.replace || target.actor.tempHp.value == 0) target.update(temp = op.amount) else target
     }
 
     private fun status(target: Combatant, op: Effect.Health): Combatant = when (op) {

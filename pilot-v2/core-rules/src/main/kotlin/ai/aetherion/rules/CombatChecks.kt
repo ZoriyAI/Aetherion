@@ -15,7 +15,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     check.bonus,
                     check.dc.value,
                     source,
-                    state.abilityConditions(source),
+                    state.abilityConditions(source) + check.socialModifiers(source, target),
                 ),
             )
             is Effect.SavingThrow -> state.copy(
@@ -24,6 +24,11 @@ internal class CombatChecks(private val rolls: CombatRolls) {
             is Effect.ContestedCheck -> contest(state, trigger, check, source, target)
             is Effect.DeathSave -> death(state, trigger, check, target)
         }
+    }
+
+    private fun Effect.AbilityCheck.socialModifiers(source: Combatant, target: Combatant): List<Modifier> {
+        val charmer = social && target.instancesOf(Condition.CHARMED).any { it.source == source.actor.id }
+        return if (charmer) listOf(Modifier.Advantage) else emptyList()
     }
 
     private fun savingThrow(trigger: Trigger, check: Effect.SavingThrow, target: Combatant): TestResult {
@@ -52,12 +57,12 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         source: Combatant,
         target: Combatant,
     ): CombatState {
-        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, 0, target, state.abilityConditions(target))
+        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, null, target, state.abilityConditions(target))
         val result = rolls.test(
             trigger,
             RollKind.ABILITY_CHECK,
             op.challenger,
-            Math.addExact(requireNotNull(defense.total), 1),
+            defense.total?.let { Math.incrementExact(it) },
             source,
             state.abilityConditions(source),
         )
@@ -68,15 +73,17 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         require(trigger.source == trigger.target && !target.death.dead && !target.death.stable && target.actor.hp.value == 0)
         val dc = requireNotNull(RollDifficulty.resolve(RollKind.DEATH_SAVE).dc)
         val rolled = rolls.test(trigger, RollKind.DEATH_SAVE, op.bonus, dc.value, target)
-        val autoFail = Modifier.AutoFail in target.modifiers.values
-        val result = rolled.copy(
-            success = when {
-                autoFail -> false
-                rolled.natural == 1 -> false
-                rolled.natural == 20 -> true
-                else -> rolled.success
-            },
-        )
+        val result = if (rolled.automaticFailure) {
+            rolled
+        } else {
+            rolled.copy(
+                success = when (rolled.natural) {
+                    1 -> false
+                    20 -> true
+                    else -> rolled.success
+                },
+            )
+        }
         return state.replace(target.deathSave(result)).copy(test = result)
     }
 }

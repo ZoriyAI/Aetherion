@@ -41,6 +41,11 @@ class PassageEngine(private val combat: CombatEngine) {
         return advance(progress.copy(state = saved))
     }
 
+    fun resistance(progress: PassageProgress, actor: ActorId, version: Long, spend: Boolean): PassageProgress {
+        val resolved = progress.state.resolveConcentrationResistance(actor, version, spend)
+        return advance(progress.copy(state = resolved))
+    }
+
     private fun advance(initial: PassageProgress): PassageProgress {
         var progress = initial
         while (!progress.completed && progress.waitingFor == null) {

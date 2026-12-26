@@ -1,13 +1,30 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.RollKind
 
 /** A starting condition has no recorded caster or application version. */
-data class ConditionInstance(val condition: Condition, val source: ActorId?, val version: Long) {
+data class ConditionInstance(val condition: Condition, val source: ActorId?, val version: Long, val grappleRange: Feet? = null) {
     init {
+        require(grappleRange == null || (condition == Condition.GRAPPLED && source != null && grappleRange.value > 0))
         require(version >= 0 && (source == null) == (version == 0L))
     }
+}
+
+internal fun CombatState.releaseBrokenGrapples(): CombatState {
+    var result = this
+    for (held in fighters.values) {
+        if (Condition.GRAPPLED !in held.conditions) continue
+        val active = held.instancesOf(Condition.GRAPPLED)
+        val remaining = active.filterTo(mutableSetOf()) { hold ->
+            val grappler = hold.source?.let { fighters[it] } ?: return@filterTo hold.source == null
+            val range = hold.grappleRange
+            !grappler.unableToAct && (range == null || metric.feet(held.point, grappler.point) <= range.value)
+        }
+        if (remaining.size != active.size) result = result.replace(held.changeInstances(Condition.GRAPPLED, remaining))
+    }
+    return result
 }
 
 internal fun Combatant.immuneTo(condition: Condition): Boolean = body?.traits?.immuneConditions?.contains(condition) == true ||
