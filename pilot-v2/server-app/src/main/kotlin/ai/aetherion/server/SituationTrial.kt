@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.ai.IntentResult
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CampaignCatalogPin
 import ai.aetherion.domain.CampaignId
@@ -10,7 +11,11 @@ import ai.aetherion.domain.FactKey
 import ai.aetherion.domain.ProcessId
 import ai.aetherion.observer.ProcessProjection
 import ai.aetherion.observer.ProcessView
+import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.CombatState
+import ai.aetherion.rules.HeroSkills
 import ai.aetherion.rules.SituationClock
+import ai.aetherion.rules.TestResult
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.MapperFeature
 import com.fasterxml.jackson.databind.json.JsonMapper
@@ -64,10 +69,44 @@ internal class SituationTrial(private val storage: CampaignStoragePort, private 
         store(id, archive.copy(record = record.copy(events = record.events + outcome)), expected)
     }
 
+    /** Server-only exploration. Decisions and checks are never supplied by the model. */
+    fun resolveSearch(
+        review: IntentResult,
+        ruling: SearchRuling,
+        confirmedBy: ActorId?,
+        skills: HeroSkills,
+        state: CombatState,
+        engine: CombatEngine,
+    ): TestResult? {
+        if (confirmedBy == null) return null
+        val source = ruling.speech
+        require(confirmedBy == source.seat && skills.hero == confirmedBy)
+        ruling.checkProposal(review)
+        return storage.transaction { tx ->
+            val archive = decode(requireNotNull(tx.load(source.campaign)))
+            val view = SituationReadback(archive.record, archive.linked)
+            require(view.version == source.version && !view.recorded(source.turn))
+            require(view.draft.heroes.any { it.seat == confirmedBy.raw })
+            fun branch(fact: FactKey): CampaignSave {
+                val next = archive.record.copy(events = archive.record.events + ruling.outcome(fact))
+                return validatedSave(source.campaign, archive.copy(record = next))
+            }
+            val found = branch(ruling.found)
+            val missed = branch(ruling.missed)
+            val test = ruling.roll(engine, skills, state)
+            tx.save(if (test.success) found else missed, source.version)
+            test
+        }
+    }
+
     private fun store(id: CampaignId, archive: SceneArchive, expected: Long?) {
+        storage.save(validatedSave(id, archive), expected)
+    }
+
+    private fun validatedSave(id: CampaignId, archive: SceneArchive): CampaignSave {
         val save = archive.encode(id, pin)
         decode(save)
-        storage.save(save, expected)
+        return save
     }
 
     private fun load(id: CampaignId) = decode(requireNotNull(storage.load(id)))

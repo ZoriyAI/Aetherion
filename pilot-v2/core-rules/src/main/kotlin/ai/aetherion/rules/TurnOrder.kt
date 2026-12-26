@@ -24,6 +24,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
         val unit = state.fighters.getValue(current)
+        if (unit.death.dead) return state.replace(unit.copy(movementLeft = 0.0)).copy(slotCasters = emptySet())
         val creature = unit.creature?.start(round, dice)
         val pools = unit.resources.mapValues { (key, counter) ->
             if (key.pool in renewed) counter.copy(left = counter.maximum) else counter

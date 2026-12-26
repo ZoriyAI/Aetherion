@@ -40,6 +40,8 @@ internal data class Setting(
     }
 }
 
+internal class UnrecordedDecision : IllegalArgumentException()
+
 internal enum class MoveKind { QUESTION, FREE, FOLLOW, DECLINE }
 internal enum class ThreadName { CENTRAL, SIDE }
 internal enum class NarrationKind { SCENE, ANSWER, ASK, RULE }
@@ -105,6 +107,7 @@ internal class EveningTable(
         val response = director.propose(StoryRole.GM, base.context(line))
         val gm = decode(response, Narration::class.java)
         if (line.kind == MoveKind.QUESTION) require(gm.kind != NarrationKind.SCENE)
+        if (line.thread != null && gm.kind != NarrationKind.SCENE) throw UnrecordedDecision()
         if (gm.kind == NarrationKind.SCENE) {
             val next = base.copy(history = base.history + Exchange(line, gm))
             write(id, next, version)

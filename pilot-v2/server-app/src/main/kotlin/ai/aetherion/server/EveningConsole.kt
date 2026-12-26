@@ -84,8 +84,11 @@ private fun converse(id: CampaignId, table: EveningTable) {
         val line = playerLine(command.first, command.second)
         val ok = line.kind == MoveKind.QUESTION || ask("${line.seat} · ${line.words} Подтверждаете? Напишите да.").lowercase() == "да"
         if (ok) println("ИИ-ГМ обдумывает ответ…")
-        val answer = table.play(id, version, line, ok)
-        if (answer != null) present(answer)
+        try {
+            table.play(id, version, line, ok)?.let(::present)
+        } catch (_: UnrecordedDecision) {
+            println("ИИ-ГМ не продолжил сцену. Решение не записано. Можно повторить команду или изменить её.")
+        }
         story = table.read(id)
     }
 }

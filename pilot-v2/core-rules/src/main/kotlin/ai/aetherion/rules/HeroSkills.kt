@@ -52,12 +52,7 @@ enum class SkillTraining(internal val multiplier: Int) { UNTRAINED(0), PROFICIEN
 enum class RequiredSense { SIGHT, HEARING, UNSPECIFIED }
 
 /** Snapshot from a verified hero sheet. No visibility or knowledge is granted here. */
-class HeroSkills(
-    private val hero: ActorId,
-    level: CharacterLevel,
-    private val scores: AbilityScores,
-    training: Map<Skill, SkillTraining>,
-) {
+class HeroSkills(val hero: ActorId, level: CharacterLevel, private val scores: AbilityScores, training: Map<Skill, SkillTraining>) {
     private val ranks = training.toMap()
     private val proficiency = 2 + (level.value - 1) / 4
 

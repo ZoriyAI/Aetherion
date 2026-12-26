@@ -63,6 +63,20 @@ internal class HeroSkillsTest : CombatFixture() {
     }
 
     @Test
+    fun petrificationAloneBlocksActiveSearchButDoesNotImposeUnawareness() {
+        val self = trigger.copy(target = source)
+        val stone = initial().step(Effect.ApplyCondition(Condition.PETRIFIED), self)
+        RequiredSense.entries.forEach { assertEquals(18, expert.passivePerception(stone, it)) }
+        val blind = stone.step(Effect.ApplyCondition(Condition.BLINDED), self)
+        assertNull(expert.passivePerception(blind, sight))
+        assertEquals(18, expert.passivePerception(blind, RequiredSense.HEARING))
+        val unconscious = stone.step(Effect.ApplyCondition(Condition.UNCONSCIOUS), self)
+        assertNull(expert.passivePerception(unconscious, RequiredSense.HEARING))
+        assertThrows(IllegalArgumentException::class.java) { expert.attempt(engine, stone, turn, perception, DifficultyClass(12)) }
+        assertTrue(thrown.isEmpty())
+    }
+
+    @Test
     fun passiveModifiersIncludeConditionsAndNeverRollAnyDice() {
         val enhanced = fighter(source, modifiers = listOf(Modifier.Advantage, Modifier.Advantage, Modifier.Flat(1)))
         val base = initial(attacker = enhanced)

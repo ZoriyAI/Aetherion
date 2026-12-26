@@ -41,7 +41,7 @@ fun CombatState.useLegendaryResistance(actor: ActorId, expectedVersion: Long): C
     require(save.trigger.target == actor && save.kind == RollKind.SAVING_THROW && !save.success)
     val unit = fighters.getValue(actor)
     val monster = requireNotNull(unit.creature)
-    require(unit.form == null && monster.resistanceLeft > 0)
+    require(!unit.death.dead && unit.form == null && monster.resistanceLeft > 0)
     val paid = monster.copy(resistanceSpent = monster.resistanceSpent + 1)
     return replace(unit.copy(creature = paid)).copy(test = save.copy(success = true), version = Math.incrementExact(version))
 }
