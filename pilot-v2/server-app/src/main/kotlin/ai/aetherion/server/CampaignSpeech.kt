@@ -34,7 +34,12 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         }
         classify(state, line)?.let { return it }
         val context = context(id, state, line)
-        val proposed = decodeStory(director.propose(StoryRole.GM, context), Narration::class.java)
+        val raw = director.propose(StoryRole.GM, context)
+        val proposed = modelOutput {
+            decodeStory(raw, Narration::class.java).also {
+                if (line.kind == MoveKind.QUESTION) require(it.kind == NarrationKind.ANSWER)
+            }
+        }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
@@ -48,8 +53,7 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         if (state.battle != null) tree.put("duelClosed", true)
-        val resident = state.residentContext()
-        if (resident.isNotEmpty()) tree.set<ObjectNode>("resident", trialJson.valueToTree(resident))
+        tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))
         tree.put("restMinutesElapsed", state.minute)
         return tree.toString()
     }
@@ -57,26 +61,61 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
     private fun classify(state: CampaignSessionV2, line: HeroLine): CampaignSessionV2? {
         val allowed = available(state, line)
         if (allowed.isEmpty()) return null
-        val context = trialJson.writeValueAsString(
-            mapOf("current" to line.words, "person" to state.base.story.world.person, "activities" to allowed.map { it.name }),
-        )
-        val offer = decodeStory(director.propose(StoryRole.ACTIVITY, context), ActivityOffer::class.java)
+        val named = state.residents.mentioned(state.base.story.world, line.words)
+        val candidates = allowed.filterValues { it == null || named.isEmpty() || it in named }
+        val context = activityContext(state, line, candidates)
+        val raw = director.propose(StoryRole.ACTIVITY, context)
+        val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
         if (offer.kind == "NONE") return null
         if (offer.kind == "ASK") {
             val clarification = Narration(NarrationKind.ASK, offer.reply, "")
             return state.copy(base = state.base.respond(line, director, context, clarification))
         }
-        val activity = requireNotNull(allowed.singleOrNull { it.name == offer.kind })
-        return state.copy(base = state.base.copy(answer = null, pending = line, lastRoll = null), activity = activity)
+        modelOutput { require(offer.kind in allowed) }
+        val target = allowed[offer.kind]
+        if (conflictingTarget(target, named)) {
+            val ask = Narration(NarrationKind.ASK, "С кем именно вы хотите начать поединок?", "")
+            return state.copy(base = state.base.respond(line, director, context, ask))
+        }
+        val activity = if (target == null) ActivityKind.valueOf(offer.kind) else ActivityKind.DUEL
+        return state.copy(
+            base = state.base.copy(answer = null, pending = line, lastRoll = null),
+            activity = activity,
+            residents = state.residents.copy(pending = target),
+        )
     }
 
-    private fun available(state: CampaignSessionV2, line: HeroLine): List<ActivityKind> {
-        if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyList()
-        return buildList {
-            add(ActivityKind.SHORT)
+    private fun conflictingTarget(target: ResidentKey?, named: List<ResidentKey>) =
+        target != null && named.isNotEmpty() && named.singleOrNull() != target
+
+    private fun activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
+        val world = state.base.story.world
+        return trialJson.writeValueAsString(
+            buildMap<String, Any> {
+                put("current", line.words)
+                put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
+                put("activities", allowed.keys)
+                if (state.residents.neighbours.isNotEmpty()) {
+                    put(
+                        "targets",
+                        allowed.filterValues {
+                            it != null
+                        }.mapValues { state.residents.person(requireNotNull(it.value), world) },
+                    )
+                }
+            },
+        )
+    }
+
+    private fun available(state: CampaignSessionV2, line: HeroLine): Map<String, ResidentKey?> {
+        if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
+        return buildMap {
+            put("SHORT", null)
             val last = state.actor().lastLongRest
-            if (last == null || state.minute - last >= 960) add(ActivityKind.LONG)
-            if (state.canDuel()) add(ActivityKind.DUEL)
+            if (last == null || state.minute - last >= 960) put("LONG", null)
+            for (key in state.residents.available()) {
+                put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
+            }
         }
     }
 }

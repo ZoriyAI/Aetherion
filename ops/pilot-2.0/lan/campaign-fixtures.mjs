@@ -17,16 +17,25 @@ export function modelFixture(input) {
   }
   const context = JSON.parse(input.messages[1].content);
   if (schema.name === 'ARCHITECT') return {
+    ...(context.premise === 'Обсерватория над облаками'
+      ? {secondPerson:'Лея',secondNeed:'Укрепить мачту',thirdPerson:'Мира',thirdNeed:'Завести часы'} : {}),
     place:'Тестовая пристань', person:'Смотритель', need:'Сохранить маяк', opening:context.premise.slice(0, 80),
     central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
   };
   const current = context.current;
   if (schema.name === 'TACTIC') {
+    if (context.person === 'Лея') return {order:'END_TURN'};
     const order = context.battle.reaction ? 'DECLINE' : context.battle.distance === 5 ? 'RETREAT' : 'TRUCE';
     assert.ok(schema.schema.properties.order.enum.includes(order));
     return {order};
   }
   if (schema.name === 'ACTIVITY') {
+    if (context.targets) {
+      assert.deepEqual(context.targets, {DUEL_SECOND:'Лея'});
+      assert.ok(schema.schema.properties.kind.enum.includes('DUEL_SECOND'));
+      assert.ok(!schema.schema.properties.kind.enum.includes('DUEL_OPENING'));
+      return {kind:'DUEL_SECOND',reply:''};
+    }
     assert.deepEqual(Object.keys(context).sort(), ['activities', 'current', 'person']);
     const kind = ['SHORT', 'LONG', 'DUEL'].includes(current) ? current : 'NONE';
     assert.ok(schema.schema.properties.kind.enum.includes(kind));

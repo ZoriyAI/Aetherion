@@ -16,8 +16,9 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             require(!npc && !current.reaction)
             val context = trialJson.readTree(state.base.story.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
-            val answer = decodeStory(director.propose(StoryRole.GM, context.toString()), Narration::class.java)
-            require(answer.kind == NarrationKind.ANSWER)
+            context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
+            val raw = director.propose(StoryRole.GM, context.toString())
+            val answer = modelOutput { decodeStory(raw, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
             return { state.copy(base = state.base.copy(answer = answer)) }
         }
         val order = resolveOrder(state, current, cmd, npc, line) ?: return { clarify(state) }
@@ -72,14 +73,14 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
     private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder? {
         val story = state.base.story
         val scene = mapOf(
-            "person" to story.world.person,
-            "need" to story.world.need,
+            "person" to state.residents.person(current.journal.opponent, story.world),
+            "need" to state.residents.need(current.journal.opponent, story.world),
             "battle" to current.view,
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
-        val raw = decodeStory(response, Tactic::class.java).order
+        val raw = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
         return BattleOrder.entries.singleOrNull { it.name == raw && raw in (current.view["legal"] as List<*>) }
     }
 
@@ -94,7 +95,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
                 else -> error("Unknown outcome")
             }
             val start = base.story.history.last()
-            val result = Narration(NarrationKind.SCENE, start.gm.reply, outcome)
+            val result = Narration(NarrationKind.SCENE, start.gm.reply, start.gm.development + " " + outcome)
             base.copy(story = base.story.copy(history = base.story.history.dropLast(1) + Exchange(start.hero, result)), answer = result)
         } else {
             base.copy(answer = null)

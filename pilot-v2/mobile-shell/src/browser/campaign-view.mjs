@@ -77,7 +77,14 @@ function fact(parent, label, content, {add,t}) {
 
 function world(parent, env) {
   const {client,add,t} = env;
-  for (const key of ['place','person','need','opening','central','side']) fact(parent,key,client.view.world[key],env);
+  fact(parent,'place',client.view.world.place,env);
+  for (const person of client.view.people ?? [client.view.world]) {
+    for (const key of ['person','need']) fact(parent,key,person[key],env);
+    for (const [key,label] of [['down','residentDown'],['wounded','residentWounded']]) {
+      if (person[key]) add(parent,'p',t(label));
+    }
+  }
+  for (const key of ['opening','central','side']) fact(parent,key,client.view.world[key],env);
   add(parent,'p',t('optional'),'hint');
 }
 
@@ -170,6 +177,11 @@ function play(env) {
   history(sheet,env);
 }
 
+function encounterPerson(view, encounter) {
+  if (encounter.person != null) return encounter.person;
+  if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
+  return view.world.person;
+}
 function openBattle(view) { return view.battle && !view.battle.ended ? view.battle : null; }
 function activity(parent, env) {
   const {client,add,button,t,actions,send,document} = env;
@@ -179,7 +191,7 @@ function activity(parent, env) {
   if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
   button(actions,'cancel',() => send('CANCEL'));
   if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
-  fact(parent,'person',client.view.world.person,env);
+  fact(parent,'person',encounterPerson(client.view,proposal),env);
   add(parent,'p',t('duelFacts'));
   const values = env.state.activityForm ??= {};
   const kit = formKit(document,t,values);
@@ -208,6 +220,8 @@ function battle(parent, env) {
   const combat = client.view.battle;
   if (!combat) return;
   add(parent,'h3',t('battle'));
+  fact(parent,'person',encounterPerson(client.view,combat),env);
+  if (combat.healed != null) fact(parent,'healed',combat.healed,env);
   for (const key of ['round','distance']) fact(parent,key,combat[key],env);
   if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
   if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
@@ -222,5 +236,6 @@ function battle(parent, env) {
   }
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
   if (combat.next !== client.view.seat) return;
+  if (combat.legal.includes('CURE_SELF')) add(parent,'p',t('cureCost'));
   for (const order of combat.legal) button(actions,order,() => send('BATTLE',{order}));
 }

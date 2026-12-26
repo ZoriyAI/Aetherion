@@ -19,14 +19,18 @@ internal class CampaignBattleReducer(
 ) {
     private val motion = CampaignBattleMovement(sheet, profile, combat)
 
-    fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
-        BattleOrder.STRIKE, BattleOrder.WEAPON -> strike(frame, order)
-        BattleOrder.APPROACH, BattleOrder.RETREAT -> motion.move(frame, order)
-        BattleOrder.DISENGAGE -> frame.copy(state = spendAction(frame), disengaged = frame.disengaged + frame.order.current)
-        BattleOrder.STAND -> stand(frame)
-        BattleOrder.END_TURN -> advance(frame)
-        BattleOrder.TRUCE -> frame.copy(truce = true)
-        else -> resolvePending(frame, order)
+    fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        val ready = frame.copy(healed = null)
+        return when (order) {
+            BattleOrder.STRIKE, BattleOrder.WEAPON -> strike(ready, order)
+            BattleOrder.CURE_SELF -> profile.cure.perform(sheet, ready, combat)
+            BattleOrder.APPROACH, BattleOrder.RETREAT -> motion.move(ready, order)
+            BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
+            BattleOrder.STAND -> stand(ready)
+            BattleOrder.END_TURN -> advance(ready)
+            BattleOrder.TRUCE -> ready.copy(truce = true)
+            else -> resolvePending(ready, order)
+        }
     }
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {

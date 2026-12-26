@@ -40,14 +40,20 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         val unit = frame.state.fighters.getValue(frame.order.current)
-        val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
         val canAct = !unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
         if (canAct) {
-            if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
-                add(BattleOrder.STRIKE)
-                if (frame.order.current == sheet.hero && sheet.held != null) add(BattleOrder.WEAPON)
-            }
+            addAll(attacks(frame))
             add(BattleOrder.DISENGAGE)
+            if (profile.cure.available(sheet, frame)) add(BattleOrder.CURE_SELF)
+        }
+    }
+
+    private fun attacks(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        val unit = frame.state.fighters.getValue(frame.order.current)
+        val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
+        if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
+            add(BattleOrder.STRIKE)
+            if (frame.order.current == sheet.hero && sheet.held != null) add(BattleOrder.WEAPON)
         }
     }
 
@@ -97,6 +103,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
                 it.result
             },
             "legal" to choices, "outcome" to outcome(frame),
-        ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap())
+        ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
+            (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap())
     }
 }

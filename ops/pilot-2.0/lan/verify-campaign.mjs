@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { http, unusedPort, startPreview, stopPreview } from './campaign-probe.mjs';
+import { sceneProbe, runtimeProbe } from './campaign-scene-probe.mjs';
 import { fighterSheet, modelFixture, assertCheckResult } from './campaign-fixtures.mjs';
 
 const [archive, nic, checksum] = process.argv.slice(2);
@@ -20,6 +21,7 @@ assert.equal(addresses?.length, 1, 'select one active private IPv4 interface');
 const address = addresses[0].address;
 const root = await mkdtemp(join(tmpdir(), 'aetherion-campaign-jvm-'));
 console.log('Retained private verification directory: ' + root);
+let malformed = false;
 let modelCalls = 0, unavailable = false, unknown = false;
 const model = createServer(async (req, res) => {
   try {
@@ -30,8 +32,8 @@ const model = createServer(async (req, res) => {
     assert.equal(input.model, 'campaign-http-contract');
     modelCalls++;
     if (unavailable) { res.writeHead(503).end(); return; }
-    const content = unknown && input.response_format.json_schema.name === 'TACTIC'
-      ? {order:'UNKNOWN'} : modelFixture(input);
+    const tactic = input.response_format.json_schema.name === 'TACTIC';
+    const content = tactic && malformed ? {action:'TRUCE'} : tactic && unknown ? {order:'UNKNOWN'} : modelFixture(input);
     res.writeHead(200, {'Content-Type':'application/json'});
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(content)}}]}));
   } catch {
@@ -50,7 +52,7 @@ const args = [launcher, resolve(archive), nic, checksum];
 let preview;
 const start = async () => {
   preview = await startPreview('/bin/bash', args, env, origin, join(root, 'server.log'));
-  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v3');
+  assert.equal(JSON.parse((await http(origin + '/health')).text).mode, 'campaign-v4');
 };
 async function browser() {
   const page = await http(origin + '/campaign');
@@ -167,82 +169,22 @@ try {
     assertCheckResult(await send(roll.cookie, {}));
     assert.equal(modelCalls,before);
   }
-  await runtimeProbe(solo, beforeSolo);
+  const restart = async () => { await stopPreview(preview); await start(); };
+  const fault = kind => { unknown = kind === 'unknown'; malformed = kind === 'malformed'; };
+  await runtimeProbe(solo, beforeSolo, {command, send, line, fault, restart});
   assert.deepEqual(await send(party, {}), beforeParty, 'another campaign must stay untouched');
+  await sceneProbe({cookie:await browser(), send, command, line, restart});
   const campaigns = join(root, checksum, 'samples', 'campaigns');
   const directories = await readdir(campaigns);
-  assert.equal(directories.length, 2);
+  assert.equal(directories.length, 3);
   for (const directory of directories) assert.equal((await stat(join(campaigns, directory))).mode & 0o077, 0);
   const receipt = {status:'PASS',subject:'HTTP -> verified JVM -> SQLite campaign wiring',
     model:'local deterministic test fixture',modelCalls,partySizes:[1,4],checks,
     sheetsAndRolls:rolls.length, persistedRolls:true, runtime:true, pausedReaction:true,unknownNpcRetry:true,armedReaction:true,
-    physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
+    malformedRetry:true, namedResident:true, selfHealing:true, physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
   await writeFile(join(root, 'result.json'), JSON.stringify(receipt, null, 2) + '\n', {mode:0o600,flag:'wx'});
   console.log(JSON.stringify(receipt));
 } finally {
   await stopPreview(preview);
   await new Promise(resolve => model.close(resolve));
-}
-
-
-async function runtimeProbe(cookie, view) {
-  const step = async (verb, input) => {
-    const cmd = command(view.revision, 'p1', verb, input);
-    view = await send(cookie, cmd);
-    return cmd;
-  };
-  assert.equal(view.stats.ac, 18, 'admitted chain mail and trained shield');
-  await step('SPEAK', line('p1', 'SHORT'));
-  assert.equal(view.minute, 0);
-  await step('CONFIRM');
-  assert.equal(view.minute, 60);
-  const spent = await step('REST_SPEND');
-  assert.equal(view.runtime.availableHitDice.length, 0);
-  assert.deepEqual(await send(cookie, spent), view);
-  await step('REST_FINISH');
-  await step('SPEAK', line('p1', 'LONG'));
-  await step('CONFIRM');
-  assert.deepEqual(view.runtime.availableHitDice, [10]);
-  assert.equal(view.minute, 540);
-  await step('SPEAK', line('p1', 'DUEL'));
-  await step('CONFIRM', {speed:30});
-  unknown = true;
-  if (view.battle.next === 'p1') {
-    const before = view.battle;
-    await step('SPEAK', line('p1', 'Неопределённая тактика'));
-    assert.equal(view.answer.kind, 'ASK');
-    assert.deepEqual(view.battle, before);
-    await step('BATTLE', {order:'END_TURN'});
-  }
-  await send(cookie, command(view.revision, 'p1', 'NPC_STEP'), 503);
-  assert.deepEqual(await send(cookie, {}), view);
-  unknown = false;
-  await step('NPC_STEP');
-  assert.equal(view.battle.next, 'p1');
-  assert.equal(view.battle.reaction, true);
-  assert.equal(view.battle.distance, 5);
-  assert.equal(JSON.stringify(view).includes('initiative'), false);
-  await stopPreview(preview);
-  await start();
-  assert.deepEqual(await send(cookie, {}), view);
-  await send(cookie, command(view.revision, 'p1', 'NPC_STEP'), 400);
-  const declined = await step('REACT', {accept:false});
-  assert.equal(view.battle.distance, 10);
-  assert.deepEqual(await send(cookie, declined), view);
-  await step('NPC_STEP');
-  assert.equal(view.battle.outcome, 'TRUCE');
-  const held = view.equippedWeapon;
-  await step('SPEAK', line('p1', 'DUEL'));
-  await step('CONFIRM', {speed:30});
-  if (view.battle.next === 'p1') await step('BATTLE', {order:'END_TURN'});
-  await step('NPC_STEP');
-  assert.ok(view.battle.legal.includes('ACCEPT_WEAPON'));
-  assert.deepEqual(view.equippedWeapon, held);
-  const accepted = await step('REACT', {accept:true,weapon:true});
-  assert.ok(view.battle.dice.length > 0);
-  assert.equal(view.battle.distance, view.battle.outcome === 'NPC_DOWN' ? 5 : 10);
-  await stopPreview(preview);
-  await start();
-  assert.deepEqual(await send(cookie, {}), view);
-  assert.deepEqual(await send(cookie, accepted), view);
 }

@@ -69,6 +69,8 @@ internal fun armorTestCatalog(records: List<CatalogRecord> = armorTestRecords())
     private val hash = Sha256("0".repeat(64))
     override val identity = CatalogIdentity(hash, hash, hash)
     override fun findRecord(id: BlueprintId): CatalogRecord? = rows[id]
+    override fun listAccepted(domain: CatalogDomain): List<CatalogRecord> =
+        rows.values.filter { it.domain == domain && it.admission == CatalogAdmission.ACCEPTED }.sortedBy { it.id.raw }
     override fun resolveAlias(key: LegacyCatalogKey): AliasResolution = AliasResolution.NotFound
     override fun diagnostics() = CatalogDiagnostics(rows.size.toLong(), 0, 0, 0)
 }

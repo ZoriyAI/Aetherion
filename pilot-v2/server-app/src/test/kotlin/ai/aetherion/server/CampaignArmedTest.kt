@@ -94,7 +94,7 @@ internal class CampaignArmedTest : CampaignRuntimeFixture() {
         faces.add(13)
         val end = send(CampaignVerb.BATTLE, mapOf("order" to "STRIKE"))
         assertEquals("NPC_DOWN", battle(end)["outcome"])
-        assertThrows(IllegalArgumentException::class.java) { say("Вызываю того же противника") }
+        assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Вызываю того же противника") }
         assertEquals(end, run())
         assertTrue(faces.isEmpty())
     }
@@ -137,8 +137,8 @@ internal class CampaignLegacyBattleTest : CampaignRuntimeFixture() {
         useStore { store ->
             val original = requireNotNull(store.load(base))
             val root = trialJson.readTree(original.payload) as ObjectNode
-            root.remove(listOf("equipped", "resident"))
-            (root.required("battle") as ObjectNode).remove("residentHp")
+            root.remove(listOf("equipped", "residents", "prepared"))
+            (root.required("battle") as ObjectNode).remove(listOf("residentHp", "opponent"))
             val legacy = original.copy(campaignId = oldId, engineVersion = "campaign-v2", payload = root.toString())
             store.transaction { it.save(legacy, null) }
         }
@@ -148,7 +148,7 @@ internal class CampaignLegacyBattleTest : CampaignRuntimeFixture() {
         val resumed = run(decline, oldId)
         assertEquals(10, (resumed["battle"] as Map<*, *>)["distance"])
         assertEquals(resumed, run(decline, oldId))
-        useStore { assertEquals("campaign-v3", it.load(oldId)?.engineVersion) }
+        useStore { assertEquals("campaign-v4", it.load(oldId)?.engineVersion) }
         assertEquals(expected, run())
         assertTrue(faces.isEmpty())
     }

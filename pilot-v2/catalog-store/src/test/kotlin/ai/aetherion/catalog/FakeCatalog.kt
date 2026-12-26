@@ -31,6 +31,10 @@ internal class FakeCatalog : CatalogRepository {
         else -> null
     }
 
+    override fun listAccepted(domain: CatalogDomain): List<CatalogRecord> =
+        (goblins + BlueprintId("armor:breastplate")).mapNotNull(::findRecord)
+            .filter { it.domain == domain && it.admission == CatalogAdmission.ACCEPTED }.sortedBy { it.id.raw }
+
     override fun resolveAlias(key: LegacyCatalogKey): AliasResolution {
         resolutions++
         return when (key.raw) {

@@ -1,6 +1,10 @@
 // Literal messages have no grammatical interpolation or rule semantics.
 export const words = {
   RU: {
+    residentDown:'Повержен', residentWounded:'Ранен',
+    prepareCure:'Подготовить «Лечение ран» (необязательно)', preparedCure:'Подготовлено: «Лечение ран»',
+    CURE_SELF:'Лечение ран на себя', cureCost:'Действие и одна ячейка заклинания 1-го круга.',
+
     weapon:'Предмет героя в руке (необязательно)', weaponAbility:'Характеристика удара оружием', unarmed:'Без оружия',
     weaponHelp:'Укажите уже имеющееся оружие. Новое снаряжение не выдаётся. Характеристику выберите явно; Ловкость доступна только для фехтовального оружия.',
     weaponGrip:'Одноручный хват, ближний бой, досягаемость 5 футов.', WEAPON:'Удар оружием', ACCEPT_WEAPON:'Реакция: удар оружием', acceptWeaponReaction:'Реакция: удар оружием',
@@ -113,6 +117,10 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: {
+    residentDown:'Down', residentWounded:'Wounded',
+    prepareCure:'Prepare Cure Wounds (optional)', preparedCure:'Prepared: Cure Wounds',
+    CURE_SELF:'Cure Wounds on self', cureCost:'Action and one level-1 spell slot.',
+
     weapon:'Hero’s weapon in hand (optional)', weaponAbility:'Weapon attack ability', unarmed:'No weapon',
     weaponHelp:'Declare a weapon the hero already has. No equipment is granted. Choose the ability explicitly; Dexterity is available only for Finesse weapons.',
     weaponGrip:'One-handed grip, melee attack, 5-foot reach.', WEAPON:'Weapon attack', ACCEPT_WEAPON:'Reaction: weapon attack', acceptWeaponReaction:'Reaction: weapon attack',

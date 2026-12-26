@@ -18,6 +18,7 @@ import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.ItemUseId
 import ai.aetherion.domain.MagicNature
 import ai.aetherion.domain.MagicStateComponent
+import ai.aetherion.domain.SpellCastTiming
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellComponent
@@ -82,6 +83,7 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
 
     private fun cast(state: CombatState, payer: Trigger, spell: PreparedCureWounds): Payment {
         val facts = requireNotNull(record(BlueprintId("spell:cure-wounds"), CatalogDomain.SPELL).facts.spell)
+        require(facts.parsedCastingTime()?.timing == SpellCastTiming.Action)
         require(facts.circle == 1 && facts.range == SpellRange.Touch && !facts.concentration)
         require(facts.school == SpellSchool.ABJURATION && facts.components == setOf(SpellComponent.V, SpellComponent.S))
         require(spell.tradition in requireNotNull(facts.classes))

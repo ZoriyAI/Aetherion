@@ -196,3 +196,29 @@ test('weapon projections and legal orders are validated without leaking them int
     assert.throws(() => validateCampaignView({phase:'HANDOFF',revision:2,seat:'p1',[key]:null}),/INVALID_RESPONSE/);
   }
 });
+
+test('resume clears stale pending operation on HANDOFF, seat change, or newer revision while keeping same-turn retry',async () => {
+  const storage = retained();
+  let mode = 'offline';
+  const basePlay = {...draft(5,2),phase:'PLAY',seat:'p1',recent:[],decisions:{}};
+  const client = new CampaignClient({storage,fetcher:async (_,request) => {
+    const body = JSON.parse(request.body);
+    if (!body.operation) {
+      if (mode === 'same') return response(basePlay);
+      if (mode === 'handoff') return response({phase:'HANDOFF',revision:6,seat:'p2'});
+      if (mode === 'newer') return response({...basePlay,revision:6});
+      return response(basePlay);
+    }
+    throw Error('offline');
+  }});
+  await client.resume();
+  assert.equal(await client.command('SPEAK',{line:{seat:'p1',kind:'FREE',words:'Секретный ход'},confirmed:true}),false);
+  assert.ok(client.pending);
+  mode = 'same';
+  assert.equal(await client.resume(),true);
+  assert.ok(client.pending);
+  mode = 'handoff';
+  assert.equal(await client.resume(),true);
+  assert.equal(client.pending,null);
+  assert.equal(storage.getItem('p2campaignOperation'),'null');
+});

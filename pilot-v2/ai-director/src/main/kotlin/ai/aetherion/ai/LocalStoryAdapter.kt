@@ -54,15 +54,18 @@ class LocalStoryAdapter(
 
     private fun request(role: StoryRole, context: String): Map<String, Any> {
         val data = json.readTree(context)
-        val properties = role.fields.associateWith { field -> fieldSchema(role, field, data) }
-        val schema = mapOf("type" to "object", "properties" to properties, "required" to role.fields, "additionalProperties" to false)
+        val ensemble = role == StoryRole.ARCHITECT && data.path("sceneResidents").asBoolean()
+        val fields = if (ensemble) role.fields + NEIGHBOURS else role.fields
+        val properties = fields.associateWith { field -> fieldSchema(role, field, data) }
+        val schema = mapOf("type" to "object", "properties" to properties, "required" to fields, "additionalProperties" to false)
         val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
         return mapOf(
             "model" to model,
             "temperature" to 0.35,
-            "max_tokens" to 600,
+            "max_tokens" to if (role == StoryRole.TACTIC || role == StoryRole.ACTIVITY) 160 else 900,
             "chat_template_kwargs" to mapOf("enable_thinking" to false),
-            "messages" to listOf(mapOf("role" to "system", "content" to role.instruction()), mapOf("role" to "user", "content" to context)),
+            "messages" to
+                listOf(mapOf("role" to "system", "content" to role.instruction(fields)), mapOf("role" to "user", "content" to context)),
             "response_format" to mapOf("type" to "json_schema", "json_schema" to format),
         )
     }
@@ -86,7 +89,8 @@ class LocalStoryAdapter(
 
     private companion object {
         val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
-        val ACTIVITIES = setOf("SHORT", "LONG", "DUEL")
+        val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
+        val ACTIVITIES = setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD")
         val QUESTION_ENUMS = mapOf("kind" to listOf("ANSWER"), "development" to listOf(""))
         val CHECK_ENUMS = mapOf(
             "skill" to listOf(

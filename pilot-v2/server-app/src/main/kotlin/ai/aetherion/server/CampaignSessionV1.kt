@@ -96,7 +96,11 @@ internal data class CampaignSessionV1(
     companion object {
         fun draft(group: Company, director: StoryPort): CampaignSessionV1 {
             val proposal = director.propose(StoryRole.ARCHITECT, trialJson.writeValueAsString(group))
-            val draft = Evening(group, decodeStory(proposal, Setting::class.java), emptyList())
+            return initial(group, decodeStory(proposal, Setting::class.java))
+        }
+
+        fun initial(group: Company, world: Setting): CampaignSessionV1 {
+            val draft = Evening(group, world, emptyList())
             return CampaignSessionV1(
                 draft, CampaignPhase.DRAFT, group.starter, emptyList(), null, null, emptyList(), "", emptyMap(), null, null,
             )

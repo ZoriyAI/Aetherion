@@ -32,7 +32,7 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         val rested = send(CampaignVerb.CONFIRM)
         assertEquals(540L, rested["minute"])
         assertEquals(listOf(10), (rested["runtime"] as Map<*, *>)["availableHitDice"])
-        assertThrows(IllegalArgumentException::class.java) { say("Сплю ещё") }
+        assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Сплю ещё") }
         assertEquals(rested, run())
     }
 
@@ -112,7 +112,7 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         assertNull(result["activity"])
         useStore {
             val migrated = requireNotNull(it.load(base))
-            assertEquals("campaign-v3", migrated.engineVersion)
+            assertEquals("campaign-v4", migrated.engineVersion)
             assertEquals(pin, migrated.pin)
             assertEquals(old.receipts, trialJson.readValue(migrated.payload, CampaignSessionV2::class.java).base.receipts.take(1))
         }

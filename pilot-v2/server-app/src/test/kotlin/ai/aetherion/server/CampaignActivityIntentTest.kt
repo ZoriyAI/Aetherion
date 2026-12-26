@@ -119,7 +119,7 @@ internal class CampaignActivityIntentTest : CampaignRuntimeFixture() {
         send(CampaignVerb.CONFIRM)
         val before = run()
         calls.clear()
-        assertThrows(IllegalArgumentException::class.java) { say("Хочу ещё спать") }
+        assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Хочу ещё спать") }
         assertTrue("LONG" !in calls.single().second.path("activities").map { it.asText() })
         assertEquals(before, run())
     }
@@ -129,7 +129,7 @@ internal class CampaignActivityIntentTest : CampaignRuntimeFixture() {
         launch()
         val before = run()
         illegalNarratorKind = "SHORT"
-        assertThrows(com.fasterxml.jackson.databind.exc.InvalidFormatException::class.java) { say("Продолжаю разговор") }
+        assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Продолжаю разговор") }
         assertEquals(before, run())
     }
 }

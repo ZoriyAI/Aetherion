@@ -65,7 +65,7 @@ internal class TurnDispatcher(
     private val dice: DicePort,
     private val recall: EpisodeRecall? = null,
 ) {
-    private val format = "campaign-v3"
+    private val format = "campaign-v4"
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall) }
 
@@ -77,7 +77,7 @@ internal class TurnDispatcher(
         if (command.repeatOf(current?.base)) return requireNotNull(current).publicView(battle)
         validateRevision(command, current?.base)
         val change: () -> CampaignSessionV2 = if (current == null) {
-            val draft = CampaignSessionV2.upgrade(create(command), battle.armorTable)
+            val draft = create(command)
             ({ draft })
         } else {
             require(command.seat == current.base.active)
@@ -115,7 +115,7 @@ internal class TurnDispatcher(
         require(save.saveSchemaVersion == 1 && save.pin == pin)
         val session = when (save.engineVersion) {
             "campaign-v1" -> CampaignSessionV2.upgrade(trialJson.readValue(save.payload, CampaignSessionV1::class.java), battle.armorTable)
-            "campaign-v2" -> migrateCampaignV2(save.payload, battle)
+            "campaign-v2", "campaign-v3" -> migrateCampaign(save, battle)
             format -> trialJson.readValue(save.payload, CampaignSessionV2::class.java)
             else -> throw IllegalArgumentException("Unsupported campaign")
         }
@@ -124,11 +124,11 @@ internal class TurnDispatcher(
         return session
     }
 
-    private fun create(cmd: CampaignCommand): CampaignSessionV1 {
+    private fun create(cmd: CampaignCommand): CampaignSessionV2 {
         require(cmd.verb == CampaignVerb.CREATE)
         val party = trialJson.treeToValue(cmd.input, Company::class.java)
         require(party.starter == cmd.seat)
-        return CampaignSessionV1.draft(party, director)
+        return campaignDraft(party, director)
     }
 
     private fun validateRevision(command: CampaignCommand, current: CampaignSessionV1?) {

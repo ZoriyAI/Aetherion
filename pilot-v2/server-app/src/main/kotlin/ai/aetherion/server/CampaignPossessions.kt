@@ -18,6 +18,14 @@ internal data class HeldWeapon(val owner: String, val instanceId: String, val id
 internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(base.active !in base.sheets && base.plan == null && cmd.seat == base.active)
     val fields = cmd.input.deepCopy<ObjectNode>()
+    val choice = fields.remove("preparedCureWounds")
+    val spells = if (choice == null) {
+        prepared
+    } else {
+        require(choice.isBoolean && choice.booleanValue())
+        require(engine.canPrepareCure(base.story.group.heroes.single { it.seat == cmd.seat }.basis))
+        prepared + cmd.seat
+    }
     val selection = if (fields.has("weapon") || fields.has("weaponAbility")) {
         val id = requireNotNull(fields.remove("weapon")?.textValue())
         val ability = requireNotNull(fields.remove("weaponAbility")?.textValue())
@@ -35,32 +43,20 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         engine.weapons.resolve(sheet, selection.id, selection.ability)
         equipped + (cmd.seat to selection)
     }
-    return copy(base = next, actors = actors + (base.active to ActorRuntimeState.fresh(sheet)), equipped = items)
+    return copy(base = next, actors = actors + (base.active to ActorRuntimeState.fresh(sheet)), equipped = items, prepared = spells)
 }
 
-/** The opening resident is the single identified person in the current Setting contract. */
 @JvmRecord
 internal data class CampaignResident(val instanceId: String, val hp: Int, val maxHp: Int) {
     init {
-        require(instanceId == "resident:opening" && maxHp > 0 && hp in 0..maxHp)
+        require(ResidentKey.entries.any { it.instance == instanceId } && maxHp > 0 && hp in 0..maxHp)
     }
 }
-
-internal fun CampaignSessionV2.residentContext(): Map<String, Any> {
-    val previous = resident ?: return emptyMap()
-    return mapOf(
-        "person" to base.story.world.person,
-        "down" to (previous.hp == 0),
-        "wounded" to (previous.hp in 1 until previous.maxHp),
-    )
-}
-
-internal fun CampaignSessionV2.canDuel() = resident?.hp != 0
 
 internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: BattleOutcome) = copy(
     base = next,
     battle = result.journal,
     activity = null,
     actors = actors + (base.active to result.actor),
-    resident = result.resident,
+    residents = residents.observe(result),
 )

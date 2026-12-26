@@ -3,6 +3,7 @@ package ai.aetherion.catalog
 import ai.aetherion.domain.AliasResolution
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogDiagnostics
+import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogIdentity
 import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
@@ -49,6 +50,23 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
             query.setString(1, id.raw)
             query.executeQuery().use { rows ->
                 if (rows.next()) readCatalogRecord(rows, connection, weapons[id]) else null
+            }
+        }
+    }
+
+    @Synchronized
+    override fun listAccepted(domain: CatalogDomain): List<CatalogRecord> = storageOperation("catalog.listAccepted") {
+        connection.prepareStatement(
+            "SELECT * FROM catalog_entities WHERE domain = ? AND admission = 'accepted' ORDER BY entity_id",
+        ).use { query ->
+            query.setString(1, domain.name.lowercase())
+            query.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        val id = BlueprintId(rows.getString("entity_id"))
+                        add(readCatalogRecord(rows, connection, weapons[id]))
+                    }
+                }
             }
         }
     }

@@ -2,6 +2,7 @@ package ai.aetherion.catalog
 
 import ai.aetherion.domain.AliasResolution
 import ai.aetherion.domain.BlueprintId
+import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.DamageType
@@ -36,6 +37,22 @@ abstract class CatalogPortContractTest {
         assertEquals(3, goblins.candidates.size)
         assertEquals(before + 3, catalog.diagnostics().aliasResolutions)
         assertTrue(goblins.candidates.all { catalog.findRecord(it) != null })
+    }
+
+    @Test
+    fun `accepted listing is ordered exact typed membership without alias resolution`() = withCatalog { catalog ->
+        val before = catalog.diagnostics().aliasResolutions
+        CatalogDomain.entries.forEach { domain ->
+            val rows = catalog.listAccepted(domain)
+            assertEquals(rows.map { it.id.raw }.sorted(), rows.map { it.id.raw })
+            assertEquals(rows.size, rows.map { it.id }.distinct().size)
+            rows.forEach { row ->
+                assertEquals(domain, row.domain)
+                assertEquals(CatalogAdmission.ACCEPTED, row.admission)
+                assertEquals(row, catalog.findRecord(row.id))
+            }
+        }
+        assertEquals(before, catalog.diagnostics().aliasResolutions)
     }
 
     @Test

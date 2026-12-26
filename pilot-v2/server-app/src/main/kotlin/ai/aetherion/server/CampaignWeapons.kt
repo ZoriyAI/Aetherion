@@ -3,12 +3,16 @@ package ai.aetherion.server
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
+import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.MagicNature
+import ai.aetherion.domain.WeaponCategory
 import ai.aetherion.domain.WeaponFacts
 import ai.aetherion.domain.WeaponProperty
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CheckAbility
+import java.security.MessageDigest
+import java.util.HexFormat
 
 /** Base damage stays separate from its modifier so critical hits double only dice. */
 internal data class CampaignWeapon(
@@ -21,19 +25,8 @@ internal data class CampaignWeapon(
 
 /** ADR-0040: ordinary one-handed melee use only, without mastery or Light attack grants. */
 internal class CampaignWeapons(catalog: CatalogRepository) {
-    private val entries = reviewedCampaignWeaponKeys.mapValues { (id, simple) ->
-        val record = requireNotNull(catalog.findRecord(id)) { "Missing campaign weapon: ${id.raw}" }
-        require(record.id == id) { "Campaign weapon identity mismatch" }
-        require(record.domain == CatalogDomain.WEAPON && record.admission == CatalogAdmission.ACCEPTED)
-        // Existing ordinary SRD base rows have UNKNOWN magic metadata; the exact key admission
-        // above establishes the ordinary base kind, never an unidentified magical instance.
-        require(record.magicNature != MagicNature.CONFIRMED_YES)
-        require(record.facts.monster == null && record.facts.spell == null)
-        val equipment = requireNotNull(record.facts.equipment)
-        require(equipment.armor == null && equipment.baseAc == null)
-        val facts = requireNotNull(equipment.weapon)
-        require(!facts.ranged && facts.handsRequired.value == 1 && WeaponProperty.REACH !in facts.properties)
-        Entry(simple, facts)
+    private val entries = ReviewedCampaignWeaponPolicy.read(catalog).associate { row ->
+        row.id to Entry(row.category == WeaponCategory.SIMPLE_MELEE, requireNotNull(row.facts.equipment?.weapon))
     }
 
     fun options(): List<Map<String, Any>> = entries.map { (id, entry) ->
@@ -66,13 +59,45 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
     private data class Entry(val simple: Boolean, val facts: WeaponFacts)
 }
 
-/**
- * Exact SRD 5.2.1 p.91 keys/categories, since CatalogRepository has no enumeration/category port.
- * This admission list contains no damage or property statistics; those come only from typed records.
- */
-private val reviewedCampaignWeaponKeys: Map<BlueprintId, Boolean> = buildMap {
-    listOf("club", "dagger", "handaxe", "javelin", "light-hammer", "mace", "quarterstaff", "sickle", "spear")
-        .forEach { put(BlueprintId("weapon:$it"), true) }
-    listOf("battleaxe", "flail", "longsword", "morningstar", "rapier", "scimitar", "shortsword", "trident", "warhammer", "war-pick")
-        .forEach { put(BlueprintId("weapon:$it"), false) }
+/** ADR-0042: source-reviewed membership and traits, followed by the existing ADR-0040 execution boundary. */
+private object ReviewedCampaignWeaponPolicy {
+    // All 38 accepted weapon rows match docs/srd-review/entities.weapon.jsonl, including their source hashes.
+    // The fingerprint is canonical JSON arrays of signature fields in canonical ID order. It contains
+    // no independent runtime numbers or hand-picked ID list; any content change needs renewed review.
+    private const val REVIEWED_SHA256 = "cef23136b10772f9bad902ee13527c4f19133bd4a565d8f046ca1ed8d179931b"
+    private val categories = setOf(WeaponCategory.SIMPLE_MELEE, WeaponCategory.MARTIAL_MELEE)
+    private val properties = setOf(WeaponProperty.LIGHT, WeaponProperty.FINESSE, WeaponProperty.THROWN, WeaponProperty.VERSATILE)
+
+    fun read(catalog: CatalogRepository): List<CatalogRecord> {
+        val rows = catalog.listAccepted(CatalogDomain.WEAPON).sortedBy { it.id.raw }
+        require(rows.map { it.id }.distinct().size == rows.size) { "Repeated campaign weapon" }
+        val bytes = trialJson.writeValueAsBytes(rows.map(::signature))
+        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        require(hash == REVIEWED_SHA256) { "Campaign weapons require source review" }
+        return rows.filter(::supported)
+    }
+
+    private fun signature(row: CatalogRecord): List<String?> {
+        require(row.domain == CatalogDomain.WEAPON && row.admission == CatalogAdmission.ACCEPTED)
+        require(row.magicNature != MagicNature.CONFIRMED_YES)
+        require(row.facts.monster == null && row.facts.spell == null)
+        val equipment = requireNotNull(row.facts.equipment)
+        require(equipment.armor == null && equipment.baseAc == null)
+        val facts = requireNotNull(equipment.weapon)
+        return listOf(
+            row.id.raw, requireNotNull(row.category).name, row.magicNature.name,
+            facts.properties.map { it.name }.sorted().joinToString(","), facts.damageType.name,
+            facts.damage?.count?.value?.toString(), facts.damage?.sides?.value?.toString(), facts.fixedDamage?.toString(),
+            facts.mastery.name, facts.ranged.toString(), facts.normalRange?.value?.toString(), facts.longRange?.value?.toString(),
+            facts.versatileDamage?.count?.value?.toString(), facts.versatileDamage?.sides?.value?.toString(),
+        )
+    }
+
+    private fun supported(row: CatalogRecord): Boolean {
+        val facts = requireNotNull(row.facts.equipment?.weapon)
+        return row.category in categories &&
+            !facts.ranged &&
+            facts.handsRequired.value == 1 &&
+            facts.properties.all { it in properties }
+    }
 }

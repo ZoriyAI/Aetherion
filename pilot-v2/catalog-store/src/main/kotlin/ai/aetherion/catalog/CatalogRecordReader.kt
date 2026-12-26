@@ -10,6 +10,7 @@ import ai.aetherion.domain.EquipmentFacts
 import ai.aetherion.domain.MagicNature
 import ai.aetherion.domain.Pounds
 import ai.aetherion.domain.StorageFailure
+import ai.aetherion.domain.WeaponCategory
 import ai.aetherion.domain.WeaponFacts
 import com.fasterxml.jackson.core.JsonProcessingException
 import java.sql.Connection
@@ -23,6 +24,7 @@ internal fun readCatalogRecord(rows: ResultSet, connection: Connection, weapon: 
         CatalogAdmission.valueOf(rows.getString("admission").uppercase()),
         MagicNature.valueOf(rows.getString("magic_nature").uppercase()),
         CatalogFacts(equipment(connection, id)?.copy(weapon = weapon), monster(connection, id), spell(connection, id)),
+        if (rows.getString("domain") == "weapon") WeaponCategory.valueOf(rows.getString("category").uppercase()) else null,
     )
 } catch (failure: IllegalArgumentException) {
     throw StorageFailure.Integrity("Invalid typed catalog facts", failure)

@@ -67,4 +67,6 @@ data class SpellFacts(
 ) {
     val range: SpellRange? = rangeText?.let(SpellRangeParser::parse)
     fun parsedRange(): SpellRange? = range
+
+    fun parsedCastingTime(): SpellCastingTime? = castingTime?.let(SpellCastingTimeParser::parse)
 }

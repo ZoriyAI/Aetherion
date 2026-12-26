@@ -28,6 +28,7 @@ internal class CharacterSheet(
     val order: CharacterSheetOrder,
     armorTable: HeroArmorTable,
     val held: HeldWeapon? = null,
+    val preparedCureWounds: Boolean = false,
 ) {
     val level = CharacterLevel(1)
     val proficiencyBonus = 2
@@ -49,6 +50,7 @@ internal class CharacterSheet(
         require(order.basis == basis || (order == CharacterSheetOrder.NONE && basis !in setOf(ClassBasis.CLERIC, ClassBasis.DRUID)))
         require(defense != CharacterSheetDefense.BARBARIAN || basis == ClassBasis.BARBARIAN)
         require(defense != CharacterSheetDefense.MONK || basis == ClassBasis.MONK)
+        require(!preparedCureWounds || canPrepareCure(basis))
     }
 
     val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON))
@@ -78,5 +80,9 @@ internal class CharacterSheet(
         CheckAbility.INT -> scores.intelligence.value
         CheckAbility.WIS -> scores.wisdom.value
         CheckAbility.CHA -> scores.charisma.value
+    }
+
+    companion object {
+        fun canPrepareCure(basis: ClassBasis): Boolean = campaignCureTradition(basis) != null
     }
 }

@@ -27,6 +27,7 @@ export function validateCampaignView(view) {
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   validateContent(view);
+  validateSceneAdditions(view);
   return view;
 }
 function validateContent(view) {
@@ -47,6 +48,26 @@ function validateContent(view) {
   if (view.plan && (typeof view.plan.skill !== 'string' || typeof view.plan.ability !== 'string'
     || !Number.isSafeInteger(view.plan.dc) || typeof view.plan.onSuccess !== 'string'
     || typeof view.plan.onFailure !== 'string')) throw Error('INVALID_RESPONSE');
+}
+function validateSceneAdditions(view) {
+  const {people,activity,battle,canPrepareCure,preparedCureWounds} = view;
+  if (people !== undefined && (!['DRAFT','PLAY'].includes(view.phase) || !Array.isArray(people)
+    || people.length < 1 || people.length > 3 || people.some(person => !person
+      || Object.keys(person).sort().join(',') !== 'down,need,person,wounded'
+      || typeof person.person !== 'string' || !person.person.trim() || typeof person.need !== 'string'
+      || typeof person.down !== 'boolean' || typeof person.wounded !== 'boolean')
+    || people[0].person !== view.world.person || people[0].need !== view.world.need)) throw Error('INVALID_RESPONSE');
+  const named = value => typeof value === 'string' && value.trim() && (!people || people.some(person => person.person === value));
+  for (const target of [activity?.kind === 'DUEL' ? activity : null,battle]) {
+    if (target && (target.person !== undefined && !named(target.person)
+      || (people?.length > 1 && target.person === undefined))) throw Error('INVALID_RESPONSE');
+  }
+  if (activity && activity.kind !== 'DUEL' && activity.person != null) throw Error('INVALID_RESPONSE');
+  for (const value of [canPrepareCure,preparedCureWounds]) {
+    if (value !== undefined && (view.phase !== 'PLAY' || typeof value !== 'boolean')) throw Error('INVALID_RESPONSE');
+  }
+  if (canPrepareCure === true && view.sheet) throw Error('INVALID_RESPONSE');
+  if (battle?.healed != null && (!Number.isSafeInteger(battle.healed) || battle.healed < 0)) throw Error('INVALID_RESPONSE');
 }
 function validateRuntimeView(view) {
   const {runtime,activity,rest,battle} = view;
@@ -86,7 +107,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY'];
-const battleOrders = ['STRIKE','WEAPON','ACCEPT_WEAPON','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE'];
+const battleOrders = ['STRIKE','WEAPON','ACCEPT_WEAPON','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'
@@ -171,6 +192,16 @@ export class CampaignClient {
       throw Error('INVALID_RESPONSE');
     }
     this.view = view;
+    if (this.isPendingStale(view)) { this.pending = null; this.persist(); }
+    else if (view?.phase === 'HANDOFF') this.persist();
+  }
+  isPendingStale(view) {
+    if (!this.pending) return false;
+    const {expected,seat,verb,input} = this.pending;
+    if (!view) return verb !== 'CREATE' || expected !== 0;
+    if (view.seat !== seat || view.revision !== expected) return true;
+    if (view.phase === 'HANDOFF') return verb !== 'REVEAL' || Object.keys(input).length !== 0;
+    return verb === 'REVEAL';
   }
   async refreshAfterConflict(signal) {
     try {

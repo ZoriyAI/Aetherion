@@ -36,6 +36,7 @@ export function sheetInput(values) {
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
+    ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
 }
 
@@ -87,13 +88,25 @@ export function characterSheet(parent, ctx) {
   }
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
+  if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));
   if (client.view.sheet) return confirmedSheet(detail,client.view.sheet,kit,t);
   const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
+  preparationField(form,kit,values,t,client.view.canPrepareCure === true);
   kit.button(form,'saveSheet',null,true);
   form.onsubmit = event => {
     event.preventDefault();
     if (form.reportValidity()) send('SHEET',sheetInput(values));
   };
+}
+
+function preparationField(form, kit, values, t, admitted) {
+  if (!admitted) { values.preparedCureWounds = false; return; }
+  const label = kit.add(form,'label','','check');
+  const input = kit.add(label,'input');
+  input.type = 'checkbox'; input.name = 'preparedCureWounds'; input.checked = values.preparedCureWounds === true;
+  input.onchange = () => { values.preparedCureWounds = input.checked; };
+  kit.add(label,'span',t('prepareCure'));
+  kit.add(form,'p',t('cureCost'));
 }
 
 function confirmedSheet(detail, sheet, kit, t) {

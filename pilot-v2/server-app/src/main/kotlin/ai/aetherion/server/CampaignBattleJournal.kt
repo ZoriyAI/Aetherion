@@ -7,6 +7,7 @@ import ai.aetherion.rules.TurnOrder
 
 internal enum class BattleOrder {
     STRIKE,
+    CURE_SELF,
     WEAPON,
     ACCEPT_WEAPON,
     APPROACH,
@@ -29,6 +30,7 @@ internal data class BattleJournal(
     val initiative: List<ThrownFace>,
     val decisions: List<BattleDecision>,
     val residentHp: Int? = null,
+    val opponent: ResidentKey = ResidentKey.OPENING,
 ) {
     init {
         require(speed >= 0 && initial.currentHp > 0)
@@ -58,6 +60,7 @@ internal data class CampaignBattleFrame(
     val truce: Boolean = false,
     val hit: Boolean? = null,
     val damage: Int? = null,
+    val healed: Int? = null,
 ) {
     val next get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
 }

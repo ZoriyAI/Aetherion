@@ -6,7 +6,12 @@ import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
+import ai.aetherion.domain.DamageDice
+import ai.aetherion.domain.DiceCount
+import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.MagicNature
+import ai.aetherion.domain.WeaponCategory
+import ai.aetherion.domain.WeaponFacts
 import ai.aetherion.domain.WeaponProperty
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -99,6 +104,26 @@ internal class CampaignWeaponsCatalogTest {
 
 internal class CampaignWeaponsBoundaryTest {
     @Test
+    fun changedReviewedDamageFailsClosedEvenForAKnownAcceptedKey() = catalog { catalog ->
+        val hostile = object : CatalogRepository by catalog {
+            override fun listAccepted(domain: CatalogDomain): List<CatalogRecord> =
+                catalog.listAccepted(domain).mapNotNull { findRecord(it.id) }
+
+            override fun findRecord(id: BlueprintId): CatalogRecord? = catalog.findRecord(id)?.let { row ->
+                if (id.raw != "weapon:dagger") return@let row
+                val equipment = requireNotNull(row.facts.equipment)
+                val facts = requireNotNull(equipment.weapon)
+                val changed = WeaponFacts(
+                    facts.properties, facts.damageType, DamageDice(DiceCount(1), DieSides(8)), null, facts.mastery,
+                    facts.ranged, facts.normalRange, facts.longRange, facts.versatileDamage,
+                )
+                row.copy(facts = row.facts.copy(equipment = equipment.copy(weapon = changed)))
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) { CampaignWeapons(hostile) }
+    }
+
+    @Test
     fun excludedOrAliasedIdsAreRejectedRatherThanSubstituted() = catalog { catalog ->
         val weapons = CampaignWeapons(catalog)
         val fighter = sheet(ClassBasis.FIGHTER)
@@ -118,6 +143,8 @@ internal class CampaignWeaponsBoundaryTest {
             { it.copy(id = BlueprintId("weapon:rapier")) },
             { it.copy(admission = CatalogAdmission.REFERENCE) },
             { it.copy(domain = CatalogDomain.MAGIC_ITEM) },
+            { it.copy(category = null) },
+            { it.copy(category = WeaponCategory.MARTIAL_MELEE) },
             { it.copy(magicNature = MagicNature.CONFIRMED_YES) },
             { it.copy(facts = it.facts.copy(equipment = null)) },
             { it.copy(facts = it.facts.copy(equipment = it.facts.equipment?.copy(weapon = null))) },
@@ -127,6 +154,9 @@ internal class CampaignWeaponsBoundaryTest {
         )
         transforms.forEach { transform ->
             val hostile = object : CatalogRepository by catalog {
+                override fun listAccepted(domain: CatalogDomain): List<CatalogRecord> =
+                    catalog.listAccepted(domain).mapNotNull { row -> if (row.id == dagger) transform(row) else row }
+
                 override fun findRecord(id: BlueprintId): CatalogRecord? =
                     if (id == dagger) transform(requireNotNull(catalog.findRecord(id))) else catalog.findRecord(id)
             }

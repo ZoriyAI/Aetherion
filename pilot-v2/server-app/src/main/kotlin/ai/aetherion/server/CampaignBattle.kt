@@ -14,14 +14,27 @@ import ai.aetherion.rules.TurnOrder
 internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private val dice: DicePort) {
     val weapons by lazy { CampaignWeapons(catalog) }
     val armorTable = HeroArmorTable.load(catalog)
-    private val profile by lazy { CampaignBattleProfile(catalog, weapons) }
+    private val cure by lazy { CampaignBattleCure(catalog) }
+    private val profile by lazy { CampaignBattleProfile(catalog, weapons, cure) }
 
-    fun start(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, resident: CampaignResident? = null): BattleOutcome {
+    val residentMaximum get() = profile.maximumHp
+
+    fun canPrepareCure(basis: ClassBasis): Boolean = cure.canPrepare(basis)
+
+    fun canPrepareCure(sheet: CharacterSheet): Boolean = canPrepareCure(sheet.basis)
+
+    fun start(
+        sheet: CharacterSheet,
+        actor: ActorRuntimeState,
+        speed: Int,
+        resident: CampaignResident? = null,
+        opponent: ResidentKey = ResidentKey.OPENING,
+    ): BattleOutcome {
         require(actor.currentHp > 0 && speed >= 0)
         val faces = mutableListOf<ThrownFace>()
-        require(resident == null || resident.maxHp == profile.maximumHp)
+        require(resident == null || resident.maxHp == profile.maximumHp && resident.instanceId == opponent.instance)
         val initial = initial(sheet, actor, speed, recording(faces), resident?.hp)
-        return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList(), resident?.hp), initial, faces)
+        return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList(), resident?.hp, opponent), initial, faces)
     }
 
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
@@ -64,7 +77,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         return BattleOutcome(
             journal,
             journal.initial.update(frame.state.fighters.getValue(sheet.hero)),
-            CampaignResident("resident:opening", frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
+            CampaignResident(journal.opponent.instance, frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
             frame.next.raw,
             frame.state.window != null,
             projection.ended(frame),

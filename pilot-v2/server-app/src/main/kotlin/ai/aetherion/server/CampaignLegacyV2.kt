@@ -1,20 +1,42 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.CampaignSave
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-/** Read old data without editing it. Do not accept a downgrade carrying inserted v3 fields. */
-internal fun migrateCampaignV2(payload: String, engine: CampaignBattle): CampaignSessionV2 {
-    val root = trialJson.readTree(payload)
-    require(root is ObjectNode && !root.has("equipped") && !root.has("resident"))
-    root.putObject("equipped")
-    root.putNull("resident")
+/** Materialize a single known resident in memory. Persist only on the next successful command. */
+internal fun migrateCampaign(save: CampaignSave, engine: CampaignBattle): CampaignSessionV2 {
+    val root = trialJson.readTree(save.payload)
+    require(root is ObjectNode && !root.has("residents") && !root.has("prepared"))
+    root.putArray("prepared")
     val old = root.required("battle")
-    if (!old.isNull) {
-        require(old is ObjectNode && !old.has("residentHp"))
-        old.putNull("residentHp")
+    val v2 = save.engineVersion == "campaign-v2"
+    if (v2) {
+        require(!root.has("equipped") && !root.has("resident"))
+        root.putObject("equipped")
     }
+    val health = if (v2) null else root.required("resident")
+    root.remove("resident")
+    migrateBattle(old, v2)
+    val cast = SceneResidents(
+        previous = root.path("base").required("previous").map { emptyList() },
+        pending = ResidentKey.OPENING.takeIf { root.path("activity").asText() == "DUEL" },
+    )
+    root.set<ObjectNode>("residents", trialJson.valueToTree(cast))
     val state = trialJson.treeToValue(root, CampaignSessionV2::class.java)
+    if (!v2) require(requireNotNull(health).isNull == (state.battle == null))
     val journal = state.battle ?: return state
-    val sheet = state.sheet(engine.armorTable, journal.initial.hero)
-    return state.copy(resident = engine.resume(sheet, journal).resident)
+    val result = engine.resume(state.sheet(engine.armorTable, journal.initial.hero), journal)
+    if (!v2) require(trialJson.treeToValue(health, CampaignResident::class.java) == result.resident)
+    return state.copy(residents = cast.observe(result).copy(pending = cast.pending))
+}
+
+private fun migrateBattle(old: com.fasterxml.jackson.databind.JsonNode, v2: Boolean) {
+    if (!old.isNull) {
+        require(old is ObjectNode && !old.has("opponent"))
+        old.put("opponent", ResidentKey.OPENING.name)
+        if (v2) {
+            require(!old.has("residentHp"))
+            old.putNull("residentHp")
+        }
+    }
 }

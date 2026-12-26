@@ -18,6 +18,9 @@ enum class CatalogDomain { SPELL, GEAR, MAGIC_ITEM, ARMOR, WEAPON, MONSTER, RULE
 
 enum class CatalogAdmission { ACCEPTED, REFERENCE, REJECTED }
 
+/** Weapon training categories from the catalog; never inferred from an identifier or label. */
+enum class WeaponCategory { SIMPLE_MELEE, MARTIAL_MELEE, SIMPLE_RANGED, MARTIAL_RANGED }
+
 data class CatalogFacts(val equipment: EquipmentFacts? = null, val monster: MonsterFacts? = null, val spell: SpellFacts? = null)
 
 data class CatalogRecord(
@@ -26,6 +29,7 @@ data class CatalogRecord(
     val admission: CatalogAdmission,
     val magicNature: MagicNature,
     val facts: CatalogFacts,
+    val category: WeaponCategory? = null,
 )
 
 sealed interface AliasResolution {
@@ -61,6 +65,9 @@ interface CatalogRepository {
     val identity: CatalogIdentity
 
     fun findRecord(id: BlueprintId): CatalogRecord?
+
+    /** Accepted records in ascending canonical ID order; this alone does not authorize execution. */
+    fun listAccepted(domain: CatalogDomain): List<CatalogRecord>
 
     fun resolveAlias(key: LegacyCatalogKey): AliasResolution
 

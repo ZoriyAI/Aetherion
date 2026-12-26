@@ -22,11 +22,11 @@ internal class CampaignPlay(
             val next = if (base.phase == CampaignPhase.HANDOFF) {
                 require(cmd.verb == CampaignVerb.REVEAL)
                 cmd.fields()
-                base.copy(phase = CampaignPhase.PLAY)
+                state.copy(base = base.copy(phase = CampaignPhase.PLAY))
             } else {
-                revise(base, cmd, director)
+                revise(state, cmd, director)
             }
-            return { state.copy(base = next) }
+            return { next }
         }
         val encounter = state.encounter(engine)
         if (encounter != null && !encounter.ended) return fight.prepare(state, encounter, cmd)
@@ -34,7 +34,8 @@ internal class CampaignPlay(
         if (cmd.verb == CampaignVerb.CANCEL) {
             cmd.fields()
             require(base.pending != null)
-            return { state.copy(base = base.copy(answer = null, pending = null, plan = null), activity = null) }
+            val cleared = base.copy(answer = null, pending = null, plan = null)
+            return { state.copy(base = cleared, activity = null, residents = state.residents.copy(pending = null)) }
         }
         if (state.activity != null) return { confirm(state, cmd) }
         if (cmd.verb == CampaignVerb.SPEAK) {
@@ -71,8 +72,11 @@ internal class CampaignPlay(
             cmd.fields("speed")
             val speed = cmd.input.path("speed")
             require(speed.isInt && speed.intValue() in setOf(30, 35))
-            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue(), state.resident)
-            val next = state.record(line, "Началась схватка.", "Противник — " + state.base.story.world.person.take(120) + ".")
+            val key = requireNotNull(state.residents.pending)
+            val resident = state.residents.memories[key]?.health
+            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed.intValue(), resident, key)
+            val target = state.residents.person(key, state.base.story.world)
+            val next = state.record(line, "Началась схватка.", "Противник — " + target.take(120) + ".")
             return state.withEncounter(next, result)
         }
         cmd.fields()

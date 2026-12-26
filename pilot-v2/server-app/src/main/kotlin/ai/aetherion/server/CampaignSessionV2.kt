@@ -21,16 +21,18 @@ internal data class CampaignSessionV2(
     val rest: RestWindow?,
     val battle: BattleJournal?,
     val equipped: Map<String, HeldWeapon> = emptyMap(),
-    val resident: CampaignResident? = null,
+    val residents: SceneResidents = SceneResidents(),
+    val prepared: Set<String> = emptySet(),
 ) {
     init {
+        require(actors.keys.containsAll(prepared))
         require(minute >= 0 && actors.keys == base.sheets.keys)
         actors.forEach { (seat, actor) ->
             require(actor.hero == seat)
             require((actor.lastLongRest ?: 0) <= minute)
         }
         require(activity == null || (base.pending?.kind == MoveKind.FREE && base.plan == null && base.active in actors))
-        require(activity != ActivityKind.DUEL || canDuel())
+        require((activity == ActivityKind.DUEL) == (residents.pending != null))
         require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
         require(rest?.face == null || actor().availableHitDice.isEmpty())
     }
@@ -38,10 +40,12 @@ internal data class CampaignSessionV2(
     fun actor() = actors.getValue(base.active)
 
     fun sheet(table: HeroArmorTable, seat: String = base.active) =
-        base.sheets.getValue(seat).build(base.story.group.heroes.single { it.seat == seat }, table, equipped[seat])
+        base.sheets.getValue(seat).build(base.story.group.heroes.single { it.seat == seat }, table, equipped[seat], seat in prepared)
 
     fun validate(engine: CampaignBattle) {
-        require((battle == null) == (resident == null))
+        residents.validate(base, engine.residentMaximum)
+        prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
+        require((battle == null) == residents.memories.isEmpty())
         require(equipped.values.map { it.instanceId }.distinct().size == equipped.size)
         equipped.forEach { (seat, item) ->
             require(item.owner == seat && item.instanceId.removePrefix("item:") in base.receipts)
@@ -52,27 +56,44 @@ internal data class CampaignSessionV2(
 
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
         val result = engine.resume(sheet(engine.armorTable, it.initial.hero), it)
-        require(result.resident == resident)
+        val memory = requireNotNull(residents.memories[it.opponent])
+        require(result.resident == memory.health && it.initial.hero in memory.fought)
         if (!result.ended) {
             require(result.actor == actor() && base.phase == CampaignPhase.PLAY && rest == null && base.pending == null)
         }
         result
     }
 
+    private fun tableView(table: HeroArmorTable): Map<String, Any?> {
+        val view = base.publicView(table)
+        if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
+        return view + ("people" to residents.publicPeople(base.story.world))
+    }
+
     fun publicView(engine: CampaignBattle): Map<String, Any?> {
-        val view = base.publicView(engine.armorTable)
+        val view = tableView(engine.armorTable)
         if (base.phase != CampaignPhase.PLAY) return view
         val runtime = actors[base.active]
+        val hero = base.story.group.heroes.single { it.seat == base.active }
         val duel = encounter(engine)?.takeIf { it.actor.hero == base.active }
         return view + mapOf(
             "runtime" to runtime?.view(),
+            "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),
+            "preparedCureWounds" to (base.active in prepared),
             "weaponOptions" to engine.weapons.options().filter { runtime == null || it["id"] == equipped[base.active]?.id },
             "equippedWeapon" to equipped[base.active]?.view(),
-            "activity" to activity?.let { mapOf("kind" to it) },
+            "activity" to activity?.let {
+                mapOf(
+                    "kind" to it,
+                    "person" to residents.pending?.let { key ->
+                        residents.person(key, base.story.world)
+                    },
+                )
+            },
             "rest" to rest?.let {
                 mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
             },
-            "battle" to duel?.view,
+            "battle" to duel?.let { it.view + ("person" to residents.person(it.journal.opponent, base.story.world)) },
             "minute" to minute,
         )
     }
@@ -88,7 +109,19 @@ internal data class CampaignSessionV2(
             val actors = old.sheets.mapValues { (seat, input) ->
                 ActorRuntimeState.fresh(input.build(old.story.group.heroes.single { it.seat == seat }, table))
             }
-            return CampaignSessionV2(old, actors, 0, null, null, null)
+            return CampaignSessionV2(
+                old,
+                actors,
+                0,
+                null,
+                null,
+                null,
+                residents = SceneResidents(
+                    previous = old.previous.map {
+                        emptyList()
+                    },
+                ),
+            )
         }
     }
 }
