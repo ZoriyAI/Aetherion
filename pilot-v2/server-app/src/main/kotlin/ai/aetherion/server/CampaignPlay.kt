@@ -14,7 +14,7 @@ internal class CampaignPlay(
     recall: EpisodeRecall?,
     private val audit: DraftAudit,
 ) {
-    private val speech = CampaignSpeech(director, recall, engine.armorTable)
+    private val speech = CampaignSpeech(director, recall, engine)
     private val fight = CampaignOrders(engine, director)
     private val partyOrders = PartyOrders(engine, director)
 
@@ -50,7 +50,14 @@ internal class CampaignPlay(
             cmd.fields()
             require(base.pending != null)
             val cleared = base.copy(answer = null, pending = null, plan = null)
-            return { state.copy(base = cleared, activity = null, residents = state.residents.copy(pending = null)) }
+            return {
+                state.copy(
+                    base = cleared,
+                    activity = null,
+                    residents = state.residents.copy(pending = null),
+                    market = state.market?.copy(quote = null),
+                )
+            }
         }
         if (state.activity != null) return { confirm(state, cmd) }
         if (cmd.verb == CampaignVerb.SPEAK) {
@@ -82,6 +89,7 @@ internal class CampaignPlay(
     private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
         require(cmd.verb == CampaignVerb.CONFIRM)
         val kind = requireNotNull(state.activity)
+        if (kind == ActivityKind.BUY) return state.confirmPurchase(cmd, engine.weapons)
         val line = requireNotNull(state.base.pending)
         if (kind == ActivityKind.DUEL) {
             if (cmd.input.has("opponents")) return PartyInvitation(state).open(cmd, engine)

@@ -28,8 +28,13 @@ internal data class CampaignWeapon(
 /** ADR-0040: one-handed melee. Mastery requires a separate class choice under ADR-0050. */
 internal class CampaignWeapons(catalog: CatalogRepository) {
     private val entries = ReviewedCampaignWeaponPolicy.read(catalog).associate { row ->
-        row.id to Entry(row.category == WeaponCategory.SIMPLE_MELEE, requireNotNull(row.facts.equipment?.weapon))
+        val gear = requireNotNull(row.facts.equipment)
+        row.id to Entry(row.category == WeaponCategory.SIMPLE_MELEE, requireNotNull(gear.weapon), requireNotNull(gear.baseCostCp))
     }
+
+    fun forSale() = entries.keys.map { it.raw }
+
+    fun price(id: String) = requireNotNull(entries[BlueprintId(id)]).priceCp
 
     fun options(): List<Map<String, Any>> = entries.map { (id, entry) ->
         mapOf("id" to id.raw, "finesse" to (WeaponProperty.FINESSE in entry.facts.properties))
@@ -78,7 +83,7 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
         )
     }
 
-    private data class Entry(val simple: Boolean, val facts: WeaponFacts)
+    private data class Entry(val simple: Boolean, val facts: WeaponFacts, val priceCp: Long)
 }
 
 /** ADR-0042: source-reviewed membership and traits, followed by the existing ADR-0040 execution boundary. */
@@ -91,6 +96,10 @@ private object ReviewedCampaignWeaponPolicy {
     fun read(catalog: CatalogRepository): List<CatalogRecord> {
         val rows = catalog.listAccepted(CatalogDomain.WEAPON).sortedBy { it.id.raw }
         require(rows.map { it.id }.distinct().size == rows.size) { "Repeated campaign weapon" }
+        val prices = trialJson.writeValueAsBytes(rows.map { listOf(it.id.raw, requireNotNull(it.facts.equipment?.baseCostCp)) })
+        val actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(prices))
+        // Canonical [entityKey, costCp] pairs from docs/srd-review/entities.weapon.jsonl in entityKey order.
+        require(actual == "283f0ae7542752d5d04cd52cf81eafe752d461e2d83f9530da47bd3ebb537a3d")
         val bytes = trialJson.writeValueAsBytes(rows.map(::signature))
         val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
         require(hash == REVIEWED_SHA256) { "Campaign weapons require source review" }

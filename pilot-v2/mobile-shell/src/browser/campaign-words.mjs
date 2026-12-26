@@ -1,11 +1,11 @@
+import {purchaseWords} from './campaign-purchase-words.mjs';
 import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
-// Literal messages have no grammatical interpolation or rule semantics.
 export const words = {
   RU: {
     ...equipment.RU,
-    ...gearWords.RU, ...spellWords.RU,
+    ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
     CONTINUE:'Начать новый вечер', groupCombat:'Общая схватка', groupHelp:'Основной противник включён. Других жителей выбирайте отдельно. Каждый приглашённый герой решит за себя.',
     primaryOpponent:'Основной противник', inviteHeroes:'Пригласить героев', confirmGroup:'Подтвердить общую схватку',
@@ -126,7 +126,7 @@ export const words = {
   },
   EN: {
     ...equipment.EN,
-    ...gearWords.EN, ...spellWords.EN,
+    ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
     CONTINUE:'Begin another evening', groupCombat:'Group combat', groupHelp:'The primary foe is included. Choose other residents individually. Each invited hero decides for themselves.',
     primaryOpponent:'Primary foe', inviteHeroes:'Invite heroes', confirmGroup:'Confirm group combat',

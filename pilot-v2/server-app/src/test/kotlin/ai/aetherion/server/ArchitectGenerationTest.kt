@@ -32,6 +32,21 @@ internal class ArchitectGenerationTest : CampaignRuntimeFixture() {
         }
     }
 
+    @Test
+    fun worldCannotInventPricesButCanPreserveAnAmountFromThePremise() {
+        val priced = good.replace("Спасти лодку", "Купить меч за 300 золотых, чтобы вернуть долг.")
+        val safe = good.replace("Спасти лодку", "Вернуть две серебряные чаши")
+        val model = StoryPort { _, context ->
+            if (trialJson.readTree(context).has("validationError")) safe else priced
+        }
+        generate(create, model)
+        assertEquals(listOf("REQUESTED", "REGENERATE", "REQUESTED", "VALIDATED"), statuses())
+        assertTrue("UNSUPPORTED_PRICE" in Files.readString(log))
+        assertFalse("300" in Files.readAllLines(log).map { trialJson.readTree(it).path("reason").asText() }.joinToString())
+        val explicit = group.copy(premise = "Герой задолжал 300 золотых.")
+        assertEquals("Купить меч за 300 золотых, чтобы вернуть долг.", parseCampaignDraft(explicit, priced).base.story.world.central)
+    }
+
     private fun statuses() = Files.readAllLines(log).map { trialJson.readTree(it).path("status").textValue() }
 
     @Test

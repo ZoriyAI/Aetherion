@@ -22,7 +22,8 @@ export function startCampaign(document, host = globalThis) {
       state.activityForm = {};
       state.gear = {};
     }
-    if (revision !== view?.revision) {
+    const newPage = revision !== view?.revision;
+    if (newPage) {
       state.review = null;
       state.edits = {};
       state.activityForm = {};
@@ -31,6 +32,7 @@ export function startCampaign(document, host = globalThis) {
     }
     seat = view?.seat ?? null;
     draw();
+    if (newPage) document.getElementById('campaign-sheet').scrollTop = 0;
   }});
   if (!storage) client.storageFault = true;
   const draw = () => renderCampaign({document,state,client,draw,send});

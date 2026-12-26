@@ -1,3 +1,4 @@
+import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
@@ -10,8 +11,10 @@ export function activity(parent, env) {
   const proposal = client.view.activity;
   if (!proposal) return;
   add(parent,'h3',t(proposal.kind));
-  if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
   button(actions,'cancel',() => send('CANCEL'));
+  if (proposal.kind === 'BUY') purchaseOffer(parent,env);
+  if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
+  if (proposal.kind === 'BUY') return;
   if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
   fact(parent,'person',encounterPerson(client.view,proposal),env);
   add(parent,'p',t('duelFacts'));

@@ -82,7 +82,7 @@ class LocalStoryAdapter(
     private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
         val allowed = when (role) {
             StoryRole.ARCHITECT -> null
-            StoryRole.GM -> if (isQuestion(data)) QUESTION_ENUMS[field] else NARRATOR_ENUMS[field]
+            StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
             StoryRole.CHECK -> CHECK_ENUMS[field]
             StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } +
                 data.path("planOptions").map { it.asText() } + "UNKNOWN"
@@ -95,13 +95,20 @@ class LocalStoryAdapter(
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
     }
 
+    private fun questionChoices(field: String, data: JsonNode): List<String>? {
+        if (field != "kind") return QUESTION_ENUMS[field]
+        val topics = data.path("marketTopics").fieldNames().asSequence()
+        return listOf("ANSWER") + topics.filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }
+    }
+
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
 
     private companion object {
         val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
         val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
-        val ACTIVITIES = setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD")
-        val QUESTION_ENUMS = mapOf("kind" to listOf("ANSWER"), "development" to listOf(""))
+        val ACTIVITIES =
+            setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD")
+        val QUESTION_ENUMS = mapOf("development" to listOf(""))
         val CHECK_ENUMS = mapOf(
             "skill" to listOf(
                 "ATHLETICS", "ACROBATICS", "SLEIGHT_OF_HAND", "STEALTH",

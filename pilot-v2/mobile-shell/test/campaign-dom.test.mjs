@@ -16,6 +16,7 @@ class Element {
   set textContent(value) { this.replaceChildren(); this.text = String(value); }
   get textContent() { return (this.text ?? '') + this.children.map(node => node.textContent).join(' '); }
   setAttribute(key,value) { this.attributes[key] = value; }
+  querySelectorAll(selector) { return walk(this).filter(node => selector.split(',').includes(node.tagName)); }
   addEventListener(key,fn) { (this.listeners[key] ??= []).push(fn); }
   setCustomValidity(message) { this.validationMessage = message; }
   reportValidity() {
@@ -470,5 +471,40 @@ for (const locale of ['RU','EN']) {
       assert.deepEqual(ctx.sent.pop(),{verb:'REACT',input:{accept:true,weapon:true,mastery}});
     }
     button(actions,words[locale].acceptWeaponReaction).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'REACT',input:{accept:true,weapon:true}});
+  });
+}
+
+for (const locale of ['RU','EN']) {
+  test(`${locale} starting money is optional and class equipment choices remain mutually exclusive`,() => {
+    const view={...base('FIGHTER'),startingGold:{classCp:15500,backgroundCp:5000},weaponOptions:[{id:'weapon:dagger',finesse:true}]};
+    const ctx=context(view,locale,{...sheet});ctx.draw();const content=ctx.nodes.get('campaign-sheet');
+    const form=walk(content).find(node=>node.tagName==='form' && byName(node,'classGold'));
+    const gold=byName(form,'classGold'),background=byName(form,'backgroundGold');
+    assert.equal(gold.checked,false);assert.equal(background.checked,false);assert.ok(content.textContent.includes('15500'));
+    change(byName(form,'armor'),'LEATHER');assert.equal(gold.disabled,true);change(byName(form,'armor'),'');assert.equal(gold.disabled,false);
+    change(byName(form,'shield'),true);assert.equal(gold.disabled,true);change(byName(form,'shield'),false);
+    change(byName(form,'weapon'),'weapon:dagger');assert.equal(gold.disabled,true);change(byName(form,'weaponAbility'),'DEX');
+    change(background,true);submit(form);assert.equal(ctx.sent.at(-1).input.backgroundGold,true);assert.equal(ctx.sent.at(-1).input.weapon,'weapon:dagger');
+    assert.equal(Object.hasOwn(ctx.sent.at(-1).input,'classGold'),false);
+    change(byName(form,'weapon'),'');change(gold,true);for(const key of ['weapon','armor','shield'])assert.equal(byName(form,key).disabled,true);
+    submit(form);assert.equal(ctx.sent.at(-1).input.classGold,true);assert.equal(ctx.sent.at(-1).input.backgroundGold,true);
+    change(gold,false);change(background,false);submit(form);
+    assert.equal(Object.hasOwn(ctx.sent.at(-1).input,'classGold'),false);assert.equal(Object.hasOwn(ctx.sent.at(-1).input,'backgroundGold'),false);
+    change(gold,true);ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.equal(byName(content,'classGold').checked,true);
+    ctx.client.view={...view,startingGold:undefined};ctx.draw();assert.equal(byName(content,'classGold'),undefined);assert.equal(ctx.state.sheets.p1.classGold,undefined);
+  });
+  test(`${locale} purchase shows exact seller, price and remainder and never confirms automatically`,() => {
+    const offer={kind:'BUY',person:'Person',seller:'resident:opening',weapon:'weapon:dagger',priceCp:200};
+    const ctx=context({...base('FIGHTER'),sheet,purseCp:500,activity:offer},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');assert.deepEqual(ctx.sent,[]);
+    for(const text of [words[locale].priceCp,'200','300',words[locale].buyHelp,'Person',words[locale]['weapon:dagger']])assert.ok(content.textContent.includes(text),text);
+    assert.equal(byName(content,'words'),undefined);assert.equal(button(actions,words[locale].confirmBuy).disabled,false);
+    button(actions,words[locale].confirmBuy).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{seller:'resident:opening',weapon:'weapon:dagger',priceCp:200}});
+    button(actions,words[locale].cancel).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
+    ctx.client.view.purseCp=199;ctx.draw();assert.ok(content.textContent.includes(words[locale].insufficientFunds));assert.equal(button(actions,words[locale].confirmBuy).disabled,true);
+    button(actions,words[locale].confirmBuy).onclick();assert.deepEqual(ctx.sent,[]);
+    ctx.client.view={phase:'HANDOFF',revision:3,seat:'p2'};ctx.draw();
+    for(const key of ['priceCp','purseCp','remainingCp','BUY'])assert.equal(content.textContent.includes(words[locale][key]),false);
+    assert.equal(content.textContent.includes('Person'),false);assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].reveal]);
   });
 }

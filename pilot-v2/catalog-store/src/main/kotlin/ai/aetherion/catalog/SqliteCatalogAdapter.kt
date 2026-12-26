@@ -72,6 +72,10 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
         }
     }
 
+    /** Labels have no role in admission, selection or mechanical resolution. */
+    @Synchronized
+    fun displayName(id: BlueprintId, locale: String): String = translations.value.read(id, locale).name
+
     @Synchronized
     fun discovery(graphFile: Path): CatalogSearch = storageOperation("catalog.discovery") {
         CatalogDiscovery(connection, ReviewedRuleGraph(this, graphFile), weapons, translations.value)

@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { http, unusedPort, startPreview, stopPreview } from './campaign-probe.mjs';
+import {purchaseProbe} from './campaign-purchase-probe.mjs';
 import { sceneProbe, runtimeProbe } from './campaign-scene-probe.mjs';
 import { fighterSheet, modelFixture, assertCheckResult } from './campaign-fixtures.mjs';
 
@@ -191,14 +192,15 @@ try {
   await runtimeProbe(solo, beforeSolo, {command, send, line, fault, restart});
   assert.deepEqual(await send(party, {}), beforeParty, 'another campaign must stay untouched');
   await sceneProbe({cookie:await browser(), send, command, line, restart});
+  await purchaseProbe({cookie:await browser(), send, command, line, restart});
   const campaigns = join(root, checksum, 'samples', 'campaigns');
   const directories = await readdir(campaigns);
-  assert.equal(directories.length, 3);
+  assert.equal(directories.length, 4);
   for (const directory of directories) assert.equal((await stat(join(campaigns, directory))).mode & 0o077, 0);
   const receipt = {status:'PASS',subject:'HTTP -> verified JVM -> SQLite campaign wiring',
     model:'local deterministic test fixture',modelCalls,partySizes:[1,4],checks,
     sheetsAndRolls:rolls.length, persistedRolls:true, runtime:true, pausedReaction:true,unknownNpcRetry:true,armedReaction:true,
-    malformedRetry:true, namedResident:true, selfHealing:true, physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
+    malformedRetry:true, namedResident:true, selfHealing:true, catalogPurchase:true,personalReceipt:true,physicalPhone:false,liveModelQuality:false,humanGameAcceptance:false};
   await writeFile(join(root, 'result.json'), JSON.stringify(receipt, null, 2) + '\n', {mode:0o600,flag:'wx'});
   console.log(JSON.stringify(receipt));
 } finally {

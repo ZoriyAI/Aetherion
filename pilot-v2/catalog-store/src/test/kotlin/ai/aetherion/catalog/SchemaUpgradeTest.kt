@@ -27,7 +27,7 @@ class SchemaUpgradeTest {
         }
         val backup = Files.list(backups).use { it.toList().single() }
         assertVersionOneBackup(backup)
-        assertEquals("6", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("7", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
     }
 
     @Test

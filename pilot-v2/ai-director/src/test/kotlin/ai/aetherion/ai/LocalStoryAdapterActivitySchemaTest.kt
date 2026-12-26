@@ -38,6 +38,24 @@ class LocalStoryAdapterActivitySchemaTest {
         assertTrue("battle.weapon" in instruction && "UNKNOWN" in instruction)
     }
 
+    @Test
+    fun questionTopicsAreUnavailableForOrdinaryNarration() {
+        val topics = """"marketTopics":{"PRICE:weapon:dagger":"Кинжал","RECEIPT:weapon:club":"Дубинка","BUY_THIRD":"X"}"""
+        fun choices(kind: String): List<String> {
+            val request = capture(StoryRole.GM, """{"current":{"kind":"$kind"},$topics}""")
+            return request["response_format"]["json_schema"]["schema"]["properties"]["kind"]["enum"].map { it.asText() }
+        }
+        assertEquals(listOf("ANSWER", "PRICE:weapon:dagger", "RECEIPT:weapon:club"), choices("QUESTION"))
+        assertEquals(listOf("SCENE", "ANSWER", "ASK", "RULE"), choices("FREE"))
+    }
+
+    @Test
+    fun optionalPurchaseRequiresTheExactAvailableSeller() {
+        val data = """{"current":"Куплю кинжал","activities":["SHORT","BUY_SECOND","BUY_FORGED"]}"""
+        val schema = capture(StoryRole.ACTIVITY, data)["response_format"]["json_schema"]["schema"]
+        assertEquals(listOf("SHORT", "BUY_SECOND", "NONE", "ASK"), schema["properties"]["kind"]["enum"].map { it.asText() })
+    }
+
     private fun capture(role: StoryRole, context: String): JsonNode {
         var request: JsonNode? = null
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

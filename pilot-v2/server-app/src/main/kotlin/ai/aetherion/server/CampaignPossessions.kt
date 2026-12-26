@@ -22,20 +22,21 @@ private fun CampaignCommand.startingWeapon(fields: ObjectNode): HeldWeapon? {
     return HeldWeapon(seat, "item:" + operation, id, ability)
 }
 
+private fun CampaignSessionV2.selectCure(fields: ObjectNode, engine: CampaignBattle): Set<String> {
+    val choice = fields.remove("preparedCureWounds") ?: return prepared
+    require(choice.isBoolean && choice.booleanValue())
+    require(engine.canPrepareCure(basisOf(base.active)))
+    return prepared + base.active
+}
+
 internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(base.active !in base.sheets && base.plan == null && cmd.seat == base.active)
     val fields = cmd.input.deepCopy<ObjectNode>()
     val chosen = selectTraining(fields.remove("masteries"))
-    val choice = fields.remove("preparedCureWounds")
+    val cures = selectCure(fields, engine)
     val choices = selectSpells(fields.remove("spells"), engine)
-    val cures = if (choice == null) {
-        prepared
-    } else {
-        require(choice.isBoolean && choice.booleanValue())
-        require(engine.canPrepareCure(base.story.group.heroes.single { it.seat == cmd.seat }.basis))
-        prepared + cmd.seat
-    }
     val selection = cmd.startingWeapon(fields)
+    val ledger = withFunds(fields, selection)
     require(fields.fieldNames().asSequence().toSet() == sheetFields)
     val input = trialJson.treeToValue(fields, CharacterSheetInput::class.java)
     val next = base.copy(sheets = base.sheets + (base.active to input))
@@ -53,6 +54,7 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         prepared = cures,
         spells = choices,
         training = chosen,
+        market = ledger,
     )
 }
 

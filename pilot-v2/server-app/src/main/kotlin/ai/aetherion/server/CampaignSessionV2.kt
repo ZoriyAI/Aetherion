@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.HeroArmorTable
 
-internal enum class ActivityKind { SHORT, LONG, DUEL }
+internal enum class ActivityKind { SHORT, LONG, DUEL, BUY }
 
 @JvmRecord
 internal data class RestWindow(val face: Int?, val healed: Int) {
@@ -30,6 +30,7 @@ internal data class CampaignSessionV2(
     val replayGear: Map<String, HeldWeapon>? = null,
     val spells: Map<String, List<String>> = emptyMap(),
     val tacticalPlan: TacticalPlan? = null,
+    val market: CampaignMarket? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -40,6 +41,7 @@ internal data class CampaignSessionV2(
         }
         require(activity == null || (base.pending?.kind == MoveKind.FREE && base.plan == null && base.active in actors))
         require((activity == ActivityKind.DUEL) == (residents.pending != null))
+        require((activity == ActivityKind.BUY) == (market?.quote != null))
         require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
         require(rest?.face == null || actor().availableHitDice.isEmpty())
     }
@@ -65,6 +67,7 @@ internal data class CampaignSessionV2(
         require(tacticalPlan == null || party != null)
         require(equipped.all { (seat, item) -> seat == item.owner })
         validatePack(engine)
+        market?.validate(this, engine.weapons)
         validateTraining(engine)
         validateReplayGear(engine)
         actors.forEach { (seat, actor) -> actor.toCombatant(sheet(engine.armorTable, seat)) }
@@ -98,7 +101,7 @@ internal data class CampaignSessionV2(
             mapOf("rally" to mapOf("starter" to call.challenge.heroes.first().initial.hero, "opponents" to names))
         }.orEmpty()
         val fight = battleView(engine)
-        return view + extra + mapOf(
+        return view + extra + moneyView(hero.basis) + mapOf(
             "pack" to packView(engine, fight?.get("ended") == false),
             "training" to trainingView(engine.weapons, hero.basis),
             "runtime" to runtime?.view(),
@@ -126,6 +129,7 @@ internal data class CampaignSessionV2(
     }
 
     private fun activityView(kind: ActivityKind): Map<String, Any?> {
+        if (kind == ActivityKind.BUY) return requireNotNull(market?.quote).view(this)
         val name = residents.pending?.let { residents.person(it, base.story.world) }
         val group = if (kind == ActivityKind.DUEL) PartyInvitation(this).fields() else emptyMap()
         return mapOf("kind" to kind, "person" to name) + group

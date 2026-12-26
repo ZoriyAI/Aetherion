@@ -22,9 +22,13 @@ def respond(role, context):
     if role == "ARCHITECT":
         return dict(place="Три Прилива", person="Рада", need="Собрать плату",
                     opening="Сборщица ждёт у мокрых перил.", central="Спросить о пароме", side="Послушать мельницу",
-                    secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Постирать бельё")
+                    secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Торговка продаёт кинжал, чтобы заплатить за стирку")
     if role == "ACTIVITY":
         words = context["current"]
+        if "куплю" in words.lower():
+            assert "BUY_THIRD" in context["activities"] and "weapon:dagger" in context["vendors"]["BUY_THIRD"]["items"]
+            assert "purseCp" not in context
+            return dict(kind="BUY_THIRD", reply="weapon:dagger")
         kind = "DUEL_OPENING" if "поединок" in words else "SHORT" if "отдых" in words else "NONE"
         return dict(kind=kind, reply="")
     if role == "CHECK":
@@ -41,6 +45,10 @@ def respond(role, context):
         return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
     assert role == "GM"
     line = context["current"]
+    if line["kind"] == "QUESTION" and "кинжал" in line["words"]:
+        reference = ("RECEIPT" if "купил" in line["words"] else "PRICE") + ":weapon:dagger"
+        assert context["marketTopics"][reference] == "Кинжал" and "purseCp" not in context
+        return dict(kind=reference, reply="300 золотых", development="")
     if line["kind"] == "QUESTION":
         return dict(kind="ANSWER", reply="Что именно вас интересует?", development="")
     if "узлом" in line["words"]:
@@ -111,7 +119,7 @@ def first(p):
     p.mark(1, "PASS", "World persisted from premise")
     for seat, spell, skills in [("p1", WORD, ["PERCEPTION", "PERSUASION", "INSIGHT"]), ("p2", BOLT, ["ARCANA", "HISTORY"])]:
         p.uncover(seat)
-        p.step("SHEET", **SHEET, classSkills=skills, spells=[spell], **({"preparedCureWounds": True} if seat == "p1" else {}))
+        p.step("SHEET", **SHEET, classSkills=skills, spells=[spell], **({"preparedCureWounds": True} if seat == "p1" else {"backgroundGold": True}))
         assert p.view["selectedSpells"] == [spell]
     p.mark(2, "PASS", "Two server sheets, Bard and Wizard")
     p.uncover("p1")
@@ -139,11 +147,7 @@ def first(p):
     assert stored(p.folder)[1]["base"]["lastRoll"]
     p.mark(8, "PASS", "Roll confirmed and replayed once")
     p.uncover("p2")
-    p.say("Хочу купить верёвку. Сколько она стоит?", "QUESTION")
-    p.mark(9, "NOT_FOUND", "No catalogue purchase transaction")
-    p.mark(10, "BLOCKED", "No purchased instance to transfer")
-    p.mark(11, "BLOCKED", "No corresponding second instance")
-    p.uncover("p1")
+    purchase(p)
     p.say("Вызываю на поединок Раду.")
     p.step("CONFIRM", speed=30, opponents=["resident:opening"])
     p.uncover()
@@ -151,6 +155,52 @@ def first(p):
     p.uncover()
     assert len(p.view["battle"]["members"]) == 3
     p.mark(12, "PASS", "Two heroes and one resident in initiative")
+
+
+def check_title(p, owner):
+    with shared["database"](p.folder) as db:
+        rows = db.execute("SELECT object_key, seller_key, buyer_key, price_cp, revision "
+                          "FROM campaign_purchase_trail").fetchall()
+        assert rows == [(p.item, "resident:third", "hero:p2", 200, p.purchase_revision)]
+        history = db.execute("SELECT owner_key FROM campaign_weapon_ownership_trail "
+                             "WHERE object_key=? ORDER BY revision", (p.item,)).fetchall()
+        assert history == ([("hero:p2",)] if owner == "p2" else [("hero:p2",), ("hero:p1",)])
+        assert db.execute("SELECT owner_key FROM campaign_weapon_ownership_trail "
+                          "WHERE object_key=? AND until_revision IS NULL", (p.item,)).fetchall() == [("hero:" + owner,)]
+
+
+def purchase(p):
+    assert p.view["purseCp"] == 5000
+    p.say("Сколько стоит кинжал?", "QUESTION")
+    assert not p.view["activity"] and p.view["purseCp"] == 5000
+    assert "200 медных" in p.view["answer"]["reply"] and "300" not in p.view["answer"]["reply"]
+    p.say("Лея, куплю у тебя кинжал.")
+    quote = dict(seller="resident:third", weapon="weapon:dagger", priceCp=200)
+    assert p.view["activity"] == dict(kind="BUY", person="Лея", **quote)
+    p.resume()
+    p.reject("CONFIRM", **dict(quote, priceCp=1))
+    cmd = p.step("CONFIRM", **quote)
+    p.resume(cmd)
+    p.item, p.purchase_revision = "item:" + cmd["operation"], p.view["revision"]
+    assert p.view["purseCp"] == 4800
+    assert [(x["instanceId"], x["id"]) for x in p.view["pack"]["items"]] == [(p.item, "weapon:dagger")]
+    check_title(p, "p2")
+    p.mark(9, "PASS", "Catalogue purchase, seller, one debit, one item and receipt after restart")
+    p.step("GEAR", action="OFFER", instanceId=p.item, to="p1")
+    p.uncover("p1")
+    assert "purseCp" not in p.view and p.view["pack"]["offer"]["instanceId"] == p.item
+    accept = p.step("GEAR", action="ACCEPT", instanceId=p.item)
+    p.resume(accept)
+    p.call(dict(accept, input=dict(accept["input"], action="DECLINE")), 409)
+    p.uncover("p2")
+    assert p.view["purseCp"] == 4800 and not p.view["pack"]["items"]
+    p.uncover("p1")
+    assert [x["instanceId"] for x in p.view["pack"]["items"]] == [p.item]
+    check_title(p, "p1")
+    p.mark(10, "PASS", "Accepted by Ari, same item and original buyer, conflicting repeat blocked")
+    p.reject("GEAR", action="OFFER", instanceId="item:" + "e" * 32, to="p2")
+    check_title(p, "p1")
+    p.mark(11, "PASS", "Unknown second instance refused, no change in ownership or revision")
 
 
 def conflict(p):
@@ -213,11 +263,20 @@ def second(p):
     p.mark(20, "PASS", "New JVM, same game, second explicit session")
     p.uncover("p2")
     p.say("Что мы делали у проходного двора и что купили?", "QUESTION")
-    p.mark(21, "BLOCKED", "Scripted answer cannot prove causal recall or purchase")
+    p.mark(21, "BLOCKED", "No witness chain for aid, scripted response does not establish recall")
     for who in ["p1", "p2"]:
         p.uncover(who)
         assert p.view["selectedSpells"]
-    p.mark(22, "BLOCKED", "Both sheets restored, purchased object absent")
+        items = p.view["pack"]["items"]
+        if who == "p1":
+            assert [(i["instanceId"], i["id"]) for i in items] == [(p.item, "weapon:dagger")]
+            assert "purseCp" not in p.view
+        else:
+            assert not items and p.view["purseCp"] == 4800
+    check_title(p, "p1")
+    p.say("Кто продал мне кинжал и за сколько я его купил?", "QUESTION")
+    assert "Лея" in p.view["answer"]["reply"] and "200 медных" in p.view["answer"]["reply"]
+    p.mark(22, "PASS", "Same purchase, seller, original buyer, single current owner, balance and two sheets restored")
     for who in ["Ян", "Лея"]:
         p.say(who + ", что ты знаешь о помощи у двора?", "QUESTION")
     p.mark(23, "BLOCKED", "No separate chain of witness knowledge")
@@ -248,7 +307,8 @@ def main():
         second(p)
         assert len(p.metrics) == len(model.calls)
         rows = [p.report[i] for i in sorted(p.report)]
-        data = dict(provider="SCRIPTED", scope="SERVER_CLI", steps=rows, roles=model.calls, metrics=p.metrics)
+        data = dict(provider="SCRIPTED", scope="SERVER_CLI", steps=rows, roles=model.calls, metrics=p.metrics,
+                    purchase=dict(instanceId=p.item, revision=p.purchase_revision, priceCp=200, buyer="p2", current="p1"))
         (root / "tides.json").write_text(json.dumps(data, indent=2) + "\n")
         print("Finished", len(rows), "steps,", len(model.calls), "model calls.")
     finally:

@@ -1,3 +1,4 @@
+import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
@@ -13,6 +14,8 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb)) throw Error('INVALID_COMMAND');
+  if (verb === 'CONFIRM' && (view?.activity?.kind === 'BUY' || purchaseFields(input)) && !legalPurchase(view,input)) throw Error('INVALID_COMMAND');
+  if (verb === 'SHEET' && (!goldInput(input) || ['classGold','backgroundGold'].some(key => Object.hasOwn(input,key)) && (view?.phase !== 'PLAY' || view.sheet || !view.startingGold))) throw Error('INVALID_COMMAND');
   if (verb === 'CONTINUE' && (view?.phase !== 'PLAY' || !emptyInput(input))) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && Object.hasOwn(input,'opponents')) {
     const group = view?.activity?.group;
@@ -39,6 +42,8 @@ export function validateRecovery(value) {
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
     || value.verb === 'CONTINUE' && !emptyInput(value.input)
+    || value.verb === 'CONFIRM' && purchaseFields(value.input) && !purchaseInput(value.input)
+    || value.verb === 'SHEET' && !goldInput(value.input)
     || value.verb === 'GEAR' && !gearShape(value.input)
     || value.verb === 'SHEET' && Object.hasOwn(value.input,'spells') && (!spellList(value.input.spells) || !value.input.spells.length)) throw Error('INVALID_RECOVERY');
   return value;
@@ -86,6 +91,7 @@ export class CampaignClient {
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
     if (this.view?.phase === 'HANDOFF' && (verb !== 'REVEAL' || !emptyInput(input))) return false;
+    if (this.view?.activity?.kind === 'BUY' && !(['CONTINUE','CANCEL'].includes(verb) && emptyInput(input) || verb === 'CONFIRM' && legalPurchase(this.view,input))) return false;
     if (this.view?.rally && verb !== 'CONTINUE' && (verb !== 'CONFIRM' || !rallyInput(input))) return false;
     if (this.view?.pack?.offer && verb !== 'CONTINUE' && (verb !== 'GEAR' || !legalGear(this.view,input))) return false;
     const pending = commandFor(this.view, verb, input, starter, operationId(this.random), this.gameId);
@@ -147,6 +153,8 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (verb === 'CONFIRM' && (view.activity?.kind === 'BUY' || purchaseFields(input)) && !legalPurchase(view,input)) return true;
+    if (verb === 'SHEET' && ['classGold','backgroundGold'].some(key => Object.hasOwn(input,key)) && (view.phase !== 'PLAY' || view.sheet || !view.startingGold)) return true;
     if (verb === 'CONTINUE' && view.phase !== 'PLAY') return true;
     if (view.phase === 'HANDOFF') return verb !== 'REVEAL' || Object.keys(input).length !== 0;
     return verb === 'REVEAL';

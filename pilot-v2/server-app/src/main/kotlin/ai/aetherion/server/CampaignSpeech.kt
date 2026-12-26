@@ -3,7 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.CampaignId
-import ai.aetherion.rules.HeroArmorTable
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal fun CampaignCommand.line(): HeroLine {
@@ -17,27 +16,33 @@ internal fun CampaignCommand.line(): HeroLine {
 @JvmRecord
 internal data class ActivityOffer(val kind: String, val reply: String) {
     init {
-        if (kind == "ASK") reply.publicLine() else require(reply.isEmpty())
+        when {
+            kind == "ASK" -> reply.publicLine()
+            kind.startsWith("BUY_") -> require(reply.startsWith("weapon:"))
+            else -> require(reply.isEmpty())
+        }
     }
 }
 
 @JvmRecord
 internal data class SceneOffer(val kind: String, val reply: String, val development: String)
 
-internal class CampaignSpeech(private val director: StoryPort, private val recall: EpisodeRecall?, private val table: HeroArmorTable) {
+internal class CampaignSpeech(private val director: StoryPort, private val recall: EpisodeRecall?, private val engine: CampaignBattle) {
     fun propose(id: CampaignId, state: CampaignSessionV2, line: HeroLine): CampaignSessionV2 {
         val base = state.base
         require(base.plan == null || line.kind == MoveKind.QUESTION)
         val actor = state.actors[base.active]
         if (line.kind != MoveKind.QUESTION && actor != null) {
-            require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(table)).unableToAct)
+            require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
         classify(state, line)?.let { return it }
         val context = context(id, state, line)
         val raw = director.propose(StoryRole.GM, context)
         val proposed = modelOutput {
-            decodeStory(raw, Narration::class.java).also {
-                if (line.kind == MoveKind.QUESTION) require(it.kind == NarrationKind.ANSWER)
+            if (line.kind == MoveKind.QUESTION) {
+                CampaignMarketAnswers(state, engine).answer(raw)
+            } else {
+                decodeStory(raw, Narration::class.java)
             }
         }
         return state.copy(base = base.respond(line, director, context, proposed))
@@ -53,6 +58,10 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
+        if (line.kind == MoveKind.QUESTION) {
+            val topics = CampaignMarketAnswers(state, engine).topics()
+            if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
+        }
         if (state.battle != null) tree.put("duelClosed", true)
         tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))
         tree.put("restMinutesElapsed", state.minute)
@@ -64,7 +73,7 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
         val candidates = allowed.filterValues { it == null || selection.canOffer(it) }
-        val context = activityContext(state, line, candidates)
+        val context = engine.activityContext(state, line, candidates)
         val raw = director.propose(StoryRole.ACTIVITY, context)
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
         if (offer.kind == "NONE") return null
@@ -75,8 +84,11 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         modelOutput { require(offer.kind in allowed) }
         val target = allowed[offer.kind]
         if (target != null && !selection.matches(target)) {
-            val ask = Narration(NarrationKind.ASK, "С кем именно вы хотите начать поединок?", "")
+            val ask = targetQuestion(offer.kind)
             return state.copy(base = state.base.respond(line, director, context, ask))
+        }
+        if (offer.kind.startsWith("BUY_")) {
+            return modelOutput { state.offerPurchase(line, requireNotNull(target), offer.reply, engine.weapons) }
         }
         val activity = if (target == null) ActivityKind.valueOf(offer.kind) else ActivityKind.DUEL
         return state.copy(
@@ -86,23 +98,9 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
         )
     }
 
-    private fun activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
-        val world = state.base.story.world
-        return trialJson.writeValueAsString(
-            buildMap<String, Any> {
-                put("current", line.words)
-                put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
-                put("activities", allowed.keys)
-                if (state.residents.neighbours.isNotEmpty()) {
-                    put(
-                        "targets",
-                        allowed.filterValues {
-                            it != null
-                        }.mapValues { state.residents.person(requireNotNull(it.value), world) },
-                    )
-                }
-            },
-        )
+    private fun targetQuestion(kind: String): Narration {
+        val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "С кем именно вы хотите начать поединок?"
+        return Narration(NarrationKind.ASK, query, "")
     }
 
     private fun available(state: CampaignSessionV2, line: HeroLine): Map<String, ResidentKey?> {
@@ -111,7 +109,10 @@ internal class CampaignSpeech(private val director: StoryPort, private val recal
             put("SHORT", null)
             val last = state.actor().lastLongRest
             if (last == null || state.minute - last >= 960) put("LONG", null)
+            val sales = state.marketOptions(engine.weapons)
             for (key in state.residents.available()) {
+                val kind = "BUY_" + key.name
+                if (kind in sales) put(kind, key)
                 put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
             }
         }
@@ -131,4 +132,38 @@ private class DuelSelection(residents: SceneResidents, world: Setting, private v
         if (SceneResidents.hasExclusion(words) && excluded.isEmpty()) return false
         return if (excluded.isNotEmpty()) named.singleOrNull() == key else named.size <= 1
     }
+}
+
+private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
+    val world = state.base.story.world
+    return trialJson.writeValueAsString(
+        buildMap<String, Any> {
+            put("current", line.words)
+            put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
+            put("activities", allowed.keys)
+            val items = state.marketOptions(weapons).filterKeys { it in allowed }
+            if (items.isNotEmpty()) {
+                put("place", world.place)
+                put(
+                    "vendors",
+                    items.mapValues { (kind, ids) ->
+                        val key = requireNotNull(allowed[kind])
+                        mapOf(
+                            "person" to state.residents.person(key, world),
+                            "need" to state.residents.need(key, world),
+                            "items" to ids,
+                        )
+                    },
+                )
+            }
+            if (state.residents.neighbours.isNotEmpty()) {
+                put(
+                    "targets",
+                    allowed.filterKeys { it.startsWith("DUEL") }.filterValues {
+                        it != null
+                    }.mapValues { state.residents.person(requireNotNull(it.value), world) },
+                )
+            }
+        },
+    )
 }

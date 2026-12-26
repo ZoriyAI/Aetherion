@@ -31,6 +31,8 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     draftFields.forEach { draftRequirement(it in fields, "MISSING_FIELD:$it") }
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
+    val stated = monetaryTerms(group.premise)
+    draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
     val second = draftNeighbour(objectNode, "second")
     val third = draftNeighbour(objectNode, "third")
     draftRequirement(third == null || second != null, "RESIDENT_GAP")

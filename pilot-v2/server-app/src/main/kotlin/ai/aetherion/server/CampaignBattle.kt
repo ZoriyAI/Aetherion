@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.BlueprintId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.DicePort
@@ -20,6 +21,11 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
 
     val casting get() = profile.casting
     val residentMaximum get() = profile.maximumHp
+
+    fun weaponLabel(id: String): String {
+        require(id in weapons.forSale())
+        return catalog.displayName(BlueprintId(id), "RU")
+    }
 
     fun canPrepareCure(basis: ClassBasis): Boolean = cure.canPrepare(basis)
 

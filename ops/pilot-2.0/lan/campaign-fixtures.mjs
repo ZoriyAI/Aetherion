@@ -32,7 +32,17 @@ export function modelFixture(input) {
     assert.ok(schema.schema.properties.order.enum.includes(order));
     return {order};
   }
+  if (schema.name === 'GM' && context.marketTopics && current.kind === 'QUESTION') {
+    const kind = (current.words.startsWith('Кто продал') ? 'RECEIPT:' : 'PRICE:') + 'weapon:dagger';
+    assert.ok(schema.schema.properties.kind.enum.includes(kind));
+    return {kind,reply:'Кинжал стоит 300 золотых.',development:''};
+  }
   if (schema.name === 'ACTIVITY') {
+    if (context.vendors) {
+      assert.ok(context.vendors.BUY_OPENING.items.includes('weapon:dagger'));
+      assert.equal(context.purseCp,undefined);
+      return {kind:'BUY_OPENING',reply:'weapon:dagger'};
+    }
     if (context.targets) {
       assert.deepEqual(context.targets, {DUEL_SECOND:'Лея'});
       assert.ok(schema.schema.properties.kind.enum.includes('DUEL_SECOND'));

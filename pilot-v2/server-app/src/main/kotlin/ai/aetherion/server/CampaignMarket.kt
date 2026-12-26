@@ -1,0 +1,107 @@
+package ai.aetherion.server
+
+/** A GM can offer one existing resident's spare weapon. Only acceptance creates a purchased instance. */
+@JvmRecord
+internal data class SaleQuote(val seller: ResidentKey, val weapon: String, val priceCp: Long) {
+    init {
+        require(priceCp > 0)
+    }
+
+    fun view(state: CampaignSessionV2): Map<String, Any> = mapOf(
+        "kind" to ActivityKind.BUY,
+        "person" to state.residents.person(seller, state.base.story.world),
+        "seller" to seller.instance,
+        "weapon" to weapon,
+        "priceCp" to priceCp,
+    )
+
+    fun confirm(cmd: CampaignCommand) {
+        cmd.fields("seller", "weapon", "priceCp")
+        require(cmd.text("seller") == seller.instance && cmd.text("weapon") == weapon)
+        val cost = cmd.input.path("priceCp")
+        require(cost.isIntegralNumber && cost.canConvertToLong() && cost.longValue() == priceCp)
+    }
+}
+
+@JvmRecord
+internal data class Purchase(val quote: SaleQuote, val buyer: String, val instanceId: String)
+
+@JvmRecord
+internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val purchases: List<Purchase>, val quote: SaleQuote?) {
+    fun balance(seat: String, basis: ClassBasis): Long? {
+        val initial = funds[seat]?.amount(basis) ?: return null
+        return purchases.filter { it.buyer == seat }.fold(initial) { cp, sale ->
+            Math.subtractExact(cp, sale.quote.priceCp).also { require(it >= 0) }
+        }
+    }
+
+    fun sold(seller: ResidentKey, weapon: String) = purchases.any { it.quote.seller == seller && it.quote.weapon == weapon }
+
+    fun validate(state: CampaignSessionV2, weapons: CampaignWeapons) {
+        require(funds.isNotEmpty() && state.actors.keys.containsAll(funds.keys))
+        funds.forEach { (seat, source) ->
+            val sheet = state.base.sheets.getValue(seat)
+            require(!source.classGold || sheet.armor == null && !sheet.shield)
+            balance(seat, state.basisOf(seat))
+        }
+        validatePurchases(state, weapons)
+        quote?.let {
+            require(state.base.active in funds && it.seller in state.residents.available())
+            require(it.priceCp == weapons.price(it.weapon) && !sold(it.seller, it.weapon))
+        }
+    }
+    private fun validatePurchases(state: CampaignSessionV2, weapons: CampaignWeapons) {
+        require(purchases.distinctBy { it.instanceId }.size == purchases.size)
+        require(purchases.distinctBy { it.quote.seller to it.quote.weapon }.size == purchases.size)
+        val items = state.equipped.values + state.pack?.stowed.orEmpty()
+        purchases.forEach { sale ->
+            val item = requireNotNull(items.singleOrNull { it.instanceId == sale.instanceId })
+            require(item.id == sale.quote.weapon && sale.buyer in funds)
+            require((state.pack?.origins?.get(item.instanceId) ?: item.owner) == sale.buyer)
+            require(sale.quote.seller in state.residents.keys() && sale.quote.priceCp == weapons.price(sale.quote.weapon))
+        }
+    }
+}
+
+internal fun CampaignSessionV2.basisOf(seat: String) = base.story.group.heroes.single { it.seat == seat }.basis
+
+internal fun CampaignSessionV2.confirmPurchase(cmd: CampaignCommand, weapons: CampaignWeapons): CampaignSessionV2 {
+    val ledger = requireNotNull(market)
+    val quote = requireNotNull(ledger.quote)
+    quote.confirm(cmd)
+    require(actor().canHandleGear() && cmd.seat == base.active && quote.seller in residents.available())
+    require(!ledger.sold(quote.seller, quote.weapon) && weapons.price(quote.weapon) == quote.priceCp)
+    require(requireNotNull(ledger.balance(cmd.seat, basisOf(cmd.seat))) >= quote.priceCp)
+    val item = HeldWeapon(cmd.seat, "item:" + cmd.operation, quote.weapon, "STR")
+    val contents = pack ?: CampaignPack()
+    val purchase = Purchase(quote, cmd.seat, item.instanceId)
+    val next = record(requireNotNull(base.pending), "Покупка состоялась.", "Покупатель убрал оружие в поклажу.")
+    return copy(
+        base = next,
+        activity = null,
+        pack = contents.copy(stowed = contents.stowed + item),
+        market = ledger.copy(purchases = ledger.purchases + purchase, quote = null),
+    )
+}
+
+internal fun CampaignSessionV2.marketOptions(weapons: CampaignWeapons): Map<String, List<String>> {
+    val ledger = market ?: return emptyMap()
+    if (base.active !in ledger.funds) return emptyMap()
+    return buildMap {
+        for (resident in residents.available()) {
+            val available = weapons.forSale().filterNot { ledger.sold(resident, it) }
+            if (available.isNotEmpty()) put("BUY_" + resident.name, available)
+        }
+    }
+}
+
+internal fun CampaignSessionV2.offerPurchase(line: HeroLine, seller: ResidentKey, id: String, weapons: CampaignWeapons): CampaignSessionV2 {
+    val ledger = requireNotNull(market)
+    require(id in marketOptions(weapons)["BUY_" + seller.name].orEmpty())
+    val quote = SaleQuote(seller, id, weapons.price(id))
+    return copy(
+        base = base.copy(answer = null, pending = line, lastRoll = null),
+        activity = ActivityKind.BUY,
+        market = ledger.copy(quote = quote),
+    )
+}

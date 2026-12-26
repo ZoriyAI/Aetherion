@@ -33,10 +33,18 @@ internal object CampaignObjects {
             val identity = "hero:$seat"
             val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
             val training = state.training[seat]?.let { mapOf("masteries" to it) }.orEmpty()
-            add(image(identity, "HERO", fields + training, "class:" + hero.basis.name))
+            val money = state.market?.funds?.get(seat)?.let {
+                mapOf("funds" to it, "balanceCp" to state.market.balance(seat, hero.basis))
+            }.orEmpty()
+            add(image(identity, "HERO", fields + training + money, "class:" + hero.basis.name))
             addAll(equipment(state, seat))
         }
     }
+
+    private fun receipt(state: CampaignSessionV2, weapon: HeldWeapon) =
+        state.market?.purchases?.singleOrNull { it.instanceId == weapon.instanceId }?.let {
+            mapOf("purchase" to mapOf("seller" to it.quote.seller.instance, "priceCp" to it.quote.priceCp))
+        }.orEmpty()
 
     private fun equipment(state: CampaignSessionV2, seat: String) = buildList {
         val sheet = state.base.sheets[seat] ?: return@buildList
@@ -47,7 +55,7 @@ internal object CampaignObjects {
             val origin = "hero:" + (state.pack?.origins?.get(weapon.instanceId) ?: seat)
             // Keep the original V4 image byte-for-byte for a weapon in hand. V5 projects absent held as true.
             val grip = if (state.equipped[seat] == weapon) emptyMap() else mapOf("held" to false)
-            val status = held + ("ability" to weapon.ability) + grip
+            val status = held + ("ability" to weapon.ability) + grip + receipt(state, weapon)
             add(image(weapon.instanceId, "WEAPON", status, weapon.id, origin))
         }
         sheet.armor?.let { add(image("armor:$seat", "ARMOR", held, it.blueprintId.raw, owner)) }

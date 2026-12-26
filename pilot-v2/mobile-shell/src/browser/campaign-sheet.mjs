@@ -1,3 +1,4 @@
+import {startingMoney,goldInput} from './campaign-purchase.mjs';
 import {trainingSummary,trainingFields} from './campaign-training.mjs';
 import {carriedEquipment} from './campaign-gear.mjs';
 import {skills} from './campaign-words.mjs';
@@ -34,11 +35,13 @@ function retainedChoices(values,key,allowed) {
 function expertiseFor(values) { return [...new Set([...values.classSkills,...(backgroundSkills[values.background] ?? [])])]; }
 
 export function sheetInput(values, spellOptions = []) {
+  if (!goldInput(values)) throw Error('INVALID_STARTING_GOLD');
   const spells = [...new Set(values.spells ?? [])].filter(id => spellOptions.includes(id));
   if (values.weapon && !['STR','DEX'].includes(values.weaponAbility)) throw Error('INVALID_WEAPON_ABILITY');
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
+    ...(values.classGold === true ? {classGold:true} : {}), ...(values.backgroundGold === true ? {backgroundGold:true} : {}),
     ...(spells.length ? {spells} : {}),
     ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
     ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
@@ -91,6 +94,7 @@ export function characterSheet(parent, ctx) {
       kit.add(detail,'p',String(client.view.stats[key]));
     }
   }
+  if (Object.hasOwn(client.view,'purseCp')) { kit.add(detail,'strong',t('purseCp')); kit.add(detail,'p',String(client.view.purseCp)); }
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));
@@ -105,6 +109,7 @@ export function characterSheet(parent, ctx) {
     return;
   }
   const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
+  startingMoney(form,client.view,values,kit,t);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
   spellFields(form,kit,values,t,client.view.spellOptions ?? []);
   trainingFields(form,client.view.training,kit,values,t);
