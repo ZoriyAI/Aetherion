@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, writeFile, readFile, stat, symlink } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { CampaignAccess, campaignBody, campaignEnvironment, campaignEnvelope, campaignRunner, campaignLimits, campaignRuntime, campaignMetrics } from './campaign-access.mjs';
+import { CampaignAccess, campaignBody, campaignEnvironment, campaignEnvelope, campaignRunner, campaignLimits, campaignRuntime, campaignMetrics, recallDiagnostics } from './campaign-access.mjs';
 
 const owner = 'a'.repeat(64), other = 'b'.repeat(64);
 const fresh = () => mkdtemp(join(tmpdir(), 'aetherion-campaign-contract-'));
@@ -168,4 +168,15 @@ test('transport measurements are opt-in and never forward arbitrary stderr or co
   assert.equal(campaignEnvironment({AETHERION_STORY_METRICS:'true'}).AETHERION_STORY_METRICS, undefined);
   const bad = ['private', 'prefix ' + row, row + ' private', row.replace('TACTIC', 'private'), row.replace('16', '-1')];
   assert.deepEqual(campaignMetrics([row, ...bad].join('\n')), [row]);
+});
+
+
+test('recall notices forward only known degradation codes, never arbitrary stderr', () => {
+  const reasons = ['VECTOR_LIBRARY_UNAVAILABLE', 'PYTHON_UNAVAILABLE', 'MODEL_UNAVAILABLE',
+    'TOKENIZER_UNAVAILABLE', 'SEARCH_FAILED'];
+  const rows = reasons.map(reason => 'EPISODE_RECALL status=DEGRADED reason=' + reason);
+  const invalid = ['warning', rows[0] + ' path=/private', 'prefix ' + rows[1],
+    rows[2].replace('MODEL_UNAVAILABLE', 'UNKNOWN'), rows[3].replace('DEGRADED', 'OK')];
+  assert.deepEqual(recallDiagnostics([...rows, ...invalid].join('\r\n')), rows);
+  assert.deepEqual(recallDiagnostics(''), []);
 });

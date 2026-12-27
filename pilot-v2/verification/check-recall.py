@@ -2,6 +2,8 @@
 import json
 import os
 from pathlib import Path
+import shlex
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -14,6 +16,7 @@ HOME = Path(sys.argv[1]).resolve(strict=True)
 ROOT = Path(tempfile.mkdtemp(prefix="aetherion-recall-"))
 print("Retained isolated campaigns", ROOT, flush=True)
 seen = []
+runtime_home = None
 promise = "Мы пообещали лодочнику вернуться к рассвету."
 distractor = "На стеллаже библиотеки лежит медный ключ."
 
@@ -38,27 +41,60 @@ class Story(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(output).encode())
 
 
-def command(verb, inputs, *, recall=True):
+def command(verb, inputs, *, recall=True, expected_issue=None):
     global revision
     env = dict(os.environ, AETHERION_AI_PORT=str(server.server_port), AETHERION_RECALL="1" if recall else "0")
     env.pop("AETHERION_AI_KEY_FILE", None)
+    if runtime_home is not None:
+        env["JAVA_OPTS"] = env.get("JAVA_OPTS", "") + " " + shlex.quote("-Duser.home=" + str(runtime_home))
     request = dict(operation=uuid.uuid4().hex, expected=revision, seat=seat, verb=verb, input=inputs)
-    output = subprocess.check_output([HOME / "bin/server-app", "--campaign", "data/catalog-v2.sqlite", directory],
-                                     input=json.dumps(request).encode(), cwd=HOME, timeout=60, env=env)
-    response = json.loads(output)
+    output = subprocess.run([HOME / "bin/server-app", "--campaign", "data/catalog-v2.sqlite", directory],
+                            input=json.dumps(request).encode(), cwd=HOME, timeout=60, env=env, capture_output=True)
+    assert output.returncode == 0, (verb, output.returncode)
+    diagnostics = [line for line in output.stderr.decode().splitlines() if line.startswith("EPISODE_RECALL")]
+    expected = [] if expected_issue is None else ["EPISODE_RECALL status=DEGRADED reason=" + expected_issue]
+    assert diagnostics == expected, (diagnostics, expected)
+    assert b"private worker text" not in output.stderr, "worker stderr must remain private"
+    assert output.stdout.count(b"\n") == 1, "CLI stdout must remain a single response"
+    response = json.loads(output.stdout)
     assert response["status"] == 200, (verb, response["status"])
     revision += 1
     assert response["view"]["revision"] == revision
 
 
-def speak(words, kind="FREE", recall=True):
+def speak(words, kind="FREE", recall=True, expected_issue=None):
     line = {"seat": seat, "kind": kind, "words": words, "thread": None}
-    command("SPEAK", dict(line=line, confirmed=True), recall=recall)
+    command("SPEAK", dict(line=line, confirmed=True), recall=recall, expected_issue=expected_issue)
 
 
-def ask(enabled=True):
-    speak("Что мы обещали перевозчику?", "QUESTION", enabled)
+def ask(enabled=True, expected_issue=None):
+    speak("Что мы обещали перевозчику?", "QUESTION", enabled, expected_issue)
     return [x["hero"]["words"] for x in seen[-1].get("recalled", [])]
+
+
+def unavailable_runtime(reason):
+    """Retained synthetic failures only; never alter the user's installed runtime."""
+    user_home = ROOT / "runtime-failures" / reason
+    root = user_home / ".local/share/Aetherion/pilot-v2"
+    artifacts = {
+        "VECTOR_LIBRARY_UNAVAILABLE": "sqlite-vec/0.1.9/linux-x86_64/vec0.so",
+        "PYTHON_UNAVAILABLE": "minilm-e8f8c21/cpu/bin/python",
+        "MODEL_UNAVAILABLE": "minilm-e8f8c21/model.onnx",
+        "TOKENIZER_UNAVAILABLE": "minilm-e8f8c21/tokenizer.json",
+    }
+    for key, relative in artifacts.items():
+        if key == reason:
+            continue
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if key == "PYTHON_UNAVAILABLE":
+            target.write_text("#!/bin/sh\nprintf 'private worker text\\n' >&2\nexit 23\n")
+            target.chmod(0o700)
+        elif key == "VECTOR_LIBRARY_UNAVAILABLE" and reason == "SEARCH_FAILED":
+            shutil.copyfile(Path.home() / ".local/share/Aetherion/pilot-v2" / relative, target)
+        else:
+            target.write_text("Retained failure fixture; not a model or library")
+    return user_home
 
 
 with HTTPServer(("127.0.0.1", 0), Story) as server:
@@ -88,5 +124,12 @@ with HTTPServer(("127.0.0.1", 0), Story) as server:
             rows = db.execute("SELECT observer, length(vector), typeof(vector) FROM episodes ORDER BY observer").fetchall()
             assert rows == [(s, 1536, "blob") for s in (["p1", "p2"] if name == "first" else ["p1"])], rows
         assert promise.encode() not in (directory / "episode-index.sqlite").read_bytes()
+    # The second campaign has old public history, so these are runtime failures rather than no-history no-ops.
+    for reason in ("VECTOR_LIBRARY_UNAVAILABLE", "PYTHON_UNAVAILABLE", "MODEL_UNAVAILABLE",
+                   "TOKENIZER_UNAVAILABLE", "SEARCH_FAILED"):
+        runtime_home = unavailable_runtime(reason)
+        assert not ask(expected_issue=reason), "recall degradation must preserve ordinary play"
+        assert not ask(False), "explicitly disabled recall must stay quiet even with a broken runtime"
+    runtime_home = None
     server.shutdown()
-print("PASS real JDBC, sqlite-vec, MiniLM, RU paraphrase, old public scene, campaign and seat separation, disabled fallback")
+print("PASS real JDBC, sqlite-vec, MiniLM, RU paraphrase, campaign/seat separation, quiet normal states, safe runtime degradation")

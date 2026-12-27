@@ -20,6 +20,12 @@ export function campaignEnvironment(source) {
   return environment;
 }
 
+// Recall is optional. Surface a missing local dependency without forwarding private stderr.
+export function recallDiagnostics(stderr) {
+  const degraded = /^EPISODE_RECALL status=DEGRADED reason=(?:VECTOR_LIBRARY_UNAVAILABLE|PYTHON_UNAVAILABLE|MODEL_UNAVAILABLE|TOKENIZER_UNAVAILABLE|SEARCH_FAILED)$/u;
+  return stderr.split(/\r?\n/u).filter(line => degraded.test(line));
+}
+
 // Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
 export function campaignMetrics(stderr) {
   const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
@@ -58,6 +64,7 @@ export function campaignRunner(home, source = process.env, limits = campaignLimi
     const child = execFile('/bin/bash', args, {
       cwd: home, env, timeout: limits.timeout, maxBuffer: limits.output, killSignal: 'SIGKILL',
     }, (error, stdout, stderr) => {
+      for (const issue of recallDiagnostics(stderr)) console.error(issue);
       if (env.AETHERION_STORY_METRICS === '1') {
         for (const sample of campaignMetrics(stderr)) console.error(sample);
       }

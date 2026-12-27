@@ -17,16 +17,54 @@ internal fun interface EpisodeRecall {
     fun search(id: CampaignId, line: HeroLine, publicHistory: List<Exchange>): List<Exchange>
 }
 
+/** Local operator diagnostics only: never include paths, identifiers, text or exception messages. */
+internal enum class EpisodeRecallIssue {
+    VECTOR_LIBRARY_UNAVAILABLE,
+    PYTHON_UNAVAILABLE,
+    MODEL_UNAVAILABLE,
+    TOKENIZER_UNAVAILABLE,
+    SEARCH_FAILED,
+    ;
+
+    fun diagnostic() = "EPISODE_RECALL status=DEGRADED reason=$name"
+}
+
 internal class LocalEpisodeRecall(
     directory: Path,
     private val home: Path = Path.of(System.getProperty("user.home"), ".local/share/Aetherion/pilot-v2"),
+    private val reportDegradation: (EpisodeRecallIssue) -> Unit = { System.err.println(it.diagnostic()) },
 ) : EpisodeRecall {
     private val model = home.resolve("minilm-e8f8c21")
     private val library = home.resolve("sqlite-vec/0.1.9/linux-x86_64/vec0.so")
     private val index = SqliteEpisodeIndex(directory.resolve("episode-index.sqlite"), library)
 
     override fun search(id: CampaignId, line: HeroLine, publicHistory: List<Exchange>): List<Exchange> {
-        if (publicHistory.isEmpty() || !Files.isRegularFile(library)) return emptyList()
+        if (publicHistory.isEmpty()) return emptyList()
+        val missing = unavailableRuntime()
+        if (missing != null) {
+            reportDegradation(missing)
+            return emptyList()
+        }
+        return try {
+            recall(id, line, publicHistory)
+        } catch (failure: Exception) {
+            reportDegradation(EpisodeRecallIssue.SEARCH_FAILED)
+            throw failure
+        }
+    }
+
+    private fun unavailableRuntime(): EpisodeRecallIssue? = when {
+        !readable(library) -> EpisodeRecallIssue.VECTOR_LIBRARY_UNAVAILABLE
+        !readable(model.resolve("cpu/bin/python")) || !Files.isExecutable(model.resolve("cpu/bin/python")) ->
+            EpisodeRecallIssue.PYTHON_UNAVAILABLE
+        !readable(model.resolve("model.onnx")) -> EpisodeRecallIssue.MODEL_UNAVAILABLE
+        !readable(model.resolve("tokenizer.json")) -> EpisodeRecallIssue.TOKENIZER_UNAVAILABLE
+        else -> null
+    }
+
+    private fun readable(path: Path) = Files.isRegularFile(path) && Files.isReadable(path)
+
+    private fun recall(id: CampaignId, line: HeroLine, publicHistory: List<Exchange>): List<Exchange> {
         val sources = publicHistory.takeLast(4096).associateBy {
             val bytes = MessageDigest.getInstance("SHA-256").digest(trialJson.writeValueAsBytes(it))
             Sha256(HexFormat.of().formatHex(bytes))
