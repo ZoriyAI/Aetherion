@@ -8,7 +8,7 @@ internal object LocalJourneyStory {
         val task = when (role) {
             StoryRole.ARCHITECT -> if (data.path("localPassage").asBoolean()) PASSAGE_TASK else role.task
             StoryRole.ACTIVITY -> activityTask(data)
-            StoryRole.GM -> narrationTask(data)
+            StoryRole.GM -> narrationTask(data) + chronology(data)
             else -> role.task
         }
         return role.instruction(fields, LocalWorkStory.task(role, data, LocalPlaceHistoryStory.task(role, data, task)))
@@ -18,6 +18,11 @@ internal object LocalJourneyStory {
         freeScene(StoryRole.GM, data) -> if (data.path("worldResponseOnly").asBoolean()) REPAIR + FREE else FREE
         hasMemoryTopics(data) -> StoryRole.GM.task + MEMORY_TASK
         else -> StoryRole.GM.task
+    }
+
+    private fun chronology(data: JsonNode): String {
+        if (data.path("continuity").path("evidence").isEmpty) return ""
+        return CHRONOLOGY
     }
 
     fun freeScene(role: StoryRole, data: JsonNode): Boolean = role == StoryRole.GM &&
@@ -34,7 +39,13 @@ internal object LocalJourneyStory {
             if ("RETURN" in keys) appendLine(RETURN)
             if (keys.any { it.startsWith("AID_") }) appendLine(AID)
             append(LocalServiceStory.hiringInstruction(keys))
+            append(conversationGuide(keys))
         }
+    }
+
+    private fun conversationGuide(keys: Set<String>) = buildString {
+        if ("SHORT" in keys && "LONG" in keys) append(REST)
+        if (keys.size > 1) append(RECALL)
     }
 
     private fun hasMemoryTopics(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION" && data.has("memoryTopics")
@@ -67,22 +78,29 @@ internal object LocalJourneyStory {
         AID_* — герой прямо выполняет безопасную бытовую помощь для person из beneficiaries по need, без награды.
         Предложение и условие — NONE. Боевой Help, магия или риск не AID. Получатель неоднозначен — ASK.
     """.trimIndent()
-    private const val REPAIR = "Опиши только ответ собеседника и видимое изменение мира. Не упоминай героев по имени. "
+    private const val REST = "\nБез явного намерения героя прерваться на отдых исключи SHORT и LONG. Разговор и показ предмета — NONE."
+    private const val RECALL =
+        "\nЕсли игрок просит собеседника сообщить или напомнить сведения, выбирай NONE. Ответ даст ведущий. " +
+            "Не задавай игроку его же вопрос."
+    private const val REPAIR =
+        "Дай прямую речь собеседника без имён и без вводных слов. Не упоминай героев по имени. " +
+            "В development опиши только видимое изменение мира, без реплик и имён. "
+    private val CHRONOLOGY = """
+
+        Свяжи current.words с тем, что уже произошло по этой теме в continuity.evidence.
+        Если речь о знакомой вещи или договорённости, прямо напомни последнее подтверждённое условие из outcome.
+        Большее position означает более позднюю сцену. recent ещё новее. intention — лишь заявка.
+        Не переопределяй значение известных вещей. Слух не отменяет факт. При неясности уточни.
+    """.trimIndent()
     private val FREE = """
-        Ты ведущий. Ответь на единственную новую заявку current.words. Только SCENE меняет историю.
-        Для мирного действия верни SCENE. Если игрок обращается к жителю, в reply дай его прямой ответ.
-        На предложение назови причину согласия, возражение или условие именно по предложенному делу.
-        При исследовании расскажи, что удалось заметить. В development покажи конкретное следствие или препятствие.
-        Не заменяй ответ атмосферой, жестом, погодой, старой целью или эхом предыдущих событий.
-        Действуют только жители и окружение. Оставь игрокам все слова, движения, мысли и решения их героев.
-        Предложить вместе сделать дело ещё не значит выполнить его или получить согласие. Не меняй тему.
-        Учитывай место, people и localChange. recent, recalled, consequences и continuity относятся к прошлому.
-        Не повторяй старые события и отвергнутые предложения. lastDecisions у каждого свои.
-        Знания жителей ограничены свидетелями. Не придумывай связи и ресурсы. Учитывай новый факт прежде старого.
-        Для риска, боя, проверки, смены места или ресурсов верни RULE без исхода. Если не хватает выбора, ASK.
-        Для RULE и ASK в reply одна фраза, development пуст. Не повторяй заявку.
-        Ответь на current.words без вступления. Для SCENE обязательно заполни обе строки, reply и development.
-        В development напиши одно непустое предложение о результате для мира.
+        Ты ведущий настольной игры. Только current.words происходит сейчас. Играй за мир и его жителей.
+        Если герой к кому-то обратился, начни с прямого ответа собеседника от первого лица на тему current.words.
+        Только SCENE меняет историю. Для мирного действия в reply ответь игроку, в development дай одно непустое предложение
+        о видимом следствии или препятствии. На предложение назови конкретное условие, согласие или возражение.
+        Предложение ещё не исполнено. Не подменяй новое дело прежними заботами и не возвращай отвергнутое.
+        Не приписывай героям действия, мысли и слова. Учитывай свидетелей, не раскрывай чужие сведения.
+        Для риска, боя, проверки, изменения ресурсов или места — RULE без исхода. При неясности — ASK.
+        Для RULE и ASK в reply одна фраза, development пуст.
     """.trimIndent()
     val MEMORY_TASK = """
 

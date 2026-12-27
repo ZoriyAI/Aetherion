@@ -21,6 +21,10 @@ internal class CampaignPrivatePurchaseProjectionTest : PurchaseFixture() {
         assertEquals(10, context["publicHistorySize"].asInt())
         assertEquals(2, context["evidence"].single()["position"].asInt())
         assertFalse(context.toString().contains("Ирисовый"))
+        val action = line.copy(kind = MoveKind.FREE, words = "Произношу Ирисовый шифр и показываю Янтарный проблеск.")
+        val memory = trialJson.valueToTree<com.fasterxml.jackson.databind.JsonNode>(CampaignContinuity.context(game, action))
+        assertEquals(listOf(2), memory["evidence"].map { it["position"].asInt() })
+        assertFalse("Ирисовый" in memory.toString())
     }
 
     @Test

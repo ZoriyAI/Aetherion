@@ -128,9 +128,14 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     }
     if (!data.has("current")) return original
     if (role != StoryRole.ACTIVITY && !LocalJourneyStory.freeScene(role, data)) return original
-    val current = data.remove("current")
-    data.set<JsonNode>("current", current)
+    if (role == StoryRole.GM) data.moveToEnd("continuity")
+    data.moveToEnd("current")
     return data.toString()
+}
+
+private fun ObjectNode.moveToEnd(field: String) {
+    val value = remove(field) ?: return
+    set<JsonNode>(field, value)
 }
 
 private fun specificNarration(role: StoryRole, data: JsonNode, resultGuide: String): String? {

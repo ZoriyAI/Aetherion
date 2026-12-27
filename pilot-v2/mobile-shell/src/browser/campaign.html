@@ -14,10 +14,12 @@
 <body data-mode="owner" class="campaign">
 <main id="app">
  <header><div class="brand"><h1>Aetherion</h1><span class="book-title">Aetherion</span><p id="campaign-status" role="status" aria-live="polite" aria-atomic="true"></p></div>
- <div class="controls"><button type="button" id="lang" aria-label="English / Русский">EN / RU</button></div></header>
- <section id="stage" class="item" aria-busy="true">
-  <div class="sheet scrolling" id="campaign-sheet"><p role="status">…</p></div>
-  <nav class="actions" id="campaign-actions"></nav>
+ <div class="controls"><button type="button" id="lang" aria-label="English / Русский" disabled>EN / RU</button></div></header>
+ <section id="stage" class="item" aria-busy="false">
+  <!-- Both languages are inline because startup modules and their dictionaries may not load.
+       The first campaign render replaces this text and link together. -->
+  <div class="sheet scrolling" id="campaign-sheet"><p id="campaign-boot" role="status"><span lang="ru">Если игра не открылась, обновите страницу.</span><br><span lang="en">If the game does not open, reload the page.</span></p></div>
+  <nav class="actions" id="campaign-actions"><a class="open" id="campaign-reload" href=""><span lang="ru">Обновить</span> / <span lang="en">Reload</span></a></nav>
  </section>
 </main>
 </body>

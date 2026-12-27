@@ -27,7 +27,40 @@ internal class LocalFreeSceneTest : LocalStoryRequestFixture() {
             for (word in listOf("current.words", "localServices", "rulesReference", "toolObservation", "RULE", "ASK")) {
                 assertTrue(word in task, word)
             }
+            assertEquals(correction, "без реплик и имён" in task)
             assertFalse("marketTopics" in task || "MY_HIRES" in task || "RECEIPT" in task)
+        }
+    }
+
+    @Test
+    fun publicHistoryExplainsChronologyAndDistinguishesIntentFromOutcomeOnlyWhenPresent() {
+        for (kind in listOf("FREE", "QUESTION")) {
+            val data = """{"current":{"kind":"$kind","words":"Как прежде."},"continuity":{"evidence":[]}}"""
+            val scene = json.readTree(data)
+            assertFalse("Большее position" in instruction(capture(StoryRole.GM, data)))
+            (scene["continuity"] as ObjectNode).putArray("evidence").addObject().put("position", 4)
+            (scene as ObjectNode).put("place", "Рынок")
+            val request = capture(StoryRole.GM, scene.toString())
+            val context = json.readTree(request["messages"][1]["content"].asText())
+            assertEquals(scene, context)
+            if (kind == "FREE") {
+                assertEquals(listOf("continuity", "current"), context.fieldNames().asSequence().toList().takeLast(2))
+            }
+            val task = instruction(request)
+            for (field in listOf("continuity.evidence", "Большее position", "intention", "outcome", "recent")) {
+                assertTrue(field in task, field)
+            }
+        }
+    }
+
+    @Test
+    fun aRequestToRecallPublicFactsBelongsToTheGmEvenWhileLongRestIsUnavailable() {
+        for (options in listOf(listOf("SHORT", "AID_OPENING", "LONG"), listOf("SHORT", "AID_OPENING"))) {
+            val data = """{"current":"Прошу назвать точное место.","activities":${json.writeValueAsString(options)}}"""
+            val task = instruction(capture(StoryRole.ACTIVITY, data))
+            assertTrue("напомнить сведения, выбирай NONE" in task)
+            assertTrue("Не задавай игроку его же вопрос" in task)
+            assertTrue("AID_" in task)
         }
     }
 

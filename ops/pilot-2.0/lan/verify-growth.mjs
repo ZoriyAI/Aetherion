@@ -15,6 +15,63 @@ import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview,unusedPort} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 
+// Payload-free observations only: no URLs, module names, headers, input, identity or error text.
+export function observeGrowthNetwork(page, origin, clock = Date.now) {
+  let trace = null, sequence = 0;
+  const requests = new WeakMap();
+  const record = (event, fields = {}) => {
+    if (trace) trace.events.push({event,ms:clock()-trace.startedAt,...fields});
+  };
+  const classify = request => {
+    let url;try { url = new URL(request.url()); } catch { return null; }
+    const resource = url.pathname === '/api/campaign' ? 'CAMPAIGN'
+      : url.pathname.startsWith('/client/') && url.pathname.endsWith('.mjs') ? 'CLIENT_MODULE'
+      : request.resourceType() === 'document' ? 'DOCUMENT' : null;
+    if (!resource) return null;
+    return {resource,sameOrigin:url.origin === origin,exactTarget:request.url() === origin+'/api/campaign'};
+  };
+  page.on('request', request => {
+    const target = classify(request);if (!target || !trace) return;
+    const value = {id:++sequence,...target};requests.set(request,{trace,value});record('REQUEST',value);
+  });
+  page.on('response', response => {
+    const entry = requests.get(response.request());if (!entry || entry.trace !== trace) return;
+    const serverDate = Date.parse(response.headers().date ?? '');
+    record('RESPONSE',{...entry.value,status:response.status(),
+      serverClockDeltaMs:Number.isFinite(serverDate) ? serverDate-clock() : null});
+  });
+  page.on('requestfinished', request => {
+    const entry = requests.get(request);if (!entry || entry.trace !== trace) return;
+    const timing = request.timing();
+    record('FINISHED',{...entry.value,responseStartMs:timing.responseStart,responseEndMs:timing.responseEnd});
+  });
+  page.on('requestfailed', request => {
+    const entry = requests.get(request);if (!entry || entry.trace !== trace) return;
+    const error = request.failure()?.errorText;
+    const code = error === 'net::ERR_NETWORK_CHANGED' ? 'NETWORK_CHANGED'
+      : error === 'net::ERR_ABORTED' ? 'ABORTED' : 'OTHER';
+    record('FAILED',{...entry.value,code});
+  });
+  return {
+    begin(verb, mode) {
+      trace = {verb,mode,startedAt:clock(),phase:'LISTENER_INSTALLED',events:[]};
+    },
+    phase(value) { trace.phase = value;record('PHASE',{phase:value}); },
+    snapshot() {
+      const campaign = trace.events.filter(event => event.resource === 'CAMPAIGN' && event.exactTarget);
+      const requested = campaign.some(event => event.event === 'REQUEST');
+      const responded = campaign.some(event => event.event === 'RESPONSE');
+      const moduleFailed = trace.events.some(event => event.resource === 'CLIENT_MODULE' && event.event === 'FAILED');
+      const signal = !requested ? moduleFailed ? 'CLIENT_MODULE_FAILED_BEFORE_CAMPAIGN' : 'CAMPAIGN_REQUEST_NOT_OBSERVED'
+        : campaign.some(event => event.event === 'FAILED') ? 'CAMPAIGN_REQUEST_FAILED'
+        : !responded ? 'CAMPAIGN_RESPONSE_NOT_OBSERVED'
+        : trace.phase === 'WAIT_UI' ? 'UI_READY_NOT_OBSERVED' : 'CAMPAIGN_RESPONSE_OBSERVED';
+      return structuredClone({...trace,elapsedMs:clock()-trace.startedAt,signal});
+    },
+  };
+}
+
+async function main() {
 const [distribution,output,nic,checksum]=process.argv.slice(2);
 assert.ok(distribution&&output&&nic&&/^[a-f0-9]{64}$/.test(checksum??''),
   'Usage: node verify-growth.mjs <distribution> <NEW evidence directory> <private NIC> <JAR SHA256>');
@@ -27,7 +84,7 @@ for(const [network,prefix] of [['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',1
 assert.ok(privateIps.check(address),'Private NIC required');
 await mkdir(root,{mode:0o700});
 const save=(name,value)=>writeFile(join(root,name),JSON.stringify(value,null,2)+'\n',{mode:0o600,flag:'wx'});
-const sessions=[],results=[],providerErrors=[],modelCalls=[],network=[],table=[];
+const sessions=[],results=[],providerErrors=[],modelCalls=[],table=[];
 const heroes={
   p1:{basis:'FIGHTER',die:10,scores:{strength:16,dexterity:14,constitution:14,intelligence:10,wisdom:12,charisma:8},
     skills:['PERCEPTION','SURVIVAL'],background:'SOLDIER'},
@@ -89,14 +146,19 @@ const control=(s,name)=>s.page.locator(`[data-action="${name}"]`);
 const click=(s,verb,key)=>command(s,verb,()=>button(s,key).click());
 async function command(s,verb,action) {
   current=s.name+':'+verb;
-  const waiting=s.page.waitForResponse(r=>r.url()===origin+'/api/campaign'&&(r.request().postDataJSON().verb??'RESUME')===verb);
-  await action();const response=await waiting,body=await response.json();
-  assert.equal(response.status(),200,JSON.stringify(body));assert.equal(body.status,200,JSON.stringify(body));
-  assert.equal(response.headers()['cache-control'],'no-store');
-  await s.page.locator('#stage[aria-busy="false"]').waitFor();
-  s.reply=body;s.view=body.view;s.gameId=body.gameId;s.lastCommand=response.request().postDataJSON();
-  if(verb!=='RESUME') s.commands.push({verb,input:s.lastCommand.input,revision:s.view.revision,seat:s.view.seat});
-  return body;
+  s.trace.begin(verb,s.recoveryMode??'ACTION');
+  try {
+    const waiting=s.page.waitForResponse(r=>r.url()===origin+'/api/campaign'&&(r.request().postDataJSON().verb??'RESUME')===verb);
+    // Attach both rejection handlers immediately; never retry a missing response.
+    const [,response]=await Promise.all([action(),waiting]);
+    s.trace.phase('RESPONSE_HEADERS');const body=await response.json();s.trace.phase('RESPONSE_JSON');
+    assert.equal(response.status(),200,JSON.stringify(body));assert.equal(body.status,200,JSON.stringify(body));
+    assert.equal(response.headers()['cache-control'],'no-store');
+    s.trace.phase('WAIT_UI');await s.page.locator('#stage[aria-busy="false"]').waitFor();s.trace.phase('UI_READY');
+    s.reply=body;s.view=body.view;s.gameId=body.gameId;s.lastCommand=response.request().postDataJSON();
+    if(verb!=='RESUME') s.commands.push({verb,input:s.lastCommand.input,revision:s.view.revision,seat:s.view.seat});
+    return body;
+  } finally { s.diagnostics.push({...s.trace.snapshot(),recoveryReadyMs:s.recoveryReadyMs??null});s.recoveryReadyMs=null; }
 }
 async function api(s,payload,status=200) {
   const response=await s.page.request.post(origin+'/api/campaign',{headers:{Origin:origin,'X-Preview':'1'},data:payload});
@@ -117,8 +179,12 @@ async function snapshot(s,label) {
 }
 async function reload(s,label,restart=false) {
   const before=structuredClone(s.reply),stored=sqliteReadback(),count=modelCalls.length;
+  const started=Date.now();
   if(restart) {await stopPreview(server);await start();s.restarts++;}
-  assert.deepEqual(await command(s,'RESUME',()=>s.page.reload()),before,'Exact projection survives reload/restart');
+  s.recoveryMode=restart?'RESTART':'RELOAD';
+  s.recoveryReadyMs=Date.now()-started;
+  try { assert.deepEqual(await command(s,'RESUME',()=>s.page.reload()),before,'Exact projection survives reload/restart'); }
+  finally { s.recoveryMode=null; }
   assert.equal(modelCalls.length,count,'Recovery never invokes the model');assert.deepEqual(sqliteReadback(),stored);
   await snapshot(s,label);
 }
@@ -153,10 +219,9 @@ async function fresh(locale) {
   const viewport=locale==='RU'?{width:390,height:844}:{width:412,height:915};
   const context=await browser.newContext({viewport,isMobile:true,hasTouch:true}),page=await context.newPage();page.setDefaultTimeout(30000);
   const s={name:'growth-'+locale,locale,viewport,context,page,t:words[locale],commands:[],errors:[],handoffs:0,restarts:0,
-    initial:{},earned:{},screenshots:[],outcomes:[],callsStart:modelCalls.length};sessions.push(s);
+    initial:{},earned:{},screenshots:[],outcomes:[],diagnostics:[],trace:observeGrowthNetwork(page,origin),callsStart:modelCalls.length};sessions.push(s);
   page.on('pageerror',error=>s.errors.push(error.message));
-  page.on('requestfailed',request=>network.push({locale,url:request.url(),error:request.failure()?.errorText}));
-  await command(s,'RESUME',()=>page.goto(origin+'/'));if(locale==='EN') await page.locator('#lang').click();
+  s.recoveryMode='NAVIGATE';await command(s,'RESUME',()=>page.goto(origin+'/'));s.recoveryMode=null;if(locale==='EN') await page.locator('#lang').click();
   await page.locator('[name=count]').selectOption('2');await page.locator('[name=premise]').fill(stories[locale].premise);
   for(const [seat,spec] of Object.entries(heroes)) {
     await page.locator(`[name=${seat}character]`).fill(stories[locale].names[Number(seat.slice(1))-1]);
@@ -294,6 +359,7 @@ try {
   assert.deepEqual(providerErrors,[]);assert.deepEqual(await artifactIdentity(),artifacts);
   const stored=sqliteReadback();assert.equal(stored.length,2);
   for(const game of stored) {assert.equal(game.events.filter(event=>event[3]==='GROWTH').length,3);assert.equal(game.events.filter(event=>event[3]==='SPEAK').length,1);}
+  await save('command-diagnostics.json',sessions.map(s=>({locale:s.locale,commands:s.diagnostics})));
   await save('sqlite-final.json',stored);await save('model-calls.json',modelCalls);await evidenceTable();
   await save('result.json',{status:'PASS',boundary:'Real Chrome LAN HTTP packaged JVM SQLite; SCRIPTED players and provider',
     results,modelCalls:modelCalls.length,opaqueHandoff:true,individualChoices:true,duplicateChoiceReceipt:true,staleChoiceRejected:409,earnedChoiceRejected:400,
@@ -302,7 +368,11 @@ try {
 } catch(error) {
   const s=sessions.at(-1);
   if(s&&!s.page.isClosed()) await s.page.screenshot({path:join(root,s.name+'-failure.png'),fullPage:true}).catch(failure=>providerErrors.push('Failure screenshot: '+failure.message));
-  await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors,network,pageErrors:s?.errors,lastView:s?.view});
+  await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors,pageErrors:s?.errors,lastView:s?.view});
+  await save('command-diagnostics.json',sessions.map(s=>({locale:s.locale,commands:s.diagnostics})));
   await save('model-calls-failure.json',modelCalls);await evidenceTable();
   console.error(current,error);process.exitCode=1;
 } finally {await browser?.close();await stopPreview(server);await new Promise(resolve=>model.close(resolve));}
+
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
