@@ -61,7 +61,7 @@ internal class CampaignResidentAgencyGuardTest : CampaignRuntimeFixture() {
         launch()
         proposal = "DUEL_OPENING"
         val clarified = say("Начинаю поединок. Мой противник — Е\u0308лка!")
-        assertEquals(listOf("SHORT", "LONG", "AID_SECOND", "DUEL_SECOND"), available)
+        assertEquals(listOf("SHORT", "HIRE_SECOND", "LONG", "AID_SECOND", "DUEL_SECOND"), available)
         assertEquals("ASK", trialJson.valueToTree<ObjectNode>(clarified).required("answer").required("kind").asText())
         assertEquals(null, clarified["activity"])
     }
@@ -82,7 +82,7 @@ internal class CampaignResidentAgencyGuardTest : CampaignRuntimeFixture() {
         launch()
         proposal = "DUEL_THIRD"
         val answer = say("Не Дина, а Мира")
-        assertEquals(listOf("SHORT", "LONG", "AID_THIRD", "DUEL_THIRD"), available)
+        assertEquals(listOf("SHORT", "HIRE_CLARIFY", "LONG", "AID_THIRD", "DUEL_THIRD"), available)
         assertEquals("Мира", (answer["activity"] as Map<*, *>)["person"])
         assertEquals(null, answer["battle"])
     }

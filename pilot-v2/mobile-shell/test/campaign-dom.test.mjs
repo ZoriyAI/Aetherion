@@ -584,3 +584,32 @@ for (const locale of ['RU','EN']) {
     ctx.client.view.battle.reaction=false;ctx.client.view.battle.next='npc';ctx.draw();assert.equal(byName(content,'words'),undefined);
   });
 }
+
+for (const locale of ['RU','EN']) {
+  test(`${locale} HIRE uses the existing private activity surface with exact day, asset and price`,()=>{
+    const contact='service:'+'c'.repeat(32);
+    const offer={kind:'HIRE',contact,witness:'Private recommender',person:'Private provider',work:'Pilot the boat',asset:'Provider boat',rate:'SKILLED',priceCp:200};
+    const ctx=context({...base('FIGHTER'),sheet,purseCp:500,activity:offer},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    for(const value of [offer.witness,offer.person,offer.work,offer.asset,words[locale].HIRE_SKILLED,words[locale].hirePriceCp,words[locale].hireDay,words[locale].hireAssetHelp,words[locale].hirePrivate,'200','300'])assert.ok(content.textContent.includes(value),value);
+    assert.deepEqual(ctx.sent,[]);assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'next'),undefined);
+    const confirm=button(actions,words[locale].confirmHire);assert.equal(confirm.disabled,false);assert.equal(confirm.attributes['aria-describedby'],'hire-day hire-help');
+    confirm.onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{contact,priceCp:200}});
+    button(actions,words[locale].cancel).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
+    ctx.client.view.purseCp=199;ctx.draw();assert.ok(content.textContent.includes(words[locale].insufficientFunds));
+    assert.equal(button(actions,words[locale].confirmHire).disabled,true);button(actions,words[locale].confirmHire).onclick();assert.deepEqual(ctx.sent,[]);
+    ctx.client.view={phase:'HANDOFF',revision:3,seat:'p2'};ctx.draw();
+    for(const value of [offer.witness,offer.person,offer.work,offer.asset,words[locale].HIRE,words[locale].hireDay,words[locale].hirePriceCp,words[locale].purseCp])assert.equal(content.textContent.includes(value),false,value);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].reveal]);
+  });
+  test(`${locale} FAVOR states no payment and never invents an absent wallet or asset`,()=>{
+    const contact='service:'+'d'.repeat(32);
+    const offer={kind:'HIRE',contact,witness:'Keeper',person:'Helper',work:'Carry supplies',asset:'',rate:'FAVOR',priceCp:0};
+    const ctx=context({...base('FIGHTER'),sheet,activity:offer},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    for(const key of ['HIRE_FAVOR','hireFavorHelp','hireDay'])assert.ok(content.textContent.includes(words[locale][key]),key);
+    for(const key of ['purseCp','remainingCp','missingCp','hireAsset','hireAssetHelp','hireHelp'])assert.equal(content.textContent.includes(words[locale][key]),false,key);
+    assert.equal(button(actions,words[locale].confirmFavor).disabled,false);button(actions,words[locale].confirmFavor).onclick();
+    assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{contact,priceCp:0}});
+  });
+}

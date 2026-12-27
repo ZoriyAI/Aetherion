@@ -30,7 +30,7 @@ export function validatePurchaseView(view) {
   if (Object.hasOwn(view,'purseCp') && (view.phase !== 'PLAY' || !view.sheet || !copper(view.purseCp))) throw Error('INVALID_RESPONSE');
   const offer = view.activity;
   if (offer?.kind !== 'BUY') {
-    if (offer && purchaseFields(offer)) throw Error('INVALID_RESPONSE');
+    if (offer && offer.kind !== 'HIRE' && purchaseFields(offer)) throw Error('INVALID_RESPONSE');
     return;
   }
   const people = view.people ?? (view.world ? [view.world] : []);

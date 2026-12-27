@@ -51,7 +51,8 @@ internal class CampaignActivityIntentTest : CampaignRuntimeFixture() {
         val after = say("Хочу предложить собственное дело")
         assertEquals(listOf(StoryRole.ACTIVITY, StoryRole.GM), calls.map { it.first })
         val request = calls.first().second
-        assertEquals(setOf("current", "person", "activities"), request.fieldNames().asSequence().toSet())
+        assertEquals(setOf("current", "person", "activities", "serviceTopics"), request.fieldNames().asSequence().toSet())
+        assertEquals("""{"HIRE_OPENING":"Дина"}""", request.path("serviceTopics").toString())
         assertEquals("Хочу предложить собственное дело", request.path("current").asText())
         assertEquals("Дина", request.path("person").asText())
         assertFalse(calls.last().second.has("activities"))

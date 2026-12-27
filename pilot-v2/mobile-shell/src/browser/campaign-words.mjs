@@ -1,3 +1,4 @@
+import {hireWords} from './campaign-hire-words.mjs';
 import {purchaseWords} from './campaign-purchase-words.mjs';
 import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
@@ -20,7 +21,7 @@ export const words = {
     aidHelp:'Это простая бытовая помощь без броска, награды, долга, преимущества и списания ресурсов. Факт появится только после вашего согласия.',
     aidAdvice:'Совет ведущего и обсуждение не тратят ресурсы. Можно отказаться и уточнить намерение своими словами.',
     ...equipment.RU,
-    ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU,
+    ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU, ...hireWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
     CONTINUE:'Начать новый вечер', groupCombat:'Общая схватка', groupHelp:'Основной противник включён. Других жителей выбирайте отдельно. Каждый приглашённый герой решит за себя.',
     primaryOpponent:'Основной противник', inviteHeroes:'Пригласить героев', confirmGroup:'Подтвердить общую схватку',
@@ -156,7 +157,7 @@ export const words = {
     aidHelp:'This is simple everyday help without a roll, reward, debt, advantage or resource cost. It becomes a fact only after you agree.',
     aidAdvice:'GM advice and discussion spend no resources. You may refuse and clarify your intention in your own words.',
     ...equipment.EN,
-    ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN,
+    ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN, ...hireWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
     CONTINUE:'Begin another evening', groupCombat:'Group combat', groupHelp:'The primary foe is included. Choose other residents individually. Each invited hero decides for themselves.',
     primaryOpponent:'Primary foe', inviteHeroes:'Invite heroes', confirmGroup:'Confirm group combat',

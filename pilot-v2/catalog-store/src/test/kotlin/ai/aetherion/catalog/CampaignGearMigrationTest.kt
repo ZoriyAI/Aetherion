@@ -26,11 +26,11 @@ class CampaignGearMigrationTest {
             assertEquals(save, storage.load(save.campaignId))
             assertThrows(StorageFailure.Integrity::class.java) { storage.save(save.copy(stateVersion = 2), 1) }
         }
-        assertEquals("4", queryTestText(path, "SELECT max(version) FROM flyway_schema_history WHERE success=1"))
+        assertEquals("4", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history WHERE success=1"))
         assertEquals("0", queryTestText(path, "SELECT count(*) FROM sqlite_master WHERE name='campaign_weapon_states'"))
         assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_verbs WHERE verb='GEAR'"))
         val backup = Files.list(backups).use { it.toList().single() }
-        assertEquals("4", queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("4", queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     }
 }
 
@@ -87,7 +87,7 @@ private fun createGearLegacySave(path: Path, version: Int, image: String = gearW
 }
 
 private fun assertGearUpgrade(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals(
         "1:hero:p1:1,2:hero:p2:0",
         queryTestText(
@@ -98,7 +98,7 @@ private fun assertGearUpgrade(path: Path, backups: Path, version: Int, save: Cam
     )
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
     val backup = Files.list(backups).use { it.toList().single() }
-    assertEquals(version.toString(), queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals(version.toString(), queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     DriverManager.getConnection("jdbc:sqlite:${backup.toUri()}?mode=ro&immutable=1").use {
         assertEquals(save, loadSave(it, save.campaignId))
     }

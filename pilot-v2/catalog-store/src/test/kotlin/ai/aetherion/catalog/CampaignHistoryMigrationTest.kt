@@ -67,9 +67,9 @@ private fun writeImportAndAssertReopen(path: Path, backups: Path, save: ai.aethe
         }
         assertNotNull(storage.gameId(save.campaignId))
     }
-    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     val backup = Files.list(backups).use { it.toList().single() }
-    assertEquals("2", queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("2", queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("8", queryTestText(backup, "SELECT state_version FROM campaign_saves"))
     SqliteCampaignStorageAdapter(path, backups).use { storage ->
         assertEquals(listOf(historyEvent(8, "IMPORT"), historyEvent(9, "SPEAK")), storage.history(save.campaignId, -1, 9))

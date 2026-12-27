@@ -25,12 +25,30 @@ MARKET_ACCOUNT = "Вчера я заметила свежую трещину н�
 RETURN_CHANGE = "Эрн вывесил сверенный список лодок рядом с городской доской."
 RETURN_OPPORTUNITY = "Можно спросить Эрна о лодках из нового списка."
 NEWS_QUESTION = "Что изменилось в городе за последние три дня?"
+HIRE_WORDS = "Хочу узнать у свидетеля, кто владеет складской лодкой, и обсудить условия."
+HIRE_QUESTION = "Какие у меня действующие договоры найма?"
+HIRE_PERSON, HIRE_WORK, HIRE_ASSET = "Мира", "Перевозить пассажиров на своей лодке", "Складская лодка"
 
 
 def respond(role, context):
     encoded = json.dumps(context, ensure_ascii=False)
     assert all(account not in encoded for account in (OPENING_ACCOUNT, MARKET_ACCOUNT)), "Private witness account leaked to model"
     if role == "ARCHITECT":
+        if context.get("serviceInquiry"):
+            assert set(context) == {"serviceInquiry", "witness", "need", "place", "opening", "current", "contacts",
+                                    "premise", "localChange"}
+            assert context["premise"] == PREMISE and context["localChange"]["person"] == "Эрн"
+            assert context["witness"] == "Эрн" and context["need"] == "Сверить список лодок"
+            assert context["place"] == "Площадь" and context["opening"] == "У городской доски стоит Эрн."
+            assert context["current"] == HIRE_WORDS
+            contacts = context["contacts"]
+            assert isinstance(contacts, dict) and len(contacts) <= 1
+            if contacts:
+                key, offer = next(iter(contacts.items()))
+                assert key.startswith("service:") and len(key) == 40
+                assert offer == dict(person=HIRE_PERSON, work=HIRE_WORK, rate="SKILLED", asset=HIRE_ASSET)
+                return dict(kind=key, person="", work="", asset="", reply="")
+            return dict(kind="SKILLED", person=HIRE_PERSON, work=HIRE_WORK, asset=HIRE_ASSET, reply="")
         if context.get("placeReturn"):
             assert set(context) == {"placeReturn", "place", "opening", "elapsedMinutes", "returnResidents", "priorChange"}
             assert context["place"] == "Площадь" and context["opening"] == "У городской доски стоит Эрн."
@@ -52,6 +70,9 @@ def respond(role, context):
                     **past)
     if role == "ACTIVITY":
         words = context["current"]
+        if words == HIRE_WORDS:
+            assert "HIRE_OPENING" in context["activities"], "Step 25 requires witness-addressed HIRE_OPENING"
+            return dict(kind="HIRE_OPENING", reply="")
         if "набережную" in words:
             assert "WALK" in context["activities"]
             return dict(kind="WALK", reply="")
@@ -95,6 +116,8 @@ def respond(role, context):
         return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
     assert role == "GM"
     line = context["current"]
+    if line["kind"] == "QUESTION" and line["words"] == HIRE_QUESTION:
+        return dict(kind="MY_HIRES", reply="", development="")
     if line["kind"] == "QUESTION" and line["words"] == NEWS_QUESTION:
         assert "newsTopics" in context, "Step 3 requires addressed newsTopics, not a generic answer"
         assert context["newsTopics"] == {"NEWS_OPENING": "Эрн"}
@@ -129,7 +152,7 @@ class Provider(BaseHTTPRequestHandler):
         role = schema["name"]
         self.server.calls.append(role)
         context = json.loads(body["messages"][1]["content"])
-        if role == "ARCHITECT" and not context.get("placeReturn"):
+        if role == "ARCHITECT" and not context.get("placeReturn") and not context.get("serviceInquiry"):
             self.server.place_memory.append(context.get("placeMemory") is True)
         answer = respond(role, context)
         props = schema["schema"]["properties"]
@@ -530,10 +553,66 @@ def second(p):
     assert p.model.calls.count("ARCHITECT") == 3
     p.resume()
     p.mark(24, "PASS", "Stable opening revisited after refusal and one-hour rest; one witness-bound public change/opportunity persisted on final agreement, visible on arrival and next GM context, replay safe")
-    p.say("Хочу узнать у свидетеля, кто владеет складской лодкой, и обсудить условия.")
-    p.resume()
-    p.mark(25, "BLOCKED", "Free speech recorded, no typed boat service")
+    hire(p)
     assert sorted(p.report) == list(range(1, 26))
+
+
+def service_objects(p):
+    with shared["database"](p.folder) as db:
+        rows = db.execute("SELECT object_key,kind,parent_key,revision,state FROM campaign_object_trail "
+                          "WHERE kind IN ('SERVICE_CONTACT','HIRE') ORDER BY revision,ordinal").fetchall()
+    return [(key, kind, parent, revision, json.loads(state)) for key, kind, parent, revision, state in rows]
+
+
+def hire(p):
+    assert p.view["seat"] == "p2" and p.view["purseCp"] == 4800
+    before, calls = stored(p.folder)[1], list(p.model.calls)
+    pack, minute = p.view["pack"], p.view["minute"]
+    assert not service_objects(p)
+    inquiry = p.say(HIRE_WORDS)
+    assert p.model.calls == calls + ["ACTIVITY", "ARCHITECT"]
+    contact = "service:" + inquiry["operation"]
+    quote = dict(kind="HIRE", contact=contact, witness="Эрн", person=HIRE_PERSON, work=HIRE_WORK,
+                 asset=HIRE_ASSET, rate="SKILLED", priceCp=200)
+    assert p.view["activity"] == quote, "Step 25 requires a typed service quote from the actual witness"
+    expected = [(contact, "SERVICE_CONTACT", "resident:opening", inquiry["expected"] + 1,
+                 dict(client="hero:p2", person=HIRE_PERSON, work=HIRE_WORK, asset=HIRE_ASSET, rate="SKILLED"))]
+    assert service_objects(p) == expected
+    p.resume(inquiry)
+    assert p.view["purseCp"] == 4800 and p.view["pack"] is None and p.view["minute"] == minute
+    during = stored(p.folder)[1]
+    for key in ("equipped", "pack", "market"):
+        assert during.get(key) == before.get(key), ("Step 25 changed holdings before approval", key)
+    cancelled = p.step("CANCEL")
+    p.resume(cancelled)
+    assert p.view["activity"] is None and service_objects(p) == expected
+    assert p.view["purseCp"] == 4800 and p.view["pack"] == pack and p.view["minute"] == minute
+    retry = p.say(HIRE_WORDS)
+    p.resume(retry)
+    assert p.view["activity"] == quote and service_objects(p) == expected
+    assert p.model.calls == calls + ["ACTIVITY", "ARCHITECT", "ACTIVITY"]
+    p.reject("CONFIRM", contact=contact, priceCp=1)
+    accepted = p.lost_response("CONFIRM", contact=contact, priceCp=200)
+    assert p.view["activity"] is None and p.view["purseCp"] == 4600
+    assert p.view["pack"] == pack and p.view["minute"] == minute
+    expected.append(("hire:" + accepted["operation"], "HIRE", contact, accepted["expected"] + 1,
+                     dict(minute=minute, priceCp=200)))
+    assert service_objects(p) == expected
+    p.reject("CONFIRM", contact=contact, priceCp=200)
+    receipt_calls = list(p.model.calls)
+    question = p.say(HIRE_QUESTION, "QUESTION")
+    assert p.model.calls == receipt_calls + ["GM"]
+    answer = p.view["answer"]
+    assert answer["kind"] == "ANSWER" and answer["development"] == ""
+    assert all(part in answer["reply"] for part in (HIRE_PERSON, HIRE_WORK, HIRE_ASSET, "200", "1440"))
+    assert p.view["purseCp"] == 4600 and p.view["pack"] == pack and p.view["minute"] == minute
+    p.resume(question)
+    after = stored(p.folder)[1]
+    for key in ("actors", "residents", "party", "journey", "equipped", "market", "pack"):
+        assert after.get(key) == before.get(key), ("Step 25 changed unrelated state", key)
+    assert service_objects(p) == expected
+    check_title(p, "p1")
+    p.mark(25, "PASS", "Witness-bound boat operator quote, decline/retry keeps one contact; confirmed one-day hire debits 200 CP once, same private receipt after fresh JVM/replay, no equipment/time change")
 
 
 def main():

@@ -1,3 +1,4 @@
+import {hireReceipt} from './campaign-hire.mjs';
 import {startingMoney,goldInput} from './campaign-purchase.mjs';
 import {trainingSummary,trainingFields} from './campaign-training.mjs';
 import {carriedEquipment} from './campaign-gear.mjs';
@@ -95,6 +96,7 @@ export function characterSheet(parent, ctx) {
     }
   }
   if (Object.hasOwn(client.view,'purseCp')) { kit.add(detail,'strong',t('purseCp')); kit.add(detail,'p',String(client.view.purseCp)); }
+  hireReceipt(detail,client.view.lastHire,kit,t);
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));

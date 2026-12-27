@@ -31,8 +31,20 @@ internal object CampaignObjects {
         places.forEach { (id, site) -> addAll(residents(id, site)) }
         addAll(heroes(state))
         addAll(roadsAndDeeds(state))
+        state.services?.let { addAll(serviceImages(it)) }
         state.placeHistory?.reports?.forEach {
             add(image(it.key(), "PLACE_REPORT", it.image(), parent = residentId(it.place, it.witness)))
+        }
+    }
+
+    private fun serviceImages(book: ServiceBook) = buildList {
+        book.contacts.forEach { (id, entry) ->
+            add(image(id, "SERVICE_CONTACT", entry.image(), parent = residentId(entry.place, entry.witness)))
+        }
+        book.contracts.forEach {
+            val price = book.contacts.getValue(it.contact).terms.rate.cp
+            val terms = mapOf("minute" to it.minute, "priceCp" to price)
+            add(image("hire:" + it.operation, "HIRE", terms, parent = it.contact))
         }
     }
 
@@ -44,7 +56,7 @@ internal object CampaignObjects {
             val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
             val training = state.training[seat]?.let { mapOf("masteries" to it) }.orEmpty()
             val money = state.market?.funds?.get(seat)?.let {
-                mapOf("funds" to it, "balanceCp" to state.market.balance(seat, hero.basis))
+                mapOf("funds" to it, "balanceCp" to state.balance(seat))
             }.orEmpty()
             val location = state.journey?.let { mapOf("place" to it.current) }.orEmpty()
             add(image(identity, "HERO", fields + training + money + location, "class:" + hero.basis.name))

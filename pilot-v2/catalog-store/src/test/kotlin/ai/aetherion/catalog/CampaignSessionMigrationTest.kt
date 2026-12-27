@@ -40,7 +40,7 @@ class CampaignSessionMigrationTest {
         assertEquals(originalSession, queryTestText(path, "SELECT session_id FROM campaign_sessions WHERE start_revision=1"))
         assertNotEquals(originalSession, queryTestText(path, "SELECT session_id FROM campaign_sessions WHERE start_revision=2"))
         assertLegacyBackup(backups, "3", save)
-        assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     }
 
     @Test
@@ -123,7 +123,7 @@ private fun createLegacySessionSave(path: Path, version: String, revision: Long)
 
 private fun assertLegacyBackup(backups: Path, version: String, save: CampaignSave) {
     val backup = Files.list(backups).use { it.toList().single() }
-    assertEquals(version, queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals(version, queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     DriverManager.getConnection("jdbc:sqlite:${backup.toUri()}?mode=ro&immutable=1").use {
         assertEquals(save, loadSave(it, save.campaignId))
     }

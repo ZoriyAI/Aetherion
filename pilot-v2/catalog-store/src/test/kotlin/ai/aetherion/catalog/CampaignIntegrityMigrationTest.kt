@@ -72,13 +72,13 @@ private fun createOpaqueLegacyHistory(path: Path, version: Int): CampaignEvent {
 }
 
 private fun assertIntegrityBackup(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("old unknown date Z", queryTestText(path, "SELECT created_at FROM campaign_events WHERE revision=1"))
     assertEquals("42", queryTestText(path, "SELECT state FROM campaign_object_versions WHERE version_pk=1"))
     assertEquals("unknown", queryTestText(path, "SELECT coalesce(owner_key,'unknown') FROM campaign_weapon_ownership_trail"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
     val backup = Files.list(backups).use { it.toList().single() }
-    assertEquals(version.toString(), queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals(version.toString(), queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("old unknown date Z", queryTestText(backup, "SELECT created_at FROM campaign_events"))
     assertEquals("opaque input", queryTestText(backup, "SELECT input FROM campaign_events"))
     assertEquals("42", queryTestText(backup, "SELECT state FROM campaign_object_versions WHERE version_pk=1"))

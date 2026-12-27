@@ -1,0 +1,74 @@
+package ai.aetherion.ai
+
+import com.fasterxml.jackson.databind.JsonNode
+
+/** Role-scoped structured response contracts, independent of the HTTP transport. */
+internal object LocalStorySchema {
+    fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
+        val baseFields = baseFields(role, data)
+        return baseFields + if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
+    }
+
+    private fun baseFields(role: StoryRole, data: JsonNode): List<String> = when {
+        LocalInfluenceStory.isAssessment(role, data) -> LocalInfluenceStory.FIELDS
+        LocalPlaceHistoryStory.isReturn(role, data) -> LocalPlaceHistoryStory.RETURN_FIELDS
+        role != StoryRole.ARCHITECT -> role.fields
+        data.path("localPassage").asBoolean() -> LocalJourneyStory.PASSAGE_FIELDS
+        data.path("sceneResidents").asBoolean() -> role.fields + NEIGHBOURS
+        else -> role.fields
+    }
+
+    fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        LocalInfluenceStory.isAssessment(role, data) -> 320
+        role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
+        else -> 900
+    }
+
+    fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
+        if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
+        LocalPlaceHistoryStory.fieldSchema(role, field, data)?.let { return it }
+        val allowed = choices(role, field, data)
+        return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
+    }
+
+    private fun choices(role: StoryRole, field: String, data: JsonNode) = when (role) {
+        StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
+        StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
+        StoryRole.CHECK -> CHECK_ENUMS[field]
+        StoryRole.TACTIC -> LocalInfluenceStory.choices(data)
+        StoryRole.ACTIVITY -> activityChoices(field, data)
+    }
+
+    private fun activityChoices(field: String, data: JsonNode): List<String>? =
+        if (field == "kind") data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK") else null
+
+    private fun questionChoices(field: String, data: JsonNode): List<String>? {
+        if (field != "kind") return QUESTION_ENUMS[field]
+        val market = data.path("marketTopics").fieldNames().asSequence()
+            .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
+        val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
+        val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
+        return listOf("ANSWER") + market + memory + news + LocalServiceStory.topics(data)
+    }
+
+    private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
+
+    private val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
+    private val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
+    private val ACTIVITIES =
+        setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD") +
+            LocalJourneyStory.JOURNEY_ACTIVITIES + LocalServiceStory.ACTIVITIES
+    private val QUESTION_ENUMS = mapOf("development" to listOf(""))
+    private val CHECK_ENUMS = mapOf(
+        "skill" to listOf(
+            "ATHLETICS", "ACROBATICS", "SLEIGHT_OF_HAND", "STEALTH",
+            "ARCANA", "HISTORY", "INVESTIGATION", "NATURE", "RELIGION",
+            "ANIMAL_HANDLING", "INSIGHT", "MEDICINE", "PERCEPTION", "SURVIVAL",
+            "DECEPTION", "INTIMIDATION", "PERFORMANCE", "PERSUASION", "NONE",
+        ),
+        "ability" to listOf("STR", "DEX", "CON", "INT", "WIS", "CHA", ""),
+        "dc" to (5..30).map(Int::toString) + "",
+    )
+}

@@ -26,7 +26,7 @@ class CampaignJourneyMigrationTest {
             }
             assertEquals(before, fileHash(path))
             assertFalse(Files.exists(backupDirectory))
-            assertEquals(version.toString(), queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+            assertEquals(version.toString(), queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
             upgradeJourneySave(path, backupDirectory, version, save)
             assertJourneySchemaUpgrade(path, backupDirectory, version)
         }
@@ -68,12 +68,12 @@ private fun upgradeJourneySave(path: Path, backupDirectory: Path, version: Int, 
 }
 
 private fun assertJourneySchemaUpgrade(path: Path, backupDirectory: Path, version: Int) {
-    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     listOf("campaign_routes", "campaign_aids", "campaign_hero_places").forEach {
         assertEquals("0", queryTestText(path, "SELECT count(*) FROM $it"))
     }
     val backup = Files.list(backupDirectory).use { it.toList().single() }
-    assertEquals(version.toString(), queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals(version.toString(), queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("0", queryTestText(backup, "SELECT count(*) FROM sqlite_master WHERE name='campaign_routes'"))
     assertEquals("ok", queryTestText(backup, "PRAGMA integrity_check"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))

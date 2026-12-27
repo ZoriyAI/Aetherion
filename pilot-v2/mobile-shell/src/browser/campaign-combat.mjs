@@ -1,4 +1,5 @@
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
+import {hireOffer} from './campaign-hire.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 function encounterPerson(view, encounter) {
@@ -15,8 +16,9 @@ export function activity(parent, env) {
   add(parent,'h3',t(proposal.kind));
   button(actions,'cancel',() => send('CANCEL'));
   if (proposal.kind === 'BUY') purchaseOffer(parent,env);
+  if (proposal.kind === 'HIRE') hireOffer(parent,env);
   if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
-  if (proposal.kind === 'BUY') return;
+  if (['BUY','HIRE'].includes(proposal.kind)) return;
   if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
   fact(parent,'person',encounterPerson(client.view,proposal),env);
   add(parent,'p',t('duelFacts'));

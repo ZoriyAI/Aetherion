@@ -59,10 +59,10 @@ private fun createPurchaseLegacySave(path: Path, version: Int): CampaignSave {
 private fun purchaseLegacyObjects() = gearHeroes() + purchaseResidents() + gearWeapon()
 
 private fun assertPurchaseBackup(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
     val backup = Files.list(backups).use { it.toList().single() }
-    assertEquals(version.toString(), queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals(version.toString(), queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("0", queryTestText(backup, "SELECT count(*) FROM sqlite_master WHERE name='campaign_weapon_purchases'"))
     DriverManager.getConnection("jdbc:sqlite:${backup.toUri()}?mode=ro&immutable=1").use {
         assertEquals(save, loadSave(it, save.campaignId))

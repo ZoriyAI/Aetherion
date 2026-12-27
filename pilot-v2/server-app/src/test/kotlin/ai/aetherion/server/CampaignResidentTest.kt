@@ -66,7 +66,7 @@ internal class CampaignResidentTest : CampaignRuntimeFixture() {
         launch()
         proposal = "DUEL_OPENING"
         val wrong = say("Начинаю поединок. Мой противник — лЕв!")
-        assertEquals(listOf("SHORT", "LONG", "AID_SECOND", "DUEL_SECOND"), available)
+        assertEquals(listOf("SHORT", "HIRE_SECOND", "LONG", "AID_SECOND", "DUEL_SECOND"), available)
         assertEquals("ASK", trialJson.valueToTree<ObjectNode>(wrong).required("answer").required("kind").asText())
         assertEquals(null, wrong["activity"])
         val several = say("Хочу сразиться. Здесь Дина и Мира.")
@@ -114,7 +114,7 @@ internal class CampaignResidentTest : CampaignRuntimeFixture() {
         assertEquals("NPC_DOWN", (end["battle"] as Map<*, *>)["outcome"])
         assertEquals(listOf(false, true, false), people(run()).map { it["down"].booleanValue() })
         assertThrows(StorageFailure.Unavailable::class.java) { say("Атакую снова") }
-        assertEquals(listOf("SHORT", "LONG", "AID_OPENING", "DUEL_OPENING", "AID_THIRD", "DUEL_THIRD"), available)
+        assertEquals(listOf("SHORT", "HIRE_CLARIFY", "LONG", "AID_OPENING", "DUEL_OPENING", "AID_THIRD", "DUEL_THIRD"), available)
         assertEquals(end, run())
         assertFalse(trialJson.writeValueAsString(end).contains("fought"))
         assertTrue(faces.isEmpty())

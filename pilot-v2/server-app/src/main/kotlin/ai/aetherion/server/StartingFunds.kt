@@ -51,6 +51,6 @@ internal fun CampaignSessionV2.moneyView(basis: ClassBasis): Map<String, Any> {
     if (base.active !in actors) {
         return mapOf("startingGold" to mapOf("classCp" to basis.startingClassCp(), "backgroundCp" to BACKGROUND_CP))
     }
-    val coins = market?.balance(base.active, basis) ?: return emptyMap()
+    val coins = balance(base.active) ?: return emptyMap()
     return mapOf("purseCp" to coins)
 }

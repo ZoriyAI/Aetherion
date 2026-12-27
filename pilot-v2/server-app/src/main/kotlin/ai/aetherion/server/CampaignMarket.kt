@@ -43,7 +43,7 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
         funds.forEach { (seat, source) ->
             val sheet = state.base.sheets.getValue(seat)
             require(!source.classGold || sheet.armor == null && !sheet.shield)
-            balance(seat, state.basisOf(seat))
+            state.balance(seat)
         }
         validatePurchases(state, weapons)
         quote?.let {
@@ -73,7 +73,7 @@ internal fun CampaignSessionV2.confirmPurchase(cmd: CampaignCommand, weapons: Ca
     quote.confirm(cmd)
     require(actor().canHandleGear() && cmd.seat == base.active && quote.seller in residents.available())
     require(!ledger.sold(this, quote.seller, quote.weapon) && weapons.price(quote.weapon) == quote.priceCp)
-    require(requireNotNull(ledger.balance(cmd.seat, basisOf(cmd.seat))) >= quote.priceCp)
+    require(requireNotNull(balance(cmd.seat)) >= quote.priceCp)
     val item = HeldWeapon(cmd.seat, "item:" + cmd.operation, quote.weapon, "STR")
     val contents = pack ?: CampaignPack()
     val purchase = Purchase(quote, cmd.seat, item.instanceId)

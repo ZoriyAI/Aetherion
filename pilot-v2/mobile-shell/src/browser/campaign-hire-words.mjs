@@ -1,0 +1,26 @@
+export const hireWords = {
+  RU: {
+    lastHire:'Последний договор', paidCp:'Оплачено (медные монеты)', hireLeft:'Осталось минут', hireOver:'Срок истёк',
+    HIRE:'Личный договор об услуге', hireWitness:'Кто рекомендовал', hirePerson:'Исполнитель', hireWork:'Работа',
+    hirePriceCp:'Цена за один день (медные монеты)', hireAsset:'Средство исполнителя', hireRate:'Условия', HIRE_SKILLED:'Квалифицированная работа',
+    HIRE_UNTRAINED:'Неквалифицированная работа', HIRE_FAVOR:'Безвозмездная помощь',
+    hireDay:'Один день доступности — 1440 игровых минут с подтверждения. Разговор не ускоряет время. Работа не выполняется автоматически.',
+    hireHelp:'Подтверждение оплачивает один день работы за указанную сумму. Можно отказаться без оплаты.',
+    hireFavorHelp:'Помощь на один день без оплаты. Монеты не списываются.',
+    hireAssetHelp:'Средство остаётся у исполнителя. Он работает на нём; вы не получаете его в поклажу или собственность.',
+    hirePrivate:'Это личный договор вашего героя. Его условия не появляются в общем пересказе или при передаче телефона.',
+    confirmHire:'Оплатить один день', confirmFavor:'Принять помощь на один день',
+  },
+  EN: {
+    lastHire:'Latest agreement', paidCp:'Paid (copper pieces)', hireLeft:'Minutes remaining', hireOver:'Agreement ended',
+    HIRE:'Private service agreement', hireWitness:'Recommended by', hirePerson:'Provider', hireWork:'Work',
+    hirePriceCp:'Price for one day (copper pieces)', hireAsset:'Provider’s asset', hireRate:'Terms', HIRE_SKILLED:'Skilled work',
+    HIRE_UNTRAINED:'Untrained work', HIRE_FAVOR:'Free help',
+    hireDay:'One day of availability — 1440 game minutes from confirmation. Conversation does not advance time. Work is not performed automatically.',
+    hireHelp:'Confirmation pays the stated amount for one day of work. You can decline without paying.',
+    hireFavorHelp:'One day of help without payment. No coins are spent.',
+    hireAssetHelp:'The asset stays with the provider, who works with it. It does not enter your pack or become your property.',
+    hirePrivate:'This agreement belongs to your hero. Its terms do not appear in the shared recap or phone handoff.',
+    confirmHire:'Pay for one day', confirmFavor:'Accept one day of help',
+  },
+};

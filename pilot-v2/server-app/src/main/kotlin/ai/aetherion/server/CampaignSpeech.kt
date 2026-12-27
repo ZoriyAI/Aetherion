@@ -34,6 +34,7 @@ internal class CampaignSpeech(
     private val engine: CampaignBattle,
     audit: DraftAudit,
 ) {
+    private val hire = ServiceDirector(ArchitectGeneration(director, audit))
     private val walk = LocalWalk(director, audit)
 
     fun propose(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
@@ -44,13 +45,15 @@ internal class CampaignSpeech(
         if (line.kind != MoveKind.QUESTION && actor != null) {
             require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
-        classify(state, line, cmd.operation)?.let { return it }
+        classify(state, line, cmd)?.let { return it }
         val context = context(id, state, line)
         val raw = director.propose(StoryRole.GM, context)
         if (line.kind == MoveKind.QUESTION) {
             return modelOutput {
                 val offer = decodeStory(raw, SceneOffer::class.java)
-                if (offer.kind.startsWith("NEWS_")) {
+                if (offer.serviceQuestion()) {
+                    hire.resolve(state, line, cmd, offer.kind)
+                } else if (offer.kind.startsWith("NEWS_")) {
                     PlaceNews(state, line).answer(offer, cmd)
                 } else {
                     val answer = CampaignMarketAnswers(state, engine).answer(offer, line)
@@ -83,8 +86,8 @@ internal class CampaignSpeech(
         return tree.toString()
     }
 
-    private fun classify(state: CampaignSessionV2, line: HeroLine, operation: String): CampaignSessionV2? {
-        val allowed = available(state, line)
+    private fun classify(state: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand): CampaignSessionV2? {
+        val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
         val candidates = allowed.filterValues { it == null || selection.canOffer(it) }
@@ -97,8 +100,9 @@ internal class CampaignSpeech(
             return state.copy(base = state.base.respond(line, director, context, clarification))
         }
         modelOutput { require(offer.kind in allowed) }
+        if (offer.kind.startsWith("HIRE_")) return modelOutput { hire.resolve(state, line, cmd, offer.kind) }
         if (offer.kind == "WALK" || offer.kind == "RETURN") {
-            return modelOutput { walk.propose(state, line, offer, operation) }
+            return modelOutput { walk.propose(state, line, offer, cmd.operation) }
         }
         return proposeActivity(state, line, offer, allowed[offer.kind], selection, context)
     }
@@ -135,23 +139,6 @@ internal class CampaignSpeech(
         val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "С кем именно вы хотите начать поединок?"
         return Narration(NarrationKind.ASK, query, "")
     }
-
-    private fun available(state: CampaignSessionV2, line: HeroLine): Map<String, ResidentKey?> {
-        if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
-        return buildMap {
-            put("SHORT", null)
-            if (state.canTravelTogether()) putAll(state.pathChoices())
-            val last = state.actor().lastLongRest
-            if (last == null || state.minute - last >= 960) put("LONG", null)
-            val sales = state.marketOptions(engine.weapons)
-            for (key in state.residents.available()) {
-                put("AID_" + key.name, key)
-                val kind = "BUY_" + key.name
-                if (kind in sales) put(kind, key)
-                put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
-            }
-        }
-    }
 }
 
 private class DuelSelection(residents: SceneResidents, world: Setting, private val words: String) {
@@ -176,6 +163,8 @@ private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroL
             put("current", line.words)
             put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
             put("activities", allowed.keys)
+            val topics = ServiceTopics(state, line).witnesses().filterKeys { it in allowed }
+            if (topics.isNotEmpty()) put("serviceTopics", topics)
             if ("WALK" in allowed) put("place", world.place)
             if ("RETURN" in allowed) put("paths", requireNotNull(state.journey).exits())
             putAll(localPeople(state, allowed))
@@ -222,10 +211,36 @@ private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<St
 }
 
 private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: CampaignBattle, line: HeroLine) {
+    val services = ServiceTopics(this, line).questions()
+    if (services.isNotEmpty()) tree.set<ObjectNode>("serviceTopics", trialJson.valueToTree(services))
     val news = PlaceNews(this, line).topics()
     if (news.isNotEmpty()) tree.set<ObjectNode>("newsTopics", trialJson.valueToTree(news))
     val memory = AidMemory(this, engine, line).topics()
     if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
     val topics = CampaignMarketAnswers(this, engine).topics()
     if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
+}
+
+private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): Map<String, ResidentKey?> {
+    if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
+    return buildMap {
+        put("SHORT", null)
+        putAll(ServiceTopics(state, line).witnesses().mapValues { null })
+        if (state.canTravelTogether()) putAll(state.pathChoices())
+        val last = state.actor().lastLongRest
+        if (last == null || state.minute - last >= 960) put("LONG", null)
+        val sales = state.marketOptions(weapons)
+        for (key in state.residents.available()) {
+            put("AID_" + key.name, key)
+            val kind = "BUY_" + key.name
+            if (kind in sales) put(kind, key)
+            put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
+        }
+    }
+}
+
+private fun SceneOffer.serviceQuestion(): Boolean {
+    val service = kind.startsWith("HIRE_") || kind == "MY_HIRES"
+    if (service) require(reply.isEmpty() && development.isEmpty())
+    return service
 }

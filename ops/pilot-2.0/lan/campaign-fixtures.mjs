@@ -50,6 +50,11 @@ export function modelFixture(input) {
       return {kind:'DUEL_SECOND',reply:''};
     }
     const fields = ['activities', 'current', 'person'];
+    if (context.activities.includes('HIRE_OPENING')) {
+      fields.push('serviceTopics');
+      assert.deepEqual(context.serviceTopics,{HIRE_OPENING:context.person});
+      assert.ok(schema.schema.properties.kind.enum.includes('HIRE_OPENING'));
+    }
     if (context.activities.includes('WALK')) {
       fields.push('place');
       assert.ok(context.place);

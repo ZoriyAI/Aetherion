@@ -59,8 +59,8 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     val current = info.current()?.version?.version?.toIntOrNull() ?: return false
-    if (current !in 1..8) return false
-    return pending == ((current + 1)..9).map(Int::toString)
+    if (current !in 1..9) return false
+    return pending == ((current + 1)..10).map(Int::toString)
 }
 
 private fun validateDeferredSchema(url: String, flyway: Flyway) {
@@ -102,4 +102,8 @@ internal fun hasCampaignJourneyHistory(connection: Connection): Boolean = connec
 
 internal fun hasCampaignPlaceReportHistory(connection: Connection): Boolean = connection.prepareStatement(
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_place_report'",
+).use { query -> query.executeQuery().use { it.next() } }
+
+internal fun hasCampaignServiceHistory(connection: Connection): Boolean = connection.prepareStatement(
+    "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_hire'",
 ).use { query -> query.executeQuery().use { it.next() } }

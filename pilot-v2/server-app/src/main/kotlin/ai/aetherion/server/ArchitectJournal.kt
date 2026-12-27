@@ -9,7 +9,7 @@ import java.util.UUID
 
 /** Diagnostics survive a rejected proposal without becoming part of the fiction or the phone view. */
 internal fun architectJournal(directory: Path, command: CampaignCommand?, currentGame: String?): DraftAudit {
-    if (command == null || command.verb !in setOf(CampaignVerb.CREATE, CampaignVerb.EDIT)) return DraftAudit.NONE
+    if (command == null) return DraftAudit.NONE
     val file = directory.resolve("architect-attempts.jsonl")
     val run = UUID.randomUUID().toString()
     return DraftAudit { attempt, status, reason ->

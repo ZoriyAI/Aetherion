@@ -27,7 +27,7 @@ class SchemaUpgradeTest {
         }
         val backup = Files.list(backups).use { it.toList().single() }
         assertVersionOneBackup(backup)
-        assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     }
 
     @Test
@@ -48,7 +48,7 @@ class SchemaUpgradeTest {
 private fun assertVersionOneBackup(backup: Path) {
     DriverManager.getConnection("jdbc:sqlite:${backup.toUri()}?mode=ro&immutable=1").use { connection ->
         assertEquals(sampleSave(), loadSave(connection, sampleSave().campaignId))
-        assertEquals("1", queryTestText(connection, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("1", queryTestText(connection, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     }
 }
 

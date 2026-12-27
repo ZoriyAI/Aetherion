@@ -47,6 +47,19 @@ internal class ArchitectGenerationTest : CampaignRuntimeFixture() {
         assertEquals("Купить меч за 300 золотых, чтобы вернуть долг.", parseCampaignDraft(explicit, priced).base.story.world.central)
     }
 
+    @Test
+    fun speechAndReturnDiagnosticsAreLazyAndContainNoPlayerWords() {
+        for (verb in listOf(CampaignVerb.SPEAK, CampaignVerb.CONFIRM)) {
+            val command = cmd(verb, mapOf("words" to "личные сведения"))
+            val journal = architectJournal(directory, command, null)
+            journal.record(1, DraftStatus.REQUESTED, null)
+            journal.record(1, DraftStatus.REGENERATE, "PROVIDER_CONFLICT")
+            assertFalse("личные сведения" in Files.readString(log))
+            assertEquals(verb.name, trialJson.readTree(Files.readAllLines(log).last()).path("verb").textValue())
+        }
+        assertEquals(4, statuses().size)
+    }
+
     private fun statuses() = Files.readAllLines(log).map { trialJson.readTree(it).path("status").textValue() }
 
     @Test

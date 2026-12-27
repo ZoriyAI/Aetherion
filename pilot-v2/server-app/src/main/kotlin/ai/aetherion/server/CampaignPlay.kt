@@ -52,15 +52,7 @@ internal class CampaignPlay(
         if (cmd.verb == CampaignVerb.CANCEL) {
             cmd.fields()
             require(base.pending != null)
-            val cleared = base.copy(answer = null, pending = null, plan = null)
-            return {
-                state.copy(
-                    base = cleared,
-                    activity = null,
-                    residents = state.residents.copy(pending = null),
-                    market = state.market?.copy(quote = null),
-                )
-            }
+            return { state.cancelActivity(cmd) }
         }
         if (state.activity != null) return { confirm(state, cmd) }
         if (cmd.verb == CampaignVerb.SPEAK) {
@@ -92,6 +84,7 @@ internal class CampaignPlay(
     private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
         require(cmd.verb == CampaignVerb.CONFIRM)
         val kind = requireNotNull(state.activity)
+        if (kind == ActivityKind.HIRE) return state.confirmHire(cmd)
         if (kind == ActivityKind.BUY) return state.confirmPurchase(cmd, engine.weapons)
         val line = requireNotNull(state.base.pending)
         if (kind == ActivityKind.DUEL) {
@@ -137,3 +130,11 @@ private fun CampaignSessionV2.enter(cmd: CampaignCommand, director: StoryPort, a
     cmd.fields()
     return copy(base = base.copy(phase = CampaignPhase.PLAY))
 }
+
+private fun CampaignSessionV2.cancelActivity(cmd: CampaignCommand) = copy(
+    base = base.copy(answer = null, pending = null, plan = null),
+    activity = null,
+    residents = residents.copy(pending = null),
+    market = market?.copy(quote = null),
+    services = services?.cancel(base, cmd),
+)
