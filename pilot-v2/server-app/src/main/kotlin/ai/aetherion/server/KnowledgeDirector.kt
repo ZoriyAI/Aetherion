@@ -29,10 +29,16 @@ internal class KnowledgeDirector(
         return next.propose(role, scene.toString())
     }
 
+    private fun focusedReview(role: StoryRole, scene: ObjectNode): Boolean = when (role) {
+        StoryRole.GM -> scene.has("reviewAccounts")
+        StoryRole.TACTIC -> scene.has("parleyVoice")
+        else -> false
+    }
+
     private fun enriched(role: StoryRole, original: String): ObjectNode? {
         val data = try {
             val scene = trialJson.readTree(original) as ObjectNode
-            if (role == StoryRole.TACTIC && scene.has("parleyVoice")) return null
+            if (focusedReview(role, scene)) return null
             scene.set<ObjectNode>("rulesReference", trialJson.valueToTree(DirectorRules.brief(role, scene)))
             scene
         } catch (_: Exception) {

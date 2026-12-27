@@ -16,18 +16,12 @@ internal object CampaignContinuity {
         val privatePositions = state.privateStoryPositions()
         val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
         val older = publicRecords.dropLast(6)
-        val selected = involved.flatMap { seat ->
-            val records = older.filter { it.value.hero.seat == seat }
-            listOfNotNull(records.firstOrNull(), records.lastOrNull())
-        }
-        val decisions = older.filter { it.value.hero.thread != null }
-            .groupBy { it.value.hero.seat to it.value.hero.thread }.values.map { it.last() }
-        val fixed = (selected + decisions).distinctBy { it.index }
-        val matched = PublicHistoryLookup.supplement(line, older, fixed)
-        val evidence = (fixed + matched).sortedBy { it.index }.map {
+        val fixed = fixedExcerpts(older, involved)
+        val matched = PublicHistoryLookup.select(line, older, fixed, publicRecords.takeLast(6))
+        val evidence = (fixed + matched.excerpts).sortedBy { it.index }.map {
             PublicStoryEvidence(it.index + 1, it.value.hero, it.value.gm)
         }
-        return mapOf(
+        val result = mutableMapOf<String, Any>(
             "publicHistorySize" to publicRecords.size,
             "partyDecisions" to partyDecisions(story),
             "evidence" to evidence,
@@ -40,6 +34,18 @@ internal object CampaignContinuity {
                 )
             },
         )
+        if (matched.outcomes.isNotEmpty()) result["relatedOutcomes"] = matched.outcomes
+        return result
+    }
+
+    private fun fixedExcerpts(older: List<IndexedValue<Exchange>>, involved: Set<String>): List<IndexedValue<Exchange>> {
+        val selected = involved.flatMap { seat ->
+            val records = older.filter { it.value.hero.seat == seat }
+            listOfNotNull(records.firstOrNull(), records.lastOrNull())
+        }
+        val decisions = older.filter { it.value.hero.thread != null }
+            .groupBy { it.value.hero.seat to it.value.hero.thread }.values.map { it.last() }
+        return (selected + decisions).distinctBy { it.index }
     }
 
     /** Separate an unanswered invitation from a refusal. Only discuss threads already acted on. */

@@ -51,7 +51,7 @@ internal class CampaignSpeech(
         val raw = director.propose(StoryRole.GM, context)
         if (line.kind == MoveKind.QUESTION) {
             return modelOutput {
-                val offer = decodeStory(raw, SceneOffer::class.java)
+                val offer = reviewNewsConflict(decodeStory(raw, SceneOffer::class.java), context, director)
                 if (offer.serviceQuestion()) {
                     hire.resolve(state, line, cmd, offer.kind)
                 } else if (offer.kind.startsWith("NEWS_")) {

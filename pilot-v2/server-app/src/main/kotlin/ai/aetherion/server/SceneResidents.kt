@@ -131,3 +131,10 @@ internal data class SceneResidents(
         }
     }
 }
+
+/** A resident's account requires one listener. A rejected name never defaults to a neighbour. */
+internal fun SceneResidents.questionWitness(world: Setting, words: String): ResidentKey? {
+    val named = mentioned(world, words)
+    val candidates = if (named.isEmpty()) keys() else named - speechExcluded(world, words).toSet()
+    return candidates.singleOrNull()?.takeIf { it in available() && !ambiguous(world, it) }
+}

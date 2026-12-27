@@ -54,7 +54,8 @@ internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
             val hero = HeroLine("p1", MoveKind.FREE, null, phrase)
             IndexedValue(index, Exchange(hero, Narration(NarrationKind.SCENE, "Quiet.", "No change.")))
         }
-        return PublicHistoryLookup.supplement(HeroLine("p2", kind, null, words), records, emptyList()).map { it.index }.sorted()
+        val line = HeroLine("p2", kind, null, words)
+        return PublicHistoryLookup.select(line, records, emptyList(), emptyList()).excerpts.map { it.index }.sorted()
     }
 
     @Test
@@ -74,8 +75,9 @@ internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
         }
         for (kind in listOf(MoveKind.FREE, MoveKind.QUESTION)) {
             val line = HeroLine("p2", kind, null, "Cobalt mirror")
-            assertEquals(listOf(1, 0), PublicHistoryLookup.supplement(line, records, emptyList()).map { it.index })
-            assertTrue(PublicHistoryLookup.supplement(line.copy(words = "Grey roof"), records, emptyList()).isEmpty())
+            assertEquals(listOf(1, 0), PublicHistoryLookup.select(line, records, emptyList(), emptyList()).excerpts.map { it.index })
+            val common = line.copy(words = "Grey roof")
+            assertTrue(PublicHistoryLookup.select(common, records, emptyList(), emptyList()).excerpts.isEmpty())
         }
     }
 

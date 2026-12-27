@@ -10,6 +10,7 @@ internal class ServiceTopics(private val game: CampaignSessionV2, line: HeroLine
     private val mentioned = cast.mentioned(world, line.words)
     private val eligible = cast.available().filterNot { cast.ambiguous(world, it) }
     val witness = when {
+        line.kind == MoveKind.QUESTION -> cast.questionWitness(world, line.words)
         SceneResidents.hasExclusion(line.words) -> null
         mentioned.isEmpty() && cast.keys().size == 1 -> eligible.singleOrNull()
         else -> mentioned.singleOrNull()?.takeIf { it in eligible }

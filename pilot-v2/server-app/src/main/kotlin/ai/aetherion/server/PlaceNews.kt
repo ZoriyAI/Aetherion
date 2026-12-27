@@ -1,18 +1,33 @@
 package ai.aetherion.server
 
+import ai.aetherion.ai.StoryPort
+import ai.aetherion.ai.StoryRole
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
+
+/** A filled-in answer and a request to reveal testimony disagree. Never supply the unused testimony for review. */
+internal fun reviewNewsConflict(first: SceneOffer, context: String, director: StoryPort): SceneOffer {
+    if (!first.kind.startsWith("NEWS_") || first.reply.isEmpty()) return first
+    val data = trialJson.readTree(context)
+    require(first.development.isEmpty() && data.path("newsTopics").has(first.kind))
+    val accounts = data.path("continuity").path("relatedOutcomes")
+    if (accounts.isEmpty) return first
+    val request = trialJson.createObjectNode()
+    for (key in listOf("people", "newsTopics", "recent")) request.set<JsonNode>(key, data.required(key))
+    request.set<JsonNode>("reviewAccounts", accounts)
+    request.set<JsonNode>("current", data.required("current"))
+    val raw = director.propose(StoryRole.GM, request.toString())
+    val resolved = decodeStory(raw, SceneOffer::class.java)
+    require(resolved.development.isEmpty())
+    require(resolved.kind == "ANSWER" || (resolved.kind == first.kind && resolved.reply.isEmpty()))
+    return resolved
+}
 
 /** Routing receives names only. Private reports never enter the GM prompt or vector recall. */
 internal class PlaceNews(private val game: CampaignSessionV2, line: HeroLine) {
     private val world = game.base.story.world
     private val cast = game.residents
-    private val named = cast.mentioned(world, line.words)
-    private val available = cast.available().filterNot { cast.ambiguous(world, it) }
-    private val addressed = when {
-        named.isEmpty() && available.size == 1 -> available.single()
-        named.size == 1 -> named.single().takeIf { it in available && it !in cast.excluded(world, line.words) }
-        else -> null
-    }
+    private val addressed = cast.questionWitness(world, line.words)
 
     fun topics(): Map<String, String> = when {
         game.placeHistory == null -> emptyMap()

@@ -102,7 +102,7 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
     val task = normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
-    return task + LocalJourneyStory.questionGuide(role, data)
+    return task + LocalAccountStory.relatedGuide(role, data) + LocalJourneyStory.questionGuide(role, data)
 }
 
 private fun identityInstruction(role: StoryRole, data: JsonNode): String {
@@ -143,6 +143,7 @@ private fun ObjectNode.moveToEnd(field: String) {
 }
 
 private fun specificNarration(role: StoryRole, data: JsonNode, resultGuide: String): String? {
+    if (role == StoryRole.GM && data.has("reviewAccounts")) return LocalAccountStory.REVIEW_ACCOUNTS
     if (role == StoryRole.GM && data.has("articleKeys")) {
         return "Только классификация вопроса. Выбери наиболее подходящий ключ из articleKeys в поле reply. " +
             "Прямое совпадение названия предмета или заклинания в gmReferences важнее общего правила. " +

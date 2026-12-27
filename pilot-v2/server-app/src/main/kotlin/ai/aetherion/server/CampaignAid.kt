@@ -40,9 +40,8 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
     private val story = game.base.story
     private val known = game.journey?.deeds.orEmpty()
     private val received = game.receivedHelp()
-    private val listeners = game.residents.available().filterNot { game.residents.ambiguous(story.world, it) }
     private val addressed = game.residents.mentioned(story.world, line.words)
-    private val questions = listeners.filter { addressed.isEmpty() || addressed.singleOrNull() == it }.associateBy { "ASK_" + it.name }
+    private val listener = game.residents.questionWitness(story.world, line.words)
 
     fun topics(): Map<String, String> = if (game.journey == null && received.isEmpty()) {
         emptyMap()
@@ -52,14 +51,13 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
                 put("MY_AID", "Моя помощь")
                 put("MY_AID_AND_PURCHASES", "Моя помощь и покупки")
             }
-            questions.forEach { (topic, key) -> put(topic, game.residents.person(key, story.world)) }
+            listener?.let { put("ASK_" + it.name, game.residents.person(it, story.world)) }
         }
     }
 
     fun answer(topic: String): String? {
         if (topic !in topics()) return null
-        val person = questions[topic]
-        if (person != null) return witness(person)
+        if (topic.startsWith("ASK_")) return witness(requireNotNull(listener))
         val memory = describe(game.myDeeds())
         if (topic == "MY_AID") return memory
         val purchases = game.myPurchases()
