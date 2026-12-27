@@ -1,0 +1,29 @@
+{
+  "distSha256": "56bd29f4f7faaa2d5306671205131d4d1920b6905ee6ced231f155a47ad87655",
+  "humanTable": "NOT_RUN",
+  "i18n": 46,
+  "jvmByModule": {
+    "ai-director": 147,
+    "arch-tests": 23,
+    "catalog-store": 174,
+    "core-rules": 162,
+    "observer-projection": 12,
+    "server-app": 779,
+    "world-skin": 14
+  },
+  "jvmCount": 1311,
+  "jvmErrors": 0,
+  "jvmSkipped": 0,
+  "lan": 64,
+  "mobile": 308,
+  "modelsWithSyntheticSeeds": 20,
+  "otherTrialsExcluded": {
+    "changeVenue": 2,
+    "personalRefusal": 2,
+    "withdrawAndLeave": 2
+  },
+  "physicalPhone": "NOT_RUN",
+  "serverJarSha256": "a037663f53c06c37c853bbad874154c2b026abc187fe21cb848a788e3fe91006",
+  "tidesScripted": 25,
+  "tree": "b4681c62215523ddb2985dc8ae439fad69121d71"
+}

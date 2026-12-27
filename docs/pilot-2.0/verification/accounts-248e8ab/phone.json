@@ -1,0 +1,35 @@
+{
+  "samples": [
+    {
+      "locale": "RU",
+      "width": 390,
+      "height": 844,
+      "seed": "4-rumour",
+      "revision": 61,
+      "seat": "p3",
+      "sourceHash": "f1103da9d248b64fa7afa8cd97f4ed10ebffc1aa1f3fa727abcd7838706401cf",
+      "unchangedStory": 36,
+      "answer": "Лазурный штихель: медная пряжка больше не подходит. Подтверждён залог — костяной гребень.",
+      "reload": true,
+      "writes": [
+        "SPEAK"
+      ]
+    },
+    {
+      "locale": "EN",
+      "width": 412,
+      "height": 915,
+      "seed": "1-cancelled",
+      "revision": 44,
+      "seat": "p1",
+      "sourceHash": "ddd0202dce6acf6e95a029c2dbcadd5a327264d68a87c1b31d5dd5be8c776d71",
+      "unchangedStory": 36,
+      "answer": "Лазурный штихель: выдача отменена без замены. Нового залога нет.",
+      "reload": true,
+      "writes": [
+        "SPEAK"
+      ]
+    }
+  ],
+  "hash": "a037663f53c06c37c853bbad874154c2b026abc187fe21cb848a788e3fe91006"
+}
