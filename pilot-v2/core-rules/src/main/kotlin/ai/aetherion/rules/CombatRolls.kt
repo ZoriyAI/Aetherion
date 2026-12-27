@@ -45,6 +45,7 @@ data class TestResult(
     val critical: Boolean = false,
     val advantage: Boolean = false,
     val automaticFailure: Boolean = false,
+    val disadvantage: Boolean = false,
 )
 
 /** Modifiers supplied by the server after applicability checks for this test. */
@@ -74,6 +75,7 @@ internal class CombatRolls(private val dice: DicePort) {
             hit,
             isCritical(attack, hit, face, effects),
             Modifier.Advantage in effects && Modifier.Disadvantage !in effects,
+            disadvantage = Modifier.Disadvantage in effects && Modifier.Advantage !in effects,
         )
     }
 

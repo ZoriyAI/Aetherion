@@ -27,7 +27,15 @@ internal fun ObjectNode.influenceFields(encode: Boolean) {
         require(it is ObjectNode)
         if (encode && it.path("influence").isNull) it.remove("influence")
         if (!encode && !it.has("influence")) it.putNull("influence")
+        it.sneakField(encode)
     }
+}
+
+private fun ObjectNode.sneakField(encode: Boolean) {
+    if (!encode && !has("sneakOffer")) putNull("sneakOffer")
+    val marker = path("sneakOffer")
+    require(marker.isNull || marker.isBoolean && marker.booleanValue())
+    if (encode && marker.isNull) remove("sneakOffer")
 }
 
 internal fun CampaignBattleFrame.influence(
@@ -37,7 +45,7 @@ internal fun CampaignBattleFrame.influence(
     terms: InfluenceTerms,
     target: ActorId,
 ): CampaignBattleFrame {
-    require(!deathSaveDue && sheet.hero == next)
+    require(pendingSneak == null && !deathSaveDue && sheet.hero == next)
     val trigger = Trigger(next, target, TurnId("battle-" + order.round + "-" + order.index))
     val action = Influence(terms.reception, terms.attitude, terms.skill, profile.npcIntelligence)
     val result = action.resolve(combat, state, trigger, sheet.skills().delegate)
@@ -62,8 +70,7 @@ internal fun CampaignBattleFrame.readyForPeace(heroes: Set<ActorId>): Boolean {
     val units = state.fighters
     return willing.isNotEmpty() &&
         next in heroes &&
-        state.window == null &&
-        state.awaitingConcentration == null &&
+        !waitingForCombatChoice() &&
         units.all { (id, unit) ->
             if (id in heroes) {
                 unit.actor.hp.value > 0 || unit.death.dead || unit.death.stable

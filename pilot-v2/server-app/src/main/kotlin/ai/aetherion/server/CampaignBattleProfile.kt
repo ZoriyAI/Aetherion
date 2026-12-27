@@ -45,6 +45,8 @@ internal class CampaignBattleProfile(
 
     fun armed(sheet: CharacterSheet) = sheet.held?.let { it.owner == sheet.hero.raw && weapons.supports(it) } == true
 
+    fun finesse(sheet: CharacterSheet) = armed(sheet) && weapons.finesse(requireNotNull(sheet.held))
+
     fun versatile(sheet: CharacterSheet) = armed(sheet) && weapon(sheet).twoHandedStrike != null
 
     fun weapon(sheet: CharacterSheet, twoHands: Boolean = false): MeleeOption {

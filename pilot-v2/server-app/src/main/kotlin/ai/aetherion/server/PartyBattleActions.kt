@@ -4,7 +4,6 @@ import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.Condition
-import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Trigger
@@ -69,21 +68,8 @@ internal class PartyBattleActions(
         val paid = spendAction(frame)
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
         val attack = combat.apply(armored, trigger, Effect.AttackRoll(choice.attackBonus, choice.sight))
-        val after = combat.apply(attack, trigger, Effect.DealDamage(choice.strike, choice.damageBonus, DamageBasis.ATTACK))
-        val affected = if (mastery == null) {
-            after
-        } else {
-            PartyWeaponMastery.resolve(
-                after,
-                trigger,
-                requireNotNull(sheet),
-                mastery,
-                requireNotNull(attack.test).success,
-                combat,
-            )
-        }
-        val state = if (sheet == null) affected else CampaignBattleArmor.clear(affected, sheet)
-        return frame.copy(state = state, hit = requireNotNull(attack.test).success, damage = after.impact?.taken ?: 0)
+        val sneak = if (weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null
+        return WeaponHit(trigger, choice, mastery).resolve(frame.copy(state = attack), combat, sheet, sneak)
     }
 
     private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(

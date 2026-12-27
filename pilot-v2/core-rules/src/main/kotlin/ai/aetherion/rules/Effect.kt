@@ -29,7 +29,12 @@ sealed interface Effect {
     data class DeathSave(val bonus: Int) : Check
 
     sealed interface Health : Effect
-    data class DealDamage(val strike: WeaponStrike, val bonus: Int = 0, val result: DamageBasis = DamageBasis.DIRECT) : Health
+    data class DealDamage(
+        val strike: WeaponStrike,
+        val bonus: Int = 0,
+        val result: DamageBasis = DamageBasis.DIRECT,
+        val sneak: SneakAttack? = null,
+    ) : Health
     data class Heal(val amount: Int) : Health
     data class GrantTempHp(val amount: Int, val replace: Boolean) : Health
     data class ModifyMaxHp(val delta: Int) : Health

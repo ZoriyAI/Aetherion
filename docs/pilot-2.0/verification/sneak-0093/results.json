@@ -1,0 +1,912 @@
+{
+  "baseline": "f0a49c3e986c13b091fbca0ef0fdd9d53eb95596",
+  "cleanBuildInputTree": "31397a0c7c37097929ad08f214abab537648ddc9",
+  "jarSha256": "17419b58e39bfb503a3de4a6113ddeb65bca0522ef0da382e727c3e5780f2299",
+  "zipSha256": "15055cfd549e842788f469ccf8833ffaab11bce03fb0af2b7eae7ae4f8394b6f",
+  "physicalPhone": false,
+  "humanTable": false,
+  "providerForSeed": "SCRIPTED",
+  "tests": {
+    "jvm": {
+      "arch-tests": {
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observer-projection": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "server-app": {
+        "tests": 885,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "core-rules": {
+        "tests": 196,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ai-director": {
+        "tests": 154,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "catalog-store": {
+        "tests": 180,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "world-skin": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "mobile": {
+      "tests": 432,
+      "pass": 432,
+      "fail": 0,
+      "skipped": 0
+    },
+    "lan": {
+      "tests": 64,
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0
+    },
+    "i18n": {
+      "tests": 46,
+      "pass": 46,
+      "fail": 0,
+      "skipped": 0
+    },
+    "gradleCleanBuild": true,
+    "distribution": [
+      "unzip",
+      "python"
+    ],
+    "recall": true,
+    "skills": true,
+    "characterTables": true,
+    "spellConcentration": true,
+    "campaignTides": {
+      "stepsPassed": 25,
+      "jvms": 4,
+      "provider": "SCRIPTED"
+    },
+    "preFix": {
+      "failures": 9,
+      "tests": 12,
+      "speechRegression": true
+    },
+    "mutation": {
+      "retainPreviousTurnUse": "DETECTED: SneakAttackTurnTest"
+    }
+  },
+  "shots": {
+    "RU-390-apply-pending-history.png": "027b67c8660b9c1567250825c6ba928066dfe6f9d3aadca079a0b48d50dcfd66",
+    "RU-390-apply-pending.png": "899d534c8f581627ae9afb45cc2e43ffe3d2a45aece2e174cf0653293e5ffdc3",
+    "RU-390-apply-resolved.png": "60f2731020d8103dc329ee39a9e7f5ec17137e807ce4b580bb239e60106320d8",
+    "RU-390-decline-resolved.png": "16889f6c2c12ffb8bb482494404f00bfec8f821f17af7281bb18381a8e0dff92",
+    "RU-412-apply-pending-history.png": "bae7039d93e5e1c01e0199f7f193e560ed9ef40e55272d9641b45b64a0d999b4",
+    "RU-412-apply-pending.png": "74c8d0a1c6e4ca3cc74f66f9bb8e33a8bd5bd1f71de71e441c2466c4b664da85",
+    "RU-412-apply-resolved.png": "dec0cb2d9c741748e3b44d488f9199731c547bfadcbd081fd2af38fb1bdd536f",
+    "RU-412-decline-resolved.png": "5bf2015867216b55e63fc9738e3aa2e919ad26b8f7beec732db76ea6ac0915d0",
+    "RU-390-apply-pending-reload.png": "26785747f33d7789faeba19dcc7b066fe490a18c598d0370eeab5cccc9099ecf",
+    "RU-390-apply-resolved-restart.png": "a4aa81026dfc9bdd3fb2931bc29f10fba5a2308a36186887b57faec4bbdb98ed",
+    "RU-412-apply-pending-reload.png": "184e7217f8d462d53cee6da74ca6a9e573da6e3e9a0baaddd0feb295431da743",
+    "EN-390-apply-pending-history.png": "076fa3012e01490d945e7c967a5427af7dacd8ef94d5e2025a7fdc67f1cfad77",
+    "EN-390-apply-pending.png": "f8603fc58b5e40a45a6d37dfb370c59de13692e39eed3c1aa1ab3b879f4c614c",
+    "EN-390-apply-resolved.png": "84372e6ce37b9c23468dbf9b2aa66d08c6d7be9338561dd49a21f47d7322bae4",
+    "EN-390-decline-resolved.png": "8c03834adc1da086f3a26ddbea895eb29658f649906621ba0d6d5ab74416d770",
+    "EN-412-apply-pending-history.png": "5ba66f5c6713b4035372bfc1b084dda57b4e41a4eb82321a5e90eb33a78a68ac",
+    "EN-412-apply-pending.png": "ed1d18934892214f9a77336b6d2c0672ec78ef27f43b04eaa907c75776a682d4",
+    "EN-412-apply-resolved.png": "c0cb282495d56319ac089e9e13ecc17263726a913a7473235fdfe42faff062f9",
+    "EN-412-decline-resolved.png": "c37dfb6b01204c4b15745959adf935797ea3ac75ecc7f4c951019548d87ffca4",
+    "EN-390-apply-pending-reload.png": "edbcab77c573027eb65e3c88f823b0240df5eaf9d0327e3d90d931f14ae2b562",
+    "EN-390-apply-resolved-restart.png": "dc3b3f43e70b7be666a705f6e446ef77d0f49df7794254186358a5d0c541f194",
+    "EN-412-apply-pending-reload.png": "b2f8315c0a96af3c8d644225506e0328905d13b4a2db2f1face0bfb3777fac60",
+    "EN-412-apply-resolved-reload.png": "302ef172432d888505a7c6a32592441843782d40ad64cc180513914dea8fd677"
+  },
+  "captures": {
+    "RU-390-apply-pending-history.png": "RU-390-apply-pending-history.png",
+    "RU-390-apply-pending.png": "RU-390-apply-pending.png",
+    "RU-390-apply-resolved.png": "RU-390-apply-resolved.png",
+    "RU-390-decline-pending-history.png": "RU-390-apply-pending-history.png",
+    "RU-390-decline-pending.png": "RU-390-apply-pending.png",
+    "RU-390-decline-resolved.png": "RU-390-decline-resolved.png",
+    "RU-412-apply-pending-history.png": "RU-412-apply-pending-history.png",
+    "RU-412-apply-pending.png": "RU-412-apply-pending.png",
+    "RU-412-apply-resolved.png": "RU-412-apply-resolved.png",
+    "RU-412-decline-pending-history.png": "RU-412-apply-pending-history.png",
+    "RU-412-decline-pending.png": "RU-412-apply-pending.png",
+    "RU-412-decline-resolved.png": "RU-412-decline-resolved.png",
+    "RU-390-apply-pending-reload.png": "RU-390-apply-pending-reload.png",
+    "RU-390-apply-pending-restart.png": "RU-390-apply-pending-reload.png",
+    "RU-390-apply-resolved-reload.png": "RU-390-apply-resolved.png",
+    "RU-390-apply-resolved-restart.png": "RU-390-apply-resolved-restart.png",
+    "RU-390-decline-pending-reload.png": "RU-390-apply-pending-reload.png",
+    "RU-390-decline-pending-restart.png": "RU-390-apply-pending-reload.png",
+    "RU-390-decline-resolved-reload.png": "RU-390-decline-resolved.png",
+    "RU-390-decline-resolved-restart.png": "RU-390-decline-resolved.png",
+    "RU-412-apply-pending-reload.png": "RU-412-apply-pending-reload.png",
+    "RU-412-apply-pending-restart.png": "RU-412-apply-pending-reload.png",
+    "RU-412-apply-resolved-reload.png": "RU-412-apply-resolved.png",
+    "RU-412-apply-resolved-restart.png": "RU-412-apply-resolved.png",
+    "RU-412-decline-pending-reload.png": "RU-412-apply-pending-reload.png",
+    "RU-412-decline-pending-restart.png": "RU-412-apply-pending-reload.png",
+    "RU-412-decline-resolved-reload.png": "RU-412-decline-resolved.png",
+    "RU-412-decline-resolved-restart.png": "RU-412-decline-resolved.png",
+    "EN-390-apply-pending-history.png": "EN-390-apply-pending-history.png",
+    "EN-390-apply-pending.png": "EN-390-apply-pending.png",
+    "EN-390-apply-resolved.png": "EN-390-apply-resolved.png",
+    "EN-390-decline-pending-history.png": "EN-390-apply-pending-history.png",
+    "EN-390-decline-pending.png": "EN-390-apply-pending.png",
+    "EN-390-decline-resolved.png": "EN-390-decline-resolved.png",
+    "EN-412-apply-pending-history.png": "EN-412-apply-pending-history.png",
+    "EN-412-apply-pending.png": "EN-412-apply-pending.png",
+    "EN-412-apply-resolved.png": "EN-412-apply-resolved.png",
+    "EN-412-decline-pending-history.png": "EN-412-apply-pending-history.png",
+    "EN-412-decline-pending.png": "EN-412-apply-pending.png",
+    "EN-412-decline-resolved.png": "EN-412-decline-resolved.png",
+    "EN-390-apply-pending-reload.png": "EN-390-apply-pending-reload.png",
+    "EN-390-apply-pending-restart.png": "EN-390-apply-pending-reload.png",
+    "EN-390-apply-resolved-reload.png": "EN-390-apply-resolved.png",
+    "EN-390-apply-resolved-restart.png": "EN-390-apply-resolved-restart.png",
+    "EN-390-decline-pending-reload.png": "EN-390-apply-pending-reload.png",
+    "EN-390-decline-pending-restart.png": "EN-390-apply-pending-reload.png",
+    "EN-390-decline-resolved-reload.png": "EN-390-decline-resolved.png",
+    "EN-390-decline-resolved-restart.png": "EN-390-decline-resolved.png",
+    "EN-412-apply-pending-reload.png": "EN-412-apply-pending-reload.png",
+    "EN-412-apply-pending-restart.png": "EN-412-apply-pending-reload.png",
+    "EN-412-apply-resolved-reload.png": "EN-412-apply-resolved-reload.png",
+    "EN-412-apply-resolved-restart.png": "EN-412-apply-resolved.png",
+    "EN-412-decline-pending-reload.png": "EN-412-apply-pending-reload.png",
+    "EN-412-decline-pending-restart.png": "EN-412-apply-pending-reload.png",
+    "EN-412-decline-resolved-reload.png": "EN-412-decline-resolved.png",
+    "EN-412-decline-resolved-restart.png": "EN-412-decline-resolved.png"
+  },
+  "locales": {
+    "RU": {
+      "pending": {
+        "provider": "SCRIPTED",
+        "playerController": "SCRIPTED",
+        "locale": "RU",
+        "stage": "CONFIRMED_HIT_BEFORE_DAMAGE",
+        "sneak": {
+          "target": "Рада",
+          "dice": 1,
+          "critical": false,
+          "opportunity": false
+        },
+        "reconstructedRevisions": 18,
+        "attack": {
+          "owner": "p1",
+          "key": "WEAPON:resident:opening",
+          "rolls": [
+            {
+              "sides": 20,
+              "result": 17
+            }
+          ],
+          "influence": null,
+          "sneakOffer": true
+        },
+        "revision": 18,
+        "realAttackFaces": [
+          {
+            "sides": 20,
+            "result": 17
+          }
+        ]
+      },
+      "branches": [
+        {
+          "use": true,
+          "decision": {
+            "owner": "p1",
+            "key": "SNEAK_ATTACK",
+            "rolls": [
+              {
+                "sides": 4,
+                "result": 4
+              },
+              {
+                "sides": 6,
+                "result": 2
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null
+          },
+          "damage": 8,
+          "exactReplayAfterNewJvm": true,
+          "conflictingOperationRejected": true,
+          "invalidAndOtherSeatRejected": true,
+          "continuePreservedDecision": true,
+          "reconstructedRevisions": 20,
+          "streamProcesses": 3
+        },
+        {
+          "use": false,
+          "decision": {
+            "owner": "p1",
+            "key": "SKIP_SNEAK",
+            "rolls": [
+              {
+                "sides": 4,
+                "result": 3
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null
+          },
+          "damage": 5,
+          "exactReplayAfterNewJvm": true,
+          "conflictingOperationRejected": true,
+          "invalidAndOtherSeatRejected": true,
+          "continuePreservedDecision": true,
+          "reconstructedRevisions": 20,
+          "streamProcesses": 3
+        }
+      ],
+      "browser": [
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "apply-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SNEAK_ATTACK"
+              },
+              "expected": 18
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 4
+            },
+            {
+              "sides": 6,
+              "result": 2
+            }
+          ],
+          "damage": 8,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "RU-390-apply-pending.png",
+            "RU-390-apply-pending-reload.png",
+            "RU-390-apply-pending-restart.png",
+            "RU-390-apply-pending-history.png",
+            "RU-390-apply-resolved.png",
+            "RU-390-apply-resolved-reload.png",
+            "RU-390-apply-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "decline-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SKIP_SNEAK"
+              },
+              "expected": 18
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 2
+            }
+          ],
+          "damage": 4,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "RU-390-decline-pending.png",
+            "RU-390-decline-pending-reload.png",
+            "RU-390-decline-pending-restart.png",
+            "RU-390-decline-pending-history.png",
+            "RU-390-decline-resolved.png",
+            "RU-390-decline-resolved-reload.png",
+            "RU-390-decline-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "apply-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SNEAK_ATTACK"
+              },
+              "expected": 18
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 4
+            },
+            {
+              "sides": 6,
+              "result": 3
+            }
+          ],
+          "damage": 9,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "RU-412-apply-pending.png",
+            "RU-412-apply-pending-reload.png",
+            "RU-412-apply-pending-restart.png",
+            "RU-412-apply-pending-history.png",
+            "RU-412-apply-resolved.png",
+            "RU-412-apply-resolved-reload.png",
+            "RU-412-apply-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "decline-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SKIP_SNEAK"
+              },
+              "expected": 18
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 3
+            }
+          ],
+          "damage": 5,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "RU-412-decline-pending.png",
+            "RU-412-decline-pending-reload.png",
+            "RU-412-decline-pending-restart.png",
+            "RU-412-decline-pending-history.png",
+            "RU-412-decline-resolved.png",
+            "RU-412-decline-resolved-reload.png",
+            "RU-412-decline-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        }
+      ],
+      "choiceProviderCalls": 0,
+      "sourceUnchanged": true
+    },
+    "EN": {
+      "pending": {
+        "provider": "SCRIPTED",
+        "playerController": "SCRIPTED",
+        "locale": "EN",
+        "stage": "CONFIRMED_HIT_BEFORE_DAMAGE",
+        "sneak": {
+          "target": "Rada",
+          "dice": 1,
+          "critical": false,
+          "opportunity": false
+        },
+        "reconstructedRevisions": 16,
+        "attack": {
+          "owner": "p1",
+          "key": "WEAPON:resident:opening",
+          "rolls": [
+            {
+              "sides": 20,
+              "result": 9
+            }
+          ],
+          "influence": null,
+          "sneakOffer": true
+        },
+        "revision": 16,
+        "realAttackFaces": [
+          {
+            "sides": 20,
+            "result": 9
+          }
+        ]
+      },
+      "branches": [
+        {
+          "use": true,
+          "decision": {
+            "owner": "p1",
+            "key": "SNEAK_ATTACK",
+            "rolls": [
+              {
+                "sides": 4,
+                "result": 1
+              },
+              {
+                "sides": 6,
+                "result": 3
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null
+          },
+          "damage": 6,
+          "exactReplayAfterNewJvm": true,
+          "conflictingOperationRejected": true,
+          "invalidAndOtherSeatRejected": true,
+          "continuePreservedDecision": true,
+          "reconstructedRevisions": 18,
+          "streamProcesses": 3
+        },
+        {
+          "use": false,
+          "decision": {
+            "owner": "p1",
+            "key": "SKIP_SNEAK",
+            "rolls": [
+              {
+                "sides": 4,
+                "result": 3
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null
+          },
+          "damage": 5,
+          "exactReplayAfterNewJvm": true,
+          "conflictingOperationRejected": true,
+          "invalidAndOtherSeatRejected": true,
+          "continuePreservedDecision": true,
+          "reconstructedRevisions": 18,
+          "streamProcesses": 3
+        }
+      ],
+      "browser": [
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "apply-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SNEAK_ATTACK"
+              },
+              "expected": 16
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 3
+            },
+            {
+              "sides": 6,
+              "result": 3
+            }
+          ],
+          "damage": 8,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "EN-390-apply-pending.png",
+            "EN-390-apply-pending-reload.png",
+            "EN-390-apply-pending-restart.png",
+            "EN-390-apply-pending-history.png",
+            "EN-390-apply-resolved.png",
+            "EN-390-apply-resolved-reload.png",
+            "EN-390-apply-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "decline-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SKIP_SNEAK"
+              },
+              "expected": 16
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 2
+            }
+          ],
+          "damage": 4,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "EN-390-decline-pending.png",
+            "EN-390-decline-pending-reload.png",
+            "EN-390-decline-pending-restart.png",
+            "EN-390-decline-pending-history.png",
+            "EN-390-decline-resolved.png",
+            "EN-390-decline-resolved-reload.png",
+            "EN-390-decline-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "apply-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SNEAK_ATTACK"
+              },
+              "expected": 16
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 2
+            },
+            {
+              "sides": 6,
+              "result": 1
+            }
+          ],
+          "damage": 5,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "EN-412-apply-pending.png",
+            "EN-412-apply-pending-reload.png",
+            "EN-412-apply-pending-restart.png",
+            "EN-412-apply-pending-history.png",
+            "EN-412-apply-resolved.png",
+            "EN-412-apply-resolved-reload.png",
+            "EN-412-apply-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "decline-extra-damage",
+          "commands": [
+            {
+              "verb": "BATTLE",
+              "input": {
+                "order": "SKIP_SNEAK"
+              },
+              "expected": 16
+            }
+          ],
+          "writes": [
+            "BATTLE"
+          ],
+          "pendingBeforeDamage": true,
+          "explicitChoice": true,
+          "attackDiceRetained": true,
+          "critical": false,
+          "damageDice": [
+            {
+              "sides": 4,
+              "result": 3
+            }
+          ],
+          "damage": 5,
+          "choiceOmittedAfterward": true,
+          "mixedLocale": false,
+          "screenshots": [
+            "EN-412-decline-pending.png",
+            "EN-412-decline-pending-reload.png",
+            "EN-412-decline-pending-restart.png",
+            "EN-412-decline-pending-history.png",
+            "EN-412-decline-resolved.png",
+            "EN-412-decline-resolved-reload.png",
+            "EN-412-decline-resolved-restart.png"
+          ],
+          "recovery": [
+            {
+              "label": "pending",
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true,
+              "noImplicitChoice": true
+            },
+            {
+              "label": "resolved",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        }
+      ],
+      "choiceProviderCalls": 0,
+      "sourceUnchanged": true
+    }
+  },
+  "liveSpeech": {
+    "local": {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "cases": [
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": true,
+          "seconds": 37.41
+        },
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": true,
+          "seconds": 37.95
+        },
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": false,
+          "seconds": 43.68
+        }
+      ],
+      "pending": {
+        "rejectedAndRolledOnce": true,
+        "providerCalls": 0
+      },
+      "pendingVerifiedRevisions": 23,
+      "oldSaveExact": true,
+      "calls": [
+        "TACTIC",
+        "TACTIC",
+        "TACTIC"
+      ],
+      "continued": true,
+      "legacyVerifiedRevisions": 18
+    },
+    "cluster": {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "cases": [
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": true,
+          "seconds": 2.99
+        },
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": true,
+          "seconds": 6.7
+        },
+        {
+          "askOnly": true,
+          "unchanged": true,
+          "timingReminder": false,
+          "seconds": 6.0
+        }
+      ],
+      "pending": {
+        "rejectedAndRolledOnce": true,
+        "providerCalls": 0
+      },
+      "pendingVerifiedRevisions": 23,
+      "oldSaveExact": true,
+      "calls": [
+        "TACTIC",
+        "TACTIC",
+        "TACTIC"
+      ],
+      "continued": true,
+      "legacyVerifiedRevisions": 18
+    }
+  }
+}

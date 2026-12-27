@@ -37,6 +37,8 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
 
     fun supports(held: HeldWeapon) = BlueprintId(held.id) in entries
 
+    fun finesse(held: HeldWeapon) = WeaponProperty.FINESSE in entries.getValue(BlueprintId(held.id)).facts.properties
+
     fun forSale() = entries.keys.map { it.raw }
 
     fun price(id: String) = requireNotNull(entries[BlueprintId(id)]).priceCp

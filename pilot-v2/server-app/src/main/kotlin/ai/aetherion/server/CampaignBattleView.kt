@@ -21,6 +21,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (ended(frame)) return emptyList()
+        if (frame.pendingSneak != null) return sneakOrders
         if (frame.state.window != null) return reactions(frame)
         if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
         if (frame.deathSaveDue) return listOf(BattleOrder.DEATH_SAVE.name)

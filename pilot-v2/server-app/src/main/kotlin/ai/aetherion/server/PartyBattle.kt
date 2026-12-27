@@ -28,13 +28,14 @@ internal class PartyBattle(
 
     fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
         val actors = formation(game, log.challenge, log.initialHp)
-        var frame = engine.replayFaces(log.initiative, actors::start)
+        var frame = replayFaces(log.initiative, actors::start)
         val turn = mutableListOf(frame)
         var previous: PartyDecision? = null
         for (step in log.decisions) {
             require(step.owner == frame.next.raw)
             step.requireMindPredecessor(previous)
-            frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it, step.influence) }
+            val active = frame.copy(offerSneak = step.sneakOffer == true)
+            frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence) }.replayedOffer(step.sneakOffer)
             previous = step
             if (turn.last().order != frame.order) turn.clear()
             turn.add(frame)
@@ -49,8 +50,9 @@ internal class PartyBattle(
         if (key == "INFLUENCE_MIND") require(before.frame == resume(game, log).frame)
         val actors = formation(game, log.challenge, log.initialHp)
         val faces = mutableListOf<ThrownFace>()
-        val after = actors.play(before.frame, key, engine.recording(faces), terms)
-        val recorded = decision.copy(rolls = faces.toList())
+        val active = before.frame.copy(offerSneak = true)
+        val after = actors.play(active, key, engine.recording(faces), terms).copy(offerSneak = false)
+        val recorded = decision.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
         return summary(log.copy(decisions = log.decisions + recorded), actors, after).copy(turnFrames = turn)
     }
@@ -122,6 +124,7 @@ private class PartyField(
 
     fun legal(frame: CampaignBattleFrame): List<String> = when {
         outcome(frame) != null -> emptyList()
+        frame.pendingSneak != null -> sneakOrders
         frame.state.window != null -> reactionLegal(frame)
         frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
         frame.deathSaveDue -> listOf("DEATH_SAVE")
@@ -146,6 +149,7 @@ private class PartyField(
         val combat = engine(dice)
         require(outcome(frame) == null)
         if (terms != null) {
+            require(frame.pendingSneak == null)
             if (key == "INFLUENCE_MIND") {
                 return frame.influenceMind(sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance), dice)
             }
@@ -165,9 +169,8 @@ private class PartyField(
         val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null, spellSave = null)
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
-            "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
-            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H" ->
-                masteryAnswer(clean, key, movement)
+            in reactionOrders -> reactionAnswer(clean, key, movement)
+            in sneakOrders -> finishSneak(clean, combat, movement, verb)
             "CONCENTRATION_SAVE" -> movement.concentration(clean)
             "END_TURN" -> turns.advance(clean, dice)
             "DEATH_SAVE" -> turns.deathSave(clean, combat)
@@ -180,7 +183,21 @@ private class PartyField(
         return turns.afterInterrupt(resolved, dice)
     }
 
-    private fun masteryAnswer(frame: CampaignBattleFrame, key: String, movement: PartyBattleMovement): CampaignBattleFrame {
+    private fun finishSneak(
+        frame: CampaignBattleFrame,
+        combat: CombatEngine,
+        movement: PartyBattleMovement,
+        key: String,
+    ): CampaignBattleFrame {
+        val use = key == BattleOrder.SNEAK_ATTACK.name
+        if (requireNotNull(frame.pendingSneak).opportunity) return movement.finishSneak(frame, use)
+        return frame.finishStrike(sheets.getValue(frame.next), combat, use)
+    }
+
+    private fun reactionAnswer(frame: CampaignBattleFrame, key: String, movement: PartyBattleMovement): CampaignBattleFrame {
+        if (key in setOf("ACCEPT", "DECLINE", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H")) {
+            return movement.answer(frame, BattleOrder.valueOf(key))
+        }
         val order = if (key.endsWith("_2H")) BattleOrder.ACCEPT_WEAPON_2H else BattleOrder.ACCEPT_WEAPON
         return movement.answer(frame, order, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
     }
@@ -193,3 +210,8 @@ private fun PartyDecision.requireMindPredecessor(previous: PartyDecision?) {
     require(previous.owner == owner && previous.influence == influence)
     require(previous.rolls.any { it.sides == 20 })
 }
+
+private val reactionOrders = setOf(
+    "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE",
+    "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H",
+)

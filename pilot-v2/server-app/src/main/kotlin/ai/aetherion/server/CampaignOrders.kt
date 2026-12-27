@@ -25,6 +25,7 @@ internal data class Tactic(val order: String)
 
 internal class CampaignOrders(private val engine: CampaignBattle, private val director: StoryPort) {
     fun prepare(state: CampaignSessionV2, current: BattleOutcome, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        require(current.frame.pendingSneak == null || cmd.verb == CampaignVerb.BATTLE)
         val npc = current.next == "npc"
         require(npc || current.next == cmd.seat)
         val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line(inBattle = true) else null
@@ -53,6 +54,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         require(line.kind == MoveKind.FREE)
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
         val proposal = state.reviewFighterOrder(line, choose(state, current, line, targets))
+        state.sneakClarification(line, language)?.let { return it }
         if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
         return clarify(state, proposal?.let(BattleOrder::valueOf), language)
     }

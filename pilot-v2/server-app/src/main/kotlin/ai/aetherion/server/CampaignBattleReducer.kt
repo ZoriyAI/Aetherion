@@ -3,7 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.Condition
-import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
@@ -43,6 +42,10 @@ internal class CampaignBattleReducer(
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
         BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)
+        BattleOrder.SNEAK_ATTACK, BattleOrder.SKIP_SNEAK -> {
+            val use = order == BattleOrder.SNEAK_ATTACK
+            if (requireNotNull(frame.pendingSneak).opportunity) motion.finishSneak(frame, use) else frame.finishStrike(sheet, combat, use)
+        }
         BattleOrder.CONCENTRATION_SAVE -> motion.concentration(frame)
         BattleOrder.DEATH_SAVE -> deathSave(frame)
         else -> error("Expected a pending reaction or saving throw")
@@ -63,10 +66,8 @@ internal class CampaignBattleReducer(
             trigger,
             Effect.AttackRoll(option.attackBonus, option.sight),
         )
-        val hit = requireNotNull(attack.test).success
-        val damage = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
-        val after = combat.apply(attack, trigger, damage)
-        return frame.copy(state = CampaignBattleArmor.clear(after, sheet), hit = hit, damage = after.impact?.taken ?: 0)
+        val sneak = if (order == BattleOrder.STRIKE) null else frame.sneakCandidate(profile, sheet, emptySet())
+        return WeaponHit(trigger, option).resolve(frame.copy(state = attack), combat, sheet, sneak)
     }
 
     private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(

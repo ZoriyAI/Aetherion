@@ -60,7 +60,8 @@ private fun CampaignSessionV2.battleView(engine: CampaignBattle): Map<String, An
     val shared = groupEncounter(engine)
     if (shared != null) return shared.takeIf { base.active in it.actors }?.view(this)
     val duel = encounter(engine)?.takeIf { it.actor.hero == base.active } ?: return null
-    return duel.view + ("person" to residents.person(duel.journal.opponent, base.story.world))
+    val person = residents.person(duel.journal.opponent, base.story.world)
+    return duel.view + ("person" to person) + duel.frame.sneakView { person }
 }
 
 private fun CampaignSessionV2.activityView(kind: ActivityKind): Map<String, Any?> {

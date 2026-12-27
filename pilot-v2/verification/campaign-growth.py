@@ -192,8 +192,9 @@ def history_snapshot(snapshot):
     # A real term or position (including position zero) must still compare exactly.
     for encounter in ("battle", "party"):
         for decision in (tree.get(encounter) or {}).get("decisions", []):
-            if "influence" in decision and decision["influence"] is None:
-                decision.pop("influence")
+            for key in ("influence", "sneakOffer"):
+                if key in decision and decision[key] is None:
+                    decision.pop(key)
     market = tree.get("market") or {}
     if "privateHistoryBefore" in market and market["privateHistoryBefore"] is None:
         market.pop("privateHistoryBefore")

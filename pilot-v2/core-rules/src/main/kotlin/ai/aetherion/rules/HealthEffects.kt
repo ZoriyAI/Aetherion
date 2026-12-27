@@ -53,18 +53,30 @@ internal class HealthEffects(private val damage: DamageRules) {
         val test = state.test?.takeIf { it.trigger == trigger }
         val attack = op.result == DamageBasis.ATTACK
         val half = op.result == DamageBasis.SAVE_FOR_HALF
+        val sneak = checkedSneak(state, trigger, op)
         if (attack) {
             require(test?.kind == RollKind.ATTACK)
-            val ac = Math.addExact(target.armor(), requireNotNull(state.sight).defenseBonus)
-            if (!test.success || (test.natural != 20 && requireNotNull(test.total) < ac)) return state.copy(test = null, impact = null)
+            if (!state.attackHits(test)) return state.copy(test = null, impact = null)
         }
         if (half) require(test?.kind == RollKind.SAVING_THROW)
-        val (next, impact) = damage.apply(target, op.strike, op.bonus, attack && test?.critical == true, half && test?.success == true)
+        val (next, impact) = damage.apply(
+            target,
+            op.strike,
+            op.bonus,
+            attack && test?.critical == true,
+            half && test?.success == true,
+            sneak?.dice ?: 0,
+        )
         return state.replace(next).copy(
             test = null,
             impact = impact,
             awaitingConcentration = trigger.takeIf { impact.concentrationDc != null },
+            sneakAttackUsed = if (sneak == null) state.sneakAttackUsed else state.sneakAttackUsed + trigger.source,
         )
+    }
+
+    private fun checkedSneak(state: CombatState, trigger: Trigger, op: Effect.DealDamage): SneakAttack? = op.sneak?.also {
+        require(op.result == DamageBasis.ATTACK && it.eligible(state, trigger))
     }
 }
 

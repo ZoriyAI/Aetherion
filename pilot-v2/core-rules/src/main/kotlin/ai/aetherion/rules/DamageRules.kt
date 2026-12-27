@@ -1,6 +1,7 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.DamageType
+import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.WeaponStrike
 
@@ -14,8 +15,15 @@ data class Impact(
 )
 
 internal class DamageRules(private val dice: DicePort) {
-    fun apply(fighter: Combatant, strike: WeaponStrike, bonus: Int, critical: Boolean, half: Boolean): Pair<Combatant, Impact> {
-        val value = roll(strike, bonus, critical)
+    fun apply(
+        fighter: Combatant,
+        strike: WeaponStrike,
+        bonus: Int,
+        critical: Boolean,
+        half: Boolean,
+        sneakDice: Int = 0,
+    ): Pair<Combatant, Impact> {
+        val value = roll(strike, bonus, critical, sneakDice)
         val raw = if (half) value / 2 else value
         val mods = fighter.modifiers.values
         val immune = fighter.body?.traits?.immuneDamage?.contains(strike.type) == true
@@ -42,12 +50,14 @@ internal class DamageRules(private val dice: DicePort) {
     private fun Combatant.vulnerable(type: DamageType): Boolean = body?.traits?.vulnerableDamage?.contains(type) == true ||
         Modifier.Vulnerability(type) in modifiers.values
 
-    private fun roll(strike: WeaponStrike, bonus: Int, critical: Boolean): Int {
+    private fun roll(strike: WeaponStrike, bonus: Int, critical: Boolean, sneakDice: Int): Int {
+        require(sneakDice in 0..10)
         var total = Math.addExact(strike.fixed ?: 0, bonus)
         strike.dice?.let { pool ->
             require(pool.count.value in 1..1000 && pool.sides.value > 1)
             repeat(pool.count.value * if (critical) 2 else 1) { total = Math.addExact(total, dice.checked(pool.sides)) }
         }
+        repeat(sneakDice * if (critical) 2 else 1) { total = Math.addExact(total, dice.checked(DieSides(6))) }
         return total.coerceAtLeast(0)
     }
 

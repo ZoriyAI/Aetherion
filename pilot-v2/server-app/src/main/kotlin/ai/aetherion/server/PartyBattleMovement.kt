@@ -74,11 +74,17 @@ internal class PartyBattleMovement(
             mastery?.takeUnless { it == WeaponMastery.TOPPLE },
             if (mastery == WeaponMastery.TOPPLE) topple(sheet) else null,
             twoHands = order == BattleOrder.ACCEPT_WEAPON_2H,
+            sneak = if (accept && weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null,
         )
-        return finish(frame, result).copy(
-            hit = if (accept) result.state.impact != null else null,
-            damage = if (accept) result.state.impact?.taken ?: 0 else null,
-        )
+        return finish(frame, result).movementHit(result, accept)
+    }
+
+    fun finishSneak(frame: CampaignBattleFrame, use: Boolean): CampaignBattleFrame {
+        val progress = requireNotNull(frame.passage)
+        val pending = requireNotNull(progress.pendingSneak)
+        val rider = if (pending.needsWeaponHit) topple(sheets[pending.trigger.source]) else null
+        val result = passage.finishSneak(progress, pending.trigger.source, frame.state.version, use, rider)
+        return finish(frame, result).movementHit(result, true)
     }
 
     private fun validateAnswer(frame: CampaignBattleFrame, order: BattleOrder, mastery: WeaponMastery?): Boolean {
@@ -105,21 +111,6 @@ internal class PartyBattleMovement(
         return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus))
     }
 
-    private fun mobile(frame: CampaignBattleFrame): Boolean {
-        if (frame.state.metric != DistanceMetric.TACTICAL_GRID_5FT ||
-            frame.state.window != null ||
-            frame.state.awaitingConcentration != null ||
-            frame.passage != null ||
-            frame.deathSaveDue ||
-            frame.truce
-        ) {
-            return false
-        }
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        val blocked = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
-        return unit.actor.hp.value > 0 && unit.conditions.none { it in blocked } && unit.movementLeft >= unit.gridStepCost(false).value
-    }
-
     private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)
 
     private fun finish(frame: CampaignBattleFrame, progress: PassageProgress): CampaignBattleFrame {
@@ -129,6 +120,7 @@ internal class PartyBattleMovement(
             passage = progress.withState(state).takeUnless { it.completed || it.stopped },
             hit = null,
             damage = null,
+            pendingSneak = progress.sneakDecision(),
         )
     }
 
@@ -152,4 +144,19 @@ internal fun partyMovementDestination(frame: CampaignBattleFrame, order: BattleO
     return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { point ->
         fears.all { (origin, before) -> frame.state.metric.feet(point, origin) >= before }
     }
+}
+
+private fun mobile(frame: CampaignBattleFrame): Boolean {
+    if (frame.state.metric != DistanceMetric.TACTICAL_GRID_5FT ||
+        frame.state.window != null ||
+        frame.state.awaitingConcentration != null ||
+        frame.passage != null ||
+        frame.deathSaveDue ||
+        frame.truce
+    ) {
+        return false
+    }
+    val unit = frame.state.fighters.getValue(frame.order.current)
+    val blocked = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
+    return unit.actor.hp.value > 0 && unit.conditions.none { it in blocked } && unit.movementLeft >= unit.gridStepCost(false).value
 }

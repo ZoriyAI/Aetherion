@@ -1,7 +1,6 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.Feet
 import ai.aetherion.domain.WeaponMastery
 
 /** Resolve an agreed grid route one step at a time, pausing before crossing each threatened boundary. */
@@ -33,7 +32,10 @@ class PassageEngine(private val combat: CombatEngine) {
         weaponMastery: WeaponMastery? = null,
         onWeaponHit: ((CombatState, Trigger) -> CombatState)? = null,
         twoHands: Boolean = false,
+        sneak: SneakAttack? = null,
     ): PassageProgress {
+        require(progress.pendingSneak == null)
+        require(sneak == null || (accept && useAlternative))
         validateRider(accept, useAlternative, weaponMastery, onWeaponHit)
         val window = requireNotNull(progress.state.window)
         val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
@@ -43,16 +45,30 @@ class PassageEngine(private val combat: CombatEngine) {
         val option = offered.selected(useAlternative, twoHands)
         val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
-        val after = if (accept) {
-            val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
-            val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
-            val damaged = applyMastery(combat.apply(result, trigger, hit), trigger, weaponMastery)
-            // A trusted rider must resolve before the next reaction or the retained step is charged.
-            if (damaged.impact != null && onWeaponHit != null) onWeaponHit(damaged, trigger) else damaged
-        } else {
-            result
+        if (!accept) return advance(progress.copy(state = result))
+        val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
+        val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
+        if (sneak?.eligible(result, trigger) == true) {
+            val pending = PassageSneak(trigger, sneak, hit, weaponMastery, onWeaponHit != null)
+            return progress.copy(state = result, pendingSneak = pending)
         }
+        val after = combat.passageDamage(result, trigger, hit, weaponMastery, onWeaponHit)
         return advance(progress.copy(state = after))
+    }
+
+    fun finishSneak(
+        progress: PassageProgress,
+        actor: ActorId,
+        version: Long,
+        use: Boolean,
+        onWeaponHit: ((CombatState, Trigger) -> CombatState)? = null,
+    ): PassageProgress {
+        val pending = requireNotNull(progress.pendingSneak)
+        require(actor == pending.trigger.source && progress.state.version == version)
+        require(pending.needsWeaponHit == (onWeaponHit != null))
+        val damage = pending.damage.copy(sneak = pending.sneak.takeIf { use })
+        val state = combat.passageDamage(progress.state, pending.trigger, damage, pending.mastery, onWeaponHit)
+        return advance(progress.copy(state = state, pendingSneak = null))
     }
 
     fun concentration(progress: PassageProgress, actor: ActorId, version: Long, bonus: Int): PassageProgress {
@@ -76,7 +92,7 @@ class PassageEngine(private val combat: CombatEngine) {
             if (!canAffordStep(progress, step)) return progress.copy(stopped = true)
             val pending = offer(progress, step)
             if (pending != null) return pending
-            val next = move(progress, step)
+            val next = combat.movePassage(progress, step)
             progress = progress.copy(state = next, cursor = progress.cursor + 1, nextOption = 0)
         }
         return progress
@@ -86,13 +102,6 @@ class PassageEngine(private val combat: CombatEngine) {
         if (progress.order.travel != Travel.Walk) return true
         val unit = progress.state.fighters.getValue(progress.order.mover)
         return unit.gridStepCost(step.difficult).value <= unit.movementLeft
-    }
-
-    private fun applyMastery(state: CombatState, trigger: Trigger, mastery: WeaponMastery?): CombatState {
-        val impact = state.impact
-        if (mastery == null || impact == null) return state
-        if (mastery != WeaponMastery.SAP && impact.taken == 0) return state
-        return state.applyTimedMastery(trigger.source, trigger.target, mastery)
     }
 
     private fun offer(progress: PassageProgress, step: PassageStep): PassageProgress? {
@@ -108,20 +117,6 @@ class PassageEngine(private val combat: CombatEngine) {
             }
         }
         return null
-    }
-
-    private fun move(progress: PassageProgress, step: PassageStep): CombatState {
-        val order = progress.order
-        val trigger = Trigger(order.mover, order.mover, order.turn)
-        val effect = when (order.travel) {
-            Travel.Walk -> Effect.MoveActor(step.to, step.difficult)
-            is Travel.UsingReaction, is Travel.Displacement -> Effect.ForcedMovement(step.to, Feet(5))
-            Travel.Teleport -> {
-                val from = progress.state.fighters.getValue(order.mover).point
-                Effect.ForcedMovement(step.to, Feet(progress.state.metric.feet(from, step.to).toInt()))
-            }
-        }
-        return combat.apply(progress.state, trigger, effect)
     }
 }
 

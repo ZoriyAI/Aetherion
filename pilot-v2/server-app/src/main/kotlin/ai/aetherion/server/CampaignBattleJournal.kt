@@ -11,6 +11,8 @@ internal enum class BattleOrder {
     CURE_SELF,
     SECOND_WIND,
     ACTION_SURGE,
+    SNEAK_ATTACK,
+    SKIP_SNEAK,
     WEAPON,
     ACCEPT_WEAPON,
     WEAPON_2H,
@@ -48,7 +50,12 @@ internal data class BattleJournal(
 }
 
 @JvmRecord
-internal data class BattleDecision(val order: BattleOrder, val rolls: List<ThrownFace>, val influence: InfluenceTerms? = null)
+internal data class BattleDecision(
+    val order: BattleOrder,
+    val rolls: List<ThrownFace>,
+    val influence: InfluenceTerms? = null,
+    val sneakOffer: Boolean? = null,
+)
 
 internal data class BattleOutcome(
     val journal: BattleJournal,
@@ -73,6 +80,9 @@ internal data class CampaignBattleFrame(
     val damage: Int? = null,
     val healed: Int? = null,
     val spellSave: TestResult? = null,
+    val offerSneak: Boolean = false,
+    val pendingSneak: PendingSneak? = null,
 ) {
-    val next get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
+    val next
+        get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
 }

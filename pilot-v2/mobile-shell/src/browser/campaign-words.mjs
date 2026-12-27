@@ -10,6 +10,13 @@ import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
   RU: { ...windWords.RU,
+    SNEAK_ATTACK:'Коварная атака', SKIP_SNEAK:'Без добавочного урона',
+    sneakTitle:'Коварная атака',
+    sneakHelp:'Вы попали. Добавить урон? Эту способность можно применить один раз за ход.',
+    sneakExtraDice:'Добавочные кости урона', sneakDie:'к6', sneakRoll:'Бросок атаки', recentDice:'Выпавшие грани',
+    sneakCritical:'Критическое попадание. Число костей уже удвоено.',
+    sneakOpportunity:'Реакция уже потрачена на провоцированную атаку.',
+
     language:'Язык', switchLanguage:'Язык — перейти на английский',
     ...growthWords.RU,
     ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
@@ -129,6 +136,13 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: { ...windWords.EN,
+    SNEAK_ATTACK:'Sneak Attack', SKIP_SNEAK:'Skip extra damage',
+    sneakTitle:'Sneak Attack',
+    sneakHelp:'You hit. Add extra damage? You can use this feature once per turn.',
+    sneakExtraDice:'Extra damage dice', sneakDie:'d6', sneakRoll:'Attack roll', recentDice:'Dice rolled',
+    sneakCritical:'Critical hit. The dice shown are already doubled.',
+    sneakOpportunity:'You already spent your Reaction on this Opportunity Attack.',
+
     language:'Language', switchLanguage:'Language — switch to Russian',
     ...growthWords.EN,
     ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,

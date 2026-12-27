@@ -103,3 +103,11 @@ internal fun CombatState.abilityConditions(unit: Combatant): List<Modifier> = bu
 }
 
 private val failedPhysical = setOf(Condition.STUNNED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
+
+/** Rechecks the confirmed roll against current armor after defensive reactions. */
+internal fun CombatState.attackHits(result: TestResult): Boolean {
+    val target = fighters.getValue(result.trigger.target)
+    val path = sight ?: return false
+    val ac = Math.addExact(target.armor(), path.defenseBonus)
+    return result.success && (result.natural == 20 || requireNotNull(result.total) >= ac)
+}

@@ -57,8 +57,10 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         val before = replay(sheet, journal)
         val faces = mutableListOf<ThrownFace>()
         val step = BattleDecision(order, emptyList(), terms)
-        val after = play(sheet, journal, before, step, recording(faces), journal.decisions.lastOrNull())
-        val appended = journal.copy(decisions = journal.decisions + step.copy(rolls = faces.toList()))
+        val active = before.copy(offerSneak = true)
+        val after = play(sheet, journal, active, step, recording(faces), journal.decisions.lastOrNull()).copy(offerSneak = false)
+        val recorded = step.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
+        val appended = journal.copy(decisions = journal.decisions + recorded)
         return outcome(sheet, appended, after, faces)
     }
 
@@ -66,7 +68,9 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         var previous: BattleDecision? = null
         journal.decisions.forEach { decision ->
-            frame = replayFaces(decision.rolls) { play(sheet, journal, frame, decision, it, previous) }
+            val active = frame.copy(offerSneak = decision.sneakOffer == true)
+            frame = replayFaces(decision.rolls) { play(sheet, journal, active, decision, it, previous) }
+                .replayedOffer(decision.sneakOffer)
             previous = decision
         }
         return frame
@@ -82,7 +86,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     ): CampaignBattleFrame {
         val view = CampaignBattleView(sheet, profile, journal.speed)
         if (step.influence != null) {
-            require(!view.ended(before) && step.influence.recipient == journal.opponent)
+            require(before.pendingSneak == null && !view.ended(before) && step.influence.recipient == journal.opponent)
             if (step.order == BattleOrder.INFLUENCE_MIND) {
                 require(previous?.order == BattleOrder.INFLUENCE && previous.influence == step.influence)
                 require(previous.rolls.any { it.sides == 20 })
@@ -132,15 +136,15 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
             faces.add(ThrownFace(die.value, it))
         }
     }
+}
 
-    fun <T> replayFaces(faces: List<ThrownFace>, action: (DicePort) -> T): T {
-        val iterator = faces.iterator()
-        val source = DicePort { die ->
-            require(iterator.hasNext())
-            val face = iterator.next()
-            require(face.sides == die.value && face.result in 1..die.value)
-            face.result
-        }
-        return action(source).also { require(!iterator.hasNext()) }
+internal fun <T> replayFaces(faces: List<ThrownFace>, action: (DicePort) -> T): T {
+    val iterator = faces.iterator()
+    val source = DicePort { die ->
+        require(iterator.hasNext())
+        val face = iterator.next()
+        require(face.sides == die.value && face.result in 1..die.value)
+        face.result
     }
+    return action(source).also { require(!iterator.hasNext()) }
 }

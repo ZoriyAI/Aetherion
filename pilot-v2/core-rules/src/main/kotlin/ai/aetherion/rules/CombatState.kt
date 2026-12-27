@@ -152,6 +152,7 @@ data class CombatState(
     val timedMasteries: TimedMasteries = TimedMasteries(),
     val defensiveActions: DefensiveActions = DefensiveActions(),
     val surgeTurn: SurgeTurn = SurgeTurn(),
+    val sneakAttackUsed: Set<ActorId> = emptySet(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
@@ -162,6 +163,7 @@ data class CombatState(
         require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
         require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
         require(surgeTurn.owner == null || surgeTurn.owner in fighters)
+        require(fighters.keys.containsAll(sneakAttackUsed))
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }

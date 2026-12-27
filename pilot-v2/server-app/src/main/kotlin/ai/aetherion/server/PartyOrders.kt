@@ -9,6 +9,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     fun prepare(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (cmd.verb == CampaignVerb.SPEAK) {
             require(!current.npc && !current.reaction)
+            require(current.frame.pendingSneak == null)
             val updated = respond(game, current, cmd.line(inBattle = true), cmd.battleLanguage())
             return { updated }
         }
@@ -52,7 +53,12 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         require(line.kind == MoveKind.FREE)
         val targets = game.influenceTargets(current.frame, line)
         val proposal = game.reviewFighterOrder(line, choose(game, current, line, targets))
+        game.sneakClarification(line, language)?.let { return it }
         if (proposal != null && proposal in targets) return game.proposeParley(proposal, line)
+        return clarifyOrder(game, language, proposal)
+    }
+
+    private fun clarifyOrder(game: CampaignSessionV2, language: RuleLanguage, proposal: String?): CampaignSessionV2 {
         val name: (String) -> String? = { target ->
             game.base.story.group.heroes.find { hero -> hero.seat == target }?.character
                 ?: game.residents.keys().find { resident -> resident.instance == target }

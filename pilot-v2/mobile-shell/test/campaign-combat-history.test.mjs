@@ -25,3 +25,30 @@ test('quotes, unpaired sentences, other kinds and player-authored lines are pres
     assert.equal(combatEntry(candidate,t('EN')),candidate.gm);
   }
 });
+
+test('completed combat preserves names, localizes the paired outcome and protects quoted player text',async()=>{
+  const {combatAnswer}=await import('../src/browser/campaign-check-display.mjs');
+  for(const [entry,reply,description] of [
+    [event('Бой завершён.','Противники — Ян, Petra. Все противники повержены.'),'Combat is over.','Opponents — Ян, Petra. All opponents are down.'],
+    [event('Началась схватка.','Противник — Dr. Алёна. Житель прекратил бой.'),'Combat begins.','Opponent — Dr. Алёна. The resident stopped fighting.'],
+  ]) {
+    const view={answer:{...entry.gm},recent:[entry]},untouched=structuredClone(view);
+    assert.deepEqual(combatAnswer(view,t('EN')),{kind:'SCENE',reply,development:description});
+    assert.deepEqual(combatEntry(entry,t('EN')),combatAnswer(view,t('EN')));
+    assert.deepEqual(combatAnswer(view,t('RU')),untouched.answer);
+    assert.deepEqual(view,untouched);
+    assert.equal(combatAnswer({...view,recent:[]},t('EN')),view.answer);
+    assert.deepEqual(combatAnswer({...view,recent:[{...entry,hero:{kind:'QUESTION'}}]},t('EN')),entry.gm);
+  }
+});
+test('only exact unresolved free-speech target clarifications switch with the interface',async()=>{
+  const {combatAnswer}=await import('../src/browser/campaign-check-display.mjs');
+  for(const key of ['clarifyTarget','clarifySeller','clarifyAid']){
+    const answer={kind:'ASK',reply:t('RU')(key),development:''},pending={kind:'FREE'};
+    assert.equal(combatAnswer({answer,pending},t('EN')).reply,t('EN')(key));
+    assert.equal(combatAnswer({answer,pending},t('RU')).reply,answer.reply);
+    assert.equal(combatAnswer({answer},t('EN')),answer);
+    const quote={...answer,reply:'«'+answer.reply+'»'};
+    assert.equal(combatAnswer({answer:quote,pending},t('EN')),quote);
+  }
+});

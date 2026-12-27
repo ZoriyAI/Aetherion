@@ -106,13 +106,28 @@ data class PassageProgress internal constructor(
     val cursor: Int = 0,
     val nextOption: Int = 0,
     val stopped: Boolean = false,
+    val pendingSneak: PassageSneak? = null,
 ) {
     val completed get() = cursor == order.steps.size
-    val waitingFor get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target
+    val waitingFor get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target
 
     /** Retain the suspended route while the trusted caller scopes temporary test modifiers. */
     fun withState(next: CombatState): PassageProgress {
         require(next.fighters.keys == state.fighters.keys && next.version == state.version)
         return copy(state = next)
     }
+}
+
+internal fun CombatEngine.movePassage(progress: PassageProgress, step: PassageStep): CombatState {
+    val order = progress.order
+    val trigger = Trigger(order.mover, order.mover, order.turn)
+    val effect = when (order.travel) {
+        Travel.Walk -> Effect.MoveActor(step.to, step.difficult)
+        is Travel.UsingReaction, is Travel.Displacement -> Effect.ForcedMovement(step.to, Feet(5))
+        Travel.Teleport -> {
+            val from = progress.state.fighters.getValue(order.mover).point
+            Effect.ForcedMovement(step.to, Feet(progress.state.metric.feet(from, step.to).toInt()))
+        }
+    }
+    return apply(progress.state, trigger, effect)
 }

@@ -1,3 +1,4 @@
+import {sneakOffer} from './campaign-sneak.mjs';
 import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs';
 import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
@@ -99,13 +100,14 @@ export function battle(parent, env) {
   const {client,add,button,t,actions,send} = env;
   const combat = client.view.battle;
   if (!combat) return;
+  if (combat.sneak) return sneakOffer(parent,env);
   add(parent,'h3',t('battle'));
   actionSurgeFacts(parent,env);
   defensiveFacts(parent,combat,env);
   fact(parent,'person',encounterPerson(client.view,combat),env);
   if (combat.healed != null) fact(parent,'healed',combat.healed,env);
   for (const key of ['round','distance']) fact(parent,key,combat[key],env);
-  if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
+  if (combat.dice.length) fact(parent,'recentDice',combat.dice.join(' · '),env);
   spellSaveResult(parent,combat,env);
   if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
   if (combat.damage != null) fact(parent,'damage',combat.damage,env);

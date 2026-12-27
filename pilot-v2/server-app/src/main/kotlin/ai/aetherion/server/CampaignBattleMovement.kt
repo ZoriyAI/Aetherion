@@ -34,16 +34,16 @@ internal class CampaignBattleMovement(
         val penalized = progress.withState(CampaignBattleArmor.apply(frame.state, sheet))
         val twoHands = order == BattleOrder.ACCEPT_WEAPON_2H
         val chosen = twoHands || order == BattleOrder.ACCEPT_WEAPON
-        val result = passage.answer(penalized, frame.next, frame.state.version, accept, chosen, twoHands = twoHands)
-        return finish(frame, result).copy(
-            hit = if (accept) result.state.impact != null else null,
-            damage = if (accept) {
-                result.state.impact?.taken
-                    ?: 0
-            } else {
-                null
-            },
-        )
+        val sneak = if (accept && chosen) frame.sneakCandidate(profile, sheet.takeIf { frame.next == it.hero }, setOf(sheet.hero)) else null
+        val result = passage.answer(penalized, frame.next, frame.state.version, accept, chosen, twoHands = twoHands, sneak = sneak)
+        return finish(frame, result).movementHit(result, accept)
+    }
+
+    fun finishSneak(frame: CampaignBattleFrame, use: Boolean): CampaignBattleFrame {
+        val progress = requireNotNull(frame.passage)
+        val actor = requireNotNull(progress.pendingSneak).trigger.source
+        val result = passage.finishSneak(progress, actor, frame.state.version, use)
+        return finish(frame, result).movementHit(result, true)
     }
 
     fun concentration(frame: CampaignBattleFrame): CampaignBattleFrame {
@@ -74,6 +74,7 @@ internal class CampaignBattleMovement(
             },
             hit = null,
             damage = null,
+            pendingSneak = progress.sneakDecision(),
         )
     }
 

@@ -22,15 +22,35 @@ export function spellSlots(parent,slots,kit,t,value) {
   }
 }
 
-// Older campaigns persist these two server announcements as text. Match the
-// full pair only in recent events. Never change recorded prompts or player words.
+// Translate complete pairs of server announcements in old and current journals.
+// The GM's prose, proper names and the player's original words stay untouched.
+const duelEnds = ['duelWon','duelLost','duelStable','duelPeace'];
+const partyEnds = ['partyWon','partyLost','partyStable','partyPeace','lastFoePeace'];
 export function combatEntry(event,t) {
   const record = event.gm;
   if (record?.kind !== 'SCENE' || event.hero?.kind !== 'FREE' || typeof record.development !== 'string') return record;
-  const party = record.reply === 'Вызов брошен.';
-  if (!party && record.reply !== 'Началась схватка.') return record;
-  const match = (party ? /^Противники — (.+)\.$/u : /^Противник — (.+)\.$/u).exec(record.development);
-  if (!match || !match[1].trim()) return record;
-  return {...record,reply:t(party ? 'challengeOpening' : 'duelOpening'),
-    development:t(party ? 'partyOpponents' : 'duelOpponent') + match[1] + '.'};
+  const closed = record.reply === words.RU.fightEnded;
+  const party = closed || record.reply === words.RU.challengeOpening;
+  if (!party && record.reply !== words.RU.duelOpening) return record;
+  const label = party ? 'partyOpponents' : 'duelOpponent';
+  const development = record.development;
+  if (!development.startsWith(words.RU[label]) || !development.endsWith('.') || development.includes('\n')) return record;
+  const ending = (party ? partyEnds : duelEnds).find(key => development.endsWith('. ' + words.RU[key]));
+  if (party && closed !== Boolean(ending)) return record;
+  const names = development.slice(words.RU[label].length, ending ? -2-words.RU[ending].length : -1);
+  if (!names.trim()) return record;
+  return {...record,reply:t(closed ? 'fightEnded' : party ? 'challengeOpening' : 'duelOpening'),
+    development:t(label) + names + '.' + (ending ? ' ' + t(ending) : '')};
+}
+
+export function combatAnswer(view,t) {
+  const {answer} = view;
+  if (answer.kind === 'ASK' && view.pending?.kind === 'FREE' && answer.development === '') {
+    const label = ['clarifyTarget','clarifySeller','clarifyAid'].find(key => words.RU[key] === answer.reply);
+    if (label) return {...answer,reply:t(label)};
+  }
+  const last = view.recent?.at(-1);
+  if (!last?.gm || last.gm.kind !== answer.kind || last.gm.reply !== answer.reply
+    || last.gm.development !== answer.development) return answer;
+  return combatEntry(last,t);
 }

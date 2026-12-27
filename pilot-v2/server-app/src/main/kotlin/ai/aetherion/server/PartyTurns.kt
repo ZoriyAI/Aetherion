@@ -19,13 +19,11 @@ internal class PartyTurns(
 
     private fun needsSave(unit: ai.aetherion.rules.Combatant) = unit.actor.hp.value == 0 && !unit.death.dead && !unit.death.stable
 
-    private fun pendingDecision(frame: CampaignBattleFrame) = frame.state.window != null || frame.state.awaitingConcentration != null
-
     fun outcome(frame: CampaignBattleFrame): EncounterResult? {
         val heroes = frame.state.fighters.filterKeys { it in sheets }.values
         val foes = frame.state.fighters.filterKeys { it !in sheets }.values
         return when {
-            pendingDecision(frame) -> null
+            frame.waitingForCombatChoice() -> null
             heroes.all { it.death.dead } -> EncounterResult.HERO_DEAD
             heroes.none { it.actor.hp.value > 0 } && !heroes.any(::needsSave) -> EncounterResult.HERO_STABLE
             heroes.any(::needsSave) -> null
@@ -47,7 +45,7 @@ internal class PartyTurns(
     fun afterInterrupt(frame: CampaignBattleFrame, dice: DicePort): CampaignBattleFrame {
         val mover = frame.order.current
         if (mover in sheets || frame.state.fighters.getValue(mover).actor.hp.value > 0) return frame
-        if (pendingDecision(frame) || outcome(frame) != null) return frame
+        if (frame.waitingForCombatChoice() || outcome(frame) != null) return frame
         return advance(frame, dice).copy(hit = frame.hit, damage = frame.damage)
     }
 
@@ -81,3 +79,6 @@ internal class PartyTurns(
         return frame.copy(state = result.copy(fighters = result.fighters + (id to actor)), deathSaveDue = false)
     }
 }
+
+internal fun CampaignBattleFrame.waitingForCombatChoice() =
+    pendingSneak != null || state.window != null || state.awaitingConcentration != null

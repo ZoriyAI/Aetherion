@@ -27,7 +27,13 @@ internal data class PartyRally(val challenge: PartyChallenge, val waiting: List<
 }
 
 @JvmRecord
-internal data class PartyDecision(val owner: String, val key: String, val rolls: List<ThrownFace>, val influence: InfluenceTerms? = null)
+internal data class PartyDecision(
+    val owner: String,
+    val key: String,
+    val rolls: List<ThrownFace>,
+    val influence: InfluenceTerms? = null,
+    val sneakOffer: Boolean? = null,
+)
 
 @JvmRecord
 internal data class PartyJournal(
@@ -83,7 +89,8 @@ internal data class PartyResult(
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
-        ) + spellResult() + frame.defenseView(legal, outcome != null) + frame.surgeView(legal)
+        ) + spellResult() + frame.defenseView(legal, outcome != null) + frame.surgeView(legal) +
+            frame.sneakView { names.getValue(it.raw) }
     }
 
     private fun spellResult(): Map<String, Any> {

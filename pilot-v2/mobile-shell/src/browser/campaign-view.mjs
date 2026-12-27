@@ -1,4 +1,4 @@
-import {checkDevelopment,combatEntry} from './campaign-check-display.mjs';
+import {checkDevelopment,combatEntry,combatAnswer} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
@@ -166,6 +166,12 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.battle?.sneak) {
+    battle(sheet,env);
+    history(sheet,env);
+    if (nextEvening) env.actions.append(nextEvening);
+    return;
+  }
   if (client.view.parleyMind) return tacticalMindOffer(sheet,env);
   if (client.view.tacticalMind) return pending(sheet,env);
   windResults(sheet,env);
@@ -174,7 +180,7 @@ function play(env) {
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
-  if (client.view.answer) narration(sheet,client.view.answer,env);
+  if (client.view.answer) narration(sheet,combatAnswer(client.view,t),env);
   if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
     serviceRecord(sheet,env);
     factLogRecord(sheet,env);
