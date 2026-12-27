@@ -9,6 +9,9 @@ export function windDecision(view,verb,input) {
   if (view?.tacticalMind || view?.parleyMind) return view.phase === 'PLAY'
     && (verb === 'CONTINUE' && empty(input) || verb === 'TACTICAL_MIND' && mindInput(input));
   if (verb === 'TACTICAL_MIND') return false;
+  if (verb === 'BATTLE' && input?.order === 'ACTION_SURGE') return exact(input,'order') && surgeReady(view)
+    && view.battle.legal.includes('ACTION_SURGE') && !Object.hasOwn(view.battle,'surgeAction')
+    && (!surgePool(view).length || surgePool(view)[0].left === 1);
   if (verb === 'BATTLE' && input?.order === 'SECOND_WIND') return battleReady(view);
   return verb !== 'SECOND_WIND' || view?.canSecondWind === true && quiet(view) && ready(view) && empty(input);
 }
@@ -29,6 +32,7 @@ function battleReady(view) {
     && !battle.legal.some(order => ['DEATH_SAVE','CONCENTRATION_SAVE'].includes(order));
 }
 export function validateWindView(view) {
+  validateSurge(view);
   const pools = Array.isArray(view.runtime?.resources) ? view.runtime.resources.filter(pool => pool.pool === 'SECOND_WIND') : [];
   if (pools.length > 1 || pools.some(pool => view.phase !== 'PLAY' || !fighter(view) || pool.maximum !== 2)) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'canSecondWind') && (view.canSecondWind !== true || !quiet(view) || !ready(view))) throw Error('INVALID_RESPONSE');
@@ -87,4 +91,34 @@ function validateParleyMindResult(view) {
     || !integer(result.total - result.face) || result.total - result.face >= result.dc
     || !Array.isArray(battle.dice) || !(battle.ended && battle.dice.length === 0
       || battle.dice.length === 1 && battle.dice[0] === result.face)) throw Error('INVALID_RESPONSE');
+}
+
+// ADR-0092: an additional non-Magic action never increases the ordinary ACTION pool.
+function surgePool(view) {
+  return Array.isArray(view.runtime?.resources) ? view.runtime.resources.filter(pool => pool.pool === 'ACTION_SURGE') : [];
+}
+function surgeFighter(view) {
+  return view.phase === 'PLAY' && fighter(view) && view.sheet && Number.isSafeInteger(view.growth?.level) && view.growth.level >= 2;
+}
+function surgeStock(view) {
+  const pools = surgePool(view);
+  return pools.length <= 1 && pools.every(pool => exact(pool,'left,maximum,pool') && pool.maximum === 1 && [0,1].includes(pool.left));
+}
+function surgeReady(view) {
+  const battle = view?.battle, runtime = view?.runtime;
+  return view && surgeFighter(view) && surgeStock(view) && runtime?.currentHp > 0 && runtime.death?.dead === false
+    && Array.isArray(runtime.conditions) && !runtime.conditions.some(key => ['INCAPACITATED','PARALYZED','PETRIFIED','STUNNED','UNCONSCIOUS'].includes(key))
+    && !view.finale && !view.pending && !view.plan && !view.activity && !view.rest && !view.rally && !view.parley
+    && !view.parleyMind && !view.tacticalMind && !view.pack?.offer && battle && !battle.ended && !battle.reaction
+    && battle.next === view.seat && Array.isArray(battle.legal) && battle.legal.includes('END_TURN')
+    && !battle.legal.some(order => ['DEATH_SAVE','CONCENTRATION_SAVE'].includes(order))
+    && (battle.members === undefined && battle.acting === undefined
+      || Array.isArray(battle.members) && battle.acting === view.seat && battle.members.some(member => member.id === view.seat && member.down === false));
+}
+function validateSurge(view) {
+  const pools = surgePool(view), battle = view.battle;
+  if (!surgeStock(view) || pools.length && !surgeFighter(view)) throw Error('INVALID_RESPONSE');
+  if (battle?.legal?.includes('ACTION_SURGE') && !windDecision(view,'BATTLE',{order:'ACTION_SURGE'})) throw Error('INVALID_RESPONSE');
+  if (battle && Object.hasOwn(battle,'surgeAction') && (battle.surgeAction !== true || !battle.canAct || !surgeReady(view)
+    || battle.legal.includes('ACTION_SURGE') || pools.some(pool => pool.left !== 0))) throw Error('INVALID_RESPONSE');
 }

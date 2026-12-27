@@ -28,7 +28,7 @@ internal class PartyVersatileTest : PartyWeaponMasteryFixture() {
 
     private fun pending(sheet: CharacterSheet): CampaignBattleFrame {
         val initial = frame(sheet).withUnit(firstResident) { temporary(it, 30) }
-        return motion(sheet).move(initial.copy(order = initial.order.copy(index = 2)), BattleOrder.RETREAT, sheet.hero)
+        return motion(sheet).move(initial.beginTurn(2), BattleOrder.RETREAT, sheet.hero)
     }
 
     @Test
@@ -71,7 +71,7 @@ internal class PartyVersatileTest : PartyWeaponMasteryFixture() {
             assertFalse(actions(sheet).legal(start).any { it.substringBefore(':').endsWith("_2H") })
             assertThrows(IllegalArgumentException::class.java) { actions(sheet).apply(start, "WEAPON_2H:${firstResident.raw}") }
         }
-        val npc = initial.copy(order = initial.order.copy(index = 2))
+        val npc = initial.beginTurn(2)
         assertFalse(actions(untrained).legal(npc).any { it.substringBefore(':').endsWith("_2H") })
         for (key in listOf("SAP_2H:${firstResident.raw}", "WEAPON_2H:${ally.hero.raw}", "WEAPON_2H:unknown")) {
             assertThrows(IllegalArgumentException::class.java) { actions(untrained).apply(initial, key) }

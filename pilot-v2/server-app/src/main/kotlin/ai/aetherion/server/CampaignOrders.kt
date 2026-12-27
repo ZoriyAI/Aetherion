@@ -16,6 +16,7 @@ private val battleProposals = mapOf(
     BattleOrder.END_TURN to "завершить ход",
     BattleOrder.STAND to "встать",
     BattleOrder.CURE_SELF to "потратить действие и ячейку на лечение себя",
+    BattleOrder.ACTION_SURGE to "потратить одно применение Всплеска действий на дополнительное действие, кроме Магии",
     BattleOrder.SECOND_WIND to "использовать Второе дыхание, потратив бонусное действие и одно применение",
 )
 
@@ -26,10 +27,10 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
     fun prepare(state: CampaignSessionV2, current: BattleOutcome, cmd: CampaignCommand): () -> CampaignSessionV2 {
         val npc = current.next == "npc"
         require(npc || current.next == cmd.seat)
-        val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line() else null
+        val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line(inBattle = true) else null
         if (line != null) {
             require(!npc && !current.reaction)
-            val next = respond(state, current, line)
+            val next = respond(state, current, line, cmd.battleLanguage())
             return { next }
         }
         val order = resolveOrder(state, current, cmd, npc)
@@ -39,7 +40,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
     }
 
-    private fun respond(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine): CampaignSessionV2 {
+    private fun respond(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine, language: RuleLanguage): CampaignSessionV2 {
         if (line.kind == MoveKind.QUESTION) {
             val visible = state.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
@@ -53,12 +54,14 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
         val proposal = state.reviewFighterOrder(line, choose(state, current, line, targets))
         if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
-        return clarify(state, proposal?.let(BattleOrder::valueOf))
+        return clarify(state, proposal?.let(BattleOrder::valueOf), language)
     }
 
-    private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?): CampaignSessionV2 {
+    private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?, language: RuleLanguage): CampaignSessionV2 {
         val action = battleProposals[proposal]
-        val text = if (action == null) {
+        val text = if (language == RuleLanguage.EN) {
+            duelClarificationEn(proposal)
+        } else if (action == null) {
             "Уточните одно допустимое действие в бою."
         } else {
             "Вы хотите $action? Пока ничего не произошло. Выберите действие или уточните намерение."

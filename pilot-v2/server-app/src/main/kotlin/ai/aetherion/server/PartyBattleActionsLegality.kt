@@ -3,8 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Condition
-import ai.aetherion.rules.Pool
-import ai.aetherion.rules.Resource
+import ai.aetherion.rules.canTakeNonMagicAction
 import ai.aetherion.rules.walkingSpeed
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
@@ -21,9 +20,10 @@ internal class PartyBattleActionsLegality(
         if (pending(frame)) return@buildList
         sheets[frame.order.current]?.let { sheet ->
             if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
+            if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
         }
         val unit = frame.state.fighters.getValue(frame.order.current)
-        if (!unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0) {
+        if (frame.state.canTakeNonMagicAction(frame.order.current)) {
             addAll(attacks(frame, unit))
             add(BattleOrder.DISENGAGE.name)
             addAll(frame.defensiveOrders(speed(frame)).map { it.name })

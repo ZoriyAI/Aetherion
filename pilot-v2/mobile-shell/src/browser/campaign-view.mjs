@@ -1,4 +1,4 @@
-import {checkDevelopment} from './campaign-check-display.mjs';
+import {checkDevelopment,combatEntry} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
@@ -114,7 +114,7 @@ function history(parent, env) {
     add(detail,'h3',hero?.character ?? t(event.hero.seat));
     add(detail,'p',t(event.hero.kind));
     add(detail,'blockquote',event.hero.words);
-    narration(detail,event.gm,env);
+    narration(detail,combatEntry(event,t),env);
   }
   const decisions = add(parent,'details');
   add(decisions,'summary',t('decisions'));

@@ -104,7 +104,7 @@ internal class PartyBattleActionsCureTest : PartyBattleActionsFixture() {
         }
         assertFalse(actions().legal(cast).any { it.startsWith("CURE:") })
         assertFalse(actions().legal(empty).any { it.startsWith("CURE:") })
-        assertFalse(actions().legal(start.copy(order = start.order.copy(index = 1))).any { it.startsWith("CURE:") })
+        assertFalse(actions().legal(start.beginTurn(1)).any { it.startsWith("CURE:") })
         assertEquals(emptyList<Int>(), thrown)
     }
 

@@ -21,3 +21,16 @@ export function spellSlots(parent,slots,kit,t,value) {
     value('shortRestRecovery',t(slot.shortRestRecovery ? 'recovers' : 'doesNotRecover'));
   }
 }
+
+// Older campaigns persist these two server announcements as text. Match the
+// full pair only in recent events. Never change recorded prompts or player words.
+export function combatEntry(event,t) {
+  const record = event.gm;
+  if (record?.kind !== 'SCENE' || event.hero?.kind !== 'FREE' || typeof record.development !== 'string') return record;
+  const party = record.reply === 'Вызов брошен.';
+  if (!party && record.reply !== 'Началась схватка.') return record;
+  const match = (party ? /^Противники — (.+)\.$/u : /^Противник — (.+)\.$/u).exec(record.development);
+  if (!match || !match[1].trim()) return record;
+  return {...record,reply:t(party ? 'challengeOpening' : 'duelOpening'),
+    development:t(party ? 'partyOpponents' : 'duelOpponent') + match[1] + '.'};
+}

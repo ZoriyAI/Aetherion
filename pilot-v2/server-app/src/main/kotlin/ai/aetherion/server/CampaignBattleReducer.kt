@@ -6,10 +6,9 @@ import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Effect
-import ai.aetherion.rules.Pool
-import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.payMovement
+import ai.aetherion.rules.spendNonMagicAction
 
 internal class CampaignBattleReducer(
     private val sheet: CharacterSheet,
@@ -25,7 +24,7 @@ internal class CampaignBattleReducer(
         val ready = frame.copy(healed = null)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
-            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND -> heal(ready, order)
+            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE -> useFeature(ready, order)
             BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
@@ -35,8 +34,12 @@ internal class CampaignBattleReducer(
         }
     }
 
-    private fun heal(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame =
-        if (order == BattleOrder.SECOND_WIND) frame.secondWind(sheet, combat) else profile.cure.perform(sheet, frame, combat)
+    private fun useFeature(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
+        BattleOrder.ACTION_SURGE -> frame.actionSurge(sheet)
+        BattleOrder.SECOND_WIND -> frame.secondWind(sheet, combat)
+        BattleOrder.CURE_SELF -> profile.cure.perform(sheet, frame, combat)
+        else -> error("Expected a self-directed feature or spell")
+    }
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
         BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)
@@ -66,10 +69,9 @@ internal class CampaignBattleReducer(
         return frame.copy(state = CampaignBattleArmor.clear(after, sheet), hit = hit, damage = after.impact?.taken ?: 0)
     }
 
-    private fun spendAction(frame: CampaignBattleFrame) = combat.apply(
+    private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(
         frame.state,
         Trigger(frame.order.current, frame.order.current, turn(frame)),
-        Effect.SpendResource(Resource(Pool.ACTION)),
     )
 
     private fun advance(frame: CampaignBattleFrame): CampaignBattleFrame {

@@ -1,0 +1,446 @@
+{
+  "adr": "0092",
+  "baseline": "c796c2b84ceb1ab782b43adabbf87f83d91592b9",
+  "cleanBuildInputTree": "3d0a961e961576257dc67148559966c58a90a19a",
+  "jarSha256": "1bf07e4db381980151d81e6e704e8ce1770c389975d54a05860095508645460d",
+  "distZipSha256": "be11ccca8c0b7c39d62d2993bdbde2c6f7f21aa263fb69804c9df15862b29222",
+  "physicalPhone": false,
+  "humanTable": false,
+  "locales": {
+    "RU": {
+      "scriptedCampaign": {
+        "pendingSourcePreserved": true,
+        "branches": [
+          {
+            "useExtraAction": true,
+            "explicitEndTurn": true,
+            "replayAfterNewJvm": true,
+            "nextTurnNoExtraAction": true,
+            "noBonusReactionOrHealing": true,
+            "reconstructedRevisions": 23,
+            "shortRestRecoversAll": true,
+            "revision": 23
+          },
+          {
+            "useExtraAction": false,
+            "explicitEndTurn": true,
+            "replayAfterNewJvm": true,
+            "nextTurnNoExtraAction": true,
+            "noBonusReactionOrHealing": true,
+            "reconstructedRevisions": 22,
+            "shortRestRecoversAll": true,
+            "revision": 22
+          }
+        ],
+        "activationBeforeNormal": {
+          "surgeConsumedBeforeNormal": true,
+          "reconstructedRevisions": 17
+        }
+      },
+      "lanChromium": [
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "consume-extra-DASH",
+          "stockBefore": {
+            "left": 1,
+            "maximum": 1
+          },
+          "stockAfter": {
+            "left": 0,
+            "maximum": 1
+          },
+          "noActivationDice": true,
+          "normalActionLeft": 0,
+          "activeBadge": true,
+          "activeBadgeOmittedAfterward": true,
+          "mixedLocale": false,
+          "restores": [
+            {
+              "label": "active",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            },
+            {
+              "label": "consumed",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "expire-on-END_TURN",
+          "stockBefore": {
+            "left": 1,
+            "maximum": 1
+          },
+          "stockAfter": {
+            "left": 0,
+            "maximum": 1
+          },
+          "noActivationDice": true,
+          "normalActionLeft": 0,
+          "activeBadge": true,
+          "activeBadgeOmittedAfterward": true,
+          "mixedLocale": false,
+          "restores": [
+            {
+              "label": "active",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            },
+            {
+              "label": "expired",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        }
+      ],
+      "expandedHistoryChecked": true,
+      "captures": {
+        "RU-consume-active-reload.png": "RU-consume-active-restart.png",
+        "RU-consume-active-restart.png": "RU-consume-active-restart.png",
+        "RU-consume-active.png": "RU-consume-active-restart.png",
+        "RU-consume-available.png": "RU-consume-available.png",
+        "RU-consume-consumed-reload.png": "RU-consume-consumed-restart.png",
+        "RU-consume-consumed-restart.png": "RU-consume-consumed-restart.png",
+        "RU-consume-consumed.png": "RU-consume-consumed.png",
+        "RU-consume-history.png": "RU-consume-history.png",
+        "RU-expire-active-reload.png": "RU-expire-active-restart.png",
+        "RU-expire-active-restart.png": "RU-expire-active-restart.png",
+        "RU-expire-active.png": "RU-expire-active-restart.png",
+        "RU-expire-available.png": "RU-expire-available.png",
+        "RU-expire-expired-reload.png": "RU-expire-expired-restart.png",
+        "RU-expire-expired-restart.png": "RU-expire-expired-restart.png",
+        "RU-expire-expired.png": "RU-expire-expired.png",
+        "RU-expire-history.png": "RU-expire-history.png"
+      }
+    },
+    "EN": {
+      "scriptedCampaign": {
+        "pendingSourcePreserved": true,
+        "branches": [
+          {
+            "useExtraAction": true,
+            "explicitEndTurn": true,
+            "replayAfterNewJvm": true,
+            "nextTurnNoExtraAction": true,
+            "noBonusReactionOrHealing": true,
+            "reconstructedRevisions": 22,
+            "shortRestRecoversAll": true,
+            "revision": 22
+          },
+          {
+            "useExtraAction": false,
+            "explicitEndTurn": true,
+            "replayAfterNewJvm": true,
+            "nextTurnNoExtraAction": true,
+            "noBonusReactionOrHealing": true,
+            "reconstructedRevisions": 21,
+            "shortRestRecoversAll": true,
+            "revision": 21
+          }
+        ],
+        "activationBeforeNormal": {
+          "surgeConsumedBeforeNormal": true,
+          "reconstructedRevisions": 16
+        }
+      },
+      "lanChromium": [
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "consume-extra-DASH",
+          "stockBefore": {
+            "left": 1,
+            "maximum": 1
+          },
+          "stockAfter": {
+            "left": 0,
+            "maximum": 1
+          },
+          "noActivationDice": true,
+          "normalActionLeft": 0,
+          "activeBadge": true,
+          "activeBadgeOmittedAfterward": true,
+          "mixedLocale": false,
+          "restores": [
+            {
+              "label": "active",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            },
+            {
+              "label": "consumed",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        },
+        {
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "expire-on-END_TURN",
+          "stockBefore": {
+            "left": 1,
+            "maximum": 1
+          },
+          "stockAfter": {
+            "left": 0,
+            "maximum": 1
+          },
+          "noActivationDice": true,
+          "normalActionLeft": 0,
+          "activeBadge": true,
+          "activeBadgeOmittedAfterward": true,
+          "mixedLocale": false,
+          "restores": [
+            {
+              "label": "active",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            },
+            {
+              "label": "expired",
+              "exactReceipt": true,
+              "reload": true,
+              "jvmRestart": true,
+              "noReroll": true
+            }
+          ]
+        }
+      ],
+      "expandedHistoryChecked": true,
+      "captures": {
+        "EN-consume-active-reload.png": "EN-consume-active-restart.png",
+        "EN-consume-active-restart.png": "EN-consume-active-restart.png",
+        "EN-consume-active.png": "EN-consume-active-restart.png",
+        "EN-consume-available.png": "EN-consume-available.png",
+        "EN-consume-consumed-reload.png": "EN-consume-consumed-restart.png",
+        "EN-consume-consumed-restart.png": "EN-consume-consumed-restart.png",
+        "EN-consume-consumed.png": "EN-consume-consumed.png",
+        "EN-consume-history.png": "EN-consume-history.png",
+        "EN-expire-active-reload.png": "EN-expire-active-restart.png",
+        "EN-expire-active-restart.png": "EN-expire-active-restart.png",
+        "EN-expire-active.png": "EN-expire-active-restart.png",
+        "EN-expire-available.png": "EN-expire-available.png",
+        "EN-expire-expired-reload.png": "EN-expire-expired-restart.png",
+        "EN-expire-expired-restart.png": "EN-expire-expired-restart.png",
+        "EN-expire-expired.png": "EN-expire-expired.png",
+        "EN-expire-history.png": "EN-expire-history.png"
+      }
+    }
+  },
+  "liveSpeech": {
+    "local": {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "sourceSha": "1ed77cd2edf8b4db88c5c7ee2b2027f1ebbe3c441da92d3fe964377aba1b728e",
+      "cases": [
+        {
+          "kind": "positive",
+          "named": true,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 11.71
+        },
+        {
+          "kind": "refusal",
+          "named": false,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 6.44
+        },
+        {
+          "kind": "question",
+          "named": false,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 5.93
+        }
+      ],
+      "calls": [
+        "TACTIC",
+        "TACTIC",
+        "TACTIC"
+      ],
+      "noExtraCalls": true,
+      "exactReceipt": true,
+      "verifiedHistory": 17
+    },
+    "cluster": {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "sourceSha": "1ed77cd2edf8b4db88c5c7ee2b2027f1ebbe3c441da92d3fe964377aba1b728e",
+      "cases": [
+        {
+          "kind": "positive",
+          "named": true,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 13.51
+        },
+        {
+          "kind": "refusal",
+          "named": false,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 12.71
+        },
+        {
+          "kind": "question",
+          "named": false,
+          "asExpected": true,
+          "askOnly": true,
+          "resourcesAndBattleIntact": true,
+          "seconds": 13.5
+        }
+      ],
+      "calls": [
+        "TACTIC",
+        "TACTIC",
+        "TACTIC"
+      ],
+      "noExtraCalls": true,
+      "exactReceipt": true,
+      "verifiedHistory": 17
+    }
+  },
+  "shots": {
+    "RU-consume-available.png": "dd8076d2c63104506adaaf07cbad12dcc967a6549d1ff401f47591d2f8b639c9",
+    "RU-consume-history.png": "ac1de0c1f41e7b3afc52cd389186fbc0643c33c200d7a66eb51b0fd921a90c48",
+    "RU-consume-active-restart.png": "1c1666fa08cae3c3a9df4469189e47ba380c2f07b3be98477ac8db40e38ff17b",
+    "RU-consume-consumed-restart.png": "6d761fcf0a33c68f4b71567556dc7d62be42fb152c6a7b76b61345715f7e7b94",
+    "RU-expire-expired-restart.png": "5e68d3c979f47a1ea372c9fa25df4a4da77fe050557c82abb2d96a959fd34e93",
+    "RU-expire-active-restart.png": "2b5facd109faa9582adf993d73ebe2e44efd265010e27f089369da0ca3936145",
+    "RU-consume-consumed.png": "99db486d45c823cc033542c134802d2311bc2df8cc013889e1cbac2982788186",
+    "RU-expire-available.png": "46280e74dd2aefcf4ae804270718ccc66af1601b50d4bc4cd331d8090b5df293",
+    "RU-expire-expired.png": "1def1092b5f310cd9e891a4bc9df8207bacbd3dfa85cbb19ef9b7ff7f5e60cae",
+    "RU-expire-history.png": "3faf2dd5f41b086e5b13d6ebb7d2b086868f27cd51fb52f4695040740e698d68",
+    "EN-consume-available.png": "4cc40faadba2dfd6300e47483ce76bc6a5bf8db8d27eac095c512e8701e33209",
+    "EN-consume-history.png": "45fc01c071c824c931253d84e22d0c0b7cda4b185fbb42d5d5cdb47a7e586eb5",
+    "EN-consume-active-restart.png": "f59dd35c82df592c2dd0f08394de305d854ae9afb71308f255dcf0130d30cc34",
+    "EN-consume-consumed-restart.png": "5a393c70e60882cd2f0172fc27e04ee0874ab791c2777c104678f21bba2b4c31",
+    "EN-expire-expired-restart.png": "590a816c3730bca069350754136f3dc0fa2035db82f0be9fa23f745aa5b5559c",
+    "EN-expire-active-restart.png": "d44581d5154b371d8226fec52c9e9db377d3f8c9517dca6d8588a36c4cb9bf7d",
+    "EN-consume-consumed.png": "7d983062f7f7acd467a84db67d4ab6da89c243c27faf8f14988db5f1a082e488",
+    "EN-expire-available.png": "48ad87014c5fbf6c3af01023f7309e1df856a6a26c260e737c076259eba50459",
+    "EN-expire-expired.png": "f62333ad4f88e000e44b6ee97a7b1f0f97a2894835b8a5c55162225b43534c1c",
+    "EN-expire-history.png": "700d671d365c8f3b4a3ea196f66c0bafe39e9e6a46294356d221bfc899d3ea54"
+  },
+  "scriptedTides": {
+    "passed": 25,
+    "processes": 4,
+    "calls": 40,
+    "lastRevision": 91
+  },
+  "tests": {
+    "lan": {
+      "tests": 64,
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0
+    },
+    "mobile": {
+      "tests": 415,
+      "pass": 415,
+      "fail": 0,
+      "skipped": 0
+    },
+    "i18n": {
+      "tests": 46,
+      "pass": 46,
+      "fail": 0,
+      "skipped": 0
+    },
+    "jvm": {
+      "arch-tests": {
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observer-projection": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "server-app": {
+        "tests": 870,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "core-rules": {
+        "tests": 179,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ai-director": {
+        "tests": 154,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "catalog-store": {
+        "tests": 180,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "world-skin": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "mutation": {
+    "changed": "retain additional action after use",
+    "assertionFailures": 4,
+    "tests": 4
+  },
+  "initialBaselineTestFailures": 8,
+  "gates": [
+    "distribution-default",
+    "distribution-python",
+    "sqlite-vec-minilm",
+    "prior-parley-recovery",
+    "skills",
+    "sheet-tables",
+    "spell-concentration"
+  ]
+}

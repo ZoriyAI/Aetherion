@@ -24,7 +24,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
         val ready = state.startMasteryTurn(current).startDefensiveTurn(current, speed)
-            .copy(slotCasters = emptySet(), resistibleSaveVersion = null)
+            .copy(slotCasters = emptySet(), resistibleSaveVersion = null, surgeTurn = SurgeTurn())
         val unit = ready.fighters.getValue(current)
         if (unit.death.dead) return ready.replace(unit.copy(movementLeft = 0.0))
         val creature = unit.creature?.start(round, dice)

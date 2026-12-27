@@ -45,7 +45,13 @@ internal abstract class PartyBattleActionsFixture : CombatFixture() {
         ).associateBy { it.actor.id }
         val lines = units.keys.flatMap { from -> units.keys.filter { it != from }.map { to -> (from to to) to profile.path } }.toMap()
         val state = CombatState(units, metric = DistanceMetric.TACTICAL_GRID_5FT, lines = lines)
-        return CampaignBattleFrame(state, TurnOrder(units.keys.map { InitiativeRoll(it, 10, 10) }))
+        val order = TurnOrder(units.keys.map { InitiativeRoll(it, 10, 10) })
+        return CampaignBattleFrame(state, order).beginTurn(0, CampaignBattleArmor.speed(first, 30).toDouble())
+    }
+
+    protected fun CampaignBattleFrame.beginTurn(index: Int, speed: Double = 30.0): CampaignBattleFrame {
+        val active = order.copy(index = index)
+        return copy(order = active, state = active.startTurn(state, speed))
     }
 
     private fun resident(id: ActorId, point: Point3): Combatant {

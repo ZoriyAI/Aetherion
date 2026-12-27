@@ -10,6 +10,7 @@ internal enum class BattleOrder {
     STRIKE,
     CURE_SELF,
     SECOND_WIND,
+    ACTION_SURGE,
     WEAPON,
     ACCEPT_WEAPON,
     WEAPON_2H,

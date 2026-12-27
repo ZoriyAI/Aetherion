@@ -14,11 +14,7 @@ data class Influence(val reception: Reception, val attitude: Attitude, val skill
 
     fun resolve(engine: CombatEngine, state: CombatState, trigger: Trigger, skills: HeroSkills): CombatState {
         require(skills.hero == trigger.source && canInfluence(state, trigger.source, trigger.target))
-        val paid = engine.apply(
-            state,
-            trigger.copy(target = trigger.source),
-            Effect.SpendResource(Resource(Pool.ACTION)),
-        ).copy(test = null, impact = null)
+        val paid = engine.spendNonMagicAction(state, trigger).copy(test = null, impact = null)
         if (reception != Reception.HESITANT) return paid
         return skills.attempt(
             engine,
@@ -43,10 +39,8 @@ fun canInfluence(state: CombatState, source: ActorId, target: ActorId): Boolean 
     if (state.timedMasteries.current != source) return false
     val speaker = state.fighters[source] ?: return false
     val listener = state.fighters[target] ?: return false
-    return speaker.availableToSpeak() && listener.availableToHear()
+    return state.canTakeNonMagicAction(source) && !speaker.unableToAct && listener.availableToHear()
 }
-
-private fun Combatant.availableToSpeak() = !death.dead && !unableToAct && (resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
 
 private fun Combatant.availableToHear() = !death.dead && !unableToAct && Condition.DEAFENED !in conditions
 

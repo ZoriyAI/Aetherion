@@ -31,7 +31,7 @@ fun CombatState.isDodging(actor: ActorId): Boolean {
 
 fun CombatEngine.dodge(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
     state.requireDefensiveAction(trigger, baseSpeed)
-    val paid = apply(state, trigger, Effect.SpendResource(Resource(Pool.ACTION)))
+    val paid = spendNonMagicAction(state, trigger)
     val previous = paid.defensiveActions
     val dodges = if (paid.walkingSpeed(trigger.source, baseSpeed) > 0) {
         previous.dodges + (trigger.source to baseSpeed)
@@ -49,7 +49,7 @@ fun CombatEngine.dash(state: CombatState, trigger: Trigger, baseSpeed: Double): 
     val before = state.defensiveActions.movement[actor] ?: TurnMovement(baseSpeed, spent = (speed - unit.movementLeft).coerceAtLeast(0.0))
     val allowance = before.copy(baseSpeed = baseSpeed, dashes = Math.incrementExact(before.dashes))
     val left = movementRemaining(speed, allowance)
-    val paid = apply(state, trigger, Effect.SpendResource(Resource(Pool.ACTION)))
+    val paid = spendNonMagicAction(state, trigger)
     return paid.copy(
         fighters = paid.fighters + (actor to paid.fighters.getValue(actor).copy(movementLeft = left)),
         defensiveActions = paid.defensiveActions.copy(movement = mapOf(actor to allowance)),
@@ -102,8 +102,7 @@ private fun CombatState.requireDefensiveAction(trigger: Trigger, baseSpeed: Doub
     require(baseSpeed.isFinite() && baseSpeed >= 0)
     require(window == null && awaitingConcentration == null && !awaitingResistance)
     require(trigger.source == trigger.target && trigger.source in fighters && timedMasteries.current == trigger.source)
-    val actor = fighters.getValue(trigger.source)
-    require(!actor.unableToAct && (actor.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0)
+    require(canTakeNonMagicAction(trigger.source))
 }
 
 private fun movementRemaining(speed: Double, allowance: TurnMovement): Double {

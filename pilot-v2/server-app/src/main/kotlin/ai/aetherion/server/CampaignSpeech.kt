@@ -4,10 +4,12 @@ import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.CampaignId
 
-internal fun CampaignCommand.line(): HeroLine {
-    fields("line", "confirmed")
+internal fun CampaignCommand.line(inBattle: Boolean = false): HeroLine {
+    val localized = inBattle && input.has("promptLocale")
+    if (localized) fields("line", "confirmed", "promptLocale") else fields("line", "confirmed")
     val line = trialJson.treeToValue(input.get("line"), HeroLine::class.java)
     require(input.path("confirmed").isBoolean && (line.kind == MoveKind.QUESTION || input.path("confirmed").booleanValue()))
+    if (localized) require(line.kind == MoveKind.FREE)
     require(line.seat == seat)
     return line
 }

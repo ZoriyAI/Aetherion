@@ -11,6 +11,18 @@ import {validateJourneyView} from './campaign-journey.mjs';
 import {validatePurchaseView} from './campaign-purchase.mjs';
 import {validateGearView,validateTrainingView} from './campaign-gear-contract.mjs';
 
+// ADR-0092: the optional locale belongs to the saved FREE battle speech input.
+export function promptLocaleInput(verb,input) {
+  if (!Object.hasOwn(input ?? {},'promptLocale')) return true;
+  return verb === 'SPEAK' && ['EN','RU'].includes(input.promptLocale) && input.confirmed === true
+    && Object.keys(input).sort().join(',') === 'confirmed,line,promptLocale' && input.line?.kind === 'FREE'
+    && /^p[1-4]$/.test(input.line.seat) && typeof input.line.words === 'string';
+}
+export function promptLocaleDecision(view,verb,input) {
+  return promptLocaleInput(verb,input) && (!Object.hasOwn(input ?? {},'promptLocale')
+    || view?.phase === 'PLAY' && view.battle && !view.battle.ended && input.line.seat === view.seat);
+}
+
 export function validateCampaignView(view) {
   if (view === null) return null;
   if (!view || Object.hasOwn(view,'speechReceived') || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
@@ -51,7 +63,8 @@ export function speechProjection(input,result) {
     || typeof check.operation !== 'string' || !/^[a-f0-9]{32}$/.test(check.operation)
     || !Number.isSafeInteger(check.expected) || check.expected < 0 || !/^p[1-4]$/.test(check.seat) || check.verb !== 'SPEAK'
     || !check.input || typeof check.input !== 'object' || Array.isArray(check.input)
-    || Object.keys(check.input).sort().join(',') !== 'confirmed,line' || typeof check.input.confirmed !== 'boolean'
+    || !promptLocaleInput('SPEAK',check.input) || Object.keys(check.input).sort().join(',')
+      !== (Object.hasOwn(check.input,'promptLocale') ? 'confirmed,line,promptLocale' : 'confirmed,line') || typeof check.input.confirmed !== 'boolean'
     || check.input.line?.kind !== 'QUESTION' && check.input.confirmed !== true
     || check.input.line?.seat !== check.seat || view.speechReceived !== true || view.phase !== 'PLAY'
     || view.seat !== check.seat || view.revision !== check.expected + 1) throw Error('INVALID_RESPONSE');
@@ -218,8 +231,8 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
-const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND'];
-const battleOrders = ['SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND','ACTION_SURGE'];
+const battleOrders = ['ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

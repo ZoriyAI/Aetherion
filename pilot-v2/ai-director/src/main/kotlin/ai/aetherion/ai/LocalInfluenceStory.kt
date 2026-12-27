@@ -46,14 +46,15 @@ internal object LocalInfluenceStory {
         else -> null
     }
 
-    private fun proposalTask(data: JsonNode): String {
-        if (data.path("battle").path("legal").none { it.asText() == "SECOND_WIND" }) return PROPOSAL_TASK
-        return PROPOSAL_TASK + """
-            |
-            |Если герой применяет к себе «Второе дыхание» (Second Wind), верни SECOND_WIND.
-            |Это умение воина. Ему не нужен собеседник. Вопрос об умении, отказ или сомнение — UNKNOWN.
-            |PARLEY или PEACE возможны только при просьбе, обращённой к другому существу.
-        """.trimMargin()
+    private fun proposalTask(data: JsonNode): String = buildString {
+        append(PROPOSAL_TASK)
+        val legal = data.path("battle").path("legal").map { it.asText() }
+        if ("SECOND_WIND" in legal) append("\nЕсли герой применяет к себе «Второе дыхание» (Second Wind), верни SECOND_WIND.")
+        if ("ACTION_SURGE" in legal) append("\nЕсли герой применяет «Всплеск действий» (Action Surge), верни ACTION_SURGE.")
+        if ("SECOND_WIND" in legal || "ACTION_SURGE" in legal) {
+            append("\nЭто умение воина. Ему не нужен собеседник. Вопрос об умении, отказ или сомнение — UNKNOWN.")
+            append("\nPARLEY или PEACE возможны только при просьбе, обращённой к другому существу.")
+        }
     }
 
     private fun assessmentTask(data: JsonNode): String {

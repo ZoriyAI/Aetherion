@@ -1,4 +1,4 @@
-import {secondWindAction} from './campaign-wind.mjs';
+import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs';
 import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
 import {hireOffer} from './campaign-hire.mjs';
@@ -100,6 +100,7 @@ export function battle(parent, env) {
   const combat = client.view.battle;
   if (!combat) return;
   add(parent,'h3',t('battle'));
+  actionSurgeFacts(parent,env);
   defensiveFacts(parent,combat,env);
   fact(parent,'person',encounterPerson(client.view,combat),env);
   if (combat.healed != null) fact(parent,'healed',combat.healed,env);
@@ -157,6 +158,8 @@ export function battle(parent, env) {
     const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(baseAction) ? baseAction.replace(/5|10/g,'') : null;
     if (mastery) add(parent,'p',t(mastery + 'Help'));
     const control = button(actions,action,() => send('BATTLE',{order}));
+    if (order === 'ACTION_SURGE') control.setAttribute('aria-describedby','action-surge-help'
+      + (client.view.runtime?.resources.some(pool => pool.pool === 'ACTION_SURGE') ? ' action-surge-stock' : ''));
     if (action.endsWith('_2H')) control.setAttribute('aria-describedby','versatile-attack-help');
     if (['DASH','DODGE'].includes(order)) {
       add(parent,'p',t(order + 'Help')).id = order + '-help';

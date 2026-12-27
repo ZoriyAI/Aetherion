@@ -55,3 +55,14 @@ export function windResults(parent,{client,add,t}) {
     add(parent,'p',t(spent ? 'mindSpent' : 'mindKept'));
   }
 }
+
+export function actionSurgeFacts(parent,{client,add,t}) {
+  const battle = client.view.battle;
+  const pool = client.view.runtime?.resources.find(pool => pool.pool === 'ACTION_SURGE');
+  if (!pool && !battle.legal.includes('ACTION_SURGE') && !battle.surgeAction) return;
+  if (pool) add(parent,'p',t('ACTION_SURGE') + ' · ' + pool.left + ' / ' + pool.maximum).id = 'action-surge-stock';
+  if (battle.surgeAction) {
+    const status = add(parent,'p',t('surgeReady')); status.id = 'action-surge-ready'; status.setAttribute('role','status');
+  }
+  if (battle.legal.includes('ACTION_SURGE')) add(parent,'p',t('surgeHelp')).id = 'action-surge-help';
+}

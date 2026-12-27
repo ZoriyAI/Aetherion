@@ -41,6 +41,8 @@ export function startCampaign(document, host = globalThis) {
   if (!storage) client.storageFault = true;
   const draw = () => renderCampaign({document,state,client,draw,send});
   async function send(verb, input = {}, starter) {
+    if (verb === 'SPEAK' && state.locale === 'EN' && input.line?.kind === 'FREE'
+      && client.view?.battle && !client.view.battle.ended) input = {...input,promptLocale:'EN'};
     if (await client.command(verb,input,starter)) {
       if (['CANCEL','PASS'].includes(verb)) state.speech = {};
       if (verb === 'PASS') { state.sheets = {}; state.transfer = {}; }

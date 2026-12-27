@@ -42,7 +42,7 @@ internal class PartyBattleActionsTest : PartyBattleActionsFixture() {
     @Test
     fun residentAttackUsesResidentBaselineAndSelectedHero() {
         val strong = sheet("p1", ClassBasis.BARD, strength = 20)
-        val start = frame(strong).let { it.copy(order = it.order.copy(index = 3)) }
+        val start = frame(strong).beginTurn(3)
         val action = actions(strong)
         assertTrue("STRIKE:p1" in action.legal(start) && "STRIKE:p2" in action.legal(start))
         assertFalse(action.legal(start).any { it.startsWith("WEAPON:") || it.startsWith("CURE:") || it.startsWith("STRIKE:resident:") })

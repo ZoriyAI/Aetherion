@@ -1,0 +1,63 @@
+package ai.aetherion.server
+
+/** Client locale is presentation data. Never infer it from names or include it in the TACTIC prompt. */
+internal fun CampaignCommand.battleLanguage(): RuleLanguage =
+    if (input.has("promptLocale")) RuleLanguage.valueOf(text("promptLocale")) else RuleLanguage.RU
+
+private val selfOrdersEn = mapOf(
+    "ACTION_SURGE" to "spend one use of Action Surge for an extra action other than Magic",
+    "SECOND_WIND" to "spend a Bonus Action and one use of Second Wind",
+    "DISENGAGE" to "take the Disengage action",
+    "DASH" to "take the Dash action",
+    "DODGE" to "take the Dodge action",
+    "STAND" to "spend movement to stand up",
+    "END_TURN" to "end your turn",
+)
+
+private val duelOrdersEn = mapOf(
+    "STRIKE" to "make an Unarmed Strike",
+    "WEAPON" to "attack with your weapon",
+    "WEAPON_2H" to "attack with your weapon in two hands",
+    "APPROACH" to "step closer",
+    "RETREAT" to "step away",
+    "CURE_SELF" to "spend an action and a spell slot to heal yourself",
+)
+
+private val aimedOrdersEn = mapOf(
+    "WEAPON" to "attack with your weapon",
+    "WEAPON_2H" to "attack with your weapon in two hands",
+    "STRIKE" to "make an Unarmed Strike",
+    "RETREAT" to "step away",
+    "APPROACH" to "step closer",
+    "HEALING_WORD" to "spend a Bonus Action and a spell slot on Healing Word",
+    "FIRE_BOLT" to "use an action to cast Fire Bolt without a spell slot",
+    "ELDRITCH_BLAST" to "use an action to cast Eldritch Blast without a spell slot",
+    "POISON_SPRAY" to "use an action to cast Poison Spray without a spell slot",
+    "SACRED_FLAME" to "use an action to cast Sacred Flame without a spell slot (Dexterity save)",
+    "CURE" to "spend an action and a spell slot on Cure Wounds",
+    "SAP" to "attack with Sap",
+    "SLOW" to "attack with Slow",
+    "VEX" to "attack with Vex",
+    "TOPPLE" to "attack with Topple",
+    "PUSH5" to "attack and push 5 feet",
+    "PUSH10" to "attack and push 10 feet",
+    "SAP_2H" to "attack two-handed with Sap",
+    "TOPPLE_2H" to "attack two-handed with Topple",
+    "PUSH5_2H" to "attack two-handed and push 5 feet",
+    "PUSH10_2H" to "attack two-handed and push 10 feet",
+)
+
+internal fun duelClarificationEn(proposal: BattleOrder?): String {
+    val action = proposal?.name?.let { selfOrdersEn[it] ?: duelOrdersEn[it] } ?: return "Please clarify one available combat action."
+    return "Do you want to $action? Nothing has happened yet. Select an action or clarify your intent."
+}
+
+internal fun partyPromptEn(key: String?, targetName: (String) -> String?): String {
+    val ask = "Please clarify the action and its target."
+    if (key == null) return ask
+    selfOrdersEn[key]?.let { return "Do you want to $it?" }
+    val action = aimedOrdersEn[key.substringBefore(':')] ?: return ask
+    val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
+    val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask
+    return "Do you want to $action? Target: $name."
+}

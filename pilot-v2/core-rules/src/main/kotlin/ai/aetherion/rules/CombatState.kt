@@ -16,7 +16,7 @@ import ai.aetherion.domain.WorldEntity
 
 typealias Condition = ai.aetherion.domain.Condition
 
-enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY, SECOND_WIND }
+enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY, SECOND_WIND, ACTION_SURGE }
 data class Resource(val pool: Pool, val circle: Int = 0) {
     init {
         require(if (pool == Pool.SPELL_SLOT) circle in 1..9 else circle == 0)
@@ -151,6 +151,7 @@ data class CombatState(
     internal val resistibleSaveVersion: Long? = null,
     val timedMasteries: TimedMasteries = TimedMasteries(),
     val defensiveActions: DefensiveActions = DefensiveActions(),
+    val surgeTurn: SurgeTurn = SurgeTurn(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
@@ -160,6 +161,7 @@ data class CombatState(
         require(timedMasteries.current == null || timedMasteries.current in fighters)
         require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
         require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
+        require(surgeTurn.owner == null || surgeTurn.owner in fighters)
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }

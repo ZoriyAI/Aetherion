@@ -20,4 +20,17 @@ internal class LocalFighterTacticTest {
         val spent = ObjectMapper().readTree(context.replace("SECOND_WIND", "DODGE"))
         assertFalse(requireNotNull(LocalInfluenceStory.instruction(StoryRole.TACTIC, spent)).contains("SECOND_WIND"))
     }
+
+    @Test
+    fun surgeIsOfferedOnlyWhenIncludedInTheActiveHeroesLegalOrders() {
+        val context = """{"battle":{"next":"p1","legal":["ACTION_SURGE","END_TURN"]},"current":{"words":"Всплеск действий"},
+                "influenceTargets":{"PARLEY:resident:opening":{"person":"Дина","need":"Сберечь мост"}}}"""
+        val request = ObjectMapper().readTree(context)
+        assertEquals(listOf("ACTION_SURGE", "END_TURN", "PARLEY:resident:opening", "UNKNOWN"), LocalInfluenceStory.choices(request))
+        val task = requireNotNull(LocalInfluenceStory.instruction(StoryRole.TACTIC, request))
+        assertTrue(task.contains("Всплеск действий") && task.contains("ACTION_SURGE") && task.contains("UNKNOWN"))
+        assertFalse(task.contains("SECOND_WIND"))
+        val after = ObjectMapper().readTree(context.replace("ACTION_SURGE", "DODGE"))
+        assertFalse(requireNotNull(LocalInfluenceStory.instruction(StoryRole.TACTIC, after)).contains("ACTION_SURGE"))
+    }
 }

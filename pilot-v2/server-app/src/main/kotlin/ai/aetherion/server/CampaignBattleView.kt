@@ -1,8 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.rules.Condition
-import ai.aetherion.rules.Pool
-import ai.aetherion.rules.Resource
+import ai.aetherion.rules.canTakeNonMagicAction
 import ai.aetherion.rules.gridStepCost
 
 /** An allowlist projection: never serialize the frame, private opponent profile or journal. */
@@ -46,9 +45,8 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        val canAct = !unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
-        if (canAct) {
+        if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE)
+        if (frame.state.canTakeNonMagicAction(frame.order.current)) {
             addAll(attacks(frame))
             add(BattleOrder.DISENGAGE)
             addAll(frame.defensiveOrders(baseSpeed(frame)))
@@ -118,6 +116,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
             },
             "legal" to choices, "outcome" to outcome(frame),
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
-            (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) + frame.defenseView(choices, ended(frame))
+            (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
+            frame.defenseView(choices, ended(frame)) + frame.surgeView(choices)
     }
 }

@@ -37,7 +37,7 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     return abilities + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
-        "runtime" to runtime?.withWindCounter(sheet(engine.armorTable))?.view(),
+        "runtime" to runtime?.withFighterCounters(sheet(engine.armorTable))?.view(),
         "spellOptions" to if (runtime == null) engine.casting.options(hero.basis).map { it.id } else emptyList(),
         "selectedSpells" to spells[base.active].orEmpty(),
         "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),

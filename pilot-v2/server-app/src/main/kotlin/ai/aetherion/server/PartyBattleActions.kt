@@ -7,10 +7,9 @@ import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.MeleeOption
-import ai.aetherion.rules.Pool
-import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.payMovement
+import ai.aetherion.rules.spendNonMagicAction
 
 /** ADR-0048: target and resource policy around the existing rules engine. */
 internal class PartyBattleActions(
@@ -28,6 +27,7 @@ internal class PartyBattleActions(
         val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null)
         return when (key) {
             BattleOrder.SECOND_WIND.name -> ready.secondWind(sheets.getValue(ready.order.current), combat)
+            BattleOrder.ACTION_SURGE.name -> ready.actionSurge(sheets.getValue(ready.order.current))
             BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.STAND.name -> stand(ready)
             BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))
@@ -86,10 +86,9 @@ internal class PartyBattleActions(
         return frame.copy(state = state, hit = requireNotNull(attack.test).success, damage = after.impact?.taken ?: 0)
     }
 
-    private fun spendAction(frame: CampaignBattleFrame) = combat.apply(
+    private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(
         frame.state,
         Trigger(frame.order.current, frame.order.current, turn(frame)),
-        Effect.SpendResource(Resource(Pool.ACTION)),
     )
 
     private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame {

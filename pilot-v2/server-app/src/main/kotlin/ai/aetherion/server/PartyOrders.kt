@@ -9,7 +9,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     fun prepare(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (cmd.verb == CampaignVerb.SPEAK) {
             require(!current.npc && !current.reaction)
-            val updated = respond(game, current, cmd.line())
+            val updated = respond(game, current, cmd.line(inBattle = true), cmd.battleLanguage())
             return { updated }
         }
         val key = when {
@@ -40,7 +40,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         }
     }
 
-    private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): CampaignSessionV2 {
+    private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine, language: RuleLanguage): CampaignSessionV2 {
         if (line.kind == MoveKind.QUESTION) {
             val visible = game.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
@@ -53,12 +53,16 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         val targets = game.influenceTargets(current.frame, line)
         val proposal = game.reviewFighterOrder(line, choose(game, current, line, targets))
         if (proposal != null && proposal in targets) return game.proposeParley(proposal, line)
-        val prompt = partyPrompt(proposal) { target ->
+        val name: (String) -> String? = { target ->
             game.base.story.group.heroes.find { hero -> hero.seat == target }?.character
                 ?: game.residents.keys().find { resident -> resident.instance == target }
                     ?.let { resident -> game.residents.person(resident, game.base.story.world) }
         }
-        val answer = Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
+        val prompt = when (language) {
+            RuleLanguage.EN -> "${partyPromptEn(proposal, name)} Nothing has happened yet."
+            RuleLanguage.RU -> "${partyPrompt(proposal, name)} Пока ничего не произошло."
+        }
+        val answer = Narration(NarrationKind.ASK, prompt, "")
         return game.copy(base = game.base.copy(answer = answer))
     }
 
@@ -105,6 +109,7 @@ private fun partyReaction(cmd: CampaignCommand): String {
 }
 
 private val selfPrompts = mapOf(
+    "ACTION_SURGE" to "Потратить одно применение Всплеска действий на дополнительное действие, кроме Магии?",
     "SECOND_WIND" to "Использовать Второе дыхание, потратив бонусное действие и одно применение?",
     "DISENGAGE" to "Использовать Отход и потратить действие?",
     "DASH" to "Использовать Рывок и потратить действие?",

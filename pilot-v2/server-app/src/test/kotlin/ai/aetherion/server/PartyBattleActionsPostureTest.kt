@@ -58,7 +58,7 @@ internal class PartyBattleActionsPostureTest : PartyBattleActionsFixture() {
 
     @Test
     fun disengageChargesOnlyCurrentParticipantAndPreservesMovementAndOtherRights() {
-        val start = frame().let { it.copy(order = it.order.copy(index = 3)) }
+        val start = frame().beginTurn(3)
         val result = actions().apply(start, "DISENGAGE")
         val resident = result.state.fighters.getValue(secondResident)
         assertEquals(setOf(secondResident), result.disengaged)
