@@ -1,3 +1,4 @@
+import {growthRecord} from './campaign-growth.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
 import {finale,finishOption} from './campaign-finale.mjs';
 import {serviceRecord} from './campaign-work.mjs';
@@ -160,6 +161,7 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   if (!journeyActivity(client.view)) env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);

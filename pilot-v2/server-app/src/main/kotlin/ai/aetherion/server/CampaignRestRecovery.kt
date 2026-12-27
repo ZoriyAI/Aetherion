@@ -11,12 +11,15 @@ internal object CampaignRestRecovery {
     fun shortRest(sheet: CharacterSheet, actor: ActorRuntimeState, rest: ShortRest): ActorRuntimeState =
         actor.update(rest.recoverFeatures(actor.toCombatant(sheet), profile(sheet, actor)))
 
-    fun profile(sheet: CharacterSheet, actor: ActorRuntimeState) = LongRestProfile(
-        sheet.scores.constitution,
-        sheet.maximumHp,
-        List(sheet.level.value) { sheet.hitDie },
-        actor.availableHitDice.map(::DieSides),
-        actor.slots.filter { it.shortRestRecovery > 0 }
-            .associate { SpellCircle(it.circle) to SlotCount(it.shortRestRecovery) },
-    )
+    fun profile(sheet: CharacterSheet, actor: ActorRuntimeState): LongRestProfile {
+        actor.toCombatant(sheet)
+        return LongRestProfile(
+            sheet.scores.constitution,
+            sheet.maximumHp,
+            List(sheet.level.value) { sheet.hitDie },
+            actor.availableHitDice.map(::DieSides),
+            actor.slots.filter { it.shortRestRecovery > 0 }
+                .associate { SpellCircle(it.circle) to SlotCount(it.shortRestRecovery) },
+        )
+    }
 }

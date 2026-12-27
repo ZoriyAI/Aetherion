@@ -1,6 +1,6 @@
 # Aetherion Pilot 2.0 · с чего начинать работу
 
-[Проверки dev.20](STATUS-dev.20-RU.md) · [Эпилог и новая глава](../../pilot-v2/docs/adr/ADR-0079-table-finale.md) · [Личный выбор игрока](../../pilot-v2/docs/adr/ADR-0080-confirmed-thread-scene.md) · [Рубеж dev.21](../../pilot-v2/docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](../../pilot-v2/docs/adr/ADR-0046-campaign-history.md) · [Запуск dev.19.1](LAUNCH-dev.19.1-RU.md) · [Проверки и ограничения dev.19.1](STATUS-dev.19.1-RU.md).
+[Проверки dev.20](STATUS-dev.20-RU.md) · [Рост героя](../../pilot-v2/docs/adr/ADR-0081-story-advancement.md) · [Эпилог и новая глава](../../pilot-v2/docs/adr/ADR-0079-table-finale.md) · [Личный выбор игрока](../../pilot-v2/docs/adr/ADR-0080-confirmed-thread-scene.md) · [Рубеж dev.21](../../pilot-v2/docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](../../pilot-v2/docs/adr/ADR-0046-campaign-history.md) · [Запуск dev.19.1](LAUNCH-dev.19.1-RU.md) · [Проверки и ограничения dev.19.1](STATUS-dev.19.1-RU.md).
 
 [Покупки и помощь](../../pilot-v2/docs/adr/ADR-0065-personal-facts.md) · [Наём и поручения](../../pilot-v2/docs/adr/ADR-0064-personal-service-history.md) · [Узел общего телефона](../../ops/pilot-2.0/lan/README.md) · [Проверки dev.19 и ограничения](../../pilot-v2/docs/architecture/EXTERNAL-DND-AND-GEMINI-JEV-DEV19-RU.md). Текущие проверки относятся к рабочей ветке. Приёмка вечера с людьми остаётся открытой.
 

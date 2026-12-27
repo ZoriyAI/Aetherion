@@ -14,6 +14,9 @@ class DeferredWalReadTest {
 
     @Test
     fun inspectionReadsTheLatestV6PagesWithoutCheckpointingTheOriginalFiles() = assertDeferredWalRead("6")
+
+    @Test
+    fun inspectionReadsTheLatestV12PagesWithoutCheckpointingTheOriginalFiles() = assertDeferredWalRead("12")
 }
 
 private fun assertDeferredWalRead(version: String) {

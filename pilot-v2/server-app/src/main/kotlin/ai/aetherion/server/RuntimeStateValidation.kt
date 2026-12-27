@@ -26,7 +26,7 @@ internal object RuntimeStateValidation {
 
     private fun validateRest(state: ActorRuntimeState) = with(state) {
         require(lastLongRest == null || lastLongRest >= 0)
-        require(availableHitDice.size <= 1)
+        require(availableHitDice.size <= 2)
         availableHitDice.forEach {
             require(it in setOf(6, 8, 10, 12))
             DieSides(it)
@@ -35,7 +35,7 @@ internal object RuntimeStateValidation {
 
     private fun validateSlots(state: ActorRuntimeState) = with(state) {
         require(slots.size <= 1 && slots.all { it.circle == 1 })
-        require(slots.all { (it.maximum == 2 && it.shortRestRecovery == 0) || (it.maximum == 1 && it.shortRestRecovery == 1) })
+        require(slots.all { it.copy(used = 0) in permittedSlots })
         require(slots.map { it.circle }.distinct().size == slots.size)
         require(resources.map { it.pool }.distinct().size == resources.size)
         require(resources.filter { it.pool in actionPools }.all { it.maximum == 1 })
@@ -80,6 +80,12 @@ internal object RuntimeStateValidation {
         0
     }
 
+    private val permittedSlots = listOf(
+        RuntimeSlot(1, 0, 2, 0),
+        RuntimeSlot(1, 0, 3, 0),
+        RuntimeSlot(1, 0, 1, 1),
+        RuntimeSlot(1, 0, 2, 2),
+    )
     private val actionPools = setOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION)
     private val fallen = setOf(Condition.UNCONSCIOUS, Condition.PRONE)
     private val incapacitating = setOf(

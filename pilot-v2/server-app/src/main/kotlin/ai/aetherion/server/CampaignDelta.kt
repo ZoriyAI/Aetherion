@@ -10,7 +10,7 @@ import java.util.HexFormat
 /** Private replay codec. An array edit keeps the unchanged prefix and replaces only its tail. */
 internal object CampaignDelta {
     private val nullableSections = listOf(
-        "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market",
+        "growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market",
         "tacticalPlan", "pack", "replayGear", "party", "rally",
     )
 
@@ -48,11 +48,12 @@ internal object CampaignDelta {
         val tree = trialJson.readValue(payload, ObjectNode::class.java)
         require(tree.has("rally") && tree.has("party"))
         if (listOf("pack", "replayGear", "training").none { tree.has(it) }) {
-            val additions = listOf("spells", "market", "journey", "parleys", "placeHistory", "services", "commissions", "finale")
+            val additions = listOf("spells", "market", "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth")
             require(additions.none { tree.has(it) })
             return decodeHistory(tree)
         }
-        for (name in listOf("finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan")) {
+        val later = listOf("growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan")
+        for (name in later) {
             if (!tree.has(name)) tree.putNull(name)
         }
         if (!tree.has("spells")) tree.putObject("spells")
@@ -79,7 +80,7 @@ internal object CampaignDelta {
         val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
         val sections = listOf(
             "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
-            "journey", "parleys", "placeHistory", "services", "commissions", "finale",
+            "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth",
         )
         for (name in sections) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }

@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.rules.HeroArmorTable
 
 private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
-    val view = withPublicHistory().base.publicView(table)
+    val view = withPublicHistory().base.publicView(table, growth?.gains?.get(base.active))
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
     val world = base.story.world
     val people = view + ("people" to residents.publicPeople(world))
@@ -30,8 +30,10 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val receipt = services?.receipt(base.active, minute).orEmpty()
     val history = PersonalServiceLog(this).view(page) +
         PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT))
-    val closing = if (finaleReady(engine)) mapOf("canFinish" to true) else emptyMap()
-    return closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
+    val free = freeForDecision(engine)
+    val hidden = privateStoryPositions()
+    val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()
+    return growthView(engine, free) + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
         "runtime" to runtime?.view(),

@@ -37,6 +37,7 @@ internal data class CampaignSessionV2(
     val services: ServiceBook? = null,
     val commissions: CommissionBook? = null,
     val finale: CampaignFinale? = null,
+    val growth: CampaignGrowth? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -54,7 +55,7 @@ internal data class CampaignSessionV2(
         require((activity == ActivityKind.WORK) == (commissions?.pending != null))
         require((activity == ActivityKind.BUY) == (market?.quote != null))
         require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
-        require(rest?.face == null || actor().availableHitDice.isEmpty())
+        require(rest?.face == null || actor().availableHitDice.size < if (base.active in growth?.gains.orEmpty()) 2 else 1)
     }
 
     fun actor() = actors.getValue(base.active)
@@ -66,6 +67,7 @@ internal data class CampaignSessionV2(
         seat in prepared,
         training[seat].orEmpty().toSet(),
         spells[seat].orEmpty().map { id -> CampaignSpell.entries.single { it.id == id } }.toSet(),
+        growth?.gains?.get(seat),
     )
 
     fun validate(engine: CampaignBattle) {
@@ -74,6 +76,7 @@ internal data class CampaignSessionV2(
         prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
         require(battle == null || party == null)
         validateLocalEncounter()
+        growth?.validate(this)
         finale?.validate(this, engine)
         journey?.validate(this, engine.residentMaximum)
         validateRally()

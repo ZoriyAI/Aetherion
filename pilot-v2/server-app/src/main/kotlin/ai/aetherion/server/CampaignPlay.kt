@@ -26,6 +26,7 @@ internal class CampaignPlay(
         if (state.finale != null || cmd.verb == CampaignVerb.FINALE) {
             return { state.decideFinale(cmd, engine) }
         }
+        if (cmd.verb == CampaignVerb.GROWTH) return state.prepareGrowth(cmd, engine, director, dice)
         if (state.journey?.awaitingDecision() == true) {
             val next = state.decideJourney(cmd)
             val arrived = PlaceReturn(director, audit).observe(state, next, cmd)
@@ -125,7 +126,7 @@ internal class CampaignPlay(
     private fun finishRest(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
         cmd.fields()
         if (cmd.verb == CampaignVerb.REST_FINISH) return state.copy(rest = null)
-        require(cmd.verb == CampaignVerb.REST_SPEND && state.rest?.face == null)
+        require(cmd.verb == CampaignVerb.REST_SPEND && state.actor().availableHitDice.isNotEmpty())
         val result = CampaignRest.spend(state.sheet(engine.armorTable), state.actor(), state.minute, dice)
         return state.copy(actors = state.actors + (cmd.seat to result.actor), rest = RestWindow(result.face, result.healed))
     }

@@ -18,6 +18,7 @@ internal open class CampaignRuntimeFixture : SituationTrialFixture() {
     protected var who = "p1"
     protected open val gm = StoryPort { role, context ->
         val result = when (role) {
+            StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT -> error("unexpected evidence assessment")
             StoryRole.ARCHITECT -> Setting("Мост", "Дина", "Ночлег", "Полдень", "Ключ", "Туман")
             StoryRole.ACTIVITY -> ActivityOffer(reply.takeIf { it in listOf("SHORT", "LONG", "DUEL") } ?: "NONE", "")
             StoryRole.GM -> SceneOffer(reply, "Ветер стих.", "")

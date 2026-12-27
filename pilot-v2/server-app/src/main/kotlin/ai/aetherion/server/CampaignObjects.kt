@@ -49,7 +49,8 @@ internal object CampaignObjects {
                 mapOf("funds" to it, "balanceCp" to state.balance(seat))
             }.orEmpty()
             val location = state.journey?.let { mapOf("place" to it.current) }.orEmpty()
-            add(image(identity, "HERO", fields + training + money + location, "class:" + hero.basis.name))
+            val gain = state.growth?.gains?.get(seat)?.let { mapOf("levelGain" to it) }.orEmpty()
+            add(image(identity, "HERO", fields + training + money + location + gain, "class:" + hero.basis.name))
             addAll(equipment(state, seat))
         }
     }

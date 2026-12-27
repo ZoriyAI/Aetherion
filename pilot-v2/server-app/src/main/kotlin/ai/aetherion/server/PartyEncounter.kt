@@ -24,6 +24,7 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         battle = null,
         party = result.journal,
         replayGear = null,
+        growth = growth?.afterEncounterChange(),
         actors = actors + result.actors,
         residents = residents.copy(memories = residents.memories + observed, pending = null),
     )

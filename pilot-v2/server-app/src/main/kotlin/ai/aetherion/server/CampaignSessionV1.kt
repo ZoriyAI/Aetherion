@@ -37,9 +37,10 @@ internal data class CampaignSessionV1(
         require(receipts.size == receipts.toSet().size)
     }
 
-    fun activeSheet(table: HeroArmorTable) = sheets[active]?.build(story.group.heroes.single { it.seat == active }, table)
+    fun activeSheet(table: HeroArmorTable, gain: LevelGain? = null) =
+        sheets[active]?.build(story.group.heroes.single { it.seat == active }, table, gain = gain)
 
-    fun publicView(table: HeroArmorTable): Map<String, Any?> = buildMap {
+    fun publicView(table: HeroArmorTable, gain: LevelGain? = null): Map<String, Any?> = buildMap {
         put("revision", revision)
         put("phase", phase)
         put("seat", active)
@@ -58,7 +59,7 @@ internal data class CampaignSessionV1(
         put("sheet", sheets[active])
         put(
             "stats",
-            activeSheet(table)?.let {
+            activeSheet(table, gain)?.let {
                 mapOf(
                     "hp" to it.maximumHp.value,
                     "ac" to it.armorClass.value,

@@ -22,6 +22,7 @@ internal class CampaignControlTest : SituationTrialFixture() {
             StoryRole.ARCHITECT -> Setting("Порт", "Лев", "Ищет ключ", "Рассвет", "Ключ", "Огород")
             StoryRole.GM -> Narration(NarrationKind.SCENE, "Горожане отошли.", "У ворот пусто.")
             StoryRole.ACTIVITY, StoryRole.TACTIC, StoryRole.CHECK -> error("unexpected check")
+            StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT -> error("unexpected assessment")
         }
         trialJson.writeValueAsString(result)
     }

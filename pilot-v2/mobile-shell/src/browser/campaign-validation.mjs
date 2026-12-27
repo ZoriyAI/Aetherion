@@ -1,3 +1,4 @@
+import {validateGrowthView} from './campaign-growth.mjs';
 import {validateFactLog} from './campaign-fact-log.mjs';
 import {validateFinaleView} from './campaign-finale-contract.mjs';
 import {validateReferenceCards} from './campaign-reference.mjs';
@@ -20,6 +21,7 @@ export function validateCampaignView(view) {
     throw Error('INVALID_RESPONSE');
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
+  validateGrowthView(view);
   validateParleyView(view);
   validatePurchaseView(view);
   validateHireView(view);

@@ -70,6 +70,7 @@ internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: Ba
     battle = result.journal,
     party = null,
     replayGear = null,
+    growth = growth?.afterEncounterChange(),
     activity = null,
     actors = actors + (base.active to result.actor),
     residents = residents.observe(result),

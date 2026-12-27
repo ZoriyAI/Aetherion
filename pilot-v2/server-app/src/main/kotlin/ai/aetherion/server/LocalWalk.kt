@@ -103,5 +103,6 @@ private fun CampaignSessionV2.arrive(road: CampaignJourney, choice: WalkChoice):
         party = null,
         tacticalPlan = null,
         replayGear = null,
+        growth = growth?.afterEncounterChange(),
     )
 }

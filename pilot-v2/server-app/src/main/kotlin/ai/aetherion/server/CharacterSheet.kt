@@ -14,7 +14,7 @@ import ai.aetherion.rules.HeroSkills
 import ai.aetherion.rules.Skill
 import ai.aetherion.rules.SkillTraining
 
-/** Base level-one sheet. Class features, feats, species and equipment ownership require their own evidence. */
+/** Base sheet through the first earned level. Class features, feats, species and equipment ownership require their own evidence. */
 internal class CharacterSheet(
     val hero: ActorId,
     val basis: ClassBasis,
@@ -31,9 +31,10 @@ internal class CharacterSheet(
     val preparedCureWounds: Boolean = false,
     val trainedWeapons: Set<String> = emptySet(),
     val spells: Set<CampaignSpell> = emptySet(),
+    gain: LevelGain? = null,
 ) {
-    val level = CharacterLevel(1)
-    val proficiencyBonus = 2
+    val level = CharacterLevel(if (gain == null) 1 else 2)
+    val proficiencyBonus = 2 + (level.value - 1) / 4
     private val traits = CharacterSheetClassRules.forClass(basis)
     val classSkills = classSkills.toSet()
     val expertise = expertise.toSet()
@@ -53,9 +54,10 @@ internal class CharacterSheet(
         require(defense != CharacterSheetDefense.BARBARIAN || basis == ClassBasis.BARBARIAN)
         require(defense != CharacterSheetDefense.MONK || basis == ClassBasis.MONK)
         require(!preparedCureWounds || canPrepareCure(basis))
+        gain?.validate(this)
     }
 
-    val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON))
+    val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON) + (gain?.gain ?: 0))
     val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable)
     val armorClass get() = armorProfile.armorClass
 

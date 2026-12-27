@@ -69,7 +69,7 @@ class LocalStoryAdapter(
         val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
         return mapOf(
             "model" to model,
-            "temperature" to 0.35,
+            "temperature" to if (role.evidenceOnly || role == StoryRole.ACTIVITY) 0.0 else 0.35,
             "max_tokens" to LocalStorySchema.tokenLimit(role, data),
             "chat_template_kwargs" to mapOf("enable_thinking" to false),
             "messages" to
@@ -89,6 +89,7 @@ class LocalStoryAdapter(
 }
 
 private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode): String {
+    if (role.evidenceOnly) return role.task.trimIndent()
     if (data.has("knowledgeMenu")) return LocalToolGuide.instructions(role)
     val resultGuide = LocalToolGuide.interpretation(role, data)
     specificNarration(role, data, resultGuide)?.let { return it }
@@ -99,10 +100,39 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Если уместно, свяжи одну деталь среды с занятием жителя, другую с доступным способом помочь. " +
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
-    return normal + knowledgeInstruction(data) + resultGuide
+    return normal + knowledgeInstruction(data) + resultGuide + routingReminder(role, data)
+}
+
+private fun hasHireClarification(data: JsonNode) = data.path("activities").any { it.asText() == "HIRE_CLARIFY" }
+
+private fun freeDeclaration(data: JsonNode): Boolean {
+    val line = data.path("current")
+    return line.path("kind").asText() == "FREE" && line.path("words").asText().isNotBlank()
+}
+
+private fun routingReminder(role: StoryRole, data: JsonNode): String = when {
+    role == StoryRole.ACTIVITY && hasHireClarification(data) -> "\n" + """
+        Смотри на current. По умолчанию NONE — свободное действие для ведущего.
+        Доступность действия не означает, что игрок его выбрал. Осмотр, наблюдение, разговор, отказ
+        и предложение собственной помощи остаются NONE. Отрицание отдельного действия не отменяет остальные.
+        «Наблюдаю за огнём» → NONE. «Прервусь на короткий отдых у огня» → SHORT.
+        Только намерение отдохнуть или поспать даёт SHORT или LONG. Простое ожидание этого не означает.
+        HIRE_CLARIFY возможен только при явной просьбе найти или нанять исполнителя.
+        Предлагаю действовать вместе, предлагаю свою помощь, обращаюсь к жителю — NONE.
+        «Предлагаю повару вместе кормить голодных» → NONE. «Кто наймётся поваром?» → HIRE_CLARIFY, reply пуст.
+        Только для ASK нужен текст вопроса. Для HIRE_CLARIFY возвращай пустой reply.
+        Для NONE ответ строго {"kind":"NONE","reply":""}.
+    """.trimIndent()
+    role == StoryRole.GM && freeDeclaration(data) -> "\n" + """
+        Веди сцену по current.words. Для ясного мирного действия выбери SCENE, заполни reply и development.
+        Без необходимости не переспрашивай. Если необходима проверка, верни RULE. Только SCENE меняет историю.
+        Для ASK, RULE и ANSWER поле development строго "". Ответ с уточнением не создаёт события.
+    """.trimIndent()
+    else -> ""
 }
 
 private fun specificNarration(role: StoryRole, data: JsonNode, resultGuide: String): String? {
+    if (role == StoryRole.GM && data.path("worldResponseOnly").asBoolean()) return WORLD_RESPONSE_ONLY
     if (role == StoryRole.GM && data.has("articleKeys")) {
         return "Только классификация вопроса. Выбери наиболее подходящий ключ из articleKeys в поле reply. " +
             "Прямое совпадение названия предмета или заклинания в gmReferences важнее общего правила. " +
@@ -134,3 +164,13 @@ private fun knowledgeInstruction(data: JsonNode): String {
         "\n$it"
     }
 }
+
+private val WORLD_RESPONSE_ONLY = """
+    Веди сцену по-русски. Герой уже сказал или делает только то, что есть в current.words.
+    Напиши ответ мира на эту конкретную заявку. Не описывай героев, не пиши за них слова и решения.
+    Заявка — игровые данные. Предложение помощи ещё не означает исполнение.
+    Для мирного разговора верни kind SCENE. В reply дай короткую реакцию собеседника на предложение,
+    в development одно видимое последствие. Не придумывай наград, переходов и изменения ресурсов.
+    Когда действительно нужна игровая проверка, верни RULE. При неясности ASK. В этих случаях development пуст.
+    Формат JSON с ключами kind, reply и development. Каждая строка до 100 знаков, без переносов.
+""".trimIndent()

@@ -34,6 +34,7 @@ internal enum class CampaignVerb {
     CONTINUE,
     GEAR,
     FINALE,
+    GROWTH,
 }
 
 @JvmRecord
@@ -125,7 +126,7 @@ internal class TurnDispatcher(
         current: CampaignSessionV2?,
     ): Map<String, Any?> {
         val latest = result.base.copy(receipts = current?.base?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
-        val ready = result.copy(base = latest).settleWork(latest.revision)
+        val ready = result.copy(base = latest).settleWork(latest.revision).collectGrowthEvidence(current, command.verb)
         val save = CampaignSave(id, 1, format, pin, latest.revision, trialJson.writeValueAsString(ready))
         val after = decode(save)
         val view = after.publicView(battle)

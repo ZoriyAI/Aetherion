@@ -65,7 +65,7 @@ internal class CampaignSpeech(
         val proposed = modelOutput {
             val narration = decodeStory(raw, Narration::class.java)
             CampaignThreadReaction.validate(line, base.story.group, narration)
-            narration
+            CampaignFreeVoice.checked(line, context, base.story.group, narration, director)
         }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
@@ -87,6 +87,10 @@ internal class CampaignSpeech(
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
+        state.growth?.evidence?.let { index ->
+            tree.put("sharedAchievement", state.base.story.history[index].gm.development)
+            tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)
+        }
         state.includeLocalChange(tree)
         if (line.kind == MoveKind.QUESTION) {
             state.addQuestionTopics(tree, engine, line)
@@ -106,7 +110,7 @@ internal class CampaignSpeech(
         val context = engine.activityContext(state, line, candidates)
         val raw = director.propose(StoryRole.ACTIVITY, context)
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
-        if (offer.kind == "NONE") return null
+        if (offer.routesToOrdinarySpeech(line, director)) return null
         if (offer.kind == "ASK") {
             val clarification = Narration(NarrationKind.ASK, offer.reply, "")
             return state.copy(base = state.base.respond(line, director, context, clarification))
@@ -147,11 +151,11 @@ internal class CampaignSpeech(
             residents = state.residents.copy(pending = target),
         )
     }
+}
 
-    private fun targetQuestion(kind: String): Narration {
-        val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "Что именно вы хотите сделать и с кем?"
-        return Narration(NarrationKind.ASK, query, "")
-    }
+private fun targetQuestion(kind: String): Narration {
+    val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "Что именно вы хотите сделать и с кем?"
+    return Narration(NarrationKind.ASK, query, "")
 }
 
 private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {

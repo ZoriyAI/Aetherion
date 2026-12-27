@@ -93,10 +93,15 @@ private fun CampaignSessionV2.betweenDecisions(): Boolean {
     return true
 }
 
-internal fun CampaignSessionV2.finaleReady(engine: CampaignBattle): Boolean {
+internal fun CampaignSessionV2.freeForDecision(engine: CampaignBattle): Boolean {
     if (!betweenDecisions()) return false
     if (battle != null && encounter(engine)?.ended != true) return false
     if (party != null && groupEncounter(engine)?.outcome == null) return false
+    return true
+}
+
+internal fun CampaignSessionV2.finaleReady(engine: CampaignBattle): Boolean {
+    if (!freeForDecision(engine)) return false
     val hidden = privateStoryPositions()
     return base.story.history.indices.any { it !in hidden }
 }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 /** Role-scoped structured response contracts, independent of the HTTP transport. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (role.evidenceOnly) return role.fields
         if (data.has("knowledgeMenu")) return listOf("request")
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
@@ -23,6 +24,7 @@ internal object LocalStorySchema {
     }
 
     fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        role.evidenceOnly -> 48
         data.has("knowledgeMenu") -> 72
         LocalWorkStory.isAssessment(role, data) -> 320
         LocalInfluenceStory.isVoice(role, data) -> 240
@@ -32,12 +34,18 @@ internal object LocalStorySchema {
     }
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (role == StoryRole.ADVANCEMENT) return LocalAdvancementStory.field(data)
+        if (role == StoryRole.SERVICE_INTENT) return mapOf("type" to "string", "enum" to listOf("SELF", "NEITHER", "OTHER"))
         if (data.has("knowledgeMenu")) {
             return mapOf("type" to "string", "enum" to data.required("knowledgeMenu").map { it.textValue() })
         }
         if (draftLimit(role, field, data)) {
             return mapOf("type" to "string", "maxLength" to DRAFT_LIMITS.getValue(field))
         }
+        return sceneField(role, field, data)
+    }
+
+    private fun sceneField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.fieldSchema(field, data)
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
         if (LocalInfluenceStory.isAssessment(role, data) || LocalInfluenceStory.isVoice(role, data)) {
@@ -54,6 +62,7 @@ internal object LocalStorySchema {
     }
 
     private fun choices(role: StoryRole, field: String, data: JsonNode) = when (role) {
+        StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT -> null
         StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
         StoryRole.GM -> narratorChoices(field, data)
         StoryRole.CHECK -> CHECK_ENUMS[field]

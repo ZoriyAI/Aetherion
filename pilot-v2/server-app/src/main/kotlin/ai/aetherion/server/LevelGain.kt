@@ -1,0 +1,45 @@
+package ai.aetherion.server
+
+import ai.aetherion.rules.CheckAbility
+import ai.aetherion.rules.DicePort
+
+/** One immutable server-awarded first level increase; null face records the fixed choice. */
+@JvmRecord
+internal data class LevelGain(val face: Int?, val gain: Int) {
+    init {
+        require(gain > 0)
+        require(face == null || face in 1..12)
+    }
+
+    fun validate(sheet: CharacterSheet) {
+        require(sheet.level.value in 1..2)
+        require(face == null || face in 1..sheet.hitDie.value)
+        val base = face ?: (sheet.hitDie.value / 2 + 1)
+        require(gain == maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)))
+    }
+
+    /** Supply the pre-advancement sheet. Existing wounds and maximum-HP reductions remain. */
+    fun apply(sheet: CharacterSheet, actor: ActorRuntimeState): ActorRuntimeState {
+        validate(sheet)
+        require(sheet.level.value == 1)
+        actor.toCombatant(sheet)
+        require(actor.currentHp > 0 && !actor.death.dead)
+        return actor.copy(
+            currentHp = Math.addExact(actor.currentHp, gain),
+            maxHp = Math.addExact(actor.maxHp, gain),
+            availableHitDice = actor.availableHitDice + sheet.hitDie.value,
+            slots = CharacterLevelSlots.advance(sheet, actor),
+        )
+    }
+
+    companion object {
+        fun award(sheet: CharacterSheet, roll: Boolean, dice: DicePort): LevelGain {
+            require(sheet.level.value == 1)
+            val face = if (roll) dice.roll(sheet.hitDie).also { require(it in 1..sheet.hitDie.value) } else null
+            val gain = if (face == null) fixedGain(sheet) else maxOf(1, face + sheet.abilityModifier(CheckAbility.CON))
+            return LevelGain(face, gain).also { it.validate(sheet) }
+        }
+
+        fun fixedGain(sheet: CharacterSheet): Int = maxOf(1, sheet.hitDie.value / 2 + 1 + sheet.abilityModifier(CheckAbility.CON))
+    }
+}

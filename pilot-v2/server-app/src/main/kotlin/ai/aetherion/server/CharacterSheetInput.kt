@@ -33,6 +33,7 @@ internal data class CharacterSheetInput(
         preparedCureWounds: Boolean = false,
         trainedWeapons: Set<String> = emptySet(),
         spells: Set<CampaignSpell> = emptySet(),
+        gain: LevelGain? = null,
     ): CharacterSheet {
         require(classSkills.distinct().size == classSkills.size && expertise.distinct().size == expertise.size)
         val scores = AbilityScores(
@@ -48,7 +49,7 @@ internal data class CharacterSheetInput(
                 hero.seat,
             ),
             hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table, held,
-            preparedCureWounds, trainedWeapons, spells,
+            preparedCureWounds, trainedWeapons, spells, gain,
         )
     }
 }

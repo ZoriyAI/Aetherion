@@ -119,3 +119,16 @@ body.campaign:has(.handoff-title) #campaign-actions button:focus-visible{outline
  body.campaign:has(.handoff-title) #campaign-sheet{padding-top:0}
  body.campaign:has(.handoff-title) #campaign-actions{margin-bottom:8px}
 }
+/* Advancement uses the same parchment and reachable action rail as other decisions. */
+body.campaign #campaign-actions button[data-action^=growth-] span{
+ display:block;font-size:.95em;color:#ffd58b;line-height:1.3;white-space:normal;
+}
+body.campaign #campaign-actions button[data-action^=growth-]{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ flex:1 0 100%;min-width:0;min-height:52px;padding:9px 12px;white-space:normal;
+ border:1px solid #af8346;border-radius:9px;color:#fff7e6;
+ background:linear-gradient(175deg,#5c3922,#321e12 95%);line-height:1.35;overflow-wrap:anywhere;
+}
+body.campaign #campaign-actions button[data-action^=growth-]:is(:active,:focus-visible){
+ outline:2px solid #ffdb8b;outline-offset:-3px;
+}

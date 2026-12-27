@@ -20,7 +20,7 @@ internal class KnowledgeDirector(
     override fun propose(role: StoryRole, publicContext: String): String {
         val architect = role == StoryRole.ARCHITECT
         val enabled = if (architect) config.architect else config.gm
-        if (!enabled) return next.propose(role, publicContext)
+        if (!enabled || role.evidenceOnly) return next.propose(role, publicContext)
         val scene = enriched(role, publicContext) ?: return next.propose(role, publicContext)
         tools.consult(role, scene, next)
         if (role == StoryRole.GM) {

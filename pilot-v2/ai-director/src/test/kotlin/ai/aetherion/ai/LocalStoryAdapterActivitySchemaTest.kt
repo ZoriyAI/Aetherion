@@ -56,6 +56,29 @@ class LocalStoryAdapterActivitySchemaTest {
         assertEquals(listOf("SHORT", "BUY_SECOND", "NONE", "ASK"), schema["properties"]["kind"]["enum"].map { it.asText() })
     }
 
+    @Test
+    fun freeRequestsMayPassThroughActivitiesAndOnlyScenesCanChangeTheWorld() {
+        val base = """{"current":"Наблюдаю за огнём","activities":["SHORT","LONG","HIRE_CLARIFY"]}"""
+        val task = capture(StoryRole.ACTIVITY, base)["messages"][0]["content"].asText()
+        assertTrue(task.contains("По умолчанию NONE"))
+        assertTrue(task.contains("Только намерение отдохнуть"))
+        assertTrue(task.contains("HIRE_CLARIFY возможен только"))
+        val gm = capture(StoryRole.GM, """{"current":{"kind":"FREE","words":"Наблюдаю за огнём"}}""")
+        assertTrue(gm["messages"][0]["content"].asText().contains("Только SCENE меняет историю"))
+        val inquiry = capture(StoryRole.GM, """{"current":{"kind":"QUESTION","words":"Зачем?"}}""")
+        assertFalse(inquiry["messages"][0]["content"].asText().contains("Только SCENE меняет историю"))
+    }
+
+    @Test
+    fun serviceIntentHasNoPowerToSelectAContactOrAssignWork() {
+        val request = capture(StoryRole.SERVICE_INTENT, """{"current":"Помогу сама."}""")
+        val schema = request["response_format"]["json_schema"]["schema"]
+        assertEquals(listOf("worker"), schema["required"].map { it.asText() })
+        assertEquals(listOf("SELF", "NEITHER", "OTHER"), schema["properties"]["worker"]["enum"].map { it.asText() })
+        assertEquals(0.0, request["temperature"].asDouble())
+        assertEquals(48, request["max_tokens"].asInt())
+    }
+
     private fun capture(role: StoryRole, context: String): JsonNode {
         var request: JsonNode? = null
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

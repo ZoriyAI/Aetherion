@@ -146,8 +146,20 @@ for (const locale of ['RU','EN']) {
     const retainedForm = walk(content).find(node => node.tagName === 'form' && byName(node,'speed'));
     assert.equal(byName(retainedForm,'speed').value,'35'); submit(retainedForm);
     assert.deepEqual(ctx.sent,[{verb:'CONFIRM',input:{speed:35}}]);
-    ctx.client.view = {...base('FIGHTER'),sheet,runtime,rest:{canSpend:false,healed:3,face:2}}; ctx.draw();
+    ctx.client.view = {...base('FIGHTER'),sheet,runtime:{...runtime,availableHitDice:[10,10]},rest:{canSpend:true,healed:0,face:null}}; ctx.draw();
     const actions = ctx.nodes.get('campaign-actions');
+    const beforeRest = ctx.sent.length;
+    assert.ok(button(actions,words[locale].REST_SPEND)); assert.ok(button(actions,words[locale].REST_FINISH));
+    assert.equal(ctx.sent.length,beforeRest,'opening rest never spends a die');
+    button(actions,words[locale].REST_SPEND).onclick();
+    assert.deepEqual(ctx.sent.at(-1),{verb:'REST_SPEND',input:{}});
+    ctx.client.view = {...ctx.client.view,runtime:{...runtime,availableHitDice:[10]},rest:{canSpend:true,healed:3,face:2}}; ctx.draw();
+    assert.ok(button(actions,words[locale].REST_SPEND),'a second die is an explicit available choice');
+    assert.ok(button(actions,words[locale].REST_FINISH),'the player may stop after the first die');
+    const afterFirst = ctx.sent.length; ctx.draw(); assert.equal(ctx.sent.length,afterFirst);
+    button(actions,words[locale].REST_SPEND).onclick();
+    assert.equal(ctx.sent.length,afterFirst+1,'only the second explicit tap spends another die');
+    ctx.client.view = {...ctx.client.view,runtime:{...runtime,availableHitDice:[]},rest:{canSpend:false,healed:6,face:2}}; ctx.draw();
     assert.equal(button(actions,words[locale].REST_SPEND),undefined);
     button(actions,words[locale].REST_FINISH).onclick();
     assert.deepEqual(ctx.sent.at(-1),{verb:'REST_FINISH',input:{}});
@@ -632,4 +644,49 @@ for (const locale of ['RU','EN']) test(`${locale} personal service list reuses d
   ctx.client.serviceFault='offline';ctx.client.serviceTarget=1;ctx.draw();
   const retry=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.id==='service-page-retry');assert.ok(retry);retry.onclick();assert.deepEqual(reads,[2,1]);
   ctx.client.view={phase:'HANDOFF',revision:5,seat:'p2'};ctx.draw();assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes('Worker'),false);assert.equal(walk(ctx.nodes.get('campaign-sheet')).some(node=>node.id==='service-record'),false);
+});
+
+for (const locale of ['RU','EN']) test(`${locale} growth shows active hero and shared evidence with explicit fixed or server roll choices`,() => {
+  const g={level:1,mode:'CHOOSE',die:10,modifier:1,fixedGain:7,evidence:'The crossing was restored peacefully.',face:null,gain:null};
+  const ctx=context({...base('FIGHTER'),sheet,runtime:{...runtime,availableHitDice:[10,10],slots:[{circle:1,used:1,maximum:3,shortRestRecovery:0}]},growth:g},locale);
+  const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+  const growthButton=action=>walk(actions).find(node=>node.attributes['data-action']==='growth-'+action);
+  ctx.draw(); assert.deepEqual(ctx.sent,[]);
+  assert.ok(content.textContent.includes('Hero')); assert.ok(content.textContent.includes(g.evidence));
+  assert.ok(content.textContent.includes(words[locale].growthBoundary)); assert.ok(content.textContent.includes('+7'));
+  assert.ok(growthButton('fixed')); assert.ok(growthButton('roll')); assert.equal(growthButton('review'),undefined);
+  assert.ok(growthButton('fixed').textContent.includes('Hero · +7'));
+  assert.ok(growthButton('roll').textContent.includes('Hero · 1d10 + 1'));
+  growthButton('fixed').onclick(); growthButton('roll').onclick();
+  assert.deepEqual(ctx.sent,[{verb:'GROWTH',input:{decision:'FIXED'}},{verb:'GROWTH',input:{decision:'ROLL'}}]);
+  const count=ctx.sent.length; ctx.draw(); assert.equal(ctx.sent.length,count);
+  for(const mode of ['WAIT','LOCKED','EARNED','REVIEW']){
+    ctx.client.view={...ctx.client.view,growth:{...g,mode,level:mode==='EARNED'?2:1,evidence:['WAIT','REVIEW'].includes(mode)?null:g.evidence,gain:mode==='EARNED'?3:null,face:mode==='EARNED'?2:null}};ctx.draw();
+    assert.ok(content.textContent.includes(words[locale]['growth'+mode]));assert.equal(Boolean(growthButton('review')),mode==='REVIEW');
+    assert.equal(growthButton('fixed'),undefined);assert.equal(growthButton('roll'),undefined);
+  }
+  growthButton('review').onclick();assert.deepEqual(ctx.sent.at(-1),{verb:'GROWTH',input:{decision:'REVIEW'}});
+  ctx.client.view={phase:'HANDOFF',revision:6,seat:'p2'};ctx.draw();
+  assert.equal(content.textContent.includes(g.evidence),false);assert.equal(content.textContent.includes(words[locale].growthTitle),false);
+});
+test('level-two runtime accepts two Hit Dice, three ordinary slots and two pact slots recovering two',()=>{
+  for(const slots of [[{circle:1,used:1,maximum:3,shortRestRecovery:0}],[{circle:1,used:2,maximum:2,shortRestRecovery:2}]]){
+    const view={...base('WARLOCK'),sheet,runtime:{...runtime,availableHitDice:[8,8],slots}};
+    assert.equal(validateCampaignView(view),view);
+    const ctx=context(view);ctx.draw();const text=ctx.nodes.get('campaign-sheet').textContent;
+    assert.ok(text.includes('8 · 8'));assert.ok(text.includes(slots[0].used+' / '+slots[0].maximum));
+  }
+  assert.throws(()=>validateCampaignView({...base('WARLOCK'),sheet,runtime:{...runtime,slots:[{circle:1,used:3,maximum:2,shortRestRecovery:2}]}}),/INVALID_RESPONSE/);
+});
+
+for (const locale of ['RU','EN']) test(`${locale} short rest can stop after the first die without automatically spending the second`,()=>{
+  const ctx=context({...base('FIGHTER'),sheet,runtime:{...runtime,availableHitDice:[10]},rest:{canSpend:true,healed:3,face:2}},locale);
+  ctx.draw();const actions=ctx.nodes.get('campaign-actions');assert.ok(button(actions,words[locale].REST_SPEND));
+  ctx.draw();assert.deepEqual(ctx.sent,[]);button(actions,words[locale].REST_FINISH).onclick();
+  assert.deepEqual(ctx.sent,[{verb:'REST_FINISH',input:{}}]);
+  assert.deepEqual(ctx.client.view.runtime.availableHitDice,[10]);
+});
+test('growth dictionaries contain equivalent complete keys',()=>{
+  const keys=locale=>Object.keys(words[locale]).filter(key=>key.startsWith('growth')).sort();
+  assert.deepEqual(keys('RU'),keys('EN'));for(const locale of ['RU','EN'])for(const key of keys(locale))assert.ok(words[locale][key].trim());
 });

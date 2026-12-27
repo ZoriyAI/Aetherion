@@ -11,15 +11,16 @@ internal object RuntimeStateMapping {
     fun fresh(sheet: CharacterSheet) = ActorRuntimeState(
         sheet.hero.raw, sheet.armorClass.value, sheet.maximumHp.value, sheet.maximumHp.value, 0,
         RuntimeDeath(0, 0, false, false), emptySet(), emptyList(), false,
-        levelOneSlots(sheet.basis), null,
+        CharacterLevelSlots.forSheet(sheet), null,
         listOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION).map { RuntimePool(it, 1, 1) },
-        RuntimePoint(0.0, 0.0, 0.0), 0.0, listOf(sheet.hitDie.value), null,
+        RuntimePoint(0.0, 0.0, 0.0), 0.0, List(sheet.level.value) { sheet.hitDie.value }, null,
     )
 
     fun toCombatant(state: ActorRuntimeState, sheet: CharacterSheet): Combatant = with(state) {
         require(hero == sheet.hero.raw && armorClass == sheet.armorClass.value)
-        require(availableHitDice.all { it == sheet.hitDie.value })
-        require(slots.map { it.copy(used = 0) } == levelOneSlots(sheet.basis))
+        require(maxHp <= sheet.maximumHp.value)
+        require(availableHitDice.size <= sheet.level.value && availableHitDice.all { it == sheet.hitDie.value })
+        require(slots.map { it.copy(used = 0) } == CharacterLevelSlots.forSheet(sheet))
         Combatant(
             ActorState(
                 ActorId(hero),
@@ -57,13 +58,5 @@ internal object RuntimeStateMapping {
             resources = unit.resources.map { (key, counter) -> RuntimePool(key.pool, counter.left, counter.maximum) },
             point = RuntimePoint(unit.point.x, unit.point.y, unit.point.z), movementLeft = unit.movementLeft,
         )
-    }
-
-    private fun levelOneSlots(basis: ClassBasis): List<RuntimeSlot> = when (basis) {
-        ClassBasis.BARD, ClassBasis.CLERIC, ClassBasis.DRUID, ClassBasis.PALADIN, ClassBasis.RANGER,
-        ClassBasis.SORCERER, ClassBasis.WIZARD,
-        -> listOf(RuntimeSlot(1, 0, 2, 0))
-        ClassBasis.WARLOCK -> listOf(RuntimeSlot(1, 0, 1, 1))
-        ClassBasis.BARBARIAN, ClassBasis.FIGHTER, ClassBasis.MONK, ClassBasis.ROGUE -> emptyList()
     }
 }
