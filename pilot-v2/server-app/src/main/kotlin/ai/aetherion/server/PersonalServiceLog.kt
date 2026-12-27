@@ -1,34 +1,5 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.StorageFailure
-import com.fasterxml.jackson.databind.node.ObjectNode
-
-internal data class ServicePageRequest(val seat: String, val expected: Long, val page: Int) {
-    init {
-        require(seat.matches(Regex("p[1-4]")) && expected >= 0 && page > 0)
-    }
-
-    fun check(base: CampaignSessionV1) {
-        if (base.phase != CampaignPhase.PLAY || seat != base.active || expected != base.revision) {
-            throw StorageFailure.Conflict("Stale personal history")
-        }
-    }
-
-    companion object {
-        fun parse(body: ObjectNode, gameId: String?): ServicePageRequest? {
-            if (!body.has("servicePage")) return null
-            require(gameId != null && body.size() == 3)
-            val expected = body.path("expected")
-            val page = body.path("servicePage")
-            require(expected.isIntegralNumber && expected.canConvertToLong())
-            require(page.isIntegralNumber && page.canConvertToInt())
-            return ServicePageRequest(requireNotNull(body.path("seat").textValue()), expected.longValue(), page.intValue())
-        }
-    }
-}
-
-private const val PAGE_SIZE = 6
-
 private data class NumberedHire(val number: Int, val worker: Worker)
 
 private data class Record(val hire: NumberedHire, val work: WorkOrder? = null, val status: WorkStatus? = null) {
@@ -71,15 +42,15 @@ internal class PersonalServiceLog(private val game: CampaignSessionV2) {
         val total = contracts.size + jobs.size
         if (total == 0 && requested == null) return emptyMap()
         val page = requested ?: 1
-        val pages = (total + PAGE_SIZE - 1) / PAGE_SIZE
+        val pages = (total + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE
         require(page in 1..pages)
         val sorted = (contracts.values.map { Record(it) } + jobs).sortedWith(
             compareByDescending<Record> { it.running }
                 .thenBy { if (it.running) it.work?.due() else null }
                 .thenBy { if (it.running) it.revision else -it.revision },
         )
-        val first = (page - 1) * PAGE_SIZE
-        val entries = sorted.subList(first, minOf(first + PAGE_SIZE, total)).map { it.view(game) }
+        val first = (page - 1) * HISTORY_PAGE_SIZE
+        val entries = sorted.subList(first, minOf(first + HISTORY_PAGE_SIZE, total)).map { it.view(game) }
         val log = mapOf("total" to total, "running" to jobs.count { it.running }, "page" to page, "pages" to pages, "entries" to entries)
         return mapOf("serviceLog" to log)
     }

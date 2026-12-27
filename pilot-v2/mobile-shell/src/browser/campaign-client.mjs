@@ -1,4 +1,4 @@
-import {readServicePage} from './campaign-service-log.mjs';
+import {readPersonalPage,resetPersonalPages,validatePersonalPages} from './campaign-personal-pages.mjs';
 import {workInput,workFields,legalWork,workDecision} from './campaign-work.mjs';
 import {hireInput,hireFields,legalHire,hireDecision} from './campaign-hire.mjs';
 import {parleyDecision} from './campaign-parley.mjs';
@@ -71,7 +71,7 @@ async function campaignResponse(input, fetcher, signal) {
   if (Object.hasOwn(result,'gameId') && (!validGameId(result.gameId) || result.view === null)
     || Object.hasOwn(input,'gameId') && result.gameId !== input.gameId) throw Error('INVALID_RESPONSE');
   const view = validateCampaignView(result.view);
-  if (!Object.hasOwn(input,'servicePage') && view?.serviceLog && view.serviceLog.page !== 1) throw Error('INVALID_RESPONSE');
+  validatePersonalPages(input,view);
   return {...result,view};
 }
 
@@ -89,9 +89,7 @@ export class CampaignClient {
     this.pending = null;
     this.gameId = null;
     this.storageFault = false;
-    this.serviceFault = null;
-    this.serviceOpen = false;
-    this.serviceTarget = null;
+    resetPersonalPages(this,null,null);
     try { this.pending = validateRecovery(JSON.parse(storage?.getItem('p2campaignOperation') ?? 'null')); }
     catch { this.storageFault = true; }
     this.gameId = this.pending?.gameId ?? null;
@@ -100,7 +98,8 @@ export class CampaignClient {
     try { this.storage?.setItem('p2campaignOperation', JSON.stringify(this.pending)); }
     catch { this.storageFault = true; }
   }
-  async servicePage(page) { return readServicePage(this,page,campaignResponse); }
+  async servicePage(page) { return readPersonalPage(this,'service',page,campaignResponse); }
+  async factPage(page) { return readPersonalPage(this,'fact',page,campaignResponse); }
   async resume() {
     if (this.busy) return false;
     return this.perform({});
@@ -163,9 +162,7 @@ export class CampaignClient {
       || view.revision === previous.revision && (view.seat !== previous.seat || view.phase !== previous.phase))) {
       throw Error('INVALID_RESPONSE');
     }
-    if (!previous || previous.seat !== view?.seat || previous.revision !== view?.revision || view?.phase !== 'PLAY') {
-      this.serviceOpen = false; this.serviceFault = null; this.serviceTarget = null;
-    }
+    resetPersonalPages(this,previous,view);
     this.gameId = gameId;
     this.view = view;
     if (this.isPendingStale(view)) { this.pending = null; this.persist(); }
@@ -189,14 +186,18 @@ export class CampaignClient {
     if (view.phase === 'HANDOFF') return verb !== 'REVEAL' || Object.keys(input).length !== 0;
     return verb === 'REVEAL';
   }
-  async refreshAfterConflict(signal) {
+  async refreshAfterConflict(signal,current = () => true) {
     try {
       const result = await campaignResponse({}, this.fetcher, signal);
+      if (!current()) return false;
       this.adopt(result.view,result.gameId ?? null);
       this.loaded = true;
+      return true;
     } catch (error) {
+      if (!current()) return false;
       this.loaded = false;
       this.fault = error.message;
+      return false;
     }
   }
 }

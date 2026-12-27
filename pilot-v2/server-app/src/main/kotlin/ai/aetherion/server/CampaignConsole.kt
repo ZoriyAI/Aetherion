@@ -15,17 +15,20 @@ import java.nio.file.Path
 import java.security.SecureRandom
 
 internal fun campaignConsole(args: Array<String>) {
+    println(campaignResponse(args, System.`in`.readNBytes(REQUEST_LIMIT + 1)))
+}
+
+internal fun campaignResponse(args: Array<String>, content: ByteArray): String {
     val envelope = try {
         require(args.size == 3)
-        val content = System.`in`.readNBytes(16385)
-        require(content.size in 2..16384)
+        require(content.size in 2..REQUEST_LIMIT)
         val tree = trialJson.readTree(content)
         require(tree is ObjectNode)
         val gameId = tree.remove("gameId")?.let {
             require(it.isTextual && it.textValue().matches(Regex("[a-f0-9]{32}")))
             it.textValue()
         }
-        val page = ServicePageRequest.parse(tree, gameId)
+        val page = PersonalPageRequest.parse(tree, gameId)
         val cmd = if (tree.isEmpty || page != null) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
         val directory = Files.createDirectories(Path.of(args[2]))
         campaignRequest(Path.of(args[1]), directory, cmd, gameId, page)
@@ -38,7 +41,7 @@ internal fun campaignConsole(args: Array<String>) {
     } catch (_: Exception) {
         errorResponse(503)
     }
-    println(trialJson.writeValueAsString(envelope))
+    return trialJson.writeValueAsString(envelope)
 }
 
 private fun errorResponse(code: Int) = mapOf("status" to code, "view" to null)
@@ -48,7 +51,7 @@ private fun campaignRequest(
     directory: Path,
     command: CampaignCommand?,
     gameId: String?,
-    page: ServicePageRequest?,
+    page: PersonalPageRequest?,
 ): Map<String, Any?> {
     val id = CampaignId("table")
     val random = SecureRandom()
@@ -94,5 +97,5 @@ private fun requestStory(role: ai.aetherion.ai.StoryRole, context: String): Stri
     throw StorageFailure.Unavailable("Story service unavailable", failure)
 }
 
-private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, page: ServicePageRequest?) =
+private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, page: PersonalPageRequest?) =
     if (command == null) read(id, page) else dispatch(id, command)

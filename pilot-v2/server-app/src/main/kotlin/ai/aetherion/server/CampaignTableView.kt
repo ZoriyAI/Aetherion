@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.rules.HeroArmorTable
 
 private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
-    val view = base.publicView(table)
+    val view = withoutPrivateAid().base.publicView(table)
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
     val world = base.story.world
     val people = view + ("people" to residents.publicPeople(world))
@@ -11,7 +11,7 @@ private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?
     return people + ("world" to world.copy(opening = latest.account + " " + latest.opportunity))
 }
 
-internal fun CampaignSessionV2.publicView(engine: CampaignBattle, servicePage: Int? = null): Map<String, Any?> {
+internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: PersonalPageRequest? = null): Map<String, Any?> {
     val view = tableView(engine.armorTable)
     if (base.phase != CampaignPhase.PLAY) return view
     val runtime = actors[base.active]
@@ -23,7 +23,8 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle, servicePage: I
     }.orEmpty()
     val fight = battleView(engine)
     val receipt = services?.receipt(base.active, minute).orEmpty()
-    val history = PersonalServiceLog(this).view(servicePage)
+    val history = PersonalServiceLog(this).view(page?.forLog(PersonalLog.SERVICE)) +
+        PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT))
     return view + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),

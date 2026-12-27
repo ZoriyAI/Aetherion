@@ -25,6 +25,11 @@ subprojects {
         "testImplementation"(versions.junit.jupiter)
         "testRuntimeOnly"(versions.junit.engine)
     }
+    // Independent table audits compare the packaged server and the nested project JARs byte for byte.
+    tasks.withType<AbstractArchiveTask>().configureEach {
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
         systemProperty("aetherion.root", rootDir.absolutePath)

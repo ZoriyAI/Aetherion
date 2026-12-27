@@ -72,10 +72,10 @@ internal class TurnDispatcher(
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit) }
 
-    fun read(id: CampaignId, page: ServicePageRequest? = null): Map<String, Any?>? {
+    fun read(id: CampaignId, page: PersonalPageRequest? = null): Map<String, Any?>? {
         val game = storage.load(id)?.let(::checkedSnapshot)
         if (page != null) page.check(game?.base ?: conflict())
-        return game?.publicView(battle, page?.page)
+        return game?.publicView(battle, page)
     }
 
     private fun checkedSnapshot(save: CampaignSave) = decode(save).also {

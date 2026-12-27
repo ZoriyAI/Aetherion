@@ -2,11 +2,10 @@ package ai.aetherion.server
 
 /** A price and a completed personal purchase are different evidence. Neither establishes available stock. */
 internal class CampaignMarketAnswers(private val state: CampaignSessionV2, private val engine: CampaignBattle) {
-    private val seat = state.base.active
-    private val purchases = state.market?.purchases.orEmpty().filter { it.buyer == seat }.groupBy { it.quote.weapon }
+    private val purchases = state.myPurchases().groupBy { it.quote.weapon }
 
     fun topics(): Map<String, String> {
-        if (state.market?.funds?.containsKey(seat) != true) return emptyMap()
+        if (state.market?.funds?.containsKey(state.base.active) != true) return emptyMap()
         return buildMap {
             for (id in engine.weapons.forSale()) {
                 val name = engine.weaponLabel(id)
@@ -41,12 +40,17 @@ internal class CampaignMarketAnswers(private val state: CampaignSessionV2, priva
 
     private fun receipt(id: String, name: String): String {
         val purchasesOfKind = requireNotNull(purchases[id])
-        val entries = purchasesOfKind.takeLast(3).map {
-            val seller = state.district(state.sellerSite(it)).resident(it.quote.seller)
-            "Продавец — ${seller.take(90)}. Уплачено ${coins(it.quote.priceCp)}."
+        val entries = purchasesOfKind.map {
+            val district = state.district(state.sellerSite(it))
+            val seller = district.resident(it.quote.seller)
+            "${district.place.take(48)}. Продавец — ${seller.take(60)}. Уплачено ${coins(it.quote.priceCp)}."
         }
-        val heading = if (purchasesOfKind.size > entries.size) "Последние три покупки" else "Ваши покупки"
-        return "$heading · $name. " + entries.joinToString(" ")
+        val details = "Ваши покупки · $name. " + entries.joinToString(" ")
+        return if (details.length <= 600) {
+            details
+        } else {
+            "$name. Покупок — ${entries.size}. Все продавцы и суммы в разделе «Мои покупки и помощь»."
+        }
     }
 
     private fun coins(cp: Long) = if (cp % 100L == 0L) "$cp медных монет (${cp / 100L} зм)" else "$cp медных монет"

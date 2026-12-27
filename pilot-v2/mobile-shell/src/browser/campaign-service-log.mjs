@@ -1,3 +1,4 @@
+import {personalRecord} from './campaign-personal-pages.mjs';
 import {hireReceipt} from './campaign-hire.mjs';
 const exact = (value,keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;
@@ -32,52 +33,9 @@ function validateEntry(entry) {
     || !['RUNNING','DONE','INTERRUPTED'].includes(entry.status) || entry.remainingMinutes > entry.minutes
     || (entry.status === 'RUNNING' ? entry.remainingMinutes === 0 : entry.remainingMinutes !== 0)) throw Error('INVALID_RESPONSE');
 }
-export async function readServicePage(client,page,request) {
-  const view = client.view, gameId = client.gameId;
-  if (client.busy || client.pending || client.fault || !client.loaded || view?.phase !== 'PLAY'
-    || !gameId || !view.serviceLog || !Number.isSafeInteger(page) || page < 1 || page > view.serviceLog.pages) return false;
-  const current = () => client.view === view && client.gameId === gameId;
-  client.busy = true; client.serviceFault = null; client.serviceTarget = page; client.serviceOpen = true;
-  client.changed(client);
-  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(),client.timeoutMs);
-  try {
-    const result = await request({gameId,seat:view.seat,expected:view.revision,servicePage:page},client.fetcher,controller.signal);
-    if (!current()) return false;
-    if (result.view?.phase !== 'PLAY' || result.view.seat !== view.seat || result.view.revision !== view.revision
-      || result.view.serviceLog?.page !== page) throw Error('INVALID_RESPONSE');
-    client.adopt(result.view,result.gameId);
-    return true;
-  } catch (error) {
-    if (!current()) return false;
-    if (error.message === '409') {
-      await client.refreshAfterConflict(controller.signal);
-      if (client.view?.phase === 'PLAY') client.serviceFault = '409';
-    } else client.serviceFault = error.message;
-    return false;
-  } finally {
-    clearTimeout(timeout); client.busy = false; client.changed(client);
-  }
-}
 export function serviceLogRecord(parent,env) {
-  const {client,add,t,button} = env, log = client.view.serviceLog;
-  const detail = add(parent,'details'); detail.id = 'service-record'; detail.open = Boolean(client.serviceOpen);
-  detail.ontoggle = () => { client.serviceOpen = detail.open; };
-  add(detail,'summary',t('serviceLog')+' · '+log.total+' · '+t('serviceRunning')+' '+log.running);
-  const entries = add(detail,'div'); entries.id = 'service-log-entries';
-  for (const entry of log.entries) renderEntry(entries,entry,env);
-  const status = add(detail,'p',t('servicePage')+' '+log.page+' / '+log.pages);
-  status.id = 'service-page-status'; status.setAttribute('aria-live','polite');
-  if (client.serviceFault) {
-    add(detail,'p',t(client.serviceFault === '409' ? 'conflict' : client.serviceFault === 'INVALID_RESPONSE' ? 'unknown' : 'fault')).setAttribute('role','alert');
-    const retry = button(detail,'retry',() => client.servicePage(client.serviceFault === '409' ? log.page : client.serviceTarget));
-    retry.id = 'service-page-retry';
-  }
-  if (log.pages < 2) return;
-  const controls = add(detail,'div','','form-actions');
-  for (const [id,key,page,disabled] of [['prev','servicePrevious',log.page-1,log.page===1],['next','serviceNext',log.page+1,log.page===log.pages]]) {
-    const control = button(controls,key,() => client.servicePage(page));
-    control.id = 'service-page-'+id; control.disabled = disabled;
-  }
+  const {client,t} = env, log = client.view.serviceLog;
+  personalRecord(parent,env,'service',t('serviceLog')+' · '+log.total+' · '+t('serviceRunning')+' '+log.running,renderEntry);
 }
 function renderEntry(parent,entry,env) {
   const {add,t} = env, item = add(parent,'section','','fact');

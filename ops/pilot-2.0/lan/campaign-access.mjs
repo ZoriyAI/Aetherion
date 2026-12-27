@@ -1,13 +1,16 @@
 // HTTP owns the browser boundary; strict Kotlin parsing owns campaign commands.
 import { createHash } from 'node:crypto';
-import { mkdir, lstat } from 'node:fs/promises';
+import { mkdir, lstat, open } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { jvmEnvironment } from './boundary.mjs';
 import { RequestError } from './access.mjs';
+import { createCampaignStream } from './campaign-stream.mjs';
 
 // A confirmed SPEAK can make two sequential model calls (240s read + 3s connect each).
-export const campaignLimits = Object.freeze({ body: 16384, pending: 4, timeout: 500000, output: 262144 });
+export const campaignLimits = Object.freeze({ body: 16384, pending: 4, timeout: 500000, output: 262144,
+  idle: 60000, shutdown: 1000, stderrLine: 256 });
 const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(status); };
 
 export function campaignEnvironment(source) {
@@ -48,11 +51,42 @@ export function campaignEnvelope(stdout) {
 }
 
 // Gradle's launcher parses JAVA_OPTS with xargs. Only insert a server-owned, single quoted argument.
-export async function campaignRuntime(home, sampleRoot) {
+export async function campaignRuntime(home, sampleRoot, source = process.env, limits = campaignLimits) {
   const scratch = resolve(sampleRoot, 'jvm-tmp');
   requireThat(!/[\r\n']/.test(scratch), 503);
   await privateDirectory(scratch);
-  return campaignRunner(home, process.env, campaignLimits, scratch);
+  return await campaignStreamSupported(home, source)
+    ? campaignStreamRunner(home, source, limits, scratch) : campaignRunner(home, source, limits, scratch);
+}
+
+// A bounded, exact marker from the verified distribution is the only opt-in.
+export async function campaignStreamSupported(home, source = process.env) {
+  if (source.AETHERION_CAMPAIGN_STREAM === '0') return false;
+  let file;
+  try {
+    file = await open(join(home, 'protocol/campaign-stream-v1'),
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const expected = Buffer.from('campaign-stream-v1\n'), info = await file.stat();
+    requireThat(info.isFile() && info.size === expected.length);
+    const buffer = Buffer.alloc(expected.length + 1);
+    const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
+    requireThat(bytesRead === expected.length && buffer.subarray(0, bytesRead).equals(expected));
+    return true;
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    throw new RequestError(503);
+  } finally { await file?.close(); }
+}
+
+export function campaignStreamRunner(home, source = process.env, limits = campaignLimits, scratch = null) {
+  const env = campaignEnvironment(source);
+  if (scratch) env.JAVA_OPTS += " '-Djava.io.tmpdir=" + scratch + "'";
+  return createCampaignStream({ home, env, limits, decode: campaignEnvelope, onStderr: stderr => {
+    for (const issue of recallDiagnostics(stderr)) console.error(issue);
+    if (env.AETHERION_STORY_METRICS === '1') {
+      for (const sample of campaignMetrics(stderr)) console.error(sample);
+    }
+  } });
 }
 
 export function campaignRunner(home, source = process.env, limits = campaignLimits, scratch = null) {

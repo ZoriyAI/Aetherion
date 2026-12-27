@@ -1,6 +1,8 @@
 # Aetherion Pilot 2.0 · с чего начинать работу
 
-[Рубеж dev.21](../../pilot-v2/docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](../../pilot-v2/docs/adr/ADR-0046-campaign-history.md) · Работа над dev.18.
+[Рубеж dev.21](../../pilot-v2/docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](../../pilot-v2/docs/adr/ADR-0046-campaign-history.md) · Рабочая ветка dev.19.
+
+[Покупки и помощь](../../pilot-v2/docs/adr/ADR-0065-personal-facts.md) · [Наём и поручения](../../pilot-v2/docs/adr/ADR-0064-personal-service-history.md) · [Узел общего телефона](../../ops/pilot-2.0/lan/README.md) · [Проверки dev.19 и ограничения](../../pilot-v2/docs/architecture/EXTERNAL-DND-AND-GEMINI-JEV-DEV19-RU.md). Текущие проверки относятся к рабочей ветке. Приёмка вечера с людьми остаётся открытой.
 
 [Запуск dev.18](LAUNCH-dev.18-RU.md) · [Что можно проверить за столом](STATUS-dev.18-RU.md) · [Выбор объектов и языков](../../pilot-v2/docs/adr/ADR-0047-catalog-selection.md). Сохранение истории, проверка ответов Архитектора, словари и выбор снаряжения. Полный групповой бой остаётся открытым.
 

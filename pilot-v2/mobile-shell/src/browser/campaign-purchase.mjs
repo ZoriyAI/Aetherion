@@ -2,7 +2,7 @@ import {equipment} from './campaign-equipment.mjs';
 import {fact} from './campaign-forms.mjs';
 const residentIds = ['resident:opening','resident:second','resident:third'];
 const copper = value => Number.isSafeInteger(value) && value >= 0;
-const weaponId = value => typeof value === 'string' && value.startsWith('weapon:')
+export const weaponId = value => typeof value === 'string' && value.startsWith('weapon:')
   && Object.hasOwn(equipment.EN,value) && Object.hasOwn(equipment.RU,value);
 const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;

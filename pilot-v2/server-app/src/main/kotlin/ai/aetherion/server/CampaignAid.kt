@@ -40,7 +40,6 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
     private val story = game.base.story
     private val known = game.journey?.deeds.orEmpty()
     private val received = game.receivedHelp()
-    private val speaker = game.base.active
     private val listeners = game.residents.available().filterNot { game.residents.ambiguous(story.world, it) }
     private val addressed = game.residents.mentioned(story.world, line.words)
     private val questions = listeners.filter { addressed.isEmpty() || addressed.singleOrNull() == it }.associateBy { "ASK_" + it.name }
@@ -61,25 +60,35 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
         if (topic !in topics()) return null
         val person = questions[topic]
         if (person != null) return witness(person)
-        val personal = known.lastOrNull { story.history[it.position].hero.seat == speaker }
-        val memory = personal?.let { description(it) } ?: "Вашей помощи в журнале пока нет."
+        val memory = describe(game.myDeeds())
         if (topic == "MY_AID") return memory
-        val purchases = game.market?.purchases.orEmpty().filter { it.buyer == speaker }
-        val recent = purchases.lastOrNull() ?: return "$memory У вас нет покупок."
-        val seller = game.district(game.sellerSite(recent)).resident(recent.quote.seller)
-        val name = engine.weaponLabel(recent.quote.weapon).take(45)
-        return "$memory Последняя покупка — $name. Продавец — " + seller.take(60) + ". Уплачено " + recent.quote.priceCp + " медных."
+        val purchases = game.myPurchases()
+        if (purchases.isEmpty()) return "$memory У вас нет покупок."
+        val sale = purchases.singleOrNull()
+            ?: return "$memory Ваших покупок — ${purchases.size}. Подробности в разделе «Мои покупки и помощь»."
+        val seller = game.district(game.sellerSite(sale)).resident(sale.quote.seller)
+        val name = engine.weaponLabel(sale.quote.weapon).take(45)
+        return "$memory Покупка — $name. Продавец — " + seller.take(60) + ". Уплачено " + sale.quote.priceCp + " медных."
     }
 
     private fun witness(key: ResidentKey): String {
-        val event = known.lastOrNull { it.recipient == key && it.place == game.here() }
+        val events = known.filter { it.recipient == key && it.place == game.here() }
+        val personal = events.filter { story.history[it.position].hero.seat == game.base.active }
         val name = game.residents.person(key, story.world).take(70)
         val service = if (key in received) "$name помнит помощь исполнителя." else ""
-        if (event == null) return service.ifEmpty { "У этого жителя нет личного свидетельства о такой помощи." }
-        return listOf("$name помнит помощь. " + description(event), service).filter { it.isNotEmpty() }.joinToString(" ").take(600)
+        val direct = when {
+            personal.isNotEmpty() -> describe(personal)
+            events.isNotEmpty() -> "$name помнит помощь другого героя."
+            else -> ""
+        }
+        return listOf(direct, service).filter { it.isNotEmpty() }.joinToString(" ")
+            .ifEmpty { "У этого жителя нет личного свидетельства о такой помощи." }
     }
 
-    private fun description(event: DirectAid): String {
+    private fun describe(events: List<DirectAid>): String {
+        if (events.isEmpty()) return "Вашей помощи в журнале пока нет."
+        val event = events.singleOrNull()
+            ?: return "Записей о вашей помощи — ${events.size}. Подробности в разделе «Мои покупки и помощь»."
         val aid = story.history[event.position].hero
         val place = game.district(event.place)
         val helper = story.group.heroes.single { it.seat == aid.seat }.character
