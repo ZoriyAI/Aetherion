@@ -15,7 +15,7 @@ internal object LocalServiceStory {
     }
 
     fun topics(data: JsonNode): List<String> = data.path("serviceTopics").fields().asSequence()
-        .filter { (key, value) -> key in ACTIVITIES + "MY_HIRES" && value.isTextual && value.asText().isNotBlank() }
+        .filter { (key, value) -> key in ACTIVITIES + setOf("MY_HIRES", "MY_WORK") && value.isTextual && value.asText().isNotBlank() }
         .map { it.key }.toList()
 
     fun instruction(role: StoryRole, fields: List<String>, data: JsonNode): String? = when {
@@ -23,16 +23,26 @@ internal object LocalServiceStory {
         role == StoryRole.ACTIVITY && data.path("activities").any { it.asText() in ACTIVITIES } ->
             LocalJourneyStory.instruction(role, fields, data) + ACTIVITY_TASK
         role == StoryRole.GM && data.path("current").path("kind").asText() == "QUESTION" && data.has("serviceTopics") ->
-            LocalJourneyStory.instruction(role, fields, data) + QUESTION_TASK + receiptInstruction(data)
+            LocalJourneyStory.instruction(role, fields, data) + QUESTION_TASK + receiptInstruction(data) + workInstruction(data)
         else -> null
     }
 
     private fun receiptInstruction(data: JsonNode) = if ("MY_HIRES" in topics(data)) {
         "\n" + """
         ВАЖНО. У героя есть договор найма, даже если в недавней беседе его нет. Для вопроса о своём
-        исполнителе, сроке его работы или расчёте с ним обязательно выбери kind MY_HIRES.
+        исполнителе, сроке договора или расчёте с ним обязательно выбери kind MY_HIRES.
         Это запрос сохранённого факта. Оставь reply и development пустыми. Не отвечай от лица героя.
         Не выбирай ANSWER, HIRE_* или MY_AID для справки о своём найме.
+        """.trimIndent()
+    } else {
+        ""
+    }
+
+    private fun workInstruction(data: JsonNode) = if ("MY_WORK" in topics(data)) {
+        "\n" + """
+        MY_WORK — личный вопрос о выданном поручении, его ходе, результате или получателе помощи.
+        Для него выбери MY_WORK, а не MY_HIRES, MY_AID или ответ по recalled. reply и development пусты:
+        факты выбирает Kotlin из личной истории героя. Вопрос не запускает новое поручение.
         """.trimIndent()
     } else {
         ""

@@ -1,3 +1,4 @@
+import {workInput,workFields,legalWork,workDecision} from './campaign-work.mjs';
 import {hireInput,hireFields,legalHire,hireDecision} from './campaign-hire.mjs';
 import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
@@ -17,6 +18,8 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb) || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
+  if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
+  if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && hireFields(input) && !legalHire(view,input)) throw Error('INVALID_COMMAND');
   if (view?.parley && !parleyDecision(verb,input)) throw Error('INVALID_COMMAND');
@@ -48,6 +51,7 @@ export function validateRecovery(value) {
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
     || ['CONTINUE','CANCEL'].includes(value.verb) && !emptyInput(value.input)
+    || value.verb === 'CONFIRM' && workFields(value.input) && !workInput(value.input)
     || value.verb === 'CONFIRM' && (hireFields(value.input) ? !hireInput(value.input) : purchaseFields(value.input) && !purchaseInput(value.input))
     || value.verb === 'SHEET' && !goldInput(value.input)
     || value.verb === 'GEAR' && !gearShape(value.input)
@@ -96,6 +100,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
+    if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
     if (this.view?.parley && !parleyDecision(verb,input)) return false;
     if (journeyActivity(this.view) && !journeyDecision(verb,input)) return false;
@@ -162,6 +167,8 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
+    if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;
     if (view.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && hireFields(input) && !legalHire(view,input)) return true;
     if (view.parley && !parleyDecision(verb,input)) return true;

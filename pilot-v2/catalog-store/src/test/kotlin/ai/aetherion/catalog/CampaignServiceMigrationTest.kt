@@ -31,8 +31,8 @@ class CampaignServiceMigrationTest {
     }
 
     @Test
-    fun `V1 through V9 remain byte identical on reads and get V10 only with first write and retained predecessor backup`() {
-        (1..9).forEach { version ->
+    fun `V1 through V10 remain byte identical on reads and get V11 only with first write and retained predecessor backup`() {
+        (1..10).forEach { version ->
             val path = Files.createTempDirectory(serviceTestRoot(), "legacy-v$version-").resolve("save.sqlite")
             val backupDirectory = path.resolveSibling("backups")
             val save = createServiceLegacy(path, version)
@@ -96,7 +96,7 @@ private fun upgradeServiceLegacy(path: Path, backups: Path, save: CampaignSave, 
 }
 
 private fun assertServiceLegacyUpgrade(path: Path, backups: Path, version: Int) {
-    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("11", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_service_contacts"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_hires"))
     assertEquals("2", queryTestText(path, "SELECT count(*) FROM campaign_events"))
@@ -104,7 +104,19 @@ private fun assertServiceLegacyUpgrade(path: Path, backups: Path, version: Int) 
     assertEquals("5", queryTestText(path, "SELECT count(*) FROM campaign_object_versions"))
     val backup = Files.list(backups).use { it.toList().single() }
     assertEquals(version.toString(), queryTestText(backup, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
-    assertEquals("0", queryTestText(backup, "SELECT count(*) FROM sqlite_master WHERE name='campaign_service_contacts'"))
+    assertEquals(
+        if (version <
+            10
+        ) {
+            "0"
+        } else {
+            "1"
+        },
+        queryTestText(backup, "SELECT count(*) FROM sqlite_master WHERE name='campaign_service_contacts'"),
+    )
+    assertEquals("0", queryTestText(backup, "SELECT count(*) FROM sqlite_master WHERE name='campaign_work_orders'"))
+    assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_work_orders"))
+    assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_work_results"))
     assertEquals("ok", queryTestText(backup, "PRAGMA integrity_check"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
 }

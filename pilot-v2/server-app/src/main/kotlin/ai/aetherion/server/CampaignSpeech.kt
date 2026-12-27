@@ -100,6 +100,7 @@ internal class CampaignSpeech(
             return state.copy(base = state.base.respond(line, director, context, clarification))
         }
         modelOutput { require(offer.kind in allowed) }
+        if (offer.kind == "WORK") return modelOutput { CommissionDirector(state).propose(line, director) }
         if (offer.kind.startsWith("HIRE_")) return modelOutput { hire.resolve(state, line, cmd, offer.kind) }
         if (offer.kind == "WALK" || offer.kind == "RETURN") {
             return modelOutput { walk.propose(state, line, offer, cmd.operation) }
@@ -141,21 +142,6 @@ internal class CampaignSpeech(
     }
 }
 
-private class DuelSelection(residents: SceneResidents, world: Setting, private val words: String) {
-    private val excluded = residents.excluded(world, words)
-    private val ambiguous = residents.keys().filter { residents.ambiguous(world, it) }
-    private val named = residents.mentioned(world, words).filterNot { it in excluded }
-
-    fun canOffer(key: ResidentKey) = key !in excluded && key !in ambiguous && (named.isEmpty() || key in named)
-
-    // Excluding a person never authorizes a different opponent. Require an explicit alternative.
-    fun matches(key: ResidentKey): Boolean {
-        if (!canOffer(key)) return false
-        if (SceneResidents.hasExclusion(words) && excluded.isEmpty()) return false
-        return if (excluded.isNotEmpty()) named.singleOrNull() == key else named.size <= 1
-    }
-}
-
 private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
     val world = state.base.story.world
     return trialJson.writeValueAsString(
@@ -163,6 +149,7 @@ private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroL
             put("current", line.words)
             put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
             put("activities", allowed.keys)
+            if ("WORK" in allowed) put("workers", CommissionDirector(state).candidates())
             val topics = ServiceTopics(state, line).witnesses().filterKeys { it in allowed }
             if (topics.isNotEmpty()) put("serviceTopics", topics)
             if ("WALK" in allowed) put("place", world.place)
@@ -200,7 +187,7 @@ private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<St
     fun describe(key: ResidentKey) = mapOf("person" to state.residents.person(key, world), "need" to state.residents.need(key, world))
 
     val recipients = allowed.filterKeys { it.startsWith("AID_") }
-    if (recipients.isNotEmpty() && (state.residents.neighbours.isNotEmpty() || "WALK" in allowed)) {
+    if (recipients.isNotEmpty() && (state.residents.neighbours.isNotEmpty() || "WALK" in allowed || "WORK" in allowed)) {
         put("beneficiaries", recipients.mapValues { describe(requireNotNull(it.value)) })
     }
     val items = state.marketOptions(weapons).filterKeys { it in allowed }
@@ -225,6 +212,7 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
     if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
     return buildMap {
         put("SHORT", null)
+        putAll(state.workChoices())
         putAll(ServiceTopics(state, line).witnesses().mapValues { null })
         if (state.canTravelTogether()) putAll(state.pathChoices())
         val last = state.actor().lastLongRest
@@ -240,7 +228,10 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
 }
 
 private fun SceneOffer.serviceQuestion(): Boolean {
-    val service = kind.startsWith("HIRE_") || kind == "MY_HIRES"
+    val service = kind.startsWith("HIRE_") || kind in setOf("MY_HIRES", "MY_WORK")
     if (service) require(reply.isEmpty() && development.isEmpty())
     return service
 }
+
+private fun CampaignSessionV2.workChoices(): Map<String, ResidentKey?> =
+    if (CommissionDirector(this).available()) mapOf("WORK" to null) else emptyMap()

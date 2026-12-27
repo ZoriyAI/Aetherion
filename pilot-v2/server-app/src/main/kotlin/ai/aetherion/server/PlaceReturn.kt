@@ -50,6 +50,7 @@ internal class PlaceReturn(private val director: StoryPort, private val audit: D
         }
         val context = trialJson.createObjectNode().put("placeReturn", true).put("place", site.place)
             .put("opening", site.opening).put("elapsedMinutes", elapsed).put("priorChange", prior?.account.orEmpty())
+        next.settleWork(cmd.expected + 1).includeHelp(context)
         context.set<ObjectNode>("returnResidents", trialJson.valueToTree(witnesses))
         return ArchitectGeneration(director, audit).validated(context) { raw ->
             val node = decode(raw)

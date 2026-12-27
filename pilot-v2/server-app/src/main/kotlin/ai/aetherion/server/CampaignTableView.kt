@@ -23,7 +23,7 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle): Map<String, A
     }.orEmpty()
     val fight = battleView(engine)
     val receipt = services?.receipt(base.active, minute).orEmpty()
-    return view + extra + receipt + parleyView() + moneyView(hero.basis) + mapOf(
+    return view + extra + receipt + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
         "runtime" to runtime?.view(),
@@ -53,6 +53,7 @@ private fun CampaignSessionV2.battleView(engine: CampaignBattle): Map<String, An
 private fun CampaignSessionV2.activityView(kind: ActivityKind): Map<String, Any?> {
     if (kind == ActivityKind.WALK) return walkView()
     if (kind == ActivityKind.AID) return aidView()
+    if (kind == ActivityKind.WORK) return requireNotNull(commissions?.pending).view(this)
     if (kind == ActivityKind.HIRE) return requireNotNull(services).quote().view(this)
     if (kind == ActivityKind.BUY) return requireNotNull(market?.quote).view(this)
     val name = residents.pending?.let { residents.person(it, base.story.world) }

@@ -87,7 +87,7 @@ private fun createGearLegacySave(path: Path, version: Int, image: String = gearW
 }
 
 private fun assertGearUpgrade(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("11", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals(
         "1:hero:p1:1,2:hero:p2:0",
         queryTestText(

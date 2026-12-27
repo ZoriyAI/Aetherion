@@ -1,3 +1,4 @@
+import {serviceRecord} from './campaign-work.mjs';
 import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
@@ -160,6 +161,7 @@ function play(env) {
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.answer,env);
+  if (!client.view.activity && !client.view.pending && !openBattle(client.view)) serviceRecord(sheet,env);
   checkResult(sheet,env);
   pending(sheet,env);
   activity(sheet,env);

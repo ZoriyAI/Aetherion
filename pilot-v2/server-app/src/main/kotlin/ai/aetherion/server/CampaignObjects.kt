@@ -32,19 +32,9 @@ internal object CampaignObjects {
         addAll(heroes(state))
         addAll(roadsAndDeeds(state))
         state.services?.let { addAll(serviceImages(it)) }
+        state.commissions?.let { addAll(workImages(it, state.providers())) }
         state.placeHistory?.reports?.forEach {
             add(image(it.key(), "PLACE_REPORT", it.image(), parent = residentId(it.place, it.witness)))
-        }
-    }
-
-    private fun serviceImages(book: ServiceBook) = buildList {
-        book.contacts.forEach { (id, entry) ->
-            add(image(id, "SERVICE_CONTACT", entry.image(), parent = residentId(entry.place, entry.witness)))
-        }
-        book.contracts.forEach {
-            val price = book.contacts.getValue(it.contact).terms.rate.cp
-            val terms = mapOf("minute" to it.minute, "priceCp" to price)
-            add(image("hire:" + it.operation, "HIRE", terms, parent = it.contact))
         }
     }
 
@@ -118,7 +108,31 @@ internal object CampaignObjects {
             image("thread:$thread", "THREAD", mapOf("idea" to idea, "decisions" to decisions))
         }
     }
+}
 
-    private fun image(key: String, kind: String, data: Any, basis: String? = null, parent: String? = "world") =
-        ObjectVersion(key, kind, basis, parent, trialJson.writeValueAsString(data))
+private fun image(key: String, kind: String, data: Any, basis: String? = null, parent: String? = "world") =
+    ObjectVersion(key, kind, basis, parent, trialJson.writeValueAsString(data))
+
+private fun serviceImages(book: ServiceBook) = buildList {
+    book.contacts.forEach { (id, entry) ->
+        add(image(id, "SERVICE_CONTACT", entry.image(), parent = residentId(entry.place, entry.witness)))
+    }
+    book.contracts.forEach {
+        val price = book.contacts.getValue(it.contact).terms.rate.cp
+        val terms = mapOf("minute" to it.minute, "priceCp" to price)
+        add(image("hire:" + it.operation, "HIRE", terms, parent = it.contact))
+    }
+}
+
+private fun workImages(book: CommissionBook, providers: Map<String, Worker>) = buildList {
+    for (order in book.orders) {
+        val task = order.task
+        val id = residentId(providers.getValue(task.hire).entry.place, task.recipient)
+        val data = mapOf("recipient" to id, "minute" to order.minute, "minutes" to task.minutes)
+        add(image(order.key(), "WORK_ORDER", data, parent = task.hire))
+        book.results[order.key()]?.let {
+            val receipt = mapOf("minute" to order.due(), "status" to it.status)
+            add(image("result:" + order.operation, "WORK_RESULT", receipt, parent = order.key()))
+        }
+    }
 }

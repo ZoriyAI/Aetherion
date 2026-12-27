@@ -68,7 +68,7 @@ private fun upgradeJourneySave(path: Path, backupDirectory: Path, version: Int, 
 }
 
 private fun assertJourneySchemaUpgrade(path: Path, backupDirectory: Path, version: Int) {
-    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("11", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     listOf("campaign_routes", "campaign_aids", "campaign_hero_places").forEach {
         assertEquals("0", queryTestText(path, "SELECT count(*) FROM $it"))
     }

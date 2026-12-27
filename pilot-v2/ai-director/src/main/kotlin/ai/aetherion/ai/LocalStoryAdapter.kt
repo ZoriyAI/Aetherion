@@ -77,7 +77,7 @@ class LocalStoryAdapter(
                     mapOf(
                         "role" to "system",
                         "content" to (
-                            LocalServiceStory.instruction(role, fields, data)
+                            LocalWorkStory.instruction(role, data) ?: LocalServiceStory.instruction(role, fields, data)
                                 ?: LocalInfluenceStory.instruction(role, data) ?: LocalJourneyStory.instruction(role, fields, data)
                             ),
                     ),

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 /** Role-scoped structured response contracts, independent of the HTTP transport. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
         val baseFields = baseFields(role, data)
         return baseFields + if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
@@ -20,12 +21,14 @@ internal object LocalStorySchema {
     }
 
     fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        LocalWorkStory.isAssessment(role, data) -> 320
         LocalInfluenceStory.isAssessment(role, data) -> 320
         role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
         else -> 900
     }
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.fieldSchema(field, data)
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
         if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
         LocalPlaceHistoryStory.fieldSchema(role, field, data)?.let { return it }
@@ -41,8 +44,11 @@ internal object LocalStorySchema {
         StoryRole.ACTIVITY -> activityChoices(field, data)
     }
 
-    private fun activityChoices(field: String, data: JsonNode): List<String>? =
-        if (field == "kind") data.path("activities").map { it.asText() }.filter { it in ACTIVITIES } + listOf("NONE", "ASK") else null
+    private fun activityChoices(field: String, data: JsonNode): List<String>? {
+        if (field != "kind") return null
+        return data.path("activities").map { it.asText() }
+            .filter { it in ACTIVITIES || it == "WORK" && LocalWorkStory.available(data) }.distinct() + listOf("NONE", "ASK")
+    }
 
     private fun questionChoices(field: String, data: JsonNode): List<String>? {
         if (field != "kind") return QUESTION_ENUMS[field]

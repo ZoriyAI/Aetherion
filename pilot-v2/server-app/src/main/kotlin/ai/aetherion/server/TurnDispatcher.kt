@@ -112,7 +112,8 @@ internal class TurnDispatcher(
         current: CampaignSessionV2?,
     ): Map<String, Any?> {
         val latest = result.base.copy(receipts = current?.base?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
-        val save = CampaignSave(id, 1, format, pin, latest.revision, trialJson.writeValueAsString(result.copy(base = latest)))
+        val ready = result.copy(base = latest).settleWork(latest.revision)
+        val save = CampaignSave(id, 1, format, pin, latest.revision, trialJson.writeValueAsString(ready))
         val after = decode(save)
         val view = after.publicView(battle)
         CampaignChronicle.commit(tx, save, command, current, after)

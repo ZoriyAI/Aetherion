@@ -84,6 +84,7 @@ internal class CampaignPlay(
     private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
         require(cmd.verb == CampaignVerb.CONFIRM)
         val kind = requireNotNull(state.activity)
+        if (kind == ActivityKind.WORK) return state.confirmWork(cmd)
         if (kind == ActivityKind.HIRE) return state.confirmHire(cmd)
         if (kind == ActivityKind.BUY) return state.confirmPurchase(cmd, engine.weapons)
         val line = requireNotNull(state.base.pending)
@@ -101,7 +102,10 @@ internal class CampaignPlay(
             return state.withEncounter(next, result)
         }
         cmd.fields()
-        val rest = RestKind.valueOf(kind.name)
+        return rest(state, cmd, line, RestKind.valueOf(kind.name))
+    }
+
+    private fun rest(state: CampaignSessionV2, cmd: CampaignCommand, line: HeroLine, rest: RestKind): CampaignSessionV2 {
         val result = CampaignRest.begin(state.sheet(engine.armorTable), state.actor(), state.minute, rest)
         val window = if (rest == RestKind.SHORT) RestWindow(null, 0) else null
         val time = if (rest == RestKind.SHORT) "Прошёл час." else "Прошло восемь часов."
@@ -136,5 +140,6 @@ private fun CampaignSessionV2.cancelActivity(cmd: CampaignCommand) = copy(
     activity = null,
     residents = residents.copy(pending = null),
     market = market?.copy(quote = null),
-    services = services?.cancel(base, cmd),
+    services = if (activity == ActivityKind.HIRE) services?.cancel(base, cmd) else services,
+    commissions = commissions?.clearOffer(),
 )

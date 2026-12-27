@@ -39,6 +39,7 @@ internal class PlaceNews(private val game: CampaignSessionV2, line: HeroLine) {
 }
 
 internal fun CampaignSessionV2.includeLocalChange(tree: ObjectNode) {
+    includeHelp(tree)
     val report = placeHistory?.publicChange(here()) ?: return
     tree.putObject("localChange")
         .put("change", report.account)

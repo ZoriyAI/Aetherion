@@ -74,7 +74,7 @@ private fun upgradeReportLegacy(path: Path, backups: Path, save: CampaignSave, v
 }
 
 private fun assertReportLegacyUpgrade(path: Path, backups: Path, version: Int) {
-    assertEquals("10", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("11", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_place_reports"))
     assertEquals("2", queryTestText(path, "SELECT count(*) FROM campaign_events"))
     assertEquals("4", queryTestText(path, "SELECT count(*) FROM campaign_objects"))

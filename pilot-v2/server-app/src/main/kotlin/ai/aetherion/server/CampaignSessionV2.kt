@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.HeroArmorTable
 
-internal enum class ActivityKind { SHORT, LONG, DUEL, BUY, WALK, AID, HIRE }
+internal enum class ActivityKind { SHORT, LONG, DUEL, BUY, WALK, AID, HIRE, WORK }
 
 @JvmRecord
 internal data class RestWindow(val face: Int?, val healed: Int) {
@@ -35,6 +35,7 @@ internal data class CampaignSessionV2(
     val parleys: ParleyBook? = null,
     val placeHistory: PlaceHistory? = null,
     val services: ServiceBook? = null,
+    val commissions: CommissionBook? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -49,6 +50,7 @@ internal data class CampaignSessionV2(
         require((activity == ActivityKind.AID) == (journey?.helping != null))
         require((activity == ActivityKind.DUEL) == (residents.pending != null))
         require((activity == ActivityKind.HIRE) == (services?.pending != null))
+        require((activity == ActivityKind.WORK) == (commissions?.pending != null))
         require((activity == ActivityKind.BUY) == (market?.quote != null))
         require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
         require(rest?.face == null || actor().availableHitDice.isEmpty())
@@ -75,6 +77,7 @@ internal data class CampaignSessionV2(
         validateRally()
         placeHistory?.validate(this)
         services?.validate(this)
+        commissions?.validate(this)
         parleys?.validate(this, engine)
         require(tacticalPlan == null || party != null)
         require(equipped.all { (seat, item) -> seat == item.owner })

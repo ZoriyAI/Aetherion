@@ -1,3 +1,4 @@
+import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
 import {hireOffer} from './campaign-hire.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
@@ -14,9 +15,10 @@ export function activity(parent, env) {
   if (!proposal) return;
   if (journeyActivity(client.view)) return journeyOffer(parent,env);
   add(parent,'h3',t(proposal.kind));
-  button(actions,'cancel',() => send('CANCEL'));
+  button(actions,proposal.kind === 'WORK' ? 'declineWork' : 'cancel',() => send('CANCEL'));
   if (proposal.kind === 'BUY') purchaseOffer(parent,env);
   if (proposal.kind === 'HIRE') hireOffer(parent,env);
+  if (proposal.kind === 'WORK') return workOffer(parent,env);
   if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
   if (['BUY','HIRE'].includes(proposal.kind)) return;
   if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));

@@ -39,12 +39,13 @@ internal fun CampaignSessionV2.decideAid(cmd: CampaignCommand): CampaignSessionV
 internal class AidMemory(private val game: CampaignSessionV2, private val engine: CampaignBattle, line: HeroLine) {
     private val story = game.base.story
     private val known = game.journey?.deeds.orEmpty()
+    private val received = game.receivedHelp()
     private val speaker = game.base.active
     private val listeners = game.residents.available().filterNot { game.residents.ambiguous(story.world, it) }
     private val addressed = game.residents.mentioned(story.world, line.words)
     private val questions = listeners.filter { addressed.isEmpty() || addressed.singleOrNull() == it }.associateBy { "ASK_" + it.name }
 
-    fun topics(): Map<String, String> = if (game.journey == null) {
+    fun topics(): Map<String, String> = if (game.journey == null && received.isEmpty()) {
         emptyMap()
     } else {
         buildMap {
@@ -72,12 +73,10 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
 
     private fun witness(key: ResidentKey): String {
         val event = known.lastOrNull { it.recipient == key && it.place == game.here() }
-        return if (event == null) {
-            "У этого жителя нет личного свидетельства о такой помощи."
-        } else {
-            val name = game.residents.person(key, story.world)
-            name.take(70) + " помнит помощь. " + description(event)
-        }
+        val name = game.residents.person(key, story.world).take(70)
+        val service = if (key in received) "$name помнит помощь исполнителя." else ""
+        if (event == null) return service.ifEmpty { "У этого жителя нет личного свидетельства о такой помощи." }
+        return listOf("$name помнит помощь. " + description(event), service).filter { it.isNotEmpty() }.joinToString(" ").take(600)
     }
 
     private fun description(event: DirectAid): String {
