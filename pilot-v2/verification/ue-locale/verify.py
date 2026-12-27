@@ -22,6 +22,7 @@ def verify(directory):
     expected = load_strings()
     require(expected == json.loads((project / 'Pilot2Expected.json').read_bytes()), 'Stale campaign labels')
     require(sha(ROOT / 'ops/pilot-2.0/lan/art/hearth-brass.png') == sha(project / 'HearthBrass.png'), 'Changed plate')
+    require('UMG data checked' in summary['boundary'], 'Missing native widget scope')
     require(summary['supportedApiStatus'] == 'pass', 'Supported UI API')
     require(summary['status'] in ('pass', 'pass_with_engine_limitation'), 'Incomplete probe')
     commands = {row['label']: row['exit'] for row in summary['commands']}
@@ -36,6 +37,7 @@ def verify(directory):
         pack = project / 'Content/Localization/Game' / culture / 'Game.locres'
         require(pack.stat().st_size > 0 and sha(pack) == summary['resources'][culture]['sha256'], culture)
         record = json.loads((receipts / (culture + '.json')).read_bytes())
+        require('UMG button data' in record['boundary'], 'Missing widget evidence')
         require(record['culture'] == culture and record['failures'] == [] and record['pass'] is True, culture)
         require(record['heldFTextRuntimeSwitch'] is True and record['supportedPluralApiPass'] is True, culture)
         require(record['pilotComparisons'] == 3 * len(expected) and record['pilotBrushStates'] == 4, culture)

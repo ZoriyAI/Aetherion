@@ -79,6 +79,10 @@ def prepare(out):
         '#include "Components/TextBlock.h"', '#include "Engine/Texture2D.h"', '#include "ImageUtils.h"',
     ]))
     shutil.copyfile(ROOT / 'ops/pilot-2.0/lan/art/hearth-brass.png', project / 'HearthBrass.png')
+    replace_once(probe, 'formatting and subsystem. No UMG, network,',
+                 'formatting, subsystem and UMG button data. No rendering, input, network,')
+    replace_once(project / 'Scripts/localize.py', 'No game port, UMG, backend integration,',
+                 'UMG data checked. No rendering, input, game port, backend integration,')
     anchor = '  const bool English = Locale->SetLanguage'
     replace_once(probe, anchor, (HERE / 'probe.inl').read_text() + '\n' + anchor)
     print(f'{len(entries)-1} client labels plus one target format in {project}')
