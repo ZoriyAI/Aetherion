@@ -1,0 +1,196 @@
+{
+  "commit": "23ecb784af7b6d96844e6b2d51c7e122c1707263",
+  "tree": "46f6a67a067be764782343447931cc98411dd792",
+  "jarSha256": "fc28ec16307445709c0cb5bdd0673a46106373c7bd152d4fedad2ef63d43f830",
+  "distSha256": "e447cf95eb0f857131f5e1b8e18ec66bbfe87cfbb3dc688bba48e8ed983bead9",
+  "jvm": {
+    "ai-director": 149,
+    "arch-tests": 23,
+    "catalog-store": 174,
+    "core-rules": 162,
+    "observer-projection": 12,
+    "server-app": 797,
+    "world-skin": 14
+  },
+  "totalJvm": 1331,
+  "node": {
+    "i18n": 46,
+    "mobile": 308,
+    "lan": 64
+  },
+  "gradleTasksExecuted": 39,
+  "ktlint": "PASS",
+  "detekt": "PASS",
+  "licenses": "PASS",
+  "sqliteVecMiniLM": "PASS",
+  "distribution": [
+    "unzip",
+    "python"
+  ],
+  "scripted": {
+    "party": [
+      {
+        "seats": 1,
+        "revisions": 14,
+        "sessions": 2
+      },
+      {
+        "seats": 2,
+        "revisions": 30,
+        "sessions": 2
+      },
+      {
+        "seats": 3,
+        "revisions": 42,
+        "sessions": 2
+      },
+      {
+        "seats": 4,
+        "revisions": 54,
+        "sessions": 2
+      }
+    ],
+    "epilogue": [
+      {
+        "seats": 1,
+        "revisions": 15,
+        "restarts": 7
+      },
+      {
+        "seats": 2,
+        "revisions": 28,
+        "restarts": 11
+      },
+      {
+        "seats": 3,
+        "revisions": 35,
+        "restarts": 13
+      },
+      {
+        "seats": 4,
+        "revisions": 42,
+        "restarts": 15
+      }
+    ],
+    "dialogue": [
+      {
+        "seats": 1,
+        "revisions": 35
+      },
+      {
+        "seats": 2,
+        "revisions": 47
+      },
+      {
+        "seats": 3,
+        "revisions": 53
+      },
+      {
+        "seats": 4,
+        "revisions": 59
+      }
+    ],
+    "agency": [
+      {
+        "seats": 1,
+        "revisions": 10
+      },
+      {
+        "seats": 2,
+        "revisions": 21
+      },
+      {
+        "seats": 3,
+        "revisions": 30
+      },
+      {
+        "seats": 4,
+        "revisions": 39
+      }
+    ],
+    "growth": [
+      {
+        "seats": 1,
+        "revisions": 17,
+        "sessions": 2,
+        "restarts": 5
+      },
+      {
+        "seats": 2,
+        "revisions": 25,
+        "sessions": 2,
+        "restarts": 6
+      },
+      {
+        "seats": 3,
+        "revisions": 34,
+        "sessions": 2,
+        "restarts": 7
+      },
+      {
+        "seats": 4,
+        "revisions": 42,
+        "sessions": 2,
+        "restarts": 8
+      },
+      {
+        "seats": 2,
+        "revisions": 26,
+        "sessions": 2,
+        "restarts": 6
+      }
+    ]
+  },
+  "tides": {
+    "steps": 25,
+    "revision": 92,
+    "calls": 37,
+    "processes": 4
+  },
+  "recovery": {
+    "status": "PASS",
+    "revision": 61,
+    "replayedEvents": 61,
+    "requestsAfterRestart": 2,
+    "identicalAnswer": true,
+    "databaseUnchanged": true,
+    "modelCalls": 0
+  },
+  "firstAttempts": {
+    "total": 24,
+    "passed": 22,
+    "unavailable503": 2,
+    "after503IdenticalPayloadAndEvents": 2
+  },
+  "retriesFromOriginalSeed": {
+    "attempts": 2,
+    "passed": 2
+  },
+  "realModelTrialsByTree": {
+    "46f6a67a067be764782343447931cc98411dd792": 24
+  },
+  "earlierTree": {
+    "tree": "3a0b3a8506aef730fb0d4fd0504cb05387887818",
+    "distSha256": "20a289fb45374c048af5e0ffaa82d23941c3921b35c172ffee73084b9ff0b201",
+    "detekt": "FAIL",
+    "localSeries": "INTERRUPTED",
+    "priorFailure": "SPEAK took longer than the 60 second stream deadline"
+  },
+  "shortQuestions": {
+    "models": 2,
+    "questionsPerModel": 3,
+    "routing": "PASS",
+    "soundDescription": "NOT_ANSWERED"
+  },
+  "languages": {
+    "interface": [
+      "ru",
+      "en"
+    ],
+    "story": "ru"
+  },
+  "liveModelScope": "Synthetic saves, public speech, explicit question, no real players",
+  "physicalPhone": "NOT_RUN",
+  "humanTable": "NOT_RUN",
+  "unrealClient": "NOT_RUN"
+}
