@@ -1,0 +1,28 @@
+{
+  "blender": "5.3.1",
+  "states": {
+    "Idle": {
+      "meshes": 22,
+      "triangles": 10164,
+      "nonmanifold_edges": 0
+    },
+    "Hover": {
+      "meshes": 22,
+      "triangles": 10164,
+      "nonmanifold_edges": 0
+    },
+    "Pressed": {
+      "meshes": 22,
+      "triangles": 10164,
+      "nonmanifold_edges": 0
+    },
+    "Disabled": {
+      "meshes": 22,
+      "triangles": 10164,
+      "nonmanifold_edges": 0
+    }
+  },
+  "unreal": "NOT_RUN",
+  "acceptance": "Artifact evidence only; not owner AAA acceptance",
+  "embedded_path_policy": "Packed image uses // relative filepath; no absolute private custom properties."
+}

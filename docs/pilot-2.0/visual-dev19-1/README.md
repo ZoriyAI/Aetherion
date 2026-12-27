@@ -1,5 +1,7 @@
 # Aetherion · весь интерфейс Pilot 2 · dev.19.1
 
+[Новые кадры dev.20 после исправления кнопок, передача телефона, Blender и проверка Unreal](../visual-dev20-art/README.md)
+
 **[Задание Gemini на весь AAA-интерфейс, Blender и Unreal RU/EN](GEMINI-AAA-RU.md)** · [Отдельный аудит движка](GEMINI-GAME-RU.md)
 
 **[Смотреть 146 PNG](GALLERY.md) · [Все 33 архива с оригиналами](DOWNLOADS.md) · [Поиск по каждому кадру](screens.tsv) · [Состояния по исходникам](inventory/all-ui-states.tsv)**

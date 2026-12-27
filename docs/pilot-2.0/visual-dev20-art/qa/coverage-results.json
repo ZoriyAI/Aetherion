@@ -1,0 +1,645 @@
+{
+  "scope": "Static full PNG decode, dimensions, filename parity, mapped TSV, declared geometry only. No runtime, phone or human acceptance.",
+  "png_count": 138,
+  "png_decode_failures": [],
+  "screen_png_count": 106,
+  "base_screen_png_count": 96,
+  "stress_screen_png_count": 10,
+  "screen_dimensions": {
+    "1440x900": 42,
+    "1920x1080": 8,
+    "320x690": 1,
+    "390x844": 52,
+    "412x915": 2,
+    "844x390": 1
+  },
+  "missing_locale_counterparts": [
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/android-412x915-combat",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/android-412x915-handoff",
+      "missing": [
+        "ru"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/high-contrast-390x844-combat",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/keyboard-open-390x844-dialog",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/landscape-844x390-tabletop",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/large-font-390x844-tome",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/narrow-320x690-dialog",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/public-pc-safe-1440x900-handoff",
+      "missing": [
+        "ru"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/public-pc-safe-1440x900-tome",
+      "missing": [
+        "en"
+      ]
+    },
+    {
+      "frame": "03/screens/25-responsive-accessibility-stress/reduced-motion-390x844-dice",
+      "missing": [
+        "en"
+      ]
+    }
+  ],
+  "exact_duplicate_screen_groups": [],
+  "hit_zone_files": 24,
+  "controls": {
+    "phone_390x844": 79,
+    "pc_view": 79
+  },
+  "below_44px": [
+    {
+      "file": "01/hit-zones/01-splash-loading-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/01-splash-loading-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/02-main-menu-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/02-main-menu-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1800,
+        28,
+        1884,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/03-settings-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/03-settings-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/04-campaign-select-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/04-campaign-select-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/05-world-creation-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/05-world-creation-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/06-ai-architect-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/06-ai-architect-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/07-character-creation-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/07-character-creation-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "01/hit-zones/08-live-3d-gm-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "01/hit-zones/08-live-3d-gm-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/09-shared-tabletop-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/09-shared-tabletop-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1800,
+        28,
+        1884,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/10-character-tome-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/10-character-tome-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/11-inventory-equipment-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/11-inventory-equipment-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/12-3d-item-inspection-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/12-3d-item-inspection-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/13-dialogs-voice-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/13-dialogs-voice-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/14-dice-rolls-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/14-dice-rolls-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/15-combat-interface-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/15-combat-interface-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1800,
+        28,
+        1884,
+        66
+      ]
+    },
+    {
+      "file": "02/hit-zones/16-spells-abilities-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "02/hit-zones/16-spells-abilities-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/17-reactions-handoff-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/17-reactions-handoff-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/18-world-map-exploration-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/18-world-map-exploration-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1800,
+        28,
+        1884,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/19-quests-encounters-journal-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/19-quests-encounters-journal-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/20-trade-hire-npc-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/20-trade-hire-npc-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/21-rest-recovery-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/21-rest-recovery-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/22-save-continue-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/22-save-continue-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/23-errors-reconnect-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/23-errors-reconnect-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    },
+    {
+      "file": "03/hit-zones/24-epilogue-credits-hitzones.json",
+      "view": "phone_390x844",
+      "action": "switch_lang_top",
+      "px": [
+        318,
+        63,
+        372,
+        97
+      ]
+    },
+    {
+      "file": "03/hit-zones/24-epilogue-credits-hitzones.json",
+      "view": "pc_view",
+      "action": "switch_lang_pc",
+      "px": [
+        1320,
+        28,
+        1404,
+        66
+      ]
+    }
+  ],
+  "outside": [],
+  "overlap": [],
+  "inconsistent_geometry_metadata": [],
+  "baseline_rows": 153,
+  "mapped_rows": 153,
+  "changed_source_rows": [],
+  "missing_source_ids": [],
+  "duplicate_source_ids": [],
+  "mapped_domain_counts": {
+    "01-splash-loading": 2,
+    "06-ai-architect": 7,
+    "07-character-creation": 5,
+    "08-live-3d-gm": 12,
+    "09-shared-tabletop": 1,
+    "10-character-tome": 6,
+    "11-inventory-equipment": 5,
+    "12-3d-item-inspection": 24,
+    "13-dialogs-voice": 7,
+    "14-dice-rolls": 5,
+    "15-combat-interface": 20,
+    "16-spells-abilities": 5,
+    "17-reactions-handoff": 16,
+    "18-world-map-exploration": 4,
+    "19-quests-encounters-journal": 9,
+    "20-trade-hire-npc": 12,
+    "22-save-continue": 1,
+    "23-errors-reconnect": 12
+  },
+  "state_frame_traceability_columns": [],
+  "stress_hit_zone_files": 0,
+  "result": "HOLD: state-specific illustration traceability, stress locale parity and declared touch target policy incomplete"
+}

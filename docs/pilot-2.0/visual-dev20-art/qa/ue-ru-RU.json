@@ -1,0 +1,988 @@
+{
+	"culture": "ru-RU",
+	"editorStartupCulture": "ru",
+	"endTurn": "Завершить ход",
+	"turnBanner": "Ход: PlayerQA · HeroQA (DiegeticQA)",
+	"networkError": "Нет связи с сервером стола. Проверьте Wi-Fi.",
+	"spellSlots": [
+		"0 ячеек",
+		"1 ячейка",
+		"2 ячейки",
+		"4 ячейки",
+		"5 ячеек",
+		"11 ячеек",
+		"14 ячеек",
+		"21 ячейка",
+		"22 ячейки",
+		"25 ячеек",
+		"101 ячейка",
+		"111 ячеек"
+	],
+	"rawEngineSpellSlots": [
+		"0 ячеек",
+		"1 ячейка",
+		"2 ячейки",
+		"4 ячейки",
+		"5 ячеек",
+		"11 ячеек",
+		"14 ячеек",
+		"21 ячейка",
+		"22 ячейки",
+		"25 ячеек",
+		"101 ячейка",
+		"111 ячеек"
+	],
+	"rawEnginePluralPass": true,
+	"pluralCases": [
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 0,
+			"expected": "Движения не осталось.",
+			"actual": "Движения не осталось.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 1,
+			"expected": "Можно пройти ещё 1 фут.",
+			"actual": "Можно пройти ещё 1 фут.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 2,
+			"expected": "Можно пройти ещё 2 фута.",
+			"actual": "Можно пройти ещё 2 фута.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 4,
+			"expected": "Можно пройти ещё 4 фута.",
+			"actual": "Можно пройти ещё 4 фута.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 5,
+			"expected": "Можно пройти ещё 5 футов.",
+			"actual": "Можно пройти ещё 5 футов.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 11,
+			"expected": "Можно пройти ещё 11 футов.",
+			"actual": "Можно пройти ещё 11 футов.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 14,
+			"expected": "Можно пройти ещё 14 футов.",
+			"actual": "Можно пройти ещё 14 футов.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 21,
+			"expected": "Можно пройти ещё 21 фут.",
+			"actual": "Можно пройти ещё 21 фут.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 22,
+			"expected": "Можно пройти ещё 22 фута.",
+			"actual": "Можно пройти ещё 22 фута.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 25,
+			"expected": "Можно пройти ещё 25 футов.",
+			"actual": "Можно пройти ещё 25 футов.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 101,
+			"expected": "Можно пройти ещё 101 фут.",
+			"actual": "Можно пройти ещё 101 фут.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 111,
+			"expected": "Можно пройти ещё 111 футов.",
+			"actual": "Можно пройти ещё 111 футов.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 1.5,
+			"expected": "Можно пройти ещё 1,5 фута.",
+			"actual": "Можно пройти ещё 1,5 фута.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 0,
+			"expected": "0 вариантов",
+			"actual": "0 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 1,
+			"expected": "1 вариант",
+			"actual": "1 вариант",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 2,
+			"expected": "2 варианта",
+			"actual": "2 варианта",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 4,
+			"expected": "4 варианта",
+			"actual": "4 варианта",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 5,
+			"expected": "5 вариантов",
+			"actual": "5 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 11,
+			"expected": "11 вариантов",
+			"actual": "11 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 14,
+			"expected": "14 вариантов",
+			"actual": "14 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 21,
+			"expected": "21 вариант",
+			"actual": "21 вариант",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 22,
+			"expected": "22 варианта",
+			"actual": "22 варианта",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 25,
+			"expected": "25 вариантов",
+			"actual": "25 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 101,
+			"expected": "101 вариант",
+			"actual": "101 вариант",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 111,
+			"expected": "111 вариантов",
+			"actual": "111 вариантов",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 1.5,
+			"expected": "1,5 варианта",
+			"actual": "1,5 варианта",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 0,
+			"expected": "0 игроков",
+			"actual": "0 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 1,
+			"expected": "1 игрок",
+			"actual": "1 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 2,
+			"expected": "2 игрока",
+			"actual": "2 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 4,
+			"expected": "4 игрока",
+			"actual": "4 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 5,
+			"expected": "5 игроков",
+			"actual": "5 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 11,
+			"expected": "11 игроков",
+			"actual": "11 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 14,
+			"expected": "14 игроков",
+			"actual": "14 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 21,
+			"expected": "21 игрок",
+			"actual": "21 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 22,
+			"expected": "22 игрока",
+			"actual": "22 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 25,
+			"expected": "25 игроков",
+			"actual": "25 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 101,
+			"expected": "101 игрок",
+			"actual": "101 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 111,
+			"expected": "111 игроков",
+			"actual": "111 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 1.5,
+			"expected": "1,5 игрока",
+			"actual": "1,5 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 0,
+			"expected": "0 игроков из 4",
+			"actual": "0 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 1,
+			"expected": "1 игрок из 4",
+			"actual": "1 игрок из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 2,
+			"expected": "2 игрока из 4",
+			"actual": "2 игрока из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 4,
+			"expected": "4 игрока из 4",
+			"actual": "4 игрока из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 5,
+			"expected": "5 игроков из 4",
+			"actual": "5 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 11,
+			"expected": "11 игроков из 4",
+			"actual": "11 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 14,
+			"expected": "14 игроков из 4",
+			"actual": "14 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 21,
+			"expected": "21 игрок из 4",
+			"actual": "21 игрок из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 22,
+			"expected": "22 игрока из 4",
+			"actual": "22 игрока из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 25,
+			"expected": "25 игроков из 4",
+			"actual": "25 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 101,
+			"expected": "101 игрок из 4",
+			"actual": "101 игрок из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 111,
+			"expected": "111 игроков из 4",
+			"actual": "111 игроков из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 1.5,
+			"expected": "1,5 игрока из 4",
+			"actual": "1,5 игрока из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 0,
+			"expected": "0 игроков",
+			"actual": "0 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 1,
+			"expected": "1 игрок",
+			"actual": "1 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 2,
+			"expected": "2 игрока",
+			"actual": "2 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 4,
+			"expected": "4 игрока",
+			"actual": "4 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 5,
+			"expected": "5 игроков",
+			"actual": "5 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 11,
+			"expected": "11 игроков",
+			"actual": "11 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 14,
+			"expected": "14 игроков",
+			"actual": "14 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 21,
+			"expected": "21 игрок",
+			"actual": "21 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 22,
+			"expected": "22 игрока",
+			"actual": "22 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 25,
+			"expected": "25 игроков",
+			"actual": "25 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 101,
+			"expected": "101 игрок",
+			"actual": "101 игрок",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 111,
+			"expected": "111 игроков",
+			"actual": "111 игроков",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 1.5,
+			"expected": "1,5 игрока",
+			"actual": "1,5 игрока",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 0,
+			"expected": "0 личных сообщений",
+			"actual": "0 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 1,
+			"expected": "1 личное сообщение",
+			"actual": "1 личное сообщение",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 2,
+			"expected": "2 личных сообщения",
+			"actual": "2 личных сообщения",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 4,
+			"expected": "4 личных сообщения",
+			"actual": "4 личных сообщения",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 5,
+			"expected": "5 личных сообщений",
+			"actual": "5 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 11,
+			"expected": "11 личных сообщений",
+			"actual": "11 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 14,
+			"expected": "14 личных сообщений",
+			"actual": "14 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 21,
+			"expected": "21 личное сообщение",
+			"actual": "21 личное сообщение",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 22,
+			"expected": "22 личных сообщения",
+			"actual": "22 личных сообщения",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 25,
+			"expected": "25 личных сообщений",
+			"actual": "25 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 101,
+			"expected": "101 личное сообщение",
+			"actual": "101 личное сообщение",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 111,
+			"expected": "111 личных сообщений",
+			"actual": "111 личных сообщений",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 1.5,
+			"expected": "1,5 личного сообщения",
+			"actual": "1,5 личного сообщения",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 0,
+			"expected": "0 героев готовы из 4",
+			"actual": "0 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 1,
+			"expected": "1 герой готов из 4",
+			"actual": "1 герой готов из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 2,
+			"expected": "2 героя готовы из 4",
+			"actual": "2 героя готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 4,
+			"expected": "4 героя готовы из 4",
+			"actual": "4 героя готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 5,
+			"expected": "5 героев готовы из 4",
+			"actual": "5 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 11,
+			"expected": "11 героев готовы из 4",
+			"actual": "11 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 14,
+			"expected": "14 героев готовы из 4",
+			"actual": "14 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 21,
+			"expected": "21 герой готов из 4",
+			"actual": "21 герой готов из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 22,
+			"expected": "22 героя готовы из 4",
+			"actual": "22 героя готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 25,
+			"expected": "25 героев готовы из 4",
+			"actual": "25 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 101,
+			"expected": "101 герой готов из 4",
+			"actual": "101 герой готов из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 111,
+			"expected": "111 героев готовы из 4",
+			"actual": "111 героев готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 1.5,
+			"expected": "1,5 героя готовы из 4",
+			"actual": "1,5 героя готовы из 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 0,
+			"expected": "0 секунд",
+			"actual": "0 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 1,
+			"expected": "1 секунда",
+			"actual": "1 секунда",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 2,
+			"expected": "2 секунды",
+			"actual": "2 секунды",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 4,
+			"expected": "4 секунды",
+			"actual": "4 секунды",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 5,
+			"expected": "5 секунд",
+			"actual": "5 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 11,
+			"expected": "11 секунд",
+			"actual": "11 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 14,
+			"expected": "14 секунд",
+			"actual": "14 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 21,
+			"expected": "21 секунда",
+			"actual": "21 секунда",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 22,
+			"expected": "22 секунды",
+			"actual": "22 секунды",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 25,
+			"expected": "25 секунд",
+			"actual": "25 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 101,
+			"expected": "101 секунда",
+			"actual": "101 секунда",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 111,
+			"expected": "111 секунд",
+			"actual": "111 секунд",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 1.5,
+			"expected": "1,5 секунды",
+			"actual": "1,5 секунды",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 0,
+			"expected": "0 ячеек",
+			"actual": "0 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 1,
+			"expected": "1 ячейка",
+			"actual": "1 ячейка",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 2,
+			"expected": "2 ячейки",
+			"actual": "2 ячейки",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 4,
+			"expected": "4 ячейки",
+			"actual": "4 ячейки",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 5,
+			"expected": "5 ячеек",
+			"actual": "5 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 11,
+			"expected": "11 ячеек",
+			"actual": "11 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 14,
+			"expected": "14 ячеек",
+			"actual": "14 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 21,
+			"expected": "21 ячейка",
+			"actual": "21 ячейка",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 22,
+			"expected": "22 ячейки",
+			"actual": "22 ячейки",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 25,
+			"expected": "25 ячеек",
+			"actual": "25 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 101,
+			"expected": "101 ячейка",
+			"actual": "101 ячейка",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 111,
+			"expected": "111 ячеек",
+			"actual": "111 ячеек",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 1.5,
+			"expected": "1,5 ячейки",
+			"actual": "1,5 ячейки",
+			"pass": true
+		}
+	],
+	"supportedPluralApiPass": true,
+	"pilotBrushStates": 4,
+	"pilotReveal.en-US": "I have the phone — open",
+	"pilotButton.en-US": "Sacred Flame · Target: Мира QA · 1 action. No spell slot spent. Speech and a free hand are required.",
+	"pilotReveal.ru-RU": "Телефон у меня — открыть",
+	"pilotButton.ru-RU": "Священное пламя · Цель: Мира QA · 1 действие. Ячейка не расходуется. Нужны речь и свободная рука.",
+	"pilotComparisons": 1404,
+	"heldFTextRuntimeSwitch": true,
+	"heldPluralFTextRuntimeSwitch": true,
+	"blueprintApiReflected": true,
+	"failures": [],
+	"rawEngineGateRequested": false,
+	"pass": true,
+	"boundary": "Native commandlet loads compiled .locres explicitly, checks FText, formatting, subsystem and UMG button data. No rendering, input, network, cooked package or game port acceptance."
+}

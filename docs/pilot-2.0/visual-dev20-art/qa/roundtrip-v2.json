@@ -1,0 +1,80 @@
+{
+  "Idle": {
+    "fresh_import_meshes": 22,
+    "triangles": 10164,
+    "embedded_images": 2,
+    "private_absolute_paths_in_glb": false,
+    "material_names": [
+      "M_Amber_Idle",
+      "M_CarvedDarkWalnut",
+      "M_Brass_RubbedEdges",
+      "M_Ink_Undercut",
+      "M_AntiquedBrass",
+      "M_Recess_Patina"
+    ],
+    "bytes": 848884,
+    "sha256": "f05e1e30078ec6d42f6757f3ef0a507529eb5acf3d3081af3b9d1977c45eba23"
+  },
+  "Hover": {
+    "fresh_import_meshes": 22,
+    "triangles": 10164,
+    "embedded_images": 2,
+    "private_absolute_paths_in_glb": false,
+    "material_names": [
+      "M_Amber_Hover",
+      "M_CarvedDarkWalnut",
+      "M_Brass_Hover",
+      "M_Ink_Undercut",
+      "M_AntiquedBrass",
+      "M_Recess_Patina"
+    ],
+    "bytes": 849092,
+    "sha256": "b8a7143dd9db7f4ca9ffea21ff9c835adc6f6620a398c7e3ddefb651791a0e49"
+  },
+  "Pressed": {
+    "fresh_import_meshes": 22,
+    "triangles": 10164,
+    "embedded_images": 2,
+    "private_absolute_paths_in_glb": false,
+    "material_names": [
+      "M_Amber_Pressed",
+      "M_CarvedDarkWalnut",
+      "M_AntiquedBrass",
+      "M_AntiquedBrass",
+      "M_Ink_Undercut",
+      "M_Recess_Patina"
+    ],
+    "bytes": 848976,
+    "sha256": "53bc74305717081cf00db73ac659f999d3a2f56649a483bc38e340ab1504c810"
+  },
+  "Disabled": {
+    "fresh_import_meshes": 22,
+    "triangles": 10164,
+    "embedded_images": 1,
+    "private_absolute_paths_in_glb": false,
+    "material_names": [
+      "M_Amber_Disabled",
+      "M_Walnut_Disabled",
+      "M_Brass_Disabled",
+      "M_Ink_Undercut",
+      "M_Recess_Patina",
+      "M_CarvedDarkWalnut"
+    ],
+    "bytes": 759324,
+    "sha256": "ca488785ee21ec8372153f683d0f3a39813deae51532587e2b9a91fe78d71416"
+  },
+  "native_images": [
+    {
+      "name": "T_AntiqueBrass_Color",
+      "filepath": "//T_AntiqueBrass_Color.png",
+      "packed": true
+    },
+    {
+      "name": "T_WalnutV2_BaseColor",
+      "filepath": "//T_WalnutV2_BaseColor.png",
+      "packed": true
+    }
+  ],
+  "native_render_path": "//HearthInkV2_four_states.png",
+  "unreal": "NOT_RUN"
+}

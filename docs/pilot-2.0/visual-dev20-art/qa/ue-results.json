@@ -1,0 +1,56 @@
+{
+  "status": "pass_with_engine_limitation",
+  "boundary": "Native localization module/commandlet proof. UMG data checked. No rendering, input, game port, backend integration, cooked package or human acceptance.",
+  "supportedApiStatus": "pass",
+  "resources": {
+    "en-US": {
+      "bytes": 100853,
+      "sha256": "a04ac273c1c7ee67e674c8a1c0853445cf25e9ef38d52aa5a4efb3dc24e33f40",
+      "header": "0e147475674a03fc4a15909dc3377f1b"
+    },
+    "ru-RU": {
+      "bytes": 134799,
+      "sha256": "af46ab4229bef4df2320d0d877a94b8be1a66c3a879a7fbc024501e3ceb14ea5",
+      "header": "0e147475674a03fc4a15909dc3377f1b"
+    }
+  },
+  "sourceHashes": {
+    "Source/Aetherion.Target.cs": "cfa65f1d925aa7f9d2da45dd1c38aa8e60762e6b5af475d0bd0c29e8f379d012",
+    "Source/AetherionEditor.Target.cs": "f82467f28eb607f7a2c5d6e4a27a9d571ebc6612ec16c9fb12462ab14439fa1d",
+    "Source/AetherionLocalization/AetherionLocalization.Build.cs": "1d19affcaa106bdcd5a6c06d912e07873d2c86e92eb651b2ae4b58e6bb8e37b7",
+    "Source/AetherionLocalization/Private/AetherionLocaleSubsystem.cpp": "6bf26c285e925391efa478219cf65e87d0557f93ba16d55621ff2bf8992044c3",
+    "Source/AetherionLocalization/Private/AetherionLocalizationModule.cpp": "f31971b4f782ff81205d99afa23614b4461970e3c3cbd151c25b86f01772da81",
+    "Source/AetherionLocalization/Private/AetherionUiLibrary.cpp": "188fe57d92b3d6de592611d21d7a402cc7b4ec7b538d261562de0ae565e6e046",
+    "Source/AetherionLocalization/Public/AetherionLocaleSubsystem.h": "0284cdc825dc3dba2f34912539410e3a1607c4c86a1bdcc20f9649269ecea157",
+    "Source/AetherionLocalization/Public/AetherionUiLibrary.h": "86a6a414207609de25442817e6733879e0c6c8cb6b7faf7923ab0c9c027a723a",
+    "Source/AetherionLocalizationEditor/AetherionLocalizationEditor.Build.cs": "9f7951bccbc06fdebee9f50a104af857a8dd897cbe7af5484f627a2a9fb04ebc",
+    "Source/AetherionLocalizationEditor/Private/AetherionLocalizationEditorModule.cpp": "ee6805cf3b8176c55d881f9065f5ac30fa2724dc28ba64bbc6dd1fbf04173dbd",
+    "Source/AetherionLocalizationEditor/Private/AetherionLocalizationProbeCommandlet.cpp": "c6c63c1afb66ba489a10924cc1a1500e7ba333939622f13bfa59822aebcf6c7c",
+    "Source/AetherionLocalizationEditor/Public/AetherionLocalizationProbeCommandlet.h": "f3ae779f6f5fc424c8d2563b7174256208fa20875f754920875f25fe6faab25e",
+    "Config/DefaultEngine.ini": "1c4be57c8caa3e25b22416f01af1585c44dbdb9218b5f1ce83ebb0bc69d3862f",
+    "Config/DefaultGame.ini": "b7a9fe18763f2291024d3576297f5c22d9cd919cf578b9a5da3ff8e1108f3fec",
+    "Config/Localization/Game_Compile.ini": "88e699cf44130247a5d5d81f0eb4fac11920d594d24e296541d36ad51d45e0e1",
+    "Config/Localization/Game_Gather.ini": "44bede7bfa5937483da7c43bece63a8e540e3dcb08effc94eed1023fca0fca7f",
+    "Config/Localization/Game_Import.ini": "d588769f34db875790db343d676e8f10967a52d833512ac4b90e88940b66d923",
+    "Content/Localization/Tables/ST_UI_Combat.csv": "c5f78d69f2c7ea644e47cc1326616b1a4513445c488b73f9e9e8f029e246e804",
+    "Content/Localization/Tables/ST_UI_Common.csv": "eb25c7e3feeb8c8d0801073bf4a601c50d13752dd39d3d3b43e9e342dbd0c26b",
+    "Content/Localization/Tables/ST_UI_Lobby.csv": "bc6279166031e22796c882b521516aa29cb7e5da33f676adb7796f6198fcc13c",
+    "Content/Localization/Tables/ST_UI_Pilot2.csv": "95e47594846d0029e45900197e1ac5bad3586041aedf214453772b90a5b564c1",
+    "Content/Localization/Tables/ST_UI_SharedPhone.csv": "e15a798090ab2d01e09ed2fe592daa74c6bfe06d1bd599dd318e468ff869483f",
+    "Scripts/localize.py": "c080d206fd19e70da3a13e7c5470c3440e783834571adf3e03edecefc28f621f",
+    "Aetherion.uproject": "024c73e4ec572cc8dd17a6a485133992131408f9ab151d84c9badc6d45e82e49",
+    "architecture.cue": "769f95ec52f3cae51d074f6e95be27882f28958b683bd479329932a4b88f9696",
+    "Content/Localization/Translations.ru-RU.json": "00b86f62a741e804dc6fb1493f89bbe8fe96e152df6b600e9e2b06a5defe351a"
+  },
+  "stages": {
+    "build": 0,
+    "gather": 0,
+    "import": 0,
+    "compile": 0,
+    "probe-en-US": 0,
+    "probe-ru-RU": 0,
+    "probe-LEET": 0,
+    "probe-LEET-raw": 1
+  },
+  "source": "3b07865678b81c6782f4032aaccc4f499f0c15f3"
+}

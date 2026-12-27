@@ -1,0 +1,988 @@
+{
+	"culture": "en-US",
+	"editorStartupCulture": "en",
+	"endTurn": "End turn",
+	"turnBanner": "Turn: PlayerQA · HeroQA (DiegeticQA)",
+	"networkError": "No connection to the table server. Check Wi-Fi.",
+	"spellSlots": [
+		"0 slots",
+		"1 slot",
+		"2 slots",
+		"4 slots",
+		"5 slots",
+		"11 slots",
+		"14 slots",
+		"21 slots",
+		"22 slots",
+		"25 slots",
+		"101 slots",
+		"111 slots"
+	],
+	"rawEngineSpellSlots": [
+		"0 slots",
+		"1 slot",
+		"2 slots",
+		"4 slots",
+		"5 slots",
+		"11 slots",
+		"14 slots",
+		"21 slots",
+		"22 slots",
+		"25 slots",
+		"101 slots",
+		"111 slots"
+	],
+	"rawEnginePluralPass": true,
+	"pluralCases": [
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 0,
+			"expected": "No movement left.",
+			"actual": "No movement left.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 1,
+			"expected": "You can move 1 more foot.",
+			"actual": "You can move 1 more foot.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 2,
+			"expected": "You can move 2 more feet.",
+			"actual": "You can move 2 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 4,
+			"expected": "You can move 4 more feet.",
+			"actual": "You can move 4 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 5,
+			"expected": "You can move 5 more feet.",
+			"actual": "You can move 5 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 11,
+			"expected": "You can move 11 more feet.",
+			"actual": "You can move 11 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 14,
+			"expected": "You can move 14 more feet.",
+			"actual": "You can move 14 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 21,
+			"expected": "You can move 21 more feet.",
+			"actual": "You can move 21 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 22,
+			"expected": "You can move 22 more feet.",
+			"actual": "You can move 22 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 25,
+			"expected": "You can move 25 more feet.",
+			"actual": "You can move 25 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 101,
+			"expected": "You can move 101 more feet.",
+			"actual": "You can move 101 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 111,
+			"expected": "You can move 111 more feet.",
+			"actual": "You can move 111 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "MovementAvailable",
+			"count": 1.5,
+			"expected": "You can move 1.5 more feet.",
+			"actual": "You can move 1.5 more feet.",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 0,
+			"expected": "0 options",
+			"actual": "0 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 1,
+			"expected": "1 option",
+			"actual": "1 option",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 2,
+			"expected": "2 options",
+			"actual": "2 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 4,
+			"expected": "4 options",
+			"actual": "4 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 5,
+			"expected": "5 options",
+			"actual": "5 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 11,
+			"expected": "11 options",
+			"actual": "11 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 14,
+			"expected": "14 options",
+			"actual": "14 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 21,
+			"expected": "21 options",
+			"actual": "21 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 22,
+			"expected": "22 options",
+			"actual": "22 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 25,
+			"expected": "25 options",
+			"actual": "25 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 101,
+			"expected": "101 options",
+			"actual": "101 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 111,
+			"expected": "111 options",
+			"actual": "111 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "OptionsCount",
+			"count": 1.5,
+			"expected": "1.5 options",
+			"actual": "1.5 options",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 0,
+			"expected": "0 players",
+			"actual": "0 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 1,
+			"expected": "1 player",
+			"actual": "1 player",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 2,
+			"expected": "2 players",
+			"actual": "2 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 4,
+			"expected": "4 players",
+			"actual": "4 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 5,
+			"expected": "5 players",
+			"actual": "5 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 11,
+			"expected": "11 players",
+			"actual": "11 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 14,
+			"expected": "14 players",
+			"actual": "14 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 21,
+			"expected": "21 players",
+			"actual": "21 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 22,
+			"expected": "22 players",
+			"actual": "22 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 25,
+			"expected": "25 players",
+			"actual": "25 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 101,
+			"expected": "101 players",
+			"actual": "101 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 111,
+			"expected": "111 players",
+			"actual": "111 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartyPlayerCount",
+			"count": 1.5,
+			"expected": "1.5 players",
+			"actual": "1.5 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 0,
+			"expected": "0 players out of 4",
+			"actual": "0 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 1,
+			"expected": "1 player out of 4",
+			"actual": "1 player out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 2,
+			"expected": "2 players out of 4",
+			"actual": "2 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 4,
+			"expected": "4 players out of 4",
+			"actual": "4 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 5,
+			"expected": "5 players out of 4",
+			"actual": "5 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 11,
+			"expected": "11 players out of 4",
+			"actual": "11 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 14,
+			"expected": "14 players out of 4",
+			"actual": "14 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 21,
+			"expected": "21 players out of 4",
+			"actual": "21 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 22,
+			"expected": "22 players out of 4",
+			"actual": "22 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 25,
+			"expected": "25 players out of 4",
+			"actual": "25 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 101,
+			"expected": "101 players out of 4",
+			"actual": "101 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 111,
+			"expected": "111 players out of 4",
+			"actual": "111 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PartySeatCount",
+			"count": 1.5,
+			"expected": "1.5 players out of 4",
+			"actual": "1.5 players out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 0,
+			"expected": "0 players",
+			"actual": "0 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 1,
+			"expected": "1 player",
+			"actual": "1 player",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 2,
+			"expected": "2 players",
+			"actual": "2 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 4,
+			"expected": "4 players",
+			"actual": "4 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 5,
+			"expected": "5 players",
+			"actual": "5 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 11,
+			"expected": "11 players",
+			"actual": "11 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 14,
+			"expected": "14 players",
+			"actual": "14 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 21,
+			"expected": "21 players",
+			"actual": "21 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 22,
+			"expected": "22 players",
+			"actual": "22 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 25,
+			"expected": "25 players",
+			"actual": "25 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 101,
+			"expected": "101 players",
+			"actual": "101 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 111,
+			"expected": "111 players",
+			"actual": "111 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PlayersCount",
+			"count": 1.5,
+			"expected": "1.5 players",
+			"actual": "1.5 players",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 0,
+			"expected": "0 private notes",
+			"actual": "0 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 1,
+			"expected": "1 private note",
+			"actual": "1 private note",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 2,
+			"expected": "2 private notes",
+			"actual": "2 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 4,
+			"expected": "4 private notes",
+			"actual": "4 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 5,
+			"expected": "5 private notes",
+			"actual": "5 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 11,
+			"expected": "11 private notes",
+			"actual": "11 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 14,
+			"expected": "14 private notes",
+			"actual": "14 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 21,
+			"expected": "21 private notes",
+			"actual": "21 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 22,
+			"expected": "22 private notes",
+			"actual": "22 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 25,
+			"expected": "25 private notes",
+			"actual": "25 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 101,
+			"expected": "101 private notes",
+			"actual": "101 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 111,
+			"expected": "111 private notes",
+			"actual": "111 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "PrivateNotesCount",
+			"count": 1.5,
+			"expected": "1.5 private notes",
+			"actual": "1.5 private notes",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 0,
+			"expected": "0 heroes ready out of 4",
+			"actual": "0 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 1,
+			"expected": "1 hero ready out of 4",
+			"actual": "1 hero ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 2,
+			"expected": "2 heroes ready out of 4",
+			"actual": "2 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 4,
+			"expected": "4 heroes ready out of 4",
+			"actual": "4 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 5,
+			"expected": "5 heroes ready out of 4",
+			"actual": "5 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 11,
+			"expected": "11 heroes ready out of 4",
+			"actual": "11 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 14,
+			"expected": "14 heroes ready out of 4",
+			"actual": "14 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 21,
+			"expected": "21 heroes ready out of 4",
+			"actual": "21 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 22,
+			"expected": "22 heroes ready out of 4",
+			"actual": "22 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 25,
+			"expected": "25 heroes ready out of 4",
+			"actual": "25 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 101,
+			"expected": "101 heroes ready out of 4",
+			"actual": "101 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 111,
+			"expected": "111 heroes ready out of 4",
+			"actual": "111 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Lobby",
+			"key": "ReadyCount",
+			"count": 1.5,
+			"expected": "1.5 heroes ready out of 4",
+			"actual": "1.5 heroes ready out of 4",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 0,
+			"expected": "0 seconds",
+			"actual": "0 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 1,
+			"expected": "1 second",
+			"actual": "1 second",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 2,
+			"expected": "2 seconds",
+			"actual": "2 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 4,
+			"expected": "4 seconds",
+			"actual": "4 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 5,
+			"expected": "5 seconds",
+			"actual": "5 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 11,
+			"expected": "11 seconds",
+			"actual": "11 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 14,
+			"expected": "14 seconds",
+			"actual": "14 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 21,
+			"expected": "21 seconds",
+			"actual": "21 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 22,
+			"expected": "22 seconds",
+			"actual": "22 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 25,
+			"expected": "25 seconds",
+			"actual": "25 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 101,
+			"expected": "101 seconds",
+			"actual": "101 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 111,
+			"expected": "111 seconds",
+			"actual": "111 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_SharedPhone",
+			"key": "SecondsCount",
+			"count": 1.5,
+			"expected": "1.5 seconds",
+			"actual": "1.5 seconds",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 0,
+			"expected": "0 slots",
+			"actual": "0 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 1,
+			"expected": "1 slot",
+			"actual": "1 slot",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 2,
+			"expected": "2 slots",
+			"actual": "2 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 4,
+			"expected": "4 slots",
+			"actual": "4 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 5,
+			"expected": "5 slots",
+			"actual": "5 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 11,
+			"expected": "11 slots",
+			"actual": "11 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 14,
+			"expected": "14 slots",
+			"actual": "14 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 21,
+			"expected": "21 slots",
+			"actual": "21 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 22,
+			"expected": "22 slots",
+			"actual": "22 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 25,
+			"expected": "25 slots",
+			"actual": "25 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 101,
+			"expected": "101 slots",
+			"actual": "101 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 111,
+			"expected": "111 slots",
+			"actual": "111 slots",
+			"pass": true
+		},
+		{
+			"tableId": "ST_UI_Combat",
+			"key": "SpellSlotsRemaining",
+			"count": 1.5,
+			"expected": "1.5 slots",
+			"actual": "1.5 slots",
+			"pass": true
+		}
+	],
+	"supportedPluralApiPass": true,
+	"pilotBrushStates": 4,
+	"pilotReveal.en-US": "I have the phone — open",
+	"pilotButton.en-US": "Sacred Flame · Target: Мира QA · 1 action. No spell slot spent. Speech and a free hand are required.",
+	"pilotReveal.ru-RU": "Телефон у меня — открыть",
+	"pilotButton.ru-RU": "Священное пламя · Цель: Мира QA · 1 действие. Ячейка не расходуется. Нужны речь и свободная рука.",
+	"pilotComparisons": 1404,
+	"heldFTextRuntimeSwitch": true,
+	"heldPluralFTextRuntimeSwitch": true,
+	"blueprintApiReflected": true,
+	"failures": [],
+	"rawEngineGateRequested": false,
+	"pass": true,
+	"boundary": "Native commandlet loads compiled .locres explicitly, checks FText, formatting, subsystem and UMG button data. No rendering, input, network, cooked package or game port acceptance."
+}
