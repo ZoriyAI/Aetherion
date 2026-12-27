@@ -3,6 +3,7 @@ import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
 import {hireOffer} from './campaign-hire.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
+const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
   if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
@@ -102,6 +103,7 @@ export function battle(parent, env) {
   if (combat.healed != null) fact(parent,'healed',combat.healed,env);
   for (const key of ['round','distance']) fact(parent,key,combat[key],env);
   if (combat.dice.length) fact(parent,'dice',combat.dice.join(' · '),env);
+  spellSaveResult(parent,combat,env);
   if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
   if (combat.damage != null) fact(parent,'damage',combat.damage,env);
   fact(parent,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
@@ -144,7 +146,7 @@ export function battle(parent, env) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       add(control,'span',' · '); add(control,'span',t('target'));
       add(control,'span',': '); add(control,'span',target.name);
-      if (['HEALING_WORD','FIRE_BOLT'].includes(action)) {
+      if (targetedSpells.includes(action)) {
         add(control,'span',' · '); add(control,'span',t(action + 'Cost'));
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
           + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
@@ -160,8 +162,17 @@ export function battle(parent, env) {
   }
 }
 function fullHp(view) { return view.runtime && view.runtime.currentHp === view.runtime.maxHp; }
+function spellSaveResult(parent, combat, env) {
+  if (!combat.spellSave) return;
+  const {target,ability,dc,success,automaticFailure} = combat.spellSave;
+  const {t} = env;
+  fact(parent,'spellSave',[
+    combat.members.find(member => member.id === target).name,t(ability),t('dc') + ' ' + dc,
+    t(automaticFailure ? 'saveAutomaticFailure' : success ? 'saveSuccess' : 'saveFailure'),
+  ].join(' · '),env);
+}
 function spellHelp(parent,{client,add,t}) {
-  for (const action of ['HEALING_WORD','FIRE_BOLT']) {
+  for (const action of targetedSpells) {
     if (!client.view.battle.legal.some(order => order.startsWith(action + ':'))) continue;
     add(parent,'p',t(action + 'Cost')).id = action + '-cost';
     add(parent,'p',t(action + 'Help')).id = action + '-help';

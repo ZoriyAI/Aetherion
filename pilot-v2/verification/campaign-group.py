@@ -25,7 +25,8 @@ class Model(BaseHTTPRequestHandler):
         if schema["name"] == "ARCHITECT":
             answer = dict(place="Соляной двор", person="Рада", need="Починить ворота",
                           opening="Во дворе тихо.", central="Найти лодку", side="Починить сеть",
-                          secondPerson="Ян", secondNeed="Вернуть письмо", thirdPerson="", thirdNeed="")
+                          secondPerson="Ян", secondNeed="Вернуть письмо", thirdPerson="", thirdNeed="",
+                          pastWitness="OPENING", pastHours="12", pastAccount="Я видела сломанную петлю ворот.")
         elif schema["name"] == "ACTIVITY":
             answer = dict(kind="DUEL_OPENING", reply="")
         else:

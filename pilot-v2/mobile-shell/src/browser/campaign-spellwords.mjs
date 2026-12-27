@@ -1,7 +1,7 @@
 const ruHealingCost = '1 бонусное действие + 1 ячейка заклинания 1-го круга. Нужна речь; свободная рука не требуется.';
 const enHealingCost = '1 Bonus Action + 1 level-1 spell slot. Speech is required; no free hand is needed.';
-const ruFireCost = '1 действие. Заговор: ячейка не расходуется. Нужны речь и свободная рука.';
-const enFireCost = '1 action. Cantrip: no spell slot spent. Speech and a free hand are required.';
+const ruCantripCost = '1 действие. Ячейка не расходуется. Нужны речь и свободная рука.';
+const enCantripCost = '1 action. No spell slot spent. Speech and a free hand are required.';
 export const spellWords = {
   RU: {
     referenceCards:'Справка по оружию и заклинаниям',
@@ -10,10 +10,20 @@ export const spellWords = {
     spellChoiceHelp:'Отметьте заклинания для своего героя и подтвердите лист. Выбор здесь не сотворяет заклинание и не расходует ресурсы.',
     'spell:healing-word':'Лечащее слово', HEALING_WORD:'Лечащее слово',
     'spell:fire-bolt':'Огненный снаряд', FIRE_BOLT:'Огненный снаряд',
+    'spell:eldritch-blast':'Потусторонний разряд', ELDRITCH_BLAST:'Потусторонний разряд',
+    'spell:poison-spray':'Ядовитые брызги', POISON_SPRAY:'Ядовитые брызги',
+    'spell:sacred-flame':'Священное пламя', SACRED_FLAME:'Священное пламя',
     'spell:healing-wordCost':ruHealingCost, HEALING_WORDCost:ruHealingCost,
-    'spell:fire-boltCost':ruFireCost, FIRE_BOLTCost:ruFireCost,
+    'spell:fire-boltCost':ruCantripCost, FIRE_BOLTCost:ruCantripCost,
+    'spell:eldritch-blastCost':ruCantripCost, ELDRITCH_BLASTCost:ruCantripCost,
+    'spell:poison-sprayCost':ruCantripCost, POISON_SPRAYCost:ruCantripCost,
+    'spell:sacred-flameCost':ruCantripCost, SACRED_FLAMECost:ruCantripCost,
+    ELDRITCH_BLASTHelp:'Противник в пределах 120 футов. Дальняя атака заклинанием. При попадании 1к10 силового урона. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
+    POISON_SPRAYHelp:'Противник в пределах 30 футов. Дальняя атака заклинанием. При попадании 1к12 урона ядом. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
+    SACRED_FLAMEHelp:'Вы должны видеть противника в пределах 60 футов. Цель делает спасбросок Ловкости. Сложность равна 8 + бонус владения + модификатор Мудрости. При провале цель получает 1к8 урона излучением, при успехе урона нет. Частичное укрытие не помогает, полное блокирует заговор. Нажатие на цель применит заговор.',
+    spellSave:'Спасбросок цели', saveSuccess:'Успех цели', saveFailure:'Провал цели', saveAutomaticFailure:'Автоматический провал цели',
     HEALING_WORDHelp:'Видимая живая цель в пределах 60 футов, в том числе при 0 хитов. Восстановление: 2к4 + модификатор заклинателя, до максимума хитов. Нажмите кнопку с выбранной целью, чтобы сотворить заклинание; реплика сама по себе его не применяет.',
-    FIRE_BOLTHelp:'Известный противник в пределах 120 футов. Дальняя атака заклинанием: при попадании 1к10 огненного урона. Видящий дееспособный враг в пределах 5 футов создаёт помеху. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
+    FIRE_BOLTHelp:'Известный противник в пределах 120 футов. Дальняя атака заклинанием. При попадании 1к10 огненного урона. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
     healingWordFullHp:'У вашего героя полные хиты: лечение себя восстановит 0 хитов. Бонусное действие и ячейка всё равно потратятся. Применяйте, только если это ваш выбор.',
   },
   EN: {
@@ -23,8 +33,18 @@ export const spellWords = {
     spellChoiceHelp:'Select spells for your own hero and confirm the sheet. Choosing here does not cast a spell or spend resources.',
     'spell:healing-word':'Healing Word', HEALING_WORD:'Healing Word',
     'spell:fire-bolt':'Fire Bolt', FIRE_BOLT:'Fire Bolt',
+    'spell:eldritch-blast':'Eldritch Blast', ELDRITCH_BLAST:'Eldritch Blast',
+    'spell:poison-spray':'Poison Spray', POISON_SPRAY:'Poison Spray',
+    'spell:sacred-flame':'Sacred Flame', SACRED_FLAME:'Sacred Flame',
     'spell:healing-wordCost':enHealingCost, HEALING_WORDCost:enHealingCost,
-    'spell:fire-boltCost':enFireCost, FIRE_BOLTCost:enFireCost,
+    'spell:fire-boltCost':enCantripCost, FIRE_BOLTCost:enCantripCost,
+    'spell:eldritch-blastCost':enCantripCost, ELDRITCH_BLASTCost:enCantripCost,
+    'spell:poison-sprayCost':enCantripCost, POISON_SPRAYCost:enCantripCost,
+    'spell:sacred-flameCost':enCantripCost, SACRED_FLAMECost:enCantripCost,
+    ELDRITCH_BLASTHelp:'A known creature on the opposing side within 120 feet. A ranged spell attack deals 1d10 Force damage on a hit. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
+    POISON_SPRAYHelp:'A known creature on the opposing side within 30 feet. A ranged spell attack deals 1d12 Poison damage on a hit. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
+    SACRED_FLAMEHelp:'A visible creature on the opposing side within 60 feet. The target makes a Dexterity saving throw against 8 + your Proficiency Bonus + your Wisdom modifier. The target takes 1d8 Radiant damage on a failed save and none on a success. Half Cover and Three-Quarters Cover give no benefit. Total Cover blocks the spell. Tap the target to cast.',
+    spellSave:'Target saving throw', saveSuccess:'Target succeeded', saveFailure:'Target failed', saveAutomaticFailure:'Target automatically failed',
     HEALING_WORDHelp:'A visible living target within 60 feet, including at 0 Hit Points. Healing: 2d4 + spellcasting modifier, up to maximum Hit Points. Press the button with your chosen target to cast; speech alone does not cast this spell.',
     FIRE_BOLTHelp:'A known foe within 120 feet. Ranged spell attack: 1d10 Fire damage on a hit. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
     healingWordFullHp:'Your hero has full Hit Points: healing yourself restores 0 HP. The Bonus Action and spell slot will still be spent. Cast only if that is your choice.',

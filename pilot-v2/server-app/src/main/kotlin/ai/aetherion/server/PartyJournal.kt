@@ -83,7 +83,22 @@ internal data class PartyResult(
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
+        ) + spellResult()
+    }
+
+    private fun spellResult(): Map<String, Any> {
+        val key = journal.decisions.lastOrNull()?.key ?: return emptyMap()
+        if (key.substringBefore(':') != CampaignSpell.SACRED_FLAME.name) return emptyMap()
+        val save = requireNotNull(frame.spellSave)
+        require(save.trigger.target.raw == key.substringAfter(':'))
+        val result = mapOf(
+            "target" to save.trigger.target.raw,
+            "ability" to "DEX",
+            "dc" to requireNotNull(save.targetNumber),
+            "success" to save.success,
+            "automaticFailure" to save.automaticFailure,
         )
+        return mapOf("spellSave" to result)
     }
 }
 

@@ -146,7 +146,7 @@ private class PartyField(
     private fun ordinary(frame: CampaignBattleFrame, key: String, dice: DicePort, combat: CombatEngine): CampaignBattleFrame {
         require(key in legal(frame))
         val movement = PartyBattleMovement(sheets, profile, combat)
-        val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null)
+        val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null, spellSave = null)
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
             "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))

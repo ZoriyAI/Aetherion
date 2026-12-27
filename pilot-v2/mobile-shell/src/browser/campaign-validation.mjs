@@ -101,7 +101,7 @@ function validateRuntimeView(view) {
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
 function targetOrder(value) {
-  return typeof value === 'string' && /^(STRIKE|WEAPON|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|SAP|VEX|SLOW|PUSH5|PUSH10|TOPPLE):(p[1-4]|resident:(opening|second|third))$/.test(value);
+  return typeof value === 'string' && /^(STRIKE|WEAPON|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP|VEX|SLOW|PUSH5|PUSH10|TOPPLE):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -142,9 +142,21 @@ function validateGroupView(view) {
     || battle.effects.some(effect => !effect || Object.keys(effect).sort().join(',') !== 'mastery,source,target'
       || !['SAP','VEX','SLOW'].includes(effect.mastery)
       || !battle.members.some(member => member.id === effect.source) || !battle.members.some(member => member.id === effect.target)))) throw Error('INVALID_RESPONSE');
+  validateSpellSave(battle,grouped);
   for (const order of battle.legal) {
     if (targetOrder(order) && (!grouped || !battle.members.some(member => member.id === order.slice(order.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
   }
+}
+function validateSpellSave(battle, grouped) {
+  if (!Object.hasOwn(battle,'spellSave')) return;
+  const save = battle.spellSave;
+  if (!grouped || !save || Array.isArray(save) || typeof save !== 'object'
+    || Object.keys(save).sort().join(',') !== 'ability,automaticFailure,dc,success,target'
+    || !battle.members.some(member => member.id === save.target) || save.ability !== 'DEX'
+    || !Number.isSafeInteger(save.dc) || save.dc <= 0 || typeof save.success !== 'boolean'
+    || typeof save.automaticFailure !== 'boolean' || save.automaticFailure && save.success
+    || battle.hit !== null || !Number.isSafeInteger(battle.damage) || battle.damage < 0
+    || save.success && battle.damage !== 0) throw Error('INVALID_RESPONSE');
 }
 export function spellList(value) {
   return Array.isArray(value) && value.every(id => typeof id === 'string' && /^spell:[a-z]+(?:-[a-z]+)*$/.test(id))

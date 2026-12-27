@@ -24,7 +24,7 @@ internal class PartyBattleActions(
 
     fun apply(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
         require(key in legal(frame))
-        val ready = frame.copy(hit = null, damage = null, healed = null)
+        val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null)
         return when (key) {
             BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.STAND.name -> stand(ready)
@@ -34,7 +34,7 @@ internal class PartyBattleActions(
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
-        "HEALING_WORD", "FIRE_BOLT" -> profile.casting.perform(
+        in spellOrders -> profile.casting.perform(
             CampaignSpell.valueOf(kind),
             sheets.getValue(frame.order.current),
             frame,
@@ -99,3 +99,5 @@ internal class PartyBattleActions(
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
 }
+
+private val spellOrders = CampaignSpell.entries.map { it.name }.toSet()

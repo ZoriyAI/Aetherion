@@ -6,6 +6,7 @@ import ai.aetherion.domain.DamageDice
 import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
@@ -14,12 +15,17 @@ import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.SaveAbility
 import ai.aetherion.rules.Trigger
 
 /** Campaign admission and effect composition; CombatEngine owns all resource, roll and health transitions. */
 internal class CampaignCasting(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
+    private val commonerDex by lazy {
+        val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
+        Math.floorDiv(baseline.dexterity - 10, 2)
+    }
 
     fun options(basis: ClassBasis): List<CampaignSpell> = CampaignSpell.entries.filter { headers.admitted(it, basis) }
 
@@ -59,11 +65,15 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         frame: CampaignBattleFrame,
         target: ActorId,
         enemies: Set<ActorId>,
-    ): Boolean = when (spell) {
-        CampaignSpell.HEALING_WORD ->
+    ): Boolean = when (spell.resolution) {
+        SpellResolution.HEAL ->
             sheet.hero !in frame.state.slotCasters &&
                 hasSlot(sheet, frame)
-        CampaignSpell.FIRE_BOLT -> targets.freeHand(sheet) && targets.opposition(sheet, frame, target, enemies)
+        SpellResolution.RANGED_ATTACK -> targets.freeHand(sheet) && targets.opposition(sheet, frame, target, enemies)
+        SpellResolution.DEX_SAVE -> {
+            val recipient = frame.state.fighters.getValue(target)
+            targets.freeHand(sheet) && recipient.form == null && recipient.creature == null
+        }
     }
 
     private fun hasSlot(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
@@ -83,9 +93,10 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         val trigger = Trigger(sheet.hero, target, TurnId("battle-${frame.order.round}-${frame.order.index}"))
         val payer = trigger.copy(target = sheet.hero)
         val paid = frame.copy(state = combat.apply(frame.state, payer, Effect.SpendResource(Resource(pool(spell)))))
-        return when (spell) {
-            CampaignSpell.HEALING_WORD -> heal(sheet, paid, trigger, combat)
-            CampaignSpell.FIRE_BOLT -> bolt(sheet, paid, trigger, enemies, combat)
+        return when (spell.resolution) {
+            SpellResolution.HEAL -> heal(sheet, paid, trigger, combat)
+            SpellResolution.RANGED_ATTACK -> bolt(sheet, paid, trigger, enemies, combat, spell)
+            SpellResolution.DEX_SAVE -> flame(sheet, paid, trigger, combat)
         }
     }
 
@@ -104,17 +115,41 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         trigger: Trigger,
         enemies: Set<ActorId>,
         combat: CombatEngine,
+        spell: CampaignSpell,
     ): CampaignBattleFrame {
         val path = requireNotNull(frame.state.lines[sheet.hero to trigger.target])
         val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies))
         val hit = requireNotNull(attack.test).success
-        val strike = WeaponStrike(DamageType.FIRE, DamageDice(DiceCount(1), DieSides(10)), null)
-        val result = combat.apply(attack, trigger, Effect.DealDamage(strike, result = DamageBasis.ATTACK))
+        val result = combat.apply(attack, trigger, Effect.DealDamage(spell.strike(), result = DamageBasis.ATTACK))
         return frame.copy(state = result, hit = hit, damage = result.impact?.taken ?: 0, healed = null)
     }
 
-    private fun pool(spell: CampaignSpell): Pool = when (spell) {
-        CampaignSpell.HEALING_WORD -> Pool.BONUS_ACTION
-        CampaignSpell.FIRE_BOLT -> Pool.ACTION
+    private fun flame(sheet: CharacterSheet, frame: CampaignBattleFrame, trigger: Trigger, combat: CombatEngine): CampaignBattleFrame {
+        val dc = DifficultyClass(8 + sheet.proficiencyBonus + headers.modifier(sheet))
+        val clean = frame.state.copy(impact = null, sight = null)
+        val checked = combat.apply(clean, trigger, Effect.SavingThrow(commonerDex, dc, SaveAbility.DEX))
+        val save = requireNotNull(checked.test)
+        val result = if (save.success) {
+            checked.copy(test = null)
+        } else {
+            combat.apply(checked, trigger, Effect.DealDamage(CampaignSpell.SACRED_FLAME.strike()))
+        }
+        return frame.copy(state = result, hit = null, damage = result.impact?.taken ?: 0, healed = null, spellSave = save)
     }
+
+    private fun pool(spell: CampaignSpell): Pool = when (spell.resolution) {
+        SpellResolution.HEAL -> Pool.BONUS_ACTION
+        SpellResolution.RANGED_ATTACK, SpellResolution.DEX_SAVE -> Pool.ACTION
+    }
+}
+
+private fun CampaignSpell.strike(): WeaponStrike {
+    val (type, sides) = when (this) {
+        CampaignSpell.FIRE_BOLT -> DamageType.FIRE to 10
+        CampaignSpell.POISON_SPRAY -> DamageType.POISON to 12
+        CampaignSpell.ELDRITCH_BLAST -> DamageType.FORCE to 10
+        CampaignSpell.SACRED_FLAME -> DamageType.RADIANT to 8
+        CampaignSpell.HEALING_WORD -> error("Healing Word is not a damage effect")
+    }
+    return WeaponStrike(type, DamageDice(DiceCount(1), DieSides(sides)), null)
 }

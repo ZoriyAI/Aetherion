@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.PassageProgress
+import ai.aetherion.rules.TestResult
 import ai.aetherion.rules.TurnOrder
 
 internal enum class BattleOrder {
@@ -64,6 +65,7 @@ internal data class CampaignBattleFrame(
     val hit: Boolean? = null,
     val damage: Int? = null,
     val healed: Int? = null,
+    val spellSave: TestResult? = null,
 ) {
     val next get() = state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
 }

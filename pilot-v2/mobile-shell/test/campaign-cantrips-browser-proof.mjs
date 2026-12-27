@@ -1,0 +1,123 @@
+// Production HTML/CSS/modules with isolated API fixtures. Kotlin and physical-phone acceptance are separate.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve,join} from 'node:path';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {words} from '../src/browser/campaign-words.mjs';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const browserRoot=new URL('../src/browser/',import.meta.url),artRoot=new URL('../../../ops/pilot-2.0/lan/',import.meta.url);
+assert.ok(process.argv[2],'Provide a new directory for synthetic evidence');
+const proofRoot=resolve(process.argv[2]);await mkdir(proofRoot,{mode:0o700});
+const scores={strength:10,dexterity:14,constitution:13,intelligence:12,wisdom:16,charisma:8};
+const world={place:'City',person:'Keeper',need:'Storm',opening:'Gate',central:'Help',side:'Explore'};
+const runtime={currentHp:11,maxHp:11,tempHp:0,death:{successes:0,failures:0,stable:false,dead:false},conditions:[],exhaustion:0,
+  slots:[{circle:1,used:0,maximum:2,shortRestRecovery:0}],concentration:null,resources:[{pool:'ACTION',left:1,maximum:1}],
+  movementLeft:30,availableHitDice:[8],lastLongRest:null};
+const cases=[],browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:['--no-sandbox']});
+try {
+  for(const locale of ['RU','EN']) for(const [spell,action,basis] of [
+    ['eldritch-blast','ELDRITCH_BLAST','WARLOCK'],['poison-spray','POISON_SPRAY','DRUID'],['sacred-flame','SACRED_FLAME','CLERIC'],
+  ]) for(const outcome of (action==='SACRED_FLAME'?['omitted','failed','succeeded','automatic','refused']:['omitted','hit'])) {
+    const selected=outcome!=='omitted',id='spell:'+spell,width=selected?412:390,height=selected?915:844;
+    const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+    const page=await context.newPage(),sent=[],errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+    const company={starter:'p1',premise:'Fixture city',heroes:[{seat:'p1',character:'Caster',basis},{seat:'p2',character:'Ally',basis:'WIZARD'}]};
+    const play=revision=>({phase:'PLAY',revision,seat:'p1',company,world,recent:[],decisions:{}});
+    let current={...play(1),spellOptions:[id],selectedSpells:[]},releaseSpell;
+    await page.route('http://pilot.test/**',async route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(path==='/api/campaign') {
+        const body=route.request().postDataJSON();
+        if(body.verb) {
+          sent.push(body);const revision=current.revision+1;
+          if(body.verb==='SHEET')current={...play(revision),sheet:body.input,spellOptions:[],selectedSpells:body.input.spells??[],activity:{kind:'DUEL',person:'Keeper'}};
+          else if(body.verb==='CONFIRM')current={...current,revision,activity:null,runtime:structuredClone(runtime),battle:{
+            next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:30,canAct:true,canMove:true,hit:null,damage:null,dice:[],person:'Keeper',
+            members:[{id:'p1',name:'Caster',x:0,y:0,down:false},{id:'resident:opening',name:'Keeper',x:30,y:0,down:false}],
+            legal:[...(selected?[action+':resident:opening']:[]),'END_TURN']}};
+          else if(body.verb==='BATTLE'&&body.input.order===action+':resident:opening') {
+            await new Promise(resolve=>{releaseSpell=resolve;});
+            if(outcome==='refused')return route.fulfill({status:400,json:{status:400}});
+            const save=action==='SACRED_FLAME',success=outcome==='succeeded',automaticFailure=outcome==='automatic';
+            current={...current,revision,runtime:{...runtime,resources:[{pool:'ACTION',left:0,maximum:1}]},battle:{...current.battle,
+              canAct:false,hit:save?null:true,damage:success?0:6,dice:automaticFailure?[6]:success?[18]:[4,6],legal:['END_TURN'],
+              ...(save?{spellSave:{target:'resident:opening',ability:'DEX',dc:13,success,automaticFailure}}:{})}};
+          }
+          else if(body.verb==='BATTLE'&&body.input.order==='END_TURN') {
+            const {spellSave,...prior}=current.battle;current={...current,revision,battle:{...prior,ended:true,outcome:'TRUCE',legal:[],hit:null,damage:null,dice:[]}};
+          }
+          else if(body.verb==='PASS')current={phase:'HANDOFF',revision,seat:'p2'};
+          else if(body.verb==='REVEAL')current={...play(revision),seat:'p2',spellOptions:[],selectedSpells:[]};
+          else throw Error('Unexpected fixture command: '+body.verb);
+        }
+        return route.fulfill({json:{status:200,view:current}});
+      }
+      if(path==='/favicon.ico')return route.fulfill({status:204});
+      const resource=path==='/'?new URL('campaign.html',browserRoot):path.startsWith('/client/')?new URL(path.slice(8),browserRoot):new URL(path.slice(1),artRoot);
+      return route.fulfill({body:await readFile(resource),contentType:{html:'text/html',mjs:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2'}[resource.pathname.split('.').at(-1)]});
+    });
+    await page.goto('http://pilot.test/');await page.locator('[name=spells]').waitFor();if(locale==='EN')await page.locator('#lang').click();
+    const t=words[locale],choice=page.getByRole('checkbox',{name:t[id],exact:true});
+    assert.equal(await choice.isChecked(),false);if(selected)await choice.check();
+    for(const [key,value]of Object.entries(scores))await page.locator(`[name=${key}]`).fill(String(value));
+    await page.locator('[name=background]').selectOption('SOLDIER');
+    const skills=basis==='WARLOCK'?['ARCANA','DECEPTION']:basis==='DRUID'?['NATURE','MEDICINE']:['MEDICINE','PERSUASION'];
+    for(const skill of skills)await page.locator(`[name=classSkills][value=${skill}]`).check();
+    await page.locator('[name=defense]').selectOption('STANDARD');
+    await page.locator('[name=order]').selectOption(basis==='CLERIC'?'THAUMATURGE':basis==='DRUID'?'MAGICIAN':'NONE');
+    await page.locator('#lang').click();await page.locator('#lang').click();assert.equal(await choice.isChecked(),selected);assert.equal(sent.length,0);
+    await page.getByRole('button',{name:t.saveSheet,exact:true}).click();await page.locator('[name=speed]').waitFor();
+    assert.deepEqual(sent.at(-1).input.spells,selected?[id]:undefined);
+    assert.equal(Object.hasOwn(sent.at(-1).input,'spells'),selected);assert.equal(await page.locator('[name=spells]').count(),0);
+    if(selected)assert.ok((await page.locator('#campaign-sheet').textContent()).includes(t.selectedSpells));
+    await page.locator('[name=speed]').selectOption('30');await page.getByRole('button',{name:t.confirmActivity,exact:true}).click();
+    await page.getByRole('button',{name:t.END_TURN,exact:true}).waitFor();
+    const cast=page.getByRole('button',{name:new RegExp('^'+t[action])});assert.equal(await cast.count(),selected?1:0);
+    if(selected) {
+      assert.ok((await cast.textContent()).includes(t.target+': Keeper'));assert.ok((await cast.textContent()).includes(t[action+'Cost']));
+      await cast.scrollIntoViewIfNeeded();
+      assert.ok(await cast.evaluate(node=>{const r=node.getBoundingClientRect();return r.height>=48&&node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+      assert.equal(await cast.getAttribute('aria-describedby'),action+'-cost '+action+'-help');
+      assert.equal(await page.locator('#'+action+'-help').textContent(),t[action+'Help']);
+      const input=page.locator('[name=words]');await input.fill('Unsent fixture intention');const before=sent.length;
+      await cast.click();await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='true');
+      assert.equal(await cast.isDisabled(),true);assert.equal(await input.inputValue(),'Unsent fixture intention');
+      await cast.dispatchEvent('click');assert.equal(sent.length,before+1);releaseSpell();
+      await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='false');
+      assert.deepEqual(sent.at(-1).input,{order:action+':resident:opening'});
+      if(outcome==='refused') {
+        await page.getByRole('alert').filter({hasText:t.invalid}).waitFor();assert.deepEqual(current.runtime,runtime);
+        await page.getByRole('button',{name:t.refresh,exact:true}).click();await cast.waitFor();
+        assert.equal(sent.filter(row=>row.verb==='BATTLE').length,1);
+      } else {
+        assert.equal(await cast.count(),0);assert.equal(current.runtime.slots[0].used,0);assert.equal(current.runtime.resources[0].left,0);
+        if(action==='SACRED_FLAME') {
+          await page.getByText(t.spellSave,{exact:true}).waitFor();
+          const label=t[outcome==='automatic'?'saveAutomaticFailure':outcome==='succeeded'?'saveSuccess':'saveFailure'];
+          assert.ok((await page.locator('#campaign-sheet').textContent()).includes('Keeper · '+t.DEX+' · '+t.dc+' 13 · '+label));
+          assert.equal(await page.getByText(t.attackOutcome,{exact:true}).count(),0);assert.equal(await page.getByText(t.hit,{exact:true}).count(),0);
+          assert.equal(await page.getByText(t.miss,{exact:true}).count(),0);
+          if(outcome==='succeeded')assert.equal(current.battle.damage,0);
+          if(outcome==='automatic')assert.deepEqual(current.battle.dice,[6]);
+          await page.screenshot({path:join(proofRoot,locale+'-'+outcome+'.png'),fullPage:true});
+          await page.reload();await page.getByText(t.spellSave,{exact:true}).waitFor();
+        } else await page.getByText(t.hit,{exact:true}).waitFor();
+      }
+    }
+    await page.getByRole('button',{name:t.END_TURN,exact:true}).click();await page.getByText(t.TRUCE,{exact:true}).waitFor();
+    assert.equal(await page.getByText(t.spellSave,{exact:true}).count(),0);
+    await page.reload();await page.getByText(t.TRUCE,{exact:true}).waitFor();
+    await page.locator('[name=next]').selectOption('p2');await page.getByRole('button',{name:t.pass,exact:true}).click();
+    await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal((await page.locator('#campaign-sheet').textContent()).includes(t[id]),false);
+    assert.equal(await cast.count(),0);await page.reload();await page.getByRole('button',{name:t.reveal,exact:true}).click();
+    await page.locator('[name=strength]').waitFor();assert.equal(await page.locator('[name=spells]').count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    assert.deepEqual(errors,outcome==='refused'?['Failed to load resource: the server responded with a status of 400 (Bad Request)']:[]);
+    cases.push({locale,spell,outcome,width,height,commands:sent.map(item=>item.verb),errors});await context.close();
+  }
+} finally {await browser.close();}
+const receipt={boundary:'Production browser modules with isolated API fixtures; no Kotlin or physical-phone acceptance.',cases};
+await writeFile(join(proofRoot,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt,null,2));

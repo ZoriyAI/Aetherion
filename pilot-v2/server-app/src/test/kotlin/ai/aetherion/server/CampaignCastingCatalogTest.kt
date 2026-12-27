@@ -19,11 +19,14 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
     fun onlyReviewedNativeClassesGainOptionsAndPaladinRangerDoNotGainHealingWordFromCure() {
         ClassBasis.entries.forEach { basis ->
             val expected = when (basis) {
-                ClassBasis.BARD, ClassBasis.CLERIC, ClassBasis.DRUID -> listOf(CampaignSpell.HEALING_WORD)
-                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf(CampaignSpell.FIRE_BOLT)
+                ClassBasis.BARD -> listOf("HEALING_WORD")
+                ClassBasis.CLERIC -> listOf("HEALING_WORD", "SACRED_FLAME")
+                ClassBasis.DRUID -> listOf("HEALING_WORD", "POISON_SPRAY")
+                ClassBasis.WARLOCK -> listOf("ELDRITCH_BLAST", "POISON_SPRAY")
+                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf("FIRE_BOLT", "POISON_SPRAY")
                 else -> emptyList()
             }
-            assertEquals(expected, casting.options(basis), basis.name)
+            assertEquals(expected, casting.options(basis).map { it.name }, basis.name)
         }
     }
 
@@ -61,8 +64,34 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
         )
         invalid.forEach { changed ->
             val policy = CampaignCasting(replacing(row.id, row.copy(facts = CatalogFacts(spell = changed))))
-            assertTrue(policy.options(ClassBasis.WIZARD).isEmpty())
+            assertFalse(spell in policy.options(ClassBasis.WIZARD))
             assertFalse(policy.available(spell, sheet, before, target, enemies))
+        }
+        assertTrue(thrown.isEmpty())
+    }
+
+    @Test
+    fun newlyAdmittedCantripsRejectClassDriftWrongDistanceAndSilentOrUnreviewedVersions() {
+        val options = mapOf(
+            CampaignSpell.ELDRITCH_BLAST to ClassBasis.WARLOCK,
+            CampaignSpell.POISON_SPRAY to ClassBasis.DRUID,
+            CampaignSpell.SACRED_FLAME to ClassBasis.CLERIC,
+        )
+        for ((spell, basis) in options) {
+            val row = requireNotNull(catalog.findRecord(BlueprintId(spell.id)))
+            val facts = requireNotNull(row.facts.spell)
+            val sheet = caster(basis, spell)
+            val invalid = listOf(
+                facts.copy(classes = requireNotNull(facts.classes) + SpellClass.PALADIN),
+                facts.copy(components = setOf(SpellComponent.S)),
+                facts.copy(rangeText = "10 feet"),
+                facts.copy(school = SpellSchool.DIVINATION),
+            ).map { row.copy(facts = CatalogFacts(spell = it)) } + row.copy(admission = CatalogAdmission.REFERENCE)
+            for (candidate in invalid) {
+                val policy = CampaignCasting(replacing(row.id, candidate))
+                assertFalse(spell in policy.options(basis))
+                assertFalse(policy.available(spell, sheet, frame(sheet), target, enemies))
+            }
         }
         assertTrue(thrown.isEmpty())
     }

@@ -36,7 +36,14 @@ internal class PartyOrdersClarificationTest : PartyTacticsFixture() {
 
     @Test
     fun namesAndResourceCostsSurviveSpellAndResidentLookup() {
-        val costs = mapOf("HEALING_WORD" to "бонусного действия и ячейки", "FIRE_BOLT" to "без ячейки", "CURE" to "действия и ячейки")
+        val costs = mapOf(
+            "HEALING_WORD" to "бонусного действия и ячейки",
+            "FIRE_BOLT" to "без ячейки",
+            "ELDRITCH_BLAST" to "Потусторонний разряд с расходом действия без ячейки",
+            "POISON_SPRAY" to "Ядовитые брызги с расходом действия без ячейки",
+            "SACRED_FLAME" to "без ячейки, спасбросок Ловкости",
+            "CURE" to "действия и ячейки",
+        )
         for ((spell, cost) in costs) {
             val reply = partyPrompt("$spell:resident:second") { if (it == "resident:second") "Лев" else null }
             assertTrue(cost in reply && "Лев" in reply)
