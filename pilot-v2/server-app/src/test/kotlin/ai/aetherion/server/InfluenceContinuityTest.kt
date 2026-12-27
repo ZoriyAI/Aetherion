@@ -9,18 +9,22 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-internal class InfluenceContinuityTest : PartyTacticsFixture() {
-    private var readiness = "WILLING"
-    private val request = "Дина, дай нам проверить бумаги."
-    private val end = mapOf("order" to "END_TURN")
+internal abstract class InfluenceFixture : PartyTacticsFixture() {
+    protected var readiness = "WILLING"
+    protected var skill = "PERSUASION"
+    protected var repeat = "NEW"
+    protected var prior = emptyList<String>()
+    protected val request = "Дина, дай нам проверить бумаги."
+    protected val end = mapOf("order" to "END_TURN")
     override val gm = StoryPort { role, context ->
         if (role == StoryRole.TACTIC && trialJson.readTree(context).has("influence")) {
+            prior = trialJson.readTree(context)["influence"]["previousFailures"].map { it["words"].textValue() }
             trialJson.writeValueAsString(
                 mapOf(
                     "attitude" to "INDIFFERENT",
                     "reception" to readiness,
-                    "skill" to "PERSUASION",
-                    "repeat" to "NEW",
+                    "skill" to skill,
+                    "repeat" to repeat,
                     "onAgreement" to "Я согласна.",
                     "onRefusal" to "Я против.",
                 ),
@@ -30,14 +34,16 @@ internal class InfluenceContinuityTest : PartyTacticsFixture() {
         }
     }
 
-    private fun duel() {
+    protected fun duel() {
         assemble(1)
         say("Вызываю Дину на поединок")
         faces.addAll(listOf(19, 2))
         send(CampaignVerb.CONFIRM, mapOf("speed" to 30))
         action = "PARLEY:resident:opening"
     }
+}
 
+internal class InfluenceContinuityTest : InfluenceFixture() {
     @Test
     fun legacyDuelAndReadOnlyReplayDoNotConvertRefusalToFailedCheck() {
         duel()
@@ -131,5 +137,69 @@ internal class InfluenceContinuityTest : PartyTacticsFixture() {
         payload.path("battle").path("decisions").forEach { (it as ObjectNode).remove("influence") }
         assertEquals(game, CampaignDelta.decodeCurrent(payload.toString()))
         assertEquals(game, CampaignDelta.decodeHistory(payload))
+    }
+}
+
+internal class InfluenceSpeechTest : InfluenceFixture() {
+    @Test
+    fun protectiveDeEscalationPhraseDoesNotExcludeTargetFromInfluence() {
+        duel()
+        for (excluded in listOf("не к Дина", "не говорю с Дина", "not to Дина", "except Дина")) {
+            assertFalse(say("Предлагаю мир, $excluded.").containsKey("parley"))
+        }
+        val ruProposal = say("Не трогай Дина, давай перемирие!")
+        assertTrue(ruProposal.containsKey("parley"))
+        send(CampaignVerb.CANCEL)
+        val enProposal = say("Spare Дина, let us stop fighting.")
+        assertTrue(enProposal.containsKey("parley"))
+        send(CampaignVerb.CANCEL)
+    }
+
+    @Test
+    fun sameRepeatedUrgeBlockedEvenWhenSkillChanges() {
+        duel()
+        readiness = "HESITANT"
+        skill = "PERSUASION"
+        repeat = "NEW"
+        say(request)
+        faces.add(1)
+        send(CampaignVerb.CONFIRM)
+        assertEquals(1, saved().parleys?.attempts?.size)
+        send(CampaignVerb.BATTLE, end)
+        npc("END_TURN")
+        action = "PARLEY:resident:opening"
+        skill = "INTIMIDATION"
+        repeat = "SAME"
+        faces.add(20)
+        say("Дина, отдай бумаги немедленно!")
+        val result = send(CampaignVerb.CONFIRM)
+        assertEquals(true, (result["battle"] as Map<*, *>)["canAct"])
+        assertEquals(1, saved().parleys?.attempts?.size)
+        assertEquals(20, faces.single())
+        repeat = "NEW"
+        say("Дина, отдай бумаги в обмен на залог.")
+        send(CampaignVerb.CONFIRM)
+        assertEquals(2, saved().parleys?.attempts?.size)
+    }
+
+    @Test
+    fun firstFailedApproachIsStillVisibleAfterSixDifferentOnes() {
+        duel()
+        readiness = "HESITANT"
+        val earlier = (1..7).map { "Дина, обменяем бумаги на груз $it." }
+        for (words in earlier) {
+            action = "PARLEY:resident:opening"
+            say(words)
+            faces.add(1)
+            send(CampaignVerb.CONFIRM)
+            send(CampaignVerb.BATTLE, end)
+            npc("END_TURN")
+        }
+        action = "PARLEY:resident:opening"
+        repeat = "SAME"
+        say("Дина, даю за бумаги первый груз.")
+        send(CampaignVerb.CONFIRM)
+        assertEquals(earlier, prior)
+        assertEquals(7, saved().parleys?.attempts?.size)
     }
 }

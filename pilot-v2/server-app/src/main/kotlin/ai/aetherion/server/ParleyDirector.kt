@@ -50,9 +50,10 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
         val failures = book.failed(game, offer)
         val gm = assess(game, offer, failures)
         if (gm.reception == "UNCLEAR") return { cleared.askAgain("Что именно вы просите и каким способом? Действие сохранено.") }
-        val repeated = failures.any {
-            argument(it.getValue("words")) == argument(offer.line.words) || gm.repeat == "SAME" && it["skill"] == gm.skill
-        }
+        val repeated = failures.isNotEmpty() &&
+            (
+                gm.repeat == "SAME" || failures.any { argument(it.getValue("words")) == argument(offer.line.words) }
+                )
         if (repeated) return { cleared.askAgain("Этот довод уже не сработал. Попробуйте иной подход или дождитесь окончания суток.") }
         return { resolve(cleared, offer, cmd, gm) }
     }
@@ -66,7 +67,7 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
             "place" to story.world.place,
             "hero" to story.group.heroes.single { it.seat == offer.line.seat }.character,
             "ceasefire" to offer.ceasefire,
-            "previousFailures" to failures.takeLast(6),
+            "previousFailures" to failures,
             "recent" to game.residentNegotiations(offer.recipient),
         )
         val request = trialJson.writeValueAsString(mapOf("influence" to fields))

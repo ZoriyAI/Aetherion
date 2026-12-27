@@ -76,7 +76,7 @@ class LocalStoryAdapterInfluenceSchemaTest {
         assertEquals(listOf("FRIENDLY", "INDIFFERENT", "HOSTILE"), props["attitude"]["enum"].map { it.asText() })
         assertEquals(listOf("PERSUASION", "INTIMIDATION", "PERFORMANCE", "DECEPTION"), props["skill"]["enum"].map { it.asText() })
         assertEquals(listOf("NEW", "SAME"), props["repeat"]["enum"].map { it.asText() })
-        assertTrue(instruction(request).contains("тот же довод и тот же навык"))
+        assertTrue(instruction(request).contains("тем же способом, даже при смене навыка"))
         assertTrue(instruction(request).contains("только этого жителя"))
         assertTrue(instruction(request).length < 2000)
     }

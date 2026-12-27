@@ -47,12 +47,25 @@ internal data class SceneResidents(
     }
 
     /** Conservative guard for resident names explicitly negated or excluded from a duel proposal. */
-    fun excluded(world: Setting, words: String): List<ResidentKey> {
+    fun excluded(world: Setting, words: String) = precededBy(
+        world,
+        words,
+        "(?:не(?:\\s+\\p{L}+){0,3}|без|кроме|защищ\\p{L}*|" +
+            "not(?:\\s+\\p{L}+){0,3}|don['’]?t(?:\\s+\\p{L}+){0,3}|except|without|spare|protect)",
+    )
+
+    /** Asking for mercy can name the intended listener. Only exclude explicit exceptions to the address. */
+    fun speechExcluded(world: Setting, words: String) = precededBy(
+        world,
+        words,
+        "(?:не(?:\\s+(?:говорю|обращаюсь|прошу))?(?:\\s+(?:с|со|к|ко|про|для))?|без|кроме|" +
+            "not(?:\\s+(?:speaking|talking))?(?:\\s+(?:to|with))?|except|without)",
+    )
+
+    private fun precededBy(world: Setting, words: String, prefix: String): List<ResidentKey> {
         val normalized = normalizeName(words)
         return keys().filter { key ->
             val literal = Regex.escape(normalizeName(person(key, world)))
-            val prefix = "(?:не(?:\\s+\\p{L}+){0,3}|без|кроме|защищ\\p{L}*|" +
-                "not(?:\\s+\\p{L}+){0,3}|don['’]?t(?:\\s+\\p{L}+){0,3}|except|without|spare|protect)"
             Regex("(?<![\\p{L}\\p{N}_])$prefix\\s+$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
         }
     }

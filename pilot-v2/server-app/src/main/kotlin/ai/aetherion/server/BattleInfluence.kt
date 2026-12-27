@@ -76,7 +76,7 @@ internal fun CampaignSessionV2.influenceTargets(frame: CampaignBattleFrame, line
     if (line == null || frame.deathSaveDue || line.seat != frame.next.raw) return emptyMap()
     val world = base.story.world
     val mentioned = residents.mentioned(world, line.words)
-    val excluded = residents.excluded(world, line.words)
+    val excluded = residents.speechExcluded(world, line.words)
     val named = mentioned.ifEmpty { residents.keys() } - excluded.toSet()
     val eligible = named.filter { key ->
         val id = ActorId(if (key == duel) "npc" else key.instance)
