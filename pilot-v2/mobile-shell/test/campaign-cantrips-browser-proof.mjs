@@ -78,7 +78,21 @@ try {
     const cast=page.getByRole('button',{name:new RegExp('^'+t[action])});assert.equal(await cast.count(),selected?1:0);
     if(selected) {
       assert.ok((await cast.textContent()).includes(t.target+': Keeper'));assert.ok((await cast.textContent()).includes(t[action+'Cost']));
+      await page.evaluate(()=>document.fonts.ready);
       await cast.scrollIntoViewIfNeeded();
+      // The title, target and cost used to shrink into separate one-letter columns.
+      const splitWords=await cast.evaluate(node=>{
+        const tree=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),split=[];
+        for(let text=tree.nextNode();text;text=tree.nextNode()) {
+          for(const match of text.data.matchAll(/\p{L}{3,}/gu)) {
+            const range=document.createRange();
+            range.setStart(text,match.index);range.setEnd(text,match.index+match[0].length);
+            if(range.getClientRects().length>1)split.push(match[0]);
+          }
+        }
+        return split;
+      });
+      assert.deepEqual(splitWords,[],locale+' '+action+' split words inside the action button');
       assert.ok(await cast.evaluate(node=>{const r=node.getBoundingClientRect();return r.height>=48&&node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
       assert.equal(await cast.getAttribute('aria-describedby'),action+'-cost '+action+'-help');
       assert.equal(await page.locator('#'+action+'-help').textContent(),t[action+'Help']);

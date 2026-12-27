@@ -144,15 +144,15 @@ export function battle(parent, env) {
     const control = button(actions,action,() => send('BATTLE',{order}));
     if (separator >= 0) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
-      add(control,'span',' · '); add(control,'span',t('target'));
-      add(control,'span',': '); add(control,'span',target.name);
+      control.className = 'target-order';
+      add(control,'span',' · ' + t('target') + ': ' + target.name,'order-target');
       if (targetedSpells.includes(action)) {
-        add(control,'span',' · '); add(control,'span',t(action + 'Cost'));
+        add(control,'span',t(action + 'Cost'),'order-cost');
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
           + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
       }
       if (action === 'CURE') {
-        add(control,'span',' · '); add(control,'span',t('cureCost'));
+        add(control,'span',t('cureCost'),'order-cost');
         control.setAttribute('aria-describedby','cure-cost cure-explicit'
           + (target.id === client.view.seat && client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
       }
