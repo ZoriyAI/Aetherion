@@ -131,5 +131,24 @@ with HTTPServer(("127.0.0.1", 0), Story) as server:
         assert not ask(expected_issue=reason), "recall degradation must preserve ordinary play"
         assert not ask(False), "explicitly disabled recall must stay quiet even with a broken runtime"
     runtime_home = None
+    # A public agreement in the middle of the chronicle must survive a handoff and a full JVM restart.
+    agreement = "Пёстрый причал закрыт. Ждём лодку у водомера."
+    speak(agreement, recall=False)
+    for i in range(8):
+        speak(f"Прохожу вдоль канала, пролёт {i + 1}.", recall=False)
+    command("PASS", {"next": "p2"}, recall=False)
+    seat = "p2"
+    command("REVEAL", {}, recall=False)
+    command("CONTINUE", {}, recall=False)
+    for reason in (None, "VECTOR_LIBRARY_UNAVAILABLE"):
+        runtime_home = unavailable_runtime(reason) if reason else None
+        speak("Что произошло с местом встречи ПЕСТРЫЙ ПРИЧАЛ?", "QUESTION", bool(reason), reason)
+        question = seen[-1]
+        assert not question.get("recalled")
+        assert all(x["hero"]["words"] != agreement for x in question["recent"])
+        [evidence] = question["continuity"]["evidence"]
+        assert evidence["position"] == 8 and evidence["intention"]["seat"] == "p1"
+        assert evidence["outcome"]["reply"] == agreement
+        assert promise not in json.dumps(question, ensure_ascii=False)
     server.shutdown()
-print("PASS real JDBC, sqlite-vec, MiniLM, RU paraphrase, campaign/seat separation, quiet normal states, safe runtime degradation")
+print("PASS real JDBC, sqlite-vec, MiniLM, RU paraphrase, campaign/seat separation, quiet normal states, safe runtime degradation, middle-history handoff")

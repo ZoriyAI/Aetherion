@@ -20,7 +20,9 @@ internal object CampaignContinuity {
         }
         val decisions = older.filter { it.value.hero.thread != null }
             .groupBy { it.value.hero.seat to it.value.hero.thread }.values.map { it.last() }
-        val evidence = (selected + decisions).distinctBy { it.index }.sortedBy { it.index }.map {
+        val fixed = (selected + decisions).distinctBy { it.index }
+        val matched = PublicHistoryLookup.supplement(line, older, fixed)
+        val evidence = (fixed + matched).sortedBy { it.index }.map {
             PublicStoryEvidence(it.index + 1, it.value.hero, it.value.gm)
         }
         return mapOf(

@@ -6,6 +6,24 @@ import org.junit.jupiter.api.Test
 
 internal class CampaignPrivatePurchaseProjectionTest : PurchaseFixture() {
     @Test
+    fun exactQuestionAboutAnotherBuyersPrivateWordsCannotRetrieveTheirPurchase() {
+        begin()
+        send(CampaignVerb.SHEET, cash())
+        say("Куплю у Дины кинжал. Ирисовый шифр.")
+        send(CampaignVerb.CONFIRM, confirmation())
+        val saved = saved()
+        val public = Exchange(HeroLine("p1", MoveKind.FREE, null, "Смотрю на воду."), Narration(NarrationKind.SCENE, "Штиль.", "Светло."))
+        val old = public.copy(gm = public.gm.copy(reply = "Янтарный проблеск."))
+        val shifted = saved.base.story.copy(history = saved.base.story.history + old + List(9) { public })
+        val game = saved.copy(base = saved.base.copy(story = shifted))
+        val line = HeroLine("p2", MoveKind.QUESTION, null, "Ирисовый шифр или янтарный проблеск?")
+        val context = trialJson.valueToTree<com.fasterxml.jackson.databind.JsonNode>(CampaignContinuity.context(game, line))
+        assertEquals(10, context["publicHistorySize"].asInt())
+        assertEquals(2, context["evidence"].single()["position"].asInt())
+        assertFalse(context.toString().contains("Ирисовый"))
+    }
+
+    @Test
     fun purchaseWordsStayPrivateAfterHandoffAndReload() {
         begin()
         send(CampaignVerb.SHEET, cash())
