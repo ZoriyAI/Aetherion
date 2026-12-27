@@ -75,8 +75,8 @@ function failure(env) {
   if (!client.pending) button(actions,'refresh',() => client.resume());
 }
 function handoff({sheet,actions,add,button,t,client,send}) {
-  add(sheet,'h2',t('handoff'));
-  add(sheet,'p',t(client.view.seat));
+  add(sheet,'h2',t('handoff'),'handoff-title');
+  add(sheet,'p',t(client.view.seat),'handoff-seat');
   button(actions,'reveal',() => send('REVEAL'));
 }
 function world(parent, env) {

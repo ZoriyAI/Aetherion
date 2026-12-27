@@ -43,6 +43,9 @@ const campaignMode = process.env.AETHERION_CAMPAIGN === '1';
 if (campaignMode && tableFile) throw Error('Campaign and table-passage modes cannot be combined');
 const campaign = campaignMode ? new CampaignAccess(sampleRoot, await campaignRuntime(home, sampleRoot)) : null;
 if (campaign) {
+  assets.set('/art/sealed-handoff.jpg', {
+    mime:'image/jpeg', bytes:await readFile(join(bundled,'art','sealed-handoff.jpg')),
+  });
   const modules = (await readdir(client)).filter(name => /^campaign(?:-[a-z]+)*\.mjs$/.test(name));
   for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
     ['campaign.css', 'text/css; charset=utf-8'], ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {

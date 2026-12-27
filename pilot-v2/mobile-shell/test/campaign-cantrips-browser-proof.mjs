@@ -57,7 +57,7 @@ try {
       }
       if(path==='/favicon.ico')return route.fulfill({status:204});
       const resource=path==='/'?new URL('campaign.html',browserRoot):path.startsWith('/client/')?new URL(path.slice(8),browserRoot):new URL(path.slice(1),artRoot);
-      return route.fulfill({body:await readFile(resource),contentType:{html:'text/html',mjs:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2'}[resource.pathname.split('.').at(-1)]});
+      return route.fulfill({body:await readFile(resource),contentType:{html:'text/html',mjs:'text/javascript',css:'text/css',png:'image/png',jpg:'image/jpeg',woff2:'font/woff2'}[resource.pathname.split('.').at(-1)]});
     });
     await page.goto('http://pilot.test/');await page.locator('[name=spells]').waitFor();if(locale==='EN')await page.locator('#lang').click();
     const t=words[locale],choice=page.getByRole('checkbox',{name:t[id],exact:true});
@@ -80,6 +80,12 @@ try {
       assert.ok((await cast.textContent()).includes(t.target+': Keeper'));assert.ok((await cast.textContent()).includes(t[action+'Cost']));
       await page.evaluate(()=>document.fonts.ready);
       await cast.scrollIntoViewIfNeeded();
+      assert.equal(await cast.getAttribute('data-spell'),action);
+      const emblem='/art/spell-'+spell+'.png';
+      assert.ok(await cast.evaluate(async(node,path)=>{
+        const image=new Image();image.src=path;await image.decode();
+        return getComputedStyle(node,'::before').backgroundImage.includes(path);
+      },emblem));
       // The title, target and cost used to shrink into separate one-letter columns.
       const splitWords=await cast.evaluate(node=>{
         const tree=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),split=[];
@@ -126,6 +132,40 @@ try {
     await page.reload();await page.getByText(t.TRUCE,{exact:true}).waitFor();
     await page.locator('[name=next]').selectOption('p2');await page.getByRole('button',{name:t.pass,exact:true}).click();
     await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal((await page.locator('#campaign-sheet').textContent()).includes(t[id]),false);
+    // The sealed handoff is independent of the previous turn, even on a locale switch.
+    const sentAtHandoff=sent.length;
+    const verifySeal=async language=>{
+      const labels=words[language],stage=page.locator('#stage');
+      assert.deepEqual(await stage.getByRole('button').allTextContents(),[labels.reveal]);
+      assert.equal((await stage.textContent()).replace(/\s/g,''),(labels.handoff+labels.p2+labels.reveal).replace(/\s/g,''));
+      assert.equal(await stage.locator('input,textarea,select,details').count(),0);
+      assert.equal(sent.length,sentAtHandoff);
+    };
+    await verifySeal(locale);
+    await page.locator('#lang').click();await verifySeal(locale==='RU'?'EN':'RU');
+    await page.locator('#lang').click();await verifySeal(locale);
+    if(outcome==='failed') {
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        for(const name of ['sealed-handoff.jpg','sealed-handoff-wide.png','hearth-brass.png']){
+          const art=new Image();art.src='/art/'+name;await art.decode();
+        }
+      });
+      for(const [w,h] of [[320,568],[390,844],[412,915],[844,390],[1440,900]]) {
+        await page.setViewportSize({width:w,height:h});
+        const reveal=page.getByRole('button',{name:t.reveal,exact:true});
+        await reveal.waitFor();
+        assert.ok(await reveal.evaluate(node=>getComputedStyle(node).borderImageSource.includes('/art/hearth-brass.png')));
+        assert.ok(await page.evaluate(path=>getComputedStyle(document.body,'::before').backgroundImage.includes(path),
+          w>h?'/art/sealed-handoff-wide.png':'/art/sealed-handoff.jpg'));
+        const bounds=await reveal.boundingBox();
+        assert.ok(bounds.width>=48 && bounds.height>=48 && bounds.x>=0 && bounds.y>=0
+          && bounds.x+bounds.width<=w+1 && bounds.y+bounds.height<=h+1,JSON.stringify({w,h,bounds}));
+        assert.ok(await reveal.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+        await page.screenshot({path:join(proofRoot,locale+'-sealed-'+w+'x'+h+'.png')});
+      }
+      await page.setViewportSize({width,height});
+    }
     assert.equal(await cast.count(),0);await page.reload();await page.getByRole('button',{name:t.reveal,exact:true}).click();
     await page.locator('[name=strength]').waitFor();assert.equal(await page.locator('[name=spells]').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);

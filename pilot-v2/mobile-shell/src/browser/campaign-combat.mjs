@@ -145,6 +145,7 @@ export function battle(parent, env) {
     if (separator >= 0) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       control.className = 'target-order';
+      if (targetedSpells.includes(action) || action === 'CURE') control.setAttribute('data-spell',action);
       add(control,'span',' · ' + t('target') + ': ' + target.name,'order-target');
       if (targetedSpells.includes(action)) {
         add(control,'span',t(action + 'Cost'),'order-cost');
