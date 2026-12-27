@@ -60,3 +60,50 @@ test('read rejects mismatched page identity without adopting it and revision cha
   }
   const client=ready();client.serviceOpen=true;client.serviceFault='offline';client.serviceTarget=2;client.adopt({...base(),revision:5},gameId);assert.equal(client.serviceFault,null);assert.equal(client.serviceTarget,null);assert.equal(client.serviceOpen,false);assert.equal(client.view.serviceLog.page,1);
 });
+
+function roster(page=1) {
+  const rows=Array.from({length:7},(_,i)=>({...hire(),number:i+1,person:'Provider '+(i+1)}));
+  const serviceLog={page:1,pages:2,total:8,running:1,entries:[work(),...rows.slice().reverse().slice(0,5)]};
+  return {...base(),minute:41,serviceLog,activeLog:{page,pages:2,total:7,entries:rows.slice(6*(page-1),6*page)}};
+}
+test('current contracts reject expired, duplicate, inconsistent, hidden and out-of-order rows',()=>{
+  const view=roster(),log=view.activeLog,rows=log.entries;
+  validateCampaignView(view);validateCampaignView(roster(2));
+  for (const patch of [{page:0},{pages:4},{total:0},{total:9},{secret:'X'},{entries:[]},
+    {entries:rows.slice().reverse()},{entries:[...rows.slice(0,5),rows[4]]},
+    ...[work(),null,{...rows[0],remainingMinutes:0},{...rows[0],remainingMinutes:1},
+      {...rows[0],contact:'private'},{...rows[0],minute:42}].map(row=>({entries:[row,...rows.slice(1)]}))]) {
+    invalid({...view,activeLog:{...log,...patch}});
+  }
+  invalid({...view,serviceLog:undefined});
+  invalid({phase:'HANDOFF',seat:'p2',revision:5,activeLog:log});
+});
+test('current contracts turn their own pages without an operation and lose the page on handoff',async()=>{
+  const sent=[],storage=[];
+  const client=ready({storage:{setItem:(...args)=>storage.push(args)},fetcher:async(_,input)=>{
+    sent.push(JSON.parse(input.body));return result(roster(2));
+  }});
+  client.adopt(roster(),gameId);
+  assert.equal(await client.activePage(2),true);
+  assert.equal(client.view.activeLog.entries[0].person,'Provider 7');
+  assert.equal(client.activeOpen,true);
+  assert.equal(await client.activePage(3),false);
+  assert.deepEqual(sent,[{gameId,seat:'p1',expected:4,activePage:2}]);
+  assert.equal(storage.length,0);
+  client.adopt({phase:'HANDOFF',seat:'p2',revision:5},gameId);
+  assert.equal(client.activeOpen,false);
+  assert.equal(await client.activePage(1),false);
+  assert.ok(!JSON.stringify(client.view).includes('Provider'));
+});
+test('a delayed active contract page cannot reopen after passing the phone',async()=>{
+  let finish;
+  const client=ready({fetcher:async()=>{await new Promise(resolve=>finish=resolve);return result(roster(2));}});
+  client.adopt(roster(),gameId);
+  const waiting=client.activePage(2);
+  client.adopt({phase:'HANDOFF',seat:'p2',revision:5},gameId);
+  finish();
+  assert.equal(await waiting,false);
+  assert.equal(client.view.phase,'HANDOFF');
+  assert.equal(client.activeOpen,false);
+  assert.equal(client.activeFault,null);
+});

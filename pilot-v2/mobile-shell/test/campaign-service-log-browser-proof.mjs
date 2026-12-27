@@ -12,7 +12,7 @@ const sheet={strength:15,dexterity:14,constitution:13,intelligence:12,wisdom:10,
 const hire=(number)=>({kind:'HIRE',number,person:'Private provider '+number,work:'Arrange records',place:'Port',minute:1,remainingMinutes:1400,priceCp:200});
 const work=(number,status='RUNNING')=>({kind:'WORK',number,person:'Private provider '+number,work:'Arrange records',place:'Port',minute:2,beneficiary:'Keeper',minutes:10,remainingMinutes:status==='RUNNING'?10:0,status});
 const log=(page)=>({page,pages:2,total:8,running:2,entries:page===1?[work(1),work(2),hire(4),hire(3),hire(2),hire(1)]:[work(3,'DONE'),work(4,'INTERRUPTED')]});
-const play=(page=1,revision=4)=>({phase:'PLAY',revision,seat:'p1',company,world,sheet,recent:[],decisions:{},serviceLog:log(page),lastHire:{person:hire(4).person,work:hire(4).work,priceCp:200,remainingMinutes:1400},lastWork:{person:work(2).person,work:work(2).work,beneficiary:'Keeper',status:'RUNNING',remainingMinutes:10}});
+const play=(page=1,revision=4)=>({phase:'PLAY',revision,seat:'p1',company,world,sheet,recent:[],decisions:{},minute:41,serviceLog:log(page),activeLog:{page:1,pages:1,total:4,entries:[1,2,3,4].map(hire)},lastHire:{person:hire(4).person,work:hire(4).work,priceCp:200,remainingMinutes:1400},lastWork:{person:work(2).person,work:work(2).work,beneficiary:'Keeper',status:'RUNNING',remainingMinutes:10}});
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:['--no-proxy-server','--no-sandbox']});
 const cases=[];
 try{
@@ -38,6 +38,17 @@ try{
       const ext=url.pathname.split('.').at(-1);await route.fulfill({body:await readFile(url),contentType:{html:'text/html',mjs:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2'}[ext]});
     });
     await page.goto('http://service.test/');await page.locator('#service-record summary').waitFor();if(locale==='EN')await page.locator('#lang').click();const t=words[locale];
+    const initialRequests=sent.length;
+    await context.setOffline(true);
+    await page.locator('#active-record summary').click();
+    assert.equal(await page.locator('#active-record summary').textContent(),t.activeLog+' · 4');
+    assert.equal(await page.locator('#active-log-entries [data-active-number]').count(),4);
+    assert.ok(await page.locator('[data-active-number="1"]').isVisible());
+    assert.ok((await page.locator('[data-active-number="1"]').textContent()).includes(hire(1).person));
+    assert.equal(await page.locator('#active-record').evaluate(el=>el.scrollWidth>el.clientWidth),false);
+    assert.equal(sent.length,initialRequests);
+    await page.locator('#active-record summary').click();
+    await context.setOffline(false);
     await page.locator('#service-record summary').click();assert.equal(await page.locator('[data-service-kind]').count(),6);
     assert.equal(await page.locator('[data-service-kind="WORK"][data-service-number="2"]').count(),1);
     assert.equal((await page.locator('#service-record').innerText()).includes(t.lastWork),false);
@@ -57,9 +68,9 @@ try{
     failure=503;await page.locator('#service-page-next').click();await page.locator('#service-page-retry').waitFor();assert.equal(await page.locator('[data-service-kind]').count(),6);
     await page.locator('#service-page-retry').click();await page.waitForFunction(()=>document.getElementById('service-page-status')?.textContent.includes('2 / 2'));
     await page.reload();await page.locator('#service-record summary').waitFor();await page.locator('#service-record summary').click();assert.ok((await page.locator('#service-page-status').innerText()).includes('1 / 2'));
-    failure=409;await page.locator('#service-page-next').click();await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal(await page.locator('#service-record').count(),0);assert.equal((await page.locator('#stage').innerText()).includes('Private provider'),false);
-    await page.reload();await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal(await page.locator('#service-record').count(),0);
-    assert.ok(sent.every(body=>!Object.hasOwn(body,'operation')));assert.deepEqual(errors,[]);cases.push({locale,viewport,exactRead:true,pages:true,reloadFirstPage:true,service503Retry:true,conflictHandoff:true,noStorage:true,noDuplicate:true,noOverflow:true});await context.close();
+    failure=409;await page.locator('#service-page-next').click();await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal(await page.locator('#active-record,#service-record').count(),0);assert.equal((await page.locator('#stage').innerText()).includes('Private provider'),false);
+    await page.reload();await page.getByRole('button',{name:t.reveal,exact:true}).waitFor();assert.equal(await page.locator('#active-record,#service-record').count(),0);
+    assert.ok(sent.every(body=>!Object.hasOwn(body,'operation')));assert.deepEqual(errors,[]);cases.push({locale,viewport,offlineCurrentHires:true,exactRead:true,pages:true,reloadFirstPage:true,service503Retry:true,conflictHandoff:true,noStorage:true,noDuplicate:true,noOverflow:true});await context.close();
   }
   await writeFile(output+'/mobile-service-log-browser.json',JSON.stringify({kind:'synthetic_browser_fixture',cases},null,2));console.log(JSON.stringify({status:'PASS',cases:cases.length}));
 }finally{await browser.close();}

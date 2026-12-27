@@ -1,6 +1,6 @@
 export const workWords = {
   RU: {
-    serviceLog:'Договоры и поручения', serviceRunning:'Выполняется', servicePage:'Страница',
+    activeLog:'Действующие договоры', serviceLog:'Договоры и поручения', serviceRunning:'Выполняется', servicePage:'Страница',
     servicePrevious:'Предыдущая страница', serviceNext:'Следующая страница', serviceNumber:'Договор №',
     serviceHire:'Договор найма', serviceWork:'Поручение', serviceMinute:'Принято (игровая минута)',
     workUnit:'мин', WORK:'Местное поручение', confirmWork:'Поручить работу', declineWork:'Отказаться от поручения',
@@ -10,7 +10,7 @@ export const workWords = {
     workPrivate:'Условия и ваша реплика остаются личными. Получатель запомнит только фактически оказанную помощь.',
   },
   EN: {
-    serviceLog:'Agreements and assignments', serviceRunning:'In progress', servicePage:'Page',
+    activeLog:'Active agreements', serviceLog:'Agreements and assignments', serviceRunning:'In progress', servicePage:'Page',
     servicePrevious:'Previous page', serviceNext:'Next page', serviceNumber:'Agreement #',
     serviceHire:'Hire agreement', serviceWork:'Assignment', serviceMinute:'Accepted (game minute)',
     workUnit:'min', WORK:'Local assignment', confirmWork:'Assign work', declineWork:'Decline assignment',

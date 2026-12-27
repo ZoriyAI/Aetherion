@@ -1,12 +1,15 @@
 package ai.aetherion.server
 
+import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.StorageFailure
+import ai.aetherion.rules.DicePort
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
 
 internal class PrivateContractTest : ServiceFixture() {
     @Test
@@ -16,7 +19,9 @@ internal class PrivateContractTest : ServiceFixture() {
         val first = terms()
         send(CampaignVerb.CONFIRM, first)
         send(CampaignVerb.PASS, mapOf("next" to "p2"))
-        assertFalse(provider in reveal("p2").toString())
+        val peer = reveal("p2")
+        assertFalse(provider in peer.toString())
+        assertFalse("activeLog" in peer)
         send(CampaignVerb.SHEET, cash())
         val second = terms()
         assertNotEquals(first["contact"], second["contact"])
@@ -65,6 +70,11 @@ internal class PrivateContractTest : ServiceFixture() {
         assertFalse("Соль" in messages.last())
         val query = HeroLine("p1", MoveKind.QUESTION, null, "Кто сейчас работает на меня?")
         val snapshot = saved()
+        val almost = active(snapshot.copy(minute = 1439))
+        assertEquals(listOf(1, 2), almost.map { it["number"] })
+        assertEquals(listOf(200L, 0L), almost.map { it["priceCp"] })
+        assertTrue(almost.all { it["remainingMinutes"] == 1L })
+        assertTrue(active(snapshot.copy(minute = 1440)).isEmpty())
         assertEquals(answer, PersonalServiceLog(snapshot.copy(minute = 1439)).answer(query, false))
         val expired = PersonalServiceLog(snapshot.copy(minute = 1440)).answer(query, false)
         assertTrue("Действующих — 0" in expired && provider !in expired && "Соль" !in expired)
@@ -90,5 +100,26 @@ internal class PrivateContractTest : ServiceFixture() {
         assertEquals(8, log["total"])
         assertEquals(2, log["pages"])
         assertTrue(names.last() in log.toString())
+        val snapshot = saved()
+        val current = run().getValue("activeLog") as Map<*, *>
+        assertEquals(8, current["total"])
+        assertEquals(2, current["pages"])
+        assertEquals(names.take(6), active(snapshot).map { it["person"] })
+        assertEquals(names.drop(6), active(snapshot, 2).map { it["person"] })
+        assertThrows(IllegalArgumentException::class.java) { active(snapshot, 3) }
+        assertEquals(snapshot, saved())
+    }
+
+    private fun active(game: CampaignSessionV2, page: Int? = null): List<Map<*, *>> {
+        val request = page?.let {
+            val body = trialJson.createObjectNode().put("seat", "p1").put("expected", revision).put("activePage", it)
+            requireNotNull(PersonalPageRequest.parse(body, "a".repeat(32)))
+        }
+        val file = Path.of(System.getProperty("aetherion.root"), "data", "catalog-v2.sqlite")
+        val data = SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
+            val engine = CampaignBattle(catalog, DicePort { error("A read cannot roll dice") })
+            game.publicView(engine, request)["activeLog"] as? Map<*, *>
+        } ?: return emptyList()
+        return (data["entries"] as List<*>).map { it as Map<*, *> }
     }
 }

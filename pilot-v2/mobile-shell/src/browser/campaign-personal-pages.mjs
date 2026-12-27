@@ -1,5 +1,5 @@
 // Personal journal reads are ephemeral projections, never replayable commands.
-export const personalJournals = ['service','fact'];
+export const personalJournals = ['service','fact','active'];
 export function resetPersonalPages(client,previous,view) {
   const changed = !previous || previous.seat !== view?.seat || previous.revision !== view?.revision || view?.phase !== 'PLAY';
   for (const kind of personalJournals) if (changed || !view?.[kind+'Log']) {

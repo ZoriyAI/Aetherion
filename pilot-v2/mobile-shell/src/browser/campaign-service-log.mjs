@@ -5,6 +5,7 @@ const exact = (value,keys) => value && typeof value === 'object' && !Array.isArr
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const text = (value,maximum) => typeof value === 'string' && Boolean(value.trim()) && value.length <= maximum;
 export function validateServiceLog(view) {
+  if (Object.hasOwn(view,'activeLog')) validateActive(view);
   if (!Object.hasOwn(view,'serviceLog')) return;
   const log = view.serviceLog;
   if (view.phase !== 'PLAY' || !view.sheet || !exact(log,'entries,page,pages,running,total')
@@ -18,6 +19,21 @@ export function validateServiceLog(view) {
     if (entry.status === 'RUNNING' && previous && (previous.status !== 'RUNNING'
       || previous.minute + previous.minutes > entry.minute + entry.minutes)) throw Error('INVALID_RESPONSE');
     previous = entry;
+  }
+}
+function validateActive(view) {
+  const {activeLog:log,serviceLog,minute} = view;
+  if (!serviceLog || !integer(minute) || !exact(log,'entries,page,pages,total')
+    || !integer(log.total) || log.total < 1 || log.total > serviceLog.total - serviceLog.running
+    || !integer(log.page) || log.page < 1 || log.pages !== Math.ceil(log.total / 6) || log.page > log.pages
+    || !Array.isArray(log.entries) || log.entries.length !== Math.min(6,log.total - (log.page - 1) * 6)) throw Error('INVALID_RESPONSE');
+  let number = (log.page - 1) * 6, started = 0;
+  for (const entry of log.entries) {
+    validateEntry(entry);
+    if (entry.kind !== 'HIRE' || entry.number <= number || entry.number > serviceLog.total - serviceLog.running
+      || entry.minute < started || entry.minute > minute || !entry.remainingMinutes
+      || entry.remainingMinutes !== 1440 - (minute - entry.minute)) throw Error('INVALID_RESPONSE');
+    number = entry.number; started = entry.minute;
   }
 }
 function validateEntry(entry) {
@@ -35,7 +51,15 @@ function validateEntry(entry) {
 }
 export function serviceLogRecord(parent,env) {
   const {client,t} = env, log = client.view.serviceLog;
+  if (client.view.activeLog) personalRecord(parent,env,'active',t('activeLog')+' · '+client.view.activeLog.total,renderActive);
   personalRecord(parent,env,'service',t('serviceLog')+' · '+log.total+' · '+t('serviceRunning')+' '+log.running,renderEntry);
+}
+function renderActive(parent,entry,{add,t}) {
+  const item = add(parent,'section','','fact');
+  item.setAttribute('data-active-number',String(entry.number));
+  add(item,'strong',entry.person+' · '+t('serviceNumber')+' '+entry.number);
+  add(item,'p',entry.work+' · '+entry.place);
+  add(item,'p',t('hireLeft')+' · '+entry.remainingMinutes);
 }
 function renderEntry(parent,entry,env) {
   const {add,t} = env, item = add(parent,'section','','fact');

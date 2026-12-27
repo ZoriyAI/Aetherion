@@ -98,6 +98,7 @@ export class CampaignClient {
     try { this.storage?.setItem('p2campaignOperation', JSON.stringify(this.pending)); }
     catch { this.storageFault = true; }
   }
+  async activePage(page) { return readPersonalPage(this,'active',page,campaignResponse); }
   async servicePage(page) { return readPersonalPage(this,'service',page,campaignResponse); }
   async factPage(page) { return readPersonalPage(this,'fact',page,campaignResponse); }
   async resume() {

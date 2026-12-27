@@ -38,21 +38,28 @@ internal class PersonalServiceLog(private val game: CampaignSessionV2) {
         Record(hire, order, game.commissions?.results?.get(order.key())?.status ?: WorkStatus.RUNNING)
     }
 
-    fun view(requested: Int?): Map<String, Any> {
-        val total = contracts.size + jobs.size
-        if (total == 0 && requested == null) return emptyMap()
-        val page = requested ?: 1
-        val pages = (total + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE
-        require(page in 1..pages)
+    private val active = contracts.values.filter { it.worker.contract.remaining(game.minute) > 0L }
+
+    fun view(request: PersonalPageRequest?): Map<String, Any> = buildMap {
         val sorted = (contracts.values.map { Record(it) } + jobs).sortedWith(
             compareByDescending<Record> { it.running }
                 .thenBy { if (it.running) it.work?.due() else null }
                 .thenBy { if (it.running) it.revision else -it.revision },
         )
+        page(sorted, request?.forLog(PersonalLog.SERVICE))?.let {
+            put("serviceLog", it + ("running" to jobs.count { job -> job.running }))
+        }
+        page(active.map { Record(it) }, request?.forLog(PersonalLog.ACTIVE))?.let { put("activeLog", it) }
+    }
+
+    private fun page(rows: List<Record>, requested: Int?): Map<String, Any>? {
+        if (rows.isEmpty() && requested == null) return null
+        val page = requested ?: 1
+        val pages = (rows.size + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE
+        require(page in 1..pages)
         val first = (page - 1) * HISTORY_PAGE_SIZE
-        val entries = sorted.subList(first, minOf(first + HISTORY_PAGE_SIZE, total)).map { it.view(game) }
-        val log = mapOf("total" to total, "running" to jobs.count { it.running }, "page" to page, "pages" to pages, "entries" to entries)
-        return mapOf("serviceLog" to log)
+        val entries = rows.subList(first, minOf(first + HISTORY_PAGE_SIZE, rows.size)).map { it.view(game) }
+        return mapOf("total" to rows.size, "page" to page, "pages" to pages, "entries" to entries)
     }
 
     fun answer(line: HeroLine, work: Boolean): String {
@@ -81,12 +88,11 @@ internal class PersonalServiceLog(private val game: CampaignSessionV2) {
     }
 
     private fun activeContracts(): String {
-        val active = contracts.values.filter { it.worker.contract.remaining(game.minute) > 0L }
         val count = "Ваших договоров — ${contracts.size}. Действующих — ${active.size}."
         if (active.isEmpty()) return count
         val entries = active.take(HISTORY_PAGE_SIZE).joinToString(", ") { "№${it.number} — ${it.worker.entry.terms.person}" }
         val rest = active.size - HISTORY_PAGE_SIZE
-        val more = if (rest > 0) " Ещё $rest в разделе «Договоры и поручения»." else ""
+        val more = if (rest > 0) " Ещё $rest в разделе «Действующие договоры»." else ""
         return "$count $entries.$more"
     }
 }

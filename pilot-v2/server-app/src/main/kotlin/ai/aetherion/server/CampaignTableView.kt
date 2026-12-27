@@ -23,7 +23,7 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: Personal
     }.orEmpty()
     val fight = battleView(engine)
     val receipt = services?.receipt(base.active, minute).orEmpty()
-    val history = PersonalServiceLog(this).view(page?.forLog(PersonalLog.SERVICE)) +
+    val history = PersonalServiceLog(this).view(page) +
         PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT))
     return view + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ADR-0064 packaged CLI scenario; synthetic provider, no browser/human acceptance.
+"""ADR-0064/0067 packaged CLI scenario; synthetic provider, no browser/human acceptance.
 Usage: python3 -B campaign-service-history.py <dist-home> <new-evidence-directory>
 Creates its own two-hero campaign through server-app --campaign; never edits a save.
 Uses adjacent campaign-tides.py helpers. Every request starts a fresh JVM.
@@ -138,7 +138,28 @@ def expected(p, page):
     return dict(page=page, pages=(len(rows) + 5) // 6, total=len(rows),
                 running=sum(row.get("status") == "RUNNING" for row in rows), entries=rows[(page - 1) * 6:page * 6])
 
+def active_request(p, page=1):
+    return dict(gameId=p.response["gameId"], seat=p.view["seat"], expected=p.view["revision"], activePage=page)
+
+def current(p):
+    rows = []
+    for seat, _, entry in p.entries:
+        if entry["kind"] != "HIRE" or seat != p.view["seat"]:
+            continue
+        left = entry["minute"] + 1440 - p.view["minute"]
+        if left > 0:
+            rows.append(dict(entry, remainingMinutes=left))
+    count = (len(rows) + 5) // 6
+    for page in range(1, count + 1):
+        section = dict(page=page, pages=count, total=len(rows), entries=rows[(page-1)*6:page*6])
+        if page == 1:
+            assert p.view["activeLog"] == section
+        reply = p.read_only(active_request(p, page))
+        assert reply == dict(p.response, view=dict(p.view, activeLog=section)), "Wrong active contracts"
+    p.read_only(active_request(p, count + 1), 400)
+
 def pages(p):
+    current(p)
     assert "serviceLog" in p.view, "ADR-0064 missing serviceLog for accepted personal contracts"
     assert p.view["serviceLog"] == expected(p, 1), (p.view["serviceLog"], expected(p, 1))
     for page in range(1, expected(p, 1)["pages"] + 1):
@@ -148,6 +169,12 @@ def pages(p):
     assert p.read_only(dict(gameId=p.response["gameId"])) == p.response
 
 def negatives(p):
+    active = active_request(p)
+    for invalid in (dict(active, activePage=True), dict(active, activePage=0), dict(active, servicePage=1),
+                    dict(active, factPage=1), dict(active, operation="f" * 32)):
+        p.read_only(invalid, 400)
+    p.read_only(dict(active, seat="p2"), 409)
+    p.read_only(dict(active, expected=active["expected"] - 1), 409)
     good = p.page(2)
     for key in good:
         p.read_only({k: v for k, v in good.items() if k != key}, 400)
@@ -173,7 +200,7 @@ def setup(p):
                                 ("p2", tides.BOLT, ["ARCANA", "HISTORY"])):
         p.uncover(seat)
         p.step("SHEET", **tides.SHEET, classSkills=skills, spells=[spell], backgroundGold=True)
-        assert "serviceLog" not in p.view
+        assert "activeLog" not in p.view and "serviceLog" not in p.view
     p.uncover("p1")
     hire(p, NAMES[5], cancel=True)
     for person, rate in zip(NAMES[:4], ("SKILLED", "UNTRAINED", "FAVOR", "SKILLED")):
@@ -185,7 +212,7 @@ def setup(p):
     p.step("CONFIRM")
     p.step("REST_FINISH")
     p.uncover("p2")
-    assert "serviceLog" not in p.view, "Another hero's history or counters leaked"
+    assert "activeLog" not in p.view and "serviceLog" not in p.view, "Another hero's history or counters leaked"
     hire(p, NAMES[4])
     work(p, NAMES[4], 60)
     p.uncover("p1")
@@ -207,6 +234,7 @@ def verify(p, root):
     p.step("PASS", next="p2")
     assert p.view == dict(phase="HANDOFF", seat="p2", revision=p.view["revision"])
     p.read_only(p.page(), 409)
+    p.read_only(active_request(p), 409)
     p.uncover()
     pages(p)
     assert expected(p, 1)["total"] == 2 and expected(p, 1)["running"] == 1
@@ -244,8 +272,8 @@ def verify(p, root):
     pages(p)
     print("PASS: distinct private namesakes, unchanged peer balance, active roster after restart", flush=True)
 
-def play_copy(p, root):
-    target = root / "play-save"
+def play_copy(p, root, name="play-save"):
+    target = root / name
     target.mkdir(mode=0o700)
     before = fingerprint(p.folder)
     assert p.view["phase"] == "PLAY" and expected(p, 1)["total"] >= 7
@@ -276,6 +304,12 @@ def main():
         play_copy(p, root)
         report["httpPlaySave"] = "play-save"
         verify(p, root)
+        for provider in ("Орса", "Ладая", "Рема"):
+            hire(p, provider, "FAVOR")
+        assert p.view["activeLog"]["total"] == 7
+        pages(p)
+        play_copy(p, root, "roster-save")
+        print("PASS: seven current agreements, separate pages without model or storage writes", flush=True)
         assert not model.failures
         report["status"] = "PASS"
         print("PASS: personal pages, order, counters, handoff, invalid/stale/game isolation and continuation", flush=True)
