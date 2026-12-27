@@ -150,6 +150,7 @@ data class CombatState(
     val slotCasters: Set<ActorId> = emptySet(),
     internal val resistibleSaveVersion: Long? = null,
     val timedMasteries: TimedMasteries = TimedMasteries(),
+    val defensiveActions: DefensiveActions = DefensiveActions(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
@@ -158,13 +159,14 @@ data class CombatState(
         require(fighters.keys.containsAll(timedMasteries.turnsStarted.keys))
         require(timedMasteries.current == null || timedMasteries.current in fighters)
         require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
+        require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }
         }
     }
     fun campaign() = CampaignState(fighters.values.map { it.actor }, entities)
-    internal fun replace(value: Combatant) = copy(fighters = fighters + (value.actor.id to value))
+    internal fun replace(value: Combatant) = copy(fighters = fighters + (value.actor.id to value)).reconcileDefensiveActions(this)
     fun effectiveItem(entity: EntityId, round: Int) = temporary.filter { it.entity == entity && it.expiresAtRound > round }
         .fold(requireNotNull(entities.singleOrNull { it.id == entity })) { acc, part -> acc.withComponent(part.component) }
 }

@@ -1,0 +1,113 @@
+package ai.aetherion.rules
+
+import ai.aetherion.domain.ActorId
+
+/** The turn's spent movement survives a Speed reduction that floors the remaining movement at zero. */
+data class TurnMovement(val baseSpeed: Double, val dashes: Int = 0, val spent: Double = 0.0) {
+    init {
+        require(baseSpeed.isFinite() && baseSpeed >= 0 && dashes >= 0 && spent.isFinite() && spent >= 0)
+    }
+}
+
+/** Dodge records the armor-adjusted base Speed; walking movement belongs only to the current turn. */
+data class DefensiveActions(val dodges: Map<ActorId, Double> = emptyMap(), val movement: Map<ActorId, TurnMovement> = emptyMap()) {
+    init {
+        require(dodges.values.all { it.isFinite() && it >= 0 } && movement.size <= 1)
+    }
+}
+
+/** Armor is adjusted by the caller. Mastery, Exhaustion and conditions are owned by these rules. */
+fun CombatState.walkingSpeed(actor: ActorId, baseSpeed: Double): Double {
+    require(actor in fighters && baseSpeed.isFinite() && baseSpeed >= 0)
+    val unit = fighters.getValue(actor)
+    return if (unit.death.dead || unit.immobile) 0.0 else unit.effectiveSpeed(masteryAdjustedSpeed(actor, baseSpeed))
+}
+
+fun CombatState.isDodging(actor: ActorId): Boolean {
+    require(actor in fighters)
+    val baseSpeed = defensiveActions.dodges[actor] ?: return false
+    return !fighters.getValue(actor).unableToAct && walkingSpeed(actor, baseSpeed) > 0
+}
+
+fun CombatEngine.dodge(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
+    state.requireDefensiveAction(trigger, baseSpeed)
+    val paid = apply(state, trigger, Effect.SpendResource(Resource(Pool.ACTION)))
+    val previous = paid.defensiveActions
+    val dodges = if (paid.walkingSpeed(trigger.source, baseSpeed) > 0) {
+        previous.dodges + (trigger.source to baseSpeed)
+    } else {
+        previous.dodges - trigger.source
+    }
+    return paid.copy(defensiveActions = previous.copy(dodges = dodges))
+}
+
+fun CombatEngine.dash(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
+    state.requireDefensiveAction(trigger, baseSpeed)
+    val actor = trigger.source
+    val unit = state.fighters.getValue(actor)
+    val speed = state.walkingSpeed(actor, baseSpeed)
+    val before = state.defensiveActions.movement[actor] ?: TurnMovement(baseSpeed, spent = (speed - unit.movementLeft).coerceAtLeast(0.0))
+    val allowance = before.copy(baseSpeed = baseSpeed, dashes = Math.incrementExact(before.dashes))
+    val left = movementRemaining(speed, allowance)
+    val paid = apply(state, trigger, Effect.SpendResource(Resource(Pool.ACTION)))
+    return paid.copy(
+        fighters = paid.fighters + (actor to paid.fighters.getValue(actor).copy(movementLeft = left)),
+        defensiveActions = paid.defensiveActions.copy(movement = mapOf(actor to allowance)),
+    )
+}
+
+/** Use for non-positional movement costs such as standing up; actual walking also tracks its cost. */
+fun CombatState.payMovement(actor: ActorId, cost: Double): CombatState {
+    require(actor in fighters && cost.isFinite() && cost >= 0)
+    val unit = fighters.getValue(actor)
+    require(cost <= unit.movementLeft)
+    return replace(unit.copy(movementLeft = unit.movementLeft - cost))
+}
+
+internal fun CombatState.startDefensiveTurn(actor: ActorId, baseSpeed: Double): CombatState = copy(
+    defensiveActions = defensiveActions.copy(dodges = defensiveActions.dodges - actor, movement = mapOf(actor to TurnMovement(baseSpeed))),
+)
+
+internal fun CombatState.reconcileDefensiveActions(previous: CombatState): CombatState {
+    var next = this
+    val movement = defensiveActions.movement.mapValues { (actor, allowance) ->
+        val before = previous.defensiveActions.movement[actor] ?: allowance
+        val oldSpeed = previous.walkingSpeed(actor, before.baseSpeed)
+        val speed = walkingSpeed(actor, allowance.baseSpeed)
+        val oldLeft = previous.fighters.getValue(actor).movementLeft
+        val unit = fighters.getValue(actor)
+        val adjusted = if (speed == oldSpeed) {
+            allowance.copy(spent = allowance.spent + (oldLeft - unit.movementLeft).coerceAtLeast(0.0))
+        } else {
+            val left = movementRemaining(speed, allowance)
+            next = next.copy(fighters = next.fighters + (actor to unit.copy(movementLeft = left)))
+            allowance
+        }
+        adjusted
+    }
+    val dodges = defensiveActions.dodges.filter { (actor, baseSpeed) ->
+        !fighters.getValue(actor).unableToAct && walkingSpeed(actor, baseSpeed) > 0
+    }
+    return next.copy(defensiveActions = DefensiveActions(dodges, movement))
+}
+
+internal fun CombatState.dodgeAttackModifiers(trigger: Trigger, sight: SightLine): List<Modifier> {
+    val defender = fighters.getValue(trigger.target)
+    val attacker = fighters.getValue(trigger.source)
+    val seesAttacker = sight.visible && Condition.BLINDED !in defender.conditions && !unseen(attacker, sight.defenderDetectsInvisible)
+    return if (isDodging(trigger.target) && seesAttacker) listOf(Modifier.Disadvantage) else emptyList()
+}
+
+private fun CombatState.requireDefensiveAction(trigger: Trigger, baseSpeed: Double) {
+    require(baseSpeed.isFinite() && baseSpeed >= 0)
+    require(window == null && awaitingConcentration == null && !awaitingResistance)
+    require(trigger.source == trigger.target && trigger.source in fighters && timedMasteries.current == trigger.source)
+    val actor = fighters.getValue(trigger.source)
+    require(!actor.unableToAct && (actor.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0)
+}
+
+private fun movementRemaining(speed: Double, allowance: TurnMovement): Double {
+    val total = speed * (allowance.dashes.toDouble() + 1.0)
+    require(total.isFinite())
+    return (total - allowance.spent).coerceAtLeast(0.0)
+}

@@ -38,7 +38,10 @@ internal class CampaignBattleTest : CombatFixture() {
         assertEquals(start, battle.resume(sheet, saved))
         assertEquals(listOf(20, 20), thrown)
         assertEquals(
-            setOf("next", "reaction", "ended", "round", "distance", "canAct", "canMove", "hit", "damage", "dice", "legal", "outcome"),
+            setOf(
+                "next", "reaction", "ended", "round", "distance", "canAct", "canMove", "hit", "damage", "dice", "legal", "outcome",
+                "movementLeft",
+            ),
             start.view.keys,
         )
     }

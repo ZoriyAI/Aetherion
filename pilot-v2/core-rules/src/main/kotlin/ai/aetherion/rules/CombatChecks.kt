@@ -19,7 +19,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                 ),
             )
             is Effect.SavingThrow -> {
-                val save = savingThrow(trigger, check, target)
+                val save = savingThrow(state, trigger, check, target)
                 val decision = if (!save.success && target.canResist) Math.incrementExact(state.version) else null
                 state.copy(test = save, resistibleSaveVersion = decision)
             }
@@ -33,20 +33,24 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         return if (charmer) listOf(Modifier.Advantage) else emptyList()
     }
 
-    private fun savingThrow(trigger: Trigger, check: Effect.SavingThrow, target: Combatant): TestResult {
+    private fun savingThrow(state: CombatState, trigger: Trigger, check: Effect.SavingThrow, target: Combatant): TestResult {
         val physical = check.ability == SaveAbility.STR || check.ability == SaveAbility.DEX
         if (physical && target.conditions.any { it in failedPhysical }) {
             return TestResult(trigger, RollKind.SAVING_THROW, null, null, check.dc.value, false, automaticFailure = true)
         }
         val restrained = check.ability == SaveAbility.DEX && Condition.RESTRAINED in target.conditions
-        val extra = if (restrained) listOf(Modifier.Disadvantage) else emptyList()
+        val extra = buildList {
+            if (restrained) add(Modifier.Disadvantage)
+            if (check.ability == SaveAbility.DEX && state.isDodging(trigger.target)) add(Modifier.Advantage)
+        }
         return rolls.test(trigger, RollKind.SAVING_THROW, check.bonus, check.dc.value, target, extra)
     }
 
     private fun attack(state: CombatState, trigger: Trigger, op: Effect.AttackRoll, source: Combatant, target: Combatant): CombatState {
         require(!source.unableToAct && source.canStrike(trigger.target) && op.path.directPath)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
-        val effects = attackModifiers(source, target, op.path, state.metric) + state.fear(source, trigger.target, op.path) +
+        val effects = attackModifiers(source, target, op.path, state.metric) + state.dodgeAttackModifiers(trigger, op.path) +
+            state.fear(source, trigger.target, op.path) +
             state.rangedAttackModifiers(trigger, op)
         val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects + state.masteryAttackModifiers(trigger))
         return state.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)

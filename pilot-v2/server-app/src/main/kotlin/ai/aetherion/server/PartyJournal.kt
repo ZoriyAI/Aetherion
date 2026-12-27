@@ -83,7 +83,7 @@ internal data class PartyResult(
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
-        ) + spellResult()
+        ) + spellResult() + frame.defenseView(legal, outcome != null)
     }
 
     private fun spellResult(): Map<String, Any> {

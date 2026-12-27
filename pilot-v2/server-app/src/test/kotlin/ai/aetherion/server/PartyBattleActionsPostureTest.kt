@@ -29,12 +29,27 @@ internal class PartyBattleActionsPostureTest : PartyBattleActionsFixture() {
     }
 
     @Test
+    fun dashAfterStandingUsesArmorAdjustedSpeedAndKeepsTheCostOfStanding() {
+        val armored = sheet("p1", ClassBasis.BARD, true, armor = HeroArmor.PLATE)
+        val base = frame(armored).withUnit(armored.hero) { it.copy(conditions = setOf(Condition.PRONE)) }
+        val start = base.copy(state = base.order.startTurn(base.state, 20.0))
+        val actions = actions(armored)
+        val stood = actions.apply(start, "STAND")
+        val dashed = actions.apply(stood, "DASH")
+        assertEquals(30.0, dashed.state.fighters.getValue(armored.hero).movementLeft)
+        assertTrue(thrown.isEmpty())
+    }
+
+    @Test
     fun standNeedsHalfSpeedRemainingAndCannotEscapeGrappledOrZeroSpeed() {
         val start = frame().withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE), movementLeft = 14.0) }
         assertFalse("STAND" in actions().legal(start))
         val grappled = start.withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE, Condition.GRAPPLED), movementLeft = 30.0) }
         assertFalse("STAND" in actions().legal(grappled))
-        assertFalse("STAND" in actions(speed = 0).legal(start))
+        for (key in listOf("STAND", "DASH", "DODGE")) {
+            assertFalse(key in actions(speed = 0).legal(start))
+            assertFalse(key in actions().legal(grappled))
+        }
         val spentAction = start.withUnit(caster.hero) {
             it.copy(movementLeft = 30.0, resources = it.resources + (Resource(Pool.ACTION) to Counter(0, 1)))
         }

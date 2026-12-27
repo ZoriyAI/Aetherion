@@ -115,6 +115,11 @@ current observer's journal projection. Similarity cannot establish facts.
 ## Owner milestone and campaign continuity
 
 Use [the dev.21 criteria](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) throughout dev.18–21.
+Dev.21 is the final pilot before beta, followed by release. Verify complete free campaigns
+with 1, 2, 3 and 4 people sharing one phone, a live AI Architect and a live AI GM.
+Check pause and resume at decisions and across evenings without a human GM or manual repair.
+Beta requires all agreed D&D 2024 mechanics in play. Keep gaps explicit and fix them
+before promoting the build. Keep automated, live-model and human evidence separate.
 During each release, use the research assistant plus available local and cluster helpers.
 Check primary published rules and first-person player and GM accounts independently of Gemini.
 Turn findings into reproducible tests in a real campaign. Keep human acceptance separate.

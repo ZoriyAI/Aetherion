@@ -14,6 +14,8 @@ internal enum class BattleOrder {
     APPROACH,
     RETREAT,
     DISENGAGE,
+    DASH,
+    DODGE,
     END_TURN,
     ACCEPT,
     DECLINE,

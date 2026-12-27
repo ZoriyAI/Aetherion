@@ -9,6 +9,7 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.payMovement
 
 internal class CampaignBattleReducer(
     private val sheet: CharacterSheet,
@@ -18,15 +19,16 @@ internal class CampaignBattleReducer(
     private val dice: DicePort,
 ) {
     private val motion = CampaignBattleMovement(sheet, profile, combat)
+    private val view = CampaignBattleView(sheet, profile, speed)
 
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val ready = frame.copy(healed = null)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON -> strike(ready, order)
             BattleOrder.CURE_SELF -> profile.cure.perform(sheet, ready, combat)
-            BattleOrder.APPROACH, BattleOrder.RETREAT -> motion.move(ready, order)
+            BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
-            BattleOrder.STAND -> stand(ready)
+            BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
             BattleOrder.END_TURN -> advance(ready)
             BattleOrder.TRUCE -> ready.copy(truce = true)
             else -> resolvePending(ready, order)
@@ -93,13 +95,12 @@ internal class CampaignBattleReducer(
         return frame.copy(state = ready, deathSaveDue = false, hit = null, damage = null)
     }
 
-    private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame {
+    private fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        if (order != BattleOrder.STAND) return motion.move(frame, order)
         val actor = frame.order.current
-        val unit = frame.state.fighters.getValue(actor)
-        val cost = CampaignBattleView(sheet, profile, speed).standCost(frame)
+        val cost = view.standCost(frame)
         val upright = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.RemoveCondition(Condition.PRONE))
-        val paid = upright.fighters.getValue(actor).copy(movementLeft = unit.movementLeft - cost)
-        return frame.copy(state = upright.copy(fighters = upright.fighters + (actor to paid)), hit = null, damage = null)
+        return frame.copy(state = upright.payMovement(actor, cost), hit = null, damage = null)
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")

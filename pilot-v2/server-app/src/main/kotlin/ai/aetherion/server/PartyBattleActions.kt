@@ -10,6 +10,7 @@ import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.payMovement
 
 /** ADR-0048: target and resource policy around the existing rules engine. */
 internal class PartyBattleActions(
@@ -28,6 +29,7 @@ internal class PartyBattleActions(
         return when (key) {
             BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.STAND.name -> stand(ready)
+            BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))
             else -> targeted(ready, key.substringBefore(':'), ActorId(key.substringAfter(':')))
         }
     }
@@ -90,11 +92,9 @@ internal class PartyBattleActions(
 
     private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame {
         val actor = frame.order.current
-        val left = frame.state.fighters.getValue(actor).movementLeft - choices.standCost(frame)
+        val cost = choices.standCost(frame)
         val state = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.RemoveCondition(Condition.PRONE))
-        return frame.copy(
-            state = state.copy(fighters = state.fighters + (actor to state.fighters.getValue(actor).copy(movementLeft = left))),
-        )
+        return frame.copy(state = state.payMovement(actor, cost))
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")

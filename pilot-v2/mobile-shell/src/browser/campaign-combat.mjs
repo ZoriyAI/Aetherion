@@ -99,6 +99,7 @@ export function battle(parent, env) {
   const combat = client.view.battle;
   if (!combat) return;
   add(parent,'h3',t('battle'));
+  defensiveFacts(parent,combat,env);
   fact(parent,'person',encounterPerson(client.view,combat),env);
   if (combat.healed != null) fact(parent,'healed',combat.healed,env);
   for (const key of ['round','distance']) fact(parent,key,combat[key],env);
@@ -142,6 +143,10 @@ export function battle(parent, env) {
     const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(action) ? action.replace(/5|10/g,'') : null;
     if (mastery) add(parent,'p',t(mastery + 'Help'));
     const control = button(actions,action,() => send('BATTLE',{order}));
+    if (['DASH','DODGE'].includes(order)) {
+      add(parent,'p',t(order + 'Help')).id = order + '-help';
+      control.setAttribute('aria-describedby',order + '-help');
+    }
     if (separator >= 0) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       control.className = 'target-order';
@@ -161,6 +166,14 @@ export function battle(parent, env) {
     if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
       'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
   }
+}
+function defensiveFacts(parent, combat, env) {
+  const {client} = env;
+  if (combat.movementLeft !== undefined) fact(parent,'battleMovementLeft',combat.movementLeft,env);
+  if (!combat.dodging) return;
+  const name = id => combat.members?.find(member => member.id === id)?.name
+    ?? (id === 'npc' ? encounterPerson(client.view,combat) : client.view.company.heroes.find(hero => hero.seat === id).character);
+  fact(parent,'dodging',combat.dodging.map(name).join(' · '),env);
 }
 function fullHp(view) { return view.runtime && view.runtime.currentHp === view.runtime.maxHp; }
 function spellSaveResult(parent, combat, env) {

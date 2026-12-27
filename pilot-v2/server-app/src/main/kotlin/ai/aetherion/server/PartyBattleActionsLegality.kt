@@ -5,20 +5,25 @@ import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
-import ai.aetherion.rules.masteryAdjustedSpeed
+import ai.aetherion.rules.walkingSpeed
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
 internal class PartyBattleActionsLegality(
     private val sheets: Map<ActorId, CharacterSheet>,
-    private val speeds: Map<ActorId, Int>,
+    speeds: Map<ActorId, Int>,
     private val profile: CampaignBattleProfile,
 ) {
+    private val turns = PartyTurns(sheets, speeds, profile)
+
+    fun speed(frame: CampaignBattleFrame) = turns.speed(frame.order.current)
+
     fun legal(frame: CampaignBattleFrame): List<String> = buildList {
         if (pending(frame)) return@buildList
         val unit = frame.state.fighters.getValue(frame.order.current)
         if (!unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0) {
             addAll(attacks(frame, unit))
             add(BattleOrder.DISENGAGE.name)
+            addAll(frame.defensiveOrders(speed(frame)).map { it.name })
             addAll(cures(frame))
         }
         addAll(spells(frame))
@@ -64,14 +69,7 @@ internal class PartyBattleActionsLegality(
         frame.state.lines[unit.actor.id to target.actor.id]?.directPath == true &&
         unit.instancesOf(Condition.CHARMED).none { it.source == target.actor.id }
 
-    fun standCost(frame: CampaignBattleFrame): Double {
-        val actor = frame.order.current
-        val base = speeds.getValue(actor)
-        val walking = sheets[actor]?.let { CampaignBattleArmor.speed(it, base) } ?: base
-        val unit = frame.state.fighters.getValue(actor)
-        val adjusted = frame.state.masteryAdjustedSpeed(actor, walking.toDouble())
-        return (adjusted - 5 * unit.exhaustionLevel).coerceAtLeast(0.0) / 2.0
-    }
+    fun standCost(frame: CampaignBattleFrame): Double = frame.state.walkingSpeed(frame.order.current, speed(frame)) / 2.0
 
     private fun canStand(frame: CampaignBattleFrame, unit: Combatant): Boolean {
         val blocking = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)

@@ -49,6 +49,7 @@ internal object PartyTacticsCandidates {
         val unit = frame.state.fighters.getValue(actor)
         val state = frame.state.copy(
             fighters = frame.state.fighters + (actor to unit.copy(point = anchor, movementLeft = 0.0)),
+            defensiveActions = frame.state.defensiveActions.copy(movement = emptyMap()),
             version = 0,
             window = null,
             test = null,

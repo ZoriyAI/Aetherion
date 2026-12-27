@@ -22,7 +22,7 @@ internal class InfluenceValidationTest {
             base.copy(window = Reaction(f.trigger, base.version, Effect.Heal(1), 1)),
             base.copy(awaitingConcentration = f.trigger),
             base.copy(fighters = base.fighters - f.npc),
-            base.copy(fighters = base.fighters - f.hero, timedMasteries = TimedMasteries()),
+            base.copy(fighters = base.fighters - f.hero, timedMasteries = TimedMasteries(), defensiveActions = DefensiveActions()),
         )
         for (state in variants) reject(state)
         assertFalse(canInfluence(base, f.hero, f.hero))

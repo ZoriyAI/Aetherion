@@ -44,6 +44,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         if (canAct) {
             addAll(attacks(frame))
             add(BattleOrder.DISENGAGE)
+            addAll(frame.defensiveOrders(baseSpeed(frame)))
             if (profile.cure.available(sheet, frame)) add(BattleOrder.CURE_SELF)
         }
     }
@@ -65,9 +66,12 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         if (canStand(frame)) add(BattleOrder.STAND)
     }
 
+    fun baseSpeed(frame: CampaignBattleFrame): Double =
+        (if (frame.order.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else profile.npcSpeed).toDouble()
+
     fun standCost(frame: CampaignBattleFrame): Double {
         val unit = frame.state.fighters.getValue(frame.order.current)
-        val base = if (frame.order.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else profile.npcSpeed
+        val base = baseSpeed(frame).toInt()
         return ((base - 5 * unit.exhaustionLevel).coerceAtLeast(0) / 2).toDouble()
     }
 
@@ -104,6 +108,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
             },
             "legal" to choices, "outcome" to outcome(frame),
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
-            (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap())
+            (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) + frame.defenseView(choices, ended(frame))
     }
 }

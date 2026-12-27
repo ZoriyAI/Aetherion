@@ -1,8 +1,8 @@
 # Aetherion Pilot 2.0
 
-В ветке dev.20 проверяем [три боевых заговора](docs/adr/ADR-0075-campaign-cantrips.md) и [личные покупки за общим телефоном](docs/adr/ADR-0076-private-purchase-history.md). [Как играть в опубликованную dev.19.1](../docs/pilot-2.0/LAUNCH-dev.19.1-RU.md).
+В ветке dev.20 проверяем [Рывок и Уклонение](docs/adr/ADR-0077-defensive-turns.md), [продолжение боя после перерыва](../docs/pilot-2.0/STATUS-dev.20-RU.md), [три боевых заговора](docs/adr/ADR-0075-campaign-cantrips.md) и [личные покупки за общим телефоном](docs/adr/ADR-0076-private-purchase-history.md). [Как играть в опубликованную dev.19.1](../docs/pilot-2.0/LAUNCH-dev.19.1-RU.md).
 
-[Рубеж dev.21](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](docs/adr/ADR-0046-campaign-history.md) · Работа над dev.18.
+[Рубеж dev.21](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) · [Что сохраняет игра и как проверить продолжение](docs/adr/ADR-0046-campaign-history.md) · Последний пилот dev.21 → бета → релиз.
 
 [Запуск dev.18](../docs/pilot-2.0/LAUNCH-dev.18-RU.md) · [Проверка каталога и кампании](docs/architecture/GEMINI-07-REVIEW-RU.md). Ниже сохранены предыдущие этапы.
 

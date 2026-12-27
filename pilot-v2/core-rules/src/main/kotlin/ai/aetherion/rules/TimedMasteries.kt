@@ -32,9 +32,14 @@ fun CombatState.applyTimedMastery(source: ActorId, target: ActorId, mastery: Wea
     val effect = TimedMasteryEffect(source, target, mastery, expires)
     val previous = timedMasteries.effects.filterNot { it.source == source && it.target == target && it.mastery == mastery }
     val next = copy(timedMasteries = timedMasteries.copy(effects = previous.toSet() + effect))
-    if (mastery != WeaponMastery.SLOW || hasSlow(target)) return next
+    if (mastery != WeaponMastery.SLOW || hasSlow(target)) return next.reconcileDefensiveActions(this)
     val unit = fighters.getValue(target)
-    return next.replace(unit.copy(movementLeft = (unit.movementLeft - SLOW_FEET).coerceAtLeast(0.0)))
+    val adjusted = if (target in defensiveActions.movement) {
+        next
+    } else {
+        next.copy(fighters = next.fighters + (target to unit.copy(movementLeft = (unit.movementLeft - SLOW_FEET).coerceAtLeast(0.0))))
+    }
+    return adjusted.reconcileDefensiveActions(this)
 }
 
 /** Applies only the mastery reduction; the existing condition rules still apply separately. */
@@ -55,6 +60,7 @@ internal fun CombatState.startMasteryTurn(actor: ActorId): CombatState {
         }
     }.toSet()
     return copy(timedMasteries = TimedMasteries(actor, timing.turnsStarted + (actor to started), remaining))
+        .reconcileDefensiveActions(this)
 }
 
 internal fun CombatState.masteryAttackModifiers(trigger: Trigger): List<Modifier> = buildList {

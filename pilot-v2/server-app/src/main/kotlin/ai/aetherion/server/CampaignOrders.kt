@@ -10,6 +10,8 @@ private val battleProposals = mapOf(
     BattleOrder.APPROACH to "шагнуть ближе",
     BattleOrder.RETREAT to "отступить на шаг",
     BattleOrder.DISENGAGE to "использовать Отход",
+    BattleOrder.DASH to "потратить действие на Рывок",
+    BattleOrder.DODGE to "потратить действие на Уклонение",
     BattleOrder.END_TURN to "завершить ход",
     BattleOrder.STAND to "встать",
     BattleOrder.CURE_SELF to "потратить действие и ячейку на лечение себя",

@@ -103,6 +103,8 @@ private fun partyReaction(cmd: CampaignCommand): String {
 
 private val selfPrompts = mapOf(
     "DISENGAGE" to "Использовать Отход и потратить действие?",
+    "DASH" to "Использовать Рывок и потратить действие?",
+    "DODGE" to "Использовать Уклонение и потратить действие?",
     "STAND" to "Встать, потратив часть перемещения?",
     "END_TURN" to "Завершить ход?",
 )
