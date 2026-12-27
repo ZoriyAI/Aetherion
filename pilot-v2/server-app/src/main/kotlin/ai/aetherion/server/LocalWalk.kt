@@ -7,25 +7,26 @@ internal class LocalWalk(private val director: StoryPort, private val audit: Dra
     fun propose(game: CampaignSessionV2, line: HeroLine, offer: ActivityOffer, operation: String): CampaignSessionV2 {
         val road = game.journey ?: CampaignJourney()
         require(game.canTravelTogether())
-        val choice = if (offer.kind == "RETURN") {
+        val proposal = if (offer.kind == "WALK") generate(game, line) else null
+        val choice = if (proposal == null) {
             val path = requireNotNull(road.paths.singleOrNull { it.other(road.current) == offer.reply })
             WalkChoice(line, offer.reply, path, null, emptyList())
         } else {
             val next = "place:$operation"
-            val district = generate(game, line)
-            WalkChoice(line, next, Footpath(road.current, next, district.second), district.first, emptyList())
+            WalkChoice(line, next, Footpath(road.current, next, proposal.feet), proposal.district, emptyList())
         }
         return game.copy(
             base = game.base.copy(answer = null, pending = line, lastRoll = null),
             activity = ActivityKind.WALK,
             journey = road.copy(walk = choice),
+            placeHistory = (game.placeHistory ?: proposal?.past?.let { PlaceHistory() })?.copy(departingDraft = proposal?.past?.draft),
         )
     }
 
-    private fun generate(game: CampaignSessionV2, line: HeroLine): Pair<District, Int> {
+    private fun generate(game: CampaignSessionV2, line: HeroLine): DistrictProposal {
         val places = game.journey?.away.orEmpty().values + game.district()
         val group = game.base.story.group
-        val context = trialJson.createObjectNode().put("localPassage", true)
+        val context = trialJson.createObjectNode().put("localPassage", true).put("placeMemory", true)
             .put("premise", group.premise).put("from", game.base.story.world.place).put("current", line.words)
         val names = places.map { it.place }
         val previous = places.flatMap { place -> place.people.keys().map { place.resident(it) } }
@@ -33,7 +34,7 @@ internal class LocalWalk(private val director: StoryPort, private val audit: Dra
         context.set<ObjectNode>("formerResidents", trialJson.valueToTree(previous))
         return ArchitectGeneration(director, audit).validated(context) { raw ->
             val result = parseDistrict(group, game.base.story.world, raw)
-            val destination = SceneResidents.normalizeName(result.first.place)
+            val destination = SceneResidents.normalizeName(result.district.place)
             if (names.any { destination.equals(SceneResidents.normalizeName(it), ignoreCase = true) }) {
                 throw InvalidCampaignDraft("USE_KNOWN_PATH")
             }
@@ -66,7 +67,12 @@ internal fun CampaignSessionV2.decideWalk(cmd: CampaignCommand): CampaignSession
     val ready = base.copy(pending = null)
     if (cmd.verb == CampaignVerb.CANCEL) {
         val note = Narration(NarrationKind.ANSWER, "Группа осталась на месте. Время не изменилось.", "")
-        return copy(base = ready.transferTo(initiator).copy(answer = note), activity = null, journey = road.copy(walk = null))
+        return copy(
+            base = ready.transferTo(initiator).copy(answer = note),
+            activity = null,
+            journey = road.copy(walk = null),
+            placeHistory = placeHistory?.copy(departingDraft = null),
+        )
     }
     val agreed = choice.agreed + cmd.seat
     val next = walkOrder(initiator).getOrNull(agreed.size)
@@ -84,7 +90,7 @@ private fun CampaignSessionV2.arrive(road: CampaignJourney, choice: WalkChoice):
     val visited = road.copy(current = choice.destination, away = changes, paths = roads, walk = null)
     val scene = place.setting(base.story.world)
     val description = if (choice.draft != null) place.opening else "Группа вернулась в знакомое место."
-    val entry = record(choice.request, "Путь занял $minutes мин. Вы прибыли в " + place.place.take(510) + ".", description)
+    val entry = record(choice.request, place.place.take(510).trimEnd('.') + ". Путь занял $minutes мин.", description)
     val resumed = entry.transferTo(choice.request.seat).copy(story = entry.story.copy(world = scene), answer = entry.answer)
     return copy(
         base = resumed,

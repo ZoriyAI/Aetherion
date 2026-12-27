@@ -67,7 +67,7 @@ private fun writeImportAndAssertReopen(path: Path, backups: Path, save: ai.aethe
         }
         assertNotNull(storage.gameId(save.campaignId))
     }
-    assertEquals("8", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
+    assertEquals("9", queryTestText(path, "SELECT max(version) FROM flyway_schema_history"))
     val backup = Files.list(backups).use { it.toList().single() }
     assertEquals("2", queryTestText(backup, "SELECT max(version) FROM flyway_schema_history"))
     assertEquals("8", queryTestText(backup, "SELECT state_version FROM campaign_saves"))

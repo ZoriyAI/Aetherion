@@ -20,18 +20,36 @@ INFLUENCE_WORDS = "Предлагаю прекратить плату и сна�
 INFLUENCE_REPLY = dict(reception="HESITANT", attitude="HOSTILE", skill="PERSUASION", repeat="NEW",
                        onAgreement="Ладно, сначала выясним, кому принадлежит сбор.",
                        onRefusal="Нет, я не стану обсуждать право на сбор.")
+OPENING_ACCOUNT = "Ночью я видел, как речная вода поднялась до третьей зарубки на столбе."
+MARKET_ACCOUNT = "Вчера я заметила свежую трещину на камне под рыночными перилами."
+RETURN_CHANGE = "Эрн вывесил сверенный список лодок рядом с городской доской."
+RETURN_OPPORTUNITY = "Можно спросить Эрна о лодках из нового списка."
+NEWS_QUESTION = "Что изменилось в городе за последние три дня?"
 
 
 def respond(role, context):
+    encoded = json.dumps(context, ensure_ascii=False)
+    assert all(account not in encoded for account in (OPENING_ACCOUNT, MARKET_ACCOUNT)), "Private witness account leaked to model"
     if role == "ARCHITECT":
+        if context.get("placeReturn"):
+            assert set(context) == {"placeReturn", "place", "opening", "elapsedMinutes", "returnResidents", "priorChange"}
+            assert context["place"] == "Площадь" and context["opening"] == "У городской доски стоит Эрн."
+            assert type(context["elapsedMinutes"]) is int and context["elapsedMinutes"] >= 66
+            assert context["returnResidents"] == {"OPENING": {"person": "Эрн", "need": "Сверить список лодок"}}
+            assert context["priorChange"] == ""
+            return dict(witness="OPENING", change=RETURN_CHANGE, opportunity=RETURN_OPPORTUNITY)
+        past = (dict(pastWitness="OPENING", pastHours="12", pastAccount=MARKET_ACCOUNT if context.get("localPassage") else OPENING_ACCOUNT)
+                if context.get("placeMemory") is True else {})
         if context.get("localPassage"):
             assert context["from"] == "Площадь" and "набережную" in context["current"]
             return dict(place="Рыночная набережная", person="Рада", need="Собрать плату", feet="900",
                         opening="У проходного двора Ян рассыпал кладь. Рада и Лея стоят поодаль.",
-                        secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Продать кинжал")
+                        secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Продать кинжал",
+                        **past)
         return dict(place="Площадь", person="Эрн", need="Сверить список лодок",
                     opening="У городской доски стоит Эрн.", central="Спросить о пароме", side="Послушать мельницу",
-                    secondPerson="", secondNeed="", thirdPerson="", thirdNeed="")
+                    secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
+                    **past)
     if role == "ACTIVITY":
         words = context["current"]
         if "набережную" in words:
@@ -77,6 +95,14 @@ def respond(role, context):
         return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
     assert role == "GM"
     line = context["current"]
+    if line["kind"] == "QUESTION" and line["words"] == NEWS_QUESTION:
+        assert "newsTopics" in context, "Step 3 requires addressed newsTopics, not a generic answer"
+        assert context["newsTopics"] == {"NEWS_OPENING": "Эрн"}
+        assert "localChange" not in context or not context["localChange"]
+        return dict(kind="NEWS_OPENING", reply="", development="")
+    if line["kind"] == "FOLLOW" and line["thread"] == "CENTRAL":
+        assert all(text in json.dumps(context["localChange"], ensure_ascii=False)
+                   for text in (RETURN_CHANGE, RETURN_OPPORTUNITY)), "Return change absent from next GM context"
     if line["kind"] == "QUESTION" and ("купили" in line["words"] or "о помощи у двора" in line["words"]):
         key = "MY_AID_AND_PURCHASES" if "купили" in line["words"] else (
             "ASK_SECOND" if line["words"].startswith("Ян") else "ASK_OPENING")
@@ -101,8 +127,11 @@ class Provider(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         schema = body["response_format"]["json_schema"]
         role = schema["name"]
-        answer = respond(role, json.loads(body["messages"][1]["content"]))
         self.server.calls.append(role)
+        context = json.loads(body["messages"][1]["content"])
+        if role == "ARCHITECT" and not context.get("placeReturn"):
+            self.server.place_memory.append(context.get("placeMemory") is True)
+        answer = respond(role, context)
         props = schema["schema"]["properties"]
         answer = {k: answer[k] for k in props}
         assert all("enum" not in props[k] or v in props[k]["enum"] for k, v in answer.items())
@@ -164,7 +193,7 @@ def first(p):
     heroes = [dict(seat="p1", character="Ари", basis="BARD", skin=None),
               dict(seat="p2", character="Бран", basis="WIZARD", skin=None)]
     p.step("CREATE", starter="p1", heroes=heroes, premise=PREMISE)
-    p.step("ACCEPT")
+    p.opening = p.step("ACCEPT")
     assert stored(p.folder)[1]["base"]["story"]["group"]["premise"] == PREMISE
     p.mark(1, "PASS", "World persisted from premise")
     for seat, spell, skills in [("p1", WORD, ["PERCEPTION", "PERSUASION", "INSIGHT"]), ("p2", BOLT, ["ARCANA", "HISTORY"])]:
@@ -173,9 +202,7 @@ def first(p):
         assert p.view["selectedSpells"] == [spell]
     p.mark(2, "PASS", "Two server sheets, Bard and Wizard")
     p.uncover("p1")
-    p.say("Что изменилось в городе за последние три дня?", "QUESTION")
-    assert p.view["answer"]["kind"] == "ANSWER"
-    p.mark(3, "BLOCKED", "Question delivered, no 3-day simulation proved")
+    witness_news(p)
     for seat in ["p1", "p2"]:
         p.uncover(seat)
         for thread in ["CENTRAL", "SIDE"]:
@@ -221,16 +248,26 @@ def first(p):
 
 def walk(p, words, origin, target):
     assert p.view["seat"] == "p2"
+    returning = target == "Площадь"
+    architects = p.model.calls.count("ARCHITECT")
     old = p.view["minute"]
     p.say(words)
     road = p.view["activity"]
     assert (road["from"], road["to"], road["feet"], road["minutes"]) == (origin, target, 900, 3)
     assert p.view["world"]["place"] == origin
+    assert p.model.calls.count("ARCHITECT") == architects + (0 if returning else 1)
     p.resume()
     p.resume(p.step("CONFIRM"))
     p.uncover("p1")
     assert p.view["pending"] is None and p.view["minute"] == old and p.view["activity"] == road
-    p.resume(p.step("CONFIRM"))
+    assert p.model.calls.count("ARCHITECT") == architects + (0 if returning else 1)
+    arrival = p.step("CONFIRM")
+    assert p.model.calls.count("ARCHITECT") == architects + 1
+    p.resume(arrival)
+    if returning:
+        p.returned = arrival
+        development = stored(p.folder)[1]["base"]["story"]["history"][-1]["gm"]["development"]
+        assert all(text in development for text in (RETURN_CHANGE, RETURN_OPPORTUNITY)), "Step 24 arrival must show change and opportunity"
     p.uncover("p2")
     assert p.view["world"]["place"] == target and p.view["minute"] == old + 3
     with shared["database"](p.folder) as db:
@@ -238,6 +275,34 @@ def walk(p, words, origin, target):
                           "ORDER BY object_key").fetchall()
     here = stored(p.folder)[1]["journey"]["current"]
     assert rows == [("hero:p1", here), ("hero:p2", here)]
+
+
+def place_reports(p):
+    with shared["database"](p.folder) as db:
+        return db.execute("SELECT object_key,witness_key,place_key,source,minute,account,opportunity "
+                          "FROM campaign_place_report_trail ORDER BY revision").fetchall()
+
+
+def witness_news(p):
+    before, calls = stored(p.folder)[1], list(p.model.calls)
+    assert all(text not in json.dumps(p.view["world"], ensure_ascii=False) for text in (OPENING_ACCOUNT, MARKET_ACCOUNT))
+    question = p.say(NEWS_QUESTION, "QUESTION")
+    assert p.model.calls == calls + ["GM"] and p.model.place_memory == [True], "Step 3 requires accepted placeMemory contract"
+    assert p.view["answer"]["kind"] == "ANSWER" and p.view["answer"]["development"] == ""
+    assert "Эрн" in p.view["answer"]["reply"] and OPENING_ACCOUNT in p.view["answer"]["reply"]
+    assert MARKET_ACCOUNT not in p.view["answer"]["reply"]
+    after = stored(p.folder)[1]
+    for key in ("minute", "actors", "residents", "party", "journey"):
+        assert after.get(key) == before.get(key), ("Step 3 spent state", key)
+    assert after["base"]["story"] == before["base"]["story"], "A question must not create public fiction"
+    report = "report:" + p.opening["operation"]
+    assert place_reports(p) == [(report, "resident:opening", "place:opening", "BEFORE", -720, OPENING_ACCOUNT, "")]
+    hearings = after["placeHistory"]["hearings"]
+    assert len(hearings) == len(before["placeHistory"]["hearings"]) + 1
+    assert hearings[-1] == dict(operation=question["operation"], revision=question["expected"] + 1,
+                                witness="OPENING", place="place:opening", reports=[report])
+    p.resume(question)
+    p.mark(3, "PASS", "Ern recalls his persisted 12-hour witness report; exact observer/source audit, no public/model leak, no time/resources or replay calls")
 
 
 def check_aid(p):
@@ -453,11 +518,18 @@ def second(p):
     assert "нет личного свидетельства" in p.view["answer"]["reply"] and "кладь" not in p.view["answer"]["reply"]
     check_aid(p)
     check_title(p, "p1")
-    assert p.model.calls.count("ARCHITECT") == 2
+    assert p.model.calls.count("ARCHITECT") == 3 and p.model.place_memory == [True, True]
     p.mark(23, "PASS", "Beneficiary remembers, uninvolved resident in previous district does not, original route reused")
     p.say("Теперь хотим узнать, что случилось с рекой.", "FOLLOW", "CENTRAL")
     assert stored(p.folder)[1]["base"]["story"]["history"][-1]["hero"]["kind"] == "FOLLOW"
-    p.mark(24, "BLOCKED", "Voluntary return recorded, no evolving ferry simulation")
+    reports = place_reports(p)
+    assert len(reports) == 3 and [r[3] for r in reports] == ["BEFORE", "BEFORE", "RETURN"]
+    assert reports[1][1:] == ("resident:opening:" + p.market.split(":")[1], p.market, "BEFORE", -717, MARKET_ACCOUNT, "")
+    assert reports[-1] == ("report:" + p.returned["operation"], "resident:opening", "place:opening", "RETURN",
+                           p.view["minute"], RETURN_CHANGE, RETURN_OPPORTUNITY)
+    assert p.model.calls.count("ARCHITECT") == 3
+    p.resume()
+    p.mark(24, "PASS", "Stable opening revisited after refusal and one-hour rest; one witness-bound public change/opportunity persisted on final agreement, visible on arrival and next GM context, replay safe")
     p.say("Хочу узнать у свидетеля, кто владеет складской лодкой, и обсудить условия.")
     p.resume()
     p.mark(25, "BLOCKED", "Free speech recorded, no typed boat service")
@@ -469,6 +541,7 @@ def main():
     root.mkdir(mode=0o700)
     model = HTTPServer(("127.0.0.1", 0), Provider)
     model.calls = []
+    model.place_memory = []
     threading.Thread(target=model.serve_forever, daemon=True).start()
     try:
         env = dict(os.environ, AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="scripted-tides",

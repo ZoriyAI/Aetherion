@@ -63,14 +63,7 @@ class LocalStoryAdapter(
 
     private fun request(role: StoryRole, context: String): Map<String, Any> {
         val data = json.readTree(context)
-        val passage = role == StoryRole.ARCHITECT && data.path("localPassage").asBoolean()
-        val ensemble = role == StoryRole.ARCHITECT && data.path("sceneResidents").asBoolean()
-        val fields = when {
-            LocalInfluenceStory.isAssessment(role, data) -> LocalInfluenceStory.FIELDS
-            passage -> LocalJourneyStory.PASSAGE_FIELDS
-            ensemble -> role.fields + NEIGHBOURS
-            else -> role.fields
-        }
+        val fields = responseFields(role, data)
         val properties = fields.associateWith { field -> fieldSchema(role, field, data) }
         val schema = mapOf("type" to "object", "properties" to properties, "required" to fields, "additionalProperties" to false)
         val format = mapOf("name" to role.name, "strict" to true, "schema" to schema)
@@ -94,6 +87,19 @@ class LocalStoryAdapter(
         )
     }
 
+    private fun responseFields(role: StoryRole, data: JsonNode): List<String> {
+        val passage = role == StoryRole.ARCHITECT && data.path("localPassage").asBoolean()
+        val ensemble = role == StoryRole.ARCHITECT && data.path("sceneResidents").asBoolean()
+        val baseFields = when {
+            LocalInfluenceStory.isAssessment(role, data) -> LocalInfluenceStory.FIELDS
+            LocalPlaceHistoryStory.isReturn(role, data) -> LocalPlaceHistoryStory.RETURN_FIELDS
+            passage -> LocalJourneyStory.PASSAGE_FIELDS
+            ensemble -> role.fields + NEIGHBOURS
+            else -> role.fields
+        }
+        return baseFields + if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
+    }
+
     private fun tokenLimit(role: StoryRole, data: JsonNode) = when {
         LocalInfluenceStory.isAssessment(role, data) -> 320
         role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
@@ -102,14 +108,17 @@ class LocalStoryAdapter(
 
     private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
         if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
-        val allowed = when (role) {
-            StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
-            StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
-            StoryRole.CHECK -> CHECK_ENUMS[field]
-            StoryRole.TACTIC -> LocalInfluenceStory.choices(data)
-            StoryRole.ACTIVITY -> activityChoices(field, data)
-        }
+        LocalPlaceHistoryStory.fieldSchema(role, field, data)?.let { return it }
+        val allowed = choices(role, field, data)
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
+    }
+
+    private fun choices(role: StoryRole, field: String, data: JsonNode) = when (role) {
+        StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
+        StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
+        StoryRole.CHECK -> CHECK_ENUMS[field]
+        StoryRole.TACTIC -> LocalInfluenceStory.choices(data)
+        StoryRole.ACTIVITY -> activityChoices(field, data)
     }
 
     private fun activityChoices(field: String, data: JsonNode): List<String>? =
@@ -120,7 +129,8 @@ class LocalStoryAdapter(
         val market = data.path("marketTopics").fieldNames().asSequence()
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
-        return listOf("ANSWER") + market + memory
+        val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
+        return listOf("ANSWER") + market + memory + news
     }
 
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"

@@ -47,13 +47,18 @@ internal class CampaignSpeech(
         classify(state, line, cmd.operation)?.let { return it }
         val context = context(id, state, line)
         val raw = director.propose(StoryRole.GM, context)
-        val proposed = modelOutput {
-            if (line.kind == MoveKind.QUESTION) {
-                CampaignMarketAnswers(state, engine).answer(raw, line)
-            } else {
-                decodeStory(raw, Narration::class.java)
+        if (line.kind == MoveKind.QUESTION) {
+            return modelOutput {
+                val offer = decodeStory(raw, SceneOffer::class.java)
+                if (offer.kind.startsWith("NEWS_")) {
+                    PlaceNews(state, line).answer(offer, cmd)
+                } else {
+                    val answer = CampaignMarketAnswers(state, engine).answer(offer, line)
+                    state.copy(base = base.respond(line, director, context, answer))
+                }
             }
         }
+        val proposed = modelOutput { decodeStory(raw, Narration::class.java) }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
@@ -68,11 +73,9 @@ internal class CampaignSpeech(
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
+        state.includeLocalChange(tree)
         if (line.kind == MoveKind.QUESTION) {
-            val memory = AidMemory(state, engine, line).topics()
-            if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
-            val topics = CampaignMarketAnswers(state, engine).topics()
-            if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
+            state.addQuestionTopics(tree, engine, line)
         }
         if (state.battle != null) tree.put("duelClosed", true)
         tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))
@@ -216,4 +219,13 @@ private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<St
         put("place", world.place)
         put("vendors", items.mapValues { (kind, ids) -> describe(requireNotNull(allowed[kind])) + ("items" to ids) })
     }
+}
+
+private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: CampaignBattle, line: HeroLine) {
+    val news = PlaceNews(this, line).topics()
+    if (news.isNotEmpty()) tree.set<ObjectNode>("newsTopics", trialJson.valueToTree(news))
+    val memory = AidMemory(this, engine, line).topics()
+    if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
+    val topics = CampaignMarketAnswers(this, engine).topics()
+    if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
 }

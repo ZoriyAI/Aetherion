@@ -11,7 +11,7 @@ internal object LocalJourneyStory {
             StoryRole.GM -> if (hasMemoryTopics(data)) role.task + MEMORY_TASK else role.task
             else -> role.task
         }
-        return role.instruction(fields, task)
+        return role.instruction(fields, LocalPlaceHistoryStory.task(role, data, task))
     }
 
     private fun hasJourney(data: JsonNode) = data.has("paths") ||

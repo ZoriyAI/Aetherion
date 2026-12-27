@@ -31,6 +31,9 @@ internal object CampaignObjects {
         places.forEach { (id, site) -> addAll(residents(id, site)) }
         addAll(heroes(state))
         addAll(roadsAndDeeds(state))
+        state.placeHistory?.reports?.forEach {
+            add(image(it.key(), "PLACE_REPORT", it.image(), parent = residentId(it.place, it.witness)))
+        }
     }
 
     private fun heroes(state: CampaignSessionV2) = buildList {

@@ -5,7 +5,10 @@ import ai.aetherion.rules.HeroArmorTable
 private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
     val view = base.publicView(table)
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
-    return view + ("people" to residents.publicPeople(base.story.world))
+    val world = base.story.world
+    val people = view + ("people" to residents.publicPeople(world))
+    val latest = placeHistory?.publicChange(here()) ?: return people
+    return people + ("world" to world.copy(opening = latest.account + " " + latest.opportunity))
 }
 
 internal fun CampaignSessionV2.publicView(engine: CampaignBattle): Map<String, Any?> {

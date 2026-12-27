@@ -23,7 +23,11 @@ internal class CampaignPlay(
             val next = state.enter(cmd, director, audit)
             return { next }
         }
-        if (state.journey?.awaitingDecision() == true) return { state.decideJourney(cmd) }
+        if (state.journey?.awaitingDecision() == true) {
+            val next = state.decideJourney(cmd)
+            val arrived = PlaceReturn(director, audit).observe(state, next, cmd)
+            return { arrived }
+        }
         if (cmd.verb == CampaignVerb.CONTINUE) {
             cmd.fields()
             return { state }

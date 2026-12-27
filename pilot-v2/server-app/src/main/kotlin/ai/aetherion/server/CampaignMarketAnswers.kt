@@ -16,8 +16,7 @@ internal class CampaignMarketAnswers(private val state: CampaignSessionV2, priva
         }
     }
 
-    fun answer(raw: String, line: HeroLine): Narration {
-        val response = decodeStory(raw, SceneOffer::class.java)
+    fun answer(response: SceneOffer, line: HeroLine): Narration {
         require(response.development.isEmpty())
         val memory = AidMemory(state, engine, line).answer(response.kind)
         val text = if (memory != null) {

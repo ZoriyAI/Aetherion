@@ -13,6 +13,7 @@ private val missingText = setOf(
     "неизвестно", "нет данных", "не указано", "пусто", "отсутствует",
 )
 private val draftFields = StoryRole.ARCHITECT.fields.toSet()
+internal val pastFields = setOf("pastWitness", "pastHours", "pastAccount")
 private val neighbourFields = setOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
 private val invisibleDraftCharacters = Regex("[\\p{M}\\p{Z}\\p{C}\\u115F\\u1160\\u2800\\u3164\\uFFA0]")
 
@@ -27,12 +28,26 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     draftRequirement(node is ObjectNode, "OBJECT_REQUIRED")
     val objectNode = node as ObjectNode
     val fields = objectNode.fieldNames().asSequence().toSet()
-    draftRequirement((fields - draftFields - neighbourFields).isEmpty(), "UNKNOWN_FIELD")
+    draftRequirement((fields - draftFields - neighbourFields - pastFields).isEmpty(), "UNKNOWN_FIELD")
     draftFields.forEach { draftRequirement(it in fields, "MISSING_FIELD:$it") }
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
     val stated = monetaryTerms(group.premise)
     draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
+    val cast = draftCast(objectNode, world)
+    return CampaignSessionV2(
+        CampaignSessionV1.initial(group, world),
+        emptyMap(),
+        0,
+        null,
+        null,
+        null,
+        residents = cast,
+        placeHistory = parsePast(objectNode, cast),
+    )
+}
+
+private fun draftCast(objectNode: ObjectNode, world: Setting): SceneResidents {
     val second = draftNeighbour(objectNode, "second")
     val third = draftNeighbour(objectNode, "third")
     draftRequirement(third == null || second != null, "RESIDENT_GAP")
@@ -42,7 +57,7 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     } catch (failure: IllegalArgumentException) {
         throw InvalidCampaignDraft("DUPLICATE_RESIDENT", failure)
     }
-    return CampaignSessionV2(CampaignSessionV1.initial(group, world), emptyMap(), 0, null, null, null, residents = SceneResidents(people))
+    return SceneResidents(people)
 }
 
 private fun draftSetting(node: ObjectNode): Setting {
@@ -71,7 +86,7 @@ private fun draftNeighbour(node: ObjectNode, key: String): Neighbour? {
     return Neighbour(person, need)
 }
 
-private fun draftText(node: ObjectNode, field: String, limit: Int) {
+internal fun draftText(node: ObjectNode, field: String, limit: Int) {
     val text = node.path(field).textValue()
     try {
         text.publicLine(limit)
@@ -86,12 +101,23 @@ private fun draftText(node: ObjectNode, field: String, limit: Int) {
 private fun comparable(node: ObjectNode, field: String) =
     Normalizer.normalize(node.path(field).textValue(), Normalizer.Form.NFKC).trim().replace(Regex("\\s+"), " ").lowercase()
 
-private fun draftRequirement(valid: Boolean, reason: String) {
+/** A repeated public field adds no witness evidence. No semantic inference is attempted. */
+internal fun distinctPast(node: ObjectNode) {
+    fun normalized(key: String) = comparable(node, key).trimEnd('.', '!', '?', '…')
+    val account = normalized("pastAccount")
+    val public = node.fieldNames().asSequence().filterNot { it in pastFields || it == "feet" }
+    draftRequirement(public.none { normalized(it) == account }, "REPEATED_PAST")
+}
+
+internal fun draftRequirement(valid: Boolean, reason: String) {
     if (!valid) throw InvalidCampaignDraft(reason)
 }
 
 /** A new district cannot replace world threads or define prices. The campaign owns those values. */
-internal fun parseDistrict(group: Company, world: Setting, raw: String): Pair<District, Int> {
+@JvmRecord
+internal data class DistrictProposal(val district: District, val feet: Int, val past: PlaceHistory?)
+
+internal fun parseDistrict(group: Company, world: Setting, raw: String): DistrictProposal {
     draftRequirement(raw.length in 2..8192, "DOCUMENT_SIZE")
     val node = try {
         trialJson.readTree(raw) as? ObjectNode ?: throw InvalidCampaignDraft("OBJECT_REQUIRED")
@@ -99,7 +125,7 @@ internal fun parseDistrict(group: Company, world: Setting, raw: String): Pair<Di
         throw InvalidCampaignDraft("MALFORMED_JSON")
     }
     val required = setOf("place", "person", "need", "opening", "feet") + neighbourFields
-    draftRequirement(node.fieldNames().asSequence().toSet() == required, "DISTRICT_FIELDS")
+    draftRequirement(node.fieldNames().asSequence().toSet() - pastFields == required, "DISTRICT_FIELDS")
     draftRequirement(node.all { it.isTextual }, "TEXT_REQUIRED")
     val feet = node.remove("feet").textValue()
     draftRequirement(feet in (FEET_PER_MINUTE..3000 step FEET_PER_MINUTE).map(Int::toString), "INVALID_DISTANCE")
@@ -108,5 +134,5 @@ internal fun parseDistrict(group: Company, world: Setting, raw: String): Pair<Di
     draftText(node, "need", 240)
     node.put("central", world.central).put("side", world.side)
     val generated = parseCampaignDraft(group, node.toString())
-    return generated.district() to feet.toInt()
+    return DistrictProposal(generated.district(), feet.toInt(), generated.placeHistory)
 }

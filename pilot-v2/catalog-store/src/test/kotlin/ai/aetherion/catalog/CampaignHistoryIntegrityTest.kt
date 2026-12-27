@@ -25,7 +25,7 @@ class CampaignHistoryIntegrityTest {
             val image = assertThrows(SQLException::class.java) { insertIntegrityVersion(connection, value) }
             assertTrue(image.message.orEmpty().contains("object version state must be a JSON object"))
         }
-        assertEquals("8", queryTestText(connection, "SELECT max(version) FROM flyway_schema_history"))
+        assertEquals("9", queryTestText(connection, "SELECT max(version) FROM flyway_schema_history"))
         assertEquals("1", queryTestText(connection, "SELECT count(*) FROM campaign_object_versions"))
     }
 

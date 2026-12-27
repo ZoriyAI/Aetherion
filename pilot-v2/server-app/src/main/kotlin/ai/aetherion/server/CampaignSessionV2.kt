@@ -33,6 +33,7 @@ internal data class CampaignSessionV2(
     val market: CampaignMarket? = null,
     val journey: CampaignJourney? = null,
     val parleys: ParleyBook? = null,
+    val placeHistory: PlaceHistory? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -70,6 +71,7 @@ internal data class CampaignSessionV2(
         validateLocalEncounter()
         journey?.validate(this, engine.residentMaximum)
         validateRally()
+        placeHistory?.validate(this)
         parleys?.validate(this, engine)
         require(tacticalPlan == null || party != null)
         require(equipped.all { (seat, item) -> seat == item.owner })

@@ -12,7 +12,7 @@ internal fun campaignDraft(
     editing: CampaignSessionV2? = null,
     audit: DraftAudit = DraftAudit.NONE,
 ): CampaignSessionV2 {
-    val context = trialJson.valueToTree<ObjectNode>(group).put("sceneResidents", true)
+    val context = trialJson.valueToTree<ObjectNode>(group).put("sceneResidents", true).put("placeMemory", true)
     if (editing != null) {
         require(editing.base.phase == CampaignPhase.DRAFT)
         context.set<ObjectNode>(
@@ -39,16 +39,19 @@ internal fun revise(state: CampaignSessionV2, cmd: CampaignCommand, director: St
         CampaignVerb.REJECT -> state.copy(
             base = base.copy(phase = CampaignPhase.REJECTED, previous = emptyList()),
             residents = SceneResidents(),
+            placeHistory = null,
         )
         CampaignVerb.ACCEPT -> state.copy(
             base = base.copy(phase = CampaignPhase.PLAY, previous = emptyList()),
             residents = cast.copy(previous = emptyList()),
+            placeHistory = state.placeHistory?.let { it.establish(FIRST_PLACE, 0, it.draft, cmd) },
         )
         CampaignVerb.UNDO -> {
             val last = requireNotNull(base.previous.lastOrNull())
             state.copy(
                 base = base.copy(story = Evening(last.group, last.world, emptyList()), previous = base.previous.dropLast(1)),
                 residents = SceneResidents(cast.previous.last(), cast.previous.dropLast(1)),
+                placeHistory = state.placeHistory?.let { it.copy(draft = it.previous.last(), previous = it.previous.dropLast(1)) },
             )
         }
         else -> throw IllegalArgumentException()
@@ -66,5 +69,11 @@ private fun editDraft(state: CampaignSessionV2, cmd: CampaignCommand, director: 
     return edited.copy(
         base = edited.base.copy(previous = base.previous + WorldDraft(group, base.story.world)),
         residents = edited.residents.copy(previous = cast.previous + listOf(cast.neighbours)),
+        placeHistory = if (state.placeHistory == null && edited.placeHistory == null) {
+            null
+        } else {
+            val old = state.placeHistory?.previous ?: List(base.previous.size) { null }
+            PlaceHistory(edited.placeHistory?.draft, old + state.placeHistory?.draft)
+        },
     )
 }
