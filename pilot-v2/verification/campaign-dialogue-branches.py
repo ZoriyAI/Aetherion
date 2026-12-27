@@ -107,7 +107,7 @@ def branch(home, folder, seed, env, model, variant):
             say(p, words, scene(reply, change))
     p.seat("p2")
     model.private_words = f"Точно ли встреча у склада? {d['PRIVATE'][0]}"
-    say(p, model.private_words, dict(kind="ANSWER", reply=d["PRIVATE"][1], development=""), "QUESTION")
+    say(p, model.private_words, dict(kind="ANSWER", reply=d["PRIVATE"][1], development=""), "QUESTION", witness=True)
     p.seat("p1")
     p.restart()
     p.resume()

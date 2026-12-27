@@ -132,11 +132,17 @@ class GardenProvider(d["Provider"]):
                 assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_ACTIVITY_LEAK"
                 answer = dict(kind="NONE", reply="")
             elif role == "ACCOUNT_REVIEW":
-                assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_REVIEW_LEAK"
-                answer = self.account_scope(context, schema) if "scopeOnly" in context else self.review(context, schema)
+                if "source" in schema["schema"]["properties"]:
+                    assert self.server.witness_inquiry and self.server.words == self.server.private_words, "UNEXPECTED_WITNESS_SOURCE"
+                    answer = d["witness_source"](context, schema, self.server.words)
+                else:
+                    assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_REVIEW_LEAK"
+                    answer = self.account_scope(context, schema) if "scopeOnly" in context else self.review(context, schema)
             else:
                 assert role == "GM" and context["current"]["words"] == self.server.words, "UNEXPECTED_GM"
                 assert not context.get("worldResponseOnly"), "UNEXPECTED_REPAIR"
+                if self.server.witness_inquiry:
+                    assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
                 if self.server.words != self.server.private_words:
                     assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_CONTEXT_LEAK"
                 answer = self.recalled(context) if self.server.lookup else self.server.answer
@@ -157,6 +163,8 @@ class GardenProvider(d["Provider"]):
 
 def say(p, words, answer, kind="FREE", thread=None, lookup=False):
     p.model.words, p.model.answer, p.model.lookup = words, answer, lookup
+    p.model.witness_inquiry = kind == "QUESTION" and not lookup
+    assert not p.model.witness_inquiry or words == p.model.private_words, "UNEXPECTED_ORDINARY_QUESTION"
     start = len(p.model.calls)
     p.model.review_status, p.model.review_seen = None, False
     command = p.say(words, kind, thread)
@@ -166,6 +174,8 @@ def say(p, words, answer, kind="FREE", thread=None, lookup=False):
         roles.append("ACCOUNT_REVIEW")
         if p.model.review_status == "SET":
             roles.append("ACCOUNT_REVIEW")
+    if p.model.witness_inquiry:
+        roles.append("ACCOUNT_REVIEW")
     roles.append("GM")
     assert calls == roles, ("MODEL_CALL_SEQUENCE", calls, roles)
     if kind == "FREE" and lookup:

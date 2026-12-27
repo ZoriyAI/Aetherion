@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 internal class NewsQuestionReviewTest : LocalAccountsFixture() {
     private val question = "Дина, где встречаемся по знаку «Зимняя радуга»?"
-    private val conflict = SceneOffer("NEWS_OPENING", "Не выдавать эту догадку", "")
+    private var conflict = SceneOffer("NEWS_OPENING", "Не выдавать эту догадку", "")
     private var correction = SceneOffer("ANSWER", "У старого парома.", "")
     private val requests = mutableListOf<String>()
     override val gm = StoryPort { role, context ->
@@ -48,6 +48,19 @@ internal class NewsQuestionReviewTest : LocalAccountsFixture() {
         assertEquals(question, second["current"]["words"].asText())
         assertEquals(setOf("NEWS_OPENING"), second["newsTopics"].fieldNames().asSequence().toSet())
         assertFalse(secret in second.toString() || conflict.reply in second.toString() || second.has("marketTopics"))
+    }
+
+    @Test
+    fun aBlankFirstReplyAlsoNeedsReviewWhenThereAreRelatedOutcomes() {
+        prepare()
+        conflict = conflict.copy(reply = "")
+        val history = saved().placeHistory
+        assertEquals(correction.reply, ask(question))
+        assertEquals(history, saved().placeHistory)
+        assertEquals(2, requests.size)
+        val review = trialJson.readTree(requests.last())
+        assertEquals(saved().base.story.world.opening, review.at("/present/opening").textValue())
+        assertFalse(secret in review.toString())
     }
 
     @Test

@@ -44,7 +44,7 @@ def main():
     home, root = map(lambda arg: Path(arg).resolve(), sys.argv[1:])
     root.mkdir(mode=0o700, exist_ok=False)
     with HTTPServer(("127.0.0.1", 0), tides["Provider"]) as model:
-        model.calls, model.place_memory = [], []
+        model.calls, model.place_memory, model.witness_reviews = [], [], []
         env = {k: v for k, v in os.environ.items() if not k.startswith("AETHERION_")}
         env.update(AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="scripted-tides",
                    AETHERION_STORY_METRICS="1", AETHERION_RECALL="0", TABLE_BOTS_STREAM="1")

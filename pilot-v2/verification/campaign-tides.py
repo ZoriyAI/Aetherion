@@ -13,6 +13,7 @@ from pathlib import Path
 
 shared = runpy.run_path(str(Path(__file__).with_name("campaign-spells.py")))
 Probe, stored, SHEET, WORD, BOLT = (shared[k] for k in ("Probe", "stored", "SHEET", "WORD", "BOLT"))
+witness_source = shared["shared"]["witness_source"]
 PREMISE = ("На базальтовой гряде стоит город Три Прилива. Три прачечных двора делят дождевую воду, "
            "а старый паромщик вернулся без парома и утверждает, что река вчера текла вспять. "
            "По ночам в заброшенной водяной мельнице слышен второй механизм, хотя колёса сняты.")
@@ -28,11 +29,19 @@ NEWS_QUESTION = "Что изменилось в городе за последн
 HIRE_WORDS = "Хочу узнать у свидетеля, кто владеет складской лодкой, и обсудить условия."
 HIRE_QUESTION = "Какие у меня действующие договоры найма?"
 HIRE_PERSON, HIRE_WORK, HIRE_ASSET = "Мира", "Перевозить пассажиров на своей лодке", "Складская лодка"
+ORDINARY_WITNESS_QUESTIONS = (HIRE_QUESTION, "Ян, что ты знаешь о помощи у двора?", "Эрн, что ты знаешь о помощи у двора?")
 
 
-def respond(role, context):
+def respond(role, context, schema=None):
     encoded = json.dumps(context, ensure_ascii=False)
     assert all(account not in encoded for account in (OPENING_ACCOUNT, MARKET_ACCOUNT)), "Private witness account leaked to model"
+    if role == "ACCOUNT_REVIEW":
+        if context.get("current") == NEWS_QUESTION:
+            choices = schema["schema"]["properties"]["source"]["enum"]
+            stage = "SOURCE" if choices == ["PAST", "PRESENT", "OTHER"] else "CONFIRM"
+            return witness_source(context, schema, NEWS_QUESTION, stage=stage, source="PAST")
+        assert context.get("current") in ORDINARY_WITNESS_QUESTIONS, "UNEXPECTED_WITNESS_QUESTION"
+        return witness_source(context, schema, context["current"])
     if role == "ARCHITECT":
         if context.get("serviceInquiry"):
             assert set(context) == {"serviceInquiry", "witness", "need", "place", "opening", "current", "contacts",
@@ -121,13 +130,12 @@ def respond(role, context):
         return dict(order="STRIKE:p2" if "STRIKE:p2" in legal else "END_TURN")
     assert role == "GM"
     line = context["current"]
+    if line["kind"] == "QUESTION" and line["words"] in ORDINARY_WITNESS_QUESTIONS:
+        assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
     if line["kind"] == "QUESTION" and line["words"] == HIRE_QUESTION:
         return dict(kind="MY_HIRES", reply="", development="")
     if line["kind"] == "QUESTION" and line["words"] == NEWS_QUESTION:
-        assert "newsTopics" in context, "Step 3 requires addressed newsTopics, not a generic answer"
-        assert context["newsTopics"] == {"NEWS_OPENING": "Эрн"}
-        assert "localChange" not in context or not context["localChange"]
-        return dict(kind="NEWS_OPENING", reply="", development="")
+        raise AssertionError("Step 3 testimony must bypass ordinary GM")
     if line["kind"] == "FOLLOW" and line["thread"] == "CENTRAL":
         assert all(text in json.dumps(context["localChange"], ensure_ascii=False)
                    for text in (RETURN_CHANGE, RETURN_OPPORTUNITY)), "Return change absent from next GM context"
@@ -159,7 +167,13 @@ class Provider(BaseHTTPRequestHandler):
         context = json.loads(body["messages"][1]["content"])
         if role == "ARCHITECT" and not context.get("placeReturn") and not context.get("serviceInquiry"):
             self.server.place_memory.append(context.get("placeMemory") is True)
-        answer = respond(role, context)
+        if role == "ACCOUNT_REVIEW":
+            choices = schema["schema"]["properties"]["source"]["enum"]
+            if choices == ["PAST", "OTHER"]:
+                assert self.server.witness_reviews[-1:] == [dict(stage="SOURCE", context=dict(current=NEWS_QUESTION))], "STEP_3_CONFIRM_ORDER"
+            stage = "SOURCE" if choices == ["PAST", "PRESENT", "OTHER"] else "CONFIRM"
+            self.server.witness_reviews.append(dict(stage=stage, context=context))
+        answer = respond(role, context, schema)
         props = schema["schema"]["properties"]
         answer = {k: answer[k] for k in props}
         assert all("enum" not in props[k] or v in props[k]["enum"] for k, v in answer.items())
@@ -315,9 +329,9 @@ def witness_news(p):
     before, calls = stored(p.folder)[1], list(p.model.calls)
     assert all(text not in json.dumps(p.view["world"], ensure_ascii=False) for text in (OPENING_ACCOUNT, MARKET_ACCOUNT))
     question = p.say(NEWS_QUESTION, "QUESTION")
-    assert p.model.calls == calls + ["GM"] and p.model.place_memory == [True], "Step 3 requires accepted placeMemory contract"
-    assert p.view["answer"]["kind"] == "ANSWER" and p.view["answer"]["development"] == ""
-    assert "Эрн" in p.view["answer"]["reply"] and OPENING_ACCOUNT in p.view["answer"]["reply"]
+    assert p.model.calls == calls + ["ACCOUNT_REVIEW", "ACCOUNT_REVIEW"] and p.model.place_memory == [True], "Step 3 witness call sequence"
+    assert p.model.witness_reviews == [dict(stage=stage, context=dict(current=NEWS_QUESTION)) for stage in ("SOURCE", "CONFIRM")], "Step 3 exact private-free wire"
+    assert p.view["answer"] == dict(kind="ANSWER", reply=f"Эрн — «{OPENING_ACCOUNT}»", development=""), "Step 3 exact witness answer"
     assert MARKET_ACCOUNT not in p.view["answer"]["reply"]
     after = stored(p.folder)[1]
     for key in ("minute", "actors", "residents", "party", "journey"):
@@ -355,7 +369,9 @@ def check_title(p, owner):
 
 def purchase(p):
     assert p.view["purseCp"] == 5000
+    calls = len(p.model.calls)
     p.say("Сколько стоит кинжал?", "QUESTION")
+    assert p.model.calls[calls:] == ["GM"], "Ambiguous news addressee must not trigger SOURCE"
     assert not p.view["activity"] and p.view["purseCp"] == 5000
     assert "200 медных" in p.view["answer"]["reply"] and "300" not in p.view["answer"]["reply"]
     p.say("Лея, куплю у тебя кинжал.")
@@ -538,11 +554,15 @@ def second(p):
     p.say("Кто продал мне кинжал и за сколько я его купил?", "QUESTION")
     assert "Лея" in p.view["answer"]["reply"] and "200 медных" in p.view["answer"]["reply"]
     p.mark(22, "PASS", "Same purchase, seller, original buyer, single current owner, balance and two sheets restored")
+    calls = len(p.model.calls)
     p.say("Ян, что ты знаешь о помощи у двора?", "QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "Named aid question source sequence"
     assert "рассыпанную кладь" in p.view["answer"]["reply"]
     walk(p, "Возвращаемся на площадь.", "Рыночная набережная", "Площадь")
     assert [r["person"] for r in p.view["people"]] == ["Эрн"]
+    calls = len(p.model.calls)
     p.say("Эрн, что ты знаешь о помощи у двора?", "QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "Uninvolved witness question source sequence"
     assert "нет личного свидетельства" in p.view["answer"]["reply"] and "кладь" not in p.view["answer"]["reply"]
     check_aid(p)
     check_title(p, "p1")
@@ -606,7 +626,7 @@ def hire(p):
     p.reject("CONFIRM", contact=contact, priceCp=200)
     receipt_calls = list(p.model.calls)
     question = p.say(HIRE_QUESTION, "QUESTION")
-    assert p.model.calls == receipt_calls + ["GM"]
+    assert p.model.calls == receipt_calls + ["ACCOUNT_REVIEW", "GM"]
     answer = p.view["answer"]
     assert answer["kind"] == "ANSWER" and answer["development"] == ""
     assert all(part in answer["reply"] for part in (HIRE_PERSON, HIRE_WORK, HIRE_ASSET, "200", "1440"))
@@ -626,6 +646,7 @@ def main():
     model = HTTPServer(("127.0.0.1", 0), Provider)
     model.calls = []
     model.place_memory = []
+    model.witness_reviews = []
     threading.Thread(target=model.serve_forever, daemon=True).start()
     try:
         env = dict(os.environ, AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="scripted-tides",

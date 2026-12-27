@@ -50,12 +50,12 @@ internal class CampaignWitnessChoiceTest : LocalAccountsFixture() {
         val words = "Не Лев, а Дина, кто тебе помог и что нового?"
         topic = "ASK_OPENING"
         assertTrue("свёрток" in ask(words))
+        assertEquals(setOf("HIRE_OPENING"), trialJson.readTree(messages.last())["serviceTopics"].fieldNames().asSequence().toSet())
         topic = "NEWS_OPENING"
         assertTrue(secret in ask(words))
         val hearing = requireNotNull(saved().placeHistory).hearings.single()
         assertEquals(ResidentKey.OPENING, hearing.witness)
         assertEquals(FIRST_PLACE, hearing.place)
-        assertEquals(setOf("HIRE_OPENING"), trialJson.readTree(messages.last())["serviceTopics"].fieldNames().asSequence().toSet())
     }
 
     @Test

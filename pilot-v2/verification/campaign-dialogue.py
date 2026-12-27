@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 bots = runpy.run_path(str(Path(__file__).with_name("campaign-table-bots.py")))
 stored, database = bots["stored"], bots["shared"]["database"]
+witness_source = bots["witness_source"]
 KEY = "Хризолитовый переплёт"
 PRIVATE = ("Секретный водоворот", "Закрытая фиолетовая пометка")
 CUE = f"Показываю условный знак «{KEY.upper()}» и обращаюсь к смотрителю за продолжением разговора."
@@ -104,10 +105,16 @@ class Provider(BaseHTTPRequestHandler):
                 assert context["current"] == self.server.words, "ACTIVITY_WORDS"
                 answer = dict(kind="NONE", reply="")
             elif role == "ACCOUNT_REVIEW":
-                answer = self.account_scope(context, schema) if "scopeOnly" in context else self.account_review(context, schema)
+                if "source" in schema["schema"]["properties"]:
+                    assert getattr(self.server, "witness_inquiry", False) and self.server.words == self.server.private_words, "UNEXPECTED_WITNESS_SOURCE"
+                    answer = witness_source(context, schema, self.server.words)
+                else:
+                    answer = self.account_scope(context, schema) if "scopeOnly" in context else self.account_review(context, schema)
             else:
                 assert role == "GM" and context["current"]["words"] == self.server.words, "UNEXPECTED_GM"
                 assert not context.get("worldResponseOnly"), "UNEXPECTED_REPAIR"
+                if getattr(self.server, "witness_inquiry", False):
+                    assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
                 if self.server.words != self.server.private_words:
                     assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_CONTEXT_LEAK"
                 answer = self.server.answer
@@ -166,14 +173,18 @@ class Provider(BaseHTTPRequestHandler):
             return dict(kind="ANSWER", reply=latest, development="")
         return scene(latest, "Смотритель оставляет сообщение на виду и ждёт следующей реплики.")
 
-def speak(p, words, answer, kind="FREE", thread=None, lookup=False, review=None):
+def speak(p, words, answer, kind="FREE", thread=None, lookup=False, review=None, witness=False):
     p.model.words, p.model.answer, p.model.lookup = words, answer, lookup
+    p.model.witness_inquiry = witness
+    assert not witness or kind == "QUESTION" and not lookup, "WITNESS_SOURCE_WITH_RELATED_OUTCOMES"
     calls = len(p.model.calls)
     command = p.say(words, kind, thread)
     roles = ["ACTIVITY"] if kind == "FREE" else []
     needs_review = lookup and kind == "FREE" if review is None else review
     if needs_review:
         roles.extend(["ACCOUNT_REVIEW", "ACCOUNT_REVIEW"])
+    if witness:
+        roles.append("ACCOUNT_REVIEW")
     roles.append("GM")
     assert p.model.calls[calls:] == roles, "MODEL_CALL_SEQUENCE"
     accepted = snapshot(p.folder)

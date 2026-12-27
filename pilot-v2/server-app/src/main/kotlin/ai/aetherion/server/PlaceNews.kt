@@ -5,22 +5,31 @@ import ai.aetherion.ai.StoryRole
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-/** A filled-in answer and a request to reveal testimony disagree. Never supply the unused testimony for review. */
-internal fun reviewNewsConflict(first: SceneOffer, context: String, director: StoryPort): SceneOffer {
-    if (!first.kind.startsWith("NEWS_") || first.reply.isEmpty()) return first
+/** A request for private testimony needs an independent reading even if the first reply was empty. */
+internal fun reviewTestimony(first: SceneOffer, context: String, director: StoryPort): SceneOffer {
+    if (!first.kind.startsWith("NEWS_") || first.kind == "NEWS_CLARIFY") return first
     val data = trialJson.readTree(context)
     require(first.development.isEmpty() && data.path("newsTopics").has(first.kind))
-    val accounts = data.path("continuity").path("relatedOutcomes")
-    if (accounts.isEmpty) return first
-    val request = trialJson.createObjectNode()
-    for (key in listOf("people", "newsTopics", "recent")) request.set<JsonNode>(key, data.required(key))
-    request.set<JsonNode>("reviewAccounts", accounts)
-    request.set<JsonNode>("current", data.required("current"))
+    val request = publicReview(data, first.kind)
     val raw = director.propose(StoryRole.GM, request.toString())
     val resolved = decodeStory(raw, SceneOffer::class.java)
     require(resolved.development.isEmpty())
     require(resolved.kind == "ANSWER" || (resolved.kind == first.kind && resolved.reply.isEmpty()))
     return resolved
+}
+
+private fun publicReview(data: JsonNode, topic: String): ObjectNode {
+    val request = trialJson.createObjectNode()
+    val present = request.putObject("present")
+    for (key in listOf("place", "opening")) present.set<JsonNode>(key, data.required("world").required(key))
+    data.get("localChange")?.let { request.set<JsonNode>("localChange", it) }
+    request.set<JsonNode>("people", data.required("people"))
+    request.putObject("newsTopics").set<JsonNode>(topic, data.required("newsTopics").required(topic))
+    val accounts = data.path("continuity").get("relatedOutcomes") ?: trialJson.createArrayNode()
+    request.set<JsonNode>("reviewAccounts", accounts)
+    request.set<JsonNode>("recent", data.required("recent"))
+    request.set<JsonNode>("current", data.required("current"))
+    return request
 }
 
 /** Routing receives names only. Private reports never enter the GM prompt or vector recall. */

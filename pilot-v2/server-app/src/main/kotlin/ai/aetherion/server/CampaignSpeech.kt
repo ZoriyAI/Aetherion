@@ -50,10 +50,9 @@ internal class CampaignSpeech(
         localResponse(state, line, cmd, history)?.let { return it }
         val context = scene.context(id, state, line, history)
         val prompt = history.focus(context)
-        val raw = director.propose(StoryRole.GM, prompt)
         if (line.kind == MoveKind.QUESTION) {
             return modelOutput {
-                val offer = reviewNewsConflict(decodeStory(raw, SceneOffer::class.java), context, director)
+                val offer = WitnessInquiry(director, line.words).question(prompt)
                 if (offer.serviceQuestion()) {
                     hire.resolve(state, line, cmd, offer.kind)
                 } else if (offer.kind.startsWith("NEWS_")) {
@@ -64,6 +63,7 @@ internal class CampaignSpeech(
                 }
             }
         }
+        val raw = director.propose(StoryRole.GM, prompt)
         val proposed = modelOutput {
             val narration = CampaignFreeVoice.checked(line, prompt, base.story.group, raw, director, context)
             CampaignThreadReaction.validate(line, base.story.group, narration)

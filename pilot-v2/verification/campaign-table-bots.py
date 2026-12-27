@@ -21,6 +21,8 @@ from pathlib import Path
 
 shared = runpy.run_path(str(Path(__file__).with_name("campaign-group.py")))
 Probe, stored = shared["Probe"], shared["stored"]
+witness_source = shared["witness_source"]
+ORDINARY_QUESTIONS = ("Где находится водомер?", "Напомни мою помощь жителю у водомера.")
 PREMISE = "Город на высоких мостах готовится к дождю. Мы хотим исследовать старый водомер без обязательного боя."
 SHEET = dict(strength=10, dexterity=14, constitution=14, intelligence=10, wisdom=12, charisma=8,
              classSkills=["PERCEPTION", "SURVIVAL"], background="SOLDIER", expertise=[],
@@ -49,10 +51,19 @@ class Provider(BaseHTTPRequestHandler):
             elif role == "CHECK":
                 answer = dict(skill="PERCEPTION", ability="WIS", dc="13",
                               onSuccess="Виден смоляной след.", onFailure="Верёвка мокрая.")
+            elif role == "ACCOUNT_REVIEW":
+                assert context.get("current") in ORDINARY_QUESTIONS, "UNEXPECTED_WITNESS_QUESTION"
+                assert getattr(self.server, "witness_question", None) is None, "REPEATED_WITNESS_SOURCE"
+                answer = witness_source(context, schema, context["current"])
+                self.server.witness_question = context["current"]
             else:
                 assert role == "GM", role
                 line = context["current"]
                 if line["kind"] == "QUESTION":
+                    assert line["words"] in ORDINARY_QUESTIONS, "UNEXPECTED_TABLE_QUESTION"
+                    assert self.server.witness_question == line["words"], "MISSING_WITNESS_SOURCE"
+                    assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
+                    self.server.witness_question = None
                     if "помощь" in line["words"]:
                         assert "MY_AID_AND_PURCHASES" in context["memoryTopics"]
                         answer = dict(kind="MY_AID_AND_PURCHASES", reply="", development="")
@@ -173,7 +184,9 @@ def campaign(home, folder, env, model, count):
         for thread in ("CENTRAL", "SIDE"):
             p.say("Я отказываюсь от предложенного пути и выбираю свой способ.", "DECLINE", thread)
         before = stored(folder)[1]
+        calls = len(model.calls)
         p.say("Где находится водомер?", "QUESTION")
+        assert model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "ORDINARY_QUESTION_CALL_SEQUENCE"
         after = stored(folder)[1]
         assert before["actors"] == after["actors"] and before["minute"] == after["minute"]
         p.say(seat + ": сравниваю следы на мокрой верёвке с узлом, ничего не передвигая.")
@@ -208,7 +221,9 @@ def campaign(home, folder, env, model, count):
     rows, after = stored(folder)
     assert rows[:-1] == before and len({row[0] for row in rows}) == 1 and len({row[1] for row in rows}) == 2
     assert after["actors"] == payload["actors"] and after["minute"] == payload["minute"]
+    calls = len(model.calls)
     p.say("Напомни мою помощь жителю у водомера.", "QUESTION")
+    assert model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "AID_QUESTION_CALL_SEQUENCE"
     assert "Эрн" in p.view["answer"]["reply"] and "разложить верёвки" in p.view["answer"]["reply"]
     p.resume()
     for seat in seats:

@@ -131,9 +131,7 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     if (role == StoryRole.ARCHITECT && data.path("validationError").asText() == "RESIDENT_IS_HERO") {
         return withoutRosterNames(data)
     }
-    if (role == StoryRole.ACCOUNT_REVIEW && data.path("speechQuestion").asBoolean()) {
-        return data.objectNode().put("current", data.required("current").textValue()).toString()
-    }
+    if (role == StoryRole.ACCOUNT_REVIEW) return accountContext(data, original)
     if (!currentLast(role, data)) return original
     if (role == StoryRole.GM) {
         data.moveToEnd("continuity")
@@ -141,6 +139,13 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     }
     data.moveToEnd("current")
     return data.toString()
+}
+
+private fun accountContext(data: ObjectNode, original: String): String {
+    // The internal route name can prime a small model to choose a witness even for a present observation.
+    if (data.remove("witnessInquiry") != null) return data.toString()
+    if (data.path("speechQuestion").asBoolean()) return data.objectNode().put("current", data.required("current").textValue()).toString()
+    return original
 }
 
 private fun currentLast(role: StoryRole, data: JsonNode): Boolean {

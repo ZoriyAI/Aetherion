@@ -24,6 +24,17 @@ internal open class LocalAccountsFixture : LocalRoadFixture() {
     override val gm = StoryPort { role, context ->
         val request = trialJson.readTree(context)
         when {
+            role == StoryRole.ACCOUNT_REVIEW && request.has("witnessInquiry") -> {
+                messages += context
+                val game = saved()
+                val selected = game.residents.questionWitness(game.base.story.world, request.required("current").textValue())
+                val source = when (request.required("witnessInquiry").textValue()) {
+                    "SOURCE", "CONFIRM" -> if (selected != null && topic == "NEWS_" + selected.name) "PAST" else "OTHER"
+                    "DETAIL" -> "UNKNOWN"
+                    else -> error("unexpected witness inquiry")
+                }
+                trialJson.writeValueAsString(mapOf("source" to source))
+            }
             role != StoryRole.ARCHITECT -> super.gm.propose(role, context)
             request.path("placeReturn").asBoolean() -> {
                 arrivals += context
@@ -105,7 +116,19 @@ internal class PlaceHistoryTest : LocalAccountsFixture() {
         assertTrue(visible in (view["world"] as Setting).opening)
         assertFalse(visible in saved().base.story.world.opening)
         assertTrue(visible in ask("Дина, что случилось?"))
-        assertTrue(lead in trialJson.readTree(messages.last()).path("localChange").toString())
-        assertFalse(secret in messages.last())
+        val track = requireNotNull(saved().placeHistory)
+        assertEquals(track.known(FIRST_PLACE, ResidentKey.OPENING, saved().minute).map { it.key() }, track.hearings.last().reports)
+        assertTrue(track.reports.last().key() in track.hearings.last().reports)
+        verifyReturnedScene()
+    }
+
+    private fun verifyReturnedScene() {
+        topic = "PRICE:weapon:dagger"
+        val priceQuestion = "Дина, сколько стоит кинжал?"
+        assertTrue(ask(priceQuestion).isNotBlank())
+        val ordinary = trialJson.readTree(messages.last())
+        assertEquals(priceQuestion, ordinary.at("/current/words").textValue())
+        assertTrue(lead in ordinary.path("localChange").toString())
+        assertFalse(secret in ordinary.toString())
     }
 }

@@ -13,6 +13,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 
+def witness_source(context, schema, words, *, stage="SOURCE", source="OTHER"):
+    assert stage in ("SOURCE", "CONFIRM") and source in ("OTHER", "PAST"), "WITNESS_REVIEW_MODE"
+    assert type(words) is str and words.strip(), "WITNESS_REVIEW_WORDS"
+    assert context == dict(current=words), "WITNESS_REVIEW_EXACT_INPUT"
+    choices = ["PAST", "PRESENT", "OTHER"] if stage == "SOURCE" else ["PAST", "OTHER"]
+    assert schema["name"] == "ACCOUNT_REVIEW" and schema["strict"] is True, "WITNESS_REVIEW_FORMAT"
+    assert schema["schema"] == dict(type="object", properties=dict(source=dict(type="string", enum=choices)),
+                                    required=["source"], additionalProperties=False), "WITNESS_REVIEW_SCHEMA"
+    return dict(source=source)
+
+
 class Model(BaseHTTPRequestHandler):
     def log_message(self, *args):
         return

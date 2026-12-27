@@ -61,7 +61,10 @@ def validate(model, role, context):
             assert "gmReferences" not in context, "Disabled GM received personal references"
 
 
-def answer(role, context):
+def answer(role, context, schema=None):
+    if role == "ACCOUNT_REVIEW":
+        assert context.get("current") in QUESTIONS, "UNEXPECTED_WITNESS_QUESTION"
+        return tides.witness_source(context, schema, context["current"])
     if role == "ARCHITECT":
         return dict(place="Медная пристань", person="Нела", need="Сверить отметки прилива",
                     opening="У медного колокола Нела осматривает пустую мерную рейку.",
@@ -73,6 +76,7 @@ def answer(role, context):
         return dict(skill="PERCEPTION", ability="WIS", dc="13", onSuccess="Виден смоляной след.", onFailure="Верёвка мокрая.")
     assert role == "GM", "Unexpected role: " + role
     if context["current"]["kind"] == "QUESTION":
+        assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
         if "articleKeys" in context:
             assert set(context) <= {"current", "rulesReference", "gmReferences", "articleKeys"}
             return dict(kind="ANSWER", reply=context["articleKeys"][0], development="")
@@ -95,11 +99,12 @@ class Provider(history.Provider):
             assert self.client_address[0] == "127.0.0.1"
             context = json.loads(request["messages"][1]["content"])
             try:
-                validate(self.server, role, context)
+                if role != "ACCOUNT_REVIEW":
+                    validate(self.server, role, context)
             except Exception as error:
                 # Continue producing all four comparable corpora even when an older package is RED.
                 self.server.failures.append(dict(index=number, role=role, failure=type(error).__name__ + ": " + str(error)))
-            result = answer(role, context)
+            result = answer(role, context, schema)
             result = {key: result[key] for key in schema["schema"]["properties"]}
             for key, value in result.items():
                 field = schema["schema"]["properties"][key]
@@ -138,7 +143,7 @@ def scenario(p):
     for question in QUESTIONS:
         before = len(calls)
         command = p.say(question, "QUESTION")
-        assert calls[before:] == ["GM"], "Question added a retrieval/recalculation request"
+        assert calls[before:] == ["ACCOUNT_REVIEW", "GM"], "Question source/GM dispatch sequence"
         assert p.view["answer"]["kind"] == "ANSWER"
         if p.model.gm:
             fact = ("1d4", "5 футов", "скорость", "8 часов")[QUESTIONS.index(question)]
@@ -156,7 +161,7 @@ def scenario(p):
     p.resume(command)
     p.read_only({})
     assert len(p.metrics) == len(calls), "Metrics/model dispatch count differs"
-    assert len(calls) == 9, "Unexpected role dispatch count"
+    assert len(calls) == 13, "Unexpected role dispatch count"
 
 
 def mechanical_trace(trace):
@@ -222,7 +227,7 @@ def main():
         assert all(p["status"] == "PASS" for p in report["profiles"].values()), "One or more profiles failed"
         report["checks"] = ["four identical mechanical traces, with separately checked rule answers", "exact role-separated user-context delivery",
                             "dagger owner reference and exhaustion rule", "Stunned and long-rest questions delivered",
-                            "ACTIVITY/CHECK coverage", "9 dispatches/profile; restart and receipt replay add none",
+                            "ACTIVITY/CHECK coverage", "13 dispatches/profile; restart and receipt replay add none",
                             "unchanged packaged catalogs; isolated retained synthetic saves"]
         report["status"] = "PASS"
     finally:

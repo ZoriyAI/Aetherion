@@ -37,7 +37,9 @@ def assignment(server, context):
     return dict(scope=server.mode, worker="", recipient="", minutes="", reply="Уточним условия просьбы.")
 
 
-def respond(server, role, context):
+def respond(server, role, context, schema=None):
+    if role == "ACCOUNT_REVIEW" and context.get("current") in (QUESTION, WITNESS):
+        return tides.witness_source(context, schema, context["current"])
     if role == "ACTIVITY" and context["current"] == WORDS:
         assert "WORK" in context["activities"]
         assert context["workers"] == {"W1": dict(person=tides.HIRE_PERSON, work=tides.HIRE_WORK)}
@@ -46,6 +48,7 @@ def respond(server, role, context):
     if role == "GM" and context.get("serviceAssignment"):
         return assignment(server, context)
     if role == "GM" and context["current"]["words"] in (QUESTION, WITNESS):
+        assert "newsTopics" not in context, "NEWS_TOPICS_AFTER_OTHER"
         assert "purseCp" not in context
         encoded = json.dumps(context, ensure_ascii=False)
         assert WORDS not in encoded, "Private commission words reached question model"
@@ -57,7 +60,7 @@ def respond(server, role, context):
         assert context["localServices"] == [dict(person="Эрн", minute=server.completed)]
         server.public_checked = True
         return dict(kind="ASK_OPENING", reply="", development="")
-    return tides.respond(role, context)
+    return tides.respond(role, context, schema)
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -66,10 +69,11 @@ class Provider(BaseHTTPRequestHandler):
 
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        role = request["response_format"]["json_schema"]["name"]
+        schema = request["response_format"]["json_schema"]
+        role = schema["name"]
         self.server.calls.append(role)
         try:
-            answer = respond(self.server, role, json.loads(request["messages"][1]["content"]))
+            answer = respond(self.server, role, json.loads(request["messages"][1]["content"]), schema)
             data = json.dumps(dict(choices=[dict(finish_reason="stop", message=dict(content=json.dumps(answer)))])).encode()
             self.send_response(200)
         except Exception as error:
@@ -156,7 +160,9 @@ def execute(p, exact):
     assert objects(p) == expected
     invariant(p, before)
     p.reject("CONFIRM", **exact)
+    calls = len(p.model.calls)
     p.say(QUESTION, "QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "Commission question source sequence"
     assert p.view["lastWork"] == running and not p.view["answer"]["development"]
     p.resume()
     assert objects(p) == expected and p.view["minute"] == start
@@ -181,14 +187,18 @@ def privacy(p, expected):
     p.reject("SPEAK", line=dict(seat="p1", kind="QUESTION", thread=None, words=WITNESS), confirmed=False)
     p.resume(p.step("REVEAL"))
     assert "lastWork" not in p.view and "lastHire" not in p.view
+    calls = len(p.model.calls)
     p.say(WITNESS, "QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "Commission witness question source sequence"
     reply = p.view["answer"]["reply"]
     assert "Эрн" in reply and "помощ" in reply.lower()
     assert all(part not in reply for part in (WORDS, tides.HIRE_PERSON, tides.HIRE_WORK, tides.HIRE_ASSET, "200", "Бран"))
     assert p.model.public_checked
     p.resume()
     p.uncover("p2")
+    calls = len(p.model.calls)
     p.say(QUESTION, "QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "GM"], "Completed commission question source sequence"
     assert p.view["lastWork"]["status"] == "DONE" and p.view["purseCp"] == 4600
     p.resume()
     assert objects(p) == expected

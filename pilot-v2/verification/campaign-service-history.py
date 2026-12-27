@@ -25,7 +25,7 @@ def fingerprint(folder):
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("campaign.sqlite*")
             if p.is_file() and not p.name.endswith("-shm")}
 
-def respond(model, role, context):
+def respond(model, role, context, schema=None):
     if role == "ACTIVITY" and context["current"] == model.words:
         kind = "WORK" if model.duty else "HIRE_OPENING"
         assert kind in context["activities"]
@@ -39,7 +39,7 @@ def respond(model, role, context):
         assert context["current"] == model.words and context["recipients"]["OPENING"]["person"] == "Эрн"
         worker = next(k for k, v in context["workers"].items() if v["person"] == model.person)
         return dict(scope="LOCAL_DUTY", worker=worker, recipient="OPENING", minutes=str(model.minutes), reply="")
-    return tides.respond(role, context)
+    return tides.respond(role, context, schema)
 
 class Provider(BaseHTTPRequestHandler):
     def log_message(self, *args):
@@ -50,7 +50,7 @@ class Provider(BaseHTTPRequestHandler):
         schema = request["response_format"]["json_schema"]
         self.server.calls.append(schema["name"])
         try:
-            answer = respond(self.server, schema["name"], json.loads(request["messages"][1]["content"]))
+            answer = respond(self.server, schema["name"], json.loads(request["messages"][1]["content"]), schema)
             answer = {key: answer[key] for key in schema["schema"]["properties"]}
             body = json.dumps(dict(choices=[dict(finish_reason="stop", message=dict(content=json.dumps(answer)))])).encode()
             self.send_response(200)
@@ -259,14 +259,18 @@ def verify(p, root):
     assert p.contacts["p1", NAMES[0]] != p.contacts["p2", NAMES[0]]
     assert p.view["purseCp"] == before - 20
     p.model.words = ""
+    count = len(p.model.calls)
     question = p.say(tides.HIRE_QUESTION, "QUESTION")
+    assert p.model.calls[count:] == ["ACCOUNT_REVIEW", "GM"], "Private hire question source sequence"
     reply = p.view["answer"]["reply"]
     assert NAMES[0] in reply and NAMES[4] in reply and all(name not in reply for name in NAMES[1:4])
     p.resume(question)
     pages(p)
     p.uncover("p1")
     assert p.view["purseCp"] == cash
+    count = len(p.model.calls)
     p.say(tides.HIRE_QUESTION, "QUESTION")
+    assert p.model.calls[count:] == ["ACCOUNT_REVIEW", "GM"], "Active hire question source sequence"
     reply = p.view["answer"]["reply"]
     assert all(name in reply for name in NAMES[:4]) and NAMES[4] not in reply
     pages(p)
