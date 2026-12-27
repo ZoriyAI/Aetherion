@@ -116,17 +116,24 @@ private class PartyField(
 
     fun legal(frame: CampaignBattleFrame): List<String> = when {
         outcome(frame) != null -> emptyList()
-        frame.state.window != null -> buildList {
-            add("ACCEPT")
-            sheets[frame.next]?.takeIf { it.held != null }?.let {
-                add("ACCEPT_WEAPON")
-                motion.reactionMasteries(frame).forEach { add("ACCEPT_" + it.name) }
-            }
-            add("DECLINE")
-        }
+        frame.state.window != null -> reactionLegal(frame)
         frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
         frame.deathSaveDue -> listOf("DEATH_SAVE")
         else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame)
+    }
+
+    private fun reactionLegal(frame: CampaignBattleFrame): List<String> = buildList {
+        add("ACCEPT")
+        sheets[frame.next]?.takeIf(profile::armed)?.let { sheet ->
+            add("ACCEPT_WEAPON")
+            val masteries = motion.reactionMasteries(frame)
+            masteries.forEach { add("ACCEPT_" + it.name) }
+            if (profile.versatile(sheet)) {
+                add("ACCEPT_WEAPON_2H")
+                masteries.forEach { add("ACCEPT_" + it.name + "_2H") }
+            }
+        }
+        add("DECLINE")
     }
 
     fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?): CampaignBattleFrame {
@@ -149,9 +156,9 @@ private class PartyField(
         val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null, spellSave = null)
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
-            "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
-            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE" ->
-                movement.answer(clean, BattleOrder.ACCEPT_WEAPON, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
+            "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
+            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H" ->
+                masteryAnswer(clean, key, movement)
             "CONCENTRATION_SAVE" -> movement.concentration(clean)
             "END_TURN" -> turns.advance(clean, dice)
             "DEATH_SAVE" -> turns.deathSave(clean, combat)
@@ -162,5 +169,10 @@ private class PartyField(
         val open = after.state.copy(lines = lines)
         val resolved = after.copy(state = open, passage = after.passage?.withState(open))
         return turns.afterInterrupt(resolved, dice)
+    }
+
+    private fun masteryAnswer(frame: CampaignBattleFrame, key: String, movement: PartyBattleMovement): CampaignBattleFrame {
+        val order = if (key.endsWith("_2H")) BattleOrder.ACCEPT_WEAPON_2H else BattleOrder.ACCEPT_WEAPON
+        return movement.answer(frame, order, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
     }
 }

@@ -6,6 +6,7 @@ import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
+import ai.aetherion.domain.GripMode
 import ai.aetherion.domain.MagicNature
 import ai.aetherion.domain.WeaponCategory
 import ai.aetherion.domain.WeaponFacts
@@ -13,6 +14,7 @@ import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.domain.WeaponProperty
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CheckAbility
+import ai.aetherion.rules.WeaponGrip
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -23,14 +25,17 @@ internal data class CampaignWeapon(
     val attackBonus: Int,
     val strike: WeaponStrike,
     val damageModifier: Int,
+    val twoHandedStrike: WeaponStrike?,
 )
 
-/** ADR-0040: one-handed melee. Mastery requires a separate class choice under ADR-0050. */
+/** ADR-0040/0085: melee weapons usable in one hand with optional Versatile grip. Mastery requires a separate class choice under ADR-0050. */
 internal class CampaignWeapons(catalog: CatalogRepository) {
     private val entries = ReviewedCampaignWeaponPolicy.read(catalog).associate { row ->
         val gear = requireNotNull(row.facts.equipment)
         row.id to Entry(row.category == WeaponCategory.SIMPLE_MELEE, requireNotNull(gear.weapon), requireNotNull(gear.baseCostCp))
     }
+
+    fun supports(held: HeldWeapon) = BlueprintId(held.id) in entries
 
     fun forSale() = entries.keys.map { it.raw }
 
@@ -78,8 +83,9 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
             id,
             ability,
             modifier + if (proficient) sheet.proficiencyBonus else 0,
-            WeaponStrike(facts.damageType, facts.damage, facts.fixedDamage),
+            WeaponGrip.melee(facts, GripMode.ONE_HANDED),
             if (facts.damage == null) 0 else modifier,
+            if (!sheet.shield && WeaponGrip.versatile(facts)) WeaponGrip.melee(facts, GripMode.TWO_HANDED) else null,
         )
     }
 

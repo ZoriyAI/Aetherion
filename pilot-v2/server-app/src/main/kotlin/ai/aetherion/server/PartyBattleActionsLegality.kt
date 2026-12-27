@@ -35,9 +35,14 @@ internal class PartyBattleActionsLegality(
         frame.state.fighters.forEach { (target, recipient) ->
             if ((actor in sheets) != (target in sheets) && canStrike(frame, unit, recipient)) {
                 add("STRIKE:${target.raw}")
-                if (sheets[actor]?.held != null) add("WEAPON:${target.raw}")
                 sheets[actor]?.let { sheet ->
-                    addAll(PartyWeaponMastery.legal(frame, sheet, target, profile).map { "${it.name}:${target.raw}" })
+                    if (profile.armed(sheet)) add("WEAPON:${target.raw}")
+                    val masteries = PartyWeaponMastery.legal(frame, sheet, target, profile)
+                    addAll(masteries.map { "${it.name}:${target.raw}" })
+                    if (profile.versatile(sheet)) {
+                        add("WEAPON_2H:${target.raw}")
+                        addAll(masteries.map { "${it.name}_2H:${target.raw}" })
+                    }
                 }
             }
         }

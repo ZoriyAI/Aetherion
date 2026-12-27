@@ -1,5 +1,6 @@
 """Weapon history across a published save, consent, a restart, and the first possible Sap.
 Run with Python 3, the extracted server, a new proof directory and optionally dev.18.
+Append --two-hands to leave p2's second hand free and choose the alternate damage die.
 Each step runs a new Kotlin process. Only the model is a local fixture.
 """
 
@@ -7,6 +8,7 @@ import hashlib
 import json
 import os
 import runpy
+import sqlite3
 import sys
 import threading
 from http.server import HTTPServer
@@ -20,7 +22,7 @@ SHEET = dict(strength=15, dexterity=14, constitution=14, intelligence=10, wisdom
              armor="CHAIN_MAIL", shield=True, defense="STANDARD", order="NONE")
 
 
-def create(probe, current):
+def create(probe, current, two_hands):
     heroes = [dict(seat=seat, character=seat, basis="FIGHTER", skin=None) for seat in ("p1", "p2")]
     probe.step("CREATE", starter="p1", heroes=heroes, premise="Договор о помощи на пристани")
     probe.step("ACCEPT")
@@ -38,7 +40,7 @@ def create(probe, current):
     if original != current:
         assert len(list((probe.folder / "backups").iterdir())) == 1
     probe.reveal()
-    probe.step("SHEET", **SHEET, masteries=[SWORD])
+    probe.step("SHEET", **dict(SHEET, shield=not two_hands), masteries=[SWORD])
     assert not probe.view["pack"]["items"]
     probe.step("PASS", next="p1")
     probe.reveal()
@@ -67,7 +69,7 @@ def transfer(probe, item):
     assert probe.view["pack"]["items"][0]["held"] is True
 
 
-def attack(probe, item):
+def attack(probe, item, two_hands):
     line = dict(seat="p2", kind="FREE", thread=None, words="Вызываю Раду на поединок.")
     probe.step("SPEAK", line=line, confirmed=True)
     probe.step("CONFIRM", speed=30)
@@ -77,15 +79,35 @@ def attack(probe, item):
     if battle["next"] == "npc":
         probe.step("NPC_STEP")
         battle = probe.view["battle"]
+    if two_hands:
+        # A standalone, pre-roll save for both branches of the packaged LAN browser test.
+        with database(probe.folder) as source, sqlite3.connect(probe.folder / "before-grip.sqlite") as target:
+            source.backup(target)
     if battle["reaction"]:
+        key = "ACCEPT_SAP_2H" if two_hands else "ACCEPT_SAP"
         assert "ACCEPT_SAP" in battle["legal"]
+        for option in ("ACCEPT_WEAPON_2H", "ACCEPT_SAP_2H"):
+            assert (option in battle["legal"]) == two_hands
         probe.reject("REACT", accept=True, weapon=True, mastery="VEX")
-        cmd = probe.step("REACT", accept=True, weapon=True, mastery="SAP")
+        if not two_hands:
+            probe.reject("REACT", accept=True, weapon=True, mastery="SAP", twoHands=True)
+        grip = dict(twoHands=True) if two_hands else {}
+        cmd = probe.step("REACT", accept=True, weapon=True, mastery="SAP", **grip)
     else:
+        key = "SAP_2H:resident:opening" if two_hands else "SAP:resident:opening"
         assert "SAP:resident:opening" in battle["legal"]
+        for option in ("WEAPON_2H:resident:opening", "SAP_2H:resident:opening"):
+            assert (option in battle["legal"]) == two_hands
         probe.reject("BATTLE", order="VEX:resident:opening")
-        cmd = probe.step("BATTLE", order="SAP:resident:opening")
+        if not two_hands:
+            probe.reject("BATTLE", order="SAP_2H:resident:opening")
+        cmd = probe.step("BATTLE", order=key)
     probe.resume(cmd)
+    decision = stored(probe.folder)[1]["party"]["decisions"][-1]
+    assert decision["key"] == key
+    dice = [roll["sides"] for roll in decision["rolls"]]
+    assert dice and dice[0] == 20
+    assert all(size == (10 if two_hands else 8) for size in dice if size != 20)
     return cmd["verb"]
 
 
@@ -105,10 +127,12 @@ def inspect(probe, item):
 
 
 def main():
-    if not __debug__ or len(sys.argv) not in (3, 4):
-        raise SystemExit("Usage: python3 -B campaign-gear.py DIST NEW_FOLDER [OLD_DIST]")
-    current, root = (Path(arg).resolve() for arg in sys.argv[1:3])
-    old = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else current
+    two_hands = sys.argv[-1] == "--two-hands"
+    args = sys.argv[1:-1] if two_hands else sys.argv[1:]
+    if not __debug__ or len(args) not in (2, 3):
+        raise SystemExit("Usage: python3 -B campaign-gear.py DIST NEW_FOLDER [OLD_DIST] [--two-hands]")
+    current, root = (Path(arg).resolve() for arg in args[:2])
+    old = Path(args[2]).resolve() if len(args) > 2 else current
     root.mkdir(mode=0o700, exist_ok=False)
     with HTTPServer(("127.0.0.1", 0), shared["Model"]) as model:
         model.calls = []
@@ -116,12 +140,12 @@ def main():
         env = dict(os.environ, AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="gear-test", AETHERION_RECALL="0")
         env.pop("AETHERION_AI_KEY_FILE", None)
         probe = Probe(old, root, env, model)
-        item = create(probe, current)
+        item = create(probe, current, two_hands)
         transfer(probe, item)
-        decision = attack(probe, item)
+        decision = attack(probe, item, two_hands)
         history = inspect(probe, item)
         result = dict(status="PASS", migration=old != current, revisions=len(probe.events), training="p2",
-                      decision=decision, ownership=history, model="fixture")
+                      decision=decision, twoHands=two_hands, ownership=history, model="fixture")
         (root / "proof.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result))
         model.shutdown()

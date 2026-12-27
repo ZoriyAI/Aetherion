@@ -22,13 +22,19 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (ended(frame)) return emptyList()
-        if (frame.state.window != null) {
-            val choices = listOf(BattleOrder.ACCEPT.name, BattleOrder.DECLINE.name)
-            return if (frame.next == sheet.hero && sheet.held != null) choices + BattleOrder.ACCEPT_WEAPON.name else choices
-        }
+        if (frame.state.window != null) return reactions(frame)
         if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
         if (frame.deathSaveDue) return listOf(BattleOrder.DEATH_SAVE.name)
         return ordinary(frame).map { it.name }
+    }
+
+    private fun reactions(frame: CampaignBattleFrame) = buildList {
+        add(BattleOrder.ACCEPT.name)
+        add(BattleOrder.DECLINE.name)
+        if (frame.next == sheet.hero && profile.armed(sheet)) {
+            add(BattleOrder.ACCEPT_WEAPON.name)
+            if (profile.versatile(sheet)) add(BattleOrder.ACCEPT_WEAPON_2H.name)
+        }
     }
 
     private fun ordinary(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
@@ -54,7 +60,10 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
         if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
             add(BattleOrder.STRIKE)
-            if (frame.order.current == sheet.hero && sheet.held != null) add(BattleOrder.WEAPON)
+            if (frame.order.current == sheet.hero && profile.armed(sheet)) {
+                add(BattleOrder.WEAPON)
+                if (profile.versatile(sheet)) add(BattleOrder.WEAPON_2H)
+            }
         }
     }
 

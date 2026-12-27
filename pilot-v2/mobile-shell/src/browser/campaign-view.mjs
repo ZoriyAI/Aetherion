@@ -160,8 +160,9 @@ function play(env) {
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
-  if (!journeyActivity(client.view)) env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
-  growthRecord(sheet,env);
+  const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  const combat = openBattle(client.view);
+  if (!combat) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
@@ -175,7 +176,10 @@ function play(env) {
   activity(sheet,env);
   rest(sheet,env);
   battle(sheet,env);
-  const combat = openBattle(client.view);
+  if (combat) {
+    growthRecord(sheet,env);
+    if (nextEvening) env.actions.append(nextEvening);
+  }
   if (!client.view.plan && !client.view.rest && !client.view.activity && (!combat || !combat.reaction && combat.next === client.view.seat)) {
     if (state.review) review(sheet,env); else speechForm(sheet,env);
   }

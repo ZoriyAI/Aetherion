@@ -23,7 +23,7 @@ class PassageEngine(private val combat: CombatEngine) {
         return advance(PassageProgress(order, started))
     }
 
-    /** The client can select only a second strike bound to this crossing by the trusted resolver. */
+    /** Select only a weapon and grip bound to this crossing by the trusted resolver. */
     fun answer(
         progress: PassageProgress,
         actor: ActorId,
@@ -32,6 +32,7 @@ class PassageEngine(private val combat: CombatEngine) {
         useAlternative: Boolean = false,
         weaponMastery: WeaponMastery? = null,
         onWeaponHit: ((CombatState, Trigger) -> CombatState)? = null,
+        twoHands: Boolean = false,
     ): PassageProgress {
         validateRider(accept, useAlternative, weaponMastery, onWeaponHit)
         val window = requireNotNull(progress.state.window)
@@ -39,7 +40,7 @@ class PassageEngine(private val combat: CombatEngine) {
         require(window.againstProvoker && window.trigger.target == offered.reactor)
         require(window.trigger.source == progress.order.mover && window.trigger.turn == progress.order.turn)
         require(accept || !useAlternative)
-        val option = if (useAlternative) requireNotNull(offered.alternative) else offered
+        val option = offered.selected(useAlternative, twoHands)
         val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         val after = if (accept) {
@@ -52,18 +53,6 @@ class PassageEngine(private val combat: CombatEngine) {
             result
         }
         return advance(progress.copy(state = after))
-    }
-
-    private fun validateRider(
-        accept: Boolean,
-        useAlternative: Boolean,
-        mastery: WeaponMastery?,
-        onHit: ((CombatState, Trigger) -> CombatState)?,
-    ) {
-        require(mastery == null || mastery in timedProperties)
-        if (onHit != null) {
-            require(accept && useAlternative && mastery == null)
-        }
     }
 
     fun concentration(progress: PassageProgress, actor: ActorId, version: Long, bonus: Int): PassageProgress {
@@ -133,5 +122,17 @@ class PassageEngine(private val combat: CombatEngine) {
             }
         }
         return combat.apply(progress.state, trigger, effect)
+    }
+}
+
+private fun validateRider(
+    accept: Boolean,
+    useAlternative: Boolean,
+    mastery: WeaponMastery?,
+    onHit: ((CombatState, Trigger) -> CombatState)?,
+) {
+    require(mastery == null || mastery in timedProperties)
+    if (onHit != null) {
+        require(accept && useAlternative && mastery == null)
     }
 }

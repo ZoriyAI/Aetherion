@@ -24,7 +24,7 @@ internal class CampaignBattleReducer(
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val ready = frame.copy(healed = null)
         return when (order) {
-            BattleOrder.STRIKE, BattleOrder.WEAPON -> strike(ready, order)
+            BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
             BattleOrder.CURE_SELF -> profile.cure.perform(sheet, ready, combat)
             BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
@@ -36,7 +36,7 @@ internal class CampaignBattleReducer(
     }
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
-        BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.DECLINE -> motion.answer(frame, order)
+        BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)
         BattleOrder.CONCENTRATION_SAVE -> motion.concentration(frame)
         BattleOrder.DEATH_SAVE -> deathSave(frame)
         else -> error("Expected a pending reaction or saving throw")
@@ -46,7 +46,11 @@ internal class CampaignBattleReducer(
         val attacker = frame.order.current
         val target = if (attacker == sheet.hero) profile.npc else sheet.hero
         val trigger = Trigger(attacker, target, turn(frame))
-        val option = if (order == BattleOrder.WEAPON) profile.weapon(sheet) else profile.option(sheet, attacker)
+        val option = if (order == BattleOrder.STRIKE) {
+            profile.option(sheet, attacker)
+        } else {
+            profile.weapon(sheet, order == BattleOrder.WEAPON_2H)
+        }
         val paid = spendAction(frame)
         val attack = combat.apply(
             CampaignBattleArmor.apply(paid, sheet),

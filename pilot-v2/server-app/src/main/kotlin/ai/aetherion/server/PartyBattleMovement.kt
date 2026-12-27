@@ -6,6 +6,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.Passage
@@ -13,6 +14,7 @@ import ai.aetherion.rules.PassageEngine
 import ai.aetherion.rules.PassageProgress
 import ai.aetherion.rules.PassageStep
 import ai.aetherion.rules.Travel
+import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.gridStepCost
 
 /** Trusted open-ground encounter adapter; PassageEngine owns crossing, reaction and movement costs. */
@@ -48,7 +50,7 @@ internal class PartyBattleMovement(
             } else {
                 profile.option(sheets.values.first(), profile.npc).copy(reactor = reactor)
             }
-            val alternate = sheet?.takeIf { it.held != null }?.let { profile.weapon(it).copy(sight = sight) }
+            val alternate = sheet?.takeIf(profile::armed)?.let { profile.weapon(it).copy(sight = sight) }
             primary.copy(sight = sight, alternative = alternate)
         }
         val route = Passage(actor, turn(frame), Travel.Walk, listOf(PassageStep(destination, false, options)), actor in frame.disengaged)
@@ -56,13 +58,10 @@ internal class PartyBattleMovement(
     }
 
     fun answer(frame: CampaignBattleFrame, order: BattleOrder, mastery: WeaponMastery? = null): CampaignBattleFrame {
-        require(order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.DECLINE))
         val progress = requireNotNull(frame.passage)
         val reactor = frame.next
         val sheet = sheets[reactor]
-        if (mastery != null) {
-            require(order == BattleOrder.ACCEPT_WEAPON && mastery in reactionMasteries(frame))
-        }
+        val weapon = validateAnswer(frame, order, mastery)
         val clean = frame.state.copy(test = null, impact = null)
         val scoped = if (sheet == null) clean else CampaignBattleArmor.apply(clean, sheet)
         val accept = order != BattleOrder.DECLINE
@@ -71,20 +70,30 @@ internal class PartyBattleMovement(
             reactor,
             frame.state.version,
             accept,
-            order == BattleOrder.ACCEPT_WEAPON,
+            weapon,
             mastery?.takeUnless { it == WeaponMastery.TOPPLE },
-            if (mastery == WeaponMastery.TOPPLE) {
-                { state, trigger ->
-                    PartyWeaponMastery.resolve(state, trigger, requireNotNull(sheet), PartyWeaponMasteryOrder.TOPPLE, true, combat)
-                }
-            } else {
-                null
-            },
+            if (mastery == WeaponMastery.TOPPLE) topple(sheet) else null,
+            twoHands = order == BattleOrder.ACCEPT_WEAPON_2H,
         )
         return finish(frame, result).copy(
             hit = if (accept) result.state.impact != null else null,
             damage = if (accept) result.state.impact?.taken ?: 0 else null,
         )
+    }
+
+    private fun validateAnswer(frame: CampaignBattleFrame, order: BattleOrder, mastery: WeaponMastery?): Boolean {
+        require(order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE))
+        val weapon = order == BattleOrder.ACCEPT_WEAPON || order == BattleOrder.ACCEPT_WEAPON_2H
+        if (order == BattleOrder.ACCEPT_WEAPON_2H) {
+            val sheet = requireNotNull(sheets[frame.next])
+            require(profile.versatile(sheet))
+        }
+        if (mastery != null) require(weapon && mastery in reactionMasteries(frame))
+        return weapon
+    }
+
+    private fun topple(sheet: CharacterSheet?) = { state: CombatState, trigger: Trigger ->
+        PartyWeaponMastery.resolve(state, trigger, requireNotNull(sheet), PartyWeaponMasteryOrder.TOPPLE, true, combat)
     }
 
     fun concentration(frame: CampaignBattleFrame): CampaignBattleFrame {

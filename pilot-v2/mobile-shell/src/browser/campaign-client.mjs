@@ -7,7 +7,7 @@ import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
 import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
-import {validateCampaignView,spellList} from './campaign-validation.mjs';
+import {validateCampaignView,spellList,battleOrder} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH'];
@@ -19,8 +19,31 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
   && (value.join === false && Object.keys(value).sort().join(',') === 'join'
     || value.join === true && [30,35].includes(value.speed) && Object.keys(value).sort().join(',') === 'join,speed');
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+const objectInput = value => value && typeof value === 'object' && !Array.isArray(value);
+const battleInput = value => objectInput(value) && Object.keys(value).join(',') === 'order'
+  && battleOrder(value.order) && !value.order.startsWith('ACCEPT') && value.order !== 'DECLINE';
+function reactionOrder(value) {
+  if (!objectInput(value) || typeof value.accept !== 'boolean') return null;
+  const keys = Object.keys(value).sort().join(',');
+  if (keys === 'accept') return value.accept ? 'ACCEPT' : 'DECLINE';
+  if (!value.accept || value.weapon !== true) return null;
+  const twoHands = Object.hasOwn(value,'twoHands');
+  const mastery = Object.hasOwn(value,'mastery');
+  if (twoHands && value.twoHands !== true || mastery && !(twoHands ? ['SAP','TOPPLE'] : ['SAP','VEX','SLOW','TOPPLE']).includes(value.mastery)
+    || keys !== ['accept',...(mastery ? ['mastery'] : []),...(twoHands ? ['twoHands'] : []),'weapon'].join(',')) return null;
+  return 'ACCEPT_' + (mastery ? value.mastery : 'WEAPON') + (twoHands ? '_2H' : '');
+}
+function legalBattleCommand(view,verb,input) {
+  if (!['BATTLE','REACT'].includes(verb)) return true;
+  const battle = view?.battle;
+  if (view?.phase !== 'PLAY' || !battle || battle.ended || battle.next !== view.seat) return false;
+  if (verb === 'BATTLE') return !battle.reaction && battleInput(input) && battle.legal.includes(input.order);
+  const order = reactionOrder(input);
+  return battle.reaction && order !== null && battle.legal.includes(order);
+}
+
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!campaignVerbs.includes(verb) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
+  if (!campaignVerbs.includes(verb) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
@@ -54,6 +77,8 @@ export function validateRecovery(value) {
     || !/^p[1-4]$/.test(value.seat) || !campaignVerbs.includes(value.verb)
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
+    || value.verb === 'BATTLE' && !battleInput(value.input)
+    || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
     || value.verb === 'FINALE' && !finaleInput(value.input)
     || ['CONTINUE','CANCEL'].includes(value.verb) && !emptyInput(value.input)
@@ -112,7 +137,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
-    if (!growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
+    if (!legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
     if (this.view?.parley && !parleyDecision(verb,input)) return false;
@@ -181,7 +206,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
-    if (!growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
+    if (!legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
     if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;
     if (view.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) return true;

@@ -43,11 +43,24 @@ internal class CampaignBattleProfile(
         return if (held.id in sheet.trainedWeapons) weapons.mastery(sheet.basis, held.id) else null
     }
 
-    fun weapon(sheet: CharacterSheet): MeleeOption {
+    fun armed(sheet: CharacterSheet) = sheet.held?.let { it.owner == sheet.hero.raw && weapons.supports(it) } == true
+
+    fun versatile(sheet: CharacterSheet) = armed(sheet) && weapon(sheet).twoHandedStrike != null
+
+    fun weapon(sheet: CharacterSheet, twoHands: Boolean = false): MeleeOption {
         val held = requireNotNull(sheet.held)
         require(held.owner == sheet.hero.raw)
         val weapon = weapons.resolve(sheet, held.id, held.ability)
-        return MeleeOption(sheet.hero, Feet(5), path, weapon.attackBonus, weapon.strike, weapon.damageModifier)
+        val strike = if (twoHands) requireNotNull(weapon.twoHandedStrike) else weapon.strike
+        return MeleeOption(
+            sheet.hero,
+            Feet(5),
+            path,
+            weapon.attackBonus,
+            strike,
+            weapon.damageModifier,
+            twoHandedStrike = weapon.twoHandedStrike,
+        )
     }
 
     fun unit(origin: Point3, hp: Int? = null): Combatant = Combatant(

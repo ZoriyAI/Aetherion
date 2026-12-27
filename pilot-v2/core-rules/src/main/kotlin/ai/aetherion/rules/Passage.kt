@@ -15,13 +15,28 @@ data class MeleeOption(
     val strike: WeaponStrike,
     val damageBonus: Int,
     val alternative: MeleeOption? = null,
+    val twoHandedStrike: WeaponStrike? = null,
 ) {
     init {
         require(reach.value > 0)
         alternative?.let {
             require(it.reactor == reactor && it.reach == reach && it.sight == sight && it.alternative == null)
         }
-        strike.dice?.let { require(it.count.value <= 1000 && it.sides.value > 1) }
+        twoHandedStrike?.let {
+            require(it.type == strike.type && it.dice != null && strike.dice != null)
+        }
+        for (dice in listOfNotNull(strike.dice, twoHandedStrike?.dice)) {
+            require(dice.count.value <= 1000 && dice.sides.value > 1)
+        }
+    }
+
+    internal fun selected(useAlternative: Boolean, twoHands: Boolean): MeleeOption {
+        if (!useAlternative) {
+            require(!twoHands)
+            return this
+        }
+        val weapon = requireNotNull(alternative)
+        return if (twoHands) weapon.copy(strike = requireNotNull(weapon.twoHandedStrike)) else weapon
     }
 
     internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {

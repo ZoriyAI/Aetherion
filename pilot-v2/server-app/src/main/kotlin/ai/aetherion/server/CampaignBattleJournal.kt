@@ -11,6 +11,8 @@ internal enum class BattleOrder {
     CURE_SELF,
     WEAPON,
     ACCEPT_WEAPON,
+    WEAPON_2H,
+    ACCEPT_WEAPON_2H,
     APPROACH,
     RETREAT,
     DISENGAGE,

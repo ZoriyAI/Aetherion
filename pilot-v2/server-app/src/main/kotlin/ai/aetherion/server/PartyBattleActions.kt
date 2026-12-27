@@ -44,13 +44,13 @@ internal class PartyBattleActions(
             frame.state.fighters.keys - sheets.keys,
             combat,
         )
-        "STRIKE", "WEAPON" -> strike(frame, target, kind == "WEAPON")
-        else -> strike(frame, target, true, PartyWeaponMasteryOrder.valueOf(kind))
+        "STRIKE", "WEAPON", "WEAPON_2H" -> strike(frame, target, kind != "STRIKE", twoHands = kind == "WEAPON_2H")
+        else -> strike(frame, target, true, PartyWeaponMasteryOrder.valueOf(kind.removeSuffix("_2H")), kind.endsWith("_2H"))
     }
 
-    private fun option(actor: ActorId, weapon: Boolean): MeleeOption {
+    private fun option(actor: ActorId, weapon: Boolean, twoHands: Boolean): MeleeOption {
         val sheet = sheets[actor]
-        if (sheet != null) return if (weapon) profile.weapon(sheet) else profile.option(sheet, actor)
+        if (sheet != null) return if (weapon) profile.weapon(sheet, twoHands) else profile.option(sheet, actor)
         return profile.option(sheets.values.first(), profile.npc).copy(reactor = actor)
     }
 
@@ -59,10 +59,11 @@ internal class PartyBattleActions(
         target: ActorId,
         weapon: Boolean,
         mastery: PartyWeaponMasteryOrder? = null,
+        twoHands: Boolean = false,
     ): CampaignBattleFrame {
         val actor = frame.order.current
         val trigger = Trigger(actor, target, turn(frame))
-        val choice = option(actor, weapon).copy(sight = frame.state.lines.getValue(actor to target))
+        val choice = option(actor, weapon, twoHands).copy(sight = frame.state.lines.getValue(actor to target))
         val sheet = sheets[actor]
         val paid = spendAction(frame)
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)

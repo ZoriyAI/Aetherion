@@ -94,11 +94,14 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
 private fun partyReaction(cmd: CampaignCommand): String {
     if (!cmd.input.has("mastery")) return reaction(cmd).name
     require(cmd.verb == CampaignVerb.REACT)
-    cmd.fields("accept", "weapon", "mastery")
+    if (cmd.input.has("twoHands")) cmd.fields("accept", "weapon", "mastery", "twoHands") else cmd.fields("accept", "weapon", "mastery")
     require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
     val selection = cmd.text("mastery")
     require(selection in setOf("SAP", "SLOW", "VEX", "TOPPLE"))
-    return "ACCEPT_" + selection
+    val twoHands = cmd.input.path("twoHands")
+    require(twoHands.isMissingNode || (twoHands.isBoolean && twoHands.booleanValue()))
+    if (twoHands.booleanValue()) require(selection in setOf("SAP", "TOPPLE"))
+    return "ACCEPT_" + selection + if (twoHands.booleanValue()) "_2H" else ""
 }
 
 private val selfPrompts = mapOf(
@@ -111,6 +114,7 @@ private val selfPrompts = mapOf(
 
 private val targetActions = mapOf(
     "WEAPON" to "Атака оружием",
+    "WEAPON_2H" to "Атака оружием двумя руками",
     "STRIKE" to "Безоружный удар",
     "RETREAT" to "Шаг от цели",
     "APPROACH" to "Шаг к цели",
@@ -126,6 +130,10 @@ private val targetActions = mapOf(
     "TOPPLE" to "Атака с опрокидыванием",
     "PUSH5" to "Атака с отталкиванием на 5 футов",
     "PUSH10" to "Атака с отталкиванием на 10 футов",
+    "SAP_2H" to "Атака двумя руками с ослаблением",
+    "TOPPLE_2H" to "Атака двумя руками с опрокидыванием",
+    "PUSH5_2H" to "Атака двумя руками с отталкиванием на 5 футов",
+    "PUSH10_2H" to "Атака двумя руками с отталкиванием на 10 футов",
 )
 
 internal fun partyPrompt(key: String?, targetName: (String) -> String?): String {

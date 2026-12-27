@@ -185,9 +185,12 @@ test('NPC and reaction windows never choose automatically; ended battle restores
 test('new activity verbs retain operation recovery and malformed runtime fails before rendering',() => {
   const view = {...base('FIGHTER'),sheet,runtime,battle};
   assert.equal(validateCampaignView(view),view);
-  for (const verb of ['CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT']) {
+  for (const verb of ['CONFIRM','REST_SPEND','REST_FINISH','NPC_STEP']) {
     assert.equal(commandFor(view,verb,{},null,'0'.repeat(32)).verb,verb);
   }
+  assert.equal(commandFor(view,'BATTLE',{order:'STRIKE'},null,'0'.repeat(32)).verb,'BATTLE');
+  const reacting = {...view,battle:{...battle,reaction:true,legal:['ACCEPT','DECLINE']}};
+  assert.equal(commandFor(reacting,'REACT',{accept:true},null,'0'.repeat(32)).verb,'REACT');
   for (const patch of [{currentHp:-1},{conditions:['UNKNOWN']},{resources:[{pool:'UNKNOWN',left:1,maximum:1}]},{exhaustion:null}]) {
     assert.throws(() => validateCampaignView({...view,runtime:{...runtime,...patch}}),/INVALID_RESPONSE/);
   }
@@ -207,10 +210,10 @@ for (const locale of ['RU','EN']) {
     assert.deepEqual(ctx.sent.at(-1),{verb:'SPEAK',input:{line:{seat:'p1',kind:'FREE',thread:null,words:'I approach without striking.'},confirmed:true}});
     ctx.state.review = null; ctx.client.view.battle = {...battle,next:'npc'}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
-    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].CONTINUE,words[locale].NPC_STEP]);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP,words[locale].CONTINUE]);
     ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','DECLINE']}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
-    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].CONTINUE,words[locale].acceptReaction,words[locale].declineReaction]);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].acceptReaction,words[locale].declineReaction,words[locale].CONTINUE]);
     ctx.client.view = {...base('FIGHTER'),sheet,runtime,activity:{kind:'DUEL'}}; ctx.draw();
     assert.ok(content.textContent.includes(ctx.client.view.world.person));
     assert.ok(content.textContent.includes(words[locale].duelFacts));
@@ -317,7 +320,7 @@ for (const locale of ['RU','EN']) {
     assert.equal(ctx.sent.at(-1).input.line.kind,'FREE');
     ctx.state.review = null;
     ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','ACCEPT_WEAPON','DECLINE']}; ctx.draw();
-    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].CONTINUE,words[locale].acceptReaction,words[locale].acceptWeaponReaction,words[locale].declineReaction]);
+    assert.deepEqual(buttons(actions).map(node => node.textContent),[words[locale].acceptReaction,words[locale].acceptWeaponReaction,words[locale].declineReaction,words[locale].CONTINUE]);
     button(actions,words[locale].acceptWeaponReaction).onclick();
     assert.deepEqual(ctx.sent.at(-1),{verb:'REACT',input:{accept:true,weapon:true}});
     button(actions,words[locale].acceptReaction).onclick();
@@ -689,4 +692,22 @@ for (const locale of ['RU','EN']) test(`${locale} short rest can stop after the 
 test('growth dictionaries contain equivalent complete keys',()=>{
   const keys=locale=>Object.keys(words[locale]).filter(key=>key.startsWith('growth')).sort();
   assert.deepEqual(keys('RU'),keys('EN'));for(const locale of ['RU','EN'])for(const key of keys(locale))assert.ok(words[locale][key].trim());
+});
+
+for (const locale of ['RU','EN']) test(locale+' combat and reaction take precedence over deferred growth', () => {
+  const growth = {level:1,mode:'LOCKED',die:10,modifier:1,fixedGain:7,evidence:null,face:null,gain:null};
+  for (const reaction of [false,true]) {
+    const combat = {...battle,reaction,legal:reaction ? ['ACCEPT','DECLINE'] : ['STRIKE','END_TURN']};
+    const ctx = context({...base('FIGHTER'),sheet,runtime,battle:combat,growth},locale);
+    ctx.draw();
+    const nodes = walk(ctx.nodes.get('campaign-sheet'));
+    const heading = nodes.findIndex(n => n.tagName === 'h3' && n.textContent === words[locale].battle);
+    const growthIndex = nodes.findIndex(n => n.id === 'growth-record');
+    assert.ok(heading >= 0 && growthIndex > heading);
+    assert.equal(nodes.filter(n => n.id === 'growth-record').length,1);
+    const buttons = walk(ctx.nodes.get('campaign-actions')).filter(n => n.tagName === 'button');
+    assert.equal(buttons[0].textContent,words[locale][reaction ? 'acceptReaction' : 'STRIKE']);
+    assert.equal(buttons.filter(n => n.textContent === words[locale].CONTINUE).length,1);
+    assert.deepEqual(ctx.sent,[]);
+  }
 });

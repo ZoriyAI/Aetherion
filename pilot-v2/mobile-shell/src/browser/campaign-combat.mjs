@@ -122,12 +122,22 @@ export function battle(parent, env) {
   masteryEffects(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
+    versatileHelp(parent,combat,env);
     if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
     if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
+    if (combat.legal.includes('ACCEPT_WEAPON_2H')) {
+      button(actions,'ACCEPT_WEAPON_2H',() => send('REACT',{accept:true,weapon:true,twoHands:true}))
+        .setAttribute('aria-describedby','versatile-attack-help');
+    }
     for (const mastery of ['SAP','VEX','SLOW','TOPPLE']) {
       if (combat.legal.includes('ACCEPT_' + mastery)) {
         add(parent,'p',t(mastery + 'Help'));
         button(actions,'ACCEPT_' + mastery,() => send('REACT',{accept:true,weapon:true,mastery}));
+      }
+      if (['SAP','TOPPLE'].includes(mastery) && combat.legal.includes('ACCEPT_' + mastery + '_2H')) {
+        add(parent,'p',t(mastery + 'Help'));
+        button(actions,'ACCEPT_' + mastery + '_2H',() => send('REACT',{accept:true,weapon:true,twoHands:true,mastery}))
+          .setAttribute('aria-describedby','versatile-attack-help');
       }
     }
     button(actions,'declineReaction',() => send('REACT',{accept:false}));
@@ -135,14 +145,17 @@ export function battle(parent, env) {
   }
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
   if (combat.next !== client.view.seat) return;
+  versatileHelp(parent,combat,env);
   cureHelp(parent,env);
   spellHelp(parent,env);
   for (const order of combat.legal) {
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
-    const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(action) ? action.replace(/5|10/g,'') : null;
+    const baseAction = action.replace(/_2H$/,'');
+    const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(baseAction) ? baseAction.replace(/5|10/g,'') : null;
     if (mastery) add(parent,'p',t(mastery + 'Help'));
     const control = button(actions,action,() => send('BATTLE',{order}));
+    if (action.endsWith('_2H')) control.setAttribute('aria-describedby','versatile-attack-help');
     if (['DASH','DODGE'].includes(order)) {
       add(parent,'p',t(order + 'Help')).id = order + '-help';
       control.setAttribute('aria-describedby',order + '-help');
@@ -165,6 +178,11 @@ export function battle(parent, env) {
     }
     if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
       'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
+  }
+}
+function versatileHelp(parent, combat, {add,t}) {
+  if (combat.legal.some(order => order.split(':')[0].endsWith('_2H'))) {
+    add(parent,'p',t('versatileAttackHelp')).id = 'versatile-attack-help';
   }
 }
 function defensiveFacts(parent, combat, env) {

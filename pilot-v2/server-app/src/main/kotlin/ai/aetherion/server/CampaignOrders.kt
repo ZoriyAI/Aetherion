@@ -7,6 +7,7 @@ import ai.aetherion.domain.StorageFailure
 private val battleProposals = mapOf(
     BattleOrder.STRIKE to "ударить без оружия",
     BattleOrder.WEAPON to "атаковать оружием",
+    BattleOrder.WEAPON_2H to "атаковать оружием двумя руками",
     BattleOrder.APPROACH to "шагнуть ближе",
     BattleOrder.RETREAT to "отступить на шаг",
     BattleOrder.DISENGAGE to "использовать Отход",
@@ -118,8 +119,13 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
 internal fun reaction(cmd: CampaignCommand): BattleOrder {
     require(cmd.verb == CampaignVerb.REACT)
     if (cmd.input.has("weapon")) {
-        cmd.fields("accept", "weapon")
         require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
+        if (cmd.input.has("twoHands")) {
+            cmd.fields("accept", "weapon", "twoHands")
+            require(cmd.input.path("twoHands").booleanValue())
+            return BattleOrder.ACCEPT_WEAPON_2H
+        }
+        cmd.fields("accept", "weapon")
         return BattleOrder.ACCEPT_WEAPON
     }
     cmd.fields("accept")
