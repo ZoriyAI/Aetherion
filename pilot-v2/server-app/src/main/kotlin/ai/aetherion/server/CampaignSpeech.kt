@@ -90,7 +90,7 @@ internal class CampaignSpeech(
         val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
-        val candidates = allowed.filterValues { it == null || selection.canOffer(it) }
+        val candidates = allowed.filter { (kind, key) -> key == null || selection.canOffer(key, kind) }
         val context = engine.activityContext(state, line, candidates)
         val raw = director.propose(StoryRole.ACTIVITY, context)
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
@@ -117,11 +117,11 @@ internal class CampaignSpeech(
         context: String,
     ): CampaignSessionV2 {
         if (offer.kind.startsWith("AID_")) {
-            if (selection.canOffer(requireNotNull(target))) return state.offerAid(line, requireNotNull(target))
+            if (selection.canOffer(requireNotNull(target), offer.kind)) return state.offerAid(line, requireNotNull(target))
             val ask = Narration(NarrationKind.ASK, "Кому вы хотите помочь?", "")
             return state.copy(base = state.base.respond(line, director, context, ask))
         }
-        if (target != null && !selection.matches(target)) {
+        if (target != null && !selection.matches(target, offer.kind)) {
             val ask = targetQuestion(offer.kind)
             return state.copy(base = state.base.respond(line, director, context, ask))
         }
@@ -137,7 +137,7 @@ internal class CampaignSpeech(
     }
 
     private fun targetQuestion(kind: String): Narration {
-        val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "С кем именно вы хотите начать поединок?"
+        val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "Что именно вы хотите сделать и с кем?"
         return Narration(NarrationKind.ASK, query, "")
     }
 }
