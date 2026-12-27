@@ -23,26 +23,33 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         val npc = current.next == "npc"
         require(npc || current.next == cmd.seat)
         val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line() else null
-        if (line?.kind == MoveKind.QUESTION) {
-            require(!npc && !current.reaction)
-            val visible = state.withoutPrivateAid().base.story
-            val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
-            context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
-            context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
-            val raw = director.propose(StoryRole.GM, context.toString())
-            val answer = modelOutput { decodeStory(raw, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
-            return { state.copy(base = state.base.copy(answer = answer)) }
-        }
         if (line != null) {
-            require(!npc && !current.reaction && line.kind == MoveKind.FREE)
-            val proposal = choose(state, current, line)
-            return { clarify(state, proposal) }
+            require(!npc && !current.reaction)
+            val next = respond(state, current, line)
+            return { next }
         }
         val order = resolveOrder(state, current, cmd, npc)
         return {
             val next = engine.act(state.sheet(engine.armorTable), current.journal, order)
             apply(state, next)
         }
+    }
+
+    private fun respond(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine): CampaignSessionV2 {
+        if (line.kind == MoveKind.QUESTION) {
+            val visible = state.withoutPrivateAid().base.story
+            val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
+            context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
+            context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
+            val raw = director.propose(StoryRole.GM, context.toString())
+            val answer = modelOutput { decodeStory(raw, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
+            return state.copy(base = state.base.copy(answer = answer))
+        }
+        require(line.kind == MoveKind.FREE)
+        val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
+        val proposal = choose(state, current, line, targets)
+        if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
+        return clarify(state, proposal?.let(BattleOrder::valueOf))
     }
 
     private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?): CampaignSessionV2 {
@@ -60,7 +67,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         npc -> {
             require(cmd.verb == CampaignVerb.NPC_STEP)
             cmd.fields()
-            choose(state, current, null)
+            choose(state, current, null)?.let(BattleOrder::valueOf)
                 ?: throw StorageFailure.Unavailable("NPC tactic returned UNKNOWN", IllegalStateException("UNKNOWN"))
         }
         current.reaction -> reaction(cmd)
@@ -71,18 +78,19 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
     }
 
-    private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?): BattleOrder? {
+    private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
         val story = state.withoutPrivateAid().base.story
-        val scene = mapOf(
+        val scene = mutableMapOf<String, Any?>(
             "person" to state.residents.person(current.journal.opponent, story.world),
             "need" to state.residents.need(current.journal.opponent, story.world),
             "battle" to current.view,
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
+        if (targets.isNotEmpty()) scene["influenceTargets"] = targets
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
         val raw = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
-        return BattleOrder.entries.singleOrNull { it.name == raw && raw in (current.view["legal"] as List<*>) }
+        return raw.takeIf { it in targets || it in (current.view["legal"] as List<*>) }
     }
 
     private fun apply(state: CampaignSessionV2, next: BattleOutcome): CampaignSessionV2 {

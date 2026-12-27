@@ -14,8 +14,11 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         else -> result.journal.challenge.heroes.first().initial.hero
     }
     val transferred = base.transferTo(holder)
+    val lastDecision = result.journal.decisions.lastOrNull()?.key
+    val lastAttempt = parleys?.attempts?.lastOrNull()?.position
+    val after = result.outcome?.let { transferred.concludeParty(it, lastDecision, lastAttempt) } ?: transferred
     return copy(
-        base = result.outcome?.let { transferred.concludeParty(it) } ?: transferred,
+        base = after,
         activity = null,
         rally = null,
         battle = null,
@@ -26,16 +29,23 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
     )
 }
 
-private fun CampaignSessionV1.concludeParty(result: EncounterResult): CampaignSessionV1 {
+private fun CampaignSessionV1.concludeParty(result: EncounterResult, decision: String?, lastAttempt: Int?): CampaignSessionV1 {
     val summary = when (result) {
         EncounterResult.HERO_DEAD -> "Все участники со стороны героев погибли."
         EncounterResult.HERO_STABLE -> "Оставшиеся в живых герои без сознания, их состояние стабильно."
         EncounterResult.NPC_DOWN -> "Все противники повержены."
-        EncounterResult.TRUCE -> "Последний противник прекратил бой."
+        EncounterResult.TRUCE -> if (decision ==
+            "RATIFY"
+        ) {
+            "Все участники согласились прекратить бой."
+        } else {
+            "Последний противник прекратил бой."
+        }
         EncounterResult.ACTIVE -> error("Unfinished encounter")
     }
     val opening = story.history.last()
-    val end = Narration(NarrationKind.SCENE, "Бой завершён.", opening.gm.development + " " + summary)
+    val reply = if (lastAttempt == story.history.lastIndex) opening.gm.reply else "Бой завершён."
+    val end = Narration(NarrationKind.SCENE, reply, opening.gm.development + " " + summary)
     return copy(story = story.copy(history = story.history.dropLast(1) + Exchange(opening.hero, end)), answer = end)
 }
 
@@ -50,7 +60,7 @@ internal fun CampaignSessionV2.groupEncounter(engine: CampaignBattle): PartyResu
     if (result.outcome == null) {
         require(replayGear == null && pack?.offer == null)
         require(result.actors.all { (seat, actor) -> actors[seat] == actor })
-        require(base.active in result.actors && (result.npc || result.frame.next.raw == base.active))
+        require(base.active in result.actors && (result.npc || result.frame.next.raw == (parleys?.pending?.line?.seat ?: base.active)))
         checkActiveParty()
     }
     return result

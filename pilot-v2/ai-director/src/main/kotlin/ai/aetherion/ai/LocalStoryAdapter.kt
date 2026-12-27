@@ -66,6 +66,7 @@ class LocalStoryAdapter(
         val passage = role == StoryRole.ARCHITECT && data.path("localPassage").asBoolean()
         val ensemble = role == StoryRole.ARCHITECT && data.path("sceneResidents").asBoolean()
         val fields = when {
+            LocalInfluenceStory.isAssessment(role, data) -> LocalInfluenceStory.FIELDS
             passage -> LocalJourneyStory.PASSAGE_FIELDS
             ensemble -> role.fields + NEIGHBOURS
             else -> role.fields
@@ -76,11 +77,14 @@ class LocalStoryAdapter(
         return mapOf(
             "model" to model,
             "temperature" to 0.35,
-            "max_tokens" to if (role == StoryRole.TACTIC || role == StoryRole.ACTIVITY) 160 else 900,
+            "max_tokens" to tokenLimit(role, data),
             "chat_template_kwargs" to mapOf("enable_thinking" to false),
             "messages" to
                 listOf(
-                    mapOf("role" to "system", "content" to LocalJourneyStory.instruction(role, fields, data)),
+                    mapOf(
+                        "role" to "system",
+                        "content" to (LocalInfluenceStory.instruction(role, data) ?: LocalJourneyStory.instruction(role, fields, data)),
+                    ),
                     mapOf(
                         "role" to "user",
                         "content" to context,
@@ -90,13 +94,19 @@ class LocalStoryAdapter(
         )
     }
 
+    private fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        LocalInfluenceStory.isAssessment(role, data) -> 320
+        role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
+        else -> 900
+    }
+
     private fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
         val allowed = when (role) {
             StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
             StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
             StoryRole.CHECK -> CHECK_ENUMS[field]
-            StoryRole.TACTIC -> data.path("battle").path("legal").map { it.asText() } +
-                data.path("planOptions").map { it.asText() } + "UNKNOWN"
+            StoryRole.TACTIC -> LocalInfluenceStory.choices(data)
             StoryRole.ACTIVITY -> activityChoices(field, data)
         }
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)

@@ -72,11 +72,12 @@ class HeroSkills(val hero: ActorId, level: CharacterLevel, private val scores: A
         ability: CheckAbility = skill.usual,
         sense: RequiredSense = RequiredSense.UNSPECIFIED,
         socialTarget: ActorId? = null,
+        situational: List<Modifier> = emptyList(),
     ): CombatState {
         val actor = requireNotNull(state.fighters[hero])
         require(!actor.unableToAct && !actor.cannotObserve(sense))
         require(socialTarget != hero)
-        val check = Effect.AbilityCheck(bonus(skill, ability), dc, social = socialTarget != null)
+        val check = Effect.AbilityCheck(bonus(skill, ability), dc, social = socialTarget != null, situational = situational)
         return engine.apply(state, Trigger(hero, socialTarget ?: hero, turn), check)
     }
 

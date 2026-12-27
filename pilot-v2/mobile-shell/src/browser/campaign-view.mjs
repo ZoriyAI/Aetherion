@@ -1,3 +1,4 @@
+import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
@@ -155,6 +156,7 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   if (!journeyActivity(client.view)) env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.answer,env);

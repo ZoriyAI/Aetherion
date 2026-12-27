@@ -9,8 +9,8 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     fun prepare(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (cmd.verb == CampaignVerb.SPEAK) {
             require(!current.npc && !current.reaction)
-            val answer = respond(game, current, cmd.line())
-            return { game.copy(base = game.base.copy(answer = answer)) }
+            val updated = respond(game, current, cmd.line())
+            return { updated }
         }
         val key = when {
             current.npc -> {
@@ -40,25 +40,29 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         }
     }
 
-    private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): Narration {
+    private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): CampaignSessionV2 {
         if (line.kind == MoveKind.QUESTION) {
             val visible = game.withoutPrivateAid().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view(game)))
             val response = director.propose(StoryRole.GM, context.toString())
-            return modelOutput { decodeStory(response, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
+            val answer = modelOutput { decodeStory(response, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
+            return game.copy(base = game.base.copy(answer = answer))
         }
         require(line.kind == MoveKind.FREE)
-        val proposal = choose(game, current, line)
+        val targets = game.influenceTargets(current.frame, line)
+        val proposal = choose(game, current, line, targets)
+        if (proposal != null && proposal in targets) return game.proposeParley(proposal, line)
         val prompt = partyPrompt(proposal) { target ->
             game.base.story.group.heroes.find { hero -> hero.seat == target }?.character
                 ?: game.residents.keys().find { resident -> resident.instance == target }
                     ?.let { resident -> game.residents.person(resident, game.base.story.world) }
         }
-        return Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
+        val answer = Narration(NarrationKind.ASK, "$prompt Пока ничего не произошло.", "")
+        return game.copy(base = game.base.copy(answer = answer))
     }
 
-    private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?): String? {
+    private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
         val story = game.withoutPrivateAid().base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
         val candidates = PartyTactics.candidates(current)
@@ -69,12 +73,13 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
+        if (targets.isNotEmpty()) scene["influenceTargets"] = targets
         val plans = TacticalPlan.options(current, candidates)
         if (plans.isNotEmpty()) scene["planOptions"] = plans
         if (current.npc) scene["turnHistory"] = PartyTactics.history(current)
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
         val key = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
-        return key.takeIf { it in candidates || it in plans }
+        return key.takeIf { it in candidates || it in plans || it in targets }
     }
 }
 

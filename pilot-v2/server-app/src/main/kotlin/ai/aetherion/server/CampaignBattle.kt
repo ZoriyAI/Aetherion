@@ -48,22 +48,39 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
         outcome(sheet, journal, replay(sheet, journal), journal.decisions.lastOrNull()?.rolls ?: journal.initiative)
 
-    fun act(sheet: CharacterSheet, journal: BattleJournal, order: BattleOrder): BattleOutcome {
+    fun act(sheet: CharacterSheet, journal: BattleJournal, order: BattleOrder, terms: InfluenceTerms? = null): BattleOutcome {
         val before = replay(sheet, journal)
-        require(order.name in CampaignBattleView(sheet, profile, journal.speed).legal(before))
         val faces = mutableListOf<ThrownFace>()
-        val after = reducer(sheet, journal.speed, recording(faces)).apply(before, order)
-        val appended = journal.copy(decisions = journal.decisions + BattleDecision(order, faces.toList()))
+        val step = BattleDecision(order, emptyList(), terms)
+        val after = play(sheet, journal, before, step, recording(faces))
+        val appended = journal.copy(decisions = journal.decisions + step.copy(rolls = faces.toList()))
         return outcome(sheet, appended, after, faces)
     }
 
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
         var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         journal.decisions.forEach { decision ->
-            require(decision.order.name in CampaignBattleView(sheet, profile, journal.speed).legal(frame))
-            frame = replayFaces(decision.rolls) { reducer(sheet, journal.speed, it).apply(frame, decision.order) }
+            frame = replayFaces(decision.rolls) { play(sheet, journal, frame, decision, it) }
         }
         return frame
+    }
+
+    private fun play(
+        sheet: CharacterSheet,
+        journal: BattleJournal,
+        before: CampaignBattleFrame,
+        step: BattleDecision,
+        dice: DicePort,
+    ): CampaignBattleFrame {
+        val view = CampaignBattleView(sheet, profile, journal.speed)
+        if (step.influence != null) {
+            require(!view.ended(before) && step.order == BattleOrder.INFLUENCE && step.influence.recipient == journal.opponent)
+            val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
+            val after = before.influence(combat, profile, sheet, step.influence, profile.npc)
+            return after.copy(truce = profile.npc in after.willing)
+        }
+        require(step.order.name in view.legal(before))
+        return reducer(sheet, journal.speed, dice).apply(before, step.order)
     }
 
     private fun initial(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, source: DicePort, hp: Int?): CampaignBattleFrame {
@@ -90,6 +107,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
             frame.state.window != null,
             projection.ended(frame),
             projection.view(frame, faces),
+            frame,
         )
     }
 

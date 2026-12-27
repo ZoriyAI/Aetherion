@@ -20,9 +20,9 @@ internal class CampaignCommonerProfileTest : CombatFixture() {
     @Test
     fun exactCurrentDatabaseBaselineOwnsRuntimeNumbersAndKeepsReferenceStatus() {
         val source = CampaignCommonerBaselinePolicy.read(row)
-        assertEquals("6ac0516a9a93015866929edf371bcfb3192de128fee26ad822d9d0466b4f61b4", CampaignCommonerBaselinePolicy.fingerprint(source))
+        assertEquals("49b4cf6291cad27c638493e56fbc6fd209cc67c2a0060a8482b8301a88495f18", CampaignCommonerBaselinePolicy.fingerprint(source))
         assertEquals(
-            "{\"hitPoints\":4,\"armorClass\":10,\"walk\":30,\"strength\":10,\"dexterity\":10,\"challengeRating\":0.0}",
+            "{\"hitPoints\":4,\"armorClass\":10,\"walk\":30,\"strength\":10,\"dexterity\":10,\"intelligence\":10,\"challengeRating\":0.0}",
             trialJson.writeValueAsString(source),
         )
         val profile = CampaignBattleProfile(catalog)
@@ -32,6 +32,7 @@ internal class CampaignCommonerProfileTest : CombatFixture() {
         assertEquals(facts.hitPoints, unit.actor.maxHp)
         assertEquals(facts.armorClass, unit.ac)
         assertEquals(facts.walk?.value, profile.npcSpeed)
+        assertEquals(requireNotNull(facts.abilities).intelligence.value, profile.npcIntelligence)
         assertEquals(Math.floorDiv(source.strength - 10, 2), profile.strength(sheet, profile.npc))
         assertEquals(Math.floorDiv(source.dexterity - 10, 2), profile.dexterity(sheet, profile.npc))
         assertEquals(2, profile.attackBonus(sheet, profile.npc))
@@ -58,6 +59,16 @@ internal class CampaignCommonerProfileTest : CombatFixture() {
                 CampaignCommonerBaselinePolicy.read(row.copy(facts = row.facts.copy(monster = changed)))
             }
         }
+    }
+
+    @Test
+    fun changingOnlyIntelligenceRequiresNewSourceReview() {
+        val scores = requireNotNull(facts.abilities)
+        val changed = facts.copy(abilities = scores.copy(intelligence = AbilityScore(scores.intelligence.value + 1)))
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            CampaignCommonerBaselinePolicy.read(row.copy(facts = row.facts.copy(monster = changed)))
+        }
+        assertEquals("Commoner baseline requires source review", failure.message)
     }
 
     @Test

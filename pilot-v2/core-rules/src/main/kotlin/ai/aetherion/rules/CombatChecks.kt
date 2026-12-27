@@ -15,7 +15,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     check.bonus,
                     check.dc.value,
                     source,
-                    state.abilityConditions(source) + check.socialModifiers(source, target),
+                    state.abilityConditions(source) + check.socialModifiers(source, target) + check.situational,
                 ),
             )
             is Effect.SavingThrow -> {

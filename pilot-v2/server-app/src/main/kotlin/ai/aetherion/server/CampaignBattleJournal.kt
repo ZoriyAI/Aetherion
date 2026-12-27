@@ -20,6 +20,7 @@ internal enum class BattleOrder {
     CONCENTRATION_SAVE,
     STAND,
     TRUCE,
+    INFLUENCE,
 }
 
 /** Private replay material. The caller persists this atomically; only outcome.view is public. */
@@ -39,7 +40,7 @@ internal data class BattleJournal(
 }
 
 @JvmRecord
-internal data class BattleDecision(val order: BattleOrder, val rolls: List<ThrownFace>)
+internal data class BattleDecision(val order: BattleOrder, val rolls: List<ThrownFace>, val influence: InfluenceTerms? = null)
 
 internal data class BattleOutcome(
     val journal: BattleJournal,
@@ -49,6 +50,7 @@ internal data class BattleOutcome(
     val reaction: Boolean,
     val ended: Boolean,
     val view: Map<String, Any?>,
+    val frame: CampaignBattleFrame,
 )
 
 internal data class CampaignBattleFrame(
@@ -58,6 +60,7 @@ internal data class CampaignBattleFrame(
     val disengaged: Set<ActorId> = emptySet(),
     val deathSaveDue: Boolean = false,
     val truce: Boolean = false,
+    val willing: Set<ActorId> = emptySet(),
     val hit: Boolean? = null,
     val damage: Int? = null,
     val healed: Int? = null,

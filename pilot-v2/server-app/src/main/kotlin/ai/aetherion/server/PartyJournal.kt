@@ -27,7 +27,7 @@ internal data class PartyRally(val challenge: PartyChallenge, val waiting: List<
 }
 
 @JvmRecord
-internal data class PartyDecision(val owner: String, val key: String, val rolls: List<ThrownFace>)
+internal data class PartyDecision(val owner: String, val key: String, val rolls: List<ThrownFace>, val influence: InfluenceTerms? = null)
 
 @JvmRecord
 internal data class PartyJournal(

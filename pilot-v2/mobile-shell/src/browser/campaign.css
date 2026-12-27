@@ -8,7 +8,7 @@
 .campaign textarea{min-height:110px;resize:vertical}
 .campaign input[type=checkbox]{width:24px;min-height:24px;margin:0}
 .campaign label.check{grid-template-columns:24px 1fr;align-items:center;gap:12px;min-height:48px}
-.campaign :is(p,blockquote){white-space:pre-wrap}
+.campaign :is(p,blockquote){white-space:pre-wrap;overflow-wrap:anywhere}
 .campaign blockquote{margin:12px 0;padding:8px 12px;border-inline-start:3px solid currentColor}
 .campaign .fact{overflow-wrap:anywhere}
 .campaign .actions{flex-wrap:wrap;max-height:28dvh;overflow:auto;gap:6px}

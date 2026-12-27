@@ -19,7 +19,7 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle): Map<String, A
         mapOf("rally" to mapOf("starter" to call.challenge.heroes.first().initial.hero, "opponents" to names))
     }.orEmpty()
     val fight = battleView(engine)
-    return view + extra + moneyView(hero.basis) + mapOf(
+    return view + extra + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
         "runtime" to runtime?.view(),
@@ -33,7 +33,7 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle): Map<String, A
         "rest" to rest?.let {
             mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
         },
-        "battle" to fight,
+        "battle" to fight.takeIf { parleys?.pending == null },
         "minute" to minute,
     )
 }

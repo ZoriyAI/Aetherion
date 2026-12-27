@@ -19,7 +19,12 @@ sealed interface Effect {
     /** Null is melee; a non-null set is the trusted, exact opposition for a ranged attack. */
     data class AttackRoll(val bonus: Int, val path: SightLine, val rangedEnemies: Set<ActorId>? = null) : Check
     data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null) : Check
-    data class AbilityCheck(val bonus: Int, val dc: DifficultyClass, val social: Boolean = false) : Check
+    data class AbilityCheck(
+        val bonus: Int,
+        val dc: DifficultyClass,
+        val social: Boolean = false,
+        val situational: List<Modifier> = emptyList(),
+    ) : Check
     data class ContestedCheck(val challenger: Int, val defender: Int) : Check
     data class DeathSave(val bonus: Int) : Check
 

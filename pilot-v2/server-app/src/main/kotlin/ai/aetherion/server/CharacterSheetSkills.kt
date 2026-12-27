@@ -10,7 +10,7 @@ import ai.aetherion.rules.Skill
 
 /** Uses the established skill snapshot; the caller must apply the returned situational modifiers to the test. */
 internal class CharacterSheetSkills(
-    private val delegate: HeroSkills,
+    internal val delegate: HeroSkills,
     private val order: CharacterSheetOrder,
     private val wisdom: Int,
     private val armor: HeroArmorProfile,

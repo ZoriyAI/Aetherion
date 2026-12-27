@@ -1,3 +1,4 @@
+import {validateParleyView} from './campaign-parley.mjs';
 import {validateJourneyView} from './campaign-journey.mjs';
 import {validatePurchaseView} from './campaign-purchase.mjs';
 import {validateGearView,validateTrainingView} from './campaign-gear-contract.mjs';
@@ -12,6 +13,7 @@ export function validateCampaignView(view) {
     throw Error('INVALID_RESPONSE');
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
+  validateParleyView(view);
   validatePurchaseView(view);
   validateJourneyView(view);
   validateContent(view);

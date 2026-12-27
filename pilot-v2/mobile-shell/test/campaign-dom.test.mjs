@@ -537,3 +537,50 @@ for (const locale of ['RU','EN']) {
     button(actions,words[locale].declineAid).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
   });
 }
+
+for (const locale of ['RU','EN']) {
+  test(`${locale} parley quotes exact words and recipient in exclusive decision card with accessible cost`,()=>{
+    const parley={kind:'INFLUENCE',person:'Scout',words:'  Please stop charging us.\nNo further payment. <script>literal</script>  ',ceasefire:false};
+    const ctx=context({...groupView(),battle:null,pending:null,activity:null,parley},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    assert.equal(validateCampaignView(ctx.client.view),ctx.client.view);
+    for(const text of ['Hero','Scout',parley.words,words[locale].parleyInfluenceHelp,words[locale].parleyInfluenceCost,words[locale].parleyRequest])assert.ok(content.textContent.includes(text),text);
+    assert.equal(walk(content).find(node=>node.tagName==='blockquote').textContent,parley.words);
+    for(const name of ['words','next','speed','strength','ability','to'])assert.equal(byName(content,name),undefined);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].CONTINUE,words[locale].cancelParley,words[locale].confirmParley]);
+    assert.deepEqual(ctx.sent,[]);
+    for(const [key,verb]of [['confirmParley','CONFIRM'],['cancelParley','CANCEL']]){
+      const control=button(actions,words[locale][key]);assert.equal(control.attributes['aria-describedby'],'parley-help parley-cost');
+      for(const id of control.attributes['aria-describedby'].split(' '))assert.ok(walk(content).some(node=>node.id===id));
+      control.onclick();assert.deepEqual(ctx.sent.pop(),{verb,input:{}});
+    }
+    ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.ok(content.textContent.includes(words[ctx.state.locale].parleyInfluenceCost));assert.deepEqual(ctx.sent,[]);
+    ctx.client.view={phase:'HANDOFF',revision:3,seat:'p2'};ctx.draw();
+    for(const text of ['Scout',parley.words,'Hero',words[locale].parleyInfluenceCost])assert.equal(content.textContent.includes(text),false);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[ctx.state.locale].reveal]);
+  });
+  test(`${locale} parley truce vote names current hero and offers personal agreement or refusal without spending`,()=>{
+    const parley={kind:'TRUCE_VOTE',person:'Person',words:'Let us stop fighting.',ceasefire:true};
+    const ctx=context({...groupView(),seat:'p2',battle:null,pending:null,activity:null,parley},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    for(const text of ['Companion',parley.words,words[locale].parleyVoteHelp,words[locale].parleyVoteCost,words[locale].parleyCeasefire])assert.ok(content.textContent.includes(text),text);
+    assert.equal(content.textContent.includes(words[locale].parleyInfluenceCost),false);
+    assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].CONTINUE,words[locale].declineParleyVote,words[locale].confirmParleyVote]);
+    for(const [key,verb]of [['confirmParleyVote','CONFIRM'],['declineParleyVote','CANCEL'],['CONTINUE','CONTINUE']]){button(actions,words[locale][key]).onclick();assert.deepEqual(ctx.sent.pop(),{verb,input:{}});}
+    assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'strength'),undefined);
+  });
+  test(`${locale} own active combat supports free SPEAK and still shows NPC answer after Influence`,()=>{
+    const ctx=context({...groupView(),battle:{...battle,person:'Person'}},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    const form=walk(content).find(node=>node.tagName==='form'&&byName(node,'words'));
+    assert.ok(form);assert.deepEqual(byName(form,'kind').children.map(node=>node.value),['FREE','QUESTION']);
+    const wordsText='I appeal to the scout: please reconsider the toll.';change(byName(form,'words'),wordsText);submit(form);
+    button(actions,words[locale].confirm).onclick();
+    assert.deepEqual(ctx.sent.pop(),{verb:'SPEAK',input:{line:{seat:'p1',kind:'FREE',thread:null,words:wordsText},confirmed:true}});
+    const reply='The scout refuses. The fight continues.';ctx.state.review=null;ctx.client.view={...groupView(),revision:3,battle:{...battle,person:'Person',canAct:false},answer:{kind:'SCENE',reply,development:''}};ctx.draw();
+    assert.ok(content.textContent.includes(reply));assert.ok(content.textContent.includes(words[locale].battle));
+    assert.ok(button(actions,words[locale].STRIKE));
+    ctx.client.view.battle.reaction=true;ctx.client.view.battle.legal=['ACCEPT','DECLINE'];ctx.draw();assert.equal(byName(content,'words'),undefined);
+    ctx.client.view.battle.reaction=false;ctx.client.view.battle.next='npc';ctx.draw();assert.equal(byName(content,'words'),undefined);
+  });
+}

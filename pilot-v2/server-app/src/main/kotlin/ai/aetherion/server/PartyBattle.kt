@@ -35,19 +35,19 @@ internal class PartyBattle(
         val turn = mutableListOf(frame)
         for (step in log.decisions) {
             require(step.owner == frame.next.raw)
-            frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it) }
+            frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it, step.influence) }
             if (turn.last().order != frame.order) turn.clear()
             turn.add(frame)
         }
         return summary(log, actors, frame).copy(turnFrames = turn.toList())
     }
 
-    fun act(game: CampaignSessionV2, before: PartyResult, key: String): PartyResult {
+    fun act(game: CampaignSessionV2, before: PartyResult, key: String, terms: InfluenceTerms? = null): PartyResult {
         val log = before.journal
         val actors = formation(game, log.challenge, log.initialHp)
         val faces = mutableListOf<ThrownFace>()
-        val after = actors.play(before.frame, key, engine.recording(faces))
-        val decision = PartyDecision(before.frame.next.raw, key, faces.toList())
+        val after = actors.play(before.frame, key, engine.recording(faces), terms)
+        val decision = PartyDecision(before.frame.next.raw, key, faces.toList(), terms)
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
         return summary(log.copy(decisions = log.decisions + decision), actors, after).copy(turnFrames = turn)
     }
@@ -132,11 +132,24 @@ private class PartyField(
         else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame)
     }
 
-    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort): CampaignBattleFrame {
-        require(key in legal(frame))
+    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?): CampaignBattleFrame {
         val combat = engine(dice)
+        require(outcome(frame) == null)
+        if (terms != null) {
+            require(key == "INFLUENCE")
+            return frame.influence(combat, profile, sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance))
+        }
+        if (key == "RATIFY" || key == "VETO") {
+            require(frame.readyForPeace(sheets.keys))
+            return frame.copy(truce = key == "RATIFY", willing = emptySet())
+        }
+        return ordinary(frame, key, dice, combat)
+    }
+
+    private fun ordinary(frame: CampaignBattleFrame, key: String, dice: DicePort, combat: CombatEngine): CampaignBattleFrame {
+        require(key in legal(frame))
         val movement = PartyBattleMovement(sheets, profile, combat)
-        val clean = frame.copy(hit = null, damage = null, healed = null)
+        val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null)
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
             "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))

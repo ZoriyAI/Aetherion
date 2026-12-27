@@ -33,6 +33,7 @@ internal class CampaignBattleProfile(
     val path = SightLine(Cover.NONE, false)
     private val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
     val npcSpeed = baseline.walk
+    val npcIntelligence: Int = baseline.intelligence
 
     val maximumHp = baseline.hitPoints
 

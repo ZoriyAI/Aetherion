@@ -4,6 +4,14 @@ import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
   RU: {
+    parleyInfluence:'Попытка повлиять', parleyVote:'Согласны на перемирие?',
+    parleyInfluenceHelp:'Если собеседник сомневается, понадобится проверка Харизмы.',
+    parleyInfluenceCost:'Попытка стоит одно действие. Отмена бесплатна.',
+    parleyVoteHelp:'Отвечайте за своего героя. Для перемирия нужно согласие всех участников боя.',
+    parleyVoteCost:'На ответ не тратятся действия и ресурсы.',
+    parleyCeasefire:'Предлагается прекратить бой.', parleyRequest:'Даже если просьбу примут, бой продолжится.',
+    confirmParley:'Подтвердить попытку · действие', cancelParley:'Отменить попытку',
+    confirmParleyVote:'Мой герой согласен на перемирие', declineParleyVote:'Мой герой отказывается от перемирия',
     WALK:'Общая дорога', AID:'Помощь жителю', walkFrom:'Откуда', walkTo:'Куда', walkFeet:'Расстояние (футы)', walkMinutes:'Время пути (минуты)', walkStarter:'Кто предложил',
     walkReturn:'Возвращение по знакомой дороге.', walkNew:'Путь к соседнему месту.',
     walkHelp:'Все герои идут вместе. Группа отправится только после согласия каждого; только тогда пройдёт указанное время.',
@@ -132,6 +140,14 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: {
+    parleyInfluence:'Attempt to influence', parleyVote:'Do you agree to a truce?',
+    parleyInfluenceHelp:'If they hesitate, you’ll make a Charisma check.',
+    parleyInfluenceCost:'Making the attempt costs one action. Cancelling costs nothing.',
+    parleyVoteHelp:'Decide for your hero. Everyone still fighting must agree to the truce.',
+    parleyVoteCost:'Voting costs no actions or resources.',
+    parleyCeasefire:'The offer is to end the fight.', parleyRequest:'The fight continues even if they agree.',
+    confirmParley:'Confirm the attempt · action', cancelParley:'Cancel the attempt',
+    confirmParleyVote:'My hero agrees to the truce', declineParleyVote:'My hero refuses the truce',
     WALK:'Travel together', AID:'Help a resident', walkFrom:'From', walkTo:'To', walkFeet:'Distance (feet)', walkMinutes:'Travel time (minutes)', walkStarter:'Proposed by',
     walkReturn:'Return along a known road.', walkNew:'A path to a neighboring place.',
     walkHelp:'All heroes travel together. The party leaves only when everyone agrees; only then does the stated time pass.',

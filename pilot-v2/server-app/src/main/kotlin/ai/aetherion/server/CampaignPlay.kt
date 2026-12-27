@@ -20,7 +20,7 @@ internal class CampaignPlay(
 
     fun prepare(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (state.base.phase != CampaignPhase.PLAY) {
-            val next = enter(state, cmd)
+            val next = state.enter(cmd, director, audit)
             return { next }
         }
         if (state.journey?.awaitingDecision() == true) return { state.decideJourney(cmd) }
@@ -28,18 +28,16 @@ internal class CampaignPlay(
             cmd.fields()
             return { state }
         }
+        return play(id, state, cmd)
+    }
+
+    private fun play(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        if (state.parleys?.pending != null) return ParleyDirector(engine, director).prepare(state, cmd)
         if (state.pack?.offer != null || cmd.verb == CampaignVerb.GEAR) return { state.changeGear(cmd, engine) }
         if (state.rally != null) return { state.answerInvitation(cmd, engine) }
         val party = state.groupEncounter(engine)
         if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
         return outsideParty(id, state, cmd)
-    }
-
-    private fun enter(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
-        if (state.base.phase != CampaignPhase.HANDOFF) return revise(state, cmd, director, audit)
-        require(cmd.verb == CampaignVerb.REVEAL)
-        cmd.fields()
-        return state.copy(base = state.base.copy(phase = CampaignPhase.PLAY))
     }
 
     private fun outsideParty(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
@@ -127,4 +125,11 @@ internal class CampaignPlay(
         val result = CampaignRest.spend(state.sheet(engine.armorTable), state.actor(), state.minute, dice)
         return state.copy(actors = state.actors + (cmd.seat to result.actor), rest = RestWindow(result.face, result.healed))
     }
+}
+
+private fun CampaignSessionV2.enter(cmd: CampaignCommand, director: StoryPort, audit: DraftAudit): CampaignSessionV2 {
+    if (base.phase != CampaignPhase.HANDOFF) return revise(this, cmd, director, audit)
+    require(cmd.verb == CampaignVerb.REVEAL)
+    cmd.fields()
+    return copy(base = base.copy(phase = CampaignPhase.PLAY))
 }

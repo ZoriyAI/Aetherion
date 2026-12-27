@@ -64,6 +64,7 @@ internal class PartyTurns(
                     order,
                     disengaged = frame.disengaged - id,
                     deathSaveDue = needsSave,
+                    willing = frame.willing,
                 )
             }
         }

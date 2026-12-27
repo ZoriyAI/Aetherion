@@ -1,3 +1,4 @@
+import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
 import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
@@ -15,6 +16,7 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb) || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
+  if (view?.parley && !parleyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && (view?.activity?.kind === 'BUY' || purchaseFields(input)) && !legalPurchase(view,input)) throw Error('INVALID_COMMAND');
   if (verb === 'SHEET' && (!goldInput(input) || ['classGold','backgroundGold'].some(key => Object.hasOwn(input,key)) && (view?.phase !== 'PLAY' || view.sheet || !view.startingGold))) throw Error('INVALID_COMMAND');
   if (verb === 'CONTINUE' && (view?.phase !== 'PLAY' || !emptyInput(input))) throw Error('INVALID_COMMAND');
@@ -91,6 +93,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
+    if (this.view?.parley && !parleyDecision(verb,input)) return false;
     if (journeyActivity(this.view) && !journeyDecision(verb,input)) return false;
     if (this.view?.phase === 'HANDOFF' && (verb !== 'REVEAL' || !emptyInput(input))) return false;
     if (this.view?.activity?.kind === 'BUY' && !(['CONTINUE','CANCEL'].includes(verb) && emptyInput(input) || verb === 'CONFIRM' && legalPurchase(this.view,input))) return false;
@@ -155,6 +158,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (view.parley && !parleyDecision(verb,input)) return true;
     if (journeyActivity(view) && !journeyDecision(verb,input)) return true;
     if (verb === 'CONFIRM' && (view.activity?.kind === 'BUY' || purchaseFields(input)) && !legalPurchase(view,input)) return true;
     if (verb === 'SHEET' && ['classGold','backgroundGold'].some(key => Object.hasOwn(input,key)) && (view.phase !== 'PLAY' || view.sheet || !view.startingGold)) return true;

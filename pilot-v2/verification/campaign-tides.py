@@ -16,6 +16,10 @@ Probe, stored, SHEET, WORD, BOLT = (shared[k] for k in ("Probe", "stored", "SHEE
 PREMISE = ("На базальтовой гряде стоит город Три Прилива. Три прачечных двора делят дождевую воду, "
            "а старый паромщик вернулся без парома и утверждает, что река вчера текла вспять. "
            "По ночам в заброшенной водяной мельнице слышен второй механизм, хотя колёса сняты.")
+INFLUENCE_WORDS = "Предлагаю прекратить плату и сначала выяснить, кому принадлежит сбор."
+INFLUENCE_REPLY = dict(reception="HESITANT", attitude="HOSTILE", skill="PERSUASION", repeat="NEW",
+                       onAgreement="Ладно, сначала выясним, кому принадлежит сбор.",
+                       onRefusal="Нет, я не стану обсуждать право на сбор.")
 
 
 def respond(role, context):
@@ -48,7 +52,21 @@ def respond(role, context):
     if role == "CHECK":
         return dict(skill="PERCEPTION", ability="WIS", dc="13", onSuccess="Виден смоляной след.", onFailure="Верёвка мокрая.")
     if role == "TACTIC":
+        if "influence" in context:
+            request = context["influence"]
+            assert set(request) == {"words", "person", "need", "place", "hero", "ceasefire", "previousFailures", "recent"}
+            assert request["words"] == INFLUENCE_WORDS and request["person"] == "Рада"
+            assert request["need"] == "Собрать плату" and request["place"] == "Рыночная набережная"
+            assert request["hero"] == "Ари" and request["ceasefire"] is False
+            assert request["previousFailures"] == [] and isinstance(request["recent"], list)
+            return dict(INFLUENCE_REPLY)
         battle = context["battle"]
+        if (context.get("current") or {}).get("words") == INFLUENCE_WORDS:
+            assert battle["next"] == "p1" and not battle["reaction"] and battle["canAct"]
+            assert "PARLEY:resident:opening" in context.get("influenceTargets", {}), "Step 13 requires named influenceTargets"
+            target = context["influenceTargets"]["PARLEY:resident:opening"]
+            assert target == {"person": "Рада", "need": "Собрать плату"}
+            return dict(order="PARLEY:resident:opening")
         legal = battle["legal"]
         if battle["next"] != "npc":
             return dict(order="UNKNOWN")
@@ -104,6 +122,19 @@ class Tides(Probe):
         assert data["status"] == expected, (payload.get("verb"), data["status"], self.response["view"].get("revision"))
         self.metrics.extend(line for line in result.stderr.decode().splitlines() if line.startswith("STORY_METRICS "))
         return data
+
+    def lost_response(self, verb, **inputs):
+        cmd = self.command(verb, **inputs)
+        committed = self.call(cmd)
+        # Discard the command reply as a client would after a connection loss.
+        before, calls = stored(self.folder), list(self.model.calls)
+        self.response = self.call({})
+        assert self.response == committed and self.view["revision"] == cmd["expected"] + 1
+        assert stored(self.folder) == before and self.model.calls == calls
+        self.views.append(dict(verb=verb, input=inputs, response=self.response))
+        self.events.append((self.view["revision"], cmd["operation"], cmd["seat"], verb))
+        self.resume(cmd)
+        return cmd
 
     def uncover(self, seat=None):
         if self.view["phase"] == "HANDOFF":
@@ -263,6 +294,82 @@ def purchase(p):
     p.mark(11, "PASS", "Unknown second instance refused, no change in ownership or revision")
 
 
+
+def influence(p):
+    before = stored(p.folder)[1]
+    battle = dict(p.view["battle"])
+    assert battle["next"] == "p1" and battle["canAct"] and not battle["reaction"] and not battle["ended"]
+    proposal = dict(kind="INFLUENCE", person="Рада", words=INFLUENCE_WORDS, ceasefire=False)
+    attempts = (before.get("parleys") or {}).get("attempts", [])
+
+    def unspent():
+        current = stored(p.folder)[1]
+        assert current["actors"] == before["actors"] and current["residents"] == before["residents"]
+        assert current["party"] == before["party"], "Proposal must not spend an action or sample dice"
+        assert current["parleys"]["attempts"] == attempts
+
+    def proposed():
+        assert p.view["parley"] == proposal and p.view["battle"] is None and p.view["pending"] is None
+        unspent()
+
+    calls = list(p.model.calls)
+    speech = p.say(INFLUENCE_WORDS)
+    assert p.model.calls == calls + ["TACTIC"]
+    proposed()
+    p.resume(speech)
+    # Neither fresh commands nor a conflicting delivery may replace the saved recipient or result.
+    for forged in (dict(person="Ян"), dict(recipient="resident:second"), dict(words="Отдайте монеты."),
+                   dict(ceasefire=True), dict(outcome="AGREED"), dict(dice=[20]), dict(order="PEACE:resident:opening")):
+        p.reject("CONFIRM", **forged)
+        proposed()
+    p.reject("CONFIRM", seat="p2")
+    p.reject("BATTLE", order="END_TURN")
+    changed_line = dict(speech["input"]["line"], words="Предлагаю немедленно прекратить бой.")
+    p.call(dict(speech, input=dict(speech["input"], line=changed_line)), 409)
+    p.resume()
+    proposed()
+    assert p.model.calls == calls + ["TACTIC"]
+    cancelled = p.step("CANCEL")
+    p.resume(cancelled)
+    assert "parley" not in p.view and p.view["battle"] == battle
+    unspent()
+    speech = p.say(INFLUENCE_WORDS)
+    p.resume(speech)
+    proposed()
+    assert p.model.calls == calls + ["TACTIC", "TACTIC"]
+
+    confirmed = p.lost_response("CONFIRM")
+    assert p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC"]
+    resolved = stored(p.folder)[1]
+    result = p.view["battle"]
+    assert "parley" not in p.view and p.view["pending"] is None
+    assert result["next"] == "p1" and not result["reaction"] and not result["ended"] and not result["canAct"]
+    assert result["round"] == battle["round"] and result["members"] == battle["members"] and result["legal"]
+    dice = result["dice"]
+    assert isinstance(dice, list) and len(dice) == 2, "Hostile Influence must show both disadvantage d20 faces"
+    assert all(type(face) is int and 1 <= face <= 20 for face in dice)
+    decision = resolved["party"]["decisions"][-1]
+    assert decision["owner"] == "p1" and decision["key"] == "INFLUENCE"
+    assert [face["result"] for face in decision["rolls"]] == dice
+    assert [face["sides"] for face in decision["rolls"]] == [20, 20]
+    # This fixture's first-level Bard has CHA 16 and trained Persuasion: +3 +2 versus commoner DC 15.
+    selected = "onAgreement" if min(dice) + 5 >= 15 else "onRefusal"
+    hidden = "onRefusal" if selected == "onAgreement" else "onAgreement"
+    reply = p.view["answer"]["reply"]
+    assert "Рада" in reply and INFLUENCE_REPLY[selected] in reply
+    assert INFLUENCE_REPLY[hidden] not in json.dumps(p.view, ensure_ascii=False)
+    assert shared["pool"](resolved["actors"]["p1"], "ACTION") == shared["pool"](before["actors"]["p1"], "ACTION") - 1
+    assert resolved["actors"]["p2"] == before["actors"]["p2"] and resolved["residents"] == before["residents"]
+    assert len(resolved["party"]["decisions"]) == len(before["party"]["decisions"]) + 1
+    assert resolved["parleys"]["attempts"][:-1] == attempts
+    assert len(resolved["parleys"]["attempts"]) == len(attempts) + 1 and resolved["parleys"]["pending"] is None
+    for forged in (dict(person="Ян"), dict(outcome="AGREED"), dict(dice=[20])):
+        p.call(dict(confirmed, input=forged), 409)
+        p.resume(confirmed)
+    p.reject("CONFIRM")
+    assert stored(p.folder)[1] == resolved and p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC"]
+    p.mark(13, "PASS", "Addressed Influence, hostile disadvantage, one action; battle continues, cancel/restart/lost reply/replay safe, forged target/outcome blocked")
+
 def conflict(p):
     for _ in range(52):
         p.uncover()
@@ -279,10 +386,7 @@ def conflict(p):
             p.step("REACT", accept=False)
         elif b["next"] == "p1":
             if 13 not in p.report:
-                prev = stored(p.folder)[1]["party"]
-                p.say("Предлагаю прекратить плату и выяснить, кому принадлежит сбор.")
-                assert stored(p.folder)[1]["party"] == prev
-                p.mark(13, "BLOCKED", "Clarification, no negotiated settlement")
+                influence(p)
             target = stored(p.folder)[1]["actors"]["p2"]
             if target["currentHp"] < target["maxHp"] and "HEALING_WORD:p2" in legal and 16 not in p.report:
                 cmd = p.step("BATTLE", order="HEALING_WORD:p2")
