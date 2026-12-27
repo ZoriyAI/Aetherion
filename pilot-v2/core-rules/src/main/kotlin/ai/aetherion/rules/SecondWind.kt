@@ -3,6 +3,7 @@ package ai.aetherion.rules
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.RollKind
 
 data class WindHealing(val state: CombatState, val face: Int, val healed: Int)
 
@@ -49,6 +50,13 @@ class SecondWind(private val level: CharacterLevel) {
         val result = engine.apply(paid, trigger, Effect.Heal(face + level.value))
         val healed = result.fighters.getValue(trigger.source).actor.hp.value - actor.actor.hp.value
         return WindHealing(result, face, healed)
+    }
+
+    /** Preserve the committed ability check; automatic failures and other d20 Tests cannot be improved. */
+    fun tacticalMind(actor: Combatant, failed: TestResult, dice: DicePort): MindCheck {
+        require(failed.kind == RollKind.ABILITY_CHECK && failed.trigger.source == actor.actor.id)
+        require(!failed.success && !failed.automaticFailure && failed.natural != null)
+        return tacticalMind(actor, requireNotNull(failed.total), requireNotNull(failed.targetNumber), dice)
     }
 
     /** Called only at the owner's unresolved failed ability check. No healing, Bonus Action or level bonus. */

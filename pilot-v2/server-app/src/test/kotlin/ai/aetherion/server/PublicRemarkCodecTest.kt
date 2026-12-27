@@ -42,8 +42,8 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         val tree = trialJson.valueToTree<ObjectNode>(next)
         assertEquals(listOf("position", "source"), tree.path("remarks").first().fieldNames().asSequence().toList())
         assertEquals(
-            listOf("remarks", "tacticalMind", "windResult", "mindResult"),
-            tree.fieldNames().asSequence().toList().takeLast(4),
+            listOf("remarks", "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision"),
+            tree.fieldNames().asSequence().toList().takeLast(6),
         )
     }
 
@@ -66,11 +66,11 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
             listOf(
                 "pack", "replayGear", "training", "spells", "market", "journey", "parleys", "placeHistory",
                 "services", "commissions", "finale", "growth", "remarks", "tacticalPlan",
-                "tacticalMind", "windResult", "mindResult",
+                "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision",
             ),
         )
         assertEquals(game, CampaignDelta.decodeCurrent(legacy.toString()))
-        for (key in listOf("tacticalMind", "windResult", "mindResult")) {
+        for (key in listOf("tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision")) {
             val injected = legacy.deepCopy().apply { putObject(key) }
             assertThrows(IllegalArgumentException::class.java) { CampaignDelta.decodeCurrent(injected.toString()) }
         }

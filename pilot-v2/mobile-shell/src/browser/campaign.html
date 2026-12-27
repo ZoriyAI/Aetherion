@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#140e09">
 <meta name="format-detection" content="telephone=no">
-<title>Aetherion · Pilot 2</title>
+<title>Aetherion</title>
 <link rel="stylesheet" href="/launch.css">
 <link rel="stylesheet" href="/client/phone.css">
 <link rel="stylesheet" href="/client/campaign.css">
@@ -14,13 +14,14 @@
 <body data-mode="owner" class="campaign">
 <main id="app">
  <header><div class="brand"><h1>Aetherion</h1><span class="book-title">Aetherion</span><p id="campaign-status" role="status" aria-live="polite" aria-atomic="true"></p></div>
- <div class="controls"><button type="button" id="lang" aria-label="English / Русский" disabled>EN / RU</button></div></header>
+ <div class="controls"><button type="button" id="lang" disabled><span lang="ru">Язык</span><span lang="en" hidden>Language</span></button></div></header>
  <section id="stage" class="item" aria-busy="false">
   <!-- Both languages are inline because startup modules and their dictionaries may not load.
        The first campaign render replaces this text and link together. -->
-  <div class="sheet scrolling" id="campaign-sheet"><p id="campaign-boot" role="status"><span lang="ru">Если игра не открылась, обновите страницу.</span><br><span lang="en">If the game does not open, reload the page.</span></p></div>
-  <nav class="actions" id="campaign-actions"><a class="open" id="campaign-reload" href=""><span lang="ru">Обновить</span> / <span lang="en">Reload</span></a></nav>
+  <div class="sheet scrolling" id="campaign-sheet"><p id="campaign-boot" role="status"><span lang="ru">Если игра не открылась, обновите страницу.</span><span lang="en" hidden>If the game does not open, reload the page.</span></p></div>
+  <nav class="actions" id="campaign-actions"><a class="open" id="campaign-reload" href=""><span lang="ru">Обновить</span><span lang="en" hidden>Reload</span></a></nav>
  </section>
 </main>
+<script src="/client/campaign-boot-locale.mjs"></script>
 </body>
 </html>

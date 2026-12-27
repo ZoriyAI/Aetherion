@@ -10,6 +10,7 @@ import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
   RU: { ...windWords.RU,
+    language:'Язык', switchLanguage:'Язык — перейти на английский',
     ...growthWords.RU,
     ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
     ...equipment.RU,
@@ -128,6 +129,7 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: { ...windWords.EN,
+    language:'Language', switchLanguage:'Language — switch to Russian',
     ...growthWords.EN,
     ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,
     ...equipment.EN,

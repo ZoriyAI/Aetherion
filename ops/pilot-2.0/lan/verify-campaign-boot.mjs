@@ -50,7 +50,7 @@ async function resume(action) {
   assert.deepEqual(response.request().postDataJSON(),{},'Only read current state; never resend an operation');
   const body=await response.json();await ready();return body;
 }
-async function fallback(name) {
+async function fallback(name,language='RU') {
   await page.screenshot({path:join(root,name+'.png'),fullPage:true});
   assert.equal(await page.getByRole('link').count(),1,'Module failure has one usable browser-native recovery link');
   const link=page.locator('#campaign-reload');
@@ -60,6 +60,12 @@ async function fallback(name) {
   for(const locale of ['ru','en']) {
     assert.ok((await link.locator(`[lang=${locale}]`).textContent()).trim());
     assert.ok((await page.locator(`#campaign-boot [lang=${locale}]`).textContent()).trim());
+  }
+  assert.equal(await page.locator('html').getAttribute('lang'),language.toLowerCase());
+  for (const selector of ['#campaign-boot','#campaign-reload','#lang']) {
+    const visible=await page.locator(selector).innerText();
+    assert.ok(visible.trim());
+    assert.doesNotMatch(visible,language==='RU'?/\p{Script=Latin}/u:/\p{Script=Cyrillic}/u);
   }
   const box=await link.boundingBox();assert.ok(box.width>=48&&box.height>=48,'Reachable touch target');
   assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=390&&box.y+box.height<=844,'Visible phone action');
@@ -81,7 +87,7 @@ async function moduleFailure(locale,path) {
   await page.goto(origin+'/campaign',{waitUntil:'networkidle'});
   assert.deepEqual(sent,[],'Failed module means CampaignClient has not started');
   assert.ok(failed.some(row=>row.path===path&&row.error==='net::ERR_INTERNET_DISCONNECTED'));
-  await fallback(current);
+  await fallback(current,locale);
   await page.unroute(target);
   await resume(()=>page.keyboard.press('Enter'));
   assert.equal(page.url(),origin+'/campaign');
@@ -127,7 +133,7 @@ async function pausedHandoff(locale,sent,pending,committed) {
   const count=sent.length,calls=modelCalls;
   await page.reload({waitUntil:'networkidle'});
   assert.equal(sent.length,count,'No campaign command before initial modules finish');
-  await fallback(current);
+  await fallback(current,locale);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('p2campaignOperation'))),pending);
   await page.unroute(target);
   const restored=await resume(()=>page.locator('#campaign-reload').click());

@@ -57,15 +57,17 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         val before = replay(sheet, journal)
         val faces = mutableListOf<ThrownFace>()
         val step = BattleDecision(order, emptyList(), terms)
-        val after = play(sheet, journal, before, step, recording(faces))
+        val after = play(sheet, journal, before, step, recording(faces), journal.decisions.lastOrNull())
         val appended = journal.copy(decisions = journal.decisions + step.copy(rolls = faces.toList()))
         return outcome(sheet, appended, after, faces)
     }
 
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
         var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
+        var previous: BattleDecision? = null
         journal.decisions.forEach { decision ->
-            frame = replayFaces(decision.rolls) { play(sheet, journal, frame, decision, it) }
+            frame = replayFaces(decision.rolls) { play(sheet, journal, frame, decision, it, previous) }
+            previous = decision
         }
         return frame
     }
@@ -76,10 +78,18 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         before: CampaignBattleFrame,
         step: BattleDecision,
         dice: DicePort,
+        previous: BattleDecision?,
     ): CampaignBattleFrame {
         val view = CampaignBattleView(sheet, profile, journal.speed)
         if (step.influence != null) {
-            require(!view.ended(before) && step.order == BattleOrder.INFLUENCE && step.influence.recipient == journal.opponent)
+            require(!view.ended(before) && step.influence.recipient == journal.opponent)
+            if (step.order == BattleOrder.INFLUENCE_MIND) {
+                require(previous?.order == BattleOrder.INFLUENCE && previous.influence == step.influence)
+                require(previous.rolls.any { it.sides == 20 })
+                val after = before.influenceMind(sheet, step.influence, profile.npc, dice)
+                return after.copy(truce = profile.npc in after.willing)
+            }
+            require(step.order == BattleOrder.INFLUENCE)
             val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
             val after = before.influence(combat, profile, sheet, step.influence, profile.npc)
             return after.copy(truce = profile.npc in after.willing)

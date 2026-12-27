@@ -27,11 +27,7 @@ internal class PartySecondWindCampaignTest : PartyTacticsFixture() {
         val asked = say("Использую Второе дыхание")
         assertEquals(start["battle"], asked["battle"])
         assertTrue("Второе дыхание" in (asked["answer"] as Narration).reply)
-        val before = saved()
-        assertThrows(IllegalArgumentException::class.java) {
-            send(CampaignVerb.BATTLE, mapOf("order" to "SECOND_WIND:p2"))
-        }
-        assertEquals(before, saved())
+        rejectAllyTarget()
         val command = cmd(CampaignVerb.BATTLE, mapOf("order" to "SECOND_WIND"))
         faces.add(3)
         val healed = send(CampaignVerb.BATTLE, mapOf("order" to "SECOND_WIND"))
@@ -69,6 +65,14 @@ internal class PartySecondWindCampaignTest : PartyTacticsFixture() {
             assertEquals(current.frame, restored.frame)
             assertEquals(current.legal, restored.legal)
         }
+    }
+
+    private fun rejectAllyTarget() {
+        val before = saved()
+        assertThrows(IllegalArgumentException::class.java) {
+            send(CampaignVerb.BATTLE, mapOf("order" to "SECOND_WIND:p2"))
+        }
+        assertEquals(before, saved())
     }
 
     @Test

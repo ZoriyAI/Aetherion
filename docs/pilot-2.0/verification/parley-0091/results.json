@@ -1,0 +1,341 @@
+{
+  "branch": "pilot-2.0/dev-20-campaign-continuity",
+  "base": "8a9264d9f819b17cddccb0931f86f73d4bf3a1ad",
+  "sourceTreeBeforeReport": "b47e58f4050d0cbd654c4338715bb4020902063c",
+  "distributionSha256": "6b9cbb5d918700552930d455992c2a4f253c2836739a93a2a0adc22c736b8c0e",
+  "serverJarSha256": "302a183a1957efa51c77edd4d534cc5eb4eac21807325a49ca91b330bc326c90",
+  "checked": {
+    "jvm": 1404,
+    "byModule": {
+      "arch-tests": 23,
+      "observer-projection": 12,
+      "server-app": 856,
+      "core-rules": 166,
+      "ai-director": 153,
+      "catalog-store": 180,
+      "world-skin": 14
+    },
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "gradleExecuted": 39,
+    "clientI18n": 46,
+    "mobile": 382,
+    "lan": 64,
+    "fixtureBrowserCases": 4,
+    "distribution": [
+      "unzip",
+      "python"
+    ],
+    "sqliteVecMiniLM": "PASS",
+    "redDuelOnBase": 3,
+    "forcedBoostOnDeclineKilled": "ParleyMindDuelTest.kt:52"
+  },
+  "physicalPhone": false,
+  "humanTable": false,
+  "unrealAcceptance": false,
+  "screenshots": {
+    "RU-decline-pending-after-reload.png": "e1b1e9240bd7b824e3b4fbf17b29ada30dd926e5842c2db44af1fac57fea8bde",
+    "RU-decline-result-after-reload.png": "bf0e35fe3b6c1797f185a123959895c74dcd413407e2f10ca62708159d4df0af",
+    "RU-use-pending-after-reload.png": "ad5fa4192b8dda3f7b4fb408ab7573dcc170f84e46d122e6f5b65ea55fdebc3e",
+    "RU-use-result-after-reload.png": "b5b0638af829caac986c9c62c02dd80d5fde3b7ee3a19510b939149cc6a14118",
+    "RU-pending-after-reload.png": "a728cbd8c878be4cb72fa10bf56d83d7610e4ced171fa5835a9edd0f030bf452",
+    "RU-wind-result-after-reload.png": "f2720e06ac0ab6f2a859f5eb903ce7ad25ba5164d76028393b14ce7b5b08ec10",
+    "EN-pending-after-reload.png": "ddda339e1328c06033aa23d6dacfd1128a82b3347b7c308931a426fccc248e65",
+    "EN-wind-result-after-reload.png": "1180bacb6bfeac994e19b084b577927712f2d8e5db0c7c710f5a85f6375ed744",
+    "RU-failed-campaign.mjs.png": "08f7cf671ecf885d64b58807e19364d35ad6eca5ec193e57aa4c0f5780dc41f8",
+    "EN-failed-campaign.mjs.png": "73a91c10edaeb2c9db41bec342ba8cc73507d2f173a740bb491c81a8fd6502d3"
+  },
+  "browser": {
+    "PARLEY_MIND": {
+      "controller": "SCRIPTED",
+      "provider": "NOT_CALLED",
+      "sourceUnchanged": {
+        "RU": true
+      },
+      "cases": [
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "use": false,
+          "writes": [
+            "TACTICAL_MIND"
+          ],
+          "noDoubleResolutionAfterReload": true,
+          "screenshots": [
+            "RU-decline-pending-after-reload.png",
+            "RU-decline-result-after-reload.png"
+          ],
+          "mindRoll": 4,
+          "total": 3,
+          "newDice": 0,
+          "boost": null,
+          "wind": null
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "use": true,
+          "writes": [
+            "TACTICAL_MIND"
+          ],
+          "noDoubleResolutionAfterReload": true,
+          "screenshots": [
+            "RU-use-pending-after-reload.png",
+            "RU-use-result-after-reload.png"
+          ],
+          "mindRoll": 4,
+          "total": 3,
+          "newDice": 1,
+          "boost": {
+            "face": 7,
+            "total": 10,
+            "dc": 15,
+            "spent": false
+          },
+          "wind": null
+        }
+      ]
+    },
+    "SECOND_WIND": {
+      "controller": "SCRIPTED",
+      "provider": "NOT_CALLED",
+      "sourceUnchanged": {
+        "RU": true,
+        "EN": true
+      },
+      "cases": [
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "use": false,
+          "writes": [
+            "TACTICAL_MIND",
+            "SECOND_WIND"
+          ],
+          "noDoubleResolutionAfterReload": true,
+          "screenshots": [
+            "RU-pending-after-reload.png",
+            "RU-wind-result-after-reload.png"
+          ],
+          "mindRoll": 5,
+          "total": 4,
+          "newDice": 0,
+          "boost": null,
+          "wind": {
+            "face": 1,
+            "healed": 0
+          }
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "use": true,
+          "writes": [
+            "TACTICAL_MIND",
+            "SECOND_WIND"
+          ],
+          "noDoubleResolutionAfterReload": true,
+          "screenshots": [
+            "EN-pending-after-reload.png",
+            "EN-wind-result-after-reload.png"
+          ],
+          "mindRoll": 20,
+          "total": 19,
+          "newDice": 1,
+          "boost": {
+            "face": 4,
+            "spent": false
+          },
+          "wind": {
+            "face": 9,
+            "healed": 0
+          }
+        }
+      ]
+    }
+  },
+  "boot": [
+    "RU-failed-campaign.mjs",
+    "RU-pending-handoff-module-failure",
+    "EN-failed-campaign.mjs",
+    "EN-pending-handoff-module-failure",
+    "no-javascript-root",
+    "no-javascript-join",
+    "no-javascript-campaign"
+  ],
+  "networkObservation": {
+    "unexplainedInitialTimeouts": 1,
+    "observedFailedReload": [
+      "/client/campaign-hire-words.mjs net::ERR_NETWORK_CHANGED",
+      "/client/campaign-purchase-words.mjs net::ERR_NETWORK_CHANGED",
+      "/client/campaign-gear-words.mjs net::ERR_NETWORK_CHANGED",
+      "/client/campaign-equipment.mjs net::ERR_NETWORK_CHANGED",
+      "/client/campaign-spellwords.mjs net::ERR_NETWORK_CHANGED"
+    ],
+    "freshRun": "PASS"
+  },
+  "stream": {
+    "provider": "SCRIPTED",
+    "controller": "SCRIPTED",
+    "candidateRolls": [
+      [
+        12,
+        4
+      ]
+    ],
+    "branches": [
+      {
+        "use": false,
+        "result": null,
+        "success": false,
+        "spent": false,
+        "revisions": 16,
+        "replayAfterNewJvm": true,
+        "continuePreservedDecision": true
+      },
+      {
+        "use": true,
+        "result": {
+          "face": 5,
+          "total": 8,
+          "dc": 15,
+          "spent": false
+        },
+        "success": false,
+        "spent": false,
+        "revisions": 16,
+        "replayAfterNewJvm": true,
+        "continuePreservedDecision": true
+      }
+    ],
+    "hiddenAlternativesNeverProjected": true,
+    "pendingSourcePreserved": true
+  },
+  "tides": {
+    "provider": "SCRIPTED",
+    "controller": "SCRIPTED",
+    "passed": 25,
+    "steps": 25,
+    "calls": 41,
+    "processes": 4,
+    "lastRevision": 89
+  },
+  "realModels": {
+    "before": [
+      {
+        "provider": "local",
+        "model": "qwen3:4b-instruct",
+        "sourceSha": "53010ba8eef102e3bf5bcaabb3643bbb15080c288a0dd824cbaade4cab1a8f9a",
+        "unchangedBeforeConfirmation": true,
+        "proposedCeasefire": false,
+        "routeSeconds": 2.65,
+        "routeCalls": [
+          "TACTIC"
+        ],
+        "noExtraCalls": true,
+        "exactReceipt": true,
+        "verifiedHistory": 13
+      },
+      {
+        "provider": "cluster",
+        "model": "qwen3-4b-q4-k-m",
+        "sourceSha": "53010ba8eef102e3bf5bcaabb3643bbb15080c288a0dd824cbaade4cab1a8f9a",
+        "unchangedBeforeConfirmation": true,
+        "proposedCeasefire": true,
+        "routeSeconds": 13.89,
+        "routeCalls": [
+          "TACTIC"
+        ],
+        "confirmSeconds": 12.68,
+        "pendingMind": false,
+        "callsAfterConfirmation": [
+          "TACTIC",
+          "TACTIC",
+          "TACTIC"
+        ],
+        "noExtraCalls": true,
+        "exactReceipt": true,
+        "verifiedHistory": 14
+      }
+    ],
+    "after": [
+      {
+        "provider": "local",
+        "model": "qwen3:4b-instruct",
+        "sourceSha": "53010ba8eef102e3bf5bcaabb3643bbb15080c288a0dd824cbaade4cab1a8f9a",
+        "unchangedBeforeConfirmation": true,
+        "proposedCeasefire": true,
+        "routeSeconds": 36.5,
+        "routeCalls": [
+          "TACTIC"
+        ],
+        "confirmSeconds": 76.53,
+        "pendingMind": false,
+        "callsAfterConfirmation": [
+          "TACTIC",
+          "TACTIC",
+          "TACTIC"
+        ],
+        "noExtraCalls": true,
+        "exactReceipt": true,
+        "verifiedHistory": 14
+      },
+      {
+        "provider": "cluster",
+        "model": "qwen3-4b-q4-k-m",
+        "sourceSha": "53010ba8eef102e3bf5bcaabb3643bbb15080c288a0dd824cbaade4cab1a8f9a",
+        "unchangedBeforeConfirmation": true,
+        "proposedCeasefire": true,
+        "routeSeconds": 22.72,
+        "routeCalls": [
+          "TACTIC"
+        ],
+        "confirmSeconds": 10.59,
+        "pendingMind": false,
+        "callsAfterConfirmation": [
+          "TACTIC",
+          "TACTIC",
+          "TACTIC"
+        ],
+        "noExtraCalls": true,
+        "exactReceipt": true,
+        "verifiedHistory": 14
+      }
+    ],
+    "otherSeed": {
+      "model": "qwen3:4b-instruct",
+      "sourceSha": "ad34a5d6db9a783e19cfae2c6ef572f5c894319c76d2b07fbc9c57db1400bd7f",
+      "playerController": "SCRIPTED",
+      "unchangedBeforeConfirmation": true,
+      "proposedCeasefire": true,
+      "routeSeconds": 29.74,
+      "routeCalls": [
+        "TACTIC"
+      ],
+      "confirmSeconds": 10.78,
+      "pendingMind": false,
+      "callsAfterConfirmation": [
+        "TACTIC",
+        "TACTIC",
+        "TACTIC"
+      ],
+      "noExtraCalls": true,
+      "exactReceipt": true,
+      "verifiedHistory": 13
+    },
+    "scope": "Synthetic pre-speech saves, scripted player, live TACTIC only"
+  }
+}

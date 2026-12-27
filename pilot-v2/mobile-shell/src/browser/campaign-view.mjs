@@ -26,7 +26,9 @@ export function renderCampaign(ctx) {
   sheet.replaceChildren(); actions.replaceChildren();
   document.documentElement.lang = state.locale === 'RU' ? 'ru' : 'en';
   document.querySelector('.book-title').textContent = t('title');
-  document.getElementById('lang').textContent = state.locale === 'RU' ? 'EN' : 'RU';
+  const language = document.getElementById('lang');
+  language.textContent = t('language');
+  language.setAttribute('aria-label',t('switchLanguage'));
   const env = {...ctx,t,...kit,sheet,actions};
   if (client.busy) return notice(env,'waiting');
   if (client.fault) return failure(env);
@@ -164,6 +166,7 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.parleyMind) return tacticalMindOffer(sheet,env);
   if (client.view.tacticalMind) return pending(sheet,env);
   windResults(sheet,env);
   const combat = openBattle(client.view);

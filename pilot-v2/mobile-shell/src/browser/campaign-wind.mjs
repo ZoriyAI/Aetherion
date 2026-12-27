@@ -12,8 +12,13 @@ export function secondWindAction(parent,env,combat = false) {
   control.setAttribute('aria-describedby','second-wind-cost second-wind-help' + (full ? ' second-wind-full-hp' : ''));
 }
 export function tacticalMindOffer(parent,{client,add,t,button,actions,send}) {
-  const {tacticalMind:mind,plan} = client.view;
+  const view = client.view, mind = view.parleyMind ?? view.tacticalMind, plan = view.parleyMind ?? view.plan;
   add(parent,'h3',t('TACTICAL_MIND'));
+  if (view.parleyMind) {
+    add(parent,'p',t('person') + ': ' + mind.person);
+    add(parent,'p',t(mind.ceasefire ? 'parleyCeasefire' : 'parleyRequest'));
+    add(parent,'p',t('mindCombatCost')).id = 'tactical-mind-cost';
+  }
   const check = t(plan.skill) + ' · ' + t('total') + ' ' + mind.total + ' / ' + t('dc') + ' ' + plan.dc;
   add(parent,'p',check).id = 'tactical-mind-summary';
   add(parent,'p',t('mindHelp')).id = 'tactical-mind-help';
@@ -21,8 +26,14 @@ export function tacticalMindOffer(parent,{client,add,t,button,actions,send}) {
   add(parent,'p',t('SECOND_WIND') + ' · ' + stock(client.view));
   const dice = mind.dice.length > 1 ? t('dice') + ' ' + mind.dice.join(' · ') + ' — ' : '';
   add(parent,'p',dice + t('die') + ' ' + mind.roll);
+  if (view.parleyMind) {
+    add(parent,'p',t('ability') + ': ' + t('CHA'));
+    add(parent,'blockquote',mind.words);
+    add(parent,'p',t('mindPending')).setAttribute('role','status');
+  }
   for (const [key,use] of [['mindUse',true],['mindDecline',false]]) {
-    button(actions,key,() => send('TACTICAL_MIND',{use})).setAttribute('aria-describedby','tactical-mind-summary tactical-mind-help');
+    button(actions,key,() => send('TACTICAL_MIND',{use})).setAttribute('aria-describedby',
+      'tactical-mind-summary tactical-mind-help' + (view.parleyMind ? ' tactical-mind-cost' : ''));
   }
 }
 export function windResults(parent,{client,add,t}) {
@@ -36,5 +47,11 @@ export function windResults(parent,{client,add,t}) {
     add(parent,'h3',t('TACTICAL_MIND'));
     add(parent,'p',t('die') + ' +' + client.view.mindResult.face + ' · ' + t('total') + ' ' + client.view.lastRoll.total);
     add(parent,'p',t(client.view.mindResult.spent ? 'mindSpent' : 'mindKept'));
+  }
+  if (client.view.parleyMindResult) {
+    const {face,total,dc,spent} = client.view.parleyMindResult;
+    add(parent,'h3',t('TACTICAL_MIND'));
+    add(parent,'p',t('die') + ' +' + face + ' · ' + t('total') + ' ' + total + ' / ' + t('dc') + ' ' + dc);
+    add(parent,'p',t(spent ? 'mindSpent' : 'mindKept'));
   }
 }

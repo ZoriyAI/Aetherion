@@ -33,7 +33,7 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val free = freeForDecision(engine)
     val hidden = privateStoryPositions()
     val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()
-    val abilities = windView(engine, free) + growthView(engine, free)
+    val abilities = windView(engine, free) + growthView(engine, free) + parleyMindView(engine)
     return abilities + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
@@ -48,10 +48,12 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
         "rest" to rest?.let {
             mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
         },
-        "battle" to fight.takeIf { parleys?.pending == null },
+        "battle" to fight.takeUnless { awaitingParley() },
         "minute" to minute,
     )
 }
+
+private fun CampaignSessionV2.awaitingParley() = parleys?.pending != null || parleyMind != null
 
 private fun CampaignSessionV2.battleView(engine: CampaignBattle): Map<String, Any?>? {
     if (rally != null) return null

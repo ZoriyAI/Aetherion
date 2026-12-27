@@ -88,7 +88,7 @@ internal fun CampaignSessionV2.decideFinale(cmd: CampaignCommand, engine: Campai
 }
 
 private fun CampaignSessionV2.betweenDecisions(): Boolean {
-    if (base.pending != null || activity != null || rest != null || rally != null) return false
+    if (base.pending != null || activity != null || rest != null || rally != null || parleyMind != null) return false
     if (pack?.offer != null || parleys?.pending != null || journey?.awaitingDecision() == true) return false
     return true
 }

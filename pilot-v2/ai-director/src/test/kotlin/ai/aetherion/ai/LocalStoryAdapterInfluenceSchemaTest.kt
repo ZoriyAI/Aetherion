@@ -32,6 +32,20 @@ class LocalStoryAdapterInfluenceSchemaTest {
     }
 
     @Test
+    fun `ceasefire with a shared purpose is distinct from a request during combat`() {
+        val request = capture(
+            """{"battle":{"next":"p1","legal":["SECOND_WIND"]},"current":{"words":"Прекратим схватку ради каравана."},
+                "influenceTargets":{"PARLEY:resident:opening":{"person":"Дина","need":"Сберечь мост"},
+                "PEACE:resident:opening":{"person":"Дина","need":"Сберечь мост"}}}""",
+        )
+        assertEquals(listOf("SECOND_WIND", "PARLEY:resident:opening", "PEACE:resident:opening", "UNKNOWN"), choices(request))
+        val task = instruction(request)
+        assertTrue(task.contains("общая цель после перемирия не меняет PEACE"))
+        assertTrue(task.contains("При согласии на PARLEY бой продолжится"))
+        assertTrue(task.length < 2000)
+    }
+
+    @Test
     fun `unavailable and foreign target keys cannot enter through legal or plan options`() {
         val request = capture(
             """{"battle":{"next":"p2","legal":["END_TURN","PARLEY:resident:third"]},
@@ -110,25 +124,26 @@ class LocalStoryAdapterInfluenceSchemaTest {
     private fun schema(request: JsonNode) = request["response_format"]["json_schema"]["schema"]
     private fun choices(request: JsonNode) = schema(request)["properties"]["order"]["enum"].map { it.asText() }
     private fun instruction(request: JsonNode) = request["messages"][0]["content"].asText()
+}
 
-    private fun capture(context: String, role: StoryRole = StoryRole.TACTIC): JsonNode {
-        var request: JsonNode? = null
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/v1/chat/completions") { exchange ->
-            request = json.readTree(exchange.requestBody)
-            val reply = json.writeValueAsBytes(
-                mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to "{}")))),
-            )
-            exchange.sendResponseHeaders(200, reply.size.toLong())
-            exchange.responseBody.use { it.write(reply) }
-        }
-        server.start()
-        try {
-            LocalStoryAdapter(port = server.address.port, model = "test-model", keyFile = null, measure = {}).propose(role, context)
-            return requireNotNull(request)
-        } finally {
-            server.stop(0)
-        }
+private fun capture(context: String, role: StoryRole = StoryRole.TACTIC): JsonNode {
+    val json = ObjectMapper()
+    var request: JsonNode? = null
+    val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    server.createContext("/v1/chat/completions") { exchange ->
+        request = json.readTree(exchange.requestBody)
+        val reply = json.writeValueAsBytes(
+            mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to "{}")))),
+        )
+        exchange.sendResponseHeaders(200, reply.size.toLong())
+        exchange.responseBody.use { it.write(reply) }
+    }
+    server.start()
+    try {
+        LocalStoryAdapter(port = server.address.port, model = "test-model", keyFile = null, measure = {}).propose(role, context)
+        return requireNotNull(request)
+    } finally {
+        server.stop(0)
     }
 }
 

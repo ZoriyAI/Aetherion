@@ -30,9 +30,12 @@ internal class PartyBattle(
         val actors = formation(game, log.challenge, log.initialHp)
         var frame = engine.replayFaces(log.initiative, actors::start)
         val turn = mutableListOf(frame)
+        var previous: PartyDecision? = null
         for (step in log.decisions) {
             require(step.owner == frame.next.raw)
+            step.requireMindPredecessor(previous)
             frame = engine.replayFaces(step.rolls) { actors.play(frame, step.key, it, step.influence) }
+            previous = step
             if (turn.last().order != frame.order) turn.clear()
             turn.add(frame)
         }
@@ -41,12 +44,15 @@ internal class PartyBattle(
 
     fun act(game: CampaignSessionV2, before: PartyResult, key: String, terms: InfluenceTerms? = null): PartyResult {
         val log = before.journal
+        val decision = PartyDecision(before.frame.next.raw, key, emptyList(), terms)
+        decision.requireMindPredecessor(log.decisions.lastOrNull())
+        if (key == "INFLUENCE_MIND") require(before.frame == resume(game, log).frame)
         val actors = formation(game, log.challenge, log.initialHp)
         val faces = mutableListOf<ThrownFace>()
         val after = actors.play(before.frame, key, engine.recording(faces), terms)
-        val decision = PartyDecision(before.frame.next.raw, key, faces.toList(), terms)
+        val recorded = decision.copy(rolls = faces.toList())
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
-        return summary(log.copy(decisions = log.decisions + decision), actors, after).copy(turnFrames = turn)
+        return summary(log.copy(decisions = log.decisions + recorded), actors, after).copy(turnFrames = turn)
     }
 
     private fun summary(log: PartyJournal, actors: PartyField, frame: CampaignBattleFrame): PartyResult {
@@ -140,6 +146,9 @@ private class PartyField(
         val combat = engine(dice)
         require(outcome(frame) == null)
         if (terms != null) {
+            if (key == "INFLUENCE_MIND") {
+                return frame.influenceMind(sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance), dice)
+            }
             require(key == "INFLUENCE")
             return frame.influence(combat, profile, sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance))
         }
@@ -175,4 +184,12 @@ private class PartyField(
         val order = if (key.endsWith("_2H")) BattleOrder.ACCEPT_WEAPON_2H else BattleOrder.ACCEPT_WEAPON
         return movement.answer(frame, order, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
     }
+}
+
+/** An enhancement is bound to its immediately preceding committed Influence, not a later surviving test. */
+private fun PartyDecision.requireMindPredecessor(previous: PartyDecision?) {
+    if (key != "INFLUENCE_MIND") return
+    require(influence != null && previous?.key == "INFLUENCE")
+    require(previous.owner == owner && previous.influence == influence)
+    require(previous.rolls.any { it.sides == 20 })
 }

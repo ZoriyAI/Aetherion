@@ -25,7 +25,7 @@ private data class Assessment(val reception: String, val attitude: String, val s
 }
 
 @JvmRecord
-private data class ParleyLines(val onAgreement: String, val onRefusal: String) {
+internal data class ParleyLines(val onAgreement: String, val onRefusal: String) {
     init {
         require(onAgreement.trim() != onRefusal.trim())
         listOf(onAgreement, onRefusal).forEach { line ->
@@ -57,7 +57,7 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
         if (repeated) return { cleared.askAgain("Этот довод уже не сработал. Попробуйте иной подход или дождитесь окончания суток.") }
         val terms = gm.terms(offer)
         val lines = voice(game, offer, gm.skill)
-        return { resolve(cleared, offer, cmd, terms, lines) }
+        return { cleared.influenceResident(engine, cmd, ParleyMind(offer, lines, cmd.expected + 1), terms) }
     }
 
     private fun assess(game: CampaignSessionV2, offer: ParleyOffer, failures: List<Map<String, String>>): Assessment {
@@ -95,27 +95,6 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
         return modelOutput { decodeStory(reply, ParleyLines::class.java) }
     }
 
-    private fun resolve(
-        game: CampaignSessionV2,
-        offer: ParleyOffer,
-        cmd: CampaignCommand,
-        terms: InfluenceTerms,
-        lines: ParleyLines,
-    ): CampaignSessionV2 {
-        val current = game.groupEncounter(engine)
-        if (current == null) {
-            val duel = engine.act(game.sheet(engine.armorTable), requireNotNull(game.battle), BattleOrder.INFLUENCE, terms)
-            val next = game.withEncounter(game.base, duel)
-            return next.remember(cmd, terms, offer.line, lines, duel.frame.state.test)
-        }
-        val after = engine.group.act(game, current, "INFLUENCE", terms)
-        val next = game.withParty(after).remember(cmd, terms, offer.line, lines, after.frame.state.test)
-        if (!terms.ceasefire || !after.canRatify()) return next
-        val voters = after.voters()
-        if (voters.isEmpty()) return next.withParty(engine.group.act(next, after, "RATIFY"))
-        return next.handOver(offer.copy(waiting = voters))
-    }
-
     private fun vote(game: CampaignSessionV2, offer: ParleyOffer, yes: Boolean): CampaignSessionV2 {
         val voters = offer.waiting.drop(1)
         if (yes && voters.isNotEmpty()) return game.handOver(offer.copy(waiting = voters))
@@ -135,12 +114,12 @@ private fun CampaignSessionV1.noteVeto(): CampaignSessionV1 {
     return copy(story = story.copy(history = story.history.dropLast(1) + entry.copy(gm = outcome)))
 }
 
-private fun CampaignSessionV2.handOver(offer: ParleyOffer) =
+internal fun CampaignSessionV2.handOver(offer: ParleyOffer) =
     copy(base = base.transferTo(offer.waiting.first()), parleys = requireNotNull(parleys).copy(pending = offer))
 
 private fun CampaignSessionV2.askAgain(text: String) = copy(base = base.copy(answer = Narration(NarrationKind.ASK, text, "")))
 
-private fun CampaignSessionV2.remember(
+internal fun CampaignSessionV2.remember(
     cmd: CampaignCommand,
     terms: InfluenceTerms,
     line: HeroLine,

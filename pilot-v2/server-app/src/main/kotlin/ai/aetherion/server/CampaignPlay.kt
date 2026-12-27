@@ -21,11 +21,13 @@ internal class CampaignPlay(
     private val partyOrders = PartyOrders(engine, director)
 
     fun prepare(id: CampaignId, current: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
-        val state = if (cmd.verb == CampaignVerb.CONTINUE) current else current.copy(windResult = null, mindResult = null)
-        if (state.tacticalMind != null && cmd.verb != CampaignVerb.CONTINUE) {
-            return { state.decideMind(cmd, state.sheet(engine.armorTable), dice) }
+        if (cmd.verb == CampaignVerb.CONTINUE) return prepareMove(id, current, cmd)
+        val state = current.copy(windResult = null, mindResult = null, parleyMindRevision = null)
+        return when {
+            state.parleyMind != null -> { -> state.decideParleyMind(engine, cmd) }
+            state.tacticalMind != null -> { -> state.decideMind(cmd, state.sheet(engine.armorTable), dice) }
+            else -> prepareMove(id, state, cmd)
         }
-        return prepareMove(id, state, cmd)
     }
 
     private fun prepareMove(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {

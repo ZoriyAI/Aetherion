@@ -42,6 +42,8 @@ internal data class CampaignSessionV2(
     val tacticalMind: TacticalMindWindow? = null,
     val windResult: WindResult? = null,
     val mindResult: MindResult? = null,
+    val parleyMind: ParleyMind? = null,
+    val parleyMindRevision: Long? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -82,6 +84,7 @@ internal data class CampaignSessionV2(
         validateLocalEncounter()
         validateRemarks()
         validateWind(engine)
+        validateParleyMind(engine)
         growth?.validate(this)
         finale?.validate(this, engine)
         journey?.validate(this, engine.residentMaximum)

@@ -27,6 +27,7 @@ internal enum class BattleOrder {
     STAND,
     TRUCE,
     INFLUENCE,
+    INFLUENCE_MIND,
 }
 
 /** Private replay material. The caller persists this atomically; only outcome.view is public. */
