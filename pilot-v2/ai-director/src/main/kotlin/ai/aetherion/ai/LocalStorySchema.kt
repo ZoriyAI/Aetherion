@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 /** Role-scoped structured response contracts, independent of the HTTP transport. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.positions(data)
         if (role.evidenceOnly) return role.fields
         if (data.has("knowledgeMenu")) return listOf("request")
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
@@ -24,16 +25,18 @@ internal object LocalStorySchema {
     }
 
     fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        role == StoryRole.ACCOUNT_REVIEW -> 96
         role.evidenceOnly -> 48
         data.has("knowledgeMenu") -> 72
         LocalWorkStory.isAssessment(role, data) -> 320
         LocalInfluenceStory.isVoice(role, data) -> 240
         LocalInfluenceStory.isAssessment(role, data) -> 128
-        role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
+        role in setOf(StoryRole.TACTIC, StoryRole.ACTIVITY) -> 160
         else -> 900
     }
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.field(field, data)
         if (role == StoryRole.ADVANCEMENT) return LocalAdvancementStory.field(data)
         if (role == StoryRole.SERVICE_INTENT) return mapOf("type" to "string", "enum" to listOf("SELF", "NEITHER", "OTHER"))
         if (data.has("knowledgeMenu")) {
@@ -46,6 +49,7 @@ internal object LocalStorySchema {
     }
 
     private fun sceneField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (field == "development" && LocalAccountStory.restating(role, data)) return mapOf("type" to "string", "enum" to listOf(""))
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.fieldSchema(field, data)
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
         if (LocalInfluenceStory.isAssessment(role, data) || LocalInfluenceStory.isVoice(role, data)) {
@@ -62,7 +66,7 @@ internal object LocalStorySchema {
     }
 
     private fun choices(role: StoryRole, field: String, data: JsonNode) = when (role) {
-        StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT -> null
+        StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT, StoryRole.ACCOUNT_REVIEW -> null
         StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
         StoryRole.GM -> narratorChoices(field, data)
         StoryRole.CHECK -> CHECK_ENUMS[field]
@@ -72,6 +76,7 @@ internal object LocalStorySchema {
 
     private fun narratorChoices(field: String, data: JsonNode) = when {
         isQuestion(data) -> questionChoices(field, data)
+        field == "kind" && LocalAccountStory.restating(StoryRole.GM, data) -> listOf("SCENE", "ASK")
         field == "kind" && threadDecision(data) -> listOf("SCENE")
         else -> NARRATOR_ENUMS[field]
     }

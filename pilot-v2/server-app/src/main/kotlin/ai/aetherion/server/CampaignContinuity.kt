@@ -6,9 +6,15 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 @JvmRecord
 internal data class PublicStoryEvidence(val position: Int, val intention: HeroLine, val outcome: Narration)
 
+internal data class PublicContinuity(val fields: Map<String, Any>, val chain: List<RelatedOutcome>) {
+    val accounts = chain.takeLast(3)
+}
+
 /** This projection deliberately has no access to the internal command log, sheets, rolls or draft versions. */
 internal object CampaignContinuity {
-    fun context(state: CampaignSessionV2, line: HeroLine): Map<String, Any> {
+    fun context(state: CampaignSessionV2, line: HeroLine): Map<String, Any> = project(state, line).fields
+
+    fun project(state: CampaignSessionV2, line: HeroLine): PublicContinuity {
         val story = state.base.story
         story.requireSeat(line)
         val encounters = state.residents.memories.filterValues { line.seat in it.fought }
@@ -34,8 +40,9 @@ internal object CampaignContinuity {
                 )
             },
         )
-        if (matched.outcomes.isNotEmpty()) result["relatedOutcomes"] = matched.outcomes
-        return result
+        val view = PublicContinuity(result, matched.chain)
+        if (view.accounts.isNotEmpty()) result["relatedOutcomes"] = view.accounts
+        return view
     }
 
     private fun fixedExcerpts(older: List<IndexedValue<Exchange>>, involved: Set<String>): List<IndexedValue<Exchange>> {

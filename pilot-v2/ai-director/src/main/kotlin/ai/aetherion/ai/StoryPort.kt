@@ -120,6 +120,7 @@ enum class StoryRole(val task: String, val fields: List<String>) {
         """,
         listOf("kind", "reply", "development"),
     ),
+    ACCOUNT_REVIEW(LocalAccountStory.CLASSIFY, emptyList()),
     ADVANCEMENT(LocalAdvancementStory.TASK, listOf("event")),
     SERVICE_INTENT(
         """
@@ -133,7 +134,7 @@ enum class StoryRole(val task: String, val fields: List<String>) {
     ),
     ;
 
-    val evidenceOnly: Boolean get() = this == ADVANCEMENT || this == SERVICE_INTENT
+    val evidenceOnly: Boolean get() = this == ADVANCEMENT || this == SERVICE_INTENT || this == ACCOUNT_REVIEW
 
     fun instruction(keys: List<String> = fields, task: String = this.task) = if (evidenceOnly) {
         this.task.trimIndent()

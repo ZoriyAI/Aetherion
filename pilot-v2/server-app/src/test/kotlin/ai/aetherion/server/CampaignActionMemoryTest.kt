@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test
 
 internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
     private lateinit var context: JsonNode
+    private lateinit var review: JsonNode
     private val message = "Встреча перенесена к лодочной станции."
     override val gm = StoryPort { role, input ->
+        if (role == StoryRole.ACCOUNT_REVIEW) {
+            review = trialJson.readTree(input)
+            return@StoryPort """{"3":"SET","2":"SET","purpose":"NEW"}"""
+        }
         if (role != StoryRole.GM) return@StoryPort super.gm.propose(role, input)
         context = trialJson.readTree(input)
         val line = context["current"]
@@ -40,8 +45,17 @@ internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
         who = "p2"
         send(CampaignVerb.REVEAL)
         send(CampaignVerb.CONTINUE)
-        say("Пришёл к месту встречи и показываю знак «ПЕСТРЫЙ ПАРУС».")
-        val evidence = context["continuity"]["evidence"]
+        val words = "Пришёл к месту встречи и показываю знак «ПЕСТРЫЙ ПАРУС»."
+        val line = HeroLine(who, MoveKind.FREE, null, words)
+        lateinit var state: CampaignSessionV2
+        useStore { state = trialJson.readValue(requireNotNull(it.load(base)).payload, CampaignSessionV2::class.java) }
+        val evidence = trialJson.valueToTree<JsonNode>(CampaignContinuity.context(state, line))["evidence"]
+        say(words)
+        assertEquals(listOf(2, 3), review["accounts"].map { it["position"].intValue() })
+        assertFalse("Личная догадка" in review.toString() || "Скрытая подсказка" in review.toString())
+        assertEquals(3, context.at("/accountFocus/position").intValue())
+        assertEquals("Пёстрый парус. $message", context.at("/accountFocus/development").asText())
+        assertFalse("мельницы" in context.toString())
         assertEquals(listOf(2, 3), evidence.map { it["position"].asInt() })
         assertTrue(evidence.all { it["intention"]["seat"].asText() == "p1" })
         assertEquals("Пёстрый парус. $message", evidence.last()["outcome"]["development"].asText())

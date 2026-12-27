@@ -3,7 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.CampaignId
-import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal fun CampaignCommand.line(): HeroLine {
     fields("line", "confirmed")
@@ -30,11 +29,12 @@ internal data class SceneOffer(val kind: String, val reply: String, val developm
 
 internal class CampaignSpeech(
     private val director: StoryPort,
-    private val recall: EpisodeRecall?,
+    recall: EpisodeRecall?,
     private val engine: CampaignBattle,
     audit: DraftAudit,
-    private val references: GmReferences? = null,
+    references: GmReferences? = null,
 ) {
+    private val scene = SpeechScene(recall, engine, references)
     private val hire = ServiceDirector(ArchitectGeneration(director, audit))
     private val walk = LocalWalk(director, audit)
 
@@ -46,9 +46,11 @@ internal class CampaignSpeech(
         if (line.kind != MoveKind.QUESTION && actor != null) {
             require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
-        localResponse(state, line, cmd)?.let { return it }
-        val context = context(id, state, line)
-        val raw = director.propose(StoryRole.GM, context)
+        val history = CampaignAccountReview(state, line, director)
+        localResponse(state, line, cmd, history)?.let { return it }
+        val context = scene.context(id, state, line, history)
+        val prompt = history.focus(context)
+        val raw = director.propose(StoryRole.GM, prompt)
         if (line.kind == MoveKind.QUESTION) {
             return modelOutput {
                 val offer = reviewNewsConflict(decodeStory(raw, SceneOffer::class.java), context, director)
@@ -63,46 +65,29 @@ internal class CampaignSpeech(
             }
         }
         val proposed = modelOutput {
-            val narration = CampaignFreeVoice.checked(line, context, base.story.group, raw, director)
+            val narration = CampaignFreeVoice.checked(line, prompt, base.story.group, raw, director, context)
             CampaignThreadReaction.validate(line, base.story.group, narration)
             narration
         }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
-    private fun localResponse(state: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand): CampaignSessionV2? {
-        val record = PersonalPromiseQuestion.answer(state, line) ?: return classify(state, line, cmd)
+    private fun localResponse(
+        state: CampaignSessionV2,
+        line: HeroLine,
+        cmd: CampaignCommand,
+        history: CampaignAccountReview,
+    ): CampaignSessionV2? {
+        val record = PersonalPromiseQuestion.answer(state, line) ?: return classify(state, line, cmd, history)
         return state.copy(base = state.base.respond(line, director, "", record))
     }
 
-    private fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine): String {
-        if (line.thread != null) return CampaignThreadReaction.context(state, line)
-        val visible = state.withPublicHistory()
-        val base = visible.base
-        val journal = base.story.history.dropLast(6)
-        val recalled = try {
-            recall?.search(id, line, journal).orEmpty().filter { it in journal }.take(2)
-        } catch (_: Exception) {
-            emptyList()
-        }
-        val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
-        tree.set<ObjectNode>("continuity", trialJson.valueToTree(CampaignContinuity.context(state, line)))
-        state.growth?.evidence?.let { index ->
-            tree.put("sharedAchievement", state.base.story.history[index].gm.development)
-            tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)
-        }
-        state.includeLocalChange(tree)
-        if (line.kind == MoveKind.QUESTION) {
-            state.addQuestionTopics(tree, engine, line)
-            references?.forQuestion(tree, line) { state.publicView(engine) }
-        }
-        if (state.battle != null) tree.put("duelClosed", true)
-        state.includeResidents(tree)
-        tree.put("restMinutesElapsed", state.minute)
-        return tree.toString()
-    }
-
-    private fun classify(state: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand): CampaignSessionV2? {
+    private fun classify(
+        state: CampaignSessionV2,
+        line: HeroLine,
+        cmd: CampaignCommand,
+        history: CampaignAccountReview,
+    ): CampaignSessionV2? {
         val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
@@ -112,8 +97,7 @@ internal class CampaignSpeech(
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
         if (offer.routesToOrdinarySpeech(line, director)) return null
         if (offer.kind == "ASK") {
-            val clarification = Narration(NarrationKind.ASK, offer.reply, "")
-            return state.copy(base = state.base.respond(line, director, context, clarification))
+            return history.clarify(state, offer.reply)
         }
         modelOutput { require(offer.kind in allowed) }
         if (offer.kind == "WORK") return modelOutput { CommissionDirector(state).propose(line, director) }
@@ -201,17 +185,6 @@ private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<St
         put("place", world.place)
         put("vendors", items.mapValues { (kind, ids) -> describe(requireNotNull(allowed[kind])) + ("items" to ids) })
     }
-}
-
-private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: CampaignBattle, line: HeroLine) {
-    val services = ServiceTopics(this, line).questions()
-    if (services.isNotEmpty()) tree.set<ObjectNode>("serviceTopics", trialJson.valueToTree(services))
-    val news = PlaceNews(this, line).topics()
-    if (news.isNotEmpty()) tree.set<ObjectNode>("newsTopics", trialJson.valueToTree(news))
-    val memory = AidMemory(this, engine, line).topics()
-    if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
-    val topics = CampaignMarketAnswers(this, engine).topics()
-    if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
 }
 
 private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): Map<String, ResidentKey?> {

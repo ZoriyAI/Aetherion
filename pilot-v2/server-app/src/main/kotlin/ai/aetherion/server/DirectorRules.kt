@@ -74,7 +74,7 @@ internal object DirectorRules {
     }
 
     private fun priority(role: StoryRole, scene: JsonNode): List<String> = when (role) {
-        StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT -> emptyList()
+        StoryRole.ADVANCEMENT, StoryRole.SERVICE_INTENT, StoryRole.ACCOUNT_REVIEW -> emptyList()
         StoryRole.ARCHITECT -> designTopics(scene)
         StoryRole.CHECK -> listOf("D20", "DC", "SAVE")
         StoryRole.TACTIC -> combatTopics(scene)

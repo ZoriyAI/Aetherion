@@ -7,7 +7,7 @@ internal data class RelatedOutcome(val position: Int, val reply: String, val dev
 
 internal data class HistorySelection(
     val excerpts: List<IndexedValue<Exchange>> = emptyList(),
-    val outcomes: List<RelatedOutcome> = emptyList(),
+    val chain: List<RelatedOutcome> = emptyList(),
 )
 
 /** Receives only the public chronology. Old excerpts and topical replies share the same scan. */
@@ -56,7 +56,7 @@ internal object PublicHistoryLookup {
         val anchor = chain.lastOrNull() ?: return emptyList()
         val related = chain.filter { it.terms.intersect(anchor.terms).size >= SHARED_TERMS }
         if (related.size < SHARED_TERMS) return emptyList()
-        return related.takeLast(MAX_OUTCOMES).map {
+        return related.map {
             val outcome = it.record.value.gm
             RelatedOutcome(it.record.index + 1, outcome.reply, outcome.development)
         }

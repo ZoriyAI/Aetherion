@@ -90,7 +90,7 @@ class LocalStoryAdapter(
 }
 
 private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode): String {
-    if (role.evidenceOnly) return role.task.trimIndent()
+    if (role.evidenceOnly) return evidenceTask(role, data)
     if (data.has("knowledgeMenu")) return LocalToolGuide.instructions(role)
     val resultGuide = LocalToolGuide.interpretation(role, data)
     specificNarration(role, data, resultGuide)?.let { return it }
@@ -104,6 +104,9 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
     val task = normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
     return task + LocalAccountStory.relatedGuide(role, data) + LocalJourneyStory.questionGuide(role, data)
 }
+
+private fun evidenceTask(role: StoryRole, data: JsonNode) =
+    if (role == StoryRole.ACCOUNT_REVIEW) LocalAccountStory.task(data) else role.instruction()
 
 private fun identityInstruction(role: StoryRole, data: JsonNode): String {
     if (role != StoryRole.GM || !data.has("residentNamesakes")) return ""
@@ -129,7 +132,10 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     }
     if (!data.has("current")) return original
     if (!currentLast(role, data)) return original
-    if (role == StoryRole.GM) data.moveToEnd("continuity")
+    if (role == StoryRole.GM) {
+        data.moveToEnd("continuity")
+        data.moveToEnd("accountFocus")
+    }
     data.moveToEnd("current")
     return data.toString()
 }

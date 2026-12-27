@@ -1,0 +1,44 @@
+package ai.aetherion.server
+
+import ai.aetherion.domain.CampaignId
+import com.fasterxml.jackson.databind.node.ObjectNode
+
+internal class SpeechScene(private val recall: EpisodeRecall?, private val engine: CampaignBattle, private val references: GmReferences?) {
+    fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine, history: CampaignAccountReview): String {
+        if (line.thread != null) return CampaignThreadReaction.context(state, line)
+        val visible = state.withPublicHistory()
+        val base = visible.base
+        val journal = base.story.history.dropLast(6)
+        val recalled = try {
+            recall?.search(id, line, journal).orEmpty().filter { it in journal }.take(2)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
+        tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
+        state.growth?.evidence?.let { index ->
+            tree.put("sharedAchievement", state.base.story.history[index].gm.development)
+            tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)
+        }
+        state.includeLocalChange(tree)
+        if (line.kind == MoveKind.QUESTION) {
+            state.addQuestionTopics(tree, engine, line)
+            references?.forQuestion(tree, line) { state.publicView(engine) }
+        }
+        if (state.battle != null) tree.put("duelClosed", true)
+        state.includeResidents(tree)
+        tree.put("restMinutesElapsed", state.minute)
+        return tree.toString()
+    }
+}
+
+private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: CampaignBattle, line: HeroLine) {
+    val services = ServiceTopics(this, line).questions()
+    if (services.isNotEmpty()) tree.set<ObjectNode>("serviceTopics", trialJson.valueToTree(services))
+    val news = PlaceNews(this, line).topics()
+    if (news.isNotEmpty()) tree.set<ObjectNode>("newsTopics", trialJson.valueToTree(news))
+    val memory = AidMemory(this, engine, line).topics()
+    if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
+    val topics = CampaignMarketAnswers(this, engine).topics()
+    if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
+}

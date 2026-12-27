@@ -79,6 +79,31 @@ class LocalStoryAdapterActivitySchemaTest {
         assertEquals(48, request["max_tokens"].asInt())
     }
 
+    @Test
+    fun assessmentBindsOnlyTheSuppliedPositionsAndMayDisambiguateAQuestion() {
+        val data = """{"accounts":[{"position":9},{"position":12}],"current":"Условие прежнее?","clarification":true}"""
+        val request = capture(StoryRole.ACCOUNT_REVIEW, data)
+        val schema = request.at("/response_format/json_schema/schema")
+        assertEquals(listOf("9", "12", "purpose"), schema["required"].map { it.asText() })
+        assertEquals(listOf("QUESTION", "ACTION"), schema.at("/properties/purpose/enum").map { it.asText() })
+        assertFalse(schema["additionalProperties"].asBoolean())
+        assertEquals(0.0, request["temperature"].asDouble())
+        assertTrue(request.at("/messages/0/content").asText().contains("purpose"))
+    }
+
+    @Test
+    fun continuationConstrainsOnlyTheRecordedConsequenceOfADialogue() {
+        val context = """{"current":{"kind":"FREE","words":"Напоминаю об условиях."},"resumeAccount":true}"""
+        val request = capture(StoryRole.GM, context)
+        val fields = request.at("/response_format/json_schema/schema/properties")
+        assertEquals(listOf("SCENE", "ASK"), fields.at("/kind/enum").map { it.asText() })
+        assertEquals(listOf(""), fields.at("/development/enum").map { it.asText() })
+        assertFalse(fields["reply"].has("enum"))
+        val fresh = capture(StoryRole.GM, context.replace("true", "false"))
+        assertTrue("RULE" in fresh.at("/response_format/json_schema/schema/properties/kind/enum").map { it.asText() })
+        assertFalse(fresh.at("/response_format/json_schema/schema/properties/development").has("enum"))
+    }
+
     private fun capture(role: StoryRole, context: String): JsonNode {
         var request: JsonNode? = null
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

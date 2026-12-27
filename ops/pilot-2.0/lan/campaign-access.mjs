@@ -33,7 +33,7 @@ export function recallDiagnostics(stderr) {
 // Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
 export function campaignMetrics(stderr) {
   const tool = /^KNOWLEDGE_TOOL role=(?:GM|ARCHITECT) tool=(?:MCP_RULES|MCP_CATALOG|LOCAL_IDEAS|OPEN5E|DND5E_API|NONE|SKIP) status=(?:OK|UNKNOWN|INVALID|SKIPPED|UNAVAILABLE)$/u;
-  const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
+  const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
   return stderr.split(/\r?\n/u).filter(line => sample.test(line) || jevMetric(line) || tool.test(line));
 }
 

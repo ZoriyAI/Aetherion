@@ -16,27 +16,49 @@ internal object CampaignFreeVoice {
     private val statementStart = Regex("""(?:^|[.!?…;])["”»’)]*\s*(?:[—–-]\s*)?$""")
     private val predicate = Regex("""^\s+\p{L}""")
 
-    fun checked(line: HeroLine, context: String, group: Company, raw: String, director: StoryPort): Narration {
+    fun checked(line: HeroLine, context: String, group: Company, raw: String, director: StoryPort, source: String): Narration {
         if (line.kind != MoveKind.FREE) return decodeStory(raw, Narration::class.java)
         val data = trialJson.readTree(context) as ObjectNode
-        val previous = data.path("recent").map { it.path("gm").path("development").asText() }
+        val visible = data.path("recent").map { it.path("gm").path("development").asText() }
+        val recent = if (context == source) visible else developments(source)
+        val previous = recent + listOfNotNull(data.at("/accountFocus/development").textValue())
         fun invalid(answer: Narration) = speaksForHero(answer, group) || copiedExchange(answer, line, previous)
-        val offer = decodeStory(raw, SceneOffer::class.java)
-        if (offer.kind != "SCENE" || offer.development.isNotBlank()) {
+        val offer = proposal(raw, data)
+        if (ready(offer, data)) {
             val first = Narration(NarrationKind.valueOf(offer.kind), offer.reply, offer.development)
             if (!invalid(first)) return first
         }
         data.put("premise", group.premise)
-        data.set<ObjectNode>("consequences", trialJson.valueToTree(previous))
+        data.set<ObjectNode>("consequences", trialJson.valueToTree(visible))
         data.remove(listOf("group", "recent"))
         data.put("worldResponseOnly", true)
+        if (data.has("accountFocus")) data.remove(listOf("consequences", "continuity"))
         val second = director.propose(StoryRole.GM, data.toString())
         return modelOutput {
-            val result = decodeStory(second, Narration::class.java)
+            val next = proposal(second, data)
+            val result = Narration(NarrationKind.valueOf(next.kind), next.reply, next.development)
             require(!invalid(result))
             result
         }
     }
+
+    // A mixed outcome (e.g. RULE plus an agreement) must be resolved before the check planner sees it.
+    private fun ready(offer: SceneOffer, data: ObjectNode): Boolean {
+        if (offer.kind == "SCENE") return offer.development.isNotBlank()
+        return !data.has("accountFocus") || offer.development.isEmpty()
+    }
+
+    // A reminder may vary the resident's voice, but its recorded terms come from the public source verbatim.
+    private fun proposal(raw: String, data: ObjectNode): SceneOffer {
+        val offer = decodeStory(raw, SceneOffer::class.java)
+        if (!data.path("resumeAccount").asBoolean()) return offer
+        require(offer.development.isEmpty())
+        if (offer.kind == "ASK") return offer
+        require(offer.kind == "SCENE")
+        return offer.copy(development = data.required("accountFocus").required("development").textValue())
+    }
+
+    private fun developments(source: String) = trialJson.readTree(source).path("recent").map { it.at("/gm/development").asText() }
 
     // A repeated observation alone can be true. Reject the combination with a copied player declaration.
     private fun copiedExchange(answer: Narration, line: HeroLine, previous: List<String>): Boolean {

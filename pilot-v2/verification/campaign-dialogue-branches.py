@@ -28,15 +28,28 @@ def clip(index, result):
 
 
 class CheckAccounts(d["Provider"]):
+    def account_review(self, context, schema):
+        model = self.server
+        d["assert_account_review"](context, schema, model.words, model.wanted)
+        assert model.lookup and model.words == cue, "UNEXPECTED_BRANCH_REVIEW"
+        model.review_checks += 1
+        labels = {str(row["position"]): "REPORT" if row["position"] in model.rumours else "SET" for row in model.wanted}
+        return dict(labels, purpose="RESUME")
+
     def recalled(self, context):
         model = self.server
-        delivered = context["continuity"].get("relatedOutcomes")
-        assert delivered == model.wanted, "MISSING_OR_MISATTRIBUTED_ACCOUNTS"
+        if context["current"]["kind"] == "QUESTION":
+            assert context["continuity"].get("relatedOutcomes") == model.wanted, "MISSING_OR_MISATTRIBUTED_ACCOUNTS"
+            assert "accountFocus" not in context, "QUESTION_WAS_GROUNDED"
+        else:
+            d["assert_account_focus"](context, model.all_accounts, model.selected)
+            assert context["resumeAccount"] is True
+            assert model.response["development"] == model.selected["development"]
         current = context["current"]
         assert current["seat"] == "p1" and current["words"] == model.words, "WRONG_SPEAKER_OR_QUESTION"
         assert current["kind"] == ("QUESTION" if model.words == question else "FREE"), "WRONG_MODE"
         model.checks += 1
-        return model.response
+        return dict(model.response, development="")
 
 
 def copy_database(source, target):
@@ -62,7 +75,7 @@ def branch(home, folder, seed, env, model, variant):
     source = seed / "before-action.sqlite"
     info = json.loads((seed / "before-action.json").read_text())
     copy_database(source, folder / "campaign.sqlite")
-    model.calls, model.failures, model.checks = [], [], 0
+    model.calls, model.failures, model.checks, model.review_checks, model.rumours = [], [], 0, 0, set()
     model.private_words = None
     p = model.active = d["bots"]["Table"](home, folder, env, model)
     p.handoffs = 0
@@ -75,13 +88,19 @@ def branch(home, folder, seed, env, model, variant):
     for account in model.wanted:
         position = account["position"]
         assert account == clip(position, initial[position - 1]["gm"]), "SOURCE_MISMATCH"
+    model.all_accounts = list(model.wanted)
     # Freeze expected meaning independently of which matching event is last.
-    known = model.wanted[-1]["development"]
+    model.selected = model.wanted[-1]
+    known = model.selected["development"]
     for account in ([rumour, moved] if variant == "confirmed" else [rumour]):
         words = "Спрашиваю прохожего о месте встречи." if account is rumour else "Уточняю новое решение у смотрителя."
         say(p, words, account)
-        model.wanted = (model.wanted + [clip(len(stored(folder)[1]["base"]["story"]["history"]), account)])[-3:]
+        model.all_accounts.append(clip(len(stored(folder)[1]["base"]["story"]["history"]), account))
+        model.wanted = model.all_accounts[-3:]
+        if account is rumour:
+            model.rumours.add(model.wanted[-1]["position"])
         if account is moved:
+            model.selected = model.wanted[-1]
             known = account["development"]
     if variant != "recent":
         for words, reply, change in d["SCENES"][:8]:
@@ -98,15 +117,15 @@ def branch(home, folder, seed, env, model, variant):
     prior = stored(folder)[1]
     deliver(p, model, question, "QUESTION", dict(kind="ANSWER", reply=known, development=""))
     assert stored(folder)[1]["base"]["story"]["history"] == prior["base"]["story"]["history"]
-    deliver(p, model, cue, "FREE", scene(known, "Смотритель ждёт ответа."))
+    deliver(p, model, cue, "FREE", scene(known, known))
     rows, state = stored(folder)
     assert state["actors"] == before["actors"] and state["minute"] == before["minute"]
     assert state["base"]["story"]["history"][:-1] == prior["base"]["story"]["history"]
     assert len({r[1] for r in rows}) == 3 and model.checks == 2
-    assert not model.failures
+    assert not model.failures and model.review_checks == 1, "ACCOUNT_REVIEW_COUNT_OR_FAILURE"
     p.restart()
     return dict(branch=variant, checks=model.checks, expectedPositions=[c["position"] for c in model.wanted],
-                expectedStatement=known, finalRevision=p.view["revision"], replay=True)
+                expectedStatement=known, accountReviewChecks=model.review_checks, accountFocus=model.selected, finalRevision=p.view["revision"], replay=True)
 
 
 def main():
