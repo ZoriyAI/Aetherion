@@ -155,7 +155,11 @@ private fun CampaignSessionV2.remember(
     val outcome = if (agreed) "Просьба принята." else "Просьба отклонена."
     val result = describeTest(test)
     val peace = if (terms.ceasefire && agreed && battle != null) " Бой завершён по согласию." else ""
-    val updated = record(line, "$person — «$words»", "$outcome $result$peace")
+    val updated = if (ParleyQuote.attributable(line.words, words)) {
+        record(line, "$person — «$words»", "$outcome $result$peace")
+    } else {
+        record(line, "$person. $outcome", "$result$peace")
+    }
     return copy(base = updated, parleys = book.copy(attempts = book.attempts + entry))
 }
 
