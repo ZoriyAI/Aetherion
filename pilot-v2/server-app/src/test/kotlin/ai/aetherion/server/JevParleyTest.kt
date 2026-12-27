@@ -66,6 +66,24 @@ internal class JevParleyTest(@TempDir private val dir: Path) {
     }
 
     @Test
+    fun goodwillAndTaskForceAreNotCredentialsAndVoiceIsNeverSent() {
+        val enabled = path(""","parleyMode":"advise"""")
+        var sent = 0
+        val port = campaignDirector(gm, CampaignVerb.CONFIRM, enabled) { _, _ ->
+            sent++
+            reply.toByteArray()
+        }
+        val words = "I offer a token of goodwill to the task-force."
+        port.propose(StoryRole.TACTIC, scene.replace("Починю", words))
+        assertEquals(1, sent)
+        for (secret in listOf("sk-example", "token=example", "xsk-or-v1-example", "пароль: пример")) {
+            port.propose(StoryRole.TACTIC, scene.replace("Починю", secret))
+        }
+        port.propose(StoryRole.TACTIC, """{"parleyVoice":{"speaker":"Лея"}}""")
+        assertEquals(1, sent)
+    }
+
+    @Test
     fun observeFaultsAndConflictingSignalsPreserveTheExactContext() {
         val observe = path(""","parleyMode":"observe"""")
         var calls = 0

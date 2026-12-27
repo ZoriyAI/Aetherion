@@ -98,7 +98,12 @@ def respond(role, context):
             assert request["need"] == "Собрать плату" and request["place"] == "Рыночная набережная"
             assert request["hero"] == "Ари" and request["ceasefire"] is False
             assert request["previousFailures"] == [] and isinstance(request["recent"], list)
-            return dict(INFLUENCE_REPLY)
+            return {k: INFLUENCE_REPLY[k] for k in ("reception", "attitude", "skill", "repeat")}
+        if "parleyVoice" in context:
+            assert context == {"parleyVoice": {"replyByResident": "Рада", "place": "Рыночная набережная",
+                                              "quoteFromHero": {"author": "Ари", "words": INFLUENCE_WORDS},
+                                              "ceasefire": False, "approach": "PERSUASION"}}
+            return {k: INFLUENCE_REPLY[k] for k in ("onAgreement", "onRefusal")}
         battle = context["battle"]
         if (context.get("current") or {}).get("words") == INFLUENCE_WORDS:
             assert battle["next"] == "p1" and not battle["reaction"] and battle["canAct"]
@@ -427,7 +432,7 @@ def influence(p):
     assert p.model.calls == calls + ["TACTIC", "TACTIC"]
 
     confirmed = p.lost_response("CONFIRM")
-    assert p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC"]
+    assert p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC", "TACTIC"]
     resolved = stored(p.folder)[1]
     result = p.view["battle"]
     assert "parley" not in p.view and p.view["pending"] is None
@@ -455,7 +460,7 @@ def influence(p):
         p.call(dict(confirmed, input=forged), 409)
         p.resume(confirmed)
     p.reject("CONFIRM")
-    assert stored(p.folder)[1] == resolved and p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC"]
+    assert stored(p.folder)[1] == resolved and p.model.calls == calls + ["TACTIC", "TACTIC", "TACTIC", "TACTIC"]
     p.mark(13, "PASS", "Addressed Influence, hostile disadvantage, one action; battle continues, cancel/restart/lost reply/replay safe, forged target/outcome blocked")
 
 def conflict(p):

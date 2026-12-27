@@ -64,10 +64,10 @@ class LocalStoryAdapterInfluenceSchemaTest {
     }
 
     @Test
-    fun `confirmed influence assessment has only six constrained fields`() {
+    fun `confirmed influence assessment has only four constrained fields`() {
         val request = capture(influenceContext)
         val schema = schema(request)
-        val fields = listOf("reception", "attitude", "skill", "repeat", "onAgreement", "onRefusal")
+        val fields = listOf("reception", "attitude", "skill", "repeat")
         assertEquals(fields, schema["required"].map { it.asText() })
         assertEquals(fields, schema["properties"].fieldNames().asSequence().toList())
         assertFalse(schema["additionalProperties"].asBoolean())
@@ -77,17 +77,20 @@ class LocalStoryAdapterInfluenceSchemaTest {
         assertEquals(listOf("PERSUASION", "INTIMIDATION", "PERFORMANCE", "DECEPTION"), props["skill"]["enum"].map { it.asText() })
         assertEquals(listOf("NEW", "SAME"), props["repeat"]["enum"].map { it.asText() })
         assertTrue(instruction(request).contains("тем же способом, даже при смене навыка"))
-        assertTrue(instruction(request).contains("только этого жителя"))
+        assertTrue(instruction(request).contains("Никаких реплик"))
         assertTrue(instruction(request).length < 2000)
     }
 
     @Test
-    fun `assessment schema rejects empty long numeric and mechanical extra fields`() {
-        val schemaNode = schema(capture(influenceContext))
+    fun `public voice rejects empty long numeric and mechanical extra fields`() {
+        val request = capture("""{"parleyVoice":{"replyByResident":"Дина","quoteFromHero":{"author":"Тая","words":"Мира!"}}}""")
+        assertTrue(instruction(request).contains("replyByResident"))
+        assertTrue(instruction(request).contains("Не меняй стороны сделки"))
+        val schemaNode = schema(request)
+        assertEquals(listOf("onAgreement", "onRefusal"), schemaNode["required"].map { it.asText() })
         val schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(schemaNode.toString().byteInputStream())
         fun response(agreement: String, refusal: String = "Мне это не подходит.", extra: String = "") = json.readTree(
-            """{"reception":"HESITANT","attitude":"HOSTILE","skill":"PERSUASION","repeat":"NEW",
-                    "onAgreement":${json.writeValueAsString(agreement)},"onRefusal":${json.writeValueAsString(refusal)}$extra}""",
+            """{"onAgreement":${json.writeValueAsString(agreement)},"onRefusal":${json.writeValueAsString(refusal)}$extra}""",
         )
         assertTrue(schema.validate(response("Я согласна.")).isEmpty())
         assertTrue(schema.validate(response("а".repeat(150))).isEmpty())

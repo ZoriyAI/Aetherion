@@ -18,9 +18,30 @@ internal object DirectorRules {
 
     fun index(): List<String> = cards.map { it.id }
 
-    fun article(id: String): Map<String, String> = cards.single { it.id == id }.card
+    private val englishCards by lazy {
+        val resource = "/knowledge/srd-5.2.1-en.tsv"
+        requireNotNull(javaClass.getResourceAsStream(resource)).bufferedReader().useLines { rows ->
+            rows.map { row ->
+                val fields = row.split('\t')
+                require(fields.size == 3)
+                val (id, section, rule) = fields
+                require(rule.length in 20..360)
+                val original = cards.single { it.id == id }.card
+                require(section == original["section"])
+                id to mapOf("id" to id, "section" to section, "rule" to rule)
+            }.toList().also { list ->
+                require(list.size == cards.size && list.map { it.first }.toSet() == index().toSet())
+            }.toMap()
+        }
+    }
 
-    fun rule(id: String): String? = cards.singleOrNull { it.id == id }?.card?.get("rule")
+    fun article(id: String, language: RuleLanguage = RuleLanguage.RU): Map<String, String> = when (language) {
+        RuleLanguage.RU -> cards.single { it.id == id }.card
+        RuleLanguage.EN -> englishCards.getValue(id)
+    }
+
+    fun rule(id: String, language: RuleLanguage = RuleLanguage.RU): String? =
+        cards.singleOrNull { it.id == id }?.let { article(it.id, language)["rule"] }
 
     fun brief(role: StoryRole, scene: JsonNode): Map<String, Any> {
         val words = subject(scene)
@@ -38,7 +59,7 @@ internal object DirectorRules {
             "edition" to "SRD-5.2.1",
             "usage" to "ADVISORY",
             "matched" to chosen.takeWhile { it in explicit }.size,
-            "cards" to chosen.map { id -> cards.single { it.id == id }.card },
+            "cards" to chosen.map { id -> article(id, RuleLanguage.from(scene)) },
         )
     }
 

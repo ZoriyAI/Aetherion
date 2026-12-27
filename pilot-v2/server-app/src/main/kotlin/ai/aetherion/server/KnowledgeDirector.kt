@@ -32,6 +32,7 @@ internal class KnowledgeDirector(
     private fun enriched(role: StoryRole, original: String): ObjectNode? {
         val data = try {
             val scene = trialJson.readTree(original) as ObjectNode
+            if (role == StoryRole.TACTIC && scene.has("parleyVoice")) return null
             scene.set<ObjectNode>("rulesReference", trialJson.valueToTree(DirectorRules.brief(role, scene)))
             scene
         } catch (_: Exception) {

@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-internal class InfluenceCampaignTest : PartyTacticsFixture() {
-    private var reception = "HESITANT"
-    private var calls = 0
-    private val request = "Прошу больше не брать плату за проход."
-    private val peace = "Предлагаю прекратить бой."
+internal abstract class ParleyVoiceFixture : PartyTacticsFixture() {
+    protected var reception = "HESITANT"
+    protected var calls = 0
+    protected val voices = mutableListOf<String>()
+    protected var corruptVoice = false
+    protected val request = "Прошу больше не брать плату за проход."
+    protected val peace = "Предлагаю прекратить бой."
     override val gm = StoryPort { role, context ->
         if (role == StoryRole.TACTIC && trialJson.readTree(context).has("influence")) {
             calls++
@@ -24,6 +26,13 @@ internal class InfluenceCampaignTest : PartyTacticsFixture() {
                     "reception" to reception,
                     "skill" to "PERSUASION",
                     "repeat" to "NEW",
+                ),
+            )
+        } else if (role == StoryRole.TACTIC && trialJson.readTree(context).has("parleyVoice")) {
+            voices.add(context)
+            if (corruptVoice) return@StoryPort """{"onAgreement":"Да","onRefusal":"Нет","skill":"DECEPTION"}"""
+            trialJson.writeValueAsString(
+                mapOf(
                     "onAgreement" to "Договорились.",
                     "onRefusal" to "И речи быть не может.",
                 ),
@@ -33,13 +42,15 @@ internal class InfluenceCampaignTest : PartyTacticsFixture() {
         }
     }
 
-    private fun turn(order: String = "PARLEY") {
+    protected fun turn(order: String = "PARLEY") {
         start()
         npc("END_TURN")
         reveal("p1")
         action = "$order:resident:opening"
     }
+}
 
+internal class InfluenceCampaignTest : ParleyVoiceFixture() {
     @Test
     fun tollIsNotCeasefireAndRelaunchDoesNotReroll() {
         turn()
@@ -60,6 +71,17 @@ internal class InfluenceCampaignTest : PartyTacticsFixture() {
         assertTrue(result["answer"].toString().contains("Договорились."))
         assertFalse(saved().toString().contains("И речи быть не может."))
         assertEquals(result, run(pay))
+        val voice = trialJson.readTree(voices.single())
+        assertEquals(setOf("parleyVoice"), voice.fieldNames().asSequence().toSet())
+        assertEquals(
+            setOf("quoteFromHero", "replyByResident", "place", "ceasefire", "approach"),
+            voice["parleyVoice"].fieldNames().asSequence().toSet(),
+        )
+        assertEquals((proposal["parley"] as Map<*, *>)["person"], voice["parleyVoice"]["replyByResident"].textValue())
+        val quote = voice["parleyVoice"]["quoteFromHero"]
+        assertEquals(setOf("author", "words"), quote.fieldNames().asSequence().toSet())
+        assertEquals(request, quote["words"].textValue())
+        assertEquals(saved().base.story.group.heroes.first { it.seat == "p1" }.character, quote["author"].textValue())
         assertEquals(1, calls)
     }
 
@@ -78,7 +100,21 @@ internal class InfluenceCampaignTest : PartyTacticsFixture() {
         assertNotLost()
         reception = "UNCLEAR"
         assertFalse(send(CampaignVerb.CONFIRM).containsKey("parley"))
+        assertTrue(voices.isEmpty())
         assertEquals(before, saved().party)
+    }
+
+    @Test
+    fun publicDialogueCannotOverrideTheAssessmentOrTriggerRollOnError() {
+        turn()
+        say(request)
+        val before = saved()
+        corruptVoice = true
+        faces.addAll(listOf(19, 17))
+        assertThrows(StorageFailure.Unavailable::class.java) { send(CampaignVerb.CONFIRM) }
+        assertEquals(before, saved())
+        assertEquals(listOf(19, 17), faces.toList())
+        assertEquals(1, voices.size)
     }
 
     private fun assertNotLost() {

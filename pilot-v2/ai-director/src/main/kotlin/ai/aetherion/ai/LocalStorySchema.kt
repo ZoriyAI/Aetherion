@@ -13,6 +13,7 @@ internal object LocalStorySchema {
     }
 
     private fun baseFields(role: StoryRole, data: JsonNode): List<String> = when {
+        LocalInfluenceStory.isVoice(role, data) -> LocalInfluenceStory.LINES
         LocalInfluenceStory.isAssessment(role, data) -> LocalInfluenceStory.FIELDS
         LocalPlaceHistoryStory.isReturn(role, data) -> LocalPlaceHistoryStory.RETURN_FIELDS
         role != StoryRole.ARCHITECT -> role.fields
@@ -24,7 +25,8 @@ internal object LocalStorySchema {
     fun tokenLimit(role: StoryRole, data: JsonNode) = when {
         data.has("knowledgeMenu") -> 72
         LocalWorkStory.isAssessment(role, data) -> 320
-        LocalInfluenceStory.isAssessment(role, data) -> 320
+        LocalInfluenceStory.isVoice(role, data) -> 240
+        LocalInfluenceStory.isAssessment(role, data) -> 128
         role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
         else -> 900
     }
@@ -38,7 +40,9 @@ internal object LocalStorySchema {
         }
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.fieldSchema(field, data)
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
-        if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
+        if (LocalInfluenceStory.isAssessment(role, data) || LocalInfluenceStory.isVoice(role, data)) {
+            return LocalInfluenceStory.fieldSchema(field)
+        }
         LocalPlaceHistoryStory.fieldSchema(role, field, data)?.let { return it }
         val allowed = choices(role, field, data)
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)

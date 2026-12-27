@@ -25,6 +25,11 @@ internal abstract class InfluenceFixture : PartyTacticsFixture() {
                     "reception" to readiness,
                     "skill" to skill,
                     "repeat" to repeat,
+                ),
+            )
+        } else if (role == StoryRole.TACTIC && trialJson.readTree(context).has("parleyVoice")) {
+            trialJson.writeValueAsString(
+                mapOf(
                     "onAgreement" to "Я согласна.",
                     "onRefusal" to "Я против.",
                 ),

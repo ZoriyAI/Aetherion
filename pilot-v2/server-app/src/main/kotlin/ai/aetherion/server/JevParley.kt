@@ -44,6 +44,9 @@ internal class JevParley(private val gm: StoryPort, private val advise: Boolean,
     }
 
     private companion object {
-        val credential = Regex("""(?iu)(?:sk-|gh[pousr]_|bearer\s|парол|password|api[_ -]?key|token|токен|PRIVATE KEY|://)""")
+        val credential = Regex(
+            """(?iu)(?:(?<![\p{L}\p{N}])sk-|sk-or-v1-|gh[pousr]_|bearer\s|парол|password|api[_ -]?key|""" +
+                """token(?!\s+of\s+\p{L})|токен|PRIVATE KEY|://)""",
+        )
     }
 }

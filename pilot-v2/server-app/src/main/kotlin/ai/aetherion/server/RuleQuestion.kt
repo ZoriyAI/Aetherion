@@ -4,7 +4,6 @@ import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
-import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** General explanations only. Even a malformed response cannot become NEWS, a receipt or a command. */
@@ -12,7 +11,8 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
     fun resolve(scene: ObjectNode, model: (String) -> String): String? {
         val current = scene.path("current")
         if (current.path("kind").asText() != "QUESTION" || !explanation.matches(current.path("words").asText().trim())) return null
-        val answers = articles(scene)
+        val language = RuleLanguage.from(scene)
+        val answers = articles(scene, language)
         if (answers.isEmpty()) return null
         val query = scene.deepCopy().retain("current", "rulesReference", "gmReferences", "toolObservation")
         query.set<ObjectNode>("articleKeys", trialJson.valueToTree(answers.keys + "CLARIFY"))
@@ -20,39 +20,64 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         return modelOutput {
             val choice = decodeStory(raw, SceneOffer::class.java)
             require(choice.kind == "ANSWER" && choice.development.isEmpty())
-            val reply = if (choice.reply == "CLARIFY") clarification(answers) else answers[choice.reply]
+            val reply = if (choice.reply == "CLARIFY") clarification(answers, language) else answers[choice.reply]
             trialJson.writeValueAsString(choice.copy(reply = requireNotNull(reply)))
         }
     }
 
-    private fun clarification(answers: Map<String, String>): String {
+    private fun clarification(answers: Map<String, String>, language: RuleLanguage): String {
         val article = answers.values.singleOrNull() ?: answers.filterKeys { ':' in it }.values.singleOrNull()
-        val prompt = "Уточните, какое правило или свойство вы хотите разобрать."
+        val prompt = when (language) {
+            RuleLanguage.RU -> "Уточните, какое правило или свойство вы хотите разобрать."
+            RuleLanguage.EN -> "Please clarify which rule or property you want explained."
+        }
         if (article == null || article.length > 480) return prompt
-        return "Возможно, вы имели в виду это правило. $article $prompt"
+        val lead = when (language) {
+            RuleLanguage.RU -> "Возможно, вы имели в виду это правило."
+            RuleLanguage.EN -> "You may mean this rule."
+        }
+        return "$lead $article $prompt"
     }
 
-    private fun articles(scene: ObjectNode): Map<String, String> = buildMap {
+    private fun articles(scene: ObjectNode, language: RuleLanguage): Map<String, String> = buildMap {
         for (card in scene.path("gmReferences").path("cards")) {
             val key = card.path("id").asText()
-            catalogAnswer(key)?.let { put(key, it) }
+            catalogAnswer(key, language)?.let { put(key, it) }
         }
         val rules = scene.path("rulesReference")
         for (card in rules.path("cards").take(rules.path("matched").asInt())) {
             val key = card.path("id").asText()
-            put(key, article(card))
+            put(key, article(key, language))
         }
     }
 
-    private fun article(card: JsonNode) = card.path("rule").asText() + " (SRD 5.2.1, с. " + card.path("section").asText() + ")"
+    private fun article(key: String, language: RuleLanguage): String {
+        val card = DirectorRules.article(key, language)
+        val page = if (language == RuleLanguage.EN) "p. " else "с. "
+        return card.getValue("rule") + " (SRD 5.2.1, " + page + card.getValue("section") + ")" + scope(key, language)
+    }
 
-    private fun catalogAnswer(key: String): String? {
+    private fun scope(key: String, language: RuleLanguage): String {
+        if (key != "TOPPLE") return ""
+        return when (language) {
+            RuleLanguage.EN -> " Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+            RuleLanguage.RU -> " В группе Pilot пока допускает Topple только против обывателя без активной концентрации."
+        }
+    }
+
+    private fun catalogAnswer(key: String, language: RuleLanguage): String? {
         val id = BlueprintId(key)
         val record = catalog.findRecord(id) ?: return null
         if (record.admission != CatalogAdmission.ACCEPTED || record.domain !in setOf(CatalogDomain.SPELL, CatalogDomain.WEAPON)) return null
-        val text = catalog.localizedText(id, "RU")
-        val mastery = record.facts.equipment?.weapon?.mastery?.name?.let { DirectorRules.rule(it) }
-        val extra = if (mastery == null) "" else " Обычная атака не требует мастерства. $mastery"
+        val text = catalog.localizedText(id, language.name)
+        val mastery = record.facts.equipment?.weapon?.mastery?.name?.let { id ->
+            DirectorRules.rule(id, language)?.plus(scope(id, language))
+        }
+        val extra = when {
+            mastery == null -> ""
+            language == RuleLanguage.EN -> " An ordinary attack does not require mastery. $mastery"
+            else -> " Обычная атака не требует мастерства. $mastery"
+        }
         val reply = text.name + ". " + text.description + extra
         return reply.takeIf { it.length <= 600 && monetaryTerms(it).isEmpty() }
     }

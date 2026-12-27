@@ -8,22 +8,11 @@ import ai.aetherion.rules.Skill
 import ai.aetherion.rules.TestResult
 
 @JvmRecord
-private data class Assessment(
-    val reception: String,
-    val attitude: String,
-    val skill: String,
-    val repeat: String,
-    val onAgreement: String,
-    val onRefusal: String,
-) {
+private data class Assessment(val reception: String, val attitude: String, val skill: String, val repeat: String) {
     init {
         require(reception == "UNCLEAR" || Reception.entries.any { it.name == reception })
         require(Attitude.entries.any { it.name == attitude } && repeat in setOf("NEW", "SAME"))
         require(skill in setOf("PERSUASION", "DECEPTION", "INTIMIDATION", "PERFORMANCE"))
-        listOf(onAgreement, onRefusal).forEach { line ->
-            line.publicLine(150)
-            require(line.none(Char::isDigit))
-        }
     }
 
     fun terms(offer: ParleyOffer) = InfluenceTerms(
@@ -33,6 +22,17 @@ private data class Assessment(
         Attitude.valueOf(attitude),
         Skill.valueOf(skill),
     )
+}
+
+@JvmRecord
+private data class ParleyLines(val onAgreement: String, val onRefusal: String) {
+    init {
+        require(onAgreement.trim() != onRefusal.trim())
+        listOf(onAgreement, onRefusal).forEach { line ->
+            line.publicLine(150)
+            require(line.none(Char::isDigit))
+        }
+    }
 }
 
 private fun argument(words: String) = SceneResidents.normalizeName(words).lowercase().trimEnd('.', '!', '?', '…')
@@ -55,7 +55,9 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
                 gm.repeat == "SAME" || failures.any { argument(it.getValue("words")) == argument(offer.line.words) }
                 )
         if (repeated) return { cleared.askAgain("Этот довод уже не сработал. Попробуйте иной подход или дождитесь окончания суток.") }
-        return { resolve(cleared, offer, cmd, gm) }
+        val terms = gm.terms(offer)
+        val lines = voice(game, offer, gm.skill)
+        return { resolve(cleared, offer, cmd, terms, lines) }
     }
 
     private fun assess(game: CampaignSessionV2, offer: ParleyOffer, failures: List<Map<String, String>>): Assessment {
@@ -75,16 +77,39 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
         return modelOutput { decodeStory(reply, Assessment::class.java) }
     }
 
-    private fun resolve(game: CampaignSessionV2, offer: ParleyOffer, cmd: CampaignCommand, gm: Assessment): CampaignSessionV2 {
-        val terms = gm.terms(offer)
+    // Build an independent public projection. Never reuse the assessment tree or a model-authored summary.
+    private fun voice(game: CampaignSessionV2, offer: ParleyOffer, approach: String): ParleyLines {
+        val story = game.base.story
+        val public = mapOf(
+            "quoteFromHero" to mapOf(
+                "author" to story.group.heroes.single { it.seat == offer.line.seat }.character,
+                "words" to offer.line.words,
+            ),
+            "replyByResident" to game.residents.person(offer.recipient, story.world),
+            "place" to story.world.place,
+            "ceasefire" to offer.ceasefire,
+            "approach" to approach,
+        )
+        val request = trialJson.writeValueAsString(mapOf("parleyVoice" to public))
+        val reply = director.propose(StoryRole.TACTIC, request)
+        return modelOutput { decodeStory(reply, ParleyLines::class.java) }
+    }
+
+    private fun resolve(
+        game: CampaignSessionV2,
+        offer: ParleyOffer,
+        cmd: CampaignCommand,
+        terms: InfluenceTerms,
+        lines: ParleyLines,
+    ): CampaignSessionV2 {
         val current = game.groupEncounter(engine)
         if (current == null) {
             val duel = engine.act(game.sheet(engine.armorTable), requireNotNull(game.battle), BattleOrder.INFLUENCE, terms)
             val next = game.withEncounter(game.base, duel)
-            return next.remember(cmd, terms, offer.line, gm, duel.frame.state.test)
+            return next.remember(cmd, terms, offer.line, lines, duel.frame.state.test)
         }
         val after = engine.group.act(game, current, "INFLUENCE", terms)
-        val next = game.withParty(after).remember(cmd, terms, offer.line, gm, after.frame.state.test)
+        val next = game.withParty(after).remember(cmd, terms, offer.line, lines, after.frame.state.test)
         if (!terms.ceasefire || !after.canRatify()) return next
         val voters = after.voters()
         if (voters.isEmpty()) return next.withParty(engine.group.act(next, after, "RATIFY"))
@@ -119,14 +144,14 @@ private fun CampaignSessionV2.remember(
     cmd: CampaignCommand,
     terms: InfluenceTerms,
     line: HeroLine,
-    gm: Assessment,
+    lines: ParleyLines,
     test: TestResult?,
 ): CampaignSessionV2 {
     val agreed = terms.reception == Reception.WILLING || test?.success == true
     val book = requireNotNull(parleys)
     val entry = ParleyAttempt(cmd.operation, cmd.expected + 1, minute, base.story.history.size, here(), terms, agreed, test?.total)
     val person = residents.person(terms.recipient, base.story.world).take(120)
-    val words = if (agreed) gm.onAgreement else gm.onRefusal
+    val words = if (agreed) lines.onAgreement else lines.onRefusal
     val outcome = if (agreed) "Просьба принята." else "Просьба отклонена."
     val result = describeTest(test)
     val peace = if (terms.ceasefire && agreed && battle != null) " Бой завершён по согласию." else ""
