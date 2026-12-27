@@ -51,7 +51,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         }
         require(line.kind == MoveKind.FREE)
         val targets = game.influenceTargets(current.frame, line)
-        val proposal = choose(game, current, line, targets)
+        val proposal = game.reviewFighterOrder(line, choose(game, current, line, targets))
         if (proposal != null && proposal in targets) return game.proposeParley(proposal, line)
         val prompt = partyPrompt(proposal) { target ->
             game.base.story.group.heroes.find { hero -> hero.seat == target }?.character
@@ -105,6 +105,7 @@ private fun partyReaction(cmd: CampaignCommand): String {
 }
 
 private val selfPrompts = mapOf(
+    "SECOND_WIND" to "Использовать Второе дыхание, потратив бонусное действие и одно применение?",
     "DISENGAGE" to "Использовать Отход и потратить действие?",
     "DASH" to "Использовать Рывок и потратить действие?",
     "DODGE" to "Использовать Уклонение и потратить действие?",

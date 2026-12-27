@@ -25,7 +25,7 @@ internal class CampaignBattleReducer(
         val ready = frame.copy(healed = null)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
-            BattleOrder.CURE_SELF -> profile.cure.perform(sheet, ready, combat)
+            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND -> heal(ready, order)
             BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
@@ -34,6 +34,9 @@ internal class CampaignBattleReducer(
             else -> resolvePending(ready, order)
         }
     }
+
+    private fun heal(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame =
+        if (order == BattleOrder.SECOND_WIND) frame.secondWind(sheet, combat) else profile.cure.perform(sheet, frame, combat)
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
         BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)

@@ -1,3 +1,4 @@
+import {validateWindView} from './campaign-wind-contract.mjs';
 import {validateGrowthView} from './campaign-growth.mjs';
 import {validateFactLog} from './campaign-fact-log.mjs';
 import {validateFinaleView} from './campaign-finale-contract.mjs';
@@ -30,6 +31,7 @@ export function validateCampaignView(view) {
   validateFactLog(view);
   validateJourneyView(view);
   validateContent(view);
+  if (view.phase !== 'PLAY') validateWindView(view);
   validateSceneAdditions(view);
   validateGroupView(view);
   validateGearView(view);
@@ -68,6 +70,7 @@ function validateContent(view) {
   if (view.phase === 'DRAFT') return;
   if (!Array.isArray(view.recent) || !view.decisions || typeof view.decisions !== 'object') throw Error('INVALID_RESPONSE');
   validateRuntimeView(view);
+  validateWindView(view);
   validateWeaponView(view);
   if (view.answer) validateNarration(view.answer);
   for (const event of view.recent) { validateNarration(event.gm); validateLine(event.hero); }
@@ -215,8 +218,8 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
-const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY'];
-const battleOrders = ['STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND'];
+const battleOrders = ['SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

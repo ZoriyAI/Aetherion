@@ -21,7 +21,7 @@ internal object LongRestBenefits {
         )
         val resources = rested.resources.mapValues { (resource, counter) ->
             when (resource.pool) {
-                Pool.FOCUS, Pool.RAGE, Pool.CHANNEL_DIVINITY -> counter.copy(left = counter.maximum)
+                Pool.FOCUS, Pool.RAGE, Pool.CHANNEL_DIVINITY, Pool.SECOND_WIND -> counter.copy(left = counter.maximum)
                 Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION -> counter
                 Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
             }
@@ -38,7 +38,8 @@ internal object LongRestBenefits {
         val resources = unit.resources.mapValues { (resource, counter) ->
             when (resource.pool) {
                 Pool.FOCUS -> counter.copy(left = counter.maximum)
-                Pool.RAGE, Pool.CHANNEL_DIVINITY -> counter.copy(left = minOf(counter.maximum.toLong(), counter.left.toLong() + 1).toInt())
+                Pool.RAGE, Pool.CHANNEL_DIVINITY, Pool.SECOND_WIND ->
+                    counter.copy(left = minOf(counter.maximum.toLong(), counter.left.toLong() + 1).toInt())
                 Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION -> counter
                 Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
             }

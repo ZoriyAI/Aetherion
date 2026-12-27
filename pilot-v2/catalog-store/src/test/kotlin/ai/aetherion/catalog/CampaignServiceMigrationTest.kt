@@ -31,7 +31,7 @@ class CampaignServiceMigrationTest {
     }
 
     @Test
-    fun `V1 through V10 remain byte identical on reads and get V12 only with first write and retained predecessor backup`() {
+    fun `V1 through V10 remain byte identical on reads and get V14 only with first write and retained predecessor backup`() {
         (1..10).forEach { version ->
             val path = Files.createTempDirectory(serviceTestRoot(), "legacy-v$version-").resolve("save.sqlite")
             val backupDirectory = path.resolveSibling("backups")
@@ -96,7 +96,7 @@ private fun upgradeServiceLegacy(path: Path, backups: Path, save: CampaignSave, 
 }
 
 private fun assertServiceLegacyUpgrade(path: Path, backups: Path, version: Int) {
-    assertEquals("13", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("14", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_service_contacts"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_hires"))
     assertEquals("2", queryTestText(path, "SELECT count(*) FROM campaign_events"))

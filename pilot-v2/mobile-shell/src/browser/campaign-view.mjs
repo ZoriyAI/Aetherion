@@ -1,3 +1,5 @@
+import {checkDevelopment} from './campaign-check-display.mjs';
+import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
 import {finale,finishOption} from './campaign-finale.mjs';
@@ -98,7 +100,7 @@ function narration(parent, value, env) {
   const {add,t} = env;
   add(parent,'h3',t(value.kind));
   add(parent,'p',value.reply);
-  if (value.development) add(parent,'p',value.development);
+  if (value.development) add(parent,'p',checkDevelopment(value.development,t));
 }
 function history(parent, env) {
   const {client,add,t} = env;
@@ -134,15 +136,16 @@ function pending(parent, env) {
   const {client,add,button,t,actions,send} = env;
   const {view} = client;
   if (!view.pending || view.activity) return;
+  if (view.tacticalMind) tacticalMindOffer(parent,env);
   add(parent,'h3',t('pending'));
   add(parent,'blockquote',view.pending.words);
-  button(actions,'cancel',() => send('CANCEL'));
+  if (!view.tacticalMind) button(actions,'cancel',() => send('CANCEL'));
   if (view.answer?.kind !== 'RULE' && !view.plan) return;
-  add(parent,'p',t(view.plan ? 'rulePlan' : 'ruleWait')).setAttribute('role','status');
+  add(parent,'p',t(view.tacticalMind ? 'mindPending' : view.plan ? 'rulePlan' : 'ruleWait')).setAttribute('role','status');
   if (view.plan) {
     for (const label of ['skill','ability']) fact(parent,label,t(view.plan[label]),env);
     for (const label of ['dc','onSuccess','onFailure']) fact(parent,label,view.plan[label],env);
-    if (view.sheet) button(actions,'roll',() => send('ROLL'));
+    if (!view.tacticalMind && view.sheet) button(actions,'roll',() => send('ROLL'));
   }
 }
 function review(parent, env) {
@@ -161,6 +164,8 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  if (client.view.tacticalMind) return pending(sheet,env);
+  windResults(sheet,env);
   const combat = openBattle(client.view);
   if (!combat) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);

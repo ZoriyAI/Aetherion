@@ -40,8 +40,9 @@ internal fun appendGrowthAndReopen(path: Path, backups: Path, save: CampaignSave
 }
 
 internal fun assertGrowthPredecessorBackup(path: Path, backups: Path, save: CampaignSave, version: Int = 12) {
-    assertEquals("13", queryTestText(path, GROWTH_VERSION_SQL))
+    assertEquals("14", queryTestText(path, GROWTH_VERSION_SQL))
     assertEquals("1", queryTestText(path, GROWTH_VERB_SQL))
+    assertEquals("2", queryTestText(path, SECOND_WIND_VERBS_SQL))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
     assertEquals("ok", queryTestText(path, "PRAGMA integrity_check"))
     val backup = Files.list(backups).use { it.toList().single() }
@@ -50,7 +51,8 @@ internal fun assertGrowthPredecessorBackup(path: Path, backups: Path, save: Camp
         assertEquals(save, loadSave(connection, save.campaignId))
         val history = if (version >= 3) listOf(historyEvent(1, "CREATE")) else emptyList()
         assertEquals(history, readCampaignHistory(connection, save.campaignId, -1, 1))
-        if (version >= 3) assertEquals("0", queryTestText(connection, GROWTH_VERB_SQL))
+        if (version >= 3) assertEquals(if (version >= 13) "1" else "0", queryTestText(connection, GROWTH_VERB_SQL))
+        if (version >= 3) assertEquals("0", queryTestText(connection, SECOND_WIND_VERBS_SQL))
         assertEquals("0", queryTestText(connection, "SELECT count(*) FROM pragma_foreign_key_check"))
         assertEquals("ok", queryTestText(connection, "PRAGMA integrity_check"))
     }

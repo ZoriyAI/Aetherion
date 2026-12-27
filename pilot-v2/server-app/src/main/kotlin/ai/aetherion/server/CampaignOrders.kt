@@ -16,6 +16,7 @@ private val battleProposals = mapOf(
     BattleOrder.END_TURN to "завершить ход",
     BattleOrder.STAND to "встать",
     BattleOrder.CURE_SELF to "потратить действие и ячейку на лечение себя",
+    BattleOrder.SECOND_WIND to "использовать Второе дыхание, потратив бонусное действие и одно применение",
 )
 
 @JvmRecord
@@ -50,7 +51,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
         require(line.kind == MoveKind.FREE)
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
-        val proposal = choose(state, current, line, targets)
+        val proposal = state.reviewFighterOrder(line, choose(state, current, line, targets))
         if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
         return clarify(state, proposal?.let(BattleOrder::valueOf))
     }

@@ -7,8 +7,8 @@ import java.nio.file.Files
 
 class CampaignGrowthCompatibilityTest {
     @Test
-    fun `every V1 through V12 predecessor remains unchanged on read and migrates only on first write`() {
-        (1..12).forEach { version -> assertGrowthCompatibility(version) }
+    fun `every V1 through V13 predecessor remains unchanged on read and migrates only on first write`() {
+        (1..13).forEach { version -> assertGrowthCompatibility(version) }
     }
 }
 

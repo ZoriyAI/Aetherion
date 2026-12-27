@@ -19,6 +19,9 @@ internal class PartyBattleActionsLegality(
 
     fun legal(frame: CampaignBattleFrame): List<String> = buildList {
         if (pending(frame)) return@buildList
+        sheets[frame.order.current]?.let { sheet ->
+            if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
+        }
         val unit = frame.state.fighters.getValue(frame.order.current)
         if (!unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0) {
             addAll(attacks(frame, unit))

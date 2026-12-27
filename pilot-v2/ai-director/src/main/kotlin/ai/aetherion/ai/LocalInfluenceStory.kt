@@ -42,8 +42,18 @@ internal object LocalInfluenceStory {
     fun instruction(role: StoryRole, data: JsonNode): String? = when {
         isVoice(role, data) -> VOICE_TASK
         isAssessment(role, data) -> assessmentTask(data)
-        role == StoryRole.TACTIC && heroTurn(data) && data.path("influenceTargets").isObject -> PROPOSAL_TASK
+        role == StoryRole.TACTIC && heroTurn(data) && data.path("influenceTargets").isObject -> proposalTask(data)
         else -> null
+    }
+
+    private fun proposalTask(data: JsonNode): String {
+        if (data.path("battle").path("legal").none { it.asText() == "SECOND_WIND" }) return PROPOSAL_TASK
+        return PROPOSAL_TASK + """
+            |
+            |Если герой применяет к себе «Второе дыхание» (Second Wind), верни SECOND_WIND.
+            |Это умение воина. Ему не нужен собеседник. Вопрос об умении, отказ или сомнение — UNKNOWN.
+            |PARLEY или PEACE возможны только при просьбе, обращённой к другому существу.
+        """.trimMargin()
     }
 
     private fun assessmentTask(data: JsonNode): String {

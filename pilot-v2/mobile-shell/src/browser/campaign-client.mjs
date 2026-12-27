@@ -1,3 +1,4 @@
+import {windDecision,mindInput} from './campaign-wind-contract.mjs';
 import {growthInput,growthDecision} from './campaign-growth.mjs';
 import {readPersonalPage,resetPersonalPages,validatePersonalPages} from './campaign-personal-pages.mjs';
 import {finaleInput,finaleDecision} from './campaign-finale-contract.mjs';
@@ -10,7 +11,7 @@ import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList,battleOrder,speechProjection} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -43,7 +44,7 @@ function legalBattleCommand(view,verb,input) {
 }
 
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!campaignVerbs.includes(verb) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
+  if (!campaignVerbs.includes(verb) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
@@ -81,7 +82,8 @@ export function validateRecovery(value) {
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
     || value.verb === 'FINALE' && !finaleInput(value.input)
-    || ['CONTINUE','CANCEL'].includes(value.verb) && !emptyInput(value.input)
+    || value.verb === 'TACTICAL_MIND' && !mindInput(value.input)
+    || ['CONTINUE','CANCEL','SECOND_WIND'].includes(value.verb) && !emptyInput(value.input)
     || value.verb === 'CONFIRM' && workFields(value.input) && !workInput(value.input)
     || value.verb === 'CONFIRM' && (hireFields(value.input) ? !hireInput(value.input) : purchaseFields(value.input) && !purchaseInput(value.input))
     || value.verb === 'SHEET' && !goldInput(value.input)
@@ -142,7 +144,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
-    if (!legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
+    if (!windDecision(this.view,verb,input) || !legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
     if (this.view?.parley && !parleyDecision(verb,input)) return false;
@@ -214,7 +216,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
-    if (!legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
+    if (!windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
     if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;
     if (view.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) return true;

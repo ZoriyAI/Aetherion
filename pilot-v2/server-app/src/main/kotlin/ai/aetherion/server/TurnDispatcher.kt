@@ -35,6 +35,8 @@ internal enum class CampaignVerb {
     GEAR,
     FINALE,
     GROWTH,
+    SECOND_WIND,
+    TACTICAL_MIND,
 }
 
 @JvmRecord

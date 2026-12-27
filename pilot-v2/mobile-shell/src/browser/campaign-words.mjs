@@ -1,3 +1,4 @@
+import {windWords} from './campaign-wind-words.mjs';
 import {growthWords} from './campaign-growth-words.mjs';
 import {factWords} from './campaign-fact-words.mjs'; import {finaleWords} from './campaign-finale-words.mjs';
 import {sceneWords} from './campaign-scene-words.mjs';
@@ -8,7 +9,7 @@ import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
-  RU: {
+  RU: { ...windWords.RU,
     ...growthWords.RU,
     ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
     ...equipment.RU,
@@ -36,7 +37,8 @@ export const words = {
     dead:"Мёртв",
     conditions:"Состояния",
     exhaustion:"Уровень истощения",
-    concentration:"Концентрация",
+    concentration:"Концентрация", activeEffect:'Действующий эффект', 'spell:bless':'Благословение',
+    recovers:'Да', doesNotRecover:'Нет', oneDie:'1к',
     movementLeft:"Оставшееся перемещение (футы)",
     availableHitDice:"Доступные Кости Хитов (грани)",
     lastLongRest:"Последний продолжительный отдых (время кампании)",
@@ -44,13 +46,6 @@ export const words = {
     circle:"Уровень ячейки",
     usedSlots:"Использовано / всего ячеек",
     shortRestRecovery:"Восстановление за короткий отдых",
-    ACTION:"Действие",
-    BONUS_ACTION:"Бонусное действие",
-    REACTION:"Реакция",
-    SPELL_SLOT:"Ячейка заклинания",
-    FOCUS:"Фокус",
-    RAGE:"Ярость",
-    CHANNEL_DIVINITY:"Божественный канал",
     BLINDED:"Ослеплённый",
     CHARMED:"Очарованный",
     DEAFENED:"Оглохший",
@@ -132,7 +127,7 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: {
+  EN: { ...windWords.EN,
     ...growthWords.EN,
     ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,
     ...equipment.EN,
@@ -160,7 +155,8 @@ export const words = {
     dead:"Dead",
     conditions:"Conditions",
     exhaustion:"Exhaustion level",
-    concentration:"Concentration",
+    concentration:"Concentration", activeEffect:'Active effect', 'spell:bless':'Bless',
+    recovers:'Yes', doesNotRecover:'No', oneDie:'1d',
     movementLeft:"Movement remaining (feet)",
     availableHitDice:"Available Hit Point Dice (sides)",
     lastLongRest:"Last Long Rest (campaign time)",
@@ -168,13 +164,6 @@ export const words = {
     circle:"Slot level",
     usedSlots:"Used / maximum slots",
     shortRestRecovery:"Short Rest recovery",
-    ACTION:"Action",
-    BONUS_ACTION:"Bonus Action",
-    REACTION:"Reaction",
-    SPELL_SLOT:"Spell slot",
-    FOCUS:"Focus",
-    RAGE:"Rage",
-    CHANNEL_DIVINITY:"Channel Divinity",
     BLINDED:"Blinded",
     CHARMED:"Charmed",
     DEAFENED:"Deafened",

@@ -19,6 +19,7 @@ internal object RuntimeStateMapping {
     fun toCombatant(state: ActorRuntimeState, sheet: CharacterSheet): Combatant = with(state) {
         require(hero == sheet.hero.raw && armorClass == sheet.armorClass.value)
         require(maxHp <= sheet.maximumHp.value)
+        resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
         require(availableHitDice.size <= sheet.level.value && availableHitDice.all { it == sheet.hitDie.value })
         require(slots.map { it.copy(used = 0) } == CharacterLevelSlots.forSheet(sheet))
         Combatant(
@@ -40,6 +41,7 @@ internal object RuntimeStateMapping {
         require(unit.actor.id.raw == hero && unit.ac.value == armorClass)
         require(unit.modifiers.isEmpty() && unit.form == null && unit.creature == null)
         require(unit.actor.activeConcentrations.size <= 1)
+        require(resources.none { it.pool == Pool.SECOND_WIND && it.resource() !in unit.resources })
         require(unit.actor.slots.map { it.circle.value }.toSet() == slots.map { it.circle }.toSet())
         copy(
             currentHp = unit.actor.hp.value, maxHp = unit.actor.maxHp.value, tempHp = unit.actor.tempHp.value,

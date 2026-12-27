@@ -33,10 +33,11 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val free = freeForDecision(engine)
     val hidden = privateStoryPositions()
     val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()
-    return growthView(engine, free) + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
+    val abilities = windView(engine, free) + growthView(engine, free)
+    return abilities + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
-        "runtime" to runtime?.view(),
+        "runtime" to runtime?.withWindCounter(sheet(engine.armorTable))?.view(),
         "spellOptions" to if (runtime == null) engine.casting.options(hero.basis).map { it.id } else emptyList(),
         "selectedSpells" to spells[base.active].orEmpty(),
         "canPrepareCure" to (runtime == null && engine.canPrepareCure(hero.basis)),

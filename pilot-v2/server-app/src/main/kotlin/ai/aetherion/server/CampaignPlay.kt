@@ -3,7 +3,9 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.CampaignId
+import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.ReviewedBlueprints
 
 /** Prepare external calls first. Only the returned transition may use live dice under the revision lock. */
 internal class CampaignPlay(
@@ -18,7 +20,15 @@ internal class CampaignPlay(
     private val fight = CampaignOrders(engine, director)
     private val partyOrders = PartyOrders(engine, director)
 
-    fun prepare(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
+    fun prepare(id: CampaignId, current: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        val state = if (cmd.verb == CampaignVerb.CONTINUE) current else current.copy(windResult = null, mindResult = null)
+        if (state.tacticalMind != null && cmd.verb != CampaignVerb.CONTINUE) {
+            return { state.decideMind(cmd, state.sheet(engine.armorTable), dice) }
+        }
+        return prepareMove(id, state, cmd)
+    }
+
+    private fun prepareMove(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (state.base.phase != CampaignPhase.PLAY) {
             val next = state.enter(cmd, director, audit)
             return { next }
@@ -52,7 +62,7 @@ internal class CampaignPlay(
         val base = state.base
         val encounter = state.encounter(engine)
         if (encounter != null && !encounter.ended) return fight.prepare(state, encounter, cmd)
-        if (state.rest != null) return { finishRest(state, cmd) }
+        if (state.rest != null) return { state.finishRest(cmd, engine, dice) }
         if (cmd.verb == CampaignVerb.CANCEL) {
             cmd.fields()
             require(base.pending != null)
@@ -76,10 +86,11 @@ internal class CampaignPlay(
                 state.copy(base = base.copy(phase = CampaignPhase.HANDOFF, active = next, answer = null, lastRoll = null))
             }
             CampaignVerb.SHEET -> state.addSheet(cmd, engine)
+            CampaignVerb.SECOND_WIND -> state.restoringBreath(cmd, engine, CombatEngine(catalog, ReviewedBlueprints { null }, dice))
             CampaignVerb.ROLL -> {
                 cmd.fields()
                 require(base.plan != null)
-                state.copy(base = base.roll(catalog, dice, state.actor(), state.sheet(engine.armorTable)))
+                state.attemptCheck(state.sheet(engine.armorTable), catalog, dice)
             }
             else -> throw IllegalArgumentException()
         }
@@ -106,29 +117,7 @@ internal class CampaignPlay(
             return state.withEncounter(next, result)
         }
         cmd.fields()
-        return rest(state, cmd, line, RestKind.valueOf(kind.name))
-    }
-
-    private fun rest(state: CampaignSessionV2, cmd: CampaignCommand, line: HeroLine, rest: RestKind): CampaignSessionV2 {
-        val result = CampaignRest.begin(state.sheet(engine.armorTable), state.actor(), state.minute, rest)
-        val window = if (rest == RestKind.SHORT) RestWindow(null, 0) else null
-        val time = if (rest == RestKind.SHORT) "Прошёл час." else "Прошло восемь часов."
-        val next = state.record(line, time, "Отдых завершён.")
-        return state.copy(
-            base = next,
-            actors = state.actors + (cmd.seat to result.actor),
-            activity = null,
-            minute = result.minute,
-            rest = window,
-        )
-    }
-
-    private fun finishRest(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
-        cmd.fields()
-        if (cmd.verb == CampaignVerb.REST_FINISH) return state.copy(rest = null)
-        require(cmd.verb == CampaignVerb.REST_SPEND && state.actor().availableHitDice.isNotEmpty())
-        val result = CampaignRest.spend(state.sheet(engine.armorTable), state.actor(), state.minute, dice)
-        return state.copy(actors = state.actors + (cmd.seat to result.actor), rest = RestWindow(result.face, result.healed))
+        return state.rest(cmd, line, RestKind.valueOf(kind.name), engine)
     }
 }
 

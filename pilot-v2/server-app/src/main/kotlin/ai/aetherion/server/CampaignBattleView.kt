@@ -45,6 +45,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     }
 
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
         val unit = frame.state.fighters.getValue(frame.order.current)
         val canAct = !unit.unableToAct && (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
         if (canAct) {

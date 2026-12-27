@@ -125,7 +125,7 @@ def history(p, closed):
     assert len({row[0] for row in rows}) == 1 and len({row[1] for row in rows}) == 2
     assert [row[2] for row in rows] == list(range(1, len(rows) + 1))
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("13",)
+        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("14",)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='FINALE'").fetchone() == (1,)
         commands = db.execute("SELECT revision,seat,verb,input,delta FROM campaign_event_trail ORDER BY revision").fetchall()
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3

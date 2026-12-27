@@ -16,7 +16,7 @@ import ai.aetherion.domain.WorldEntity
 
 typealias Condition = ai.aetherion.domain.Condition
 
-enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY }
+enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY, SECOND_WIND }
 data class Resource(val pool: Pool, val circle: Int = 0) {
     init {
         require(if (pool == Pool.SPELL_SLOT) circle in 1..9 else circle == 0)

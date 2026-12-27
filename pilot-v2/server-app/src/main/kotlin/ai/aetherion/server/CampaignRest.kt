@@ -73,3 +73,25 @@ internal object CampaignRest {
         return RestOutcome(next, result.completedAtMinute.value, healed = result.combatant.actor.hp.value - actor.currentHp)
     }
 }
+
+internal fun CampaignSessionV2.rest(cmd: CampaignCommand, line: HeroLine, rest: RestKind, engine: CampaignBattle): CampaignSessionV2 {
+    val result = CampaignRest.begin(sheet(engine.armorTable), actor(), minute, rest)
+    val window = if (rest == RestKind.SHORT) RestWindow(null, 0) else null
+    val time = if (rest == RestKind.SHORT) "Прошёл час." else "Прошло восемь часов."
+    val next = record(line, time, "Отдых завершён.")
+    return copy(
+        base = next,
+        actors = actors + (cmd.seat to result.actor),
+        activity = null,
+        minute = result.minute,
+        rest = window,
+    )
+}
+
+internal fun CampaignSessionV2.finishRest(cmd: CampaignCommand, engine: CampaignBattle, dice: DicePort): CampaignSessionV2 {
+    cmd.fields()
+    if (cmd.verb == CampaignVerb.REST_FINISH) return copy(rest = null)
+    require(cmd.verb == CampaignVerb.REST_SPEND && actor().availableHitDice.isNotEmpty())
+    val result = CampaignRest.spend(sheet(engine.armorTable), actor(), minute, dice)
+    return copy(actors = actors + (cmd.seat to result.actor), rest = RestWindow(result.face, result.healed))
+}

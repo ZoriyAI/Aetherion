@@ -22,6 +22,11 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     val casting get() = profile.casting
     val residentMaximum get() = profile.maximumHp
 
+    fun replayCheck(sheet: CharacterSheet, actor: ActorRuntimeState, plan: CampaignCheck, dice: List<Int>): CharacterCheckResult =
+        replayFaces(dice.map { ThrownFace(20, it) }) { source ->
+            sheet.rollCheck(plan.skill, plan.ability, plan.dc, source, catalog, actor)
+        }
+
     fun weaponLabel(id: String): String {
         require(id in weapons.forSale())
         return catalog.displayName(BlueprintId(id), "RU")

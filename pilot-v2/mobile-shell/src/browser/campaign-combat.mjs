@@ -1,3 +1,4 @@
+import {secondWindAction} from './campaign-wind.mjs';
 import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
 import {hireOffer} from './campaign-hire.mjs';
@@ -149,6 +150,7 @@ export function battle(parent, env) {
   cureHelp(parent,env);
   spellHelp(parent,env);
   for (const order of combat.legal) {
+    if (order === 'SECOND_WIND') { secondWindAction(parent,env,true); continue; }
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
     const baseAction = action.replace(/_2H$/,'');

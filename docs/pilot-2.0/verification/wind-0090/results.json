@@ -1,0 +1,650 @@
+{
+  "base": "1ad5fcae4e32eb11435229f67af2b8ec72cc1065",
+  "serverJarSha256": "7636972afc067ff69e5108234a60cfd9bd5f45122510fbd50ff2a4effdae4616",
+  "serverZipSha256": "df7007cd9da0a6d2c66a1363d225979e55b22669e0e8a837d8a1c7a8c6236165",
+  "jvmPassed": {
+    "ai-director": 152,
+    "arch-tests": 23,
+    "catalog-store": 180,
+    "core-rules": 164,
+    "observer-projection": 12,
+    "server-app": 834,
+    "world-skin": 14
+  },
+  "jsPassed": {
+    "mobile-shell": 367,
+    "lan": 64,
+    "client-i18n": 46
+  },
+  "exitCodes": {
+    "dist0-full3": 0,
+    "dist1-full3": 0,
+    "recall-full3": 0,
+    "mut2": 1
+  },
+  "chromium": {
+    "status": "PASS",
+    "seedSha256": {
+      "RU": "7d865a315263a1e6ac6f9b75f8901a71013112904e9a4b9a311f4c17897915c8",
+      "EN": "3b43a3deb93c6803f8694b57e60029a4e0d37e855fc854d2e6d0e60d87305d9a"
+    },
+    "sourceUnchanged": {
+      "RU": true,
+      "EN": true
+    },
+    "modelCalls": 0,
+    "physicalPhone": false,
+    "liveAi": false,
+    "humanAcceptance": false,
+    "results": [
+      {
+        "locale": "RU",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "use": false,
+        "mind": {
+          "original": {
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 4
+          },
+          "lastRoll": {
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 4,
+            "dc": 30,
+            "success": false,
+            "outcome": "Эрн сохранил прежнюю очередь на переправу."
+          },
+          "mindResult": null,
+          "newDice": 0
+        },
+        "wind": {
+          "face": 3,
+          "healed": 0
+        },
+        "writes": [
+          "TACTICAL_MIND",
+          "SECOND_WIND"
+        ],
+        "screenshots": [
+          "RU-pending-after-reload.png",
+          "RU-wind-result-after-reload.png"
+        ],
+        "noDoubleResolutionAfterReload": true,
+        "dc30NoHpOrChargeChange": true,
+        "openingElementsVisible": true
+      },
+      {
+        "locale": "EN",
+        "viewport": {
+          "width": 412,
+          "height": 915
+        },
+        "use": true,
+        "mind": {
+          "original": {
+            "roll": 20,
+            "dice": [
+              20
+            ],
+            "total": 19
+          },
+          "lastRoll": {
+            "roll": 20,
+            "dice": [
+              20,
+              5
+            ],
+            "total": 24,
+            "dc": 30,
+            "success": false,
+            "outcome": "Ern kept the original boarding order."
+          },
+          "mindResult": {
+            "face": 5,
+            "spent": false
+          },
+          "newDice": 1
+        },
+        "wind": {
+          "face": 2,
+          "healed": 0
+        },
+        "writes": [
+          "TACTICAL_MIND",
+          "SECOND_WIND"
+        ],
+        "screenshots": [
+          "EN-pending-after-reload.png",
+          "EN-wind-result-after-reload.png"
+        ],
+        "noDoubleResolutionAfterReload": true,
+        "dc30NoHpOrChargeChange": true,
+        "openingElementsVisible": true
+      }
+    ]
+  },
+  "pngSha256": {
+    "EN-pending-after-reload.png": "bfad38e75ff9abf8ed1fb51f1259c1e6f70fcad15346654b3a849629ded601ee",
+    "EN-wind-result-after-reload.png": "c819c528923849fbd5b3f745d67c12fcd5e3702920d9e6c4fed68a17c699cd15",
+    "RU-pending-after-reload.png": "d9d9660600ac79c34d36b48b727693c1765467b0dca5a999794f8685b87d423b",
+    "RU-wind-result-after-reload.png": "4fd09324d9abb539140a36c0908ae6fe815c210e868eb720dcd778e7f607a67c"
+  },
+  "scriptedReplay": {
+    "RU": {
+      "sourceRevision": 25,
+      "branches": [
+        {
+          "use": false,
+          "original": {
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 4
+          },
+          "lastRoll": {
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 4,
+            "dc": 30,
+            "success": false,
+            "outcome": "Эрн сохранил прежнюю очередь на переправу."
+          },
+          "mindResult": null,
+          "exactReplayAfterNewJvm": true,
+          "reconstructed": 31
+        },
+        {
+          "use": true,
+          "original": {
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 4
+          },
+          "lastRoll": {
+            "roll": 5,
+            "dice": [
+              5,
+              3
+            ],
+            "total": 7,
+            "dc": 30,
+            "success": false,
+            "outcome": "Эрн сохранил прежнюю очередь на переправу."
+          },
+          "mindResult": {
+            "face": 3,
+            "spent": false
+          },
+          "exactReplayAfterNewJvm": true,
+          "reconstructed": 31
+        }
+      ],
+      "shortRestRecoversOne": true,
+      "handoffPrivacy": true
+    },
+    "EN": {
+      "sourceRevision": 25,
+      "branches": [
+        {
+          "use": false,
+          "original": {
+            "roll": 20,
+            "dice": [
+              20
+            ],
+            "total": 19
+          },
+          "lastRoll": {
+            "roll": 20,
+            "dice": [
+              20
+            ],
+            "total": 19,
+            "dc": 30,
+            "success": false,
+            "outcome": "Ern kept the original boarding order."
+          },
+          "mindResult": null,
+          "exactReplayAfterNewJvm": true,
+          "reconstructed": 31
+        },
+        {
+          "use": true,
+          "original": {
+            "roll": 20,
+            "dice": [
+              20
+            ],
+            "total": 19
+          },
+          "lastRoll": {
+            "roll": 20,
+            "dice": [
+              20,
+              5
+            ],
+            "total": 24,
+            "dc": 30,
+            "success": false,
+            "outcome": "Ern kept the original boarding order."
+          },
+          "mindResult": {
+            "face": 5,
+            "spent": false
+          },
+          "exactReplayAfterNewJvm": true,
+          "reconstructed": 31
+        }
+      ],
+      "shortRestRecoversOne": true,
+      "handoffPrivacy": true
+    }
+  },
+  "upgradeAndLiveTactic": {
+    "local": {
+      "status": "PASS",
+      "setup": "SCRIPTED",
+      "oldJar": "9fad09d42dfabf47d5f5dc187a87eb5bd2c927ed05ee8f9d4616c983905d9691",
+      "jar": "7636972afc067ff69e5108234a60cfd9bd5f45122510fbd50ff2a4effdae4616",
+      "upgrade": {
+        "sourceHash": "382ae178f8c4630d4485e6f5b47a1a41ae9520abafbe06e6c0374ea14fc01637",
+        "readOnlyExact": true,
+        "historyPrefix": 3,
+        "reconstructed": 5,
+        "backupPayload": true,
+        "healing": {
+          "face": 5,
+          "healed": 0
+        }
+      },
+      "liveTactic": {
+        "model": "qwen3:4b-instruct",
+        "observations": [
+          {
+            "case": "request",
+            "elapsed": 3.12,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": true,
+            "match": true
+          },
+          {
+            "case": "decline",
+            "elapsed": 3.97,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": false,
+            "match": true
+          },
+          {
+            "case": "question",
+            "elapsed": 3.99,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": false,
+            "match": true
+          },
+          {
+            "case": "request_en",
+            "elapsed": 4.08,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": true,
+            "match": true
+          }
+        ],
+        "explicitSpend": 1,
+        "exactReplay": true,
+        "revisions": 10
+      }
+    },
+    "cluster": {
+      "status": "PASS",
+      "setup": "SCRIPTED",
+      "oldJar": "9fad09d42dfabf47d5f5dc187a87eb5bd2c927ed05ee8f9d4616c983905d9691",
+      "jar": "7636972afc067ff69e5108234a60cfd9bd5f45122510fbd50ff2a4effdae4616",
+      "upgrade": {
+        "sourceHash": "5df7ce7269c56fee02fdb96a293de69412d3eee6ddce9590f49812023157f045",
+        "readOnlyExact": true,
+        "historyPrefix": 3,
+        "reconstructed": 5,
+        "backupPayload": true,
+        "healing": {
+          "face": 3,
+          "healed": 0
+        }
+      },
+      "liveTactic": {
+        "model": "qwen3-4b-q4-k-m",
+        "observations": [
+          {
+            "case": "request",
+            "elapsed": 7.3,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": true,
+            "match": true
+          },
+          {
+            "case": "decline",
+            "elapsed": 6.2,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": false,
+            "match": true
+          },
+          {
+            "case": "question",
+            "elapsed": 6.29,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": false,
+            "match": true
+          },
+          {
+            "case": "request_en",
+            "elapsed": 5.38,
+            "roles": [
+              "TACTIC"
+            ],
+            "suggested": true,
+            "match": true
+          }
+        ],
+        "explicitSpend": 1,
+        "exactReplay": true,
+        "revisions": 10
+      }
+    }
+  },
+  "scriptedTables": {
+    "table": [
+      {
+        "status": "PASS",
+        "seats": 1,
+        "revisions": 14,
+        "sessions": 2,
+        "handoffs": 0,
+        "rolls": [
+          {
+            "seat": "p1",
+            "roll": 3,
+            "dice": [
+              3
+            ],
+            "total": 6,
+            "dc": 13,
+            "success": false,
+            "outcome": "Верёвка мокрая."
+          }
+        ],
+        "secondEveningRecall": true
+      },
+      {
+        "status": "PASS",
+        "seats": 2,
+        "revisions": 30,
+        "sessions": 2,
+        "handoffs": 5,
+        "rolls": [
+          {
+            "seat": "p1",
+            "roll": 2,
+            "dice": [
+              2
+            ],
+            "total": 5,
+            "dc": 13,
+            "success": false,
+            "outcome": "Верёвка мокрая."
+          },
+          {
+            "seat": "p2",
+            "roll": 3,
+            "dice": [
+              3
+            ],
+            "total": 6,
+            "dc": 13,
+            "success": false,
+            "outcome": "Верёвка мокрая."
+          }
+        ],
+        "secondEveningRecall": true
+      },
+      {
+        "status": "PASS",
+        "seats": 3,
+        "revisions": 42,
+        "sessions": 2,
+        "handoffs": 8,
+        "rolls": [
+          {
+            "seat": "p1",
+            "roll": 18,
+            "dice": [
+              18
+            ],
+            "total": 21,
+            "dc": 13,
+            "success": true,
+            "outcome": "Виден смоляной след."
+          },
+          {
+            "seat": "p2",
+            "roll": 13,
+            "dice": [
+              13
+            ],
+            "total": 16,
+            "dc": 13,
+            "success": true,
+            "outcome": "Виден смоляной след."
+          },
+          {
+            "seat": "p3",
+            "roll": 12,
+            "dice": [
+              12
+            ],
+            "total": 15,
+            "dc": 13,
+            "success": true,
+            "outcome": "Виден смоляной след."
+          }
+        ],
+        "secondEveningRecall": true
+      },
+      {
+        "status": "PASS",
+        "seats": 4,
+        "revisions": 54,
+        "sessions": 2,
+        "handoffs": 11,
+        "rolls": [
+          {
+            "seat": "p1",
+            "roll": 13,
+            "dice": [
+              13
+            ],
+            "total": 16,
+            "dc": 13,
+            "success": true,
+            "outcome": "Виден смоляной след."
+          },
+          {
+            "seat": "p2",
+            "roll": 5,
+            "dice": [
+              5
+            ],
+            "total": 8,
+            "dc": 13,
+            "success": false,
+            "outcome": "Верёвка мокрая."
+          },
+          {
+            "seat": "p3",
+            "roll": 11,
+            "dice": [
+              11
+            ],
+            "total": 14,
+            "dc": 13,
+            "success": true,
+            "outcome": "Виден смоляной след."
+          },
+          {
+            "seat": "p4",
+            "roll": 8,
+            "dice": [
+              8
+            ],
+            "total": 11,
+            "dc": 13,
+            "success": false,
+            "outcome": "Верёвка мокрая."
+          }
+        ],
+        "secondEveningRecall": true
+      }
+    ],
+    "agency": [
+      {
+        "status": "PASS",
+        "seats": 1,
+        "revisions": 10,
+        "handoffs": 0
+      },
+      {
+        "status": "PASS",
+        "seats": 2,
+        "revisions": 21,
+        "handoffs": 3
+      },
+      {
+        "status": "PASS",
+        "seats": 3,
+        "revisions": 30,
+        "handoffs": 5
+      },
+      {
+        "status": "PASS",
+        "seats": 4,
+        "revisions": 39,
+        "handoffs": 7
+      }
+    ],
+    "endings": [
+      {
+        "status": "PASS",
+        "seats": 1,
+        "revisions": 15,
+        "sameWorldContinued": true
+      },
+      {
+        "status": "PASS",
+        "seats": 2,
+        "revisions": 28,
+        "sameWorldContinued": true
+      },
+      {
+        "status": "PASS",
+        "seats": 3,
+        "revisions": 35,
+        "sameWorldContinued": true
+      },
+      {
+        "status": "PASS",
+        "seats": 4,
+        "revisions": 42,
+        "sameWorldContinued": true
+      }
+    ],
+    "growth": [
+      {
+        "status": "PASS",
+        "seats": 1,
+        "classes": [
+          "BARBARIAN"
+        ],
+        "revisions": 17,
+        "sessions": 2,
+        "replayDidNotRepeatSpendOrRoll": true
+      },
+      {
+        "status": "PASS",
+        "seats": 2,
+        "classes": [
+          "WIZARD",
+          "CLERIC"
+        ],
+        "revisions": 25,
+        "sessions": 2,
+        "replayDidNotRepeatSpendOrRoll": true
+      },
+      {
+        "status": "PASS",
+        "seats": 3,
+        "classes": [
+          "WARLOCK",
+          "FIGHTER",
+          "ROGUE"
+        ],
+        "revisions": 34,
+        "sessions": 2,
+        "replayDidNotRepeatSpendOrRoll": true
+      },
+      {
+        "status": "PASS",
+        "seats": 4,
+        "classes": [
+          "BARD",
+          "DRUID",
+          "PALADIN",
+          "RANGER"
+        ],
+        "revisions": 42,
+        "sessions": 2,
+        "replayDidNotRepeatSpendOrRoll": true
+      },
+      {
+        "status": "PASS",
+        "seats": 2,
+        "classes": [
+          "SORCERER",
+          "MONK"
+        ],
+        "revisions": 26,
+        "sessions": 2,
+        "replayDidNotRepeatSpendOrRoll": true
+      }
+    ]
+  },
+  "scriptedTides": {
+    "stepsPassed": 25,
+    "revision": 92,
+    "processes": 4
+  }
+}

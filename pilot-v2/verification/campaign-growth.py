@@ -91,9 +91,9 @@ def state(p):
     value = stored(p.folder)[1]
     return value["actors"], value["minute"], value["base"]["story"]
 
-def scene(p):
+def scene(p, words=None):
     before = len(p.model.calls)
-    p.say("Сверяю новый безопасный проход у водомера, предлагая свой мирный способ.")
+    p.say(words or "Сверяю новый безопасный проход у водомера, предлагая свой мирный способ.")
     assert p.model.calls[before:] == ["ACTIVITY", "GM"]
     assert p.view["answer"]["kind"] == "SCENE" and p.view["pending"] is None
 
@@ -119,13 +119,13 @@ def rest(p, spends):
         p.reject("REST_SPEND")
     p.resume(p.step("REST_FINISH"))
 
-def setup(home, folder, env, model, classes):
+def setup(home, folder, env, model, classes, *, names=("Мира", "Орен", "Лада", "Ян"), premise=None):
     folder.mkdir(mode=0o700)
     p = model.active = endings["Ending"](home, folder, env, model)
     p.handoffs, p.restarts = 0, 0
     p.classes = dict(zip(("p" + str(i + 1) for i in range(len(classes))), classes))
-    heroes = [dict(seat=s, character="Исследователь " + b, basis=b, skin=None) for s, b in p.classes.items()]
-    p.step("CREATE", starter="p1", heroes=heroes, premise=bots["PREMISE"])
+    heroes = [dict(seat=s, character=names[i], basis=b, skin=None) for i, (s, b) in enumerate(p.classes.items())]
+    p.step("CREATE", starter="p1", heroes=heroes, premise=premise or bots["PREMISE"])
     p.step("ACCEPT")
     for seat, basis in p.classes.items():
         p.seat(seat)
@@ -174,7 +174,7 @@ def choose(p, index):
 def history_hash(tree):
     # CampaignDelta.hash preserves embedded order and orders optional root sections.
     ordered = dict(tree)
-    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks".split():
+    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks tacticalMind windResult mindResult".split():
         if key in ordered:
             ordered[key] = ordered.pop(key)
     return hashlib.sha256(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
@@ -182,12 +182,24 @@ def history_hash(tree):
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
+    for key in "tacticalMind windResult mindResult remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
     for key in ("training", "spells"):
         if tree.get(key) == {}:
             tree.pop(key)
+    # Match the nested defaults omitted by influenceFields and purchasePositions.
+    # A real term or position (including position zero) must still compare exactly.
+    for encounter in ("battle", "party"):
+        for decision in (tree.get(encounter) or {}).get("decisions", []):
+            if "influence" in decision and decision["influence"] is None:
+                decision.pop("influence")
+    market = tree.get("market") or {}
+    if "privateHistoryBefore" in market and market["privateHistoryBefore"] is None:
+        market.pop("privateHistoryBefore")
+    for purchase in market.get("purchases", []):
+        if "position" in purchase and purchase["position"] is None:
+            purchase.pop("position")
     return tree
 
 def history(p, awards):
@@ -196,7 +208,7 @@ def history(p, awards):
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
     assert [r[2] for r in rows] == list(range(1, len(rows) + 1))
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("13",)
+        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("14",)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()

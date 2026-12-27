@@ -27,6 +27,7 @@ internal class PartyBattleActions(
         require(key in legal(frame))
         val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null)
         return when (key) {
+            BattleOrder.SECOND_WIND.name -> ready.secondWind(sheets.getValue(ready.order.current), combat)
             BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.STAND.name -> stand(ready)
             BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))

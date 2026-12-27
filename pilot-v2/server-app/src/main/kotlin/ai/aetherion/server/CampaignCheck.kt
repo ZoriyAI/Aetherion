@@ -2,9 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
-import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.rules.CheckAbility
-import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Skill
 
 @JvmRecord
@@ -43,15 +41,10 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
 @JvmRecord
 internal data class CampaignRoll(val roll: Int, val dice: List<Int>, val total: Int, val dc: Int, val success: Boolean, val outcome: String)
 
-internal fun CampaignSessionV1.roll(
-    catalog: SqliteCatalogAdapter,
-    dice: DicePort,
-    actor: ActorRuntimeState,
-    sheet: CharacterSheet,
-): CampaignSessionV1 {
+internal fun CampaignSessionV1.resolveCheck(test: CharacterCheckResult): CampaignSessionV1 {
     val action = requireNotNull(pending)
     val proposal = requireNotNull(plan)
-    val test = sheet.rollCheck(proposal.skill, proposal.ability, proposal.dc, dice, catalog, actor)
+    require(test.success == (test.total >= proposal.dc))
     val outcome = if (test.success) proposal.onSuccess else proposal.onFailure
     val result = CampaignRoll(test.roll, test.dice, test.total, proposal.dc, test.success, outcome)
     val resolved = Narration(NarrationKind.SCENE, outcome, "${proposal.skill} · ${test.total} / ${proposal.dc}")

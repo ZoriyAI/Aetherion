@@ -659,7 +659,7 @@ for (const locale of ['RU','EN']) test(`${locale} growth shows active hero and s
   assert.ok(content.textContent.includes(words[locale].growthBoundary)); assert.ok(content.textContent.includes('+7'));
   assert.ok(growthButton('fixed')); assert.ok(growthButton('roll')); assert.equal(growthButton('review'),undefined);
   assert.ok(growthButton('fixed').textContent.includes('Hero · +7'));
-  assert.ok(growthButton('roll').textContent.includes('Hero · 1d10 + 1'));
+  assert.ok(growthButton('roll').textContent.includes(locale === 'RU' ? 'Hero · 1к10 + 1' : 'Hero · 1d10 + 1'));
   growthButton('fixed').onclick(); growthButton('roll').onclick();
   assert.deepEqual(ctx.sent,[{verb:'GROWTH',input:{decision:'FIXED'}},{verb:'GROWTH',input:{decision:'ROLL'}}]);
   const count=ctx.sent.length; ctx.draw(); assert.equal(ctx.sent.length,count);

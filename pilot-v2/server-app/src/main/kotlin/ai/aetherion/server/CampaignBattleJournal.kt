@@ -9,6 +9,7 @@ import ai.aetherion.rules.TurnOrder
 internal enum class BattleOrder {
     STRIKE,
     CURE_SELF,
+    SECOND_WIND,
     WEAPON,
     ACCEPT_WEAPON,
     WEAPON_2H,

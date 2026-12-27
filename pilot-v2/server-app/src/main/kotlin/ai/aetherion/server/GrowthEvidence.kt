@@ -21,6 +21,7 @@ private fun CampaignSessionV2.newPublicOutcome(previous: CampaignSessionV2): Int
 private val evidenceCommands = setOf(
     CampaignVerb.SPEAK,
     CampaignVerb.ROLL,
+    CampaignVerb.TACTICAL_MIND,
     CampaignVerb.BATTLE,
     CampaignVerb.REACT,
     CampaignVerb.NPC_STEP,

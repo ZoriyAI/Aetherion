@@ -1,3 +1,4 @@
+import {checkDevelopment} from './campaign-check-display.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 import {finaleWordsValid} from './campaign-finale-contract.mjs';
 export function finishOption(parent,env) {
@@ -44,7 +45,7 @@ function finaleRecord(parent,env,f,hero) {
   add(memories,'summary',t('finaleMemories'));
   for (const memory of f.memories) {
     add(memories,'h3',hero(memory.seat)); add(memories,'p',memory.reply);
-    if (memory.development) add(memories,'p',memory.development);
+    if (memory.development) add(memories,'p',checkDevelopment(memory.development,t));
   }
   if (!f.words.some(word => word.text)) return;
   const quotes = add(parent,'section'); add(quotes,'h3',t(f.stage === 'CLOSE' ? 'finaleWordsSoFar' : 'finaleWordsTitle'));

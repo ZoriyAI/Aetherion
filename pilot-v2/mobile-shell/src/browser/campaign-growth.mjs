@@ -1,3 +1,4 @@
+import {checkDevelopment} from './campaign-check-display.mjs';
 // ADR-0081: the server evaluates public achievements and owns every HP roll.
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;
@@ -45,7 +46,7 @@ export function growthRecord(parent,env) {
   add(record,'p',t('growth' + g.mode)).setAttribute('role','status');
   if (g.evidence !== null) {
     add(record,'strong',t('growthEvidence'));
-    add(record,'blockquote',g.evidence).id = 'growth-evidence';
+    add(record,'blockquote',checkDevelopment(g.evidence,t)).id = 'growth-evidence';
   }
   if (g.mode === 'REVIEW') growthButton(env,'review','growthReview','REVIEW');
   if (g.mode === 'CHOOSE') growthChoice(record,env,g);
@@ -62,7 +63,7 @@ function growthChoice(parent,env,g) {
   const {add,t} = env;
   add(parent,'p',t('growthChoiceHelp')).id = 'growth-choice-help';
   add(parent,'p',t('growthFixedOffer') + ': +' + g.fixedGain);
-  const roll = '1d' + g.die + (g.modifier < 0 ? ' − ' : ' + ') + Math.abs(g.modifier);
+  const roll = t('oneDie') + g.die + (g.modifier < 0 ? ' − ' : ' + ') + Math.abs(g.modifier);
   add(parent,'p',t('growthRollOffer') + ': ' + roll);
   add(parent,'p',t('growthPreserved'));
   add(parent,'p',t('growthDefer'),'hint');

@@ -1,3 +1,5 @@
+import {concentrationName,spellSlots} from './campaign-check-display.mjs';
+import {secondWindAction} from './campaign-wind.mjs';
 import {startingMoney,goldInput} from './campaign-purchase.mjs';
 import {referenceSheet} from './campaign-reference.mjs';
 import {trainingSummary,trainingFields} from './campaign-training.mjs';
@@ -96,6 +98,7 @@ export function characterSheet(parent, ctx) {
   }
   if (Object.hasOwn(client.view,'purseCp')) { kit.add(detail,'strong',t('purseCp')); kit.add(detail,'p',String(client.view.purseCp)); }
   if (client.view.runtime) runtimeSheet(detail,client.view.runtime,kit,t);
+  if (client.view.canSecondWind === true) secondWindAction(detail,{...ctx,...kit});
   if (client.view.sheet) equippedWeapon(detail,client.view.equippedWeapon,kit,t);
   if (client.view.preparedCureWounds === true) kit.add(detail,'p',t('preparedCure'));
   if (client.view.selectedSpells?.length) {
@@ -233,15 +236,10 @@ function runtimeSheet(parent, runtime, kit, t) {
   if (runtime.death.dead) kit.add(parent,'p',t('dead'));
   value('conditions',runtime.conditions.length ? runtime.conditions.map(key => t(key)).join(' · ') : t('none'));
   value('exhaustion',runtime.exhaustion);
-  value('concentration',runtime.concentration ?? t('none'));
+  value('concentration',concentrationName(runtime.concentration,t));
   value('movementLeft',runtime.movementLeft);
   value('availableHitDice',runtime.availableHitDice.length ? runtime.availableHitDice.join(' · ') : t('none'));
   value('lastLongRest',runtime.lastLongRest ?? t('none'));
-  kit.add(parent,'strong',t('slots'));
-  if (!runtime.slots.length) kit.add(parent,'p',t('none'));
-  for (const slot of runtime.slots) {
-    value('circle',slot.circle); value('usedSlots',slot.used + ' / ' + slot.maximum);
-    value('shortRestRecovery',slot.shortRestRecovery);
-  }
+  spellSlots(parent,runtime.slots,kit,t,value);
   for (const resource of runtime.resources) value(resource.pool,resource.left + ' / ' + resource.maximum);
 }
