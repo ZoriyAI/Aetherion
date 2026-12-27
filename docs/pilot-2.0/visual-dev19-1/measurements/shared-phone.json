@@ -1,0 +1,42 @@
+{
+  "schema": "aetherion-phone-proof/v1",
+  "release": "v2.0.0-dev.19.1",
+  "sourceCommit": "fc740144a66a2b8d0c006ec151393b3cbe41db6a",
+  "serverArchiveSha256": "785ff205daeda1d3a69e5ad56876fef020bd52b7d83a28ae734a5d14cd1c8554",
+  "status": "PASS",
+  "scope": "Controlled browser integration: start, shared-phone handoff and recovery",
+  "aggregates": {
+    "casesPassed": 7,
+    "casesFailed": 0,
+    "nonPassingAttempts": 1,
+    "initialReadTimeoutAttempts": 1,
+    "russianCasesPassed": 5,
+    "englishCasesPassed": 2,
+    "opaqueDomChecksPassed": 50,
+    "acceptedReplyLossRecoveriesPassed": 6,
+    "connectionFailureRecoveriesPassed": 1,
+    "distributionFilesCompared": 59,
+    "distributionFileMismatches": 0,
+    "javascriptPageErrors": 0,
+    "horizontalOverflows": 0
+  },
+  "healthVersionVerified": true,
+  "coverage": [
+    "RU mobile startup and every supported group size",
+    "EN mobile group startup",
+    "Alternate starter and every participant handoff",
+    "Opaque handoff rendering and reload",
+    "Idempotent retry after an accepted reply is lost",
+    "Obsolete concurrent command rejected",
+    "Failed read retry preserves committed state"
+  ],
+  "evidenceLevel": "Real browser, HTTP, packaged JVM and SQLite with a controlled local model",
+  "limitations": [
+    "Physical phone acceptance unproven",
+    "Live AI quality unproven",
+    "Human game acceptance unproven",
+    "Full private-whisper isolation outside this suite",
+    "NPC narrative promise regression outside this phone suite",
+    "One concurrent initial read timed out before game creation; cause unestablished; unchanged sequential retry recorded"
+  ]
+}

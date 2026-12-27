@@ -1,0 +1,20 @@
+dimension	variants	applies_to	constraint_ru
+language	RU;EN	Все состояния	Переключение языка не создаёт игровую команду
+phone-base	390x844;412x915	Кампания; preview; диагностическая проба	Обе ориентации; фактические browser safe areas
+phone-narrow	320x690	Формы; длинные заголовки; нижние actions	ADR-0010; дополнительно dev5-r2 layouts содержит 320x568/390x697
+desktop	1440x900;1920x1080	Те же разрешённые состояния	Широкая личная проекция не равна публичному столу
+seat-count	1;2;3;4	Создание; handoff; group combat; transfer	Один телефон; без дополнительных устройств
+class	12 classes	Создание; sheet; skills; order; spells; mastery	Не все классы имеют одинаковые поля; брать реальное поле из view
+text-length	empty;short;max;long-unbroken;multiline	premise;hero;utterance;world;history;reference cards	Только обезличенные тестовые данные
+keyboard	closed;open;numeric;select;checkbox	creation;sheet;speech;duel speed	Клавиатура браузера/ОС; не изображать реализованный voice input
+focus	mouse;touch;Tab;Enter;focus-visible	Кнопки;details;dialog	Preview modal восстанавливает focus; campaign отдельного focus router не имеет
+validation	required missing;wrong skill count;money/gear conflict	Native forms	reportValidity / setCustomValidity; зафиксировать сообщение браузера
+busy	first load;loaded scene retained	C002;C003	Loaded scene читается; органы управления disabled
+network	timeout;400;403;409;invalid contract;retry	Ошибки клиента	Изолированный сценарий; не ломать рабочую партию; причина не выводится из внешнего кадра
+recovery	pending;reload;pageshow;hidden->visible	C005;C011;D010;P024	Повтор того же operation; шторка не раскрывает старую проекцию
+journals	collapsed;open;first;middle;last;fault;409	active;service;fact	По 6 записей; ошибка страницы и retry отдельным кадром
+combat	solo;group;own turn;other turn;npc;reaction;ended	C079-C098	Кнопки строго из combat.legal; цели и costs видимы
+resources	full HP;wounded;zero;stable;dead;condition;slot spent	Лист; лечение; death/concentration saves	Состояния из серверной проекции; кадр не доказывает математику
+inventory	empty;held;stowed;offer;accept;decline	C052-C056	Предметы preview не подменяют вещи кампании
+motion	normal;prefers-reduced-motion	Preview drawer	CSS 0.19s only no-preference; не утверждать другие переходы
+diagnostic-accessibility	forced-colors;short-height	table.css	Отдельная CSS ветка; это диагностика, не принятый общий стол

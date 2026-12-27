@@ -1,0 +1,13 @@
+{
+  "revision": "0a7db0a45d1561e195d77701412b3d3953e0e927",
+  "release": "v2.0.0-dev.19.1",
+  "rows": 153,
+  "by_contour": {
+    "campaign": 111,
+    "item-preview": 24,
+    "missing-scope": 7,
+    "table-passage-diagnostic": 11
+  },
+  "source_files": 98,
+  "missing_reference_paths": []
+}
