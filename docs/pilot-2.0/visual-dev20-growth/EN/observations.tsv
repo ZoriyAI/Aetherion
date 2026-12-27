@@ -1,0 +1,19 @@
+locale	width	height	observation	revision	seat	mode	level	file	sha256
+EN	412	915	level1-p1	3	p1	WAIT	1	png/growth-EN-level1-p1.png	3fe3e6c0ee81899ddb98c23c92d7bdac386aa73c2a34d3987021b6d5b0cd9f80
+EN	412	915	handoff-4	4	p2	HANDOFF		png/growth-EN-handoff-4.png	82b48e9066d86235b3af27cbc624e6a2c0a85e619bfd5df3f636302b932fb8bf
+EN	412	915	level1-p2	6	p2	WAIT	1	png/growth-EN-level1-p2.png	43c8ff4dfbe8787ab89878fc426333edf0dde2dab6e6b0b74d1cf0dc81717fb0
+EN	412	915	handoff-7	7	p1	HANDOFF		png/growth-EN-handoff-7.png	3b5d58116850036d20f1bc69e7db711ba88ae117647a46fb9aa8b4663837dfed
+EN	412	915	public-consequence	9	p1	REVIEW	1	png/growth-EN-public-consequence.png	c51b508b5daf1953c1a0b2c91e14a46478db14e515d87214c07eb16b2efd76bb
+EN	412	915	reviewed	10	p1	CHOOSE	1	png/growth-EN-reviewed.png	cc08d23dd66781dcb449cd9286cd857c10e211f82b06ac2a72e3c71a4da9bc4c
+EN	412	915	reviewed-reload	10	p1	CHOOSE	1	png/growth-EN-reviewed.png	cc08d23dd66781dcb449cd9286cd857c10e211f82b06ac2a72e3c71a4da9bc4c
+EN	412	915	earned-p1-roll	11	p1	EARNED	2	png/growth-EN-earned-p1-roll.png	5fce8f0f45cb67245bc603fa597cd19178f9e67346a4257f7626d2e64991621b
+EN	412	915	earned-p1-reload	11	p1	EARNED	2	png/growth-EN-earned-p1-roll.png	5fce8f0f45cb67245bc603fa597cd19178f9e67346a4257f7626d2e64991621b
+EN	412	915	earned-p1-restart	11	p1	EARNED	2	png/growth-EN-earned-p1-roll.png	5fce8f0f45cb67245bc603fa597cd19178f9e67346a4257f7626d2e64991621b
+EN	412	915	handoff-12	12	p2	HANDOFF		png/growth-EN-handoff-4.png	82b48e9066d86235b3af27cbc624e6a2c0a85e619bfd5df3f636302b932fb8bf
+EN	412	915	own-wizard-choice	13	p2	CHOOSE	1	png/growth-EN-own-wizard-choice.png	c9606fed58b4914bcc244877652e9857944a05245bb565206f3d788e528e5da8
+EN	412	915	own-wizard-choice-reload	13	p2	CHOOSE	1	png/growth-EN-own-wizard-choice.png	c9606fed58b4914bcc244877652e9857944a05245bb565206f3d788e528e5da8
+EN	412	915	earned-p2-fixed	14	p2	EARNED	2	png/growth-EN-earned-p2-fixed.png	aec1fc3d1b8db20afda9f0aec009af48b2a85d94944573cf0ff61d6059112b8c
+EN	412	915	earned-p2-reload	14	p2	EARNED	2	png/growth-EN-earned-p2-fixed.png	aec1fc3d1b8db20afda9f0aec009af48b2a85d94944573cf0ff61d6059112b8c
+EN	412	915	earned-p2-restart	14	p2	EARNED	2	png/growth-EN-earned-p2-fixed.png	aec1fc3d1b8db20afda9f0aec009af48b2a85d94944573cf0ff61d6059112b8c
+EN	412	915	handoff-15	15	p1	HANDOFF		png/growth-EN-handoff-7.png	3b5d58116850036d20f1bc69e7db711ba88ae117647a46fb9aa8b4663837dfed
+EN	412	915	returned-fighter	16	p1	EARNED	2	png/growth-EN-returned-fighter.png	aac07a49a100e3c54316713bf1e46dc123adb2c388c3faf89cf4a2f8d5c64d8a

@@ -1,0 +1,11 @@
+808da07197a15eac5369fa37c311bd646803eabab4f8e40a7488bb455abecf5b  observations.tsv
+5fce8f0f45cb67245bc603fa597cd19178f9e67346a4257f7626d2e64991621b  png/growth-EN-earned-p1-roll.png
+aec1fc3d1b8db20afda9f0aec009af48b2a85d94944573cf0ff61d6059112b8c  png/growth-EN-earned-p2-fixed.png
+82b48e9066d86235b3af27cbc624e6a2c0a85e619bfd5df3f636302b932fb8bf  png/growth-EN-handoff-4.png
+3b5d58116850036d20f1bc69e7db711ba88ae117647a46fb9aa8b4663837dfed  png/growth-EN-handoff-7.png
+3fe3e6c0ee81899ddb98c23c92d7bdac386aa73c2a34d3987021b6d5b0cd9f80  png/growth-EN-level1-p1.png
+43c8ff4dfbe8787ab89878fc426333edf0dde2dab6e6b0b74d1cf0dc81717fb0  png/growth-EN-level1-p2.png
+c9606fed58b4914bcc244877652e9857944a05245bb565206f3d788e528e5da8  png/growth-EN-own-wizard-choice.png
+c51b508b5daf1953c1a0b2c91e14a46478db14e515d87214c07eb16b2efd76bb  png/growth-EN-public-consequence.png
+aac07a49a100e3c54316713bf1e46dc123adb2c388c3faf89cf4a2f8d5c64d8a  png/growth-EN-returned-fighter.png
+cc08d23dd66781dcb449cd9286cd857c10e211f82b06ac2a72e3c71a4da9bc4c  png/growth-EN-reviewed.png

@@ -1,0 +1,19 @@
+locale	width	height	observation	revision	seat	mode	level	file	sha256
+RU	390	844	level1-p1	3	p1	WAIT	1	png/growth-RU-level1-p1.png	cafbf12b719442f15cdf4af223489d10e229273bb62a95ef1ab5a0ed30d5bacf
+RU	390	844	handoff-4	4	p2	HANDOFF		png/growth-RU-handoff-4.png	e5ed05f246f08e9b65e4ba2da7e2ef41c93bd2fe4950ee5d1b4d0d77dd42094c
+RU	390	844	level1-p2	6	p2	WAIT	1	png/growth-RU-level1-p2.png	110ad4175efa36281410e023516460a0d7a0f6f1bb4d6d70379b892f4f31a048
+RU	390	844	handoff-7	7	p1	HANDOFF		png/growth-RU-handoff-7.png	d11b7c0dbcfbd57d4c215ae4678fdb7a97858de2be4c1d64705557d359923c3f
+RU	390	844	public-consequence	9	p1	REVIEW	1	png/growth-RU-public-consequence.png	a2473c5c033f9ab7d56d6afaaf8b36f1442cebef15f59e69dd7f364fc668fa02
+RU	390	844	reviewed	10	p1	CHOOSE	1	png/growth-RU-reviewed.png	07972955bf8ed2a4bbc105bb067dd69d69b9f0212b724fdc81c1c0f882b9707c
+RU	390	844	reviewed-reload	10	p1	CHOOSE	1	png/growth-RU-reviewed-reload.png	c8c4d28226c55ee74c70b897d66c4d4ff32f7fc7ac34a81e6d3633fef1a70c56
+RU	390	844	earned-p1-fixed	11	p1	EARNED	2	png/growth-RU-earned-p1-fixed.png	8fc87a984e9205732117f0d153ebe933c23ebc584cb2866bc5b72858a778b214
+RU	390	844	earned-p1-reload	11	p1	EARNED	2	png/growth-RU-earned-p1-reload.png	e6e2b18be6bfac3f9df485af7209e54e9740a7baf6276244a38f2eddd5e4bd54
+RU	390	844	earned-p1-restart	11	p1	EARNED	2	png/growth-RU-earned-p1-reload.png	e6e2b18be6bfac3f9df485af7209e54e9740a7baf6276244a38f2eddd5e4bd54
+RU	390	844	handoff-12	12	p2	HANDOFF		png/growth-RU-handoff-4.png	e5ed05f246f08e9b65e4ba2da7e2ef41c93bd2fe4950ee5d1b4d0d77dd42094c
+RU	390	844	own-wizard-choice	13	p2	CHOOSE	1	png/growth-RU-own-wizard-choice.png	fd6594cac8aa7009a545db1ff2a486bcf451e9a3a1338f846a907b370c8fd801
+RU	390	844	own-wizard-choice-reload	13	p2	CHOOSE	1	png/growth-RU-own-wizard-choice.png	fd6594cac8aa7009a545db1ff2a486bcf451e9a3a1338f846a907b370c8fd801
+RU	390	844	earned-p2-roll	14	p2	EARNED	2	png/growth-RU-earned-p2-roll.png	832ca34a31c3480db748885d5b8d031613c50fcd9b63d9ec90c6ce608d6cb266
+RU	390	844	earned-p2-reload	14	p2	EARNED	2	png/growth-RU-earned-p2-reload.png	8646c7bdb14b7219685f5c5dbc160f4c857eea2e30d170b78e1da69db9616493
+RU	390	844	earned-p2-restart	14	p2	EARNED	2	png/growth-RU-earned-p2-reload.png	8646c7bdb14b7219685f5c5dbc160f4c857eea2e30d170b78e1da69db9616493
+RU	390	844	handoff-15	15	p1	HANDOFF		png/growth-RU-handoff-7.png	d11b7c0dbcfbd57d4c215ae4678fdb7a97858de2be4c1d64705557d359923c3f
+RU	390	844	returned-fighter	16	p1	EARNED	2	png/growth-RU-earned-p1-reload.png	e6e2b18be6bfac3f9df485af7209e54e9740a7baf6276244a38f2eddd5e4bd54

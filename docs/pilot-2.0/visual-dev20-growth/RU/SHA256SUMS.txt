@@ -1,0 +1,13 @@
+fc315fac519abf264c6fee5f47974eba527d46874fb28f9bffbee0fb24ad5ba4  observations.tsv
+8fc87a984e9205732117f0d153ebe933c23ebc584cb2866bc5b72858a778b214  png/growth-RU-earned-p1-fixed.png
+e6e2b18be6bfac3f9df485af7209e54e9740a7baf6276244a38f2eddd5e4bd54  png/growth-RU-earned-p1-reload.png
+8646c7bdb14b7219685f5c5dbc160f4c857eea2e30d170b78e1da69db9616493  png/growth-RU-earned-p2-reload.png
+832ca34a31c3480db748885d5b8d031613c50fcd9b63d9ec90c6ce608d6cb266  png/growth-RU-earned-p2-roll.png
+e5ed05f246f08e9b65e4ba2da7e2ef41c93bd2fe4950ee5d1b4d0d77dd42094c  png/growth-RU-handoff-4.png
+d11b7c0dbcfbd57d4c215ae4678fdb7a97858de2be4c1d64705557d359923c3f  png/growth-RU-handoff-7.png
+cafbf12b719442f15cdf4af223489d10e229273bb62a95ef1ab5a0ed30d5bacf  png/growth-RU-level1-p1.png
+110ad4175efa36281410e023516460a0d7a0f6f1bb4d6d70379b892f4f31a048  png/growth-RU-level1-p2.png
+fd6594cac8aa7009a545db1ff2a486bcf451e9a3a1338f846a907b370c8fd801  png/growth-RU-own-wizard-choice.png
+a2473c5c033f9ab7d56d6afaaf8b36f1442cebef15f59e69dd7f364fc668fa02  png/growth-RU-public-consequence.png
+c8c4d28226c55ee74c70b897d66c4d4ff32f7fc7ac34a81e6d3633fef1a70c56  png/growth-RU-reviewed-reload.png
+07972955bf8ed2a4bbc105bb067dd69d69b9f0212b724fdc81c1c0f882b9707c  png/growth-RU-reviewed.png
