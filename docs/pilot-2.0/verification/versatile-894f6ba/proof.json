@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "provider": "SCRIPTED",
+  "serverJarSha256": "bf0c1656327594a991916af8addace234ef7151224a91dc4d74c3b09cd3c5fb4",
+  "baselineHash": "f326a5815afc1af5c6a3bcd97c2c1039212288be569c1d2c29ac5c2699479917",
+  "samples": [
+    {
+      "locale": "RU",
+      "width": 390,
+      "height": 844,
+      "key": "SAP_2H:resident:opening",
+      "revision": 25,
+      "dice": [
+        20,
+        10
+      ],
+      "writes": [
+        "BATTLE"
+      ],
+      "calls": 0,
+      "resume": true
+    },
+    {
+      "locale": "EN",
+      "width": 412,
+      "height": 915,
+      "key": "SAP:resident:opening",
+      "revision": 25,
+      "dice": [
+        20,
+        8
+      ],
+      "writes": [
+        "BATTLE"
+      ],
+      "calls": 0,
+      "resume": true
+    }
+  ]
+}
