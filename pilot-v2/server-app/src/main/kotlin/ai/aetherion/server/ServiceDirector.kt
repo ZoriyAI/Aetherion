@@ -84,7 +84,10 @@ internal class ServiceDirector(private val architect: ArchitectGeneration) {
         val site = district()
         draftRequirement(site.people.keys().none { same(site.resident(it)) }, "PROVIDER_IS_RESIDENT")
         draftRequirement(base.story.group.heroes.none { same(it.character) }, "PROVIDER_IS_HERO")
-        val collision = services?.contacts.orEmpty().values.any { it.place == here() && same(it.terms.person) }
+        // A hidden referral for another seat must not trigger a retry or veto this proposal.
+        val collision = services?.contacts.orEmpty().values.any {
+            it.client == cmd.seat && it.place == here() && same(it.terms.person)
+        }
         draftRequirement(!collision, "PROVIDER_CONFLICT")
         return ServiceContact(cmd.operation, cmd.expected + 1, cmd.seat, here(), witness, terms)
     }

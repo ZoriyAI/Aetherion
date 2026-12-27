@@ -92,19 +92,19 @@ class History(tides.Tides):
 
 def hire(p, person, rate="SKILLED", cancel=False):
     p.model.person, p.model.rate, p.model.duty = person, rate, False
-    p.model.known = {name for name, seat in p.contacts.items() if seat == p.view["seat"]}
+    p.model.known = {name for seat, name in p.contacts if seat == p.view["seat"]}
     p.model.words = "Эрн, порекомендуй исполнителя: " + person + "."
     p.say(p.model.words)
     quote = p.view["activity"]
     assert quote["kind"] == "HIRE" and quote["person"] == person
-    p.contacts[person] = p.view["seat"]
+    p.contacts[p.view["seat"], person] = quote["contact"]
     if cancel:
         p.step("CANCEL")
         return
     cmd = p.lost_response("CONFIRM", contact=quote["contact"], priceCp=quote["priceCp"])
     seat = p.view["seat"]
     number = 1 + sum(h["seat"] == seat for h in p.hires.values())
-    p.hires[person] = dict(seat=seat, key="hire:" + cmd["operation"], number=number)
+    p.hires[seat, person] = dict(seat=seat, key="hire:" + cmd["operation"], number=number)
     p.entries.append((seat, cmd["expected"] + 1, dict(kind="HIRE", number=number, person=person,
                      work=quote["work"], place="Площадь", minute=p.view["minute"], priceCp=quote["priceCp"])))
 
@@ -117,8 +117,8 @@ def work(p, person, minutes, cancel=False):
     if cancel:
         p.step("CANCEL")
         return
-    cmd = p.lost_response("CONFIRM", hire=p.hires[person]["key"], recipient="resident:opening", minutes=minutes)
-    p.entries.append((p.view["seat"], cmd["expected"] + 1, dict(kind="WORK", number=p.hires[person]["number"],
+    cmd = p.lost_response("CONFIRM", hire=p.hires[p.view["seat"], person]["key"], recipient="resident:opening", minutes=minutes)
+    p.entries.append((p.view["seat"], cmd["expected"] + 1, dict(kind="WORK", number=p.hires[p.view["seat"], person]["number"],
                      person=person, work=quote["work"], place="Площадь", minute=p.view["minute"],
                      beneficiary="Эрн", minutes=minutes)))
 
@@ -221,6 +221,28 @@ def verify(p, root):
     p.read_only(dict(p.page(), gameId=other.response["gameId"]), 409)
     other.reads = p.reads
     other.read_only(dict(gameId=other.response["gameId"], seat="p1", expected=other.view["revision"], servicePage=1), 409)
+    # A private introduction for p1 must not suppress a namesake offered to p2.
+    cash = p.view["purseCp"]
+    p.uncover("p2")
+    before = p.view["purseCp"]
+    count = len(p.model.calls)
+    hire(p, NAMES[0], "UNTRAINED")
+    assert p.model.calls[count:] == ["ACTIVITY", "ARCHITECT"]
+    assert p.contacts["p1", NAMES[0]] != p.contacts["p2", NAMES[0]]
+    assert p.view["purseCp"] == before - 20
+    p.model.words = ""
+    question = p.say(tides.HIRE_QUESTION, "QUESTION")
+    reply = p.view["answer"]["reply"]
+    assert NAMES[0] in reply and NAMES[4] in reply and all(name not in reply for name in NAMES[1:4])
+    p.resume(question)
+    pages(p)
+    p.uncover("p1")
+    assert p.view["purseCp"] == cash
+    p.say(tides.HIRE_QUESTION, "QUESTION")
+    reply = p.view["answer"]["reply"]
+    assert all(name in reply for name in NAMES[:4]) and NAMES[4] not in reply
+    pages(p)
+    print("PASS: distinct private namesakes, unchanged peer balance, active roster after restart", flush=True)
 
 def play_copy(p, root):
     target = root / "play-save"

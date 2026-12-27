@@ -61,10 +61,15 @@ internal class PersonalServiceLog(private val game: CampaignSessionV2) {
         val records = if (work) jobs else contracts.values.map { Record(it) }
         val matches = if (named.isEmpty()) records else records.filter { it.hire in named }
         val only = matches.singleOrNull()
-        if (only != null && !SceneResidents.hasExclusion(normalized)) {
+        if (SceneResidents.hasExclusion(normalized)) return clarify(work)
+        if (only != null) {
             val hire = only.hire.worker
             return if (only.work == null) hire.summary(game.minute) else game.workDetail(only.work, hire.entry).answer()
         }
+        return if (!work && named.isEmpty()) activeContracts() else clarify(work)
+    }
+
+    private fun clarify(work: Boolean): String {
         val count = if (work) {
             "Ваших поручений — ${jobs.size}, в работе — ${jobs.count {
                 it.running
@@ -73,5 +78,15 @@ internal class PersonalServiceLog(private val game: CampaignSessionV2) {
             "Ваших договоров — ${contracts.size}."
         }
         return "$count Уточните исполнителя или откройте личные записи."
+    }
+
+    private fun activeContracts(): String {
+        val active = contracts.values.filter { it.worker.contract.remaining(game.minute) > 0L }
+        val count = "Ваших договоров — ${contracts.size}. Действующих — ${active.size}."
+        if (active.isEmpty()) return count
+        val entries = active.take(HISTORY_PAGE_SIZE).joinToString(", ") { "№${it.number} — ${it.worker.entry.terms.person}" }
+        val rest = active.size - HISTORY_PAGE_SIZE
+        val more = if (rest > 0) " Ещё $rest в разделе «Договоры и поручения»." else ""
+        return "$count $entries.$more"
     }
 }
