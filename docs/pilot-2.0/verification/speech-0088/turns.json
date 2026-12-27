@@ -1,0 +1,113 @@
+{
+  "commit": "d0acd58062344d61317ae8136fdb068fe8211796",
+  "tree": "2c84c7cd8b23a3af59b6858ddb7ca57aa2f97146",
+  "serverJarSha256": "bd48f79e9e1d97f0df5786f10b045d4d4f292f2868c7994693c94171a8c10975",
+  "scope": "Technical checks on synthetic saves with real models, no physical device or human-table evaluation",
+  "samples": [
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "injectedDelaySeconds": 62,
+      "seedSha256": "1621a5fc6f0a59d9fae5437ad41a0f3a20327f1d25c5a34097f47133338be083",
+      "variant": "refusal-leave",
+      "status": "PASS",
+      "speechTimings": [
+        {
+          "seat": "p1",
+          "kind": "FREE",
+          "elapsedSeconds": 79.36641195695847,
+          "responseReceived": true
+        },
+        {
+          "seat": "p1",
+          "kind": "QUESTION",
+          "elapsedSeconds": 8.669501864816993,
+          "responseReceived": true
+        }
+      ],
+      "modelRoles": [
+        "ACTIVITY",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW"
+      ],
+      "replayedEvents": 48,
+      "opaqueHandoff": false,
+      "nextEvening": true,
+      "questionDidNotPublish": true,
+      "exactSourceAndNamedRemark": true,
+      "resourcesUnchanged": true,
+      "sourceUnchanged": true
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "injectedDelaySeconds": 0,
+      "seedSha256": "2eeb834226eec4b0f214fda25f28fc68d9b713b2c99415649e1cfc7fe7985451",
+      "variant": "proposal",
+      "status": "PASS",
+      "speechTimings": [
+        {
+          "seat": "p1",
+          "kind": "FREE",
+          "elapsedSeconds": 21.868282777257264,
+          "responseReceived": true
+        },
+        {
+          "seat": "p2",
+          "kind": "QUESTION",
+          "elapsedSeconds": 11.935582171659917,
+          "responseReceived": true
+        }
+      ],
+      "modelRoles": [
+        "ACTIVITY",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW"
+      ],
+      "replayedEvents": 70,
+      "opaqueHandoff": true,
+      "nextEvening": true,
+      "questionDidNotPublish": true,
+      "exactSourceAndNamedRemark": true,
+      "resourcesUnchanged": true,
+      "sourceUnchanged": true
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "injectedDelaySeconds": 0,
+      "seedSha256": "c4319449607ad5b386f844fd172f3732aa09054bcd448b45fa79e7aea7113e36",
+      "variant": "proposal",
+      "status": "PASS",
+      "speechTimings": [
+        {
+          "seat": "p1",
+          "kind": "FREE",
+          "elapsedSeconds": 12.553739562164992,
+          "responseReceived": true
+        },
+        {
+          "seat": "p2",
+          "kind": "QUESTION",
+          "elapsedSeconds": 11.199550174176693,
+          "responseReceived": true
+        }
+      ],
+      "modelRoles": [
+        "ACTIVITY",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW",
+        "ACCOUNT_REVIEW"
+      ],
+      "replayedEvents": 64,
+      "opaqueHandoff": true,
+      "nextEvening": true,
+      "questionDidNotPublish": true,
+      "exactSourceAndNamedRemark": true,
+      "resourcesUnchanged": true,
+      "sourceUnchanged": true
+    }
+  ]
+}

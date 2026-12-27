@@ -1,0 +1,151 @@
+{
+  "samples": [
+    {
+      "mode": "retry",
+      "locale": "RU",
+      "kind": "FREE",
+      "width": 390,
+      "height": 844,
+      "serverRestart": false,
+      "from": 60,
+      "to": 61,
+      "historyDelta": 1,
+      "calls": [
+        {
+          "role": "ACTIVITY",
+          "ms": 26128
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 6496
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 5824
+        }
+      ],
+      "recoveryCalls": 0,
+      "writes": [
+        "SPEAK",
+        "SPEAK"
+      ],
+      "receiptRead": 0,
+      "cleared": true,
+      "reload": true
+    },
+    {
+      "mode": "sleep",
+      "locale": "EN",
+      "kind": "FREE",
+      "width": 412,
+      "height": 915,
+      "serverRestart": false,
+      "from": 60,
+      "to": 61,
+      "historyDelta": 1,
+      "calls": [
+        {
+          "role": "ACTIVITY",
+          "ms": 3808
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 5595
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 5545
+        }
+      ],
+      "recoveryCalls": 0,
+      "writes": [
+        "SPEAK"
+      ],
+      "receiptRead": 1,
+      "cleared": true,
+      "reload": true
+    },
+    {
+      "mode": "question",
+      "locale": "RU",
+      "kind": "QUESTION",
+      "width": 390,
+      "height": 844,
+      "serverRestart": true,
+      "from": 60,
+      "to": 61,
+      "historyDelta": 0,
+      "calls": [
+        {
+          "role": "GM",
+          "ms": 9447
+        }
+      ],
+      "recoveryCalls": 0,
+      "writes": [
+        "SPEAK"
+      ],
+      "receiptRead": 1,
+      "cleared": true,
+      "reload": true
+    },
+    {
+      "mode": "before",
+      "locale": "EN",
+      "kind": "FREE",
+      "width": 412,
+      "height": 915,
+      "serverRestart": false,
+      "from": 60,
+      "to": 61,
+      "historyDelta": 1,
+      "calls": [
+        {
+          "role": "ACTIVITY",
+          "ms": 3842
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 5718
+        },
+        {
+          "role": "ACCOUNT_REVIEW",
+          "ms": 4764
+        }
+      ],
+      "recoveryCalls": null,
+      "writes": [
+        "SPEAK",
+        "SPEAK"
+      ],
+      "receiptRead": 1,
+      "cleared": true,
+      "reload": true
+    },
+    {
+      "mode": "reload",
+      "locale": "RU",
+      "kind": "QUESTION",
+      "width": 390,
+      "height": 844,
+      "serverRestart": true,
+      "from": 60,
+      "to": 61,
+      "historyDelta": 0,
+      "calls": [
+        {
+          "role": "GM",
+          "ms": 4107
+        }
+      ],
+      "recoveryCalls": 0,
+      "writes": [
+        "SPEAK"
+      ],
+      "receiptRead": 1,
+      "cleared": true,
+      "reload": true
+    }
+  ],
+  "hash": "bd48f79e9e1d97f0df5786f10b045d4d4f292f2868c7994693c94171a8c10975"
+}
