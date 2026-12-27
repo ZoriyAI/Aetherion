@@ -12,8 +12,13 @@ private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?
 }
 
 internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: PersonalPageRequest? = null): Map<String, Any?> {
+    if (base.phase == CampaignPhase.PLAY && finale != null) return finaleView(finale)
     val view = tableView(engine.armorTable)
     if (base.phase != CampaignPhase.PLAY) return view
+    return view + playView(engine, page)
+}
+
+private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPageRequest?): Map<String, Any?> {
     val runtime = actors[base.active]
     val hero = base.story.group.heroes.single { it.seat == base.active }
 
@@ -25,7 +30,8 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: Personal
     val receipt = services?.receipt(base.active, minute).orEmpty()
     val history = PersonalServiceLog(this).view(page) +
         PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT))
-    return view + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
+    val closing = if (finaleReady(engine)) mapOf("canFinish" to true) else emptyMap()
+    return closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
         "runtime" to runtime?.view(),

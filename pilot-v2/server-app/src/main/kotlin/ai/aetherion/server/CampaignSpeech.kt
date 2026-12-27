@@ -62,7 +62,11 @@ internal class CampaignSpeech(
                 }
             }
         }
-        val proposed = modelOutput { decodeStory(raw, Narration::class.java) }
+        val proposed = modelOutput {
+            val narration = decodeStory(raw, Narration::class.java)
+            CampaignThreadReaction.validate(line, base.story.group, narration)
+            narration
+        }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
@@ -72,6 +76,7 @@ internal class CampaignSpeech(
     }
 
     private fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine): String {
+        if (line.thread != null) return CampaignThreadReaction.context(state, line)
         val visible = state.withPublicHistory()
         val base = visible.base
         val journal = base.story.history.dropLast(6)

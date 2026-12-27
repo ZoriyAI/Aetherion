@@ -1,4 +1,5 @@
 import {factLogRecord} from './campaign-fact-log.mjs';
+import {finale,finishOption} from './campaign-finale.mjs';
 import {serviceRecord} from './campaign-work.mjs';
 import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
@@ -36,6 +37,7 @@ export function renderCampaign(ctx) {
   if (!client.view) return creationForm(sheet,env);
   const {view} = client;
   if (view.phase === 'HANDOFF') return handoff(env);
+  if (view.finale) return finale(env);
   if (view.phase === 'PLAY') return play(env);
   draft(env);
 }
@@ -177,6 +179,7 @@ function play(env) {
   }
   if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transferForm(sheet,env);
   if (!journeyActivity(client.view)) characterSheet(sheet,env);
+  finishOption(sheet,env);
   const detail = add(sheet,'details');
   add(detail,'summary',t('world'));
   world(detail,env);

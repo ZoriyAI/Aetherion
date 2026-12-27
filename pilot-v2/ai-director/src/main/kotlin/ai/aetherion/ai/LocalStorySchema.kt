@@ -48,12 +48,23 @@ internal object LocalStorySchema {
         return if (allowed == null) mapOf("type" to "string") else mapOf("type" to "string", "enum" to allowed)
     }
 
+    fun threadDecision(data: JsonNode): Boolean {
+        val line = data.path("current")
+        return line.path("kind").asText() in setOf("FOLLOW", "DECLINE") && line.path("thread").asText() in setOf("CENTRAL", "SIDE")
+    }
+
     private fun choices(role: StoryRole, field: String, data: JsonNode) = when (role) {
         StoryRole.ARCHITECT -> LocalJourneyStory.architectChoices(field, data)
-        StoryRole.GM -> if (isQuestion(data)) questionChoices(field, data) else NARRATOR_ENUMS[field]
+        StoryRole.GM -> narratorChoices(field, data)
         StoryRole.CHECK -> CHECK_ENUMS[field]
         StoryRole.TACTIC -> LocalInfluenceStory.choices(data)
         StoryRole.ACTIVITY -> activityChoices(field, data)
+    }
+
+    private fun narratorChoices(field: String, data: JsonNode) = when {
+        isQuestion(data) -> questionChoices(field, data)
+        field == "kind" && threadDecision(data) -> listOf("SCENE")
+        else -> NARRATOR_ENUMS[field]
     }
 
     private fun activityChoices(field: String, data: JsonNode): List<String>? {

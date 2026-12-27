@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
+import ai.aetherion.domain.StorageFailure
 import ai.aetherion.rules.HeroArmorTable
 import com.fasterxml.jackson.annotation.JsonIgnore
 
@@ -80,7 +81,7 @@ internal data class CampaignSessionV1(
             val next = story.copy(history = story.history + Exchange(line, narration))
             return copy(story = next, answer = narration, pending = null, plan = null, lastRoll = null)
         }
-        if (line.thread != null && narration.kind == NarrationKind.ANSWER) throw UnrecordedDecision()
+        if (line.thread != null) throw StorageFailure.Unavailable("Expected a scene for a confirmed decision", UnrecordedDecision())
         return suspendMove(line, director, context, narration)
     }
 

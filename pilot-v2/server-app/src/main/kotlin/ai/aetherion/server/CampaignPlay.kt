@@ -23,6 +23,9 @@ internal class CampaignPlay(
             val next = state.enter(cmd, director, audit)
             return { next }
         }
+        if (state.finale != null || cmd.verb == CampaignVerb.FINALE) {
+            return { state.decideFinale(cmd, engine) }
+        }
         if (state.journey?.awaitingDecision() == true) {
             val next = state.decideJourney(cmd)
             val arrived = PlaceReturn(director, audit).observe(state, next, cmd)

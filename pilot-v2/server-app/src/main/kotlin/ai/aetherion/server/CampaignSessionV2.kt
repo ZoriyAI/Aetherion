@@ -36,6 +36,7 @@ internal data class CampaignSessionV2(
     val placeHistory: PlaceHistory? = null,
     val services: ServiceBook? = null,
     val commissions: CommissionBook? = null,
+    val finale: CampaignFinale? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -73,6 +74,7 @@ internal data class CampaignSessionV2(
         prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
         require(battle == null || party == null)
         validateLocalEncounter()
+        finale?.validate(this, engine)
         journey?.validate(this, engine.residentMaximum)
         validateRally()
         placeHistory?.validate(this)

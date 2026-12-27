@@ -9,9 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
 
-class LocalStoryAdapterJourneySchemaTest {
-    private val json = ObjectMapper()
-
+class LocalStoryAdapterJourneySchemaTest : LocalStoryRequestFixture() {
     @Test
     fun `local passage has separate closed architect schema and short instruction`() {
         val request =
@@ -110,11 +108,29 @@ class LocalStoryAdapterJourneySchemaTest {
         assertEquals(listOf("ANSWER"), schema(legacy)["properties"]["kind"]["enum"].map { it.asText() })
         assertEquals(StoryRole.GM.instruction(), instruction(legacy))
     }
+}
 
-    private fun schema(request: JsonNode) = request["response_format"]["json_schema"]["schema"]
-    private fun instruction(request: JsonNode) = request["messages"][0]["content"].asText()
+class LocalStoryDecisionSchemaTest : LocalStoryRequestFixture() {
+    @Test
+    fun explicitThreadDecisionRequiresAPublicScene() {
+        for (choice in listOf("FOLLOW", "DECLINE")) {
+            val context = """{"current":{"kind":"$choice","thread":"SIDE","words":"RULE"}}"""
+            val request = capture(StoryRole.GM, context)
+            val fields = schema(request).path("properties")
+            assertEquals(listOf("SCENE"), fields.path("kind").path("enum").map { it.asText() })
+            assertTrue(instruction(request).contains("current.thread"))
+            assertFalse(instruction(request).contains("RULE"))
+        }
+    }
+}
 
-    private fun capture(role: StoryRole, context: String): JsonNode {
+open class LocalStoryRequestFixture {
+    private val json = ObjectMapper()
+
+    protected fun schema(request: JsonNode) = request["response_format"]["json_schema"]["schema"]
+    protected fun instruction(request: JsonNode) = request["messages"][0]["content"].asText()
+
+    protected fun capture(role: StoryRole, context: String): JsonNode {
         var request: JsonNode? = null
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/v1/chat/completions") { exchange ->

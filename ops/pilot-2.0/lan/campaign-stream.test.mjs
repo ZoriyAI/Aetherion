@@ -124,8 +124,9 @@ const run = campaignStreamRunner(${JSON.stringify(f.home)},process.env);
 await run(${JSON.stringify(f.a)},Buffer.from('{}')); process.exit(0);
 `);
   await promisify(execFile)(process.execPath,[parent],{timeout:3000,maxBuffer:1024});
+  // Parent exit closes the pipe. The child may still be scheduled to record EOF.
   const events = await f.events();
-  assert.deepEqual(events.map(row=>row.event),['start','eof']);
+  assert.equal(events[0].event,'start');
   let terminated = false;
   for (let attempt = 0; attempt < 100 && !terminated; attempt++) {
     const info = await readFile('/proc/'+events[0].pid+'/stat','utf8').catch(error => {
@@ -136,6 +137,7 @@ await run(${JSON.stringify(f.a)},Buffer.from('{}')); process.exit(0);
     if (!terminated) await pause(10);
   }
   assert.equal(terminated,true,'the former child must terminate after EOF');
+  assert.deepEqual((await f.events()).map(row=>row.event),['start','eof']);
 });
 
 for (const mode of ['wrong','zero-sequence','negative-sequence','zero-length','negative-length','large-length',

@@ -33,6 +33,7 @@ internal enum class CampaignVerb {
     REACT,
     CONTINUE,
     GEAR,
+    FINALE,
 }
 
 @JvmRecord
@@ -74,7 +75,10 @@ internal class TurnDispatcher(
 
     fun read(id: CampaignId, page: PersonalPageRequest? = null): Map<String, Any?>? {
         val game = storage.load(id)?.let(::checkedSnapshot)
-        if (page != null) page.check(game?.base ?: conflict())
+        if (page != null) {
+            if (game?.finale != null) conflict()
+            page.check(game?.base ?: conflict())
+        }
         return game?.publicView(battle, page)
     }
 

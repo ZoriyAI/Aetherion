@@ -1,4 +1,5 @@
 import {readPersonalPage,resetPersonalPages,validatePersonalPages} from './campaign-personal-pages.mjs';
+import {finaleInput,finaleDecision} from './campaign-finale-contract.mjs';
 import {workInput,workFields,legalWork,workDecision} from './campaign-work.mjs';
 import {hireInput,hireFields,legalHire,hireDecision} from './campaign-hire.mjs';
 import {parleyDecision} from './campaign-parley.mjs';
@@ -8,7 +9,7 @@ import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -18,7 +19,8 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
     || value.join === true && [30,35].includes(value.speed) && Object.keys(value).sort().join(',') === 'join,speed');
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!campaignVerbs.includes(verb) || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
+  if (!campaignVerbs.includes(verb) || !finaleDecision(view,verb,input)
+    || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) throw Error('INVALID_COMMAND');
@@ -51,6 +53,7 @@ export function validateRecovery(value) {
     || !/^p[1-4]$/.test(value.seat) || !campaignVerbs.includes(value.verb)
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input)
+    || value.verb === 'FINALE' && !finaleInput(value.input)
     || ['CONTINUE','CANCEL'].includes(value.verb) && !emptyInput(value.input)
     || value.verb === 'CONFIRM' && workFields(value.input) && !workInput(value.input)
     || value.verb === 'CONFIRM' && (hireFields(value.input) ? !hireInput(value.input) : purchaseFields(value.input) && !purchaseInput(value.input))
@@ -107,6 +110,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
+    if (!finaleDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
     if (this.view?.parley && !parleyDecision(verb,input)) return false;
@@ -175,6 +179,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (!finaleDecision(view,verb,input)) return true;
     if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;
     if (view.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) return true;

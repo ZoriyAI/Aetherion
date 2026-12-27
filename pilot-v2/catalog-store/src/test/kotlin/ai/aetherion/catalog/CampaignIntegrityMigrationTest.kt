@@ -72,7 +72,7 @@ private fun createOpaqueLegacyHistory(path: Path, version: Int): CampaignEvent {
 }
 
 private fun assertIntegrityBackup(path: Path, backups: Path, version: Int, save: CampaignSave) {
-    assertEquals("11", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals("12", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("old unknown date Z", queryTestText(path, "SELECT created_at FROM campaign_events WHERE revision=1"))
     assertEquals("42", queryTestText(path, "SELECT state FROM campaign_object_versions WHERE version_pk=1"))
     assertEquals("unknown", queryTestText(path, "SELECT coalesce(owner_key,'unknown') FROM campaign_weapon_ownership_trail"))

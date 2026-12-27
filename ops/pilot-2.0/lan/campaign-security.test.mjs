@@ -70,6 +70,7 @@ test('verified run.sh launch preserves server-only config paths without browser 
     assert.ok(paths.includes('/client/campaign-personal-pages.mjs'));
     assert.ok(paths.includes('/client/campaign-reference.mjs'));
     assert.ok(paths.includes('/client/campaign-fact-log.mjs'));
+    for (const name of ['finale','finale-contract','finale-words']) assert.ok(paths.includes(`/client/campaign-${name}.mjs`));
     assert.ok(paths.includes('/client/campaign-fact-words.mjs'));
     assert.ok(paths.includes('/client/campaign-gear-contract.mjs'));
     assert.ok(paths.includes('/client/campaign-purchase.mjs'));

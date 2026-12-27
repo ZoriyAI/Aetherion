@@ -1,0 +1,31 @@
+package ai.aetherion.server
+
+import com.fasterxml.jackson.databind.JsonNode
+
+/** A personal decision can prompt an observation. It never authorizes narration for the roster. */
+internal object CampaignThreadReaction {
+    fun context(state: CampaignSessionV2, line: HeroLine): String {
+        val world = state.base.story.world
+        val subject = when (requireNotNull(line.thread)) {
+            ThreadName.CENTRAL -> world.central
+            ThreadName.SIDE -> world.side
+        }
+        val scene = trialJson.createObjectNode()
+        scene.set<JsonNode>("current", trialJson.valueToTree(line))
+        scene.putObject("world").put("place", world.place).put("opening", world.opening).put("subject", subject)
+        scene.put("restMinutesElapsed", state.minute)
+        state.includeLocalChange(scene)
+        return scene.toString()
+    }
+
+    fun validate(line: HeroLine, group: Company, proposal: Narration) {
+        if (line.thread == null) return
+        require(proposal.kind == NarrationKind.SCENE)
+        val text = SceneResidents.normalizeName(proposal.reply + " " + proposal.development)
+        for (hero in group.heroes) {
+            val literal = Regex.escape(SceneResidents.normalizeName(hero.character))
+            val name = Regex("(?<![\\p{L}\\p{N}_])$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
+            require(!name.containsMatchIn(text))
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import {validateFactLog} from './campaign-fact-log.mjs';
+import {validateFinaleView} from './campaign-finale-contract.mjs';
 import {validateReferenceCards} from './campaign-reference.mjs';
 import {validateServiceLog} from './campaign-service-log.mjs';
 import {validateWorkView} from './campaign-work.mjs';
@@ -12,6 +13,7 @@ export function validateCampaignView(view) {
   if (view === null) return null;
   if (!view || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
     || !['DRAFT','REJECTED','PLAY','HANDOFF'].includes(view.phase)) throw Error('INVALID_RESPONSE');
+  if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {
     if (Object.keys(view).sort().join(',') !== 'phase,revision,seat') throw Error('INVALID_RESPONSE');
   } else if (!view.company || !Array.isArray(view.company.heroes) || !view.company.heroes.some(hero => hero.seat === view.seat)) {

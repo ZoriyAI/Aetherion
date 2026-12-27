@@ -1,4 +1,4 @@
-import {factWords} from './campaign-fact-words.mjs';
+import {factWords} from './campaign-fact-words.mjs'; import {finaleWords} from './campaign-finale-words.mjs';
 import {sceneWords} from './campaign-scene-words.mjs';
 import {workWords} from './campaign-work-words.mjs';
 import {hireWords} from './campaign-hire-words.mjs';
@@ -8,7 +8,7 @@ import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
   RU: {
-    ...sceneWords.RU, ...factWords.RU,
+    ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
     ...equipment.RU,
     ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU, ...hireWords.RU, ...workWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
@@ -127,7 +127,7 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: {
-    ...sceneWords.EN, ...factWords.EN,
+    ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,
     ...equipment.EN,
     ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN, ...hireWords.EN, ...workWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
