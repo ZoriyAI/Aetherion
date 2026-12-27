@@ -1,0 +1,56 @@
+{
+  "provider": "LOCAL_LIVE",
+  "engine": "Chrome",
+  "touch": "EMULATED",
+  "world": "SCRIPTED",
+  "human": false,
+  "samples": [
+    {
+      "locale": "RU",
+      "width": 390,
+      "height": 844,
+      "from": "p2",
+      "to": "p1",
+      "baseline": 23,
+      "now": 24,
+      "past": 25,
+      "revision": 27,
+      "hears": [
+        0,
+        1
+      ],
+      "answersRestored": true,
+      "privateAfterHandoff": true,
+      "writes": [
+        "SPEAK",
+        "SPEAK",
+        "PASS",
+        "REVEAL"
+      ]
+    },
+    {
+      "locale": "EN",
+      "width": 412,
+      "height": 915,
+      "from": "p2",
+      "to": "p1",
+      "baseline": 23,
+      "now": 24,
+      "past": 25,
+      "revision": 27,
+      "hears": [
+        0,
+        1
+      ],
+      "answersRestored": true,
+      "privateAfterHandoff": true,
+      "writes": [
+        "SPEAK",
+        "SPEAK",
+        "PASS",
+        "REVEAL"
+      ]
+    }
+  ],
+  "hash": "9fad09d42dfabf47d5f5dc187a87eb5bd2c927ed05ee8f9d4616c983905d9691"
+}

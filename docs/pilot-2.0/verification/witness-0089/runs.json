@@ -1,0 +1,212 @@
+{
+  "scriptSha256": "d8c50b41a3d8c29416c610c0a1e8465a4aed5a70138255c17f623aee1d6edc9a",
+  "serverJar": "9fad09d42dfabf47d5f5dc187a87eb5bd2c927ed05ee8f9d4616c983905d9691",
+  "aiDirectorJar": "59593846925af5961d5b5f0aa95a0cef0dfdf6890bf7e30275661dc6be7bdaf4",
+  "distributionSha256": "bc1ac3174c1340acbfcc705af9d98b596810f249b9f09ab63974882ced96186b",
+  "seedProvider": "SCRIPTED",
+  "human": false,
+  "local": {
+    "station": [
+      {
+        "case": "current",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "LIVE",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 0,
+        "replayUnchanged": true,
+        "snapshotSha256": "461400408e18c548cafef4fa57da8125d73e5a97c0bf5995e0a26c8c664587c5",
+        "modelElapsedMs": [
+          4081,
+          6153
+        ]
+      },
+      {
+        "case": "past",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "LIVE",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 1,
+        "replayUnchanged": true,
+        "snapshotSha256": "0c637ab35ee4d4c2894620e53915c1984e8a270577d00fc6c101fb7f70c321f6",
+        "modelElapsedMs": [
+          4417,
+          6045
+        ]
+      }
+    ],
+    "topicSwitch": {
+      "status": "PASS",
+      "events": 74,
+      "questions": [
+        {
+          "questionIndex": 0,
+          "hearings": 0,
+          "calls": 1
+        },
+        {
+          "questionIndex": 1,
+          "hearings": 0,
+          "calls": 1
+        },
+        {
+          "questionIndex": 2,
+          "hearings": 0,
+          "calls": 3
+        },
+        {
+          "questionIndex": 3,
+          "hearings": 1,
+          "calls": 3
+        }
+      ],
+      "callsMs": [
+        22287,
+        17393,
+        2513,
+        3567,
+        3818,
+        2533,
+        3665,
+        3911
+      ]
+    }
+  },
+  "cluster": {
+    "station": [
+      {
+        "case": "current",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "LIVE",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 0,
+        "replayUnchanged": true,
+        "snapshotSha256": "a932b0668bce65f4ac0e57f7126df4245f7e04c772f47fb2babe27d95331e536",
+        "modelElapsedMs": [
+          2017,
+          1888
+        ]
+      },
+      {
+        "case": "past",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "LIVE",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 1,
+        "replayUnchanged": true,
+        "snapshotSha256": "dd66c7dc3abe3f8b1185cb693806e50c28e2cb16e790eb242bd316b1cc3cb312",
+        "modelElapsedMs": [
+          2282,
+          1906
+        ]
+      }
+    ],
+    "topicSwitch": {
+      "status": "PASS",
+      "events": 74,
+      "questions": [
+        {
+          "questionIndex": 0,
+          "hearings": 0,
+          "calls": 1
+        },
+        {
+          "questionIndex": 1,
+          "hearings": 0,
+          "calls": 1
+        },
+        {
+          "questionIndex": 2,
+          "hearings": 0,
+          "calls": 3
+        },
+        {
+          "questionIndex": 3,
+          "hearings": 1,
+          "calls": 3
+        }
+      ],
+      "callsMs": [
+        2420,
+        2341,
+        2066,
+        2107,
+        2326,
+        2384,
+        2315,
+        2360
+      ]
+    }
+  },
+  "rehearsal": {
+    "station": [
+      {
+        "case": "current",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "SCRIPTED",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 0,
+        "replayUnchanged": true,
+        "snapshotSha256": "9144a2a71e6984de86437cf21bf9767c672bb9045f1a523ba844cc1cdc681f7e",
+        "modelElapsedMs": [
+          50,
+          21
+        ]
+      },
+      {
+        "case": "past",
+        "status": "PASS",
+        "seed": "SCRIPTED",
+        "questionProvider": "SCRIPTED",
+        "modelCalls": 2,
+        "modelRoles": [
+          "ACCOUNT_REVIEW",
+          "ACCOUNT_REVIEW"
+        ],
+        "transportRetries": 0,
+        "replayMetricDelta": 0,
+        "hearingsAdded": 1,
+        "replayUnchanged": true,
+        "snapshotSha256": "4228d56c49a135e9c4123adb4052744f4f2feeeb14d3b804c7632a7a1124d8ae",
+        "modelElapsedMs": [
+          55,
+          19
+        ]
+      }
+    ]
+  }
+}
