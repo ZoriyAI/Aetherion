@@ -2,7 +2,8 @@
 """SCRIPTED: python3 -B campaign-account-worlds.py DIST NEW_OUTPUT.
 
 A second world, 1/4 seats, changed pledge, rumour and confirmed replacement;
-solo cancellation without replacement. FREE uses ACCOUNT_REVIEW/accountFocus.
+solo cancellation without replacement. FREE classifies accounts, then checks
+scopeOnly for SET before the GM. Scripted sign/reminder probes return PLAY.
 Retains independent pre-FREE saves for later live comparison. No live AI,
 browser, physical phone or human acceptance. All game writes use the server.
 """
@@ -106,7 +107,13 @@ class GardenProvider(d["Provider"]):
             answer = scene(row["reply"], row["development"])
             result[str(row["position"])] = ACCOUNT_KINDS[ACCOUNTS.index(answer)]
         model.reviews.append(dict(current=context["current"], accounts=context["accounts"], classification=result))
+        model.review_seen = True
+        model.review_status = next((status for status in reversed(list(result.values())) if status in ("SET", "CANCEL")), None)
         return dict(result, purpose="NEW")
+
+    def account_scope(self, context, schema):
+        assert self.server.review_status == "SET", "SCOPE_WITHOUT_SET"
+        return super().account_scope(context, schema)
 
     def do_POST(self):
         try:
@@ -126,7 +133,7 @@ class GardenProvider(d["Provider"]):
                 answer = dict(kind="NONE", reply="")
             elif role == "ACCOUNT_REVIEW":
                 assert all(text not in json.dumps(context, ensure_ascii=False) for text in PRIVATE), "PRIVATE_REVIEW_LEAK"
-                answer = self.review(context, schema)
+                answer = self.account_scope(context, schema) if "scopeOnly" in context else self.review(context, schema)
             else:
                 assert role == "GM" and context["current"]["words"] == self.server.words, "UNEXPECTED_GM"
                 assert not context.get("worldResponseOnly"), "UNEXPECTED_REPAIR"
@@ -151,15 +158,25 @@ class GardenProvider(d["Provider"]):
 def say(p, words, answer, kind="FREE", thread=None, lookup=False):
     p.model.words, p.model.answer, p.model.lookup = words, answer, lookup
     start = len(p.model.calls)
+    p.model.review_status, p.model.review_seen = None, False
     command = p.say(words, kind, thread)
     calls = p.model.calls[start:]
-    legal = (["ACTIVITY", "GM"], ["ACTIVITY", "ACCOUNT_REVIEW", "GM"]) if kind == "FREE" else (["GM"],)
-    assert calls in legal, ("MODEL_CALL_SEQUENCE", calls)
+    roles = ["ACTIVITY"] if kind == "FREE" else []
+    if p.model.review_seen:
+        roles.append("ACCOUNT_REVIEW")
+        if p.model.review_status == "SET":
+            roles.append("ACCOUNT_REVIEW")
+    roles.append("GM")
+    assert calls == roles, ("MODEL_CALL_SEQUENCE", calls, roles)
     if kind == "FREE" and lookup:
-        assert calls == ["ACTIVITY", "ACCOUNT_REVIEW", "GM"], "MISSING_ACCOUNT_REVIEW"
+        expected = ["ACTIVITY", "ACCOUNT_REVIEW"]
+        if p.model.focus["status"] == "SET":
+            expected.append("ACCOUNT_REVIEW")
+        assert calls == expected + ["GM"], "MISSING_OR_UNEXPECTED_ACCOUNT_SCOPE"
     accepted = d["snapshot"](p.folder)
     p.resume(command)
     assert d["snapshot"](p.folder) == accepted, "REPLAY_CHANGED_SQLITE"
+    assert p.model.calls[start:] == calls, "REPLAY_REPEATED_MODEL_CALLS"
     return command
 
 
@@ -197,7 +214,7 @@ def seed(home, folder, env, model, count):
     folder.mkdir(mode=0o700)
     p = model.active = d["bots"]["Table"](home, folder, env, model)
     p.handoffs = 0
-    model.calls, model.failures, model.observations, model.reviews = [], [], [], []
+    model.calls, model.failures, model.observations, model.reviews, model.scope_checks = [], [], [], [], 0
     model.private_words, model.lookup = None, False
     seats = [f"p{i + 1}" for i in range(count)]
     starter = seats[-1]
@@ -241,7 +258,7 @@ def branch(home, folder, source, info, env, model, variant):
     copy_database(source / "campaign.sqlite", folder / "campaign.sqlite")
     p = model.active = d["bots"]["Table"](home, folder, env, model)
     p.handoffs, p.response = 0, info["response"]
-    model.calls, model.failures, model.observations, model.reviews = [], [], [], []
+    model.calls, model.failures, model.observations, model.reviews, model.scope_checks = [], [], [], [], 0
     model.lookup, model.private_words = False, None
     p.resume()
     expected = copy.deepcopy(info["expected"])
@@ -283,11 +300,13 @@ def branch(home, folder, source, info, env, model, variant):
     manifest = dict(cue=CUE, question=QUESTION, seat=target, starter=info["starter"], seats=info["seats"],
                     variant=variant, revision=p.view["revision"], response=p.response,
                     expected=expected, relatedOutcomes=model.wanted, expectedStatement=known,
-                    accountReview=review, accountFocus=model.focus,
+                    accountReview=review, accountScope=dict(scope="PLAY") if model.focus["status"] == "SET" else None,
+                    accountFocus=model.focus,
                     sourceSha256=original, sourceFile="before-action.sqlite")
     write(folder / "before-action.json", manifest)
     write(folder / "LIVE-RU.json", dict(seat=target, kind="FREE", words=CUE, confirmed=True,
-                                       expectedMeaning=known, accountReview=review, accountFocus=model.focus,
+                                       expectedMeaning=known, accountReview=review,
+                                       accountScope=manifest["accountScope"], accountFocus=model.focus,
                                        sourceSha256=original))
     # The replay check is scripted wire evidence, not model comprehension.
     before = stored(folder)[1]
@@ -295,18 +314,20 @@ def branch(home, folder, source, info, env, model, variant):
     model.response = dict(kind="ANSWER", reply=known, development="")
     deliver(p, model, QUESTION, "QUESTION", model.response)
     assert stored(folder)[1]["base"]["story"]["history"] == before["base"]["story"]["history"]
+    scope_before = model.scope_checks
     model.mode, model.response = "FREE", scene(known, "Ивена ждёт решения героя и не забирает его вещи.")
     deliver(p, model, CUE, "FREE", model.response)
     after = stored(folder)[1]
     assert after["actors"] == before["actors"] and after["minute"] == before["minute"]
     assert after["base"]["story"]["history"][:-1] == before["base"]["story"]["history"]
     assert len(model.observations) == 2 and not model.failures
+    assert model.scope_checks - scope_before == (1 if model.focus["status"] == "SET" else 0), "ACCOUNT_SCOPE_COUNT"
     p.restart()
     assert hashlib.sha256((folder / "before-action.sqlite").read_bytes()).hexdigest() == original
     result = dict(status="PASS", seats=info["seats"], variant=variant, starter=info["starter"],
                   callbackSeat=target, source=str(folder / "before-action.sqlite"),
                   manifest=str(folder / "before-action.json"), expectedStatement=known,
-                  observations=model.observations, accountReviews=model.reviews, processCount=p.process_count,
+                  observations=model.observations, accountReviews=model.reviews, accountScopeChecks=model.scope_checks, processCount=p.process_count,
                   preActionSourceUnchanged=True, privacy=True, replay=True)
     write(folder / "proof.json", result)
     write(folder / "views.json", p.views)

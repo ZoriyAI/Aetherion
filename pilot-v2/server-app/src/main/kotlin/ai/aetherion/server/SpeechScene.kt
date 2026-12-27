@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 internal class SpeechScene(private val recall: EpisodeRecall?, private val engine: CampaignBattle, private val references: GmReferences?) {
     fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine, history: CampaignAccountReview): String {
         if (line.thread != null) return CampaignThreadReaction.context(state, line)
-        val visible = state.withPublicHistory()
+        val visible = state.withPublicHistory(omitRemarks = true)
         val base = visible.base
         val journal = base.story.history.dropLast(6)
         val recalled = try {

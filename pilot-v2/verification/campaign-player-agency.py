@@ -100,9 +100,13 @@ def evidence(p, start, expected, corrections):
 def history(p):
     rows, final = stored(p.folder)
     assert [row[2:6] for row in rows] == p.events, "EVENT_RECEIPTS_DIFFER"
+    return verify_deltas(p.folder, rows, final)
+
+
+def verify_deltas(folder, rows, final):
     assert [row[2] for row in rows] == list(range(1, len(rows) + 1)), "REVISION_GAP"
     assert len(final["base"]["receipts"]) == len(rows), "RECEIPT_COUNT"
-    with database(p.folder) as db:
+    with database(folder) as db:
         changes = db.execute("SELECT delta FROM campaign_event_trail ORDER BY revision").fetchall()
     rebuilt = {}
     for (encoded,) in changes:

@@ -174,7 +174,7 @@ def choose(p, index):
 def history_hash(tree):
     # CampaignDelta.hash preserves embedded order and orders optional root sections.
     ordered = dict(tree)
-    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth".split():
+    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks".split():
         if key in ordered:
             ordered[key] = ordered.pop(key)
     return hashlib.sha256(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
@@ -182,7 +182,7 @@ def history_hash(tree):
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
+    for key in "remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
     for key in ("training", "spells"):

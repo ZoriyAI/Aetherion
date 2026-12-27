@@ -21,9 +21,11 @@ internal object CampaignContinuity {
         val involved = encounters.values.flatMap { it.fought }.toSet() + line.seat
         val privatePositions = state.privateStoryPositions()
         val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
-        val older = publicRecords.dropLast(6)
+        val remarks = state.remarks.orEmpty().map { it.position }.toSet()
+        val outcomes = publicRecords.filterNot { it.index in remarks }
+        val older = outcomes.dropLast(6)
         val fixed = fixedExcerpts(older, involved)
-        val matched = PublicHistoryLookup.select(line, older, fixed, publicRecords.takeLast(6))
+        val matched = PublicHistoryLookup.select(line, older, fixed, outcomes.takeLast(6))
         val evidence = (fixed + matched.excerpts).sortedBy { it.index }.map {
             PublicStoryEvidence(it.index + 1, it.value.hero, it.value.gm)
         }
@@ -40,6 +42,8 @@ internal object CampaignContinuity {
                 )
             },
         )
+        val statements = publicRecords.takeLast(6).filter { it.index in remarks }.map { it.value.hero }
+        if (statements.isNotEmpty()) result["statementsOnly"] = statements
         val view = PublicContinuity(result, matched.chain)
         if (view.accounts.isNotEmpty()) result["relatedOutcomes"] = view.accounts
         return view

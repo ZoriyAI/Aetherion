@@ -7,13 +7,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import java.security.MessageDigest
 import java.util.HexFormat
 
+private val recentOptional = listOf(
+    "remarks", "growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
+)
+private val nullableSections = recentOptional + listOf("pack", "replayGear", "party", "rally")
+private val postPackFields = recentOptional - "tacticalPlan" + "spells"
+
 /** Private replay codec. An array edit keeps the unchanged prefix and replaces only its tail. */
 internal object CampaignDelta {
-    private val nullableSections = listOf(
-        "growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market",
-        "tacticalPlan", "pack", "replayGear", "party", "rally",
-    )
-
     fun encode(before: CampaignSessionV2?, after: CampaignSessionV2): String {
         val start = tree(before)
         val end = tree(after)
@@ -48,12 +49,10 @@ internal object CampaignDelta {
         val tree = trialJson.readValue(payload, ObjectNode::class.java)
         require(tree.has("rally") && tree.has("party"))
         if (listOf("pack", "replayGear", "training").none { tree.has(it) }) {
-            val additions = listOf("spells", "market", "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth")
-            require(additions.none { tree.has(it) })
+            require(postPackFields.none { tree.has(it) })
             return decodeHistory(tree)
         }
-        val later = listOf("growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan")
-        for (name in later) {
+        for (name in recentOptional) {
             if (!tree.has(name)) tree.putNull(name)
         }
         if (!tree.has("spells")) tree.putObject("spells")
@@ -80,7 +79,7 @@ internal object CampaignDelta {
         val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
         val sections = listOf(
             "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
-            "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth",
+            "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth", "remarks",
         )
         for (name in sections) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }

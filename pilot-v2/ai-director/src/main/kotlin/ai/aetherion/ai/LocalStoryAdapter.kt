@@ -102,7 +102,8 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
     val task = normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
-    return task + LocalAccountStory.relatedGuide(role, data) + LocalJourneyStory.questionGuide(role, data)
+    return task + LocalAccountStory.attribution(role, data) + LocalAccountStory.relatedGuide(role, data) +
+        LocalJourneyStory.questionGuide(role, data)
 }
 
 private fun evidenceTask(role: StoryRole, data: JsonNode) =
@@ -130,7 +131,9 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     if (role == StoryRole.ARCHITECT && data.path("validationError").asText() == "RESIDENT_IS_HERO") {
         return withoutRosterNames(data)
     }
-    if (!data.has("current")) return original
+    if (role == StoryRole.ACCOUNT_REVIEW && data.path("speechQuestion").asBoolean()) {
+        return data.objectNode().put("current", data.required("current").textValue()).toString()
+    }
     if (!currentLast(role, data)) return original
     if (role == StoryRole.GM) {
         data.moveToEnd("continuity")
@@ -140,8 +143,10 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     return data.toString()
 }
 
-private fun currentLast(role: StoryRole, data: JsonNode) =
-    role == StoryRole.ACTIVITY || LocalJourneyStory.freeScene(role, data) || LocalJourneyStory.recallQuestion(role, data)
+private fun currentLast(role: StoryRole, data: JsonNode): Boolean {
+    if (!data.has("current")) return false
+    return role == StoryRole.ACTIVITY || LocalJourneyStory.freeScene(role, data) || LocalJourneyStory.recallQuestion(role, data)
+}
 
 private fun ObjectNode.moveToEnd(field: String) {
     val value = remove(field) ?: return

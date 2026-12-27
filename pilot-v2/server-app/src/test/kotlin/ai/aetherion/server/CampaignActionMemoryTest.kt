@@ -14,6 +14,7 @@ internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
     private val message = "Встреча перенесена к лодочной станции."
     override val gm = StoryPort { role, input ->
         if (role == StoryRole.ACCOUNT_REVIEW) {
+            if (trialJson.readTree(input).path("scopeOnly").asBoolean()) return@StoryPort """{"scope":"PLAY"}"""
             review = trialJson.readTree(input)
             return@StoryPort """{"3":"SET","2":"SET","purpose":"NEW"}"""
         }

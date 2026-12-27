@@ -76,7 +76,7 @@ def branch(home, folder, seed, env, model, variant):
     info = json.loads((seed / "before-action.json").read_text())
     copy_database(source, folder / "campaign.sqlite")
     model.calls, model.failures, model.checks, model.review_checks, model.rumours = [], [], 0, 0, set()
-    model.private_words = None
+    model.scope_checks, model.private_words = 0, None
     p = model.active = d["bots"]["Table"](home, folder, env, model)
     p.handoffs = 0
     p.response = info["response"]
@@ -122,10 +122,10 @@ def branch(home, folder, seed, env, model, variant):
     assert state["actors"] == before["actors"] and state["minute"] == before["minute"]
     assert state["base"]["story"]["history"][:-1] == prior["base"]["story"]["history"]
     assert len({r[1] for r in rows}) == 3 and model.checks == 2
-    assert not model.failures and model.review_checks == 1, "ACCOUNT_REVIEW_COUNT_OR_FAILURE"
+    assert not model.failures and model.review_checks == model.scope_checks == 1, "ACCOUNT_REVIEW_COUNT_OR_FAILURE"
     p.restart()
     return dict(branch=variant, checks=model.checks, expectedPositions=[c["position"] for c in model.wanted],
-                expectedStatement=known, accountReviewChecks=model.review_checks, accountFocus=model.selected, finalRevision=p.view["revision"], replay=True)
+                expectedStatement=known, accountReviewChecks=model.review_checks, accountScopeChecks=model.scope_checks, accountFocus=model.selected, finalRevision=p.view["revision"], replay=True)
 
 
 def main():

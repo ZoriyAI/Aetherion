@@ -78,7 +78,8 @@ internal class CampaignSpeech(
         cmd: CampaignCommand,
         history: CampaignAccountReview,
     ): CampaignSessionV2? {
-        val record = PersonalPromiseQuestion.answer(state, line) ?: return classify(state, line, cmd, history)
+        val record = PersonalPromiseQuestion.answer(state, line)
+            ?: return classify(state, line, cmd, history) ?: history.respond(state)
         return state.copy(base = state.base.respond(line, director, "", record))
     }
 
@@ -91,8 +92,7 @@ internal class CampaignSpeech(
         val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
-        val candidates = allowed.filter { (kind, key) -> key == null || selection.canOffer(key, kind) }
-        val context = engine.activityContext(state, line, candidates)
+        val context = engine.activityContext(state, line, selection.candidates(allowed))
         val raw = director.propose(StoryRole.ACTIVITY, context)
         val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
         if (offer.routesToOrdinarySpeech(line, director)) return null
@@ -103,7 +103,7 @@ internal class CampaignSpeech(
         if (offer.kind == "WORK") return modelOutput { CommissionDirector(state).propose(line, director) }
         if (offer.kind.startsWith("HIRE_")) return modelOutput { hire.resolve(state, line, cmd, offer.kind) }
         if (offer.kind == "WALK" || offer.kind == "RETURN") {
-            return modelOutput { walk.propose(state, line, offer, cmd.operation) }
+            return history.respond(state) ?: modelOutput { walk.propose(state, line, offer, cmd.operation) }
         }
         return proposeActivity(state, line, offer, allowed[offer.kind], selection, context)
     }
@@ -136,6 +136,9 @@ internal class CampaignSpeech(
         )
     }
 }
+
+private fun DuelSelection.candidates(allowed: Map<String, ResidentKey?>) =
+    allowed.filter { (kind, key) -> key == null || canOffer(key, kind) }
 
 private fun targetQuestion(kind: String): Narration {
     val query = if (kind.startsWith("BUY_")) "У кого именно вы хотите купить вещь?" else "Что именно вы хотите сделать и с кем?"

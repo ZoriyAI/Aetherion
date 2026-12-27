@@ -16,24 +16,51 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
         val latest = labels.keys.lastOrNull { labels[it] == Status.SET || labels[it] == Status.CANCEL }
     }
 
-    /** A clarification can recall a public fact. It can never execute a proposed action or create an exchange. */
+    private val reviewed by lazy { assess(clarification = false) }
+
+    fun respond(state: CampaignSessionV2): CampaignSessionV2? {
+        if (history.accounts.isEmpty()) return RemarkQuestion.answer(state, line, director)
+        return when (line.kind) {
+            MoveKind.FREE -> statement(state, reviewed)
+            MoveKind.QUESTION -> answer(state)
+            else -> null
+        }
+    }
+
+    private fun statement(state: CampaignSessionV2, check: Assessment): CampaignSessionV2? {
+        val record = check.latest ?: return null
+        if (check.labels[record] != Status.SET) return null
+        return AccountSpeech.record(state, line, record, director)
+    }
+
+    private fun answer(state: CampaignSessionV2): CampaignSessionV2? {
+        val notes = state.remarks ?: return null
+        if (notes.none { note -> history.accounts.any { it.position == note.source + 1 } }) return null
+        val check = assess(clarification = true)
+        val record = check.latest ?: return null
+        if (check.purpose != "QUESTION" || check.labels[record] != Status.SET) return null
+        val answer = AccountSpeech.recall(state, record) ?: return null
+        return state.copy(base = state.base.respond(line, director, "", answer))
+    }
+
+    /** A proposal may end in a question. Record its words first, never execute an ambiguous action. */
     fun clarify(state: CampaignSessionV2, reply: String): CampaignSessionV2 {
-        val reminder = reminder()
-        if (reminder != null) return state.copy(base = state.base.copy(answer = reminder))
+        if (history.accounts.isNotEmpty()) {
+            val check = if (line.words.trimEnd().endsWith('?')) assess(clarification = true) else reviewed
+            statement(state, check)?.let { return it }
+            val record = check.latest
+            if (record != null && check.purpose == "QUESTION") {
+                val reminder = AccountSpeech.recall(state, record) ?: Narration(NarrationKind.ANSWER, record.development, "")
+                return state.copy(base = state.base.copy(answer = reminder))
+            }
+        }
         val question = Narration(NarrationKind.ASK, reply, "")
         return state.copy(base = state.base.respond(line, director, "", question))
     }
 
-    private fun reminder(): Narration? {
-        if (!line.words.trimEnd().endsWith('?') || history.accounts.isEmpty()) return null
-        val check = assess(clarification = true)
-        val record = check.latest?.takeIf { check.purpose == "QUESTION" } ?: return null
-        return Narration(NarrationKind.ANSWER, record.development, "")
-    }
-
     fun focus(context: String): String {
         if (line.kind != MoveKind.FREE || history.accounts.isEmpty()) return context
-        val check = assess(clarification = false)
+        val check = reviewed
         val labels = check.labels
         val data = trialJson.readTree(context) as ObjectNode
         val continuity = data.required("continuity") as ObjectNode

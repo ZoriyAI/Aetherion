@@ -65,6 +65,12 @@ def assert_account_review(context, schema, words, accounts):
         prop = shape["properties"][position]
         assert prop["type"] == "string" and set(prop["enum"]) == {"SET", "CANCEL", "REPORT", "OTHER"}, "ACCOUNT_REVIEW_STATUS_SCHEMA"
 
+def assert_account_scope(context, schema, words):
+    assert context == dict(current=words, scopeOnly=True) and context["scopeOnly"] is True, "ACCOUNT_SCOPE_EXACT_INPUT"
+    assert schema["name"] == "ACCOUNT_REVIEW" and schema["strict"] is True, "ACCOUNT_SCOPE_FORMAT"
+    assert schema["schema"] == dict(type="object", properties=dict(scope=dict(type="string", enum=["PLAY", "WORDS", "OFFER"])),
+                                    required=["scope"], additionalProperties=False), "ACCOUNT_SCOPE_CLOSED_SCHEMA"
+
 def assert_account_focus(context, accounts, selected):
     assert context["accountFocus"] == dict(status="SET", **selected), "WRONG_ACCOUNT_FOCUS"
     assert "relatedOutcomes" not in context["continuity"], "DUPLICATE_ACCOUNT_PROMPT"
@@ -98,7 +104,7 @@ class Provider(BaseHTTPRequestHandler):
                 assert context["current"] == self.server.words, "ACTIVITY_WORDS"
                 answer = dict(kind="NONE", reply="")
             elif role == "ACCOUNT_REVIEW":
-                answer = self.account_review(context, schema)
+                answer = self.account_scope(context, schema) if "scopeOnly" in context else self.account_review(context, schema)
             else:
                 assert role == "GM" and context["current"]["words"] == self.server.words, "UNEXPECTED_GM"
                 assert not context.get("worldResponseOnly"), "UNEXPECTED_REPAIR"
@@ -120,6 +126,12 @@ class Provider(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def account_scope(self, context, schema):
+        assert_account_scope(context, schema, self.server.words)
+        assert self.server.calls[-3:] == ["ACTIVITY", "ACCOUNT_REVIEW", "ACCOUNT_REVIEW"], "ACCOUNT_SCOPE_CALL_SEQUENCE"
+        self.server.scope_checks += 1
+        return dict(scope="PLAY")
 
     def account_review(self, context, schema):
         assert self.server.lookup, "UNEXPECTED_ACCOUNT_REVIEW"
@@ -161,7 +173,7 @@ def speak(p, words, answer, kind="FREE", thread=None, lookup=False, review=None)
     roles = ["ACTIVITY"] if kind == "FREE" else []
     needs_review = lookup and kind == "FREE" if review is None else review
     if needs_review:
-        roles.append("ACCOUNT_REVIEW")
+        roles.extend(["ACCOUNT_REVIEW", "ACCOUNT_REVIEW"])
     roles.append("GM")
     assert p.model.calls[calls:] == roles, "MODEL_CALL_SEQUENCE"
     accepted = snapshot(p.folder)
@@ -177,7 +189,7 @@ def handoff(p, seat):
 def campaign(home, folder, env, model, count):
     folder.mkdir(mode=0o700)
     p = model.active = bots["Table"](home, folder, env, model)
-    p.handoffs, model.calls, model.failures, model.observations, model.reviews = 0, [], [], [], []
+    p.handoffs, model.calls, model.failures, model.observations, model.reviews, model.scope_checks = 0, [], [], [], [], 0
     seats = [f"p{i + 1}" for i in range(count)]
     starter = seats[-1]
     heroes = [dict(seat=s, character=("Лира", "Тален", "Мирен", "Ольса")[i], basis="FIGHTER", skin=None) for i, s in enumerate(seats)]
@@ -261,7 +273,7 @@ def campaign(home, folder, env, model, count):
     p.restart()
     result = dict(status=free, seats=count, starter=starter, callbackSeat=target, evenings=3, streamProcesses=p.process_count,
                   processRestarts=p.process_count - 1, handoffs=p.handoffs, fillerEpisodes=len(SCENES) + 1,
-                  callback=CUE, expected=expected, observations=model.observations, providerFailures=model.failures, accountReviews=model.reviews,
+                  callback=CUE, expected=expected, observations=model.observations, providerFailures=model.failures, accountReviews=model.reviews, accountScopeChecks=model.scope_checks,
                   revisions=len(rows), freeAtomicOnMissingContext=True if free == "FAIL" else None, acceptedReceiptsReplayed=True,
                   opaqueHandoffAcrossRestart=count > 1, questionSeparate=True, recallDisabled=True)
     write(folder / "proof.json", result)

@@ -64,8 +64,8 @@ private fun ObjectNode.optionalPurchaseField(name: String, encode: Boolean) {
 }
 
 /** The same public history boundary protects the phone, narrator and older episode recall. */
-internal fun CampaignSessionV2.withPublicHistory(): CampaignSessionV2 {
-    val hidden = privateStoryPositions()
+internal fun CampaignSessionV2.withPublicHistory(omitRemarks: Boolean = false): CampaignSessionV2 {
+    val hidden = if (omitRemarks) privateStoryPositions() + remarks.orEmpty().map { it.position } else privateStoryPositions()
     if (hidden.isEmpty()) return this
     val story = base.story.copy(history = base.story.history.filterIndexed { index, _ -> index !in hidden })
     return copy(base = base.copy(story = story))

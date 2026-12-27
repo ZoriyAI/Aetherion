@@ -14,12 +14,16 @@ internal abstract class AccountReviewFixture : CampaignPartyFixture() {
     protected val requests = mutableListOf<Pair<String, JsonNode>>()
     protected val cue = "Показываю дымчатый агат и жду ответа."
     protected var assessment = """{"2":"SET","3":"REPORT","1":"SET","purpose":"NEW"}"""
+    protected var topic = """{"topic":"OTHER"}"""
+    protected var scope = """{"scope":"PLAY"}"""
     protected var activity = """{"kind":"NONE","reply":""}"""
     protected var scene = "Тихо."
     protected var firstOffer: SceneOffer? = null
     override val gm = StoryPort { role, context ->
         requests += role.name to trialJson.readTree(context)
         when {
+            role == StoryRole.ACCOUNT_REVIEW && requests.last().second.path("speechQuestion").asBoolean() -> topic
+            role == StoryRole.ACCOUNT_REVIEW && requests.last().second.path("scopeOnly").asBoolean() -> scope
             role.name == "ACCOUNT_REVIEW" -> assessment
             role == StoryRole.ACTIVITY -> activity
             role == StoryRole.GM -> {
@@ -31,8 +35,8 @@ internal abstract class AccountReviewFixture : CampaignPartyFixture() {
         }
     }
 
-    protected fun arrange() {
-        assemble(1)
+    protected fun arrange(count: Int = 1) {
+        assemble(count)
         for (term in listOf("Нужна шляпа.", "Теперь нужен платок.", "Шёпот о шарфе не подтверждён.")) {
             scene = "Дымчатый агат. $term"
             say("Слушаю рассказ.")
@@ -51,7 +55,7 @@ internal class CampaignAccountReviewTest : AccountReviewFixture() {
         val command = cmd(CampaignVerb.SPEAK, mapOf("confirmed" to true, "line" to HeroLine(who, MoveKind.FREE, null, cue)))
         val view = run(command)
         revision++
-        assertEquals(listOf("ACTIVITY", "ACCOUNT_REVIEW", "GM"), requests.map { it.first })
+        assertEquals(listOf("ACTIVITY", "ACCOUNT_REVIEW", "ACCOUNT_REVIEW", "GM"), requests.map { it.first })
         val review = requests[1].second
         assertEquals(setOf("accounts", "current"), review.fieldNames().asSequence().toSet())
         assertEquals(cue, review["current"].textValue())
@@ -62,7 +66,7 @@ internal class CampaignAccountReviewTest : AccountReviewFixture() {
         assertEquals(history[1].gm.development, prompt.at("/accountFocus/development").textValue())
         assertFalse("шляпа" in prompt.toString() || "шарфе" in prompt.toString())
         assertEquals(view, run(command))
-        assertEquals(3, requests.size)
+        assertEquals(4, requests.size)
         assertEquals(history, saved().base.story.history.dropLast(1))
     }
 
@@ -74,8 +78,9 @@ internal class CampaignAccountReviewTest : AccountReviewFixture() {
         assessment = """{"3":"REPORT","2":"SET","1":"SET","purpose":"QUESTION"}"""
         val answer = say("Что нужно за дымчатый агат?")["answer"] as Narration
         assertEquals(Narration(NarrationKind.ANSWER, before.history[1].gm.development, ""), answer)
-        assertEquals(listOf("ACTIVITY", "ACCOUNT_REVIEW"), requests.map { it.first })
-        assertTrue(requests.last().second.path("clarification").asBoolean())
+        assertEquals(listOf("ACTIVITY", "ACCOUNT_REVIEW", "ACCOUNT_REVIEW"), requests.map { it.first })
+        assertTrue(requests[1].second.path("clarification").asBoolean())
+        assertTrue(requests.last().second.path("scopeOnly").asBoolean())
         assertEquals(before, saved().base.story)
         assertEquals(null, saved().base.pending)
     }

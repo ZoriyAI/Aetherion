@@ -14,6 +14,7 @@ private fun CampaignSessionV2.newPublicOutcome(previous: CampaignSessionV2): Int
     val index = history.lastIndex
     if (index < 0 || history.last() == previous.base.story.history.getOrNull(index)) return null
     if (history.last().hero.kind != MoveKind.FREE || index in privateStoryPositions()) return null
+    if (remarks.orEmpty().any { it.position == index }) return null
     return index
 }
 

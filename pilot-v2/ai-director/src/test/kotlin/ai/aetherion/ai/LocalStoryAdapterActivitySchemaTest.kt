@@ -10,8 +10,6 @@ import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
 
 class LocalStoryAdapterActivitySchemaTest {
-    private val json = ObjectMapper()
-
     @Test
     fun `activity role offers only available choices and safe nonactions`() {
         val request = capture(StoryRole.ACTIVITY, """{"current":"Сплю","person":"Дина","activities":["SHORT"]}""")
@@ -80,6 +78,27 @@ class LocalStoryAdapterActivitySchemaTest {
     }
 
     @Test
+    fun scopeMayClassifyWordsButCannotSupplyASpeakerOrAReplacementTerm() {
+        val data = """{"current":"Можно изменить место?","scopeOnly":true}"""
+        val request = capture(StoryRole.ACCOUNT_REVIEW, data)
+        val schema = request.at("/response_format/json_schema/schema")
+        assertEquals(listOf("scope"), schema["required"].map { it.asText() })
+        assertEquals(listOf("PLAY", "WORDS", "OFFER"), schema.at("/properties/scope/enum").map { it.asText() })
+        assertFalse(schema["additionalProperties"].asBoolean())
+        assertTrue(request.at("/messages/0/content").asText().contains("WORDS"))
+    }
+
+    @Test
+    fun speechQuestionCanOnlySelectATopic() {
+        val request = capture(StoryRole.ACCOUNT_REVIEW, """{"current":"Все согласились?","speechQuestion":true}""")
+        assertEquals("""{"current":"Все согласились?"}""", request.at("/messages/1/content").asText())
+        val schema = request.at("/response_format/json_schema/schema")
+        assertEquals(listOf("topic"), schema["required"].map { it.asText() })
+        assertEquals(listOf("OTHER", "CONSENT"), schema.at("/properties/topic/enum").map { it.asText() })
+        assertFalse(schema["additionalProperties"].asBoolean())
+    }
+
+    @Test
     fun assessmentBindsOnlyTheSuppliedPositionsAndMayDisambiguateAQuestion() {
         val data = """{"accounts":[{"position":9},{"position":12}],"current":"Условие прежнее?","clarification":true}"""
         val request = capture(StoryRole.ACCOUNT_REVIEW, data)
@@ -103,24 +122,25 @@ class LocalStoryAdapterActivitySchemaTest {
         assertTrue("RULE" in fresh.at("/response_format/json_schema/schema/properties/kind/enum").map { it.asText() })
         assertFalse(fresh.at("/response_format/json_schema/schema/properties/development").has("enum"))
     }
+}
 
-    private fun capture(role: StoryRole, context: String): JsonNode {
-        var request: JsonNode? = null
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/v1/chat/completions") { exchange ->
-            request = json.readTree(exchange.requestBody)
-            val reply = json.writeValueAsBytes(
-                mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to "{}")))),
-            )
-            exchange.sendResponseHeaders(200, reply.size.toLong())
-            exchange.responseBody.use { it.write(reply) }
-        }
-        server.start()
-        try {
-            LocalStoryAdapter(port = server.address.port, model = "test-model", keyFile = null).propose(role, context)
-            return requireNotNull(request)
-        } finally {
-            server.stop(0)
-        }
+private fun capture(role: StoryRole, context: String): JsonNode {
+    val json = ObjectMapper()
+    var request: JsonNode? = null
+    val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    server.createContext("/v1/chat/completions") { exchange ->
+        request = json.readTree(exchange.requestBody)
+        val reply = json.writeValueAsBytes(
+            mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to "{}")))),
+        )
+        exchange.sendResponseHeaders(200, reply.size.toLong())
+        exchange.responseBody.use { it.write(reply) }
+    }
+    server.start()
+    try {
+        LocalStoryAdapter(port = server.address.port, model = "test-model", keyFile = null).propose(role, context)
+        return requireNotNull(request)
+    } finally {
+        server.stop(0)
     }
 }
