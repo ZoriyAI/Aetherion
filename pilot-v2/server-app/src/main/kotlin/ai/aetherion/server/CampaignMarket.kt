@@ -24,10 +24,15 @@ internal data class SaleQuote(val seller: ResidentKey, val weapon: String, val p
 }
 
 @JvmRecord
-internal data class Purchase(val quote: SaleQuote, val buyer: String, val instanceId: String)
+internal data class Purchase(val quote: SaleQuote, val buyer: String, val instanceId: String, val position: Int? = null)
 
 @JvmRecord
-internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val purchases: List<Purchase>, val quote: SaleQuote?) {
+internal data class CampaignMarket(
+    val funds: Map<String, StartingFunds>,
+    val purchases: List<Purchase>,
+    val quote: SaleQuote?,
+    val privateHistoryBefore: Int? = null,
+) {
     fun balance(seat: String, basis: ClassBasis): Long? {
         val initial = funds[seat]?.amount(basis) ?: return null
         return purchases.filter { it.buyer == seat }.fold(initial) { cp, sale ->
@@ -40,6 +45,7 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
 
     fun validate(state: CampaignSessionV2, weapons: CampaignWeapons) {
         require(funds.isNotEmpty() && state.actors.keys.containsAll(funds.keys))
+        require(privateHistoryBefore == null || privateHistoryBefore in 0..state.base.story.history.size)
         funds.forEach { (seat, source) ->
             val sheet = state.base.sheets.getValue(seat)
             require(!source.classGold || sheet.armor == null && !sheet.shield)
@@ -54,6 +60,8 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
     private fun validatePurchases(state: CampaignSessionV2, weapons: CampaignWeapons) {
         require(purchases.distinctBy { it.instanceId }.size == purchases.size)
         require(purchases.distinctBy { state.sellerId(it) to it.quote.weapon }.size == purchases.size)
+        val positions = purchases.mapNotNull { it.position }
+        require(positions.distinct().size == positions.size)
         val items = state.equipped.values + state.pack?.stowed.orEmpty()
         purchases.forEach { sale ->
             val item = requireNotNull(items.singleOrNull { it.instanceId == sale.instanceId })
@@ -61,6 +69,11 @@ internal data class CampaignMarket(val funds: Map<String, StartingFunds>, val pu
             require((state.pack?.origins?.get(item.instanceId) ?: item.owner) == sale.buyer)
             require(sale.quote.seller in state.district(state.sellerSite(sale)).people.keys())
             require(sale.quote.priceCp == weapons.price(sale.quote.weapon))
+            sale.position?.let { position ->
+                val history = state.base.story.history
+                require(position in history.indices && position !in state.journey?.deeds.orEmpty().map { it.position })
+                require(history[position].hero.seat == sale.buyer && history[position].hero.kind == MoveKind.FREE)
+            }
         }
     }
 }
@@ -76,7 +89,7 @@ internal fun CampaignSessionV2.confirmPurchase(cmd: CampaignCommand, weapons: Ca
     require(requireNotNull(balance(cmd.seat)) >= quote.priceCp)
     val item = HeldWeapon(cmd.seat, "item:" + cmd.operation, quote.weapon, "STR")
     val contents = pack ?: CampaignPack()
-    val purchase = Purchase(quote, cmd.seat, item.instanceId)
+    val purchase = Purchase(quote, cmd.seat, item.instanceId, base.story.history.size)
     val next = record(requireNotNull(base.pending), "Покупка состоялась.", "Покупатель убрал оружие в поклажу.")
     return copy(
         base = next,

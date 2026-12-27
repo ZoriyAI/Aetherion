@@ -10,7 +10,7 @@ internal object PersonalPromiseQuestion {
 
     fun answer(state: CampaignSessionV2, line: HeroLine): Narration? {
         if (line.kind != MoveKind.QUESTION || !question.matches(line.words.trim())) return null
-        val quotes = state.withoutPrivateAid().base.story.history.asReversed().asSequence()
+        val quotes = state.withPublicHistory().base.story.history.asReversed().asSequence()
             .map { it.hero }
             .filter { it.seat == line.seat && mention.containsMatchIn(it.words) }
             .take(2)

@@ -37,7 +37,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
 
     private fun respond(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine): CampaignSessionV2 {
         if (line.kind == MoveKind.QUESTION) {
-            val visible = state.withoutPrivateAid().base.story
+            val visible = state.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
             context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
@@ -79,7 +79,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
     }
 
     private fun choose(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
-        val story = state.withoutPrivateAid().base.story
+        val story = state.withPublicHistory().base.story
         val scene = mutableMapOf<String, Any?>(
             "person" to state.residents.person(current.journal.opponent, story.world),
             "need" to state.residents.need(current.journal.opponent, story.world),

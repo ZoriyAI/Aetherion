@@ -30,11 +30,6 @@ internal object CampaignDelta {
         }
     }
 
-    private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
-        val value = delta.path("worldMinute")
-        return value.isIntegralNumber && value.canConvertToLong() && value.longValue() == minute
-    }
-
     // Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
     private fun tree(state: CampaignSessionV2?): ObjectNode {
         if (state == null) return trialJson.createObjectNode()
@@ -45,6 +40,7 @@ internal object CampaignDelta {
         if (state.training.isEmpty()) tree.remove("training")
         if (state.spells.isEmpty()) tree.remove("spells")
         tree.influenceFields(encode = true)
+        tree.purchasePositions(encode = true)
         return tree
     }
 
@@ -60,6 +56,7 @@ internal object CampaignDelta {
         }
         if (!tree.has("spells")) tree.putObject("spells")
         tree.influenceFields(encode = false)
+        tree.purchasePositions(encode = false)
         return trialJson.treeToValue(tree, CampaignSessionV2::class.java)
     }
 
@@ -71,6 +68,7 @@ internal object CampaignDelta {
         if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("training")) complete.putObject("training")
         complete.influenceFields(encode = false)
+        complete.purchasePositions(encode = false)
         return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
     }
 
@@ -140,4 +138,9 @@ internal object CampaignDelta {
             else -> parent.set<JsonNode>(name, edit.required("value"))
         }
     }
+}
+
+private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
+    val value = delta.path("worldMinute")
+    return value.isIntegralNumber && value.canConvertToLong() && value.longValue() == minute
 }

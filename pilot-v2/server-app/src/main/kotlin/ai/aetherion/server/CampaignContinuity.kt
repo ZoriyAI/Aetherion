@@ -11,7 +11,7 @@ internal object CampaignContinuity {
         story.requireSeat(line)
         val encounters = state.residents.memories.filterValues { line.seat in it.fought }
         val involved = encounters.values.flatMap { it.fought }.toSet() + line.seat
-        val privatePositions = state.privateAidPositions()
+        val privatePositions = state.privateStoryPositions()
         val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
         val older = publicRecords.dropLast(6)
         val selected = involved.flatMap { seat ->

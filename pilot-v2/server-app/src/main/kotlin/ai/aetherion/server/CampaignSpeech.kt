@@ -72,7 +72,7 @@ internal class CampaignSpeech(
     }
 
     private fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine): String {
-        val visible = state.withoutPrivateAid()
+        val visible = state.withPublicHistory()
         val base = visible.base
         val journal = base.story.history.dropLast(6)
         val recalled = try {
@@ -173,16 +173,6 @@ private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroL
         },
     )
 }
-
-/** Keep the selection model blind to the contents of assistance records, even via older episode recall. */
-internal fun CampaignSessionV2.withoutPrivateAid(): CampaignSessionV2 {
-    val hidden = privateAidPositions()
-    if (hidden.isEmpty()) return this
-    val story = base.story.copy(history = base.story.history.filterIndexed { index, _ -> index !in hidden })
-    return copy(base = base.copy(story = story))
-}
-
-internal fun CampaignSessionV2.privateAidPositions() = journey?.deeds.orEmpty().map { it.position }.toSet()
 
 private fun CampaignSessionV2.pathChoices(): Map<String, ResidentKey?> = buildMap {
     put("WALK", null)

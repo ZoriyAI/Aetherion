@@ -78,13 +78,18 @@ internal class TurnDispatcher(
         return game?.publicView(battle, page)
     }
 
-    private fun checkedSnapshot(save: CampaignSave) = decode(save).also {
-        CampaignChronicle.verifySnapshot(storage, save.campaignId, it)
+    private fun verifiedSnapshot(save: CampaignSave): CampaignSessionV2 {
+        val raw = decode(save)
+        CampaignChronicle.verifySnapshot(storage, save.campaignId, raw)
+        return raw
     }
+
+    private fun checkedSnapshot(save: CampaignSave) = CampaignPurchasePrivacy.restore(storage, save.campaignId, verifiedSnapshot(save))
 
     fun dispatch(id: CampaignId, command: CampaignCommand): Map<String, Any?> {
         val base = storage.load(id)
-        val current = base?.let(::checkedSnapshot)
+        val raw = base?.let(::verifiedSnapshot)
+        val current = raw?.let { CampaignPurchasePrivacy.restore(storage, id, it) }
         if (command.repeatOf(current?.base)) return requireNotNull(current).publicView(battle)
         validateRevision(command, current?.base)
         val change: () -> CampaignSessionV2 = if (current == null) {
@@ -96,14 +101,14 @@ internal class TurnDispatcher(
         }
         return storage.transaction { tx ->
             val actual = tx.load(id)
-            if (actual != base) return@transaction concurrentResult(actual, command)
+            if (actual != base) return@transaction concurrentResult(tx, actual, command)
             val result = change()
-            write(tx, id, result, command, current)
+            write(tx, id, result, command, raw)
         }
     }
 
-    private fun concurrentResult(actual: CampaignSave?, command: CampaignCommand): Map<String, Any?> {
-        val saved = actual?.let(::decode)
+    private fun concurrentResult(tx: CampaignTransaction, actual: CampaignSave?, command: CampaignCommand): Map<String, Any?> {
+        val saved = actual?.let { CampaignPurchasePrivacy.restore(tx, it.campaignId, decode(it)) }
         if (!command.repeatOf(saved?.base)) conflict()
         return requireNotNull(saved).publicView(battle)
     }

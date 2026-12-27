@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.rules.HeroArmorTable
 
 private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
-    val view = withoutPrivateAid().base.publicView(table)
+    val view = withPublicHistory().base.publicView(table)
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
     val world = base.story.world
     val people = view + ("people" to residents.publicPeople(world))

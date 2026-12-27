@@ -138,7 +138,7 @@ internal class CampaignJourneyTest : LocalRoadFixture() {
         val evidence = context["evidence"] as List<*>
         assertEquals(listOf(2, 3), evidence.map { (it as PublicStoryEvidence).position })
         assertFalse("свёрток" in trialJson.writeValueAsString(context))
-        assertEquals(shared, after.withoutPrivateAid().base.story.history)
+        assertEquals(shared, after.withPublicHistory().base.story.history)
     }
 
     @Test

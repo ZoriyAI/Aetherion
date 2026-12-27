@@ -42,7 +42,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
 
     private fun respond(game: CampaignSessionV2, current: PartyResult, line: HeroLine): CampaignSessionV2 {
         if (line.kind == MoveKind.QUESTION) {
-            val visible = game.withoutPrivateAid().base.story
+            val visible = game.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view(game)))
             val response = director.propose(StoryRole.GM, context.toString())
@@ -70,7 +70,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         }
 
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
-        val story = game.withoutPrivateAid().base.story
+        val story = game.withPublicHistory().base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
         val candidates = PartyTactics.candidates(current)
         val person = actor?.let { game.residents.person(it, story.world) }
