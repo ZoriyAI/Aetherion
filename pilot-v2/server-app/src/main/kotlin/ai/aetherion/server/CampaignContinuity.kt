@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import com.fasterxml.jackson.databind.node.ObjectNode
+
 /** Public story positions are stable within the persisted append-only Evening history, not database event IDs. */
 @JvmRecord
 internal data class PublicStoryEvidence(val position: Int, val intention: HeroLine, val outcome: Narration)
@@ -49,5 +51,15 @@ internal object CampaignContinuity {
                 .map { mapOf("seat" to it.seat, "name" to it.character) }
             mapOf("accepted" to members(MoveKind.FOLLOW), "declined" to members(MoveKind.DECLINE), "undecided" to members(null))
         }
+    }
+}
+
+internal fun CampaignSessionV2.includeResidents(tree: ObjectNode) {
+    val world = base.story.world
+    tree.set<ObjectNode>("people", trialJson.valueToTree(residents.publicPeople(world)))
+    val namesakes = residents.namesakes(base.story.group, world)
+    if (namesakes.isNotEmpty()) {
+        val people = namesakes.map { residents.person(it, world) }
+        tree.set<ObjectNode>("residentNamesakes", trialJson.valueToTree(people))
     }
 }

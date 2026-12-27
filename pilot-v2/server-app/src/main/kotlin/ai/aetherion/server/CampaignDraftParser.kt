@@ -35,6 +35,8 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     val stated = monetaryTerms(group.premise)
     draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
     val cast = draftCast(objectNode, world)
+    draftRequirement(cast.namesakes(group, world).isEmpty(), "RESIDENT_IS_HERO")
+    draftRequirement(cast.keys().all { cast.person(it, world).length <= 60 }, "RESIDENT_NAME_TOO_LONG")
     return CampaignSessionV2(
         CampaignSessionV1.initial(group, world),
         emptyMap(),

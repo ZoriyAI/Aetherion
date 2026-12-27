@@ -63,9 +63,9 @@ internal class CampaignSpeech(
             }
         }
         val proposed = modelOutput {
-            val narration = decodeStory(raw, Narration::class.java)
+            val narration = CampaignFreeVoice.checked(line, context, base.story.group, raw, director)
             CampaignThreadReaction.validate(line, base.story.group, narration)
-            CampaignFreeVoice.checked(line, context, base.story.group, narration, director)
+            narration
         }
         return state.copy(base = base.respond(line, director, context, proposed))
     }
@@ -97,7 +97,7 @@ internal class CampaignSpeech(
             references?.forQuestion(tree, line) { state.publicView(engine) }
         }
         if (state.battle != null) tree.put("duelClosed", true)
-        tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))
+        state.includeResidents(tree)
         tree.put("restMinutesElapsed", state.minute)
         return tree.toString()
     }

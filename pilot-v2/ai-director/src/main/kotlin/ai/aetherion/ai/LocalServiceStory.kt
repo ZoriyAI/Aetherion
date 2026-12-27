@@ -20,8 +20,6 @@ internal object LocalServiceStory {
 
     fun instruction(role: StoryRole, fields: List<String>, data: JsonNode): String? = when {
         isInquiry(role, data) -> INQUIRY_TASK
-        role == StoryRole.ACTIVITY && data.path("activities").any { it.asText() in ACTIVITIES } ->
-            LocalJourneyStory.instruction(role, fields, data) + ACTIVITY_TASK
         role == StoryRole.GM && data.path("current").path("kind").asText() == "QUESTION" && data.has("serviceTopics") ->
             LocalJourneyStory.instruction(role, fields, data) + QUESTION_TASK + receiptInstruction(data) + workInstruction(data)
         else -> null
@@ -82,14 +80,16 @@ internal object LocalServiceStory {
         Если есть validationError, исправь ошибку во всём новом объекте. PROVIDER_IS_RESIDENT и PROVIDER_IS_HERO
         означают, что требуется совершенно новое имя. PROVIDER_CONFLICT требует проверить знакомый контакт.
     """.trimIndent()
-    private val ACTIVITY_TASK = """
+    fun hiringInstruction(available: Set<String>): String = buildString {
+        if (available.any { it != "HIRE_CLARIFY" && it in ACTIVITIES }) {
+            appendLine("Предпочти HIRE_* только при явном поиске работника. Выбери свидетеля из serviceTopics, не самого исполнителя.")
+        }
+        if ("HIRE_CLARIFY" in available) {
+            appendLine("HIRE_CLARIFY возможен только при явном поиске работника без ясного свидетеля.")
+        }
+        if (isNotEmpty()) appendLine("Помочь лично, предложить что-то вместе, не нанимать — NONE. Для найма reply пуст.")
+    }
 
-        HIRE_OPENING/HIRE_SECOND/HIRE_THIRD — просьба указанному свидетелю порекомендовать исполнителя
-        либо явная заявка на найм по его рекомендации. Предпочти HIRE_* обычному рассказу о такой просьбе.
-        Выбирай только переданный activities ключ и названного в serviceTopics свидетеля, не самого исполнителя.
-        HIRE_CLARIFY — доступное уточнение при неоднозначном свидетеле, не выбирай его за героя.
-        Для HIRE_* reply пуст. Не подменяй услугу покупкой, арендой, оплатой или автоматическим выполнением.
-    """.trimIndent()
     private val QUESTION_TASK = """
 
         Для QUESTION serviceTopics содержит только разрешённые ключи и имена свидетелей.

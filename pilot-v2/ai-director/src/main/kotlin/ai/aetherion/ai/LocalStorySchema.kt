@@ -101,9 +101,12 @@ internal object LocalStorySchema {
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
 
     private val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
-    private fun draftLimit(role: StoryRole, field: String, data: JsonNode) =
-        LocalPlaceHistoryStory.hasPast(role, data) && data.has("rulesReference") && field in DRAFT_LIMITS
+    private fun draftLimit(role: StoryRole, field: String, data: JsonNode): Boolean {
+        if (!LocalPlaceHistoryStory.hasPast(role, data) || field !in DRAFT_LIMITS) return false
+        return data.has("rulesReference") || field in RESIDENT_NAMES
+    }
 
+    private val RESIDENT_NAMES = setOf("person", "secondPerson", "thirdPerson")
     private val DRAFT_LIMITS = mapOf(
         "place" to 90, "person" to 40, "need" to 100, "opening" to 160, "central" to 110, "side" to 110,
         "secondPerson" to 40, "thirdPerson" to 40, "secondNeed" to 100, "thirdNeed" to 100,

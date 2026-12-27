@@ -19,6 +19,8 @@ seen = []
 runtime_home = None
 promise = "Мы пообещали лодочнику вернуться к рассвету."
 distractor = "На стеллаже библиотеки лежит медный ключ."
+agreement = "Пёстрый причал закрыт. Ждём лодку у водомера."
+confirmation = "Договорились. Лодка будет у водомера."
 
 
 class Story(BaseHTTPRequestHandler):
@@ -34,7 +36,9 @@ class Story(BaseHTTPRequestHandler):
         elif context["current"]["kind"] == "QUESTION":
             result = dict(kind="ANSWER", reply="Смотрим журнал.", development="")
         else:
-            result = dict(kind="SCENE", reply=context["current"]["words"], development="Время идёт.")
+            # Record a distinct consequence from the world rather than echoing the player's line.
+            reply = confirmation if context["current"]["words"] == agreement else "Вокруг тихо."
+            result = dict(kind="SCENE", reply=reply, development="Время идёт.")
         output = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         self.send_response(200)
         self.end_headers()
@@ -132,7 +136,6 @@ with HTTPServer(("127.0.0.1", 0), Story) as server:
         assert not ask(False), "explicitly disabled recall must stay quiet even with a broken runtime"
     runtime_home = None
     # A public agreement in the middle of the chronicle must survive a handoff and a full JVM restart.
-    agreement = "Пёстрый причал закрыт. Ждём лодку у водомера."
     speak(agreement, recall=False)
     for i in range(8):
         speak(f"Прохожу вдоль канала, пролёт {i + 1}.", recall=False)
@@ -148,7 +151,8 @@ with HTTPServer(("127.0.0.1", 0), Story) as server:
         assert all(x["hero"]["words"] != agreement for x in question["recent"])
         [evidence] = question["continuity"]["evidence"]
         assert evidence["position"] == 8 and evidence["intention"]["seat"] == "p1"
-        assert evidence["outcome"]["reply"] == agreement
+        assert evidence["intention"]["words"] == agreement
+        assert evidence["outcome"]["reply"] == confirmation
         assert promise not in json.dumps(question, ensure_ascii=False)
     server.shutdown()
 print("PASS real JDBC, sqlite-vec, MiniLM, RU paraphrase, campaign/seat separation, quiet normal states, safe runtime degradation, middle-history handoff")

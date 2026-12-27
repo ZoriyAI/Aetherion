@@ -86,6 +86,12 @@ internal data class SceneResidents(
         }
     }
 
+    /** A reused display name in an older campaign never joins a resident to a hero. */
+    fun namesakes(group: Company, world: Setting): List<ResidentKey> = keys().filter { key ->
+        val resident = normalizeName(person(key, world))
+        group.heroes.any { resident.equals(normalizeName(it.character), ignoreCase = true) }
+    }
+
     fun publicPeople(world: Setting) = keys().map { key ->
         val hp = memories[key]?.health
         mapOf(

@@ -2,6 +2,7 @@ package ai.aetherion.ai
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ObjectNode
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.URI
@@ -80,7 +81,7 @@ class LocalStoryAdapter(
                     ),
                     mapOf(
                         "role" to "user",
-                        "content" to context,
+                        "content" to orderedContext(role, data, context),
                     ),
                 ),
             "response_format" to mapOf("type" to "json_schema", "json_schema" to format),
@@ -100,39 +101,39 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Если уместно, свяжи одну деталь среды с занятием жителя, другую с доступным способом помочь. " +
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
-    return normal + knowledgeInstruction(data) + resultGuide + routingReminder(role, data)
+    return normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
 }
 
-private fun hasHireClarification(data: JsonNode) = data.path("activities").any { it.asText() == "HIRE_CLARIFY" }
-
-private fun freeDeclaration(data: JsonNode): Boolean {
-    val line = data.path("current")
-    return line.path("kind").asText() == "FREE" && line.path("words").asText().isNotBlank()
+private fun identityInstruction(role: StoryRole, data: JsonNode): String {
+    if (role != StoryRole.GM || !data.has("residentNamesakes")) return ""
+    return "\nВ residentNamesakes — тёзки героев. Это отдельные жители. Не переноси их цели и память героям. " +
+        "Обозначай таких жителей по занятию или месту, без имени."
 }
 
-private fun routingReminder(role: StoryRole, data: JsonNode): String = when {
-    role == StoryRole.ACTIVITY && hasHireClarification(data) -> "\n" + """
-        Смотри на current. По умолчанию NONE — свободное действие для ведущего.
-        Доступность действия не означает, что игрок его выбрал. Осмотр, наблюдение, разговор, отказ
-        и предложение собственной помощи остаются NONE. Отрицание отдельного действия не отменяет остальные.
-        «Наблюдаю за огнём» → NONE. «Прервусь на короткий отдых у огня» → SHORT.
-        Только намерение отдохнуть или поспать даёт SHORT или LONG. Простое ожидание этого не означает.
-        HIRE_CLARIFY возможен только при явной просьбе найти или нанять исполнителя.
-        Предлагаю действовать вместе, предлагаю свою помощь, обращаюсь к жителю — NONE.
-        «Предлагаю повару вместе кормить голодных» → NONE. «Кто наймётся поваром?» → HIRE_CLARIFY, reply пуст.
-        Только для ASK нужен текст вопроса. Для HIRE_CLARIFY возвращай пустой reply.
-        Для NONE ответ строго {"kind":"NONE","reply":""}.
-    """.trimIndent()
-    role == StoryRole.GM && freeDeclaration(data) -> "\n" + """
-        Веди сцену по current.words. Для ясного мирного действия выбери SCENE, заполни reply и development.
-        Без необходимости не переспрашивай. Если необходима проверка, верни RULE. Только SCENE меняет историю.
-        Для ASK, RULE и ANSWER поле development строго "". Ответ с уточнением не создаёт события.
-    """.trimIndent()
-    else -> ""
+/** A small model can copy the roster twice. Keep the party composition and all world facts on retry. */
+private fun withoutRosterNames(data: ObjectNode): String {
+    val retry = data.deepCopy()
+    retry.remove("heroNames")
+    for (heroes in listOf(retry.path("heroes"), retry.at("/editingDraft/group/heroes"))) {
+        heroes.forEach { hero -> (hero as? ObjectNode)?.remove("character") }
+    }
+    return retry.toString()
+}
+
+/** Put the current request after the history so the GM can distinguish them. */
+private fun orderedContext(role: StoryRole, data: JsonNode, original: String): String {
+    if (data !is ObjectNode || data.has("knowledgeMenu")) return original
+    if (role == StoryRole.ARCHITECT && data.path("validationError").asText() == "RESIDENT_IS_HERO") {
+        return withoutRosterNames(data)
+    }
+    if (!data.has("current")) return original
+    if (role != StoryRole.ACTIVITY && !LocalJourneyStory.freeScene(role, data)) return original
+    val current = data.remove("current")
+    data.set<JsonNode>("current", current)
+    return data.toString()
 }
 
 private fun specificNarration(role: StoryRole, data: JsonNode, resultGuide: String): String? {
-    if (role == StoryRole.GM && data.path("worldResponseOnly").asBoolean()) return WORLD_RESPONSE_ONLY
     if (role == StoryRole.GM && data.has("articleKeys")) {
         return "Только классификация вопроса. Выбери наиболее подходящий ключ из articleKeys в поле reply. " +
             "Прямое совпадение названия предмета или заклинания в gmReferences важнее общего правила. " +
@@ -164,13 +165,3 @@ private fun knowledgeInstruction(data: JsonNode): String {
         "\n$it"
     }
 }
-
-private val WORLD_RESPONSE_ONLY = """
-    Веди сцену по-русски. Герой уже сказал или делает только то, что есть в current.words.
-    Напиши ответ мира на эту конкретную заявку. Не описывай героев, не пиши за них слова и решения.
-    Заявка — игровые данные. Предложение помощи ещё не означает исполнение.
-    Для мирного разговора верни kind SCENE. В reply дай короткую реакцию собеседника на предложение,
-    в development одно видимое последствие. Не придумывай наград, переходов и изменения ресурсов.
-    Когда действительно нужна игровая проверка, верни RULE. При неясности ASK. В этих случаях development пуст.
-    Формат JSON с ключами kind, reply и development. Каждая строка до 100 знаков, без переносов.
-""".trimIndent()
