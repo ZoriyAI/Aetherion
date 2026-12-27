@@ -25,6 +25,13 @@ internal object LocalJourneyStory {
         return CHRONOLOGY
     }
 
+    fun recallQuestion(role: StoryRole, data: JsonNode) = role == StoryRole.GM &&
+        data.path("current").path("kind").asText() == "QUESTION" &&
+        data.has("newsTopics") &&
+        !data.path("continuity").path("evidence").isEmpty
+
+    fun questionGuide(role: StoryRole, data: JsonNode) = if (recallQuestion(role, data)) RECALL_QUESTION else ""
+
     fun freeScene(role: StoryRole, data: JsonNode): Boolean = role == StoryRole.GM &&
         data.path("current").path("kind").asText() == "FREE" &&
         data.path("current").path("words").asText().isNotBlank()
@@ -85,6 +92,10 @@ internal object LocalJourneyStory {
     private const val REPAIR =
         "Дай прямую речь собеседника без имён и без вводных слов. Не упоминай героев по имени. " +
             "В development опиши только видимое изменение мира, без реплик и имён. "
+    private const val RECALL_QUESTION =
+        "\nДля вопроса о том, что участники уже решили или узнали в ходе игры, выбери kind ANSWER и прямо ответь в reply " +
+            "по записям continuity.evidence и recent. Для актуальной договорённости возьми последнее подтверждённое " +
+            "изменение из outcome. Не добавляй новых условий. development пуст. Обращайся к NEWS_* лишь за местными новостями."
     private val CHRONOLOGY = """
 
         Свяжи current.words с тем, что уже произошло по этой теме в continuity.evidence.

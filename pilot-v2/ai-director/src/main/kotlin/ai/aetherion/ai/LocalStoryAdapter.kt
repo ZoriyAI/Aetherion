@@ -101,7 +101,8 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Если уместно, свяжи одну деталь среды с занятием жителя, другую с доступным способом помочь. " +
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
-    return normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
+    val task = normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
+    return task + LocalJourneyStory.questionGuide(role, data)
 }
 
 private fun identityInstruction(role: StoryRole, data: JsonNode): String {
@@ -127,11 +128,14 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
         return withoutRosterNames(data)
     }
     if (!data.has("current")) return original
-    if (role != StoryRole.ACTIVITY && !LocalJourneyStory.freeScene(role, data)) return original
+    if (!currentLast(role, data)) return original
     if (role == StoryRole.GM) data.moveToEnd("continuity")
     data.moveToEnd("current")
     return data.toString()
 }
+
+private fun currentLast(role: StoryRole, data: JsonNode) =
+    role == StoryRole.ACTIVITY || LocalJourneyStory.freeScene(role, data) || LocalJourneyStory.recallQuestion(role, data)
 
 private fun ObjectNode.moveToEnd(field: String) {
     val value = remove(field) ?: return

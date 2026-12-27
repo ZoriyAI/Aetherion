@@ -54,6 +54,24 @@ internal class LocalFreeSceneTest : LocalStoryRequestFixture() {
     }
 
     @Test
+    fun aKnownAgreementAndLocalNewsRemainDifferentTopicsInTheSameQuestion() {
+        val data = """{"current":{"kind":"QUESTION","words":"Что мы решили?"},
+            "continuity":{"evidence":[{"position":7}]},"newsTopics":{"NEWS_OPENING":"Варя"}}"""
+        val request = capture(StoryRole.GM, data)
+        val task = instruction(request)
+        val choices = request.at("/response_format/json_schema/schema/properties/kind/enum").map { it.asText() }
+        assertEquals(listOf("ANSWER", "NEWS_OPENING"), choices)
+        assertTrue(task.endsWith("Обращайся к NEWS_* лишь за местными новостями."))
+        assertTrue("выбери kind ANSWER" in task)
+        val context = json.readTree(request.at("/messages/1/content").asText())
+        assertEquals(json.readTree(data), context)
+        assertEquals(listOf("continuity", "current"), context.fieldNames().asSequence().toList().takeLast(2))
+        val empty = json.readTree(data)
+        (empty["continuity"] as ObjectNode).putArray("evidence")
+        assertFalse("лишь за местными новостями" in instruction(capture(StoryRole.GM, empty.toString())))
+    }
+
+    @Test
     fun aRequestToRecallPublicFactsBelongsToTheGmEvenWhileLongRestIsUnavailable() {
         for (options in listOf(listOf("SHORT", "AID_OPENING", "LONG"), listOf("SHORT", "AID_OPENING"))) {
             val data = """{"current":"Прошу назвать точное место.","activities":${json.writeValueAsString(options)}}"""
