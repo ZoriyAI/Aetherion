@@ -75,10 +75,11 @@ test('framing is bounded and exact malformed/duplicate JSON reaches strict Kotli
   assert.deepEqual(await campaignBody(request(invalid)), invalid);
 });
 
-test('only server AI settings and the Jev config path are allowlisted; raw keys, JVM injection and proxies stay out', () => {
+test('only server AI settings and reviewed config paths are allowlisted; raw keys, JVM injection and proxies stay out', () => {
   const env = campaignEnvironment({PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk',
     AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model', AETHERION_RECALL:'0',
     AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_AI_KEY:'synthetic-key-must-not-pass',
+    AETHERION_REFERENCE_CONFIG:'/private/test-only/reference.json', AETHERION_REFERENCE_URL:'untrusted-reference',
     AETHERION_JEV_CONFIG:'/private/test-only/jev.json', AETHERION_JEV_KEY:'synthetic-jev-key-must-not-pass',
     AETHERION_JEV_ENABLED:'1', AETHERION_JEV_MODEL:'untrusted-model', AETHERION_JEV_KEY_FILE:'/private/ignored.key',
     TYPESAFE_API_KEY:'synthetic-provider-key-must-not-pass',
@@ -87,7 +88,8 @@ test('only server AI settings and the Jev config path are allowlisted; raw keys,
   assert.deepEqual(env, {PATH:'/bin', HOME:'/private', JAVA_HOME:'/jdk', LANG:'C.UTF-8',
     JAVA_OPTS:'-Xmx192m', AETHERION_AI_PORT:'18081', AETHERION_AI_MODEL:'test-model',
     AETHERION_AI_KEY_FILE:'/private/test-key.file', AETHERION_RECALL:'0',
-    AETHERION_JEV_CONFIG:'/private/test-only/jev.json'});
+    AETHERION_REFERENCE_CONFIG:'/private/test-only/reference.json', AETHERION_JEV_CONFIG:'/private/test-only/jev.json'});
+  assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_REFERENCE_CONFIG'));
   assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_AI_KEY_FILE'));
   assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_JEV_CONFIG'), 'absent config must remain absent');
 });
@@ -179,4 +181,10 @@ test('recall notices forward only known degradation codes, never arbitrary stder
     rows[2].replace('MODEL_UNAVAILABLE', 'UNKNOWN'), rows[3].replace('DEGRADED', 'OK')];
   assert.deepEqual(recallDiagnostics([...rows, ...invalid].join('\r\n')), rows);
   assert.deepEqual(recallDiagnostics(''), []);
+});
+
+test('reference diagnostics never forward paths, arbitrary text or provider responses', () => {
+  const safe = ['REFERENCE status=DISABLED reason=INVALID_CONFIG','REFERENCE status=DISABLED reason=LOOKUP_FAILED'];
+  const bad = [safe[0]+' /private/config', 'other '+safe[1], 'REFERENCE status=DISABLED reason=not-safe'];
+  assert.deepEqual(recallDiagnostics([...safe,...bad].join('\n')),safe);
 });

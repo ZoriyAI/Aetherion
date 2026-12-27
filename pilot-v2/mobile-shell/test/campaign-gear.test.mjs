@@ -66,8 +66,11 @@ test('incoming offer admits only exact accept/decline and empty CONTINUE without
 });
 test('target mastery orders, reaction options and timed effects validate members without allowing unrelated identities',() => {
   assert.ok(validateCampaignView(battle()));
-  const reactions={...battle(),battle:{...battle().battle,reaction:true,legal:['ACCEPT','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_SLOW','ACCEPT_VEX','DECLINE']}};
+  const reactions={...battle(),battle:{...battle().battle,reaction:true,legal:['ACCEPT','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_SLOW','ACCEPT_VEX','ACCEPT_TOPPLE','DECLINE']}};
   assert.ok(validateCampaignView(reactions));
+  const topple=commandFor(reactions,'REACT',{accept:true,weapon:true,mastery:'TOPPLE'},null,operation);
+  assert.deepEqual(validateRecovery(topple),topple);
+  assert.deepEqual(topple.input,{accept:true,weapon:true,mastery:'TOPPLE'});
   for (const patch of [{legal:['NICK:resident:opening']},{legal:['SAP:resident:third']},{legal:['TOPPLE:foreign']},
     {effects:[{source:'p2',target:'resident:opening',mastery:'VEX'}]},{effects:[{source:'p1',target:'resident:opening',mastery:'PUSH'}]},
     {effects:[{source:'p1',target:'resident:opening',mastery:'SAP',hidden:true}]}]) invalid({...battle(),battle:{...battle().battle,...patch}});

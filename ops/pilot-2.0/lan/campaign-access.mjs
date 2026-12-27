@@ -16,17 +16,18 @@ const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(stat
 export function campaignEnvironment(source) {
   const environment = jvmEnvironment(source);
   for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE', 'AETHERION_RECALL',
-    'AETHERION_JEV_CONFIG']) {
+    'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG']) {
     if (source[name] !== undefined) environment[name] = source[name];
   }
   if (source.AETHERION_STORY_METRICS === "1") environment.AETHERION_STORY_METRICS = "1";
   return environment;
 }
 
-// Recall is optional. Surface a missing local dependency without forwarding private stderr.
+// Optional features may report fixed status codes only. Never forward private JVM stderr.
 export function recallDiagnostics(stderr) {
   const degraded = /^EPISODE_RECALL status=DEGRADED reason=(?:VECTOR_LIBRARY_UNAVAILABLE|PYTHON_UNAVAILABLE|MODEL_UNAVAILABLE|TOKENIZER_UNAVAILABLE|SEARCH_FAILED)$/u;
-  return stderr.split(/\r?\n/u).filter(line => degraded.test(line));
+  const reference = /^REFERENCE status=DISABLED reason=(?:INVALID_CONFIG|LOOKUP_FAILED)$/u;
+  return stderr.split(/\r?\n/u).filter(line => degraded.test(line) || reference.test(line));
 }
 
 // Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.

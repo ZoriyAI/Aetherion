@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "mode": "LOCAL_ONLY",
+  "edition": "srd-2024",
+  "license": "CC-BY-4.0",
+  "readOnly": true,
+  "provider": "local-srd-sqlite"
+}

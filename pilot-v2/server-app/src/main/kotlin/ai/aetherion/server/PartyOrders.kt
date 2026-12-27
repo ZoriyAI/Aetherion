@@ -89,7 +89,7 @@ private fun partyReaction(cmd: CampaignCommand): String {
     cmd.fields("accept", "weapon", "mastery")
     require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
     val selection = cmd.text("mastery")
-    require(selection in setOf("SAP", "SLOW", "VEX"))
+    require(selection in setOf("SAP", "SLOW", "VEX", "TOPPLE"))
     return "ACCEPT_" + selection
 }
 

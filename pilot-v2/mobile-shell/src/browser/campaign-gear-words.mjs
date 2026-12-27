@@ -7,15 +7,15 @@ export const gearWords = {
     gearOfferHelp:'Принятый предмет останется в вещах. Затем вы сами выберете оружие в руке. До ответа остальные действия недоступны.',
     masteries:'Оружейное мастерство (необязательно)', masteryHelp:'Выберите любые доступные виды оружия в пределах лимита. Обучение не выдаёт предмет и не передаётся вместе с ним.',
     masteryLimit:'Выберите не больше указанного числа видов оружия.', selectedMasteries:'Освоенные виды оружия', masteryEffects:'Действующие эффекты мастерства', effectSource:'Источник',
-    SAP:'Ослабление', VEX:'Досаждение', SLOW:'Замедление', NICK:'Подрезание', TOPPLE:'Опрокидывание', PUSH:'Толчок',
-    PUSH5:'Удар оружием: толчок на 5 футов', PUSH10:'Удар оружием: толчок на 10 футов',
+    SAP:'Ослабление', VEX:'Досаждение', SLOW:'Замедление', NICK:'Выпад', TOPPLE:'Опрокидывание', PUSH:'Отталкивание',
+    PUSH5:'Оттолкнуть ударом на 5 футов', PUSH10:'Оттолкнуть ударом на 10 футов',
     SAPHelp:'При попадании цель получает помеху к следующему броску атаки до начала следующего хода источника.',
     VEXHelp:'При попадании с уроном источник получает преимущество к следующей атаке по этой цели до конца своего следующего хода.',
     SLOWHelp:'При попадании с уроном скорость цели уменьшается на 10 футов до начала следующего хода источника. Повторные эффекты не складываются.',
     NICKHelp:'Дополнительная атака лёгким оружием в рамках действия Атака пока недоступна. Выбор обучения её не включает.',
     TOPPLEHelp:'При попадании цель делает спасбросок Телосложения (Сл 8 + бонус мастерства + модификатор характеристики атаки). Провал: цель сбита с ног.',
     PUSHHelp:'При попадании можно оттолкнуть цель Большого размера или меньше прямо от себя на свободное место. Выберите доступное расстояние.',
-    ACCEPT_SAP:'Реакция оружием: ослабление', ACCEPT_VEX:'Реакция оружием: досаждение', ACCEPT_SLOW:'Реакция оружием: замедление',
+    ACCEPT_SAP:'Реакция оружием: ослабление', ACCEPT_VEX:'Реакция оружием: досаждение', ACCEPT_SLOW:'Реакция оружием: замедление', ACCEPT_TOPPLE:'Реакция оружием: опрокидывание',
 
   },
   EN: {
@@ -33,7 +33,7 @@ export const gearWords = {
     NICKHelp:'The Light additional attack as part of the Attack action is not yet available. Selecting training does not enable it.',
     TOPPLEHelp:'On a hit, the target makes a Constitution save (DC 8 + Proficiency Bonus + attack ability modifier). Failure: the target is Prone.',
     PUSHHelp:'On a hit, push a Large or smaller target straight away into a free space. Choose an available distance.',
-    ACCEPT_SAP:'Weapon Reaction: Sap', ACCEPT_VEX:'Weapon Reaction: Vex', ACCEPT_SLOW:'Weapon Reaction: Slow',
+    ACCEPT_SAP:'Weapon Reaction: Sap', ACCEPT_VEX:'Weapon Reaction: Vex', ACCEPT_SLOW:'Weapon Reaction: Slow', ACCEPT_TOPPLE:'Weapon Reaction: Topple',
 
   },
 };

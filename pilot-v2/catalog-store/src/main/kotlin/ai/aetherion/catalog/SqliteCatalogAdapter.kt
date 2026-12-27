@@ -74,7 +74,14 @@ class SqliteCatalogAdapter(path: Path, expectedSha256: Sha256) :
 
     /** Labels have no role in admission, selection or mechanical resolution. */
     @Synchronized
-    fun displayName(id: BlueprintId, locale: String): String = translations.value.read(id, locale).name
+    fun displayName(id: BlueprintId, locale: String): String = localizedText(id, locale).name
+
+    /** Point lookup for an already selected id, without building the entire discovery index. */
+    @Synchronized
+    fun localizedText(id: BlueprintId, locale: String): CatalogText {
+        require(locale in translations.value.languages)
+        return translations.value.read(id, locale)
+    }
 
     @Synchronized
     fun discovery(graphFile: Path): CatalogSearch = storageOperation("catalog.discovery") {

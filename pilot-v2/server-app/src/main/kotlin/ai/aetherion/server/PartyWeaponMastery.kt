@@ -43,6 +43,19 @@ internal object PartyWeaponMastery {
         }
     }
 
+    fun reactions(frame: CampaignBattleFrame, sheet: CharacterSheet?, profile: CampaignBattleProfile): List<WeaponMastery> {
+        val progress = frame.passage ?: return emptyList()
+        if (frame.state.window == null || sheet?.held == null) return emptyList()
+        val trained = profile.trainedMastery(sheet) ?: return emptyList()
+        if (trained in setOf(WeaponMastery.SAP, WeaponMastery.VEX, WeaponMastery.SLOW)) return listOf(trained)
+        if (trained != WeaponMastery.TOPPLE) return emptyList()
+        return if (PartyWeaponMasteryOrder.TOPPLE in legal(frame, sheet, progress.order.mover, profile)) {
+            listOf(trained)
+        } else {
+            emptyList()
+        }
+    }
+
     fun resolve(
         state: CombatState,
         trigger: Trigger,

@@ -63,7 +63,14 @@ internal class CommissionDirector(private val game: CampaignSessionV2) {
             worker.entry.client == game.base.active && worker.entry.terms.mentionedIn(normalized)
         }
         if (named.isEmpty()) return workers.size == 1
-        return selected in named && named.values.map { it.entry.key() }.distinct().size == 1
+        // Keep unavailable local contracts in identity resolution: a busy or expired
+        // named worker must never be replaced by the sole free candidate.
+        val local = named.filterValues { it.entry.place == game.here() }
+        val localNames = local.values.map { SceneResidents.normalizeName(it.entry.terms.person).lowercase() }.toSet()
+        // A historical namesake elsewhere is not another local candidate. A distinct
+        // named remote worker still makes the request unresolved, even beside a local name.
+        if (named.values.any { SceneResidents.normalizeName(it.entry.terms.person).lowercase() !in localNames }) return false
+        return selected in local && local.values.map { it.entry.key() }.distinct().size == 1
     }
 
     private fun clarify(reply: String) = game.copy(base = game.base.copy(answer = Narration(NarrationKind.ASK, reply, ""), lastRoll = null))

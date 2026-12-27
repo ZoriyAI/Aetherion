@@ -121,7 +121,7 @@ export function battle(parent, env) {
   if (combat.reaction && combat.next === client.view.seat) {
     if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
     if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
-    for (const mastery of ['SAP','VEX','SLOW']) {
+    for (const mastery of ['SAP','VEX','SLOW','TOPPLE']) {
       if (combat.legal.includes('ACCEPT_' + mastery)) {
         add(parent,'p',t(mastery + 'Help'));
         button(actions,'ACCEPT_' + mastery,() => send('REACT',{accept:true,weapon:true,mastery}));

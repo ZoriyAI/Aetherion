@@ -1,4 +1,5 @@
 import {validateFactLog} from './campaign-fact-log.mjs';
+import {validateReferenceCards} from './campaign-reference.mjs';
 import {validateServiceLog} from './campaign-service-log.mjs';
 import {validateWorkView} from './campaign-work.mjs';
 import {validateHireView} from './campaign-hire.mjs';
@@ -30,6 +31,7 @@ export function validateCampaignView(view) {
   validateGearView(view);
   validateTrainingView(view);
   validateSpellView(view);
+  validateReferenceCards(view);
   return view;
 }
 function validateContent(view) {
@@ -166,7 +168,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY'];
-const battleOrders = ['STRIKE','WEAPON','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const battleOrders = ['STRIKE','WEAPON','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

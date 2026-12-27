@@ -23,6 +23,8 @@ internal class PartyBattleMovement(
 ) {
     private val passage = PassageEngine(combat)
 
+    fun reactionMasteries(frame: CampaignBattleFrame) = PartyWeaponMastery.reactions(frame, sheets[frame.next], profile)
+
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (!mobile(frame)) return emptyList()
         return buildList {
@@ -58,6 +60,9 @@ internal class PartyBattleMovement(
         val progress = requireNotNull(frame.passage)
         val reactor = frame.next
         val sheet = sheets[reactor]
+        if (mastery != null) {
+            require(order == BattleOrder.ACCEPT_WEAPON && mastery in reactionMasteries(frame))
+        }
         val clean = frame.state.copy(test = null, impact = null)
         val scoped = if (sheet == null) clean else CampaignBattleArmor.apply(clean, sheet)
         val accept = order != BattleOrder.DECLINE
@@ -67,7 +72,14 @@ internal class PartyBattleMovement(
             frame.state.version,
             accept,
             order == BattleOrder.ACCEPT_WEAPON,
-            mastery,
+            mastery?.takeUnless { it == WeaponMastery.TOPPLE },
+            if (mastery == WeaponMastery.TOPPLE) {
+                { state, trigger ->
+                    PartyWeaponMastery.resolve(state, trigger, requireNotNull(sheet), PartyWeaponMasteryOrder.TOPPLE, true, combat)
+                }
+            } else {
+                null
+            },
         )
         return finish(frame, result).copy(
             hit = if (accept) result.state.impact != null else null,

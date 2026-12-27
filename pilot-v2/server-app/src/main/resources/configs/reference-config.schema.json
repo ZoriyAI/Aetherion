@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pilot 2 phase 0 local advisory reference configuration",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "const": false }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "enabled", "mode", "edition", "license", "readOnly", "provider"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "const": 1 },
+        "enabled": { "type": "boolean" },
+        "mode": { "const": "LOCAL_ONLY" },
+        "edition": { "const": "srd-2024" },
+        "license": { "const": "CC-BY-4.0" },
+        "readOnly": { "const": true },
+        "provider": { "const": "local-srd-sqlite" }
+      }
+    }
+  ]
+}

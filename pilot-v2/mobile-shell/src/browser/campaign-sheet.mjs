@@ -1,4 +1,5 @@
 import {startingMoney,goldInput} from './campaign-purchase.mjs';
+import {referenceSheet} from './campaign-reference.mjs';
 import {trainingSummary,trainingFields} from './campaign-training.mjs';
 import {carriedEquipment} from './campaign-gear.mjs';
 import {skills} from './campaign-words.mjs';
@@ -102,6 +103,7 @@ export function characterSheet(parent, ctx) {
     for (const id of client.view.selectedSpells) kit.add(detail,'p',t(id));
   }
   if (client.view.sheet) {
+    referenceSheet(detail,client.view,state.locale,kit,t);
     confirmedSheet(detail,client.view.sheet,kit,t);
     trainingSummary(detail,client.view.training,kit,t);
     carriedEquipment(detail,ctx,kit);

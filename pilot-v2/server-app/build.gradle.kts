@@ -8,6 +8,7 @@ dependencies {
     implementation(project(":world-skin"))
     implementation(project(":ai-director"))
     implementation(libs.jackson)
+    implementation(libs.schema)
 }
 
 configure<JavaApplication> { mainClass.set("ai.aetherion.server.MainKt") }

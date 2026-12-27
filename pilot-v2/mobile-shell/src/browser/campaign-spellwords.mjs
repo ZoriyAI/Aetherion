@@ -4,6 +4,8 @@ const ruFireCost = '1 действие. Заговор: ячейка не рас
 const enFireCost = '1 action. Cantrip: no spell slot spent. Speech and a free hand are required.';
 export const spellWords = {
   RU: {
+    referenceCards:'Справка по оружию и заклинаниям',
+    referenceHelp:'Описания из каталога SRD 2024. Чтение не тратит ресурсы. В игре пока доступны не все возможности из описаний.',
     spells:'Заклинания (необязательно)', selectedSpells:'Выбранные заклинания',
     spellChoiceHelp:'Отметьте заклинания для своего героя и подтвердите лист. Выбор здесь не сотворяет заклинание и не расходует ресурсы.',
     'spell:healing-word':'Лечащее слово', HEALING_WORD:'Лечащее слово',
@@ -15,6 +17,8 @@ export const spellWords = {
     healingWordFullHp:'У вашего героя полные хиты: лечение себя восстановит 0 хитов. Бонусное действие и ячейка всё равно потратятся. Применяйте, только если это ваш выбор.',
   },
   EN: {
+    referenceCards:'Weapon and spell reference',
+    referenceHelp:'Descriptions from the SRD 2024 catalog. Reading costs no resources. Some options described here are not yet playable.',
     spells:'Spells (optional)', selectedSpells:'Selected spells',
     spellChoiceHelp:'Select spells for your own hero and confirm the sheet. Choosing here does not cast a spell or spend resources.',
     'spell:healing-word':'Healing Word', HEALING_WORD:'Healing Word',

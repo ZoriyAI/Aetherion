@@ -31,8 +31,9 @@ class PassageEngine(private val combat: CombatEngine) {
         accept: Boolean,
         useAlternative: Boolean = false,
         weaponMastery: WeaponMastery? = null,
+        onWeaponHit: ((CombatState, Trigger) -> CombatState)? = null,
     ): PassageProgress {
-        require(weaponMastery == null || weaponMastery in timedProperties)
+        validateRider(accept, useAlternative, weaponMastery, onWeaponHit)
         val window = requireNotNull(progress.state.window)
         val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
         require(window.againstProvoker && window.trigger.target == offered.reactor)
@@ -44,11 +45,25 @@ class PassageEngine(private val combat: CombatEngine) {
         val after = if (accept) {
             val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
             val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
-            applyMastery(combat.apply(result, trigger, hit), trigger, weaponMastery)
+            val damaged = applyMastery(combat.apply(result, trigger, hit), trigger, weaponMastery)
+            // A trusted rider must resolve before the next reaction or the retained step is charged.
+            if (damaged.impact != null && onWeaponHit != null) onWeaponHit(damaged, trigger) else damaged
         } else {
             result
         }
         return advance(progress.copy(state = after))
+    }
+
+    private fun validateRider(
+        accept: Boolean,
+        useAlternative: Boolean,
+        mastery: WeaponMastery?,
+        onHit: ((CombatState, Trigger) -> CombatState)?,
+    ) {
+        require(mastery == null || mastery in timedProperties)
+        if (onHit != null) {
+            require(accept && useAlternative && mastery == null)
+        }
     }
 
     fun concentration(progress: PassageProgress, actor: ActorId, version: Long, bonus: Int): PassageProgress {

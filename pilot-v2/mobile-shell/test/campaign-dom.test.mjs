@@ -465,8 +465,9 @@ for (const locale of ['RU','EN']) {
       const control=buttons(actions).find(node => node.textContent.startsWith(words[locale][order.split(':')[0]]) && node.textContent.includes('Person'));
       assert.ok(control,order);control.onclick();assert.deepEqual(ctx.sent.pop(),{verb:'BATTLE',input:{order}});
     }
-    ctx.client.view.battle={...ctx.client.view.battle,reaction:true,legal:['ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','DECLINE']};ctx.draw();
-    for (const mastery of ['SAP','VEX','SLOW']) {
+    ctx.client.view.battle={...ctx.client.view.battle,reaction:true,legal:['ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','DECLINE']};ctx.draw();
+    assert.ok(content.textContent.includes(words[locale].TOPPLEHelp));
+    for (const mastery of ['SAP','VEX','SLOW','TOPPLE']) {
       button(actions,words[locale]['ACCEPT_'+mastery]).onclick();
       assert.deepEqual(ctx.sent.pop(),{verb:'REACT',input:{accept:true,weapon:true,mastery}});
     }

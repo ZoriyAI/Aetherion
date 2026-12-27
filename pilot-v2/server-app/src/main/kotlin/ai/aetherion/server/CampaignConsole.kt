@@ -68,7 +68,7 @@ private fun campaignRequest(
             val view = turns.handle(id, command, page)
             val latest = storage.gameId(id)
             verifyGame(gameId.takeIf { page != null }, latest)
-            response(view, latest)
+            response(referenceView(view, catalog), latest)
         }
     }
 }

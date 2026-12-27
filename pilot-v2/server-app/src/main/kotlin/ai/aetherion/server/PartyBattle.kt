@@ -3,7 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
-import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
@@ -12,8 +11,6 @@ import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.InitiativeEntry
 import ai.aetherion.rules.ReviewedBlueprints
 import ai.aetherion.rules.TurnOrder
-
-private val timedReactions = setOf(WeaponMastery.SAP, WeaponMastery.VEX, WeaponMastery.SLOW)
 
 /** Bounded open field. The only resident profile admitted here is the pinned commoner baseline. */
 internal class PartyBattle(
@@ -121,9 +118,9 @@ private class PartyField(
         outcome(frame) != null -> emptyList()
         frame.state.window != null -> buildList {
             add("ACCEPT")
-            sheets[frame.next]?.takeIf { it.held != null }?.let { sheet ->
+            sheets[frame.next]?.takeIf { it.held != null }?.let {
                 add("ACCEPT_WEAPON")
-                profile.trainedMastery(sheet)?.takeIf { it in timedReactions }?.let { add("ACCEPT_" + it.name) }
+                motion.reactionMasteries(frame).forEach { add("ACCEPT_" + it.name) }
             }
             add("DECLINE")
         }
@@ -153,7 +150,7 @@ private class PartyField(
         val after = when (val verb = key.substringBefore(':')) {
             "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
             "ACCEPT", "ACCEPT_WEAPON", "DECLINE" -> movement.answer(clean, BattleOrder.valueOf(verb))
-            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW" ->
+            "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE" ->
                 movement.answer(clean, BattleOrder.ACCEPT_WEAPON, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
             "CONCENTRATION_SAVE" -> movement.concentration(clean)
             "END_TURN" -> turns.advance(clean, dice)
