@@ -10,8 +10,10 @@ export function startCampaign(document, host = globalThis) {
   } catch { /* Session proceeds in memory; the client displays the recovery limitation. */ }
   let revision = null;
   let seat = null;
-  const client = new CampaignClient({fetcher:host.fetch.bind(host),storage,random:host.crypto,changed:() => {
+  let speechAttempt = null;
+  const client = new CampaignClient({fetcher:host.fetch.bind(host),storage,random:host.crypto,changed:(_client,acknowledged) => {
     const view = client.view;
+    speechAttempt = reconcileSpeech(state,client,speechAttempt,acknowledged);
     if (view?.phase === 'HANDOFF' || (seat !== null && seat !== view?.seat)) {
       state.speech = {};
       state.sheets = {};
@@ -40,7 +42,7 @@ export function startCampaign(document, host = globalThis) {
   const draw = () => renderCampaign({document,state,client,draw,send});
   async function send(verb, input = {}, starter) {
     if (await client.command(verb,input,starter)) {
-      if (['SPEAK','CANCEL','PASS'].includes(verb)) state.speech = {};
+      if (['CANCEL','PASS'].includes(verb)) state.speech = {};
       if (verb === 'PASS') { state.sheets = {}; state.transfer = {}; }
       state.review = null;
       draw();
@@ -49,6 +51,26 @@ export function startCampaign(document, host = globalThis) {
   bindCampaignWindow(document,host,state,client,draw);
   client.resume();
   return {client,state,draw};
+}
+
+function sameLine(left,right) {
+  return left && right && ['seat','kind','words'].every(key => left[key] === right[key])
+    && (left.thread ?? null) === (right.thread ?? null);
+}
+
+function captureSpeech(state,client) {
+  const command = client.pending, draft = state.speech, line = command?.input.line;
+  if (command?.verb !== 'SPEAK' || !sameLine(line,{seat:client.view?.seat,kind:draft.kind ?? 'FREE',
+    words:draft.words?.trim(),thread:['FOLLOW','DECLINE'].includes(draft.kind) ? draft.thread : null})) return null;
+  return {command,draft,signature:JSON.stringify(draft)};
+}
+
+function reconcileSpeech(state,client,attempt,acknowledged) {
+  if (client.busy) return attempt ?? captureSpeech(state,client);
+  if (!attempt) return null;
+  const accepted = acknowledged?.operation === attempt.command.operation;
+  if (!client.fault && accepted && state.speech === attempt.draft && JSON.stringify(state.speech) === attempt.signature) state.speech = {};
+  return client.pending ? attempt : null;
 }
 
 function bindCampaignWindow(document, host, state, client, draw) {

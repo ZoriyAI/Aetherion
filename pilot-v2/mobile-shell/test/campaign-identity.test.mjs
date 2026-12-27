@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CampaignClient,commandFor,validateRecovery,campaignRequest} from '../src/browser/campaign-client.mjs';
+import {CampaignClient,commandFor,validateRecovery,campaignRequest,validateCampaignView} from '../src/browser/campaign-client.mjs';
 
 const gameA = 'a'.repeat(32), gameB = 'b'.repeat(32), operation = 'c'.repeat(32);
 const company = {starter:'p1',premise:'City',heroes:[{seat:'p1',character:'One'},{seat:'p2',character:'Two'}]};
@@ -10,7 +10,8 @@ const handoff = {phase:'HANDOFF',revision:6,seat:'p2'};
 const response = (view,gameId,status = 200) => ({ok:status === 200,status,
   json:async () => ({status,view,...(gameId === undefined ? {} : {gameId})})});
 const command = gameId => commandFor(play(5),'SPEAK',
-  {line:{seat:'p1',kind:'QUESTION',words:'What is here?'}},null,operation,gameId);
+  {line:{seat:'p1',kind:'QUESTION',words:'What is here?'},confirmed:true},null,operation,gameId);
+const speechRead = pending => { const {gameId,...checkSpeech}=pending; return {gameId,checkSpeech}; };
 function setup(pending,queue) {
   const values = new Map([['p2campaignOperation',JSON.stringify(pending ?? null)]]);
   const storage = {getItem:key => values.get(key) ?? null,setItem:(key,value) => values.set(key,value)};
@@ -49,7 +50,7 @@ test('restored bound pending never crosses into another game with the same revis
   assert.equal(client.gameId,gameA);
   assert.equal(client.view,null);
   assert.equal(await client.retry(),false);
-  assert.deepEqual(sent,[{},{}],'both retries perform only read-only identity checks');
+  assert.deepEqual(sent,[speechRead(pending),speechRead(pending)],'both retries perform only read-only identity checks');
   assert.deepEqual(JSON.parse(storage.getItem('p2campaignOperation')),pending);
 });
 
@@ -76,7 +77,7 @@ test('a bound pending resumes and retries its exact bytes only after matching id
   const pending = command(gameA);
   const {client,sent} = setup(pending,[response(play(5),gameA),response(play(6),gameA)]);
   assert.equal(await client.retry(),true);
-  assert.deepEqual(sent,[{},pending]);
+  assert.deepEqual(sent,[speechRead(pending),pending]);
   assert.equal(client.view.revision,6);
   assert.equal(client.pending,null);
 });
@@ -138,4 +139,67 @@ test('public transport keeps its legacy view return while validating response id
     await assert.rejects(campaignRequest(command(gameA),async () => response(view,gameId)),/INVALID_RESPONSE/);
   }
   await assert.rejects(campaignRequest({},async () => response(null,gameA)),/INVALID_RESPONSE/);
+});
+
+test('speech read strips a true contextual receipt and preserves the exact nested envelope and input order',async()=>{
+  const pending=command(gameA); pending.input={confirmed:true,line:pending.input.line};
+  const flagged={...play(6),speechReceived:true},acknowledged=[];
+  const {client,sent,storage}=setup(pending,[response(flagged,gameA)]);
+  client.changed=(_client,ack)=>{if(ack)acknowledged.push(ack);};
+  assert.equal(await client.resume(),true); assert.deepEqual(sent,[speechRead(pending)]);
+  assert.equal(JSON.stringify(sent[0].checkSpeech.input),JSON.stringify(pending.input));
+  assert.equal(Object.hasOwn(sent[0],'operation'),false); assert.equal(Object.hasOwn(sent[0],'verb'),false);
+  assert.equal(Object.hasOwn(sent[0].checkSpeech,'gameId'),false);
+  assert.equal(Object.hasOwn(client.view,'speechReceived'),false); assert.equal(flagged.speechReceived,true);
+  assert.equal(acknowledged[0].operation,pending.operation); assert.equal(client.pending,null);
+  assert.equal(storage.getItem('p2campaignOperation'),'null');
+});
+
+for(const marker of [false,null,undefined,0,1,'true',{}]) test('speech read rejects non-true marker '+String(marker),async()=>{
+  const input=speechRead(command(gameA));
+  await assert.rejects(campaignRequest(input,async()=>response({...play(6),speechReceived:marker},gameA)),/INVALID_RESPONSE/);
+});
+
+test('speech receipt is rejected outside the exact read, game, current seat and next PLAY revision',async()=>{
+  const read=speechRead(command(gameA)),flagged={...play(6),speechReceived:true};
+  const cases=[
+    [{},flagged,gameA],[command(gameA),flagged,gameA],
+    [{...read,operation},flagged,gameA],[{...read,factPage:1},flagged,gameA],
+    [{...read,checkSpeech:{...read.checkSpeech,verb:'CONTINUE'}},flagged,gameA],
+    [{...read,checkSpeech:{...read.checkSpeech,operation:'bad'}},flagged,gameA],
+    [{...read,checkSpeech:{...read.checkSpeech,expected:-1}},flagged,gameA],
+    [{...read,checkSpeech:{...read.checkSpeech,gameId:gameA}},flagged,gameA],
+    ...[null,[],{line:read.checkSpeech.input.line},{...read.checkSpeech.input,confirmed:null},
+      {...read.checkSpeech.input,extra:true},{...read.checkSpeech.input,line:{...read.checkSpeech.input.line,seat:'p2'}},
+      {confirmed:false,line:{...read.checkSpeech.input.line,kind:'FREE'}}]
+      .map(input=>[{...read,checkSpeech:{...read.checkSpeech,input}},flagged,gameA]),
+    [read,{...flagged,seat:'p2'},gameA],[read,{...flagged,phase:'HANDOFF'},gameA],
+    [read,{...flagged,revision:5},gameA],[read,{...flagged,revision:7},gameA],
+    [read,flagged,gameB],[read,flagged,undefined],
+  ];
+  for(const [input,view,id] of cases) await assert.rejects(campaignRequest(input,async()=>response(view,id)),/INVALID_RESPONSE/);
+  for(const marker of [true,false,null]) assert.throws(()=>validateCampaignView({...play(6),speechReceived:marker}),/INVALID_RESPONSE/);
+  await assert.rejects(campaignRequest({},async()=>({ok:true,status:200,json:async()=>({status:200,view:play(6),gameId:gameA,speechReceived:true})})),/INVALID_RESPONSE/);
+});
+
+test('absent speech receipt cannot acknowledge a QUESTION or initiate a command after restore',async()=>{
+  const pending=command(gameA),acknowledged=[]; const {client,sent}=setup(pending,[response(play(6),gameA)]);
+  client.changed=(_client,ack)=>{if(ack)acknowledged.push(ack);};
+  assert.equal(await client.retry(),true); assert.deepEqual(sent,[speechRead(pending)]); assert.deepEqual(acknowledged,[]);
+});
+
+for(const status of [400,403,409,503]) test('speech read HTTP '+status+' retains pending and cannot fall through to dispatch',async()=>{
+  const pending=command(gameA),queue=[response(null,undefined,status)];
+  if(status===409)queue.push(response(play(5),gameA));
+  const {client,sent,storage}=setup(pending,queue); assert.equal(await client.retry(),false);
+  assert.deepEqual(client.pending,pending); assert.equal(JSON.parse(storage.getItem('p2campaignOperation')).operation,pending.operation);
+  assert.equal(sent.every(body=>!Object.hasOwn(body,'operation')&&!Object.hasOwn(body,'verb')),true);
+  assert.deepEqual(sent[0],speechRead(pending));
+});
+
+test('invalid read receipt preserves pending and forces another read before an explicit retry',async()=>{
+  const pending=command(gameA); const {client,sent}=setup(pending,[
+    response({...play(6),speechReceived:false},gameA),response({...play(6),speechReceived:true},gameA)]);
+  assert.equal(await client.retry(),false); assert.equal(client.loaded,false); assert.deepEqual(client.pending,pending);
+  assert.equal(await client.retry(),true); assert.deepEqual(sent,[speechRead(pending),speechRead(pending)]);
 });

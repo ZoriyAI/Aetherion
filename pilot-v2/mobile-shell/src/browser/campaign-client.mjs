@@ -7,7 +7,7 @@ import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
 import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
-import {validateCampaignView,spellList,battleOrder} from './campaign-validation.mjs';
+import {validateCampaignView,spellList,battleOrder,speechProjection} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH'];
@@ -100,9 +100,10 @@ async function campaignResponse(input, fetcher, signal) {
   if (!result || result.status !== response.status || !Object.hasOwn(result,'view') || input.operation && result.view === null) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(result,'gameId') && (!validGameId(result.gameId) || result.view === null)
     || Object.hasOwn(input,'gameId') && result.gameId !== input.gameId) throw Error('INVALID_RESPONSE');
-  const view = validateCampaignView(result.view);
+  const projection = speechProjection(input,result);
+  const view = validateCampaignView(projection.view);
   validatePersonalPages(input,view);
-  return {...result,view};
+  return {...result,view,speechReceipt:projection.received};
 }
 
 export class CampaignClient {
@@ -133,6 +134,10 @@ export class CampaignClient {
   async factPage(page) { return readPersonalPage(this,'fact',page,campaignResponse); }
   async resume() {
     if (this.busy) return false;
+    if (this.pending?.verb === 'SPEAK' && this.pending.gameId) {
+      const {gameId,...checkSpeech} = this.pending;
+      return this.perform({gameId,checkSpeech});
+    }
     return this.perform({});
   }
   async command(verb, input = {}, starter) {
@@ -166,11 +171,14 @@ export class CampaignClient {
     this.changed(this);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    let acknowledged = null;
     try {
       const result = await campaignResponse(body, this.fetcher, controller.signal);
       this.adopt(result.view,result.gameId ?? null);
       this.loaded = true;
-      if (body.operation) { this.pending = null; this.persist(); }
+      if (body.operation || result.speechReceipt) {
+        this.pending = null; this.persist(); acknowledged = body.operation ? body : body.checkSpeech;
+      }
       return true;
     } catch (error) {
       this.fault = error.message;
@@ -184,7 +192,7 @@ export class CampaignClient {
     } finally {
       clearTimeout(timeout);
       this.busy = false;
-      this.changed(this);
+      this.changed(this,acknowledged);
     }
   }
   adopt(view, gameId = null) {

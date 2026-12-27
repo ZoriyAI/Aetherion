@@ -13,11 +13,13 @@ import copy
 import hashlib
 import http.client
 import json
+import math
 import os
 import re
 import runpy
 import sys
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -188,9 +190,17 @@ def replay(p, command, expected_resources, operations):
                            replayNoSecondRecord=True))
 
 
-def execute(p, verb, expected_resources, operations, **inputs):
+def execute(p, verb, expected_resources, operations, *, speech_timings=None, **inputs):
     before_rows, before_state = stored(p.folder)
-    command = p.step(verb, **inputs)
+    started, response_received = time.monotonic(), False
+    try:
+        command = p.step(verb, **inputs)
+        response_received = True
+    finally:
+        if verb == "SPEAK" and speech_timings is not None:
+            speech_timings.append(dict(seat=inputs["line"]["seat"], kind=inputs["line"]["kind"],
+                                       elapsedSeconds=time.monotonic() - started,
+                                       responseReceived=response_received))
     rows, state = stored(p.folder)
     assert rows[:-1] == before_rows and len(rows) == len(before_rows) + 1, "NOT_ONE_ACCEPTED_EVENT"
     assert len(state["base"]["receipts"]) == len(before_state["base"]["receipts"]) + 1, "NOT_ONE_RECEIPT"
@@ -207,7 +217,7 @@ def move_phone(p, target, expected_resources, operations):
     assert p.view["phase"] == "PLAY" and p.view["seat"] == target
 
 
-def sample(home, folder, source_folder, profile_name, env, variant, observer):
+def sample(home, folder, source_folder, profile_name, env, variant, observer, turn_timeout_seconds):
     folder.mkdir(mode=0o700, exist_ok=False)
     source = source_folder / "before-action.sqlite"
     original = digest(source)
@@ -216,10 +226,10 @@ def sample(home, folder, source_folder, profile_name, env, variant, observer):
     if "sourceSha256" in info:
         assert original == info["sourceSha256"], "SOURCE_MANIFEST_HASH_MISMATCH"
     copy_database(source, folder / "campaign.sqlite")
-    p = Table(home, folder, env, observer)
+    p = Table(home, folder, env, observer, stream_timeout_seconds=turn_timeout_seconds)
     p.handoffs = 0
     row = dict(profile=profile_name, variant=variant, source=str(source), sourceSha256=original,
-               technical=dict(status="RUNNING", operations=[]),
+               technical=dict(status="RUNNING", operations=[], speechTimings=[], turnTimeoutSeconds=turn_timeout_seconds),
                semantic=dict(status="NEEDS_REVIEW", accepted=False, observations=[],
                              criteria=["NPC acknowledges this hero's own intention without choosing for others",
                                        "A personal refusal does not cancel the group's agreement",
@@ -250,7 +260,7 @@ def sample(home, folder, source_folder, profile_name, env, variant, observer):
         before_roles = len(metrics(folder))
         before_calls = len(observer.calls)
         before_history = copy.deepcopy(stored(folder)[1]["base"]["story"]["history"])
-        execute(p, "SPEAK", baseline, operations,
+        execute(p, "SPEAK", baseline, operations, speech_timings=row["technical"]["speechTimings"],
                 line=dict(seat=actor, kind="FREE", thread=None, words=utterance), confirmed=True)
         roles = metrics(folder)[before_roles:]
         assert roles == ["ACTIVITY", "ACCOUNT_REVIEW", "ACCOUNT_REVIEW"], "WRONG_PUBLIC_SPEECH_MODEL_ROLES"
@@ -286,7 +296,7 @@ def sample(home, folder, source_folder, profile_name, env, variant, observer):
         public_before = copy.deepcopy(stored(folder)[1]["base"]["story"]["history"])
         before_roles = len(metrics(folder))
         before_calls = len(observer.calls)
-        execute(p, "SPEAK", baseline, operations,
+        execute(p, "SPEAK", baseline, operations, speech_timings=row["technical"]["speechTimings"],
                 line=dict(seat=target, kind="QUESTION", thread=None, words=question), confirmed=False)
         assert stored(folder)[1]["base"]["story"]["history"] == public_before, "QUESTION_CHANGED_PUBLIC_HISTORY"
         roles = metrics(folder)[before_roles:]
@@ -322,6 +332,11 @@ def sample(home, folder, source_folder, profile_name, env, variant, observer):
     finally:
         try:
             p.restart()
+        except Exception as shutdown_error:
+            failure = type(shutdown_error).__name__ + ": " + str(shutdown_error)
+            row["technical"]["shutdownError"] = failure
+            if row["technical"]["status"] != "FAIL":
+                row["technical"].update(status="FAIL", error=failure)
         finally:
             unchanged = digest(source) == original
             row["technical"]["sourceUnchanged"] = unchanged
@@ -347,18 +362,22 @@ def main():
     parser.add_argument("--seed", type=seed_arg, action="append", required=True)
     parser.add_argument("--variant", choices=VARIANTS, action="append")
     parser.add_argument("--model-timeout-seconds", type=float, default=180)
+    parser.add_argument("--turn-timeout-seconds", type=float, default=500,
+                        help="Total campaign stream response budget, separate from one model request")
     args = parser.parse_args()
     assert __debug__, "Assertions must be enabled"
     home, root = args.distribution.resolve(), args.output.resolve()
     assert (home / "bin/server-app").is_file() and (home / "data/catalog-v2.sqlite").is_file()
     env = {k: os.environ[k] for k in ("PATH", "JAVA_HOME", "AETHERION_AI_MODEL", "AETHERION_AI_PORT", "AETHERION_AI_KEY_FILE") if k in os.environ}
     assert env["AETHERION_AI_MODEL"].strip() and 0 < int(env["AETHERION_AI_PORT"]) < 65536
-    assert args.model_timeout_seconds > 0
+    assert math.isfinite(args.model_timeout_seconds) and args.model_timeout_seconds > 0
+    assert math.isfinite(args.turn_timeout_seconds) and args.turn_timeout_seconds > 0
     target_port = int(env["AETHERION_AI_PORT"])
     env.update(LANG="C.UTF-8", LC_ALL="C.UTF-8", TABLE_BOTS_STREAM="1", AETHERION_RECALL="0", AETHERION_STORY_METRICS="1")
     root.mkdir(mode=0o700, exist_ok=False)
     report = dict(technicalStatus="RUNNING", semanticStatus="NEEDS_REVIEW", provider="REAL_CONFIGURED_LOCAL_MODEL",
                   model=env["AETHERION_AI_MODEL"], port=int(env["AETHERION_AI_PORT"]), results=[],
+                  modelTimeoutSeconds=args.model_timeout_seconds, turnTimeoutSeconds=args.turn_timeout_seconds,
                   scriptSha256=digest(Path(__file__)),
                   jars={path.name: digest(path) for path in sorted((home / "lib").glob("*.jar"))},
                   limitation="Synthetic source games and operator utterances; no physical phone, browser or human acceptance")
@@ -369,7 +388,8 @@ def main():
         try:
             for number, (profile, seed) in enumerate(args.seed, 1):
                 for variant in dict.fromkeys(args.variant or VARIANTS):
-                    result = sample(home, root / f"seed-{number}-{profile}-{variant}", seed, profile, env, variant, observer)
+                    result = sample(home, root / f"seed-{number}-{profile}-{variant}", seed, profile, env, variant, observer,
+                                    args.turn_timeout_seconds)
                     report["results"].append(result)
                     write(root / "result.json", report)
                     print(json.dumps(dict(seed=number, profile=profile, variant=variant,

@@ -12,7 +12,7 @@ import {validateGearView,validateTrainingView} from './campaign-gear-contract.mj
 
 export function validateCampaignView(view) {
   if (view === null) return null;
-  if (!view || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
+  if (!view || Object.hasOwn(view,'speechReceived') || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
     || !['DRAFT','REJECTED','PLAY','HANDOFF'].includes(view.phase)) throw Error('INVALID_RESPONSE');
   if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {
@@ -37,6 +37,25 @@ export function validateCampaignView(view) {
   validateSpellView(view);
   validateReferenceCards(view);
   return view;
+}
+// ADR-0088: this temporary marker belongs only to an exact speech-check read.
+export function speechProjection(input,result) {
+  const view = result.view, check = input.checkSpeech;
+  if (Object.hasOwn(result,'speechReceived')) throw Error('INVALID_RESPONSE');
+  if (!view || !Object.hasOwn(view,'speechReceived')) return {view,received:false};
+  if (Object.keys(input).sort().join(',') !== 'checkSpeech,gameId'
+    || typeof input.gameId !== 'string' || !/^[a-f0-9]{32}$/.test(input.gameId) || result.gameId !== input.gameId
+    || !check || Object.keys(check).sort().join(',') !== 'expected,input,operation,seat,verb'
+    || typeof check.operation !== 'string' || !/^[a-f0-9]{32}$/.test(check.operation)
+    || !Number.isSafeInteger(check.expected) || check.expected < 0 || !/^p[1-4]$/.test(check.seat) || check.verb !== 'SPEAK'
+    || !check.input || typeof check.input !== 'object' || Array.isArray(check.input)
+    || Object.keys(check.input).sort().join(',') !== 'confirmed,line' || typeof check.input.confirmed !== 'boolean'
+    || check.input.line?.kind !== 'QUESTION' && check.input.confirmed !== true
+    || check.input.line?.seat !== check.seat || view.speechReceived !== true || view.phase !== 'PLAY'
+    || view.seat !== check.seat || view.revision !== check.expected + 1) throw Error('INVALID_RESPONSE');
+  validateLine(check.input.line);
+  const {speechReceived,...projection} = view;
+  return {view:projection,received:true};
 }
 function validateContent(view) {
   if (view.phase === 'HANDOFF') return;

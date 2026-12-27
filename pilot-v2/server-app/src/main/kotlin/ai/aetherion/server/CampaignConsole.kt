@@ -28,10 +28,10 @@ internal fun campaignResponse(args: Array<String>, content: ByteArray): String {
             require(it.isTextual && it.textValue().matches(Regex("[a-f0-9]{32}")))
             it.textValue()
         }
-        val page = PersonalPageRequest.parse(tree, gameId)
-        val cmd = if (tree.isEmpty || page != null) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
+        val read = CampaignRead.parse(tree, gameId)
+        val cmd = if (read != null) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
         val directory = Files.createDirectories(Path.of(args[2]))
-        campaignRequest(Path.of(args[1]), directory, cmd, gameId, page)
+        campaignRequest(Path.of(args[1]), directory, cmd, gameId, read)
     } catch (_: StorageFailure.Conflict) {
         errorResponse(409)
     } catch (_: JsonProcessingException) {
@@ -51,7 +51,7 @@ private fun campaignRequest(
     directory: Path,
     command: CampaignCommand?,
     gameId: String?,
-    page: PersonalPageRequest?,
+    read: CampaignRead?,
 ): Map<String, Any?> {
     val id = CampaignId("table")
     val random = SecureRandom()
@@ -66,9 +66,9 @@ private fun campaignRequest(
             val recall = gameRecall(directory, current)
             val audit = architectJournal(directory, command, current)
             val turns = TurnDispatcher(storage, pin, model, catalog, dice, recall, audit)
-            val view = turns.handle(id, command, page)
+            val view = turns.handle(id, command, read)
             val latest = storage.gameId(id)
-            verifyGame(gameId.takeIf { page != null }, latest)
+            verifyGame(gameId.takeIf { read != null }, latest)
             response(referenceView(view, catalog), latest)
         }
     }
@@ -98,5 +98,19 @@ private fun requestStory(role: ai.aetherion.ai.StoryRole, context: String): Stri
     throw StorageFailure.Unavailable("Story service unavailable", failure)
 }
 
-private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, page: PersonalPageRequest?) =
-    if (command == null) read(id, page) else dispatch(id, command)
+private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, query: CampaignRead?) =
+    if (query != null) read(id, query.page, query.speech) else dispatch(id, requireNotNull(command))
+
+private data class CampaignRead(val page: PersonalPageRequest? = null, val speech: CampaignCommand? = null) {
+    companion object {
+        fun parse(body: ObjectNode, gameId: String?): CampaignRead? {
+            if (body.isEmpty) return CampaignRead()
+            if (!body.has("checkSpeech")) return PersonalPageRequest.parse(body, gameId)?.let { CampaignRead(page = it) }
+            val candidate = body.path("checkSpeech")
+            require(gameId != null && body.size() == 1 && candidate.isObject)
+            val speech = trialJson.treeToValue(candidate, CampaignCommand::class.java)
+            require(speech.verb == CampaignVerb.SPEAK)
+            return CampaignRead(speech = speech)
+        }
+    }
+}

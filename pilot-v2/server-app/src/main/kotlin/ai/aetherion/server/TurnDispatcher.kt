@@ -54,6 +54,11 @@ internal data class CampaignCommand(
 
     fun repeatOf(current: CampaignSessionV1?) = current != null && current.receipts.last() == operation && current.lastDigest == digest()
 
+    fun acknowledgedBy(current: CampaignSessionV1): Boolean {
+        if (verb != CampaignVerb.SPEAK || current.phase != CampaignPhase.PLAY || seat != current.active) return false
+        return expected == current.revision - 1 && repeatOf(current)
+    }
+
     fun text(key: String) = requireNotNull(input.path(key).textValue())
 
     fun fields(vararg names: String) {
@@ -74,13 +79,14 @@ internal class TurnDispatcher(
     private val battle by lazy { CampaignBattle(catalog, dice) }
     private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit) }
 
-    fun read(id: CampaignId, page: PersonalPageRequest? = null): Map<String, Any?>? {
+    fun read(id: CampaignId, page: PersonalPageRequest? = null, speech: CampaignCommand? = null): Map<String, Any?>? {
         val game = storage.load(id)?.let(::checkedSnapshot)
         if (page != null) {
             if (game?.finale != null) conflict()
             page.check(game?.base ?: conflict())
         }
-        return game?.publicView(battle, page)
+        val view = game?.publicView(battle, page) ?: return null
+        return if (speech != null && speech.acknowledgedBy(game.base)) view + ("speechReceived" to true) else view
     }
 
     private fun verifiedSnapshot(save: CampaignSave): CampaignSessionV2 {

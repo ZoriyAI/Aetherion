@@ -6,6 +6,7 @@ CLI calls use fresh JVMs; --stream reuses a JVM until the explicit evening resta
 """
 import hashlib
 import json
+import math
 import os
 import runpy
 import select
@@ -75,22 +76,42 @@ class Provider(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 class Table(Probe):
+    def __init__(self, home, folder, env, model, *, stream_timeout_seconds=60):
+        assert math.isfinite(stream_timeout_seconds) and stream_timeout_seconds > 0
+        super().__init__(home, folder, env, model)
+        self.stream_timeout_seconds = stream_timeout_seconds
+
     def restart(self):
         process = getattr(self, "process", None)
         if process is not None:
             process.stdin.close()
-            assert process.wait(timeout=15) == 0
-            process.stdout.close()
-            self.stderr.close()
-            self.process = None
+            try:
+                try:
+                    assert process.wait(timeout=15) == 0
+                except subprocess.TimeoutExpired:
+                    # Only this Table's child is stopped; never search by port or process name.
+                    process.terminate()
+                    try:
+                        process.wait(timeout=15)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=15)
+                    raise
+            finally:
+                if process.poll() is not None:
+                    process.stdout.close()
+                    self.stderr.close()
+                    self.process = None
 
-    def read_exact(self, size):
-        data, deadline = bytearray(), time.monotonic() + 60
+    def read_exact(self, size, deadline):
+        data = bytearray()
         while len(data) < size:
             remaining = deadline - time.monotonic()
             assert remaining > 0 and select.select([self.process.stdout], [], [], remaining)[0], "stream timeout"
+            assert time.monotonic() < deadline, "stream timeout"
             part = os.read(self.process.stdout.fileno(), size - len(data))
             assert part, "stream closed before complete response"
+            assert time.monotonic() < deadline, "stream timeout"
             data.extend(part)
         return bytes(data)
 
@@ -107,11 +128,12 @@ class Table(Probe):
             self.sequence = 0
         self.sequence += 1
         body = json.dumps(payload).encode()
+        deadline = time.monotonic() + self.stream_timeout_seconds
         self.process.stdin.write(struct.pack(">II", self.sequence, len(body)) + body)
         self.process.stdin.flush()
-        sequence, size = struct.unpack(">II", self.read_exact(8))
+        sequence, size = struct.unpack(">II", self.read_exact(8, deadline))
         assert sequence == self.sequence and 0 < size <= 262144
-        data = json.loads(self.read_exact(size))
+        data = json.loads(self.read_exact(size, deadline))
         assert data["status"] == expected, (payload.get("verb"), expected, data)
         if expected != 200:
             assert data == dict(status=expected, view=None)
