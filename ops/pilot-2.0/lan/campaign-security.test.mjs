@@ -62,6 +62,7 @@ test('verified run.sh launch preserves server AI and Jev config paths without br
     const paths = ['/', '/campaign', '/health', ... (await readdir(client))
       .filter(name => /^campaign[-a-z]*\.(mjs|css)$/.test(name)).map(name => '/client/' + name)];
     assert.ok(paths.includes('/client/campaign-gear-words.mjs'));
+    assert.ok(paths.includes('/client/campaign-service-log.mjs'));
     assert.ok(paths.includes('/client/campaign-gear-contract.mjs'));
     assert.ok(paths.includes('/client/campaign-purchase.mjs'));
     assert.ok(paths.includes('/client/campaign-journey.mjs'));

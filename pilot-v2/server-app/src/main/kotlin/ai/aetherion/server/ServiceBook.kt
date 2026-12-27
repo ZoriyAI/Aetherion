@@ -14,6 +14,11 @@ internal data class ServiceTerms(val person: String, val work: String, val asset
         if (asset.isNotEmpty()) asset.publicLine(80)
     }
 
+    fun mentionedIn(normalized: String): Boolean {
+        val name = Regex.escape(SceneResidents.normalizeName(person))
+        return Regex("(?<![\\p{L}\\p{N}_])$name(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+    }
+
     fun describe(): String {
         val tool = if (asset.isEmpty()) "" else " В собственности исполнителя — $asset."
         val cost = if (rate == WorkRate.FAVOR) "Без оплаты." else "Плата за сутки — " + rate.cp + " медных."
@@ -57,6 +62,12 @@ internal data class ServiceContact(
 @JvmRecord
 internal data class Hire(val operation: String, val revision: Long, val contact: String, val minute: Long) {
     fun remaining(now: Long) = (DAY_MINUTES - (now - minute)).coerceAtLeast(0)
+}
+
+internal fun Worker.summary(now: Long): String {
+    val remaining = contract.remaining(now)
+    val status = if (remaining == 0L) "Срок истёк." else "Осталось $remaining мин."
+    return entry.terms.describe() + " По договору оплачено " + entry.terms.rate.cp + " медных. " + status
 }
 
 /** Only an immediate, identical request by the same seat may reopen the terms. No text duplication. */
@@ -104,16 +115,6 @@ internal data class ServiceBook(
                 "remainingMinutes" to hire.remaining(now),
             ),
         )
-    }
-
-    fun summary(seat: String, now: Long): String {
-        val personal = personal(seat)
-        val last = personal.last()
-        val remaining = last.remaining(now)
-        val status = if (remaining == 0L) "Срок истёк." else "Осталось $remaining мин."
-        val terms = contacts.getValue(last.contact).terms
-        val prefix = if (personal.size > 1) "Последний из " + personal.size + " договоров. " else ""
-        return prefix + terms.describe() + " По договору оплачено " + terms.rate.cp + " медных. " + status
     }
 
     fun validate(game: CampaignSessionV2) {
@@ -175,6 +176,6 @@ internal fun CampaignSessionV2.confirmHire(cmd: CampaignCommand): CampaignSessio
     require(actor().canHandleGear() && entry.affordable(this) && !book.active(entry.key(), minute))
     val hire = Hire(cmd.operation, cmd.expected + 1, entry.key(), minute)
     val next = book.copy(contracts = book.contracts + hire, pending = null)
-    val answer = Narration(NarrationKind.ANSWER, next.summary(cmd.seat, minute), "")
+    val answer = Narration(NarrationKind.ANSWER, Worker(hire, entry).summary(minute), "")
     return copy(base = base.copy(answer = answer, pending = null, lastRoll = null), activity = null, services = next)
 }

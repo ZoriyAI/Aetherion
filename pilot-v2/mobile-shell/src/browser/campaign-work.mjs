@@ -1,3 +1,4 @@
+import {serviceLogRecord} from './campaign-service-log.mjs';
 import {hireReceipt} from './campaign-hire.mjs';
 import {fact} from './campaign-forms.mjs';
 const recipients = ['resident:opening','resident:second','resident:third'];
@@ -66,6 +67,8 @@ function workReceipt(detail,receipt,kit,t) {
 // The active seat can read the accepted record even while the model or network is unavailable.
 export function serviceRecord(parent,env) {
   const {client,add,t} = env;
+  if (client.view.phase !== 'PLAY') return;
+  if (client.view.serviceLog) return serviceLogRecord(parent,env);
   const {lastHire,lastWork} = client.view;
   if (!lastHire && !lastWork) return;
   const detail = add(parent,'details');

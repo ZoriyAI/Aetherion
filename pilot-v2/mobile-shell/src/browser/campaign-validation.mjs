@@ -1,3 +1,4 @@
+import {validateServiceLog} from './campaign-service-log.mjs';
 import {validateWorkView} from './campaign-work.mjs';
 import {validateHireView} from './campaign-hire.mjs';
 import {validateParleyView} from './campaign-parley.mjs';
@@ -19,6 +20,7 @@ export function validateCampaignView(view) {
   validatePurchaseView(view);
   validateHireView(view);
   validateWorkView(view);
+  validateServiceLog(view);
   validateJourneyView(view);
   validateContent(view);
   validateSceneAdditions(view);

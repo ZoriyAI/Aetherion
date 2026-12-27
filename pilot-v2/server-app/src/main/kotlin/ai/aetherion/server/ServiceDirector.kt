@@ -23,7 +23,7 @@ internal class ServiceTopics(private val game: CampaignSessionV2, line: HeroLine
 
     fun questions() = buildMap {
         putAll(witnesses())
-        if (game.personalWork() != null) put("MY_WORK", "Моё последнее поручение исполнителю. Готовность, остаток срока, получатель.")
+        if (game.personalWork() != null) put("MY_WORK", "Мои поручения исполнителям. Готовность, остаток срока, получатель.")
         if (!game.services?.personal(
                 game.base.active,
             ).isNullOrEmpty()
@@ -40,9 +40,10 @@ internal class ServiceDirector(private val architect: ArchitectGeneration) {
     fun resolve(game: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand, topic: String): CampaignSessionV2 {
         val topics = ServiceTopics(game, line)
         require(topic in if (line.kind == MoveKind.QUESTION) topics.questions() else topics.witnesses())
-        if (topic == "MY_WORK") return game.notifyClient(requireNotNull(game.personalWork()).answer())
+        if (topic == "MY_WORK" || topic == "MY_HIRES") {
+            return game.notifyClient(PersonalServiceLog(game).answer(line, topic == "MY_WORK"))
+        }
         val book = game.services ?: ServiceBook()
-        if (topic == "MY_HIRES") return game.notifyClient(book.summary(line.seat, game.minute))
         val witness = topics.witness ?: return game.notifyClient("У кого вы хотите узнать об исполнителе?")
         val known = book.knownTo(line.seat, witness, game.here())
         val previous = book.previous(game.base, cmd)?.let { known[it] }

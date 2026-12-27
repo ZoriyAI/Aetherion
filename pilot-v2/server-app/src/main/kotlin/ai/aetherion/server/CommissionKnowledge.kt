@@ -24,7 +24,11 @@ internal fun CampaignSessionV2.personalWork(): PersonalWork? {
     val workers = providers()
     val order = book.orders.lastOrNull { workers.getValue(it.task.hire).entry.client == base.active } ?: return null
     val provider = workers.getValue(order.task.hire).entry
-    val status = book.results[order.key()]?.status ?: WorkStatus.RUNNING
+    return workDetail(order, provider)
+}
+
+internal fun CampaignSessionV2.workDetail(order: WorkOrder, provider: ServiceContact): PersonalWork {
+    val status = commissions?.results?.get(order.key())?.status ?: WorkStatus.RUNNING
     val name = district(provider.place).resident(order.task.recipient)
     return PersonalWork(provider.terms.person, name, provider.terms.work, status, (order.due() - minute).coerceAtLeast(0))
 }

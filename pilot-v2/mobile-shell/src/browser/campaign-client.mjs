@@ -1,3 +1,4 @@
+import {readServicePage} from './campaign-service-log.mjs';
 import {workInput,workFields,legalWork,workDecision} from './campaign-work.mjs';
 import {hireInput,hireFields,legalHire,hireDecision} from './campaign-hire.mjs';
 import {parleyDecision} from './campaign-parley.mjs';
@@ -69,7 +70,9 @@ async function campaignResponse(input, fetcher, signal) {
   if (!result || result.status !== response.status || !Object.hasOwn(result,'view') || input.operation && result.view === null) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(result,'gameId') && (!validGameId(result.gameId) || result.view === null)
     || Object.hasOwn(input,'gameId') && result.gameId !== input.gameId) throw Error('INVALID_RESPONSE');
-  return {...result,view:validateCampaignView(result.view)};
+  const view = validateCampaignView(result.view);
+  if (!Object.hasOwn(input,'servicePage') && view?.serviceLog && view.serviceLog.page !== 1) throw Error('INVALID_RESPONSE');
+  return {...result,view};
 }
 
 export class CampaignClient {
@@ -86,6 +89,9 @@ export class CampaignClient {
     this.pending = null;
     this.gameId = null;
     this.storageFault = false;
+    this.serviceFault = null;
+    this.serviceOpen = false;
+    this.serviceTarget = null;
     try { this.pending = validateRecovery(JSON.parse(storage?.getItem('p2campaignOperation') ?? 'null')); }
     catch { this.storageFault = true; }
     this.gameId = this.pending?.gameId ?? null;
@@ -94,6 +100,7 @@ export class CampaignClient {
     try { this.storage?.setItem('p2campaignOperation', JSON.stringify(this.pending)); }
     catch { this.storageFault = true; }
   }
+  async servicePage(page) { return readServicePage(this,page,campaignResponse); }
   async resume() {
     if (this.busy) return false;
     return this.perform({});
@@ -155,6 +162,9 @@ export class CampaignClient {
     if (previous && (!view || view.revision < previous.revision
       || view.revision === previous.revision && (view.seat !== previous.seat || view.phase !== previous.phase))) {
       throw Error('INVALID_RESPONSE');
+    }
+    if (!previous || previous.seat !== view?.seat || previous.revision !== view?.revision || view?.phase !== 'PLAY') {
+      this.serviceOpen = false; this.serviceFault = null; this.serviceTarget = null;
     }
     this.gameId = gameId;
     this.view = view;

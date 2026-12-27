@@ -613,3 +613,22 @@ for (const locale of ['RU','EN']) {
     assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{contact,priceCp:0}});
   });
 }
+
+for (const locale of ['RU','EN']) test(`${locale} personal service list reuses disclosure, exact numbers and page controls without duplicate latest receipts`,()=>{
+  const entry={kind:'WORK',number:2,person:'Worker Two',work:'Arrange records',place:'Port',minute:6,remainingMinutes:10,beneficiary:'Keeper',minutes:10,status:'RUNNING'};
+  const hires=Array.from({length:5},(_,i)=>({kind:'HIRE',number:i+1,person:'Worker '+i,work:'Attend lamps',place:'Port',minute:1,remainingMinutes:i?1400:0,priceCp:20}));
+  const ctx=context({...base('FIGHTER'),sheet,serviceLog:{page:1,pages:2,total:7,running:1,entries:[entry,...hires]},lastWork:entry,lastHire:hires[1]},locale);
+  const reads=[];ctx.client.servicePage=async page=>reads.push(page);ctx.draw();
+  const record=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.id==='service-record');assert.equal(record.tagName,'details');
+  assert.ok(record.textContent.includes(words[locale].serviceLog));assert.ok(record.textContent.includes(words[locale].WORK_RUNNING));
+  assert.equal(record.textContent.split('Worker Two').length-1,1);assert.equal(walk(record).filter(node=>node.attributes['data-service-kind']).length,6);
+  const prev=walk(record).find(node=>node.id==='service-page-prev'),next=walk(record).find(node=>node.id==='service-page-next');
+  assert.equal(prev.disabled,true);assert.equal(next.disabled,false);next.onclick();assert.deepEqual(reads,[2]);
+  assert.ok(record.textContent.includes(words[locale].serviceNumber+' 2'));record.open=true;record.ontoggle();assert.equal(ctx.client.serviceOpen,true);
+  ctx.client.view={...ctx.client.view,serviceLog:{page:2,pages:2,total:7,running:1,entries:[{...entry,status:'DONE',remainingMinutes:0}]}};ctx.draw();
+  const second=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.id==='service-record');assert.equal(second.open,true);
+  assert.ok(second.textContent.includes(words[locale].WORK_DONE));assert.equal(second.textContent.includes(words[locale].workLeft),false);
+  ctx.client.serviceFault='offline';ctx.client.serviceTarget=1;ctx.draw();
+  const retry=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.id==='service-page-retry');assert.ok(retry);retry.onclick();assert.deepEqual(reads,[2,1]);
+  ctx.client.view={phase:'HANDOFF',revision:5,seat:'p2'};ctx.draw();assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes('Worker'),false);assert.equal(walk(ctx.nodes.get('campaign-sheet')).some(node=>node.id==='service-record'),false);
+});

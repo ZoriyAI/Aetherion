@@ -60,9 +60,7 @@ internal class CommissionDirector(private val game: CampaignSessionV2) {
 
     private fun matchesWorker(normalized: String, selected: String): Boolean {
         val named = game.providers().filterValues { worker ->
-            val person = Regex.escape(SceneResidents.normalizeName(worker.entry.terms.person))
-            worker.entry.client == game.base.active &&
-                Regex("(?<![\\p{L}\\p{N}_])$person(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+            worker.entry.client == game.base.active && worker.entry.terms.mentionedIn(normalized)
         }
         if (named.isEmpty()) return workers.size == 1
         return selected in named && named.values.map { it.entry.key() }.distinct().size == 1

@@ -25,9 +25,10 @@ internal fun campaignConsole(args: Array<String>) {
             require(it.isTextual && it.textValue().matches(Regex("[a-f0-9]{32}")))
             it.textValue()
         }
-        val cmd = if (tree.isEmpty) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
+        val page = ServicePageRequest.parse(tree, gameId)
+        val cmd = if (tree.isEmpty || page != null) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
         val directory = Files.createDirectories(Path.of(args[2]))
-        campaignRequest(Path.of(args[1]), directory, cmd, gameId)
+        campaignRequest(Path.of(args[1]), directory, cmd, gameId, page)
     } catch (_: StorageFailure.Conflict) {
         errorResponse(409)
     } catch (_: JsonProcessingException) {
@@ -42,7 +43,13 @@ internal fun campaignConsole(args: Array<String>) {
 
 private fun errorResponse(code: Int) = mapOf("status" to code, "view" to null)
 
-private fun campaignRequest(file: Path, directory: Path, command: CampaignCommand?, gameId: String?): Map<String, Any?> {
+private fun campaignRequest(
+    file: Path,
+    directory: Path,
+    command: CampaignCommand?,
+    gameId: String?,
+    page: ServicePageRequest?,
+): Map<String, Any?> {
     val id = CampaignId("table")
     val random = SecureRandom()
     val dice = DicePort { random.nextInt(it.value) + 1 }
@@ -55,8 +62,10 @@ private fun campaignRequest(file: Path, directory: Path, command: CampaignComman
             val recall = gameRecall(directory, current)
             val audit = architectJournal(directory, command, current)
             val turns = TurnDispatcher(storage, pin, model, catalog, dice, recall, audit)
-            val view = turns.handle(id, command)
-            response(view, storage.gameId(id))
+            val view = turns.handle(id, command, page)
+            val latest = storage.gameId(id)
+            verifyGame(gameId.takeIf { page != null }, latest)
+            response(view, latest)
         }
     }
 }
@@ -85,4 +94,5 @@ private fun requestStory(role: ai.aetherion.ai.StoryRole, context: String): Stri
     throw StorageFailure.Unavailable("Story service unavailable", failure)
 }
 
-private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?) = if (command == null) read(id) else dispatch(id, command)
+private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, page: ServicePageRequest?) =
+    if (command == null) read(id, page) else dispatch(id, command)
