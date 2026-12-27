@@ -14,7 +14,7 @@ internal class CampaignPlay(
     recall: EpisodeRecall?,
     private val audit: DraftAudit,
 ) {
-    private val speech = CampaignSpeech(director, recall, engine, audit)
+    private val speech = CampaignSpeech(director, recall, engine, audit, GmReferences(catalog))
     private val fight = CampaignOrders(engine, director)
     private val partyOrders = PartyOrders(engine, director)
 

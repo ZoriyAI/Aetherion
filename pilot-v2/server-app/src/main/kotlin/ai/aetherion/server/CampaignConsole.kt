@@ -56,8 +56,9 @@ private fun campaignRequest(
     val id = CampaignId("table")
     val random = SecureRandom()
     val dice = DicePort { random.nextInt(it.value) + 1 }
-    val model = campaignDirector(StoryPort(::requestStory), command?.verb)
     return SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
+        val local = KnowledgeDirector(StoryPort(::requestStory), catalog, file)
+        val model = campaignDirector(local, command?.verb)
         val pin = CampaignCatalogPin(catalog.identity.snapshotSha256, catalog.identity.registrySha256)
         SqliteCampaignStorageAdapter(directory.resolve("campaign.sqlite"), directory.resolve("backups")).use { storage ->
             val current = storage.gameId(id)

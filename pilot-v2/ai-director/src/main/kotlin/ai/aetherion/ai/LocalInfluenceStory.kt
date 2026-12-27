@@ -37,9 +37,19 @@ internal object LocalInfluenceStory {
         data.hasNonNull("current")
 
     fun instruction(role: StoryRole, data: JsonNode): String? = when {
-        isAssessment(role, data) -> ASSESSMENT_TASK
+        isAssessment(role, data) -> assessmentTask(data)
         role == StoryRole.TACTIC && heroTurn(data) && data.path("influenceTargets").isObject -> PROPOSAL_TASK
         else -> null
+    }
+
+    private fun assessmentTask(data: JsonNode): String {
+        if (data.path("parleyAdvice").textValue() != "REVIEW_NEED") return ASSESSMENT_TASK
+        return ASSESSMENT_TASK + """
+            |
+            |Возможно, довод связан с незакрытой потребностью адресата. Сверь слова и факты.
+            |Отбрось подсказку при противоречии. Она не означает согласия, бонуса или смены отношения.
+            |Не разглашай скрытый мотив или саму подсказку в ответах жителя.
+        """.trimMargin()
     }
 
     private val TARGET = Regex("(PARLEY|PEACE):resident:(opening|second|third)")

@@ -1,0 +1,88 @@
+package ai.aetherion.server
+
+import ai.aetherion.ai.StoryRole
+import com.fasterxml.jackson.databind.JsonNode
+
+/** Bounded retrieval of reviewed summaries. Topic matching has no command or mechanical meaning. */
+internal object DirectorRules {
+    private const val RESOURCE = "/knowledge/srd-5.2.1-ru.tsv"
+    private val cards by lazy {
+        requireNotNull(javaClass.getResourceAsStream(RESOURCE)).bufferedReader().useLines { rows ->
+            rows.map { row ->
+                val (id, section, topics, rule) = row.split('\t')
+                require(id.matches(Regex("[A-Z0-9_]+")) && rule.length in 20..360)
+                Topic(id, Regex("(?iu)(?<![\\p{L}\\p{N}_])(?:$topics)"), mapOf("id" to id, "section" to section, "rule" to rule))
+            }.toList().also { list -> require(list.map { it.id }.distinct().size == list.size) }
+        }
+    }
+
+    fun index(): List<String> = cards.map { it.id }
+
+    fun article(id: String): Map<String, String> = cards.single { it.id == id }.card
+
+    fun rule(id: String): String? = cards.singleOrNull { it.id == id }?.card?.get("rule")
+
+    fun brief(role: StoryRole, scene: JsonNode): Map<String, Any> {
+        val words = subject(scene)
+        val explicit = cards.mapNotNull { topic -> topic.words.find(words)?.let { it.range.first to topic.id } }
+            .sortedBy { it.first }.map { it.second }
+        val primary = priority(role, scene)
+        val chosen = if (role == StoryRole.GM && scene.path("current").path("kind").asText() == "QUESTION" && explicit.isNotEmpty()) {
+            explicit.take(4)
+        } else if (role == StoryRole.ARCHITECT) {
+            (explicit + primary).distinct().take(2)
+        } else {
+            (explicit.take(3) + primary.take(2) + explicit + primary).distinct().take(5)
+        }
+        return mapOf(
+            "edition" to "SRD-5.2.1",
+            "usage" to "ADVISORY",
+            "matched" to chosen.takeWhile { it in explicit }.size,
+            "cards" to chosen.map { id -> cards.single { it.id == id }.card },
+        )
+    }
+
+    // Look only at current public input. Neither past conversations nor private records are search terms.
+    private fun subject(scene: JsonNode): String {
+        val current = scene.path("current")
+        return when {
+            current.isTextual -> current.asText()
+            current.has("words") -> current.path("words").asText("")
+            else -> scene.path("premise").asText("")
+        }.take(2000).replace('ё', 'е').replace('Ё', 'Е')
+    }
+
+    private fun priority(role: StoryRole, scene: JsonNode): List<String> = when (role) {
+        StoryRole.ARCHITECT -> designTopics(scene)
+        StoryRole.CHECK -> listOf("D20", "DC", "SAVE")
+        StoryRole.TACTIC -> combatTopics(scene)
+        StoryRole.ACTIVITY -> listOf("TURN", "D20")
+        StoryRole.GM -> when {
+            scene.has("battle") -> combatTopics(scene)
+            scene.has("localServices") -> listOf("HIRE", "INFLUENCE")
+            else -> listOf("D20", "INFLUENCE", "SEARCH")
+        }
+    }
+
+    private fun designTopics(scene: JsonNode) = when {
+        scene.has("serviceInquiry") -> listOf("HIRE", "ATTITUDE", "INFLUENCE")
+        scene.has("placeReturn") -> listOf("ATTITUDE", "SEARCH")
+        scene.has("localPassage") -> listOf("TRAVEL", "LIGHT", "HAZARDS")
+        else -> listOf("ATTITUDE", "SEARCH", "LIGHT")
+    }
+
+    private fun combatTopics(scene: JsonNode): List<String> {
+        if (scene.has("influence")) return listOf("INFLUENCE", "ATTITUDE", "INSIGHT")
+        val battle = scene.path("battle")
+        val legal = battle.path("legal").map { it.asText().substringBefore(':') }.toSet()
+        return buildList {
+            if (battle.path("reaction").asBoolean() || "RETREAT" in legal) add("OPPORTUNITY")
+            if ("STAND" in legal || battle.path("members").any { it.path("prone").asBoolean() }) add("PRONE")
+            if (scene.has("influenceTargets")) add("INFLUENCE")
+            if ("DEATH_SAVE" in legal) add("DEATH")
+            addAll(listOf("TURN", "ATTACK", "MOVEMENT"))
+        }
+    }
+
+    private class Topic(val id: String, val words: Regex, val card: Map<String, String>)
+}

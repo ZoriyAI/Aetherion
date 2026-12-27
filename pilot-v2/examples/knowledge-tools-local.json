@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "gm": true,
+  "architect": true,
+  "operatorMcp": false,
+  "dnd5eApi": false,
+  "open5e": false,
+  "gmTools": true,
+  "architectTools": true,
+  "rulesMcp": true,
+  "catalogMcp": true,
+  "architectIdeas": true
+}

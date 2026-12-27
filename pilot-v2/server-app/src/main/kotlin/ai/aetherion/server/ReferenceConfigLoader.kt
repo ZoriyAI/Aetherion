@@ -45,7 +45,7 @@ internal object ReferenceConfigLoader {
         }
     }
 
-    private fun localFile(path: String): ByteArray {
+    internal fun localFile(path: String): ByteArray {
         val file = Path.of(path)
         require(file.isAbsolute && file == file.normalize())
         var current = file.root

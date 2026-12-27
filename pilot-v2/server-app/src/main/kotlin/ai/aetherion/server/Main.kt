@@ -22,6 +22,7 @@ fun main(args: Array<String>) {
         "--campaign" to ::campaignConsole,
         "--campaign-stream" to ::campaignStreamConsole,
         "--catalog-search" to ::catalogSearchConsole,
+        "--mcp-server" to ::catalogMcpConsole,
         "--evening" to ::eveningConsole,
         "--inspect" to ::inspectRules,
         "--breath" to ::replayBreath,

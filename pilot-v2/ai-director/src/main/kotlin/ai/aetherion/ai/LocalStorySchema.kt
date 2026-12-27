@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 /** Role-scoped structured response contracts, independent of the HTTP transport. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (data.has("knowledgeMenu")) return listOf("request")
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
         val baseFields = baseFields(role, data)
@@ -21,6 +22,7 @@ internal object LocalStorySchema {
     }
 
     fun tokenLimit(role: StoryRole, data: JsonNode) = when {
+        data.has("knowledgeMenu") -> 72
         LocalWorkStory.isAssessment(role, data) -> 320
         LocalInfluenceStory.isAssessment(role, data) -> 320
         role == StoryRole.TACTIC || role == StoryRole.ACTIVITY -> 160
@@ -28,6 +30,12 @@ internal object LocalStorySchema {
     }
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (data.has("knowledgeMenu")) {
+            return mapOf("type" to "string", "enum" to data.required("knowledgeMenu").map { it.textValue() })
+        }
+        if (draftLimit(role, field, data)) {
+            return mapOf("type" to "string", "maxLength" to DRAFT_LIMITS.getValue(field))
+        }
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.fieldSchema(field, data)
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.fieldSchema(field, data)
         if (LocalInfluenceStory.isAssessment(role, data)) return LocalInfluenceStory.fieldSchema(field)
@@ -51,6 +59,13 @@ internal object LocalStorySchema {
     }
 
     private fun questionChoices(field: String, data: JsonNode): List<String>? {
+        if (data.has("articleKeys")) {
+            return when (field) {
+                "kind" -> listOf("ANSWER")
+                "reply" -> data.path("articleKeys").map { it.asText() }
+                else -> listOf("")
+            }
+        }
         if (field != "kind") return QUESTION_ENUMS[field]
         val market = data.path("marketTopics").fieldNames().asSequence()
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
@@ -62,6 +77,13 @@ internal object LocalStorySchema {
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
 
     private val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
+    private fun draftLimit(role: StoryRole, field: String, data: JsonNode) =
+        LocalPlaceHistoryStory.hasPast(role, data) && data.has("rulesReference") && field in DRAFT_LIMITS
+
+    private val DRAFT_LIMITS = mapOf(
+        "place" to 90, "person" to 40, "need" to 100, "opening" to 160, "central" to 110, "side" to 110,
+        "secondPerson" to 40, "thirdPerson" to 40, "secondNeed" to 100, "thirdNeed" to 100,
+    )
     private val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
     private val ACTIVITIES =
         setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD") +

@@ -16,7 +16,7 @@ const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(stat
 export function campaignEnvironment(source) {
   const environment = jvmEnvironment(source);
   for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE', 'AETHERION_RECALL',
-    'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG']) {
+    'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG', 'AETHERION_KNOWLEDGE_CONFIG']) {
     if (source[name] !== undefined) environment[name] = source[name];
   }
   if (source.AETHERION_STORY_METRICS === "1") environment.AETHERION_STORY_METRICS = "1";
@@ -26,14 +26,28 @@ export function campaignEnvironment(source) {
 // Optional features may report fixed status codes only. Never forward private JVM stderr.
 export function recallDiagnostics(stderr) {
   const degraded = /^EPISODE_RECALL status=DEGRADED reason=(?:VECTOR_LIBRARY_UNAVAILABLE|PYTHON_UNAVAILABLE|MODEL_UNAVAILABLE|TOKENIZER_UNAVAILABLE|SEARCH_FAILED)$/u;
-  const reference = /^REFERENCE status=DISABLED reason=(?:INVALID_CONFIG|LOOKUP_FAILED)$/u;
+  const reference = /^(?:REFERENCE|GM_REFERENCE|KNOWLEDGE) status=DISABLED reason=(?:INVALID_CONFIG|LOOKUP_FAILED)$/u;
   return stderr.split(/\r?\n/u).filter(line => degraded.test(line) || reference.test(line));
 }
 
 // Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
 export function campaignMetrics(stderr) {
+  const tool = /^KNOWLEDGE_TOOL role=(?:GM|ARCHITECT) tool=(?:MCP_RULES|MCP_CATALOG|LOCAL_IDEAS|OPEN5E|DND5E_API|NONE|SKIP) status=(?:OK|UNKNOWN|INVALID|SKIPPED|UNAVAILABLE)$/u;
   const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
-  return stderr.split(/\r?\n/u).filter(line => sample.test(line));
+  return stderr.split(/\r?\n/u).filter(line => sample.test(line) || jevMetric(line) || tool.test(line));
+}
+
+// Transport and acceptance are separate. An unavailable provider can leave usage unknown.
+function jevMetric(line) {
+  if (line.length > 220) return false;
+  if (/^JEV_ADVICE (?:accepted|abstained|unavailable)$/u.test(line)) return true;
+  const fields = /^JEV_METRIC calls=1 outcome=(success|transport_failure) latencyMs=(0|[1-9]\d{0,7}) inputTokens=(null|0|[1-9]\d{0,9}) outputTokens=(null|0|[1-9]\d{0,9}) cost=(null|(?:0|[1-9]\d{0,6})(?:\.\d{1,18})?) noulAnswers=(null|0|[1-9]\d{0,3})$/u.exec(line);
+  if (!fields) return false;
+  const [, outcome, latency, input, output, cost, answers] = fields;
+  const bounded = (value, max) => value === 'null' || Number(value) <= max;
+  if (Number(latency) > 86400000 || !bounded(input, 1e9) || !bounded(output, 1e9) || !bounded(answers, 1024)) return false;
+  if (cost !== 'null' && (Number(cost) > 1e6 || cost.startsWith('1000000.'))) return false;
+  return outcome === 'success' || [input, output, cost, answers].every(value => value === 'null');
 }
 
 export function campaignEnvelope(stdout) {

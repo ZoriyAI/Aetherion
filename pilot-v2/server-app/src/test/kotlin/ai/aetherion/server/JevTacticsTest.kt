@@ -69,12 +69,45 @@ internal class JevTacticsTest {
             "null", "{", answer + answer, answer.replace("20261216", "other"),
             answer.replace("0.98", "1.1"), answer.replace("0.98", "\"1\""), answer.replace("safety1", "invented"),
             answer.replace("0.98", "0.69").replace("0.70", "0.69"), answer.replace("pressure1", "pressure0"),
+            answer.replace("0.98", "1.000000000000000001"), answer.replace("0.2", "-1e-500"),
+            answer.replace("0.98", "0.699999999999999999").replace("0.70", "0.69"),
             answer.replace("0.2", "-1"), answer.replace("\"type\":\"noul\"", "\"type\":\"score\""),
         )
         for (response in invalid) {
             val port = JevTactics(gm) { response.toByteArray() }
             assertEquals(duel, port.propose(StoryRole.TACTIC, duel))
         }
+    }
+
+    @Test
+    fun distinctApproachTargetsDoNotCollapseIntoDistanceBlindAdvice() {
+        val scene = duel.replace(
+            "\"STRIKE\",\"DISENGAGE\"",
+            "\"APPROACH:p1\",\"APPROACH:p2\",\"STRIKE:p1\",\"DISENGAGE\"",
+        )
+        var calls = 0
+        val port = JevTactics(gm) {
+            calls++
+            null
+        }
+        assertEquals(scene, port.propose(StoryRole.TACTIC, scene))
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun questionsBindScoresToTheSameManeuverEvenWhenTheResponseOrderChanges() {
+        val port = JevTactics(gm) { body ->
+            val questions = trialJson.readTree(body)["questions"]
+            assertEquals("noul", questions["pressure0"]["type"].asText())
+            assertTrue(questions["safety1"]["instructions"].asText().startsWith("Does option k1 "))
+            val original = trialJson.readTree(answer)
+            val reversed = original["answers"].fields().asSequence().toList().reversed().associate { it.key to it.value }
+            trialJson.writeValueAsBytes(mapOf("model" to original["model"], "answers" to reversed))
+        }
+        val context = duel.replace("\"STRIKE\",\"DISENGAGE\"", "\"DISENGAGE\",\"STRIKE\"")
+        val advice = trialJson.readTree(port.propose(StoryRole.TACTIC, context))["tacticalAdvice"]
+        assertEquals(listOf("STRIKE"), advice["pressure"].map { it.asText() })
+        assertEquals(listOf("DISENGAGE"), advice["safety"].map { it.asText() })
     }
 
     @Test

@@ -16,6 +16,11 @@ internal class PartyTacticsBoundaryTest : PartyTacticsFixture() {
         npc("END_TURN")
         val history = requests.last()["turnHistory"]
         assertEquals("resident:second", history["actor"].asText())
+        val request = requests.last()
+        val battle = request["battle"]
+        val active = battle["members"].single { it["id"] == battle["acting"] }
+        assertEquals(active["name"], request["person"])
+        assertEquals(active["name"], battle["person"])
         assertEquals(1, history["round"].asInt())
         assertTrue(history["decisions"].isEmpty)
         assertTrue(faces.isEmpty())

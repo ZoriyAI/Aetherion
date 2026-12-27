@@ -33,6 +33,7 @@ internal class CampaignSpeech(
     private val recall: EpisodeRecall?,
     private val engine: CampaignBattle,
     audit: DraftAudit,
+    private val references: GmReferences? = null,
 ) {
     private val hire = ServiceDirector(ArchitectGeneration(director, audit))
     private val walk = LocalWalk(director, audit)
@@ -45,7 +46,7 @@ internal class CampaignSpeech(
         if (line.kind != MoveKind.QUESTION && actor != null) {
             require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
-        classify(state, line, cmd)?.let { return it }
+        localResponse(state, line, cmd)?.let { return it }
         val context = context(id, state, line)
         val raw = director.propose(StoryRole.GM, context)
         if (line.kind == MoveKind.QUESTION) {
@@ -65,6 +66,11 @@ internal class CampaignSpeech(
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
+    private fun localResponse(state: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand): CampaignSessionV2? {
+        val record = PersonalPromiseQuestion.answer(state, line) ?: return classify(state, line, cmd)
+        return state.copy(base = state.base.respond(line, director, "", record))
+    }
+
     private fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine): String {
         val visible = state.withoutPrivateAid()
         val base = visible.base
@@ -79,6 +85,7 @@ internal class CampaignSpeech(
         state.includeLocalChange(tree)
         if (line.kind == MoveKind.QUESTION) {
             state.addQuestionTopics(tree, engine, line)
+            references?.forQuestion(tree, line) { state.publicView(engine) }
         }
         if (state.battle != null) tree.put("duelClosed", true)
         tree.set<ObjectNode>("people", trialJson.valueToTree(state.residents.publicPeople(base.story.world)))

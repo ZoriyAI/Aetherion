@@ -62,14 +62,22 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         return game.copy(base = game.base.copy(answer = answer))
     }
 
+    // Keep the public encounter card unchanged. TACTIC identifies the actual acting resident.
+    private fun tacticalView(game: CampaignSessionV2, current: PartyResult, person: String?, candidates: List<String>) =
+        current.view(game).toMutableMap().apply {
+            put("legal", candidates)
+            if (current.npc) put("person", requireNotNull(person))
+        }
+
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
         val story = game.withoutPrivateAid().base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
         val candidates = PartyTactics.candidates(current)
+        val person = actor?.let { game.residents.person(it, story.world) }
         val scene = mutableMapOf<String, Any?>(
-            "person" to actor?.let { game.residents.person(it, story.world) },
+            "person" to person,
             "need" to actor?.let { game.residents.need(it, story.world) },
-            "battle" to (current.view(game) + ("legal" to candidates)),
+            "battle" to tacticalView(game, current, person, candidates),
             "current" to line,
             "recent" to story.history.takeLast(3),
         )

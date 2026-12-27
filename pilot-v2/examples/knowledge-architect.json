@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "gm": false,
+  "architect": true,
+  "operatorMcp": false,
+  "dnd5eApi": false,
+  "open5e": false
+}

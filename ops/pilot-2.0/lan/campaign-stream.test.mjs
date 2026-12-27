@@ -162,13 +162,16 @@ test('a repeated prior response number cannot satisfy the second operation', asy
 });
 
 test('timeout closes one accepted attempt; committed response loss is never resubmitted', async () => {
-  const f = await fixture(), run = campaignStreamRunner(f.home, process.env, {...limits,timeout:120});
+  // Include real process startup in the normal fixture budget. The timeout case never replies.
+  const f = await fixture(), run = campaignStreamRunner(f.home, process.env, limits);
   try {
     await assert.rejects(run(f.a,bytes({mode:'timeout'})),{status:503});
     await assert.rejects(run(f.a,bytes({mode:'commit-exit'})),{status:503});
     const reply = await run(f.a,bytes({}));
     assert.equal(reply.view.committed,'once');
-    assert.equal((await readFile(join(f.a,'requests'),'utf8')).trim().split('\n').length,3);
+    const attempts = (await readFile(join(f.a,'requests'),'utf8')).trim().split('\n');
+    assert.deepEqual(attempts.map(line => JSON.parse(Buffer.from(line,'base64').toString('utf8'))),
+      [{mode:'timeout'}, {mode:'commit-exit'}, {}]);
   } finally { await run.close(); }
 });
 

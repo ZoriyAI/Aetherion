@@ -60,7 +60,7 @@ internal fun referenceView(
     }
 }
 
-private fun sheetReferences(view: Map<String, Any?>): Map<BlueprintId, CatalogDomain> = buildMap {
+internal fun sheetReferences(view: Map<String, Any?>): Map<BlueprintId, CatalogDomain> = buildMap {
     val weapon = (view["equippedWeapon"] as? Map<*, *>)?.get("id") as? String
     if (weapon != null) put(BlueprintId(weapon), CatalogDomain.WEAPON)
     for (spell in (view["selectedSpells"] as? List<*>).orEmpty()) {

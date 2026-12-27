@@ -188,3 +188,18 @@ test('reference diagnostics never forward paths, arbitrary text or provider resp
   const bad = [safe[0]+' /private/config', 'other '+safe[1], 'REFERENCE status=DISABLED reason=not-safe'];
   assert.deepEqual(recallDiagnostics([...safe,...bad].join('\n')),safe);
 });
+
+test('Jev transport and advice are counted separately without forwarding untrusted fields', () => {
+  const sent = 'JEV_METRIC calls=1 outcome=success latencyMs=12 inputTokens=594 outputTokens=72 cost=0.000012474 noulAnswers=2';
+  const failed = 'JEV_METRIC calls=1 outcome=transport_failure latencyMs=4000 inputTokens=null outputTokens=null cost=null noulAnswers=null';
+  const valid = [sent, 'JEV_ADVICE accepted', failed, 'JEV_ADVICE unavailable', 'JEV_ADVICE abstained'];
+  const invalid = [
+    'JEV_ADVICE accepted private', 'JEV_ADVICE revoked', ' ' + sent, sent + ' private', sent + '\t',
+    sent.replace('success', 'transport_failure'), sent.replace('calls=1', 'calls=2'),
+    sent.replace('594', '1000000001'), sent.replace('=72', '=003'), sent.replace('Ms=12', 'Ms=86400001'),
+    sent.replace('Answers=2', 'Answers=1025'), failed.replace('Tokens=null', 'Tokens=0'),
+    ...['-1', '1e-9', '1000000.000000000000000001', '0.1234567890123456789', 'secret', 'NaN', '0'.repeat(300)]
+      .map(cost => sent.replace('0.000012474', cost)),
+  ];
+  assert.deepEqual(campaignMetrics([...valid, ...invalid].join('\r\n')), valid);
+});

@@ -86,6 +86,8 @@ private fun draftNeighbour(node: ObjectNode, key: String): Neighbour? {
     return Neighbour(person, need)
 }
 
+private val draftLoop = Regex("""(?iuU)\b(\p{L}{2,})(?:[\s,.!?—-]+\1\b){5}""")
+
 internal fun draftText(node: ObjectNode, field: String, limit: Int) {
     val text = node.path(field).textValue()
     try {
@@ -93,6 +95,7 @@ internal fun draftText(node: ObjectNode, field: String, limit: Int) {
     } catch (failure: IllegalArgumentException) {
         throw InvalidCampaignDraft("INVALID_TEXT:$field", failure)
     }
+    draftRequirement(!draftLoop.containsMatchIn(text), "REPEATED_TEXT:$field")
     val visible = invisibleDraftCharacters.replace(text, "")
     draftRequirement(visible.isNotEmpty() && visible.any { it.isLetterOrDigit() }, "INVISIBLE_TEXT:$field")
     draftRequirement(comparable(node, field).trimEnd('.', '!', '?') !in missingText, "MISSING_VALUE:$field")

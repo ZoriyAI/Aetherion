@@ -18,18 +18,50 @@ internal fun campaignDirector(
     verb: CampaignVerb?,
     path: String? = System.getenv("AETHERION_JEV_CONFIG"),
     send: (String, ByteArray) -> ByteArray = ::postDecisions,
+): StoryPort = campaignDirector(gm, verb, path, JevMeasurement(), send)
+
+internal fun campaignDirector(
+    gm: StoryPort,
+    verb: CampaignVerb?,
+    path: String?,
+    measurement: JevMeasurement,
+    send: (String, ByteArray) -> ByteArray = ::postDecisions,
 ): StoryPort {
-    if (verb != CampaignVerb.NPC_STEP || path.isNullOrBlank()) return gm
-    return JevTactics(gm) { request ->
-        readGameKey(path)?.let { secret -> boundedDecision { send(secret, request) } }
+    if (path.isNullOrBlank()) return gm
+    val mode = if (verb == CampaignVerb.CONFIRM) runCatching { parleyMode(path) }.getOrNull() else null
+    val evaluate = { request: ByteArray ->
+        readGameKey(path, mode)?.let { secret ->
+            measurement.transport { started ->
+                boundedDecision {
+                    started()
+                    send(secret, request)
+                }
+            }
+        }
+    }
+    return when (verb) {
+        CampaignVerb.NPC_STEP -> JevTactics(gm, evaluate)
+        CampaignVerb.CONFIRM -> when (mode) {
+            "advise", "observe" -> JevParley(gm, mode == "advise", evaluate)
+            else -> gm
+        }
+        else -> gm
     }
 }
 
-private fun readGameKey(path: String): String? {
+private fun parleyMode(path: String): String? {
+    val data = trialJson.readTree(privateFile(path))
+    return if (data.path("enabled").booleanValue()) data.path("parleyMode").textValue() else null
+}
+
+private fun readGameKey(path: String, expectedMode: String?): String? {
     val config = trialJson.readTree(privateFile(path))
     require(config.path("enabled").isBoolean)
     if (!config.path("enabled").booleanValue()) return null
-    require(config.size() == 3 && config.path("model").textValue() == JEV_MODEL)
+    require(config.path("model").textValue() == JEV_MODEL)
+    val mode = if (config.has("parleyMode")) config.required("parleyMode").textValue() else "off"
+    require(config.size() == (if (config.has("parleyMode")) 4 else 3) && mode in setOf("off", "advise", "observe"))
+    if (expectedMode != null && mode != expectedMode) return null
     val key = privateFile(requireNotNull(config.path("keyFile").textValue())).trim()
     require(key.matches(Regex("sk-or-v1-[A-Za-z0-9_-]{45,}")))
     return key

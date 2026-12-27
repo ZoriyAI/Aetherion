@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.catalog.CatalogFilter
+import ai.aetherion.catalog.CatalogSearch
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import com.fasterxml.jackson.core.JsonFactory
 import com.fasterxml.jackson.core.JsonProcessingException
@@ -20,21 +21,24 @@ internal fun catalogSearchConsole(args: Array<String>) {
     val path = Path.of(args[1])
     SqliteCatalogAdapter(path, expectedCatalogHash()).use { catalog ->
         val search = catalog.discovery(path.resolveSibling("stage2-graph.sqlite"))
-        val result = if (request.dictionary) {
-            mapOf("dictionary" to search.dictionary.toSortedMap().mapValues { it.value.sorted() }, "languages" to search.languages)
-        } else {
-            require(request.locale in search.languages) { "Unknown catalog language" }
-            val ids = search.find(requireNotNull(request.filter), request.includeReferences).sortedBy { it.raw }
-            val matches = ids.take(request.limit).map { id ->
-                val record = requireNotNull(catalog.findRecord(id)) { "Missing catalog search result: ${id.raw}" }
-                val text = search.text(id, request.locale)
-                mapOf("id" to id.raw, "admission" to record.admission.name, "name" to text.name, "description" to text.description)
-            }
-            mapOf("total" to ids.size, "matches" to matches)
-        }
+        val result = catalogSearchResult(catalog, search, request)
         println(trialJson.writeValueAsString(result))
     }
 }
+
+internal fun catalogSearchResult(catalog: SqliteCatalogAdapter, search: CatalogSearch, request: CatalogSearchRequest): Map<String, Any> =
+    if (request.dictionary) {
+        mapOf("dictionary" to search.dictionary.toSortedMap().mapValues { it.value.sorted() }, "languages" to search.languages)
+    } else {
+        require(request.locale in search.languages) { "Unknown catalog language" }
+        val ids = search.find(requireNotNull(request.filter), request.includeReferences).sortedBy { it.raw }
+        val matches = ids.take(request.limit).map { id ->
+            val record = requireNotNull(catalog.findRecord(id)) { "Missing catalog search result: ${id.raw}" }
+            val text = search.text(id, request.locale)
+            mapOf("id" to id.raw, "admission" to record.admission.name, "name" to text.name, "description" to text.description)
+        }
+        mapOf("total" to ids.size, "matches" to matches)
+    }
 
 internal data class CatalogSearchRequest(
     val dictionary: Boolean,
@@ -57,16 +61,20 @@ internal object CatalogSearchJson {
     fun parse(input: InputStream): CatalogSearchRequest {
         val bytes = input.readNBytes(MAX_BYTES + 1)
         require(bytes.size <= MAX_BYTES) { "Catalog search request exceeds $MAX_BYTES bytes" }
+        return request(document(bytes))
+    }
+
+    internal fun document(bytes: ByteArray): JsonNode {
         val root = try {
             mapper.readTree(bytes)
         } catch (failure: JsonProcessingException) {
             throw IllegalArgumentException("Invalid catalog search JSON: ${failure.originalMessage}", failure)
         }
         require(root != null && !root.isMissingNode) { "Catalog search requires one JSON document" }
-        return request(root)
+        return root
     }
 
-    private fun request(root: JsonNode): CatalogSearchRequest {
+    internal fun request(root: JsonNode): CatalogSearchRequest {
         require(root.isObject && !root.isEmpty) { "Catalog search request must be a nonempty object" }
         val keys = root.fieldNames().asSequence().toSet()
         if (root.has("dictionary")) return dictionary(root, keys)
