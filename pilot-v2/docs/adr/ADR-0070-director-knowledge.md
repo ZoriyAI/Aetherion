@@ -52,3 +52,5 @@ or possession. Keep full clarification on conflicting evidence. Bound the
 draft schema and reject obvious model loops before any draft can become canon.
 For operator cross-checks expose read-only SRD summaries by known ID alongside
 catalog discovery. No query reaches session state.
+
+Version 1 describes automatic role context. For explicit selection by the acting model, see [ADR 0071](ADR-0071-directed-tools.md) and [ADR 0072](ADR-0072-architect-design-questions.md).
