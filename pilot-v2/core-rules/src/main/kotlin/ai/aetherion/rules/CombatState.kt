@@ -49,6 +49,7 @@ data class Combatant(
     val creature: CreatureState? = null,
     internal val conditionInstances: Set<ConditionInstance> = emptySet(),
     internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
+    val dangerSense: Boolean = false,
 ) {
     init {
         require(movementLeft.isFinite() && movementLeft >= 0)

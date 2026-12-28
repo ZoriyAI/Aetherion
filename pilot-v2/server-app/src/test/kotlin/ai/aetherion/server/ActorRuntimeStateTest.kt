@@ -93,7 +93,7 @@ internal class ActorRuntimeStateTest {
         assertEquals(
             setOf(
                 "actor", "ac", "point", "movementLeft", "death", "conditions", "resources", "modifiers",
-                "form", "creature", "conditionInstances", "unconsciousFromHp",
+                "form", "creature", "conditionInstances", "unconsciousFromHp", "dangerSense",
             ),
             fields,
         )

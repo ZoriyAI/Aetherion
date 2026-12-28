@@ -41,7 +41,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         val restrained = check.ability == SaveAbility.DEX && Condition.RESTRAINED in target.conditions
         val extra = buildList {
             if (restrained) add(Modifier.Disadvantage)
-            if (check.ability == SaveAbility.DEX && state.isDodging(trigger.target)) add(Modifier.Advantage)
+            if (check.ability == SaveAbility.DEX && state.dexSaveAdvantage(trigger.target)) add(Modifier.Advantage)
         }
         return rolls.test(trigger, RollKind.SAVING_THROW, check.bonus, check.dc.value, target, extra)
     }
@@ -95,6 +95,11 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         }
         return state.replace(target.deathSave(result)).copy(test = result)
     }
+}
+
+private fun CombatState.dexSaveAdvantage(actor: ai.aetherion.domain.ActorId): Boolean {
+    val target = fighters.getValue(actor)
+    return isDodging(actor) || target.dangerSense && !target.unableToAct
 }
 
 internal fun CombatState.abilityConditions(unit: Combatant): List<Modifier> = buildList {

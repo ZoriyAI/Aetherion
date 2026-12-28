@@ -37,6 +37,7 @@ internal object RuntimeStateMapping {
             sheet.armorClass, point.point(), movementLeft, death.track(), conditions,
             resources.associate { it.resource() to it.counter() },
             conditionInstances = conditionInstances.map { it.instance() }.toSet(), unconsciousFromHp = unconsciousFromHp,
+            dangerSense = sheet.basis == ClassBasis.BARBARIAN && sheet.level.value >= 2,
         )
     }
 
