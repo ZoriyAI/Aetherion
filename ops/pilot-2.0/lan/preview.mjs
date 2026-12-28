@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [home, sampleRoot, nic, checksum] = process.argv.slice(2);
-const release = 'v2.0.0-dev.19.1';
+const release = process.env.AETHERION_RELEASE || 'v2.0.0-dev.19.1';
 if (!/^[a-f0-9]{64}$/.test(checksum)) throw Error('Expected verified operator distribution');
 const ipv4 = networkInterfaces()[nic]?.filter(row => row.family === 'IPv4' && !row.internal);
 if (ipv4?.length !== 1) throw Error('Select a single active home Wi-Fi IPv4 interface');

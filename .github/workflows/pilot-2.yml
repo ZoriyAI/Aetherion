@@ -2,7 +2,7 @@ name: Pilot 2 stage checks
 on:
   push:
     branches: ['pilot-2.0/**']
-    paths: ['AGENTS.md', '.agents/skills/**', 'pilot-v2/**', 'ops/pilot-2.0/lan/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
+    paths: ['AGENTS.md', '.agents/skills/**', 'pilot-v2/**', 'ops/pilot-2.0/**', 'docs/srd-review/**', '.github/workflows/pilot-2.yml']
   pull_request:
     branches: ['pilot-2.0/kotlin-core']
 permissions:
@@ -66,3 +66,9 @@ jobs:
         run: |
           node --test ../ops/pilot-2.0/lan/*.test.mjs
           PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh
+
+      - name: Build portable PC game bundle
+        run: |
+          bash -n ../ops/pilot-2.0/release/start.sh
+          python3 -B ../ops/pilot-2.0/release/build-bundle.py --server-zip server-app/build/distributions/server-app-2.0.0-dev.zip --output "$RUNNER_TEMP/Aetherion-PC.zip" --version ci
+          python3 -m zipfile -t "$RUNNER_TEMP/Aetherion-PC.zip"

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${1:-} == --help || ${1:-} == -h || $# -lt 1 ]]; then
+  echo 'Usage: bash start.sh <Wi-Fi interface> [game port] [AI port] [AI model]'
+  echo 'Example: bash start.sh wlo1 18939 35303 qwen3-4b-q4-k-m'
+  exit 0
+fi
+root=$(cd "$(dirname "$0")" && pwd)
+for command in java node python3 flock; do
+  command -v "$command" >/dev/null || { echo "Missing prerequisite: $command" >&2; exit 1; }
+done
+# server.env is an operator-editable shell configuration.
+source "$root/config/server.env"
+export AETHERION_PREVIEW_PORT="${2:-$AETHERION_PREVIEW_PORT}"
+export AETHERION_AI_PORT="${3:-$AETHERION_AI_PORT}"
+export AETHERION_AI_MODEL="${4:-$AETHERION_AI_MODEL}"
+export AETHERION_CAMPAIGN AETHERION_STORY_METRICS AETHERION_RECALL AETHERION_CAMPAIGN_STREAM
+if [[ -n ${AETHERION_AI_KEY_FILE:-} ]]; then export AETHERION_AI_KEY_FILE; fi
+export AETHERION_REFERENCE_CONFIG="$root/config/reference-local.json"
+export AETHERION_KNOWLEDGE_CONFIG="$root/config/knowledge-tools-public.json"
+if [[ ${AETHERION_JEV_ENABLED:-0} == 1 && -f "$root/config/jev.json" ]]; then
+  export AETHERION_JEV_CONFIG="$root/config/jev.json"
+else
+  unset AETHERION_JEV_CONFIG
+  echo 'Jev disabled. To enable: python3 configure-jev.py'
+fi
+export AETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}"
+export AETHERION_PREVIEW_PORT AETHERION_AI_PORT AETHERION_AI_MODEL
+read -r AETHERION_RELEASE < "$root/release-version.txt"
+export AETHERION_RELEASE
+archive="$root/server-app-2.0.0-dev.zip"
+read -r checksum _ < "$root/server-app.sha256"
+logs="$AETHERION_PREVIEW_HOME/$checksum/logs"
+mkdir -p "$logs"
+log=$(mktemp "$logs/server-XXXXXXXX.log")
+echo "Server log: $log"
+bash "$root/lan/run.sh" "$archive" "$1" "$checksum" 2>&1 | tee -a "$log"
