@@ -14,6 +14,10 @@ internal object CampaignFreeVoice {
     private val direct = Regex("""^\s*:\s*[«"“]""")
 
     private val statementStart = Regex("""(?:^|[.!?…;])["”»’)]*\s*(?:[—–-]\s*)?$""")
+    private val temporalClause = Regex(
+        """(?:^|[,;.!?…—])\s*(?:когда|после того как|как только|when|after|as soon as)\s+$""",
+        RegexOption.IGNORE_CASE,
+    )
     private val predicate = Regex("""^\s+\p{L}""")
 
     fun checked(line: HeroLine, context: String, group: Company, raw: String, director: StoryPort, source: String): Narration {
@@ -78,8 +82,9 @@ internal object CampaignFreeVoice {
             fields.any { text ->
                 name.findAll(text).any { match ->
                     val suffix = text.substring(match.range.last + 1)
+                    val prefix = text.take(match.range.first)
                     val subject = narration.kind == NarrationKind.SCENE &&
-                        statementStart.containsMatchIn(text.take(match.range.first)) &&
+                        (statementStart.containsMatchIn(prefix) || temporalClause.containsMatchIn(prefix)) &&
                         predicate.containsMatchIn(suffix)
                     subject || direct.containsMatchIn(suffix) || speech.containsMatchIn(suffix)
                 }

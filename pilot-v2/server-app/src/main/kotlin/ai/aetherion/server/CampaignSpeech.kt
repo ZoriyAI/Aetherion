@@ -100,8 +100,7 @@ internal class CampaignSpeech(
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
         val context = engine.activityContext(state, line, selection.candidates(allowed))
-        val raw = director.propose(StoryRole.ACTIVITY, context)
-        val offer = modelOutput { decodeStory(raw, ActivityOffer::class.java) }
+        val offer = director.classifyActivity(context, line.words)
         if (offer.routesToOrdinarySpeech(line, director)) return null
         if (offer.kind == "ASK") {
             return history.clarify(state, offer.reply)

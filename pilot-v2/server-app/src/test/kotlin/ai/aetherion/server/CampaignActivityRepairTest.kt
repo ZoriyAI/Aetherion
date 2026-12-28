@@ -1,0 +1,81 @@
+package ai.aetherion.server
+
+import ai.aetherion.ai.StoryPort
+import ai.aetherion.ai.StoryRole
+import ai.aetherion.domain.StorageFailure
+import com.fasterxml.jackson.databind.JsonNode
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+internal class CampaignActivityRepairTest : CampaignRuntimeFixture() {
+    private val replies = ArrayDeque<String>()
+    private val requests = mutableListOf<JsonNode>()
+    private val words = "Проверяю, откуда берётся холод."
+    override val gm = StoryPort { role, context ->
+        when (role) {
+            StoryRole.ACTIVITY -> {
+                requests.add(trialJson.readTree(context))
+                replies.removeFirst()
+            }
+            StoryRole.GM -> """{"kind":"SCENE","reply":"Лёд тает.","development":"С карниза срываются капли."}"""
+            else -> super.gm.propose(role, context)
+        }
+    }
+
+    @Test
+    fun aContradictoryRestCannotStartAnActivityOrLeakItsTextIntoTheRetry() {
+        launch()
+        val before = run()
+        replies += """{"kind":"SHORT","reply":"PRIVATE_MODEL_OUTPUT"}"""
+        replies += """{"kind":"NONE","reply":""}"""
+        val response = say(words)
+        assertEquals(2, requests.size)
+        val retry = requests.last()
+        assertEquals(setOf("current", "activities"), retry.fieldNames().asSequence().toSet())
+        assertEquals(words, retry.path("current").asText())
+        assertEquals("[]", retry.path("activities").toString())
+        assertFalse("PRIVATE_MODEL_OUTPUT" in retry.toString())
+        assertNull(response["activity"])
+        assertEquals(before["minute"], response["minute"])
+        assertEquals(before["runtime"], response["runtime"])
+        assertEquals(response, run())
+    }
+
+    @Test
+    fun extraFieldsNeverQualifyForACorrection() {
+        launch()
+        val before = run()
+        replies += """{"kind":"SHORT","reply":"Текст","other":"ещё"}"""
+        assertThrows(StorageFailure.Unavailable::class.java) { say(words) }
+        assertEquals(1, requests.size)
+        assertEquals(before, run())
+    }
+
+    @Test
+    fun anUnclearRetryMayAskButCannotAdvanceTime() {
+        launch()
+        val before = run()
+        replies += """{"kind":"LONG","reply":"Отдых"}"""
+        replies += """{"kind":"ASK","reply":"Хотите сделать перерыв?"}"""
+        val response = say(words)
+        assertEquals(2, requests.size)
+        assertEquals(NarrationKind.ASK, (response["answer"] as Narration).kind)
+        assertNull(response["activity"])
+        assertEquals(before["minute"], response["minute"])
+        assertEquals(before["runtime"], response["runtime"])
+    }
+
+    @Test
+    fun theOnlyCorrectionCannotSelectAnotherActivity() {
+        launch()
+        val before = run()
+        replies += """{"kind":"LONG","reply":"Сон"}"""
+        replies += """{"kind":"SHORT","reply":""}"""
+        assertThrows(StorageFailure.Unavailable::class.java) { say(words) }
+        assertEquals(2, requests.size)
+        assertEquals(before, run())
+    }
+}

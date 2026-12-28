@@ -33,6 +33,29 @@ internal class ArchitectGenerationTest : CampaignRuntimeFixture() {
     }
 
     @Test
+    fun copiedPersonalGoalsRequireOneCorrectionAndAllowDifferentInterestsInTheSameWork() {
+        val draft = trialJson.readTree(good).deepCopy<com.fasterxml.jackson.databind.node.ObjectNode>()
+            .put("secondPerson", "Лина").put("secondNeed", "Найти карту ради награды")
+            .put("thirdPerson", "Рен").put("thirdNeed", "НАЙТИ   КАРТУ ради награды!")
+        val model = StoryPort { _, context ->
+            val error = trialJson.readTree(context).path("validationError")
+            if (!error.isMissingNode) {
+                assertEquals("DUPLICATE_RESIDENT_NEED", error.asText())
+                draft.put("thirdNeed", "Найти карту, чтобы предупредить моряков")
+            }
+            draft.toString()
+        }
+        generate(create, model)
+        generate(create, model)
+        assertEquals(listOf("REQUESTED", "REGENERATE", "REQUESTED", "VALIDATED"), statuses())
+        assertFalse("ради награды" in Files.readString(log))
+        useStore { assertEquals(1, it.history(base, 0L, Long.MAX_VALUE).size) }
+        draft.put("secondNeed", "Найти карту неизвестного острова…")
+        val error = assertThrows(InvalidCampaignDraft::class.java) { parseCampaignDraft(group, draft.toString()) }
+        assertEquals("DUPLICATE_RESIDENT_NEED", error.reason)
+    }
+
+    @Test
     fun worldCannotInventPricesButCanPreserveAnAmountFromThePremise() {
         val priced = good.replace("Спасти лодку", "Купить меч за 300 золотых, чтобы вернуть долг.")
         val safe = good.replace("Спасти лодку", "Вернуть две серебряные чаши")

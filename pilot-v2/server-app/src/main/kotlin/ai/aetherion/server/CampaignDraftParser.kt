@@ -59,6 +59,9 @@ private fun draftCast(objectNode: ObjectNode, world: Setting): SceneResidents {
     } catch (failure: IllegalArgumentException) {
         throw InvalidCampaignDraft("DUPLICATE_RESIDENT", failure)
     }
+    val needs = listOf("need", "secondNeed", "thirdNeed").take(people.size + 1)
+    val goals = needs.map { comparable(objectNode, it).trimEnd('.', '!', '?', '…').trimEnd() }
+    draftRequirement(goals.distinct().size == goals.size, "DUPLICATE_RESIDENT_NEED")
     return SceneResidents(people)
 }
 

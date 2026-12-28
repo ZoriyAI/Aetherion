@@ -96,6 +96,27 @@ internal class CampaignPlayerAgencyTest : CampaignPartyFixture() {
         accepted(Narration(NarrationKind.SCENE, "The master calls $hero to the window.", "Dina says: “$hero, look here.”"))
     }
 
+    @Test
+    fun aNewActCannotBeHiddenInsideTheConsequenceOfAnObservation() {
+        assemble(2)
+        val hero = saved().base.story.group.heroes.first().character
+        replaced(Narration(NarrationKind.SCENE, "Ткань цела.", "Пыль оседает, когда $hero снимает ремень."))
+    }
+
+    @Test
+    fun aNewActByAnotherPlayerInsideAnEnglishTimeClauseNeedsReplacement() {
+        assemble(2)
+        val hero = saved().base.story.group.heroes.last().character
+        replaced(Narration(NarrationKind.SCENE, "After $hero opens the gate, a bell rings.", "A guard turns."))
+    }
+
+    @Test
+    fun aConditionOnAFutureChoiceIsStillAnOffer() {
+        assemble(2)
+        val hero = saved().base.story.group.heroes.first().character
+        accepted(Narration(NarrationKind.SCENE, "Если $hero захочет, я покажу дорогу.", "Мастер ждёт ответа."))
+    }
+
     private fun replaced(invalid: Narration) {
         val words = "Показываю вывеску."
         val legal = Narration(NarrationKind.SCENE, "Хозяйка открывает дверь.", "Под крышей есть место для двоих.")
