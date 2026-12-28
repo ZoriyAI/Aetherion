@@ -49,7 +49,7 @@ internal class CampaignActionMemoryTest : CampaignRuntimeFixture() {
         val words = "Пришёл к месту встречи и показываю знак «ПЕСТРЫЙ ПАРУС»."
         val line = HeroLine(who, MoveKind.FREE, null, words)
         lateinit var state: CampaignSessionV2
-        useStore { state = trialJson.readValue(requireNotNull(it.load(base)).payload, CampaignSessionV2::class.java) }
+        useStore { state = CampaignDelta.decodeCurrent(requireNotNull(it.load(base)).payload) }
         val evidence = trialJson.valueToTree<JsonNode>(CampaignContinuity.context(state, line))["evidence"]
         say(words)
         assertEquals(listOf(2, 3), review["accounts"].map { it["position"].intValue() })

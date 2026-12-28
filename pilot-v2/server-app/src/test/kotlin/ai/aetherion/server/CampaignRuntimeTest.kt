@@ -117,7 +117,7 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
             val migrated = requireNotNull(it.load(base))
             assertEquals("campaign-v5", migrated.engineVersion)
             assertEquals(pin, migrated.pin)
-            assertEquals(old.receipts, trialJson.readValue(migrated.payload, CampaignSessionV2::class.java).base.receipts.take(1))
+            assertEquals(old.receipts, CampaignDelta.decodeCurrent(migrated.payload).base.receipts.take(1))
         }
     }
 }

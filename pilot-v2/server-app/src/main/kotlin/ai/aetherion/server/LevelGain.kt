@@ -2,10 +2,15 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
+import com.fasterxml.jackson.annotation.JsonInclude
 
 /** One immutable server-awarded first level increase; null face records the fixed choice. */
 @JvmRecord
-internal data class LevelGain(val face: Int?, val gain: Int) {
+internal data class LevelGain(
+    val face: Int?,
+    val gain: Int,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val jackOfAllTrades: Boolean? = null,
+) {
     init {
         require(gain > 0)
         require(face == null || face in 1..12)
@@ -13,6 +18,7 @@ internal data class LevelGain(val face: Int?, val gain: Int) {
 
     fun validate(sheet: CharacterSheet) {
         require(sheet.level.value in 1..2)
+        require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
         require(face == null || face in 1..sheet.hitDie.value)
         val base = face ?: (sheet.hitDie.value / 2 + 1)
         require(gain == maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)))
@@ -38,7 +44,7 @@ internal data class LevelGain(val face: Int?, val gain: Int) {
             require(sheet.level.value == 1)
             val face = if (roll) dice.roll(sheet.hitDie).also { require(it in 1..sheet.hitDie.value) } else null
             val gain = if (face == null) fixedGain(sheet) else maxOf(1, face + sheet.abilityModifier(CheckAbility.CON))
-            return LevelGain(face, gain).also { it.validate(sheet) }
+            return LevelGain(face, gain, true.takeIf { sheet.basis == ClassBasis.BARD }).also { it.validate(sheet) }
         }
 
         fun fixedGain(sheet: CharacterSheet): Int = maxOf(1, sheet.hitDie.value / 2 + 1 + sheet.abilityModifier(CheckAbility.CON))

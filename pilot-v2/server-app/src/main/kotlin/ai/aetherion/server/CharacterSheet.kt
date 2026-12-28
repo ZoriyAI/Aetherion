@@ -33,6 +33,7 @@ internal class CharacterSheet(
     val spells: Set<CampaignSpell> = emptySet(),
     gain: LevelGain? = null,
 ) {
+    private val jackOfAllTrades = gain?.jackOfAllTrades == true
     val level = CharacterLevel(if (gain == null) 1 else 2)
     val proficiencyBonus = 2 + (level.value - 1) / 4
     private val traits = CharacterSheetClassRules.forClass(basis)
@@ -68,7 +69,8 @@ internal class CharacterSheet(
 
     fun skills(): CharacterSheetSkills {
         val training = proficientSkills.associateWith { if (it in expertise) SkillTraining.EXPERTISE else SkillTraining.PROFICIENT }
-        return CharacterSheetSkills(HeroSkills(hero, level, scores, training), order, abilityModifier(CheckAbility.WIS), armorProfile)
+        val skills = HeroSkills(hero, level, scores, training, jackOfAllTrades)
+        return CharacterSheetSkills(skills, order, abilityModifier(CheckAbility.WIS), armorProfile)
     }
 
     /** The caller supplies current HP when restoring: building a sheet never heals an existing actor. */

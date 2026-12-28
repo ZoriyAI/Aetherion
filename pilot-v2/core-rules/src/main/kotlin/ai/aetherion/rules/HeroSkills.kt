@@ -52,7 +52,13 @@ enum class SkillTraining(internal val multiplier: Int) { UNTRAINED(0), PROFICIEN
 enum class RequiredSense { SIGHT, HEARING, UNSPECIFIED }
 
 /** Snapshot from a verified hero sheet. No visibility or knowledge is granted here. */
-class HeroSkills(val hero: ActorId, level: CharacterLevel, private val scores: AbilityScores, training: Map<Skill, SkillTraining>) {
+class HeroSkills(
+    val hero: ActorId,
+    level: CharacterLevel,
+    private val scores: AbilityScores,
+    training: Map<Skill, SkillTraining>,
+    private val jackOfAllTrades: Boolean = false,
+) {
     private val ranks = training.toMap()
     private val proficiency = 2 + (level.value - 1) / 4
 
@@ -60,7 +66,8 @@ class HeroSkills(val hero: ActorId, level: CharacterLevel, private val scores: A
         val score = ability.score(scores).value
         require(score in 1..30)
         val rank = ranks[skill] ?: SkillTraining.UNTRAINED
-        return Math.floorDiv(score - 10, 2) + proficiency * rank.multiplier
+        val trainingBonus = if (rank == SkillTraining.UNTRAINED && jackOfAllTrades) proficiency / 2 else proficiency * rank.multiplier
+        return Math.floorDiv(score - 10, 2) + trainingBonus
     }
 
     fun attempt(

@@ -64,7 +64,7 @@ internal open class CampaignPartyFixture : CampaignRuntimeFixture() {
     protected fun saved(): CampaignSessionV2 {
         var state: CampaignSessionV2? = null
         useStore {
-            state = trialJson.readValue(requireNotNull(it.load(base)).payload, CampaignSessionV2::class.java)
+            state = CampaignDelta.decodeCurrent(requireNotNull(it.load(base)).payload)
             assertEquals(state, CampaignChronicle.restore(it.history(base, 0L, revision)))
         }
         return requireNotNull(state)

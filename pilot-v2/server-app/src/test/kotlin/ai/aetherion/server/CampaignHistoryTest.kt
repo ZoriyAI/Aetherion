@@ -30,7 +30,7 @@ internal class CampaignHistoryTest : CampaignRuntimeFixture() {
 
     private fun saved(): CampaignSessionV2 {
         var state: CampaignSessionV2? = null
-        useStore { state = trialJson.readValue(requireNotNull(it.load(base)).payload, CampaignSessionV2::class.java) }
+        useStore { state = CampaignDelta.decodeCurrent(requireNotNull(it.load(base)).payload) }
         return requireNotNull(state)
     }
 

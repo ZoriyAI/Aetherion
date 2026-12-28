@@ -79,7 +79,7 @@ internal class CampaignHistoryContextTest : CampaignRuntimeFixture() {
         val context = trialJson.valueToTree<JsonNode>(CampaignContinuity.context(state, same.hero))
         assertEquals(listOf(1, 94), context["evidence"].map { it["position"].intValue() })
         assertTrue(context["residentEncounters"].isEmpty)
-        val reloaded = trialJson.readValue(trialJson.writeValueAsBytes(state), CampaignSessionV2::class.java)
+        val reloaded = CampaignDelta.decodeCurrent(trialJson.writeValueAsString(state))
         assertEquals(CampaignContinuity.context(state, same.hero), CampaignContinuity.context(reloaded, same.hero))
     }
 

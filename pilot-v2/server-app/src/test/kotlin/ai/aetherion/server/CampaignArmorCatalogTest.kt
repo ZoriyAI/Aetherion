@@ -43,7 +43,7 @@ internal class CampaignArmorCatalogTest : CampaignRuntimeFixture() {
         assertEquals(result, run())
         useStore {
             val saved = requireNotNull(it.load(base))
-            val state = trialJson.readValue(saved.payload, CampaignSessionV2::class.java)
+            val state = CampaignDelta.decodeCurrent(saved.payload)
             assertEquals(20, state.actor().armorClass)
         }
     }

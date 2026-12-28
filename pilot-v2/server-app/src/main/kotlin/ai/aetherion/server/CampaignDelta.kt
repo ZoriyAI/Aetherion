@@ -58,6 +58,7 @@ internal object CampaignDelta {
             if (!tree.has(name)) tree.putNull(name)
         }
         if (!tree.has("spells")) tree.putObject("spells")
+        tree.levelGainFields()
         tree.influenceFields(encode = false)
         tree.purchasePositions(encode = false)
         tree.sheetNames(encode = false)
@@ -71,6 +72,7 @@ internal object CampaignDelta {
         }
         if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("training")) complete.putObject("training")
+        complete.levelGainFields()
         complete.influenceFields(encode = false)
         complete.purchasePositions(encode = false)
         complete.sheetNames(encode = false)
@@ -149,4 +151,15 @@ internal object CampaignDelta {
 private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
     val value = delta.path("worldMinute")
     return value.isIntegralNumber && value.canConvertToLong() && value.longValue() == minute
+}
+
+// Older advancement receipts predate the feature marker. Decode them without
+// changing their recorded skill bonuses or their canonical history hashes.
+private fun ObjectNode.levelGainFields() {
+    val gains = path("growth").path("gains")
+    if (!gains.isObject) return
+    gains.forEach { gain ->
+        require(gain is ObjectNode)
+        if (!gain.has("jackOfAllTrades")) gain.putNull("jackOfAllTrades")
+    }
 }
