@@ -6,7 +6,11 @@ import ai.aetherion.domain.WeaponMastery
 /** Resolve an agreed grid route one step at a time, pausing before crossing each threatened boundary. */
 class PassageEngine(private val combat: CombatEngine) {
     fun begin(state: CombatState, request: Passage): PassageProgress {
-        val order = request.copy(steps = request.steps.map { it.copy(options = it.options.toList()) })
+        val order = request.copy(
+            steps = request.steps.map { step ->
+                step.copy(options = step.options.map { it.copy(martialOptions = it.martialOptions.toMap()) })
+            },
+        )
         val unit = state.fighters.getValue(order.mover)
         if (order.travel is Travel.UsingReaction && !unit.canReact()) {
             require(state.window == null && state.awaitingConcentration == null)
@@ -33,16 +37,20 @@ class PassageEngine(private val combat: CombatEngine) {
         onWeaponHit: ((CombatState, Trigger) -> CombatState)? = null,
         twoHands: Boolean = false,
         sneak: SneakAttack? = null,
+        martial: String? = null,
     ): PassageProgress {
         require(progress.pendingSneak == null)
-        require(sneak == null || (accept && useAlternative))
-        validateRider(accept, useAlternative, weaponMastery, onWeaponHit)
+        if (martial != null) {
+            validateMartialChoice(accept, useAlternative, twoHands, sneak, weaponMastery, onWeaponHit)
+        }
+        validateRider(accept, useAlternative, weaponMastery, onWeaponHit, sneak)
         val window = requireNotNull(progress.state.window)
         val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
         require(window.againstProvoker && window.trigger.target == offered.reactor)
         require(window.trigger.source == progress.order.mover && window.trigger.turn == progress.order.turn)
         require(accept || !useAlternative)
-        val option = offered.selected(useAlternative, twoHands)
+        val option = offered.selected(useAlternative, twoHands, martial)
+        require(!accept || option.crosses(progress.state, progress.order.mover, progress.order.steps[progress.cursor].to))
         val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         if (!accept) return advance(progress.copy(state = result))
@@ -109,7 +117,9 @@ class PassageEngine(private val combat: CombatEngine) {
         if (!order.provokes) return null
         for (index in progress.nextOption until step.options.size) {
             val option = step.options[index]
-            if (option.crosses(progress.state, order.mover, step.to)) {
+            if (option.crosses(progress.state, order.mover, step.to) ||
+                option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
+            ) {
                 val attack = Effect.AttackRoll(option.attackBonus, option.sight)
                 val trigger = Trigger(order.mover, option.reactor, order.turn)
                 val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
@@ -120,12 +130,25 @@ class PassageEngine(private val combat: CombatEngine) {
     }
 }
 
+private fun validateMartialChoice(
+    accept: Boolean,
+    useAlternative: Boolean,
+    twoHands: Boolean,
+    sneak: SneakAttack?,
+    mastery: WeaponMastery?,
+    onHit: ((CombatState, Trigger) -> CombatState)?,
+) {
+    require(accept && !useAlternative && !twoHands && sneak == null && mastery == null && onHit == null)
+}
+
 private fun validateRider(
     accept: Boolean,
     useAlternative: Boolean,
     mastery: WeaponMastery?,
     onHit: ((CombatState, Trigger) -> CombatState)?,
+    sneak: SneakAttack?,
 ) {
+    require(sneak == null || (accept && useAlternative))
     require(mastery == null || mastery in timedProperties)
     if (onHit != null) {
         require(accept && useAlternative && mastery == null)

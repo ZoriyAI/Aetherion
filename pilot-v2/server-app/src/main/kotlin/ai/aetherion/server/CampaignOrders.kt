@@ -58,14 +58,14 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         }
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
         val tactic = state.reviewFighterOrder(line, choose(state, current, line, targets))
-        val proposal = state.reviewBonusOrder(line, tactic)
+        val proposal = reviewMonkStrike(line, state.reviewBonusOrder(line, tactic))
         state.sneakClarification(line, language)?.let { return it }
         if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
         return clarify(state, proposal?.let(BattleOrder::valueOf), language)
     }
 
     private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?, language: RuleLanguage): CampaignSessionV2 {
-        val action = battleProposals[proposal] ?: bonusPhrasesRu[proposal?.name]
+        val action = battleProposals[proposal] ?: bonusPhrasesRu[proposal?.name] ?: monkPrompt(proposal?.name, language)
         val text = if (language == RuleLanguage.EN) {
             duelClarificationEn(proposal)
         } else if (action == null) {
@@ -129,6 +129,11 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
 
 internal fun reaction(cmd: CampaignCommand): BattleOrder {
     require(cmd.verb == CampaignVerb.REACT)
+    if (cmd.input.has("martial")) {
+        cmd.fields("accept", "martial")
+        require(cmd.input.path("accept").booleanValue())
+        return BattleOrder.valueOf(cmd.text("martial")).also { require(it in martialReactionOrders) }
+    }
     if (cmd.input.has("weapon")) {
         require(cmd.input.path("accept").booleanValue() && cmd.input.path("weapon").booleanValue())
         if (cmd.input.has("twoHands")) {

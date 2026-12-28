@@ -48,7 +48,8 @@ private val aimedOrdersEn = mapOf(
 )
 
 internal fun duelClarificationEn(proposal: BattleOrder?): String {
-    val action = proposal?.name?.let { selfOrdersEn[it] ?: duelOrdersEn[it] } ?: return "Please clarify one available combat action."
+    val action = proposal?.name?.let { selfOrdersEn[it] ?: duelOrdersEn[it] ?: monkPrompt(it, RuleLanguage.EN) }
+        ?: return "Please clarify one available combat action."
     return "Do you want to $action? Nothing has happened yet. Select an action or clarify your intent."
 }
 
@@ -56,7 +57,8 @@ internal fun partyPromptEn(key: String?, targetName: (String) -> String?): Strin
     val ask = "Please clarify the action and its target."
     if (key == null) return ask
     selfOrdersEn[key]?.let { return "Do you want to $it?" }
-    val action = aimedOrdersEn[key.substringBefore(':')] ?: return ask
+    val kind = key.substringBefore(':')
+    val action = aimedOrdersEn[kind] ?: monkPrompt(kind, RuleLanguage.EN) ?: return ask
     val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
     val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask
     return "Do you want to $action? Target: $name."

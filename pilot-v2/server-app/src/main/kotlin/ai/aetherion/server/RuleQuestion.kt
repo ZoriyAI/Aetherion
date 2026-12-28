@@ -14,6 +14,7 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         val language = RuleLanguage.from(scene)
         val answers = articles(scene, language)
         if (answers.isEmpty()) return null
+        if (answers.keys.any { it in monkTopics } && !monkExplanation.matches(current.path("words").asText().trim())) return null
         val query = scene.deepCopy().retain("current", "rulesReference", "gmReferences", "toolObservation")
         query.set<ObjectNode>("articleKeys", trialJson.valueToTree(answers.keys + "CLARIFY"))
         val raw = model(query.toString())
@@ -60,13 +61,7 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         return card.getValue("rule") + " (" + source + card.getValue("section") + ")" + scope(key, language)
     }
 
-    private fun scope(key: String, language: RuleLanguage): String {
-        if (key != "TOPPLE") return ""
-        return when (language) {
-            RuleLanguage.EN -> " Pilot group combat currently supports Topple only against a Commoner without active Concentration."
-            RuleLanguage.RU -> " В групповом бою пока можно опрокинуть только обывателя без активной концентрации."
-        }
-    }
+    private fun scope(key: String, language: RuleLanguage): String = scopes[key]?.get(language).orEmpty()
 
     private fun catalogAnswer(key: String, language: RuleLanguage): String? {
         val id = BlueprintId(key)
@@ -86,6 +81,32 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
     }
 
     companion object {
+        private val scopes = mapOf(
+            "MARTIAL_ARTS" to mapOf(
+                RuleLanguage.RU to
+                    " На уровнях 1–2 в игре доступен удар с уроном. Захват и толчок пока недоступны. Вопросы не расходуют действия.",
+                RuleLanguage.EN to
+                    " At levels 1–2 you can strike for damage. Grapple and Shove are not yet available. Asking costs no action.",
+            ),
+            "FLURRY_BLOWS" to mapOf(
+                RuleLanguage.RU to
+                    " В этой игре можно сменить цель второго удара. Ударьте до перемещения, другого действия или конца хода.",
+                RuleLanguage.EN to
+                    " Here you can switch targets for the second strike. Strike before moving, acting again or ending your turn.",
+            ),
+            "TOPPLE" to mapOf(
+                RuleLanguage.EN to " Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+                RuleLanguage.RU to " В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            ),
+        )
+        private val monkTopics = setOf("MARTIAL_ARTS", "MONK_WEAPONS", "MARTIAL_DIE", "FLURRY_BLOWS")
+        private const val MONK_NAME =
+            "(?:боевые искусства|оружие монаха|монашеское оружие|кость боевых искусств|ловкие атаки|шквал ударов|" +
+                "martial arts(?: die)?|monk weapons?|dexterous attacks|flurry of blows)"
+        private val monkExplanation = Regex(
+            "(?iuU)(?:(?:как работа(?:ет|ют)|что означает|объясни правило)\\s+$MONK_NAME|" +
+                "how (?:does|do)\\s+$MONK_NAME\\s+work|explain the rule\\s+$MONK_NAME)\\??",
+        )
         private val explanation = Regex(
             "(?iuU)(?:как работа(?:ет|ют)|что означает|объясни правило|how (?:does|do)|explain the rule)\\s+[^?!,;]{1,105}\\??",
         )

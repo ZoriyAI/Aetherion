@@ -27,6 +27,7 @@ internal fun CampaignBattleFrame.defenseView(legal: List<String>, ended: Boolean
     if (ended) return@buildMap
     if (BattleOrder.END_TURN.name in legal) put("movementLeft", state.fighters.getValue(order.current).movementLeft)
     if (hero && BattleOrder.END_TURN.name in legal) {
+        if (flurryOwner == order.current) put("flurryRemaining", 1)
         if (order.current in disengaged) put("disengaged", true)
         if (state.jumpMultiplier(order.current) == 2) put("jumpDoubled", true)
     }

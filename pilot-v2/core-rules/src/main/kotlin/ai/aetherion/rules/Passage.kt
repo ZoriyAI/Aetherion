@@ -16,6 +16,7 @@ data class MeleeOption(
     val damageBonus: Int,
     val alternative: MeleeOption? = null,
     val twoHandedStrike: WeaponStrike? = null,
+    val martialOptions: Map<String, MeleeOption> = emptyMap(),
 ) {
     init {
         require(reach.value > 0)
@@ -25,12 +26,17 @@ data class MeleeOption(
         twoHandedStrike?.let {
             require(it.type == strike.type && it.dice != null && strike.dice != null)
         }
+        martialOptions.forEach { (key, option) ->
+            require(key.startsWith("ART_") && key.length > 4)
+            require(option.reactor == reactor && option.alternative == null && option.martialOptions.isEmpty())
+        }
         for (dice in listOfNotNull(strike.dice, twoHandedStrike?.dice)) {
             require(dice.count.value <= 1000 && dice.sides.value > 1)
         }
     }
 
-    internal fun selected(useAlternative: Boolean, twoHands: Boolean): MeleeOption {
+    internal fun selected(useAlternative: Boolean, twoHands: Boolean, martial: String? = null): MeleeOption {
+        if (martial != null) return requireNotNull(martialOptions[martial])
         if (!useAlternative) {
             require(!twoHands)
             return this

@@ -1,6 +1,5 @@
-import {mobilityDecision} from './campaign-mobility-contract.mjs';
-import {handsDecision,handsInput} from './campaign-hands-contract.mjs';
-import {sneakDecision} from './campaign-sneak.mjs';
+import {martialDecision,martialReaction} from './campaign-martial-contract.mjs'; import {mobilityDecision} from './campaign-mobility-contract.mjs';
+import {handsDecision,handsInput} from './campaign-hands-contract.mjs'; import {sneakDecision} from './campaign-sneak.mjs';
 import {windDecision,mindInput} from './campaign-wind-contract.mjs';
 import {growthInput,growthDecision} from './campaign-growth.mjs';
 import {readPersonalPage,resetPersonalPages,validatePersonalPages} from './campaign-personal-pages.mjs';
@@ -29,6 +28,7 @@ const battleInput = value => objectInput(value) && Object.keys(value).join(',') 
 function reactionOrder(value) {
   if (!objectInput(value) || typeof value.accept !== 'boolean') return null;
   const keys = Object.keys(value).sort().join(',');
+  if (keys === 'accept,martial') return value.accept && martialReaction(value.martial) ? value.martial : null;
   if (keys === 'accept') return value.accept ? 'ACCEPT' : 'DECLINE';
   if (!value.accept || value.weapon !== true) return null;
   const twoHands = Object.hasOwn(value,'twoHands');
@@ -38,7 +38,7 @@ function reactionOrder(value) {
   return 'ACCEPT_' + (mastery ? value.mastery : 'WEAPON') + (twoHands ? '_2H' : '');
 }
 function legalBattleCommand(view,verb,input) {
-  if (!sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
+  if (!martialDecision(view,verb,input) || !sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
   if (!['BATTLE','REACT'].includes(verb)) return true;
   const battle = view?.battle;
   if (view?.phase !== 'PLAY' || !battle || battle.ended || battle.next !== view.seat) return false;
@@ -46,7 +46,6 @@ function legalBattleCommand(view,verb,input) {
   const order = reactionOrder(input);
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
-
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
   if (!campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
@@ -112,7 +111,6 @@ async function campaignResponse(input, fetcher, signal) {
   validatePersonalPages(input,view);
   return {...result,view,speechReceipt:projection.received};
 }
-
 export class CampaignClient {
   constructor({fetcher = globalThis.fetch, storage, changed = () => {}, random = globalThis.crypto, timeoutMs = 520000} = {}) {
     this.fetcher = fetcher;

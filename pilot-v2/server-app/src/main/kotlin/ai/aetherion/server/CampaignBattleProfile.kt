@@ -45,6 +45,11 @@ internal class CampaignBattleProfile(
 
     fun armed(sheet: CharacterSheet) = sheet.held?.let { it.owner == sheet.hero.raw && weapons.supports(it) } == true
 
+    fun martialArts(sheet: CharacterSheet): Boolean = sheet.basis == ClassBasis.MONK &&
+        sheet.armor == null &&
+        !sheet.shield &&
+        (sheet.held == null || (armed(sheet) && weapons.monkWeapon(sheet.held)))
+
     fun finesse(sheet: CharacterSheet) = armed(sheet) && weapons.finesse(requireNotNull(sheet.held))
 
     fun versatile(sheet: CharacterSheet) = armed(sheet) && weapon(sheet).twoHandedStrike != null

@@ -144,6 +144,7 @@ private class PartyField(
 
     private fun reactionLegal(frame: CampaignBattleFrame): List<String> = buildList {
         add("ACCEPT")
+        sheets[frame.next]?.let { addAll(profile.martialReactions(it).map { order -> order.name }) }
         sheets[frame.next]?.takeIf(profile::armed)?.let { sheet ->
             add("ACCEPT_WEAPON")
             val masteries = motion.reactionMasteries(frame)
@@ -169,13 +170,14 @@ private class PartyField(
                 return frame.influenceMind(sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance), dice)
             }
             require(key == "INFLUENCE")
-            return frame.influence(combat, profile, sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance))
+            val ready = frame.beforeStrikeDecision(key)
+            return ready.influence(combat, profile, sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance))
         }
         if (key == "RATIFY" || key == "VETO") {
             require(frame.readyForPeace(sheets.keys))
             return frame.copy(truce = key == "RATIFY", willing = emptySet())
         }
-        return ordinary(frame, key, dice, combat)
+        return ordinary(frame.beforeStrikeDecision(key), key, dice, combat)
     }
 
     private fun ordinary(frame: CampaignBattleFrame, key: String, dice: DicePort, combat: CombatEngine): CampaignBattleFrame {
@@ -210,6 +212,7 @@ private class PartyField(
     }
 
     private fun reactionAnswer(frame: CampaignBattleFrame, key: String, movement: PartyBattleMovement): CampaignBattleFrame {
+        if (key in martialReactionKeys) return movement.answer(frame, BattleOrder.valueOf(key))
         if (key in setOf("ACCEPT", "DECLINE", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H")) {
             return movement.answer(frame, BattleOrder.valueOf(key))
         }
@@ -229,4 +232,4 @@ private fun PartyDecision.requireMindPredecessor(previous: PartyDecision?) {
 private val reactionOrders = setOf(
     "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE",
     "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H",
-)
+) + martialReactionKeys

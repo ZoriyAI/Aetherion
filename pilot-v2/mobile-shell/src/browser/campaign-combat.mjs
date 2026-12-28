@@ -1,9 +1,7 @@
-import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs';
-import {sneakOffer} from './campaign-sneak.mjs';
-import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs';
-import {workOffer} from './campaign-work.mjs';
-import {journeyActivity,journeyOffer} from './campaign-journey.mjs';
-import {hireOffer} from './campaign-hire.mjs';
+import {martialControls} from './campaign-martial.mjs'; import {martialOrder} from './campaign-martial-contract.mjs';
+import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs'; import {sneakOffer} from './campaign-sneak.mjs';
+import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs'; import {workOffer} from './campaign-work.mjs';
+import {journeyActivity,journeyOffer} from './campaign-journey.mjs'; import {hireOffer} from './campaign-hire.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
@@ -127,6 +125,7 @@ export function battle(parent, env) {
   masteryEffects(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
+    martialControls(parent,env,true);
     versatileHelp(parent,combat,env);
     if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
     if (combat.legal.includes('ACCEPT_WEAPON')) button(actions,'acceptWeaponReaction',() => send('REACT',{accept:true,weapon:true}));
@@ -153,7 +152,9 @@ export function battle(parent, env) {
   versatileHelp(parent,combat,env);
   cureHelp(parent,env);
   spellHelp(parent,env);
+  martialControls(parent,env);
   for (const order of combat.legal) {
+    if (martialOrder(order)) continue;
     if (order === 'SECOND_WIND') { secondWindAction(parent,env,true); continue; }
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
@@ -233,7 +234,6 @@ function cureHelp(parent,{client,add,t}) {
     if (self && runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
   }
 }
-
 function masteryEffects(parent, combat, env) {
   const {add,t} = env;
   if (!combat.effects?.length) return;

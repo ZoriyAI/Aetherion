@@ -20,7 +20,7 @@ internal class CampaignBattleReducer(
     private val view = CampaignBattleView(sheet, profile, speed)
 
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
-        val ready = frame.copy(healed = null)
+        val ready = frame.beforeStrikeDecision(order.name).copy(healed = null)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
             BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE,
@@ -33,7 +33,7 @@ internal class CampaignBattleReducer(
             BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
             BattleOrder.END_TURN -> advance(ready)
             BattleOrder.TRUCE -> ready.copy(truce = true)
-            else -> resolvePending(ready, order)
+            else -> resolveOther(ready, order)
         }
     }
 
@@ -44,7 +44,9 @@ internal class CampaignBattleReducer(
         else -> frame.bonusMove(sheet, view.baseSpeed(frame), order)
     }
 
-    private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
+    private fun resolveOther(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
+        in martialReactionOrders -> motion.answer(frame, order)
+        in monkChoices -> frame.monkStrike(sheet, profile, combat, profile.npc, order)
         BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)
         BattleOrder.SNEAK_ATTACK, BattleOrder.SKIP_SNEAK -> {
             val use = order == BattleOrder.SNEAK_ATTACK

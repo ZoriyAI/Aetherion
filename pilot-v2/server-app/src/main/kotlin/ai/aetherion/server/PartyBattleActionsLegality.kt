@@ -22,6 +22,7 @@ internal class PartyBattleActionsLegality(
             if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
             if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
             addAll(frame.bonusMovementOrders(sheet, speed(frame)).map { it.name })
+            addAll(monkStrikes(frame, sheet))
         }
         val unit = frame.state.fighters.getValue(frame.order.current)
         if (frame.state.canTakeNonMagicAction(frame.order.current)) {
@@ -34,10 +35,18 @@ internal class PartyBattleActionsLegality(
         if (canStand(frame, unit)) add(BattleOrder.STAND.name)
     }
 
+    private fun monkStrikes(frame: CampaignBattleFrame, sheet: CharacterSheet): List<String> {
+        val variants = frame.monkAttacks(sheet, profile).keys
+        if (variants.isEmpty()) return emptyList()
+        return (frame.state.fighters.keys - sheets.keys)
+            .filter { frame.canReachForStrike(sheet.hero, it) }
+            .flatMap { target -> variants.map { "${it.name}:${target.raw}" } }
+    }
+
     private fun attacks(frame: CampaignBattleFrame, unit: Combatant): List<String> = buildList {
         val actor = frame.order.current
         frame.state.fighters.forEach { (target, recipient) ->
-            if ((actor in sheets) != (target in sheets) && canStrike(frame, unit, recipient)) {
+            if ((actor in sheets) != (target in sheets) && frame.canReachForStrike(unit.actor.id, recipient.actor.id)) {
                 add("STRIKE:${target.raw}")
                 sheets[actor]?.let { sheet ->
                     if (profile.armed(sheet)) add("WEAPON:${target.raw}")
@@ -71,12 +80,6 @@ internal class PartyBattleActionsLegality(
         frame.passage != null ||
         frame.state.window != null ||
         frame.state.awaitingConcentration != null
-
-    private fun canStrike(frame: CampaignBattleFrame, unit: Combatant, target: Combatant): Boolean = target.actor.hp.value > 0 &&
-        !target.death.dead &&
-        frame.state.metric.feet(unit.point, target.point) <= 5.0 &&
-        frame.state.lines[unit.actor.id to target.actor.id]?.directPath == true &&
-        unit.instancesOf(Condition.CHARMED).none { it.source == target.actor.id }
 
     fun standCost(frame: CampaignBattleFrame): Double = frame.state.walkingSpeed(frame.order.current, speed(frame)) / 2.0
 

@@ -104,9 +104,16 @@ internal object DirectorRules {
             if ("STAND" in legal || battle.path("members").any { it.path("prone").asBoolean() }) add("PRONE")
             if (scene.has("influenceTargets")) add("INFLUENCE")
             if ("DEATH_SAVE" in legal) add("DEATH")
+            monkTopic(legal)?.let(::add)
             motionTopic(legal)?.let(::add)
             addAll(listOf("TURN", "ATTACK", "MOVEMENT"))
         }
+    }
+
+    private fun monkTopic(legal: Set<String>): String? = when {
+        legal.any { it.startsWith("FLURRY_") || it.startsWith("FOLLOW_") } -> "FLURRY_BLOWS"
+        legal.any { it.startsWith("ART_") || it.startsWith("BONUS_") || it.startsWith("ACCEPT_ART_") } -> "MARTIAL_ARTS"
+        else -> null
     }
 
     private fun motionTopic(legal: Set<String>): String? = when {

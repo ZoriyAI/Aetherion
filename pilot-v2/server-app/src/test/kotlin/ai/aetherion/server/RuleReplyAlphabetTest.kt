@@ -24,7 +24,7 @@ internal class RuleReplyAlphabetTest : CombatFixture() {
 
     private fun verifyArticle(language: RuleLanguage, id: String) {
         val card = DirectorRules.article(id, language)
-        val context = question(language)
+        val context = question(language, articleTopic(language, id))
         val rules = mapOf("matched" to 1, "cards" to listOf(card))
         context.set<ObjectNode>("rulesReference", trialJson.valueToTree(rules))
         for (selection in listOf(id, "CLARIFY")) {
@@ -33,6 +33,17 @@ internal class RuleReplyAlphabetTest : CombatFixture() {
             assertTrue("5.2.1" in reply, id)
             assertFalse(wrong.getValue(language).containsMatchIn(reply), "$language $selection $id")
         }
+    }
+
+    private fun articleTopic(language: RuleLanguage, id: String): String {
+        val names = mapOf(
+            "MARTIAL_ARTS" to ("Боевые искусства" to "Martial Arts"),
+            "MONK_WEAPONS" to ("Оружие монаха" to "Monk weapons"),
+            "MARTIAL_DIE" to ("Кость боевых искусств" to "Martial Arts die"),
+            "FLURRY_BLOWS" to ("Шквал ударов" to "Flurry of Blows"),
+        )
+        val name = names[id] ?: return "Topple"
+        return if (language == RuleLanguage.RU) name.first else name.second
     }
 
     @Test

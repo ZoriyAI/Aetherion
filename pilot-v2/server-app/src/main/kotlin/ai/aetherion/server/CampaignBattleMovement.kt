@@ -22,20 +22,39 @@ internal class CampaignBattleMovement(
         val other = if (actor == sheet.hero) profile.npc else sheet.hero
         val destination = destination(frame, order)
         val alternate = if (other == sheet.hero && profile.armed(sheet)) profile.weapon(sheet) else null
-        val offer = profile.option(sheet, other).copy(alternative = alternate)
+        val sight = frame.state.lines[other to actor] ?: profile.path
+        val martial = if (other == sheet.hero) profile.martialOptions(sheet).mapKeys { it.key.name } else emptyMap()
+        val offer = profile.option(sheet, other).copy(
+            sight = sight,
+            alternative = alternate?.copy(sight = sight),
+            martialOptions = martial.mapValues { it.value.copy(sight = sight) },
+        )
         val step = PassageStep(destination, false, listOf(offer))
         val route = Passage(actor, turn(frame), Travel.Walk, listOf(step), actor in frame.disengaged)
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
     }
 
     fun answer(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        require(
+            order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE) ||
+                order.name.startsWith("ACCEPT_ART_"),
+        )
         val accept = order != BattleOrder.DECLINE
         val progress = requireNotNull(frame.passage)
         val penalized = progress.withState(CampaignBattleArmor.apply(frame.state, sheet))
         val twoHands = order == BattleOrder.ACCEPT_WEAPON_2H
         val chosen = twoHands || order == BattleOrder.ACCEPT_WEAPON
         val sneak = if (accept && chosen) frame.sneakCandidate(profile, sheet.takeIf { frame.next == it.hero }, setOf(sheet.hero)) else null
-        val result = passage.answer(penalized, frame.next, frame.state.version, accept, chosen, twoHands = twoHands, sneak = sneak)
+        val result = passage.answer(
+            penalized,
+            frame.next,
+            frame.state.version,
+            accept,
+            chosen,
+            twoHands = twoHands,
+            sneak = sneak,
+            martial = order.name.takeIf { it.startsWith("ACCEPT_ART_") }?.removePrefix("ACCEPT_"),
+        )
         return finish(frame, result).movementHit(result, accept)
     }
 

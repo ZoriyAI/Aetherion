@@ -31,6 +31,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     private fun reactions(frame: CampaignBattleFrame) = buildList {
         add(BattleOrder.ACCEPT.name)
         add(BattleOrder.DECLINE.name)
+        if (frame.next == sheet.hero) addAll(profile.martialReactions(sheet).map { it.name })
         if (frame.next == sheet.hero && profile.armed(sheet)) {
             add(BattleOrder.ACCEPT_WEAPON.name)
             if (profile.versatile(sheet)) add(BattleOrder.ACCEPT_WEAPON_2H.name)
@@ -45,6 +46,9 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     }
 
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
+        if (frame.order.current == sheet.hero && frame.canReachForStrike(sheet.hero, profile.npc)) {
+            addAll(frame.monkAttacks(sheet, profile).keys)
+        }
         if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
         if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE)
         addAll(frame.bonusMovementOrders(sheet, baseSpeed(frame)))

@@ -1,3 +1,4 @@
+import {martialOrder,martialReaction,validateMartialView} from './campaign-martial-contract.mjs';
 import {mobilityOrders,validateMobilityView} from './campaign-mobility-contract.mjs';
 import {validateHandsView} from './campaign-hands-contract.mjs';
 import {validateSneakView} from './campaign-sneak.mjs';
@@ -13,7 +14,6 @@ import {validateParleyView} from './campaign-parley.mjs';
 import {validateJourneyView} from './campaign-journey.mjs';
 import {validatePurchaseView} from './campaign-purchase.mjs';
 import {validateGearView,validateTrainingView} from './campaign-gear-contract.mjs';
-
 // ADR-0092: the optional locale belongs to the saved FREE battle speech input.
 export function promptLocaleInput(verb,input) {
   if (!Object.hasOwn(input ?? {},'promptLocale')) return true;
@@ -25,7 +25,6 @@ export function promptLocaleDecision(view,verb,input) {
   return promptLocaleInput(verb,input) && (!Object.hasOwn(input ?? {},'promptLocale')
     || view?.phase === 'PLAY' && view.battle && !view.battle.ended && input.line.seat === view.seat);
 }
-
 export function validateCampaignView(view) {
   if (view === null) return null;
   if (!view || Object.hasOwn(view,'speechReceived') || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
@@ -38,6 +37,7 @@ export function validateCampaignView(view) {
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   validateMobilityView(view);
+  validateMartialView(view);
   validateHandsView(view);
   validateGrowthView(view);
   validateParleyView(view);
@@ -145,7 +145,7 @@ function validateRuntimeView(view) {
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
-export function battleOrder(value) { return battleOrders.includes(value) || targetOrder(value); }
+export function battleOrder(value) { return battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value); }
 function targetOrder(value) {
   return typeof value === 'string' && /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
@@ -235,7 +235,6 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
   if (!option || !['STR','DEX'].includes(equippedWeapon.ability) || equippedWeapon.ability === 'DEX' && !option.finesse
     || typeof equippedWeapon.instanceId !== 'string' || !equippedWeapon.instanceId) throw Error('INVALID_RESPONSE');
 }
-
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND','ACTION_SURGE','LAY_ON_HANDS'];
 const battleOrders = [...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];

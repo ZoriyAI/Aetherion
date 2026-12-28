@@ -85,6 +85,8 @@ internal class ToolMenu(scene: ObjectNode, config: RoleKnowledgeConfig, role: St
             "REST_LONG" to listOf("INTERRUPT_REST", "EXHAUSTION"),
             "CRAFT" to listOf("TOOLS", "GEAR"),
             "ATTACK" to listOf("COVER", "OPPORTUNITY", "MASTERY"),
+            "MARTIAL_ARTS" to listOf("MONK_WEAPONS", "MARTIAL_DIE"),
+            "FLURRY_BLOWS" to listOf("MARTIAL_ARTS", "MONK_FOCUS"),
             "SEARCH" to listOf("PASSIVE", "LIGHT"),
         )
     }

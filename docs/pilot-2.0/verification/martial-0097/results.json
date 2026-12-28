@@ -1,0 +1,2977 @@
+{
+  "baseline": "05228c70a91fa638028dcc68c83966abd1b3fac1",
+  "cleanBuildInputTree": "d52d4985a49753c5596002157d305530803dfa0b",
+  "jarSha256": "d10a3bcaf00a3dec0c71f62b67358a2952405ece60d7f2ec4683ac9c9a185c51",
+  "zipSha256": "60046533a5ed29fd9492001c24aa50730309e22a33d089824eb9fc6f138c2ea6",
+  "physicalPhone": false,
+  "humanAcceptance": false,
+  "shots": {
+    "RU/RU-390-art_dex_die-complete-1-choice-art_dex_die.png": "fabc47132fa7a8945e96163dd7749b9252f7f5f952c9dc2d81d581aa14a423cc",
+    "RU/RU-390-art_dex_die-complete-1-cost-art_dex_die.png": "d25f8b44e170bb2996576aa600ae88b3c3c5878f988c3c90f529aadbd266c477",
+    "RU/RU-390-art_dex_die-complete-1-help-art_dex_die.png": "0c9335499e327bf7ac77d7e328cad4ac31eb732ac874159225dd63b3b56f1da1",
+    "RU/RU-390-art_dex_die-complete-1-detail-art_dex_die.png": "05f2905e0bf2c96e72613bf881bd56ed4998c8e3d4d182a8e8d9cb01f59fd3e9",
+    "RU/RU-390-art_dex_die-complete-1-result.png": "3731bae1f60532dc4b92f266fa49c06c18d5f44c415cdef1390e0c3847950283",
+    "RU/RU-390-art_dex_die-complete-1-reloaded-art_dex_die.png": "5aebec1e2692bae013287b2fb93138d23fafb428f73d3cd8c126ef3e42e40951",
+    "RU/RU-390-art_dex_die-complete-1-reopened.png": "5aebec1e2692bae013287b2fb93138d23fafb428f73d3cd8c126ef3e42e40951",
+    "RU/RU-390-bonus_dex_die-complete-1-choice-bonus_dex_die.png": "94e7e130f4e92adc3ec4131980884e2644a18e9808abca35b2a51abb29751404",
+    "RU/RU-390-bonus_dex_die-complete-1-cost-bonus_dex_die.png": "a07defd51f9e1ecc10cab2b53868dd7f4900a78f0c9eff33b814b1756d4b7f6d",
+    "RU/RU-390-bonus_dex_die-complete-1-help-bonus_dex_die.png": "02b52b9481959d6680d55ecee07f15f4b3557c3fac41015ea1dc14c1aa1ea87e",
+    "RU/RU-390-bonus_dex_die-complete-1-detail-bonus_dex_die.png": "de553cdc43a0024ac6c8cd6e63bddc096fe7437915be07ee4109c4b620012f3b",
+    "RU/RU-390-bonus_dex_die-complete-1-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-bonus_dex_die-complete-1-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-1-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-1-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-1-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-1-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-1-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-1-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-2-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-2-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-2-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-2-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-2-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-2-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-3-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-3-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-3-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-3-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-3-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-3-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-4-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-4-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-4-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-4-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-4-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-4-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-5-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-5-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-5-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-5-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-5-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-5-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-5-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-complete-6-choice-flurry_dex_die.png": "e32626171519b7bd39538db3f786e73a25f6ff935f1907b5a75522ddc22e8b50",
+    "RU/RU-390-flurry_dex_die-complete-6-cost-flurry_dex_die.png": "0fc5de942c70e9cdd0e0fd808616ed9cb273a80eff296966e059a4bff3161b4b",
+    "RU/RU-390-flurry_dex_die-complete-6-help-flurry_dex_die.png": "d9e50c805ec297af96cc7f95f1b71db56b40a83a78011b5310c4fe08eaf37475",
+    "RU/RU-390-flurry_dex_die-complete-6-detail-flurry_dex_die.png": "de966fa67a987e1cc3accda34a778441439768d24dfad594ccb634b935c0649d",
+    "RU/RU-390-flurry_dex_die-complete-6-result.png": "634834c8984d7a3664ed7fd0a1494648422f7c174e8146435e4cde28bf4b4040",
+    "RU/RU-390-flurry_dex_die-complete-6-reloaded-flurry_dex_die.png": "634834c8984d7a3664ed7fd0a1494648422f7c174e8146435e4cde28bf4b4040",
+    "RU/RU-390-flurry_dex_die-complete-6-second-hit-remaining.png": "e91b959efd1f27c50deeb7f9715674565ae7645516b0a3378447bf54eedbe1d4",
+    "RU/RU-390-flurry_dex_die-complete-6-choice-follow_str_fixed.png": "a27d4670ea6223112cb39857a99e071dcfdd9fd570375e483f44747f0c810748",
+    "RU/RU-390-flurry_dex_die-complete-6-cost-follow_str_fixed.png": "fd70883920e724788fd7999decac6e34bf33b0a0ca60baf1cabe140b896a9063",
+    "RU/RU-390-flurry_dex_die-complete-6-help-follow_str_fixed.png": "d5bce85c94c21ff55f502848514a2e0a7fb34f3d57db47fd290161c056c61052",
+    "RU/RU-390-flurry_dex_die-complete-6-detail-follow_str_fixed.png": "48aea0f1564a839287a72512a96ff47cd0f21e6dab762959ae12cb969c949b6b",
+    "RU/RU-390-flurry_dex_die-complete-6-second-hit-result.png": "46c3b496a7fb274e52a6184c31f6261980c9a7f91271ca09dcb2a153812ea33c",
+    "RU/RU-390-flurry_dex_die-complete-6-reloaded-follow_str_fixed.png": "46c3b496a7fb274e52a6184c31f6261980c9a7f91271ca09dcb2a153812ea33c",
+    "RU/RU-390-flurry_dex_die-complete-6-reopened.png": "46c3b496a7fb274e52a6184c31f6261980c9a7f91271ca09dcb2a153812ea33c",
+    "RU/RU-390-flurry_dex_die-decline-1-choice-flurry_dex_die.png": "a34b62bd29c6a352991538a6de163cff119efe32332acd31831bdecbd9d6d2cd",
+    "RU/RU-390-flurry_dex_die-decline-1-cost-flurry_dex_die.png": "625da6f7511b73a38274f6830815d1d4727be49040e6cf369e4dc72e2565133e",
+    "RU/RU-390-flurry_dex_die-decline-1-help-flurry_dex_die.png": "2def62070a66468a5e58a8d84cca8ae1edbdaf0a7e534177a80fd0a13a3132b0",
+    "RU/RU-390-flurry_dex_die-decline-1-detail-flurry_dex_die.png": "6a9bcf70135eebf6d04f0b7ccc58b467d915b01b91c54704c0f6ef318f79a068",
+    "RU/RU-390-flurry_dex_die-decline-1-result.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-decline-1-reopened.png": "5511d281ba8fa4127e0e4f4870d948ebfd4d4a8125e20753b2571dea181e8594",
+    "RU/RU-390-flurry_dex_die-decline-2-choice-flurry_dex_die.png": "a34b62bd29c6a352991538a6de163cff119efe32332acd31831bdecbd9d6d2cd",
+    "RU/RU-390-flurry_dex_die-decline-2-cost-flurry_dex_die.png": "625da6f7511b73a38274f6830815d1d4727be49040e6cf369e4dc72e2565133e",
+    "RU/RU-390-flurry_dex_die-decline-2-help-flurry_dex_die.png": "2def62070a66468a5e58a8d84cca8ae1edbdaf0a7e534177a80fd0a13a3132b0",
+    "RU/RU-390-flurry_dex_die-decline-2-detail-flurry_dex_die.png": "6a9bcf70135eebf6d04f0b7ccc58b467d915b01b91c54704c0f6ef318f79a068",
+    "RU/RU-390-flurry_dex_die-decline-2-result.png": "523434d1bfae89e0d663be4752f597b2edce7d67ac332a9cb0a294f8862e3a66",
+    "RU/RU-390-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png": "523434d1bfae89e0d663be4752f597b2edce7d67ac332a9cb0a294f8862e3a66",
+    "RU/RU-390-flurry_dex_die-decline-2-second-hit-remaining.png": "5a9e9ae676aa9bad2addcc4c473af6cc823ab3a3261d16a335e198ede0e142aa",
+    "RU/RU-390-flurry_dex_die-decline-2-after-movement-before-decline.png": "10e8cfed4d34a17f4357a3ee8d3e0d9baa27b290831b89c691e116d44d727861",
+    "RU/RU-390-flurry_dex_die-decline-2-reopened.png": "cdb216370b754ec5a82f5496a2a4b41cc69e592a012dcf15352d591b349e2999",
+    "RU/RU-412-art_dex_die-complete-1-choice-art_dex_die.png": "53d6be47a878bc96e396a0016512b442e62da3b4ca5f499aedc3453828b3311e",
+    "RU/RU-412-art_dex_die-complete-1-cost-art_dex_die.png": "25dd6101cae47939032ef1f66315ac2e2275ec8a6c3c7242c06ffddb35438cd4",
+    "RU/RU-412-art_dex_die-complete-1-help-art_dex_die.png": "fba6a4f8e273222968aab40829ae582624cde18ced591073aefbe94d2357568f",
+    "RU/RU-412-art_dex_die-complete-1-detail-art_dex_die.png": "5fe352e5c81753a2e97974fff3947b924dee8e9b01cca82aacb136fc948b3b85",
+    "RU/RU-412-art_dex_die-complete-1-result.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-art_dex_die-complete-1-reloaded-art_dex_die.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-art_dex_die-complete-1-reopened.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-bonus_dex_die-complete-1-choice-bonus_dex_die.png": "630a42fc097a82eb9fa341188481fa8f76c504200af95213828bcb9571bd577a",
+    "RU/RU-412-bonus_dex_die-complete-1-cost-bonus_dex_die.png": "23389a7d465f4a40a353f51f521ebe94da14d62001a65a8a2469e7cecd4991ba",
+    "RU/RU-412-bonus_dex_die-complete-1-help-bonus_dex_die.png": "77489acb5c9f8dc6dd070ee54d61294a7a197345f8ee340bccfe3f8fae7fb4d8",
+    "RU/RU-412-bonus_dex_die-complete-1-detail-bonus_dex_die.png": "5a86572ed71e3735256ddebe1d7b20369c6e5923f343116e15ae9244b150207d",
+    "RU/RU-412-bonus_dex_die-complete-1-result.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-bonus_dex_die-complete-1-reopened.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-complete-1-choice-flurry_dex_die.png": "2e988fcb880b98537b626a3e6c184a2b7cf5d283990c8f3917acfd74e463eb89",
+    "RU/RU-412-flurry_dex_die-complete-1-cost-flurry_dex_die.png": "1f14f7692ea0f055e8866a025d2a45123c32ff13f2614f273b1301fd6cde0163",
+    "RU/RU-412-flurry_dex_die-complete-1-help-flurry_dex_die.png": "4694e1fcb005864d33c9110536e346c9971d4939ab5d9fb6b9023f7e9a0716cd",
+    "RU/RU-412-flurry_dex_die-complete-1-detail-flurry_dex_die.png": "91fc00b77865618ec3a0f922c37ca005bf43fe718d660cc34e93d5d67dcd4eb2",
+    "RU/RU-412-flurry_dex_die-complete-1-result.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-complete-1-reopened.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-complete-2-choice-flurry_dex_die.png": "2e988fcb880b98537b626a3e6c184a2b7cf5d283990c8f3917acfd74e463eb89",
+    "RU/RU-412-flurry_dex_die-complete-2-cost-flurry_dex_die.png": "1f14f7692ea0f055e8866a025d2a45123c32ff13f2614f273b1301fd6cde0163",
+    "RU/RU-412-flurry_dex_die-complete-2-help-flurry_dex_die.png": "4694e1fcb005864d33c9110536e346c9971d4939ab5d9fb6b9023f7e9a0716cd",
+    "RU/RU-412-flurry_dex_die-complete-2-detail-flurry_dex_die.png": "91fc00b77865618ec3a0f922c37ca005bf43fe718d660cc34e93d5d67dcd4eb2",
+    "RU/RU-412-flurry_dex_die-complete-2-result.png": "7fe34830428bfd80a3aae1a6e062cb9ba57aabb116e1cc8892bbd5385e0f344a",
+    "RU/RU-412-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png": "7fe34830428bfd80a3aae1a6e062cb9ba57aabb116e1cc8892bbd5385e0f344a",
+    "RU/RU-412-flurry_dex_die-complete-2-second-hit-remaining.png": "d01d659737a15ae2805959d812aead1fa3b9861cba2b54a4375dc6ddc3de1609",
+    "RU/RU-412-flurry_dex_die-complete-2-choice-follow_str_fixed.png": "b38b21d96ff58c123bdeb8eb3a1da741239b2755ea0e8a334a2c5bbdc1735436",
+    "RU/RU-412-flurry_dex_die-complete-2-cost-follow_str_fixed.png": "a709ab60c44ed3a023954bf969fc065c2fb490646b91c372be0757e87c332d40",
+    "RU/RU-412-flurry_dex_die-complete-2-help-follow_str_fixed.png": "e3d4bd08b4410ddc67a5eb4641b2f3f49d216ecbc74d4c992649924ec847b73e",
+    "RU/RU-412-flurry_dex_die-complete-2-detail-follow_str_fixed.png": "a4d5943d4f8c4f30938a3ac2bc2a60f1a736369cc541c2d093957f7f81a69af7",
+    "RU/RU-412-flurry_dex_die-complete-2-second-hit-result.png": "3304929720e2c9accee9b895baa5a648f555245aa2a3d570fcc9766d203621e6",
+    "RU/RU-412-flurry_dex_die-complete-2-reloaded-follow_str_fixed.png": "dc6bdcc58e36897d3dc2710b4a7d72bfbbc9202b7dde0ef9a29b5144bc99db49",
+    "RU/RU-412-flurry_dex_die-complete-2-reopened.png": "dc6bdcc58e36897d3dc2710b4a7d72bfbbc9202b7dde0ef9a29b5144bc99db49",
+    "RU/RU-412-flurry_dex_die-decline-1-choice-flurry_dex_die.png": "2428987e352ad72eba322168d87f3dcfab0a90f0ee5647f0ae17de2f8977a6dc",
+    "RU/RU-412-flurry_dex_die-decline-1-cost-flurry_dex_die.png": "a5775db9077bb24785d298f7cedecfe17fa3766ea30c005069737f7325a5539e",
+    "RU/RU-412-flurry_dex_die-decline-1-help-flurry_dex_die.png": "7b7c10b7e5bd42932b33608ddd1663f2dcce0584d01c6817131627b994cfd881",
+    "RU/RU-412-flurry_dex_die-decline-1-detail-flurry_dex_die.png": "4a5edd931c1ad9fe45e09ad9d0f146741f7925904702d3f784c0d0622f8f9968",
+    "RU/RU-412-flurry_dex_die-decline-1-result.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-decline-1-reopened.png": "0d2f4b36e23c8ca2bd4371e61dae61f165fd2919b9d25d99819a6bc0aa6acd30",
+    "RU/RU-412-flurry_dex_die-decline-2-choice-flurry_dex_die.png": "2428987e352ad72eba322168d87f3dcfab0a90f0ee5647f0ae17de2f8977a6dc",
+    "RU/RU-412-flurry_dex_die-decline-2-cost-flurry_dex_die.png": "a5775db9077bb24785d298f7cedecfe17fa3766ea30c005069737f7325a5539e",
+    "RU/RU-412-flurry_dex_die-decline-2-help-flurry_dex_die.png": "7b7c10b7e5bd42932b33608ddd1663f2dcce0584d01c6817131627b994cfd881",
+    "RU/RU-412-flurry_dex_die-decline-2-detail-flurry_dex_die.png": "4a5edd931c1ad9fe45e09ad9d0f146741f7925904702d3f784c0d0622f8f9968",
+    "RU/RU-412-flurry_dex_die-decline-2-result.png": "47406564a4a082935da9e253b0588758134d94a5221b5b619d9732914e0a0f84",
+    "RU/RU-412-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png": "47406564a4a082935da9e253b0588758134d94a5221b5b619d9732914e0a0f84",
+    "RU/RU-412-flurry_dex_die-decline-2-second-hit-remaining.png": "e4b1f5c750d06521dbe8422ff72dc7d0c9ab48ea8343f2ce56dfb094ec5775a9",
+    "RU/RU-412-flurry_dex_die-decline-2-after-movement-before-decline.png": "26dee84823066f289b57a3c34e7ae95176da2408d2b2e5dd1d71b292d714b812",
+    "RU/RU-412-flurry_dex_die-decline-2-reopened.png": "ea7514a4f281bc47a9aed0f7567ace37d3a2d0da455c1741f047c151d12e27eb",
+    "EN/EN-390-art_dex_die-complete-1-choice-art_dex_die.png": "d08d0c0197f89da5babea5285d3d9d97ccf5535f469a46a53a1691bf948d9ebb",
+    "EN/EN-390-art_dex_die-complete-1-cost-art_dex_die.png": "3f2b37fc464e6e844e58417be71ba33916ee7fcadbe1c4e017cf1bd3dbd7c20f",
+    "EN/EN-390-art_dex_die-complete-1-help-art_dex_die.png": "f977fa98acea90dfcac8ca52390a4a03253762ac25184b65721a025e15debc8c",
+    "EN/EN-390-art_dex_die-complete-1-detail-art_dex_die.png": "65aeb64cb16c8e4cb11102857460eb573cbb5d228a4dab25c2d568ca30ec978d",
+    "EN/EN-390-art_dex_die-complete-1-result.png": "2f2f7c572c39b23d64bc64058672ea8e2b3bd6a64685c5bd6d6a5c70d2a58fcb",
+    "EN/EN-390-art_dex_die-complete-1-reloaded-art_dex_die.png": "9e01ac44d9b681eaa0abcae9e74ef39ec9bd0bad6082e626dda2eb1fb6ca2280",
+    "EN/EN-390-art_dex_die-complete-1-reopened.png": "9e01ac44d9b681eaa0abcae9e74ef39ec9bd0bad6082e626dda2eb1fb6ca2280",
+    "EN/EN-390-art_dex_die-complete-2-choice-art_dex_die.png": "d08d0c0197f89da5babea5285d3d9d97ccf5535f469a46a53a1691bf948d9ebb",
+    "EN/EN-390-art_dex_die-complete-2-cost-art_dex_die.png": "3f2b37fc464e6e844e58417be71ba33916ee7fcadbe1c4e017cf1bd3dbd7c20f",
+    "EN/EN-390-art_dex_die-complete-2-help-art_dex_die.png": "f977fa98acea90dfcac8ca52390a4a03253762ac25184b65721a025e15debc8c",
+    "EN/EN-390-art_dex_die-complete-2-detail-art_dex_die.png": "65aeb64cb16c8e4cb11102857460eb573cbb5d228a4dab25c2d568ca30ec978d",
+    "EN/EN-390-art_dex_die-complete-2-result.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-art_dex_die-complete-2-reloaded-art_dex_die.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-art_dex_die-complete-2-reopened.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-bonus_dex_die-complete-1-choice-bonus_dex_die.png": "577b565c22f615cbf010552b983f0e98e5e8ebe31da75c9bf9df734abef1bae0",
+    "EN/EN-390-bonus_dex_die-complete-1-cost-bonus_dex_die.png": "331b8103a6bcd202ac97424f4e772c4f18e82fc7ca103e9700659e5fec8f33c4",
+    "EN/EN-390-bonus_dex_die-complete-1-help-bonus_dex_die.png": "38d3fcf5679ec81ab9124686b55e62bb04c3445b4fda1892622b73d842c562cc",
+    "EN/EN-390-bonus_dex_die-complete-1-detail-bonus_dex_die.png": "3a8a5b7a9415fe153aaae09f6b87c465fd32dff4e5899ca06c8dd98f0ae3c0e5",
+    "EN/EN-390-bonus_dex_die-complete-1-result.png": "12b488a8aa2ef18785d62e2859ad79c35ce7128732adc02af39b0e3f46ec0a3e",
+    "EN/EN-390-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png": "12b488a8aa2ef18785d62e2859ad79c35ce7128732adc02af39b0e3f46ec0a3e",
+    "EN/EN-390-bonus_dex_die-complete-1-reopened.png": "12b488a8aa2ef18785d62e2859ad79c35ce7128732adc02af39b0e3f46ec0a3e",
+    "EN/EN-390-flurry_dex_die-complete-1-choice-flurry_dex_die.png": "8442821dfee99da032d3be470bbb5733a4880472ffc8a3bdcfbc461e84d4af87",
+    "EN/EN-390-flurry_dex_die-complete-1-cost-flurry_dex_die.png": "a07ea70cc132c37f86397e71eb911f988f2197d9aa31d2faaec75940e94920e1",
+    "EN/EN-390-flurry_dex_die-complete-1-help-flurry_dex_die.png": "6d63bbcdde1ed6fd94348810e16ad4637db8f6898a3042328235cedfed17c03e",
+    "EN/EN-390-flurry_dex_die-complete-1-detail-flurry_dex_die.png": "ce0fad883b7fa4af4c583673d0fcc1e2391dfad8896e35df0b6690deca103175",
+    "EN/EN-390-flurry_dex_die-complete-1-result.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-1-reopened.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-2-choice-flurry_dex_die.png": "8442821dfee99da032d3be470bbb5733a4880472ffc8a3bdcfbc461e84d4af87",
+    "EN/EN-390-flurry_dex_die-complete-2-cost-flurry_dex_die.png": "a07ea70cc132c37f86397e71eb911f988f2197d9aa31d2faaec75940e94920e1",
+    "EN/EN-390-flurry_dex_die-complete-2-help-flurry_dex_die.png": "6d63bbcdde1ed6fd94348810e16ad4637db8f6898a3042328235cedfed17c03e",
+    "EN/EN-390-flurry_dex_die-complete-2-detail-flurry_dex_die.png": "ce0fad883b7fa4af4c583673d0fcc1e2391dfad8896e35df0b6690deca103175",
+    "EN/EN-390-flurry_dex_die-complete-2-result.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-2-reopened.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-3-choice-flurry_dex_die.png": "8442821dfee99da032d3be470bbb5733a4880472ffc8a3bdcfbc461e84d4af87",
+    "EN/EN-390-flurry_dex_die-complete-3-cost-flurry_dex_die.png": "a07ea70cc132c37f86397e71eb911f988f2197d9aa31d2faaec75940e94920e1",
+    "EN/EN-390-flurry_dex_die-complete-3-help-flurry_dex_die.png": "6d63bbcdde1ed6fd94348810e16ad4637db8f6898a3042328235cedfed17c03e",
+    "EN/EN-390-flurry_dex_die-complete-3-detail-flurry_dex_die.png": "ce0fad883b7fa4af4c583673d0fcc1e2391dfad8896e35df0b6690deca103175",
+    "EN/EN-390-flurry_dex_die-complete-3-result.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-3-reopened.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-complete-4-choice-flurry_dex_die.png": "8442821dfee99da032d3be470bbb5733a4880472ffc8a3bdcfbc461e84d4af87",
+    "EN/EN-390-flurry_dex_die-complete-4-cost-flurry_dex_die.png": "a07ea70cc132c37f86397e71eb911f988f2197d9aa31d2faaec75940e94920e1",
+    "EN/EN-390-flurry_dex_die-complete-4-help-flurry_dex_die.png": "6d63bbcdde1ed6fd94348810e16ad4637db8f6898a3042328235cedfed17c03e",
+    "EN/EN-390-flurry_dex_die-complete-4-detail-flurry_dex_die.png": "ce0fad883b7fa4af4c583673d0fcc1e2391dfad8896e35df0b6690deca103175",
+    "EN/EN-390-flurry_dex_die-complete-4-result.png": "c70e5d0ab77137202e9385e74c7f41f37ace509978457d3c7c244ccd4256c176",
+    "EN/EN-390-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png": "c70e5d0ab77137202e9385e74c7f41f37ace509978457d3c7c244ccd4256c176",
+    "EN/EN-390-flurry_dex_die-complete-4-second-hit-remaining.png": "525533e6b2aa4eb2c0ce4dedbbd018aa3e52d249b74e92bde94ccb6b3d4b09a3",
+    "EN/EN-390-flurry_dex_die-complete-4-choice-follow_str_fixed.png": "74c9eb85d4511f963221ecdf769fb98148370ff29e02f8e6c9815d4fc684cf44",
+    "EN/EN-390-flurry_dex_die-complete-4-cost-follow_str_fixed.png": "0214e95b45c1d38260a2c33910706fef21e8f41561f4a13351fa70ca926d8714",
+    "EN/EN-390-flurry_dex_die-complete-4-help-follow_str_fixed.png": "f9d3a0d4e93fb60c64e4c1aa34fa12e6bed24ff1707b32f81cc8a4208dacc8d2",
+    "EN/EN-390-flurry_dex_die-complete-4-detail-follow_str_fixed.png": "eed41d514400b45d5b185fc342dd6ef0d7ca43ebfea6d3a873cfb8f6329109b5",
+    "EN/EN-390-flurry_dex_die-complete-4-second-hit-result.png": "b68562b63cfc9591a3fa1fecf5d332909780653a679f92940b644f71555778df",
+    "EN/EN-390-flurry_dex_die-complete-4-reloaded-follow_str_fixed.png": "01d296e108b9d67011cd761f7826b2858067eeb6a45a592d8d18bdd82e29f487",
+    "EN/EN-390-flurry_dex_die-complete-4-reopened.png": "01d296e108b9d67011cd761f7826b2858067eeb6a45a592d8d18bdd82e29f487",
+    "EN/EN-390-flurry_dex_die-decline-1-choice-flurry_dex_die.png": "bd56be45ff51aafd682368455570caaa8820ec525bde546e807b4f1e692a8e6a",
+    "EN/EN-390-flurry_dex_die-decline-1-cost-flurry_dex_die.png": "19157958235ca68e4060dd3f8ac8aee130751941ae733baf5c5f84c1e624e3fb",
+    "EN/EN-390-flurry_dex_die-decline-1-help-flurry_dex_die.png": "3e17bc88cbe4bb86173ee8c52d73d07c707b8df49a61a0bd7c1cb5789f709a16",
+    "EN/EN-390-flurry_dex_die-decline-1-detail-flurry_dex_die.png": "ebf6572ffd991e264255995b32439de1280582b93f27ca59c49b923683a124e5",
+    "EN/EN-390-flurry_dex_die-decline-1-result.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-decline-1-reopened.png": "6c111ff8915ad4281cb13cdbef00428e6d1a3255a932db965e1ae168ddd65dd3",
+    "EN/EN-390-flurry_dex_die-decline-2-choice-flurry_dex_die.png": "bd56be45ff51aafd682368455570caaa8820ec525bde546e807b4f1e692a8e6a",
+    "EN/EN-390-flurry_dex_die-decline-2-cost-flurry_dex_die.png": "8ca8310f99b1e6700496d24cce76eb957009fcb73070050fe76f30e4e9e5f6ca",
+    "EN/EN-390-flurry_dex_die-decline-2-help-flurry_dex_die.png": "c40b8ca7aef0d12883364529914f33fc79795fe5ebf6602f8cd8bce2dec31bc3",
+    "EN/EN-390-flurry_dex_die-decline-2-detail-flurry_dex_die.png": "b370e90ea1b66f3479beb05dfc927ebdac04e31862c2e32091fdcd62fcdc3261",
+    "EN/EN-390-flurry_dex_die-decline-2-result.png": "56461d0ac905e32a193a03217c387e00945bd4e89a391f0654b3a8e39108d3fa",
+    "EN/EN-390-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png": "56461d0ac905e32a193a03217c387e00945bd4e89a391f0654b3a8e39108d3fa",
+    "EN/EN-390-flurry_dex_die-decline-2-second-hit-remaining.png": "db46b82ff65173d145d6d7a121f8f7e7ee911f061e6833541d3fa0e84eafc0b3",
+    "EN/EN-390-flurry_dex_die-decline-2-after-movement-before-decline.png": "bad6d7154b235e2693d124fd60bfde25e3dcbb28d47055c74ba91e901725f92d",
+    "EN/EN-390-flurry_dex_die-decline-2-reopened.png": "b71a6baabd51a8e24b00cfd51dff61d4c4aee4a97c50b905d9692a78a07d9af7",
+    "EN/EN-412-art_dex_die-complete-1-choice-art_dex_die.png": "7e53985a2ce4e0a9d324dcc6d024099326d36b8482a0b0bb56740647a2d1e345",
+    "EN/EN-412-art_dex_die-complete-1-cost-art_dex_die.png": "7e89a03afb32b547d3da76516bd9de53cb3dc0e7a214fa72d0715e60c73b2f06",
+    "EN/EN-412-art_dex_die-complete-1-help-art_dex_die.png": "2fe24eef53eb3785ed5ceb021e59782f94da840059d828bcfdf6a4f4e0be58c1",
+    "EN/EN-412-art_dex_die-complete-1-detail-art_dex_die.png": "0e8ee555bc810a4e7b47ef2b2aaf5a4bc64067563c19237c82f3d81107fe93d9",
+    "EN/EN-412-art_dex_die-complete-1-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-art_dex_die-complete-1-reloaded-art_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-art_dex_die-complete-1-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-bonus_dex_die-complete-1-choice-bonus_dex_die.png": "fa0e08db4399a8d5df3921bafdd8eb57265f16112421a218edbbcfa2817154fa",
+    "EN/EN-412-bonus_dex_die-complete-1-cost-bonus_dex_die.png": "0ff40827e95a6131c7bbb290d721bcf1c274996f16192b77a5bf61387ae07a21",
+    "EN/EN-412-bonus_dex_die-complete-1-help-bonus_dex_die.png": "ee563af7b65d56e9a3bb5734a1b84eeada6020ccbb9b2167404d42c367b042ff",
+    "EN/EN-412-bonus_dex_die-complete-1-detail-bonus_dex_die.png": "b190d17f0bbe89fc5cda634c1f40fe463b6456cfb66424158d00bb3597eae187",
+    "EN/EN-412-bonus_dex_die-complete-1-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-bonus_dex_die-complete-1-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-1-choice-flurry_dex_die.png": "4a519d74632fd1660dd305cd58913c783f7c8f7fc1da6c1409e3077b29274597",
+    "EN/EN-412-flurry_dex_die-complete-1-cost-flurry_dex_die.png": "efbb6fb830ac989f23e58e92c078932e7b8a5d77744c08f0a816300a69251590",
+    "EN/EN-412-flurry_dex_die-complete-1-help-flurry_dex_die.png": "2be336c53ffaa31ffa219b4fcf774370095c5c46e5b8dff40870431bfc6df0e2",
+    "EN/EN-412-flurry_dex_die-complete-1-detail-flurry_dex_die.png": "fbbebf748550a2214ef1ce3cb5c8718d6a63d67c4053783028578a2a504fd4c5",
+    "EN/EN-412-flurry_dex_die-complete-1-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-1-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-2-choice-flurry_dex_die.png": "b95b2b28a0e4ba0c0c1859aa3fdb17812525667a2ef7ab34d7696d7350106427",
+    "EN/EN-412-flurry_dex_die-complete-2-cost-flurry_dex_die.png": "626aa1c42a4225bbcb4ecee765619179ac43b7dd68e2c5c00e06e343901c6964",
+    "EN/EN-412-flurry_dex_die-complete-2-help-flurry_dex_die.png": "1facf7277e8db868acdc520f48c52a418d8ba5300917728b8d047027b1768bd5",
+    "EN/EN-412-flurry_dex_die-complete-2-detail-flurry_dex_die.png": "30e7577e7a22b4cdc969651e19eb12e33a38ad25e24b234207112729d2926742",
+    "EN/EN-412-flurry_dex_die-complete-2-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-2-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-3-choice-flurry_dex_die.png": "4a519d74632fd1660dd305cd58913c783f7c8f7fc1da6c1409e3077b29274597",
+    "EN/EN-412-flurry_dex_die-complete-3-cost-flurry_dex_die.png": "efbb6fb830ac989f23e58e92c078932e7b8a5d77744c08f0a816300a69251590",
+    "EN/EN-412-flurry_dex_die-complete-3-help-flurry_dex_die.png": "2be336c53ffaa31ffa219b4fcf774370095c5c46e5b8dff40870431bfc6df0e2",
+    "EN/EN-412-flurry_dex_die-complete-3-detail-flurry_dex_die.png": "fbbebf748550a2214ef1ce3cb5c8718d6a63d67c4053783028578a2a504fd4c5",
+    "EN/EN-412-flurry_dex_die-complete-3-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-3-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-4-choice-flurry_dex_die.png": "4a519d74632fd1660dd305cd58913c783f7c8f7fc1da6c1409e3077b29274597",
+    "EN/EN-412-flurry_dex_die-complete-4-cost-flurry_dex_die.png": "efbb6fb830ac989f23e58e92c078932e7b8a5d77744c08f0a816300a69251590",
+    "EN/EN-412-flurry_dex_die-complete-4-help-flurry_dex_die.png": "2be336c53ffaa31ffa219b4fcf774370095c5c46e5b8dff40870431bfc6df0e2",
+    "EN/EN-412-flurry_dex_die-complete-4-detail-flurry_dex_die.png": "fbbebf748550a2214ef1ce3cb5c8718d6a63d67c4053783028578a2a504fd4c5",
+    "EN/EN-412-flurry_dex_die-complete-4-result.png": "c5dede509820eef90a8237a3ccdcf7e05cc7318eae8036fd0cee92c2e0cdddba",
+    "EN/EN-412-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png": "c5dede509820eef90a8237a3ccdcf7e05cc7318eae8036fd0cee92c2e0cdddba",
+    "EN/EN-412-flurry_dex_die-complete-4-second-hit-remaining.png": "3e55edab4a2f93aedf6a627d21dd4f694944962f799100b5bc1165fdaeb10e82",
+    "EN/EN-412-flurry_dex_die-complete-4-choice-follow_str_fixed.png": "381884922da67aa451af2e6d330b7a73349e1905ba027760dfd779c003f44322",
+    "EN/EN-412-flurry_dex_die-complete-4-cost-follow_str_fixed.png": "44a97f24c4bc9c03d2676f7ceca13af639f2901e250bfe2f9704fcaeaacd3ae1",
+    "EN/EN-412-flurry_dex_die-complete-4-help-follow_str_fixed.png": "ced5a318771fa2532da1207852ceb3d7fb46a3ef3b81fbf57d591cf3dd5985ea",
+    "EN/EN-412-flurry_dex_die-complete-4-detail-follow_str_fixed.png": "eb33ea99d3512d9adb16db4cacd091b805f82c95ef0f2d78cf94216a9b9ac60f",
+    "EN/EN-412-flurry_dex_die-complete-4-second-hit-result.png": "e42bb9f15904a3a8d62ed7a9158f87fe2fb8adc20f2aba0c1262853f9b0f3806",
+    "EN/EN-412-flurry_dex_die-complete-4-reloaded-follow_str_fixed.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-complete-4-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-decline-1-choice-flurry_dex_die.png": "5882f3c78377046a1b9e7454c8f94c502cc6eb8279742a9601746870f7190d23",
+    "EN/EN-412-flurry_dex_die-decline-1-cost-flurry_dex_die.png": "4ea078f9f76bc3519a102a4e73b889405c50b1cf6f87a7c7876ec4382a63f892",
+    "EN/EN-412-flurry_dex_die-decline-1-help-flurry_dex_die.png": "d08569f2684a8c53ed28c7fa5dca13a0e298b117ab177ed46c6dd162392fc325",
+    "EN/EN-412-flurry_dex_die-decline-1-detail-flurry_dex_die.png": "d688b0db7471a927469bddf1c78dd33591ef98fd9f02942677b6dcc27503e269",
+    "EN/EN-412-flurry_dex_die-decline-1-result.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-decline-1-reopened.png": "1f6ba7032ed9a8985c4d66b413a4151aaa7a23b6e03f1925f1f07245d875394f",
+    "EN/EN-412-flurry_dex_die-decline-2-choice-flurry_dex_die.png": "5882f3c78377046a1b9e7454c8f94c502cc6eb8279742a9601746870f7190d23",
+    "EN/EN-412-flurry_dex_die-decline-2-cost-flurry_dex_die.png": "4ea078f9f76bc3519a102a4e73b889405c50b1cf6f87a7c7876ec4382a63f892",
+    "EN/EN-412-flurry_dex_die-decline-2-help-flurry_dex_die.png": "d08569f2684a8c53ed28c7fa5dca13a0e298b117ab177ed46c6dd162392fc325",
+    "EN/EN-412-flurry_dex_die-decline-2-detail-flurry_dex_die.png": "d688b0db7471a927469bddf1c78dd33591ef98fd9f02942677b6dcc27503e269",
+    "EN/EN-412-flurry_dex_die-decline-2-result.png": "c7aaa97c38d15198391ee9faf34b6d196b2b474790392d5d526e0651fb4c6331",
+    "EN/EN-412-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png": "c7aaa97c38d15198391ee9faf34b6d196b2b474790392d5d526e0651fb4c6331",
+    "EN/EN-412-flurry_dex_die-decline-2-second-hit-remaining.png": "8ff65ec96be91b2c769b1d3f95bff5c08ee9e9c17d45f9488f2d62b9b90b877f",
+    "EN/EN-412-flurry_dex_die-decline-2-after-movement-before-decline.png": "3ef874b496ac65283def39de012c6744085127c454773a4a4d0300c26c1e798c",
+    "EN/EN-412-flurry_dex_die-decline-2-reopened.png": "9eeb789c5d7438dfa567edf1cd8e73192d56c7797fdba86739928688f62c529c"
+  },
+  "tests": {
+    "jvm": 1584,
+    "modules": {
+      "arch-tests": 23,
+      "observer-projection": 12,
+      "server-app": 962,
+      "core-rules": 237,
+      "ai-director": 154,
+      "catalog-store": 182,
+      "world-skin": 14
+    },
+    "distributionModes": 2,
+    "semanticRecall": true,
+    "scriptedTidesSteps": 25,
+    "mobile": 506,
+    "lan": 64,
+    "i18n": 46
+  },
+  "live": [
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "RU",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 42.34
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 69.82
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 66.99
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 60.97
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "lang": "RU",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.2
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 9.25
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 7.55
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 9.41
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    },
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "EN",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 54.33
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 8.7
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.05
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.87
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "lang": "EN",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.93
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.75
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.49
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 7.74
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    }
+  ],
+  "browser": [
+    {
+      "locale": "RU",
+      "order": "ART_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Нужно одно действие. Очки сосредоточенности сохранятся.",
+        "help": "Выберите характеристику и урон, затем цель. Захват и толчок пока недоступны."
+      },
+      "effects": {
+        "order": "ART_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 3,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 13
+          },
+          {
+            "sides": 6,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 1,
+        "actionBefore": 1,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-art_dex_die-complete-1-choice-art_dex_die.png",
+        "RU-390-art_dex_die-complete-1-cost-art_dex_die.png",
+        "RU-390-art_dex_die-complete-1-help-art_dex_die.png",
+        "RU-390-art_dex_die-complete-1-detail-art_dex_die.png",
+        "RU-390-art_dex_die-complete-1-result.png",
+        "RU-390-art_dex_die-complete-1-reloaded-art_dex_die.png",
+        "RU-390-art_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "991c1ab87079ed562a24168492ab952bca41dd3e87af778d85ec96161fbf3fa6",
+        "eventCount": 12,
+        "eventTrailSha256": "3848e7973647f86cb69c791d0010c58e49beb58dab35f11396d6a513e0fffea2",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "BONUS_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Нужно одно бонусное действие. Очки сосредоточенности сохранятся.",
+        "help": "Выберите характеристику и урон, затем цель. Захват и толчок пока недоступны."
+      },
+      "effects": {
+        "order": "BONUS_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 12,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 20
+          },
+          {
+            "sides": 6,
+            "result": 4
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-bonus_dex_die-complete-1-choice-bonus_dex_die.png",
+        "RU-390-bonus_dex_die-complete-1-cost-bonus_dex_die.png",
+        "RU-390-bonus_dex_die-complete-1-help-bonus_dex_die.png",
+        "RU-390-bonus_dex_die-complete-1-detail-bonus_dex_die.png",
+        "RU-390-bonus_dex_die-complete-1-result.png",
+        "RU-390-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png",
+        "RU-390-bonus_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "4ed9e53e051f425ac4b27c2a236dec63d30bbb7af3a98477b9ad41bb4dfe90f1",
+        "eventCount": 12,
+        "eventTrailSha256": "e60bf84b1cf53d9f3a7a8a7c0aee2bc1d2e81cb00679f28648163e35c9e0354a",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 5,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 9
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-1-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-1-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-1-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-1-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-1-result.png",
+        "RU-390-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "c000d2b39a6ddb1278bdc8f9bc22b8e191587f2962488c2c7539cef2d9bd233d",
+        "eventCount": 12,
+        "eventTrailSha256": "b8d05f07ed255855b5ca4aa0e35c11a0124f3f74de6ab8d44b2c5519bf04b8fd",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 4,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 19
+          },
+          {
+            "sides": 6,
+            "result": 2
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-2-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-2-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-2-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-2-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-2-result.png",
+        "RU-390-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "dc9dcb0bbd304ff97f03733a5c6dcd691aae25e28862d86fe843cddc8238084a",
+        "eventCount": 12,
+        "eventTrailSha256": "5279333638bec0b9b8795002b90652b32047fe1c3b101e2bf01b15e2f4109300",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 5,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 13
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-3-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-3-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-3-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-3-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-3-result.png",
+        "RU-390-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-3-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "c1f9cebd2f03133a88f009f592493254a3540f26a7da51490de5c4c683f07ba1",
+        "eventCount": 12,
+        "eventTrailSha256": "7c0e6245336ce51c7cf7f952631ca144184df522a130d6ad224149c3f2f18f84",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 6,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 14
+          },
+          {
+            "sides": 6,
+            "result": 4
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-4-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-4-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-4-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-4-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-4-result.png",
+        "RU-390-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-4-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "e90844587d48d4031fbfe53dd192e85ae8eef155609da7c7e21d16031e8a1a74",
+        "eventCount": 12,
+        "eventTrailSha256": "288f39eb4486cd65fd59c14931b442c7f7f34f884ccb16ee8a51435fb9474d2b",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 5,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 14
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-5-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-5-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-5-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-5-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-5-result.png",
+        "RU-390-flurry_dex_die-complete-5-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-5-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "9820a246101e6b6ee0c1ba309d7b518870694369402f0973e63ebf292c7e1f8e",
+        "eventCount": 12,
+        "eventTrailSha256": "bfa2fb964afae3a19d3047f68b4804b1e09eeaf9ed363c7691d0f2fece243da4",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 3,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 12
+          },
+          {
+            "sides": 6,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": {
+        "order": "FOLLOW_STR_FIXED",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 6
+          }
+        ],
+        "focusBefore": 1,
+        "focusAfter": 1,
+        "bonusBefore": 0,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-complete-6-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-6-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-6-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-6-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-6-result.png",
+        "RU-390-flurry_dex_die-complete-6-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-complete-6-second-hit-remaining.png",
+        "RU-390-flurry_dex_die-complete-6-choice-follow_str_fixed.png",
+        "RU-390-flurry_dex_die-complete-6-cost-follow_str_fixed.png",
+        "RU-390-flurry_dex_die-complete-6-help-follow_str_fixed.png",
+        "RU-390-flurry_dex_die-complete-6-detail-follow_str_fixed.png",
+        "RU-390-flurry_dex_die-complete-6-second-hit-result.png",
+        "RU-390-flurry_dex_die-complete-6-reloaded-follow_str_fixed.png",
+        "RU-390-flurry_dex_die-complete-6-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "e71760340de2f87647d52ba7571926b8a2b2376353a159127f7db8c7435607e1",
+        "eventCount": 13,
+        "eventTrailSha256": "5f9912c21812364b569feace96e537b33ec61ebf76df2fd501f7bc393acfa0db",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 20
+          },
+          {
+            "sides": 6,
+            "result": 2
+          },
+          {
+            "sides": 6,
+            "result": 4
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-decline-1-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-1-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-1-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-1-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-1-result.png",
+        "RU-390-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "3c972a35c5c6a6a930d40736a69d98ca4ca1efe240a02066eca75d355b7a9905",
+        "eventCount": 13,
+        "eventTrailSha256": "b8e5bd2a19bf4fc697af0dd80a1ab4afadd3b2d9136ac430aa475e65e751ccbb",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": false,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": {
+        "disengagedBeforeFlurry": true,
+        "steps": [
+          {
+            "order": "RETREAT",
+            "movementBefore": 40,
+            "movementAfter": 35
+          },
+          {
+            "order": "APPROACH",
+            "movementBefore": 35,
+            "movementAfter": 30
+          },
+          {
+            "order": "END_TURN",
+            "movementBefore": 30,
+            "movementAfter": 30
+          }
+        ],
+        "expiredAfterMovement": true,
+        "expiredAfterEnd": true,
+        "noAutomaticSecondRoll": true
+      },
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-390-flurry_dex_die-decline-2-choice-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-2-cost-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-2-help-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-2-detail-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-2-result.png",
+        "RU-390-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png",
+        "RU-390-flurry_dex_die-decline-2-second-hit-remaining.png",
+        "RU-390-flurry_dex_die-decline-2-after-movement-before-decline.png",
+        "RU-390-flurry_dex_die-decline-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "649741b2c546f0e3188af0a808a1220850e91fd7215e51fa27f1cac5836a90b5",
+        "eventCount": 16,
+        "eventTrailSha256": "55fea3181bc735a49b1b67e19343eab29b74a5f2f5ede9a15369b49f02bbaba5",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "ART_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Нужно одно действие. Очки сосредоточенности сохранятся.",
+        "help": "Выберите характеристику и урон, затем цель. Захват и толчок пока недоступны."
+      },
+      "effects": {
+        "order": "ART_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 12,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 20
+          },
+          {
+            "sides": 6,
+            "result": 5
+          },
+          {
+            "sides": 6,
+            "result": 5
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 1,
+        "actionBefore": 1,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-art_dex_die-complete-1-choice-art_dex_die.png",
+        "RU-412-art_dex_die-complete-1-cost-art_dex_die.png",
+        "RU-412-art_dex_die-complete-1-help-art_dex_die.png",
+        "RU-412-art_dex_die-complete-1-detail-art_dex_die.png",
+        "RU-412-art_dex_die-complete-1-result.png",
+        "RU-412-art_dex_die-complete-1-reloaded-art_dex_die.png",
+        "RU-412-art_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "648cfd8728341ec2a5863071683156c0388c6a240e2b6e4c74deb60ff826e1b4",
+        "eventCount": 12,
+        "eventTrailSha256": "cf29f2fa82704109a18722f44961ca423c5f1a427cd91b8fefa41bec337e37d4",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "BONUS_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Нужно одно бонусное действие. Очки сосредоточенности сохранятся.",
+        "help": "Выберите характеристику и урон, затем цель. Захват и толчок пока недоступны."
+      },
+      "effects": {
+        "order": "BONUS_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 5,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 10
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-bonus_dex_die-complete-1-choice-bonus_dex_die.png",
+        "RU-412-bonus_dex_die-complete-1-cost-bonus_dex_die.png",
+        "RU-412-bonus_dex_die-complete-1-help-bonus_dex_die.png",
+        "RU-412-bonus_dex_die-complete-1-detail-bonus_dex_die.png",
+        "RU-412-bonus_dex_die-complete-1-result.png",
+        "RU-412-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png",
+        "RU-412-bonus_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "180b4a3a93130b07bcac8a755f29dfc4c026d7ca9edc1ed72630385d0ff72ebd",
+        "eventCount": 12,
+        "eventTrailSha256": "b45a8a2c4fb509e47e1d529b1b9c3f863eec28c5f1c75185a3c5438330f8b1d1",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 9
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-flurry_dex_die-complete-1-choice-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-1-cost-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-1-help-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-1-detail-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-1-result.png",
+        "RU-412-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "1668220c0847b1da0a34fbf60a3d3f541312edf1a683428376cc396618af83af",
+        "eventCount": 12,
+        "eventTrailSha256": "14a47206c62dd789651cb62e0e6888ee6b7ceed91781e02b41f8a4132b0303a6",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": {
+        "order": "FOLLOW_STR_FIXED",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 3
+          }
+        ],
+        "focusBefore": 1,
+        "focusAfter": 1,
+        "bonusBefore": 0,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-flurry_dex_die-complete-2-choice-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-2-cost-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-2-help-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-2-detail-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-2-result.png",
+        "RU-412-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-complete-2-second-hit-remaining.png",
+        "RU-412-flurry_dex_die-complete-2-choice-follow_str_fixed.png",
+        "RU-412-flurry_dex_die-complete-2-cost-follow_str_fixed.png",
+        "RU-412-flurry_dex_die-complete-2-help-follow_str_fixed.png",
+        "RU-412-flurry_dex_die-complete-2-detail-follow_str_fixed.png",
+        "RU-412-flurry_dex_die-complete-2-second-hit-result.png",
+        "RU-412-flurry_dex_die-complete-2-reloaded-follow_str_fixed.png",
+        "RU-412-flurry_dex_die-complete-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "e790fb4fcff907b4901f494a949ccc7a911b0766dd42e88127bf3fdd0db5d142",
+        "eventCount": 13,
+        "eventTrailSha256": "22fc7c052fe289970a19f6cc78339f3646282f70d349493099fc88bc008b17e2",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": true,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 7,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 20
+          },
+          {
+            "sides": 6,
+            "result": 2
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-flurry_dex_die-decline-1-choice-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-1-cost-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-1-help-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-1-detail-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-1-result.png",
+        "RU-412-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "023f1f169464807d629e732f29f92d6f028cf88496ee963828cd524380fb3111",
+        "eventCount": 13,
+        "eventTrailSha256": "0b80aeb2214ac4afe872f5971383c59de3f7a236025fbbcf9825694e71087207",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": false,
+      "labels": {
+        "cost": "Шквал ударов стоит одно бонусное действие и одно очко сосредоточенности за оба удара.",
+        "help": "Выберите первый удар. После него можно сменить цель или отказаться от второго удара."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 5
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": {
+        "disengagedBeforeFlurry": true,
+        "steps": [
+          {
+            "order": "RETREAT",
+            "movementBefore": 40,
+            "movementAfter": 35
+          },
+          {
+            "order": "APPROACH",
+            "movementBefore": 35,
+            "movementAfter": 30
+          },
+          {
+            "order": "END_TURN",
+            "movementBefore": 30,
+            "movementAfter": 30
+          }
+        ],
+        "expiredAfterMovement": true,
+        "expiredAfterEnd": true,
+        "noAutomaticSecondRoll": true
+      },
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "RU-412-flurry_dex_die-decline-2-choice-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-2-cost-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-2-help-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-2-detail-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-2-result.png",
+        "RU-412-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png",
+        "RU-412-flurry_dex_die-decline-2-second-hit-remaining.png",
+        "RU-412-flurry_dex_die-decline-2-after-movement-before-decline.png",
+        "RU-412-flurry_dex_die-decline-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "233c2ceed01036bd0239f30f62a7116e80482dc842818ed37fd9c4b25640a211",
+        "eventCount": 16,
+        "eventTrailSha256": "4064af8a5caad4a5edded12d4be7d8dc4f14ba3973a1ede6cf467cab4939f100",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "ART_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Spend one action. Keep all your Focus Points.",
+        "help": "Choose an ability and damage, then a target. Grapple and Shove are not yet available."
+      },
+      "effects": {
+        "order": "ART_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 1,
+        "actionBefore": 1,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-art_dex_die-complete-1-choice-art_dex_die.png",
+        "EN-390-art_dex_die-complete-1-cost-art_dex_die.png",
+        "EN-390-art_dex_die-complete-1-help-art_dex_die.png",
+        "EN-390-art_dex_die-complete-1-detail-art_dex_die.png",
+        "EN-390-art_dex_die-complete-1-result.png",
+        "EN-390-art_dex_die-complete-1-reloaded-art_dex_die.png",
+        "EN-390-art_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "e64cebd91dfdffbd9261505ab5d74c22a40b7019ae0e22cc0a75459b84a7bc4b",
+        "eventCount": 12,
+        "eventTrailSha256": "b19757800b8ca0e5eebed218dfb1d6094f1d42a0f9af1b073b50ee0b99e84a07",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "ART_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Spend one action. Keep all your Focus Points.",
+        "help": "Choose an ability and damage, then a target. Grapple and Shove are not yet available."
+      },
+      "effects": {
+        "order": "ART_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 19
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 1,
+        "actionBefore": 1,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-art_dex_die-complete-2-choice-art_dex_die.png",
+        "EN-390-art_dex_die-complete-2-cost-art_dex_die.png",
+        "EN-390-art_dex_die-complete-2-help-art_dex_die.png",
+        "EN-390-art_dex_die-complete-2-detail-art_dex_die.png",
+        "EN-390-art_dex_die-complete-2-result.png",
+        "EN-390-art_dex_die-complete-2-reloaded-art_dex_die.png",
+        "EN-390-art_dex_die-complete-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "f417c0ba60b6bcc7263b5c45f5bc36e00baf9dff6a5b1026169b52c1624dc2b9",
+        "eventCount": 12,
+        "eventTrailSha256": "93d6de364d5c0cf7510e732aa3f92b45d299eaf81092cb4bdaaa6e7e56e045ba",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "BONUS_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Spend one Bonus Action. Keep all your Focus Points.",
+        "help": "Choose an ability and damage, then a target. Grapple and Shove are not yet available."
+      },
+      "effects": {
+        "order": "BONUS_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 3,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 18
+          },
+          {
+            "sides": 6,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-bonus_dex_die-complete-1-choice-bonus_dex_die.png",
+        "EN-390-bonus_dex_die-complete-1-cost-bonus_dex_die.png",
+        "EN-390-bonus_dex_die-complete-1-help-bonus_dex_die.png",
+        "EN-390-bonus_dex_die-complete-1-detail-bonus_dex_die.png",
+        "EN-390-bonus_dex_die-complete-1-result.png",
+        "EN-390-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png",
+        "EN-390-bonus_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "642e53641ea9f24ab63591a21997ae5f9b9d9681072242c77a2db745907b0015",
+        "eventCount": 12,
+        "eventTrailSha256": "f623ff8fb8f7f583e129fcf15264c788498d187526c7af4e517a2f23f66a7ae3",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 6,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 9
+          },
+          {
+            "sides": 6,
+            "result": 4
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-complete-1-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-1-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-1-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-1-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-1-result.png",
+        "EN-390-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "0bd8eef2c715f515a97bc1c0a369eecad7cf798087fcd315a1a9a708ec42a0fe",
+        "eventCount": 12,
+        "eventTrailSha256": "334b9a0cc0c92a0e0d1393e50ddc825ad7e400b82cc2966d815a05c919bcefb7",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 6,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 15
+          },
+          {
+            "sides": 6,
+            "result": 4
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-complete-2-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-2-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-2-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-2-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-2-result.png",
+        "EN-390-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "476579f6e786d77ddc0533b4b648e7890c5b8f993fe926830b56d5f5b8c69280",
+        "eventCount": 12,
+        "eventTrailSha256": "aeb918028ab6168f48f1436f2fc923766ed4935ec5c8ccad4be08033469670da",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 20
+          },
+          {
+            "sides": 6,
+            "result": 1
+          },
+          {
+            "sides": 6,
+            "result": 5
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-complete-3-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-3-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-3-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-3-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-3-result.png",
+        "EN-390-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-3-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "ab4dbd705f6b4629156a9ab126d47517864ca29ba5ebcbc47c419b24c111fc72",
+        "eventCount": 12,
+        "eventTrailSha256": "b07a577b34921ad10f0a934ab6b46a2fc2f0282782f29112d8bb2bb364ad8298",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 4
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": {
+        "order": "FOLLOW_STR_FIXED",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 1,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 10
+          }
+        ],
+        "focusBefore": 1,
+        "focusAfter": 1,
+        "bonusBefore": 0,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-complete-4-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-4-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-4-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-4-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-4-result.png",
+        "EN-390-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-complete-4-second-hit-remaining.png",
+        "EN-390-flurry_dex_die-complete-4-choice-follow_str_fixed.png",
+        "EN-390-flurry_dex_die-complete-4-cost-follow_str_fixed.png",
+        "EN-390-flurry_dex_die-complete-4-help-follow_str_fixed.png",
+        "EN-390-flurry_dex_die-complete-4-detail-follow_str_fixed.png",
+        "EN-390-flurry_dex_die-complete-4-second-hit-result.png",
+        "EN-390-flurry_dex_die-complete-4-reloaded-follow_str_fixed.png",
+        "EN-390-flurry_dex_die-complete-4-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "6033a5baa3ce34105683ace3311e660584830dd8d6fe53fbd7afed45dfcc51fe",
+        "eventCount": 13,
+        "eventTrailSha256": "b0f305afc9b07fd4156318f83c25a644e079db0584f0702c7243e4efb6614e61",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 19
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-decline-1-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-1-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-1-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-1-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-1-result.png",
+        "EN-390-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "9c898f264f5a9685b726e5f612862b10cbfed7f115788ef2336659821c5cd15e",
+        "eventCount": 13,
+        "eventTrailSha256": "752f47a1beb77a34fca4acd99d9b330d74ae5895cbff3bad6dfae32dc9cd33ca",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 390,
+      "height": 844,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": false,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 3,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 14
+          },
+          {
+            "sides": 6,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": {
+        "disengagedBeforeFlurry": true,
+        "steps": [
+          {
+            "order": "RETREAT",
+            "movementBefore": 40,
+            "movementAfter": 35
+          },
+          {
+            "order": "APPROACH",
+            "movementBefore": 35,
+            "movementAfter": 30
+          },
+          {
+            "order": "END_TURN",
+            "movementBefore": 30,
+            "movementAfter": 30
+          }
+        ],
+        "expiredAfterMovement": true,
+        "expiredAfterEnd": true,
+        "noAutomaticSecondRoll": true
+      },
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-390-flurry_dex_die-decline-2-choice-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-2-cost-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-2-help-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-2-detail-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-2-result.png",
+        "EN-390-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png",
+        "EN-390-flurry_dex_die-decline-2-second-hit-remaining.png",
+        "EN-390-flurry_dex_die-decline-2-after-movement-before-decline.png",
+        "EN-390-flurry_dex_die-decline-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "7ad197462f811dfbcc1e3e0aa577eef924f2679421b2f22330726021089e669f",
+        "eventCount": 16,
+        "eventTrailSha256": "8b2712af5c3162a55195333558b422c38f4baae28422b548a079d80cffa97cf3",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "ART_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Spend one action. Keep all your Focus Points.",
+        "help": "Choose an ability and damage, then a target. Grapple and Shove are not yet available."
+      },
+      "effects": {
+        "order": "ART_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 4,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 8
+          },
+          {
+            "sides": 6,
+            "result": 2
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 1,
+        "actionBefore": 1,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-art_dex_die-complete-1-choice-art_dex_die.png",
+        "EN-412-art_dex_die-complete-1-cost-art_dex_die.png",
+        "EN-412-art_dex_die-complete-1-help-art_dex_die.png",
+        "EN-412-art_dex_die-complete-1-detail-art_dex_die.png",
+        "EN-412-art_dex_die-complete-1-result.png",
+        "EN-412-art_dex_die-complete-1-reloaded-art_dex_die.png",
+        "EN-412-art_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "d68988627194a0bcb35b871d81e1986c517f063ec724460cb41d7515d57e135e",
+        "eventCount": 12,
+        "eventTrailSha256": "1b1ee7142b240c3c83af972946d1a82d188433b6f51604d1b27fb217d552160f",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "BONUS_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Spend one Bonus Action. Keep all your Focus Points.",
+        "help": "Choose an ability and damage, then a target. Grapple and Shove are not yet available."
+      },
+      "effects": {
+        "order": "BONUS_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 4,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 6
+          },
+          {
+            "sides": 6,
+            "result": 2
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 2,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-bonus_dex_die-complete-1-choice-bonus_dex_die.png",
+        "EN-412-bonus_dex_die-complete-1-cost-bonus_dex_die.png",
+        "EN-412-bonus_dex_die-complete-1-help-bonus_dex_die.png",
+        "EN-412-bonus_dex_die-complete-1-detail-bonus_dex_die.png",
+        "EN-412-bonus_dex_die-complete-1-result.png",
+        "EN-412-bonus_dex_die-complete-1-reloaded-bonus_dex_die.png",
+        "EN-412-bonus_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "c2337f34e2fb5ec84ec429c4c6b881db3978f90de5cf5b209a9ebc505d6a5b41",
+        "eventCount": 12,
+        "eventTrailSha256": "47d808f7ea07938fc1a95e5af97fa8860a4733382290d6e3b42770a54201f1fb",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 13
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-complete-1-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-1-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-1-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-1-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-1-result.png",
+        "EN-412-flurry_dex_die-complete-1-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "0842b3c63808ab1e935beb3b20f73699f4444994f52adc3134f606723d665c5d",
+        "eventCount": 12,
+        "eventTrailSha256": "824e35a86e5f62f420012f7e15fa94a6de01235560204a060637c3a8dad13b7a",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 7,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 15
+          },
+          {
+            "sides": 6,
+            "result": 5
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-complete-2-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-2-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-2-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-2-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-2-result.png",
+        "EN-412-flurry_dex_die-complete-2-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "76b7506fa4b2c4724e594298cc9938bf051bead7156fe3f044ea8ce599b83984",
+        "eventCount": 12,
+        "eventTrailSha256": "4778b5d50addb808d86af28c73971faefcb1c14a879d18d53c3bcdd53417c15c",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 8,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 13
+          },
+          {
+            "sides": 6,
+            "result": 6
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-complete-3-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-3-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-3-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-3-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-3-result.png",
+        "EN-412-flurry_dex_die-complete-3-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-3-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "18ce47418b3e73da20389b3186bfc402d19cf393b4da77ea65891450b1194ebd",
+        "eventCount": 12,
+        "eventTrailSha256": "9ecf3c8013cf836358d87fa20e968fd7394657f8b9d7fb2ecf3c6b2d4f81efbf",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "complete",
+      "knockout": false,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 3,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 7
+          },
+          {
+            "sides": 6,
+            "result": 1
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "follow": {
+        "order": "FOLLOW_STR_FIXED",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 1,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 12
+          }
+        ],
+        "focusBefore": 1,
+        "focusAfter": 1,
+        "bonusBefore": 0,
+        "bonusAfter": 0,
+        "actionBefore": 1,
+        "actionAfter": 1
+      },
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": true,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-complete-4-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-4-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-4-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-4-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-4-result.png",
+        "EN-412-flurry_dex_die-complete-4-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-complete-4-second-hit-remaining.png",
+        "EN-412-flurry_dex_die-complete-4-choice-follow_str_fixed.png",
+        "EN-412-flurry_dex_die-complete-4-cost-follow_str_fixed.png",
+        "EN-412-flurry_dex_die-complete-4-help-follow_str_fixed.png",
+        "EN-412-flurry_dex_die-complete-4-detail-follow_str_fixed.png",
+        "EN-412-flurry_dex_die-complete-4-second-hit-result.png",
+        "EN-412-flurry_dex_die-complete-4-reloaded-follow_str_fixed.png",
+        "EN-412-flurry_dex_die-complete-4-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "abb38606c22821279bff8744c1f0dbd53b3bd1e8f57bb9ce70a35868f6a35c58",
+        "eventCount": 13,
+        "eventTrailSha256": "435b86dc2cba4cae81632c4ff622f82a692d8e6f78ceb29e6b35950036d29ac0",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": true,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": true,
+        "damage": 5,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 9
+          },
+          {
+            "sides": 6,
+            "result": 3
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": null,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-decline-1-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-1-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-1-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-1-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-1-result.png",
+        "EN-412-flurry_dex_die-decline-1-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-1-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "e79d134ddb1c00d99a56c0f94cf1def101459234d0b88396e366a4cf8963e1b1",
+        "eventCount": 13,
+        "eventTrailSha256": "bdc7b24da2b3c820f0b968a5ee7a251391012880440484557a0fd97f309504e3",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "FLURRY_DEX_DIE",
+      "width": 412,
+      "height": 915,
+      "actor": "p1",
+      "target": "resident:opening",
+      "branch": "decline",
+      "knockout": false,
+      "labels": {
+        "cost": "Flurry of Blows costs one Bonus Action and one Focus Point for both strikes.",
+        "help": "Choose your first strike. After it resolves you can switch targets or skip the second strike."
+      },
+      "effects": {
+        "order": "FLURRY_DEX_DIE",
+        "actor": "p1",
+        "target": "resident:opening",
+        "hit": false,
+        "damage": 0,
+        "rolls": [
+          {
+            "sides": 20,
+            "result": 5
+          }
+        ],
+        "focusBefore": 2,
+        "focusAfter": 1,
+        "bonusBefore": 1,
+        "bonusAfter": 0,
+        "actionBefore": 0,
+        "actionAfter": 0
+      },
+      "follow": null,
+      "decline": {
+        "disengagedBeforeFlurry": true,
+        "steps": [
+          {
+            "order": "RETREAT",
+            "movementBefore": 40,
+            "movementAfter": 35
+          },
+          {
+            "order": "APPROACH",
+            "movementBefore": 35,
+            "movementAfter": 30
+          },
+          {
+            "order": "END_TURN",
+            "movementBefore": 30,
+            "movementAfter": 30
+          }
+        ],
+        "expiredAfterMovement": true,
+        "expiredAfterEnd": true,
+        "noAutomaticSecondRoll": true
+      },
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "serverRestart": false,
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "rawCodes": false,
+      "screenshots": [
+        "EN-412-flurry_dex_die-decline-2-choice-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-2-cost-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-2-help-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-2-detail-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-2-result.png",
+        "EN-412-flurry_dex_die-decline-2-reloaded-flurry_dex_die.png",
+        "EN-412-flurry_dex_die-decline-2-second-hit-remaining.png",
+        "EN-412-flurry_dex_die-decline-2-after-movement-before-decline.png",
+        "EN-412-flurry_dex_die-decline-2-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "18fafbbf2b7fecdcade51d72cfecf6004576102fd0fbaca657b70e723b1ca062",
+        "eventCount": 16,
+        "eventTrailSha256": "2cff9d3cc1fde40745d698070bb190da888037590dee86a2afcef54f363cec35",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    }
+  ],
+  "flow": {
+    "RU": {
+      "provider": "SCRIPTED",
+      "calls": 24,
+      "branches": [
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "SHORT",
+          "focusRestored": 2,
+          "reconstructedRevisions": 24,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "LONG",
+          "focusRestored": 2,
+          "reconstructedRevisions": 23,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 60.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 90.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DISENGAGE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 30.0
+        }
+      ]
+    },
+    "EN": {
+      "provider": "SCRIPTED",
+      "calls": 24,
+      "branches": [
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "SHORT",
+          "focusRestored": 2,
+          "reconstructedRevisions": 24,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "LONG",
+          "focusRestored": 2,
+          "reconstructedRevisions": 23,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 60.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 90.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DISENGAGE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 30.0
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "off": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "gm": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "architect": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "both": {
+      "equivalent": true,
+      "dispatchCount": 13
+    }
+  },
+  "observations": {
+    "browserRuns": 33,
+    "naturalKnockouts": 22,
+    "screenshots": 267,
+    "followAfterRestart": 4,
+    "declineViaMovement": 4,
+    "liveAnswers": 16,
+    "liveRefusals": 4
+  }
+}

@@ -36,6 +36,7 @@ internal class PartyBattleActions(
     }
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
+        in monkOrderKeys -> frame.monkStrike(sheets.getValue(frame.order.current), profile, combat, target, BattleOrder.valueOf(kind))
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
         in spellOrders -> profile.casting.perform(
             CampaignSpell.valueOf(kind),

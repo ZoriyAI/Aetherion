@@ -51,7 +51,8 @@ internal class PartyBattleMovement(
                 profile.option(sheets.values.first(), profile.npc).copy(reactor = reactor)
             }
             val alternate = sheet?.takeIf(profile::armed)?.let { profile.weapon(it).copy(sight = sight) }
-            primary.copy(sight = sight, alternative = alternate)
+            val martial = sheet?.let(profile::martialOptions).orEmpty().mapKeys { it.key.name }
+            primary.copy(sight = sight, alternative = alternate, martialOptions = martial.mapValues { it.value.copy(sight = sight) })
         }
         val route = Passage(actor, turn(frame), Travel.Walk, listOf(PassageStep(destination, false, options)), actor in frame.disengaged)
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
@@ -75,6 +76,7 @@ internal class PartyBattleMovement(
             if (mastery == WeaponMastery.TOPPLE) topple(sheet) else null,
             twoHands = order == BattleOrder.ACCEPT_WEAPON_2H,
             sneak = if (accept && weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null,
+            martial = order.name.takeIf { it.startsWith("ACCEPT_ART_") }?.removePrefix("ACCEPT_"),
         )
         return finish(frame, result).movementHit(result, accept)
     }
@@ -88,7 +90,10 @@ internal class PartyBattleMovement(
     }
 
     private fun validateAnswer(frame: CampaignBattleFrame, order: BattleOrder, mastery: WeaponMastery?): Boolean {
-        require(order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE))
+        require(
+            order in listOf(BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE) ||
+                order.name.startsWith("ACCEPT_ART_"),
+        )
         val weapon = order == BattleOrder.ACCEPT_WEAPON || order == BattleOrder.ACCEPT_WEAPON_2H
         if (order == BattleOrder.ACCEPT_WEAPON_2H) {
             val sheet = requireNotNull(sheets[frame.next])

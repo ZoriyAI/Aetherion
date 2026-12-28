@@ -98,7 +98,8 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         if (step.influence != null) {
             require(!view.ended(before))
             val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
-            return before.duelInfluence(sheet, profile, journal.opponent, step, previous, combat, dice)
+            val ready = before.beforeStrikeDecision(step.order.name)
+            return ready.duelInfluence(sheet, profile, journal.opponent, step, previous, combat, dice)
         }
         require(step.order.name in view.legal(before))
         val after = reducer(sheet, journal.speed, dice).apply(before, step.order)

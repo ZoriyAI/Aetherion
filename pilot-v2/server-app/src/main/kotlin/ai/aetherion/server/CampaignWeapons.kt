@@ -37,6 +37,11 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
 
     fun supports(held: HeldWeapon) = BlueprintId(held.id) in entries
 
+    fun monkWeapon(held: HeldWeapon): Boolean {
+        val entry = entries[BlueprintId(held.id)] ?: return false
+        return entry.simple || WeaponProperty.LIGHT in entry.facts.properties
+    }
+
     fun finesse(held: HeldWeapon) = WeaponProperty.FINESSE in entries.getValue(BlueprintId(held.id)).facts.properties
 
     fun forSale() = entries.keys.map { it.raw }
