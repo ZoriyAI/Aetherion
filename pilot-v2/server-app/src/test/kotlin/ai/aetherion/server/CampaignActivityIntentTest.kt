@@ -118,7 +118,7 @@ internal class CampaignActivityIntentTest : CampaignRuntimeFixture() {
         choice = "LONG"
         say("Сплю")
         send(CampaignVerb.CONFIRM)
-        val before = run()
+        val before = completeLongRest()
         calls.clear()
         assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Хочу ещё спать") }
         assertTrue("LONG" !in calls.single().second.path("activities").map { it.asText() })

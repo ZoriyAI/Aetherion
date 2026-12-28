@@ -6090,6 +6090,78 @@
       "ru-RU": "Оставить провал и сохранить кость",
       "en-US": "Keep the failure and retain the die",
       "nativeUse": "AetherionTable bardic controls"
+    },
+    "TableSimpleRestResume": {
+      "table": "Lobby",
+      "ru-RU": "Продолжить долгий отдых",
+      "en-US": "Resume Long Rest",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "TableSimpleLongRestFinish": {
+      "table": "Lobby",
+      "ru-RU": "Закончить долгий отдых",
+      "en-US": "Finish Long Rest",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "TableSimpleRestSleep": {
+      "table": "Lobby",
+      "ru-RU": "Спать 60 минут",
+      "en-US": "Sleep for 60 minutes",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "TableSimpleRestSleepUntilComplete": {
+      "table": "Lobby",
+      "ru-RU": "Спать до завершения отдыха",
+      "en-US": "Sleep until rest is complete",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "TableSimpleRestLight": {
+      "table": "Lobby",
+      "ru-RU": "Лёгкая деятельность · 60 минут",
+      "en-US": "Light activity · 60 minutes",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "TableSimpleRestStop": {
+      "table": "Lobby",
+      "ru-RU": "Прервать долгий отдых окончательно",
+      "en-US": "Stop Long Rest",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestMinutes": {
+      "table": "SharedPhone",
+      "ru-RU": "Прошло {Elapsed} из {Total} мин",
+      "en-US": "{Elapsed} of {Total} minutes elapsed",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestSleepLight": {
+      "table": "SharedPhone",
+      "ru-RU": "Сон · {Sleep} мин · лёгкая деятельность · {Light} мин",
+      "en-US": "Sleep · {Sleep} min · light activity · {Light} min",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestCauseInitiative": {
+      "table": "SharedPhone",
+      "ru-RU": "Причина · бросок инициативы",
+      "en-US": "Cause · initiative roll",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestCauseNonCantrip": {
+      "table": "SharedPhone",
+      "ru-RU": "Причина · заклинание кроме заговора",
+      "en-US": "Cause · casting a non-cantrip spell",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestCauseDamage": {
+      "table": "SharedPhone",
+      "ru-RU": "Причина · получен урон",
+      "en-US": "Cause · taking damage",
+      "nativeUse": "AetherionTable long rest controls"
+    },
+    "S4RestCauseExertion": {
+      "table": "SharedPhone",
+      "ru-RU": "Причина · час напряжённой деятельности",
+      "en-US": "Cause · one hour of strenuous activity",
+      "nativeUse": "AetherionTable long rest controls"
     }
   }
 }

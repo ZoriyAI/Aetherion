@@ -5,9 +5,15 @@ import ai.aetherion.rules.HeroArmorTable
 internal enum class ActivityKind { SHORT, LONG, DUEL, BUY, WALK, AID, HIRE, WORK }
 
 @JvmRecord
-internal data class RestWindow(val face: Int?, val healed: Int) {
+internal data class RestWindow(
+    val face: Int?,
+    val healed: Int,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val long: LongRestWindow? = null,
+) {
     init {
         require(healed >= 0 && (face == null && healed == 0 || face != null && face in 1..12))
+        require(long == null || face == null && healed == 0)
     }
 }
 
@@ -66,11 +72,8 @@ internal data class CampaignSessionV2(
         require((activity == ActivityKind.HIRE) == (services?.pending != null))
         require((activity == ActivityKind.WORK) == (commissions?.pending != null))
         require((activity == ActivityKind.BUY) == (market?.quote != null))
-        require(rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors)
-        require(rest?.face == null || actor().availableHitDice.size < if (base.active in growth?.gains.orEmpty()) 2 else 1)
+        require(campaignRestValid(base, actors, rest, growth?.gains.orEmpty()))
     }
-
-    fun actor() = actors.getValue(base.active)
 
     fun sheet(table: HeroArmorTable, seat: String = base.active) = base.sheets.getValue(seat).build(
         base.story.group.heroes.single { it.seat == seat },
@@ -83,6 +86,11 @@ internal data class CampaignSessionV2(
     )
 
     fun validate(engine: CampaignBattle) {
+        rest?.long?.let { window ->
+            val sheet = sheet(engine.armorTable)
+            val replay = window.replay(sheet)
+            require(replay.progress.now.value == minute && window.actor(sheet, replay) == actor())
+        }
         residents.validate(base, engine.residentMaximum)
         spells.forEach { (seat, choices) -> checkChoices(choices, seat, engine) }
         prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
@@ -155,3 +163,13 @@ internal data class CampaignSessionV2(
         }
     }
 }
+
+internal fun CampaignSessionV2.actor() = actors.getValue(base.active)
+
+private fun campaignRestValid(
+    base: CampaignSessionV1,
+    actors: Map<String, ActorRuntimeState>,
+    rest: RestWindow?,
+    growth: Map<String, *>,
+): Boolean = (rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors) &&
+    (rest?.face == null || actors.getValue(base.active).availableHitDice.size < if (base.active in growth) 2 else 1)

@@ -62,7 +62,8 @@ internal class CampaignCureRuntimeTest : CampaignRuntimeFixture() {
         send(CampaignVerb.NPC_STEP)
         reply = "LONG"
         say("Отдыхаю восемь часов")
-        val rested = send(CampaignVerb.CONFIRM)
+        send(CampaignVerb.CONFIRM)
+        val rested = completeLongRest()
         assertEquals(0, usedSlots(rested))
         assertEquals(true, rested["preparedCureWounds"])
         send(CampaignVerb.PASS, mapOf("next" to "p2"))

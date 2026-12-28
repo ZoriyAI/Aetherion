@@ -27,12 +27,22 @@ struct FAetherionTableView
  UPROPERTY(EditAnywhere, BlueprintReadWrite) FText Premise;
  UPROPERTY(EditAnywhere, BlueprintReadWrite) FText TurnName;
  UPROPERTY(EditAnywhere, BlueprintReadWrite) FText Narration;
- // Short-rest state is part of the authorized projection so a resumed table
+ // Rest state is part of the authorized projection so a resumed table
  // can explain the last die result without deriving rules on the client.
  UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHasRest = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bCanSpendRestDie = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 RestHealed = 0;
  UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 RestFace = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bLongRest = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bRestInterrupted = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bCanFinishLongRest = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 RestedMinutes = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 SleepMinutes = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 LightMinutes = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) int64 RequiredRestMinutes = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 RestInterruptions = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) FString RestCause;
+
  UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FAetherionTableAction> Actions;
 };
 

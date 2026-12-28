@@ -1,0 +1,18 @@
+{
+  "id": "/campaign",
+  "name": "Aetherion",
+  "short_name": "Aetherion",
+  "start_url": "/campaign",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#140e09",
+  "theme_color": "#140e09",
+  "icons": [
+    {
+      "src": "/art/aetherion-app.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -27,6 +27,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         }
         if (state.battle != null) tree.put("duelClosed", true)
         state.includeResidents(tree)
+        CampaignInitiative.include(state, line, tree)
         tree.put("restMinutesElapsed", state.minute)
         return tree.toString()
     }

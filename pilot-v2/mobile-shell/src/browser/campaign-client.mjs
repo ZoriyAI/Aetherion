@@ -1,4 +1,5 @@
 import {arcaneDecision,arcaneFinishInput} from './campaign-arcane-contract.mjs';
+import {longRestDecision,longRestStepInput} from './campaign-long-rest.mjs';
 import {bardicDecision,bardicGrantInput,bardicDecisionInput} from './campaign-bardic-contract.mjs';
 import {martialDecision,martialReaction} from './campaign-martial-contract.mjs'; import {mobilityDecision} from './campaign-mobility-contract.mjs';
 import {handsDecision,handsInput} from './campaign-hands-contract.mjs'; import {sneakDecision} from './campaign-sneak.mjs';
@@ -15,7 +16,7 @@ import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList,battleOrder,speechProjection,promptLocaleInput,promptLocaleDecision} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -49,7 +50,7 @@ function legalBattleCommand(view,verb,input) {
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!arcaneDecision(view,verb,input) || !bardicDecision(view,verb,input) || !campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
+  if (!longRestDecision(view,verb,input) || !arcaneDecision(view,verb,input) || !bardicDecision(view,verb,input) || !campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
@@ -88,6 +89,8 @@ export function validateRecovery(value) {
     || value.verb === 'GROWTH' && !growthInput(value.input)
     || value.verb === 'FINALE' && !finaleInput(value.input)
     || value.verb === 'REST_FINISH' && !arcaneFinishInput(value.input)
+    || value.verb === 'REST_STEP' && !longRestStepInput(value.input)
+    || ['REST_RESUME','REST_STOP'].includes(value.verb) && !emptyInput(value.input)
     || value.verb === 'BARDIC_INSPIRATION' && !bardicGrantInput(value.input)
     || value.verb === 'BARDIC_DECISION' && !bardicDecisionInput(value.input)
     || value.verb === 'LAY_ON_HANDS' && !handsInput(value.input)

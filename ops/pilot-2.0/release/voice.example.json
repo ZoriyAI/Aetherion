@@ -1,0 +1,11 @@
+{
+  "python": "/opt/aetherion/speech/bin/python3",
+  "ttsRu": "/opt/aetherion/models/v5_6_ru.pt",
+  "ttsEn": "/opt/aetherion/models/v3_en.pt",
+  "stt": "/opt/aetherion/models/small.pt",
+  "port": 18388,
+  "threads": 4,
+  "sttDevice": "cpu",
+  "cudaMemoryMiB": 1400,
+  "sttWarmup": true
+}

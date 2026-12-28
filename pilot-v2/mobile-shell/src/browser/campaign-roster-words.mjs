@@ -1,0 +1,26 @@
+export const rosterWords = {
+  RU: {
+    explore:'Изучить мир и подобрать героев', manual:'Выбрать самостоятельно', retry:'Повторить подбор',
+    cancel:'Отменить подбор', waiting:'Архитектор изучает мир и подбирает героев… Можно отменить ожидание.',
+    failed:'Подбор недоступен. Повторите запрос или выберите героев самостоятельно.',
+    local:'Дополнительные образы из справочника. Дождитесь Архитектора или выберите самостоятельный подбор.',
+    online:'Источники мира проверены онлайн.', offline:'Онлайн-источники недоступны: предложения основаны на локальных знаниях.',
+    disabled:'Онлайн-исследование отключено.', no_topic:'Для этого мира не найдено подходящей темы в источниках.',
+    canonicalClass:'Класс по правилам', generated:'Архитектор предложил образы для вашего мира.', role:'Образ героя', own:'Свой образ',
+    boundary:'Образ и путь меняют описание героя. Подкласс, бессмертие и дополнительные способности они не предоставляют: возможности определяют правила класса.',
+    customize:'Настроить класс и образ', undo:'Отменить изменения группы', editHelp:'Состав и имена сохраняются. Изменения вступят в силу после подтверждения.',
+    required:'Сначала опишите мир.', stale:'Замысел мира изменён. Повторите подбор для нового мира или выберите самостоятельно.',
+  },
+  EN: {
+    explore:'Explore the world and suggest heroes', manual:'Choose for myself', retry:'Retry suggestions',
+    cancel:'Cancel suggestions', waiting:'The Architect is exploring the world and suggesting heroes… You can cancel the wait.',
+    failed:'Suggestions are unavailable. Retry or choose your heroes yourself.',
+    local:'Additional reference concepts. Wait for the Architect or choose manual selection.',
+    online:'World sources were checked online.', offline:'Online sources are unavailable: suggestions use local knowledge.',
+    disabled:'Online research is disabled.', no_topic:'No suitable source topic was found for this world.',
+    canonicalClass:'Rules class', generated:'The Architect suggested concepts for your world.', role:'Hero concept', own:'My own concept',
+    boundary:'Concepts and paths change the fiction. They grant no subclass, immortality or extra abilities: the class rules determine capabilities.',
+    customize:'Customize class and concept', undo:'Undo group changes', editHelp:'Seats and names are preserved. Changes take effect after confirmation.',
+    required:'Describe the world first.', stale:'The world premise changed. Request new suggestions or choose for yourself.',
+  },
+};

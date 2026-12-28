@@ -91,6 +91,7 @@ internal class CampaignArmedTest : CampaignRuntimeFixture() {
         reply = "LONG"
         say("Сплю в безопасном месте")
         send(CampaignVerb.CONFIRM)
+        completeLongRest()
         val next = begin(19, 2)
         assertTrue("STAND" in (battle(next)["legal"] as List<*>))
         send(CampaignVerb.BATTLE, mapOf("order" to "STAND"))

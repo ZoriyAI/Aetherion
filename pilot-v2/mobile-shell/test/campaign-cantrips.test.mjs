@@ -90,7 +90,7 @@ for(const locale of ['RU','EN']) {
       assert.equal(input.checked,false);input.checked=true;input.onchange();
     }
     inputs[0].parent.parent.parent.onsubmit({preventDefault(){}});
-    assert.deepEqual(ctx.sent.pop(),{verb:'SHEET',input:{...sheet,spells:choices.map(row=>row[0])}});
+    assert.deepEqual(ctx.sent.pop(),{verb:'SHEET',input:{...sheet,strength:16,dexterity:8,constitution:14,intelligence:10,wisdom:15,charisma:12,standardArray:[14,8,13,10,15,12],spells:choices.map(row=>row[0])}});
     ctx.client.view={...base(),sheet,spellOptions:[],selectedSpells:choices.map(row=>row[0])};ctx.draw();
     assert.equal(walk(root).filter(node=>node.name==='spells').length,0);
     for(const [id] of choices) assert.ok(root.textContent.includes(t[id]));

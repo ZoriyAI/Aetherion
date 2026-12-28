@@ -31,6 +31,7 @@ internal class LocalWalk(private val director: StoryPort, private val audit: Dra
         val names = places.map { it.place }
         val previous = places.flatMap { place -> place.people.keys().map { place.resident(it) } }
         game.includeHelp(context)
+        CampaignInitiative.include(game, line, context)
         context.set<ObjectNode>("heroNames", trialJson.valueToTree(group.heroes.map { it.character }))
         context.set<ObjectNode>("knownPlaces", trialJson.valueToTree(names))
         context.set<ObjectNode>("formerResidents", trialJson.valueToTree(previous))

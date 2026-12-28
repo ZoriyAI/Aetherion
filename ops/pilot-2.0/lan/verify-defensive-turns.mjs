@@ -11,8 +11,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import {BlockList} from 'node:net';
+import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
-import {startPreview,stopPreview,unusedPort} from './campaign-probe.mjs';
+import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 const [distribution,output,nic,checksum]=process.argv.slice(2);
 assert.ok(distribution&&output&&nic&&/^[a-f0-9]{64}$/.test(checksum??''),
@@ -26,7 +27,8 @@ for(const [network,prefix] of [['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',1
 assert.ok(privateIps.check(address),'Private NIC required');
 await mkdir(root,{mode:0o700});
 const save=(name,value)=>writeFile(join(root,name),JSON.stringify(value,null,2)+'\n',{mode:0o600,flag:'wx'});
-const seats=['p1','p2','p3','p4'],scores={strength:12,dexterity:14,constitution:14,intelligence:16,wisdom:16,charisma:16};
+const seats=['p1','p2','p3','p4'];
+const scores={strength:14,dexterity:8,constitution:14,intelligence:10,wisdom:17,charisma:12};
 const sessions=[],results=[],providerErrors=[];
 let server,browser,calls=0,current='startup';
 const model=createServer(async(req,res)=>{
@@ -41,7 +43,7 @@ const model=createServer(async(req,res)=>{
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(response)}}]}));
   } catch(error) {providerErrors.push(error.message);res.writeHead(500).end();}
 });
-model.listen(0,'127.0.0.1');await once(model,'listening');
+model.listen(await unusedPort('127.0.0.1'),'127.0.0.1');await once(model,'listening');
 const port=await unusedPort(address),origin=`http://${address}:${port}`;
 const env={PATH:process.env.PATH,HOME:process.env.HOME,...(process.env.JAVA_HOME?{JAVA_HOME:process.env.JAVA_HOME}:{}),
   AETHERION_CAMPAIGN:'1',AETHERION_PREVIEW_PORT:String(port),AETHERION_AI_PORT:String(model.address().port),
@@ -104,18 +106,17 @@ async function fresh(locale) {
   await command(s,'RESUME',()=>page.goto(origin+'/'));if(locale==='EN') await page.locator('#lang').click();
   await page.locator('[name=count]').selectOption('4');
   await page.locator('[name=premise]').fill('SCRIPTED-PRIVATE Four fictional clerics test defensive turns');
-  for(const seat of seats) {
-    await page.locator(`[name=${seat}character]`).fill('Fictional-'+seat);
-    await page.locator(`[name=${seat}basis]`).selectOption('CLERIC');
-  }
+  await manualRoster(page,locale,seats.map(seat=>({seat,character:'Fictional-'+seat,basis:'CLERIC'})));
   await click(s,'CREATE','create');await click(s,'ACCEPT','accept');
   for(const seat of seats) {
     if(s.view.seat!==seat) await pass(s,seat);
-    for(const [key,value] of Object.entries(scores)) await page.locator(`[name=${key}]`).fill(String(value));
-    await page.locator('[name=background]').selectOption('SOLDIER');
+    await page.locator('[name=background]').selectOption('SAGE');
+    await clearChecks(page,'classSkills');
     for(const skill of ['MEDICINE','RELIGION']) await page.locator(`[name=classSkills][value=${skill}]`).check();
     await page.locator('[name=defense]').selectOption('STANDARD');await page.locator('[name=order]').selectOption('THAUMATURGE');
+    await clearChecks(page,'spells');
     await page.locator('[name=spells][value="spell:sacred-flame"]').check();await click(s,'SHEET','saveSheet');
+    for(const [key,value] of Object.entries(scores)) assert.equal(s.view.sheet[key],value,key);
   }
   await pass(s,'p1');await page.locator('[name=words]').fill('DUEL');await button(s,'review').click();
   await click(s,'SPEAK','confirm');await page.locator('[name=speed]').selectOption('30');await click(s,'CONFIRM','confirmGroup');

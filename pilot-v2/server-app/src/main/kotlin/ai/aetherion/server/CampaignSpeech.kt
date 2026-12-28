@@ -86,6 +86,7 @@ internal class CampaignSpeech(
         }
         state.handsClarification(line, RuleLanguage.RU)?.let { return it }
         val record = PersonalPromiseQuestion.answer(state, line)
+            ?: CampaignDeedQuestion.answer(state, line)
             ?: return classify(state, line, cmd, history) ?: history.respond(state)
         return state.copy(base = state.base.respond(line, director, "", record))
     }

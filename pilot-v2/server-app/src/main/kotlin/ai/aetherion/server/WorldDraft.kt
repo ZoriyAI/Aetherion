@@ -12,14 +12,14 @@ internal fun campaignDraft(
     editing: CampaignSessionV2? = null,
     audit: DraftAudit = DraftAudit.NONE,
 ): CampaignSessionV2 {
-    val context = trialJson.valueToTree<ObjectNode>(group).put("sceneResidents", true).put("placeMemory", true)
+    val context = trialJson.valueToTree<ObjectNode>(group.architectGroup()).put("sceneResidents", true).put("placeMemory", true)
     if (editing != null) {
         require(editing.base.phase == CampaignPhase.DRAFT)
         context.set<ObjectNode>(
             "editingDraft",
             trialJson.valueToTree(
                 mapOf(
-                    "group" to editing.base.story.group,
+                    "group" to editing.base.story.group.copy(worldTerms = null),
                     "world" to editing.base.story.world,
                     "people" to editing.residents.publicPeople(editing.base.story.world),
                 ),
@@ -62,9 +62,10 @@ private fun editDraft(state: CampaignSessionV2, cmd: CampaignCommand, director: 
     val base = state.base
     val cast = state.residents
     val group = base.story.group
-    cmd.fields("premise")
+    require(base.phase == CampaignPhase.DRAFT || base.phase == CampaignPhase.REJECTED)
+    val nextGroup = editedCompany(group, cmd)
     val prior = state.takeIf { base.phase == CampaignPhase.DRAFT }
-    val edited = campaignDraft(group.copy(premise = cmd.text("premise")), director, prior, audit)
+    val edited = campaignDraft(nextGroup, director, prior, audit)
     if (base.phase != CampaignPhase.DRAFT) return edited
     return edited.copy(
         base = edited.base.copy(previous = base.previous + WorldDraft(group, base.story.world)),
@@ -76,4 +77,26 @@ private fun editDraft(state: CampaignSessionV2, cmd: CampaignCommand, director: 
             PlaceHistory(edited.placeHistory?.draft, old + state.placeHistory?.draft)
         },
     )
+}
+
+/** Both draft states precede play. A rejected world's people and situation never seed the next draft. */
+private fun editedCompany(group: Company, cmd: CampaignCommand): Company {
+    val names = listOf("premise") + listOf("heroes", "worldTerms").filter { cmd.input.has(it) }
+    cmd.fields(*names.toTypedArray())
+    val terms = if (cmd.input.has("worldTerms")) readWorldTerms(cmd.input.get("worldTerms")) else group.worldTerms
+    val next = group.copy(premise = cmd.text("premise"), worldTerms = terms)
+    if (!cmd.input.has("heroes")) return next
+    val heroes = cmd.input.path("heroes")
+    require(heroes.isArray && heroes.size() == group.heroes.size)
+    val revised = heroes.map { node ->
+        require(node.isObject && node.fieldNames().asSequence().toSet() == setOf("seat", "character", "basis", "skin"))
+        val seat = requireNotNull(node.path("seat").textValue())
+        val character = requireNotNull(node.path("character").textValue())
+        val basis = ClassBasis.valueOf(requireNotNull(node.path("basis").textValue()))
+        val skin = node.path("skin")
+        require(skin.isNull || skin.isTextual)
+        TrialHero(seat, character, basis, skin.textValue())
+    }
+    require(revised.map { it.seat } == group.heroes.map { it.seat })
+    return next.copy(heroes = revised)
 }

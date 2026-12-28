@@ -1,4 +1,5 @@
 import subprocess
+import hashlib
 import json
 #!/usr/bin/env python3
 """
@@ -1767,7 +1768,9 @@ def sim_campaign_economy_and_moral_allies(trials: int = 1000) -> Tuple[dict, Lis
 def main():
     random.seed(2026)
     kit_root = Path(__file__).resolve().parent.parent
-    docs_dir = kit_root / "docs"
+    v14_kit_dir = kit_root / "aetherion_pilot_master_kit_v14"
+    docs_dir = v14_kit_dir / "docs"
+    docs_manifest_path = v14_kit_dir / "docs-manifest.json"
     failures = []
 
     print("=== AETHERION v14.0 FINAL PRE-CODE MASTER CI (6 TS MODULES, 34 RED-TEAM TESTS, 240 COMBAT, 3,000 CAMPAIGNS) ===")
@@ -1865,14 +1868,35 @@ def main():
     print(f"Universal 4-Path 2,000-Camp   : Naked={path_stats['naked']:.1f}% | Good={path_stats['good']:.1f}% | Evil={path_stats['evil']:.1f}% | Neutral={path_stats['neutral']:.1f}% | {'PASS' if not path_errs else 'FAIL'}")
     if path_errs: failures.extend(path_errs)
 
-    # 5. 23-Doc Integrity + Errata Sync Check
-    all_docs = sorted(docs_dir.glob("*.md"))
-    assert len(all_docs) == 23, f"Expected 23 docs, got {len(all_docs)}"
-    for dp in all_docs:
-        assert "Pilot Master Kit v14.0" in dp.read_text(encoding="utf-8"), f"Version mismatch in {dp.name}"
-    assert "28 - 5 = 23" in (docs_dir / "15_dnd_2024_complete_dice_combat_turn_engine_and_sudden_events.md").read_text(encoding="utf-8")
-    assert "IAllyReinforcement" in (docs_dir / "18_dnd_2024_quests_world_economy_merchants_karma_and_allies.md").read_text(encoding="utf-8")
-    print("23-Doc Integrity & Errata Gate: PASS")
+    # 5. Canonical v14 archive documentation integrity + errata sync check.
+    docs_manifest = json.loads(docs_manifest_path.read_text(encoding="utf-8"))
+    if docs_manifest.get("version") != "14.0.0":
+        raise SystemExit("Unexpected v14 docs manifest version")
+    if docs_manifest.get("sourceArchiveSha256") != "2c3a2425c90332f01284cdb4082bd7665ece34199826fdb88e4157edc5117dfe":
+        raise SystemExit("Unexpected source archive identity")
+    expected_docs = docs_manifest.get("documents", [])
+    if len(expected_docs) != 23:
+        raise SystemExit(f"Expected 23 canonical v14 docs, got {len(expected_docs)}")
+    expected_names = sorted(doc["path"] for doc in expected_docs)
+    actual_names = sorted(dp.name for dp in docs_dir.glob("*.md"))
+    if actual_names != expected_names:
+        raise SystemExit(f"Canonical v14 doc set mismatch: expected {expected_names}, got {actual_names}")
+    for entry in expected_docs:
+        dp = docs_dir / entry["path"]
+        if not dp.is_file():
+            raise SystemExit(f"Canonical v14 document is missing: {dp.name}")
+        payload = dp.read_bytes()
+        if len(payload) != entry["sizeBytes"]:
+            raise SystemExit(f"Size mismatch in {dp.name}")
+        if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+            raise SystemExit(f"SHA-256 mismatch in {dp.name}")
+        if "Pilot Master Kit v14.0" not in payload.decode("utf-8"):
+            raise SystemExit(f"Version mismatch in {dp.name}")
+    if "28 - 5 = 23" not in (docs_dir / "15_dnd_2024_complete_dice_combat_turn_engine_and_sudden_events.md").read_text(encoding="utf-8"):
+        raise SystemExit("Required v14 dice errata marker is missing")
+    if "IAllyReinforcement" not in (docs_dir / "18_dnd_2024_quests_world_economy_merchants_karma_and_allies.md").read_text(encoding="utf-8"):
+        raise SystemExit("Required v14 ally interface marker is missing")
+    print("23-Doc Integrity & Errata Gate: PASS (canonical v14 manifest, sizes and SHA-256)")
 
     if failures:
         print("\n=== v14.0 CI FAILED ===")

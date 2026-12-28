@@ -1,3 +1,4 @@
+import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
 import {checkDevelopment,combatEntry,combatAnswer} from './campaign-check-display.mjs';
@@ -10,13 +11,14 @@ import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
+import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 export function renderCampaign(ctx) {
   const {document,state,client} = ctx;
   const t = key => {
-    const value = words[state.locale][key];
+    const value = state.bookNames ? words[state.locale][key] : worldLabel(client.view?.company?.worldTerms,state.locale,key);
     if (value === undefined) throw Error('MISSING_MESSAGE:' + key);
     return value;
   };
@@ -64,6 +66,7 @@ function draft(env) {
   add(sheet,'h2',t(view.phase === 'DRAFT' ? 'draft' : 'rejected'));
   if (view.phase === 'DRAFT') {
     world(sheet,env);
+    showVocabulary(sheet,env);
     button(actions,'accept',() => send('ACCEPT'));
     button(actions,'reject',() => send('REJECT'));
     if (view.canUndo) button(actions,'undo',() => send('UNDO'));
@@ -155,20 +158,30 @@ function pending(parent, env) {
 function review(parent, env) {
   const {state,client,add,t,button,draw,send,actions} = env;
   if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
-  add(parent,'h3',t('confirmTitle'));
+  add(parent,'h3',t('confirmTitle')).id='turn-review';
   add(parent,'p',t(state.review.kind));
   if (state.review.thread) add(parent,'p',t(state.review.thread));
   add(parent,'blockquote',state.review.words);
   button(actions,'confirm',() => send('SPEAK',{line:state.review,confirmed:true}));
-  button(actions,'change',() => { state.review = null; draw(); });
+  button(actions,'change',() => {
+    state.review = null; draw();
+    parent.querySelector?.('textarea[name=words]')?.scrollIntoView?.({block:'center'});
+  });
 }
 function play(env) {
   const {client,sheet,add,t,state} = env;
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
+  if (hero.skin) add(sheet,'p',hero.skin,'hero-identity');
+  const needsSheet=!client.view.sheet && !client.view.pending && !client.view.activity &&
+    !client.view.rest && !openBattle(client.view) && !state.review && !client.view.rally && !client.view.bardicOffer;
+  if (needsSheet) characterSheet(sheet,env);
   if (client.view.bardicOffer) return bardicOffer(sheet,env);
-  const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  const v=client.view;
+  const free=!journeyActivity(v) && !openBattle(v) && !v.pending && !v.plan && !v.rest && !v.activity &&
+    !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
+  const nextEvening = !free && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
     history(sheet,env);
@@ -181,12 +194,16 @@ function play(env) {
   handsControls(sheet,env);
   bardicControls(sheet,env);
   const combat = openBattle(client.view);
-  if (!combat) growthRecord(sheet,env);
+  const growthDue=['CHOOSE','EARNED'].includes(client.view.growth?.mode);
+  if (!combat && growthDue) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
   if (client.view.answer) narration(sheet,client.view.ruleAnswer
     ? {...client.view.answer,reply:client.view.ruleAnswer[state.locale]} : combatAnswer(client.view,t),env);
+  else if (free && v.sheet && !state.review && !v.recent?.length && v.world?.opening) {
+    fact(sheet,'opening',v.world.opening,env);
+  }
   if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
     serviceRecord(sheet,env);
     factLogRecord(sheet,env);
@@ -194,20 +211,29 @@ function play(env) {
   checkResult(sheet,env);
   pending(sheet,env);
   activity(sheet,env);
-  rest(sheet,env);
+  if (isLongRest(client.view)) longRestControls(sheet,env); else rest(sheet,env);
   battle(sheet,env);
   if (combat) {
     growthRecord(sheet,env);
     if (nextEvening) env.actions.append(nextEvening);
   }
+  let speech,transfer;
   if (!client.view.plan && !client.view.rest && !client.view.activity && (!combat || !combat.reaction && combat.next === client.view.seat)) {
-    if (state.review) review(sheet,env); else speechForm(sheet,env);
+    if (state.review) review(sheet,env); else speech=speechForm(sheet,env);
   }
-  if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transferForm(sheet,env);
-  if (!journeyActivity(client.view)) characterSheet(sheet,env);
+  if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transfer=transferForm(sheet,env);
+  if (free && !state.review && !needsSheet && speech && !growthDue) {
+    const jump=(label,target)=>env.button(env.actions,label,()=>target.scrollIntoView?.({block:'center'}));
+    jump('toSpeech',speech);
+    if(transfer) jump('toTransfer',transfer);
+  }
+  if (!combat && !growthDue) growthRecord(sheet,env);
+  if (!needsSheet && !journeyActivity(client.view)) characterSheet(sheet,env);
   finishOption(sheet,env);
+  showVocabulary(sheet,env);
   const detail = add(sheet,'details');
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
+  if (free && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
 }

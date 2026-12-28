@@ -4,9 +4,6 @@ import ai.aetherion.domain.StorageFailure
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
-import java.security.MessageDigest
-import java.util.HexFormat
-
 private val recentOptional = listOf(
     "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
     "bardicOffer", "bardicResult", "bardicGrant", "remarks", "growth", "finale", "services",
@@ -18,9 +15,12 @@ private val postPackFields = recentOptional - "tacticalPlan" + listOf("spells", 
 /** Private replay codec. An array edit keeps the unchanged prefix and replaces only its tail. */
 internal object CampaignDelta {
     fun encode(before: CampaignSessionV2?, after: CampaignSessionV2): String {
-        val start = campaignTree(before)
-        val end = campaignTree(after)
-        val delta = trialJson.createObjectNode().put("format", 1).put("from", hash(start)).put("to", hash(end))
+        val start = CampaignCanonicalJson.canonical(campaignTree(before)) as ObjectNode
+        val end = CampaignCanonicalJson.canonical(campaignTree(after)) as ObjectNode
+        val delta = trialJson.createObjectNode().put(
+            "format",
+            1,
+        ).put("from", CampaignCanonicalJson.hash(start)).put("to", CampaignCanonicalJson.hash(end))
         delta.put("worldMinute", after.minute)
         changes(start, end, emptyList(), delta.putArray("edits"))
         return delta.toString()
@@ -28,7 +28,8 @@ internal object CampaignDelta {
 
     fun verifyHead(delta: String, state: CampaignSessionV2) {
         val entry = trialJson.readTree(delta)
-        if (entry.required("to").textValue() != hash(campaignTree(state)) || !matchesTime(entry, state.minute)) {
+        val tree = campaignTree(state)
+        if (!matchesHash(entry.required("to").textValue(), tree) || !matchesTime(entry, state.minute)) {
             throw StorageFailure.Integrity("History and snapshot disagree")
         }
     }
@@ -45,11 +46,12 @@ internal object CampaignDelta {
         }
         if (!tree.has("bardicDice")) tree.putObject("bardicDice")
         if (!tree.has("spells")) tree.putObject("spells")
+        tree.completeRestWindow()
         tree.levelGainFields()
         tree.influenceFields(encode = false)
         tree.purchasePositions(encode = false)
         tree.sheetNames(encode = false)
-        return trialJson.treeToValue(tree, CampaignSessionV2::class.java)
+        return trialJson.treeToValue(CampaignCanonicalJson.canonical(tree), CampaignSessionV2::class.java)
     }
 
     fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
@@ -60,28 +62,12 @@ internal object CampaignDelta {
         if (!complete.has("bardicDice")) complete.putObject("bardicDice")
         if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("training")) complete.putObject("training")
+        complete.completeRestWindow()
         complete.levelGainFields()
         complete.influenceFields(encode = false)
         complete.purchasePositions(encode = false)
         complete.sheetNames(encode = false)
-        return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
-    }
-
-    // Deltas may introduce optional sections in any order. Match the snapshot's field order
-    // without rewriting earlier formats or reordering embedded receipts and historic maps.
-    private fun hash(root: ObjectNode): String {
-        val ordered = root.objectNode().apply { setAll<ObjectNode>(root) }
-        val sections = listOf(
-            "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
-            "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth", "remarks",
-            "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "bardicDice",
-            "bardicOffer", "bardicResult", "bardicGrant",
-        )
-        for (name in sections) {
-            ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }
-        }
-        val bytes = trialJson.writeValueAsBytes(ordered)
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        return trialJson.treeToValue(CampaignCanonicalJson.canonical(complete), CampaignSessionV2::class.java)
     }
 
     private fun changes(old: ObjectNode, new: ObjectNode, path: List<String>, edits: ArrayNode) {
@@ -111,12 +97,25 @@ internal object CampaignDelta {
 
     fun apply(root: ObjectNode, encoded: String) {
         val delta = trialJson.readTree(encoded)
-        require(delta.required("format").intValue() == 1 && delta.required("from").textValue() == hash(root))
+        require(delta.required("format").intValue() == 1)
+        val from = delta.required("from").textValue()
+        if (from != CampaignCanonicalJson.hash(root)) {
+            val canonical = CampaignCanonicalJson.canonical(root) as ObjectNode
+            require(from == CampaignCanonicalJson.hash(canonical))
+            replaceWith(root, canonical)
+        }
         val edits = delta.required("edits")
         require(edits.isArray)
         edits.forEach { replayEdit(root, it) }
-        require(delta.required("to").textValue() == hash(root))
+        require(matchesHash(delta.required("to").textValue(), root))
         require(matchesTime(delta, root.required("minute").longValue()))
+    }
+
+    private fun matchesHash(expected: String, root: ObjectNode) = CampaignCanonicalJson.matchesHash(expected, root)
+
+    private fun replaceWith(target: ObjectNode, source: ObjectNode) {
+        target.removeAll()
+        target.setAll<ObjectNode>(source)
     }
 
     private fun replayEdit(root: ObjectNode, edit: JsonNode) {
@@ -174,4 +173,9 @@ private fun JsonNode.completeLevelGain() {
     if (!has("jackOfAllTrades")) putNull("jackOfAllTrades")
     if (!has("bardExpertise")) putNull("bardExpertise")
     if (!has("scholar")) putNull("scholar")
+}
+
+private fun ObjectNode.completeRestWindow() {
+    val rest = path("rest") as? ObjectNode ?: return
+    if (!rest.has("long")) rest.putNull("long")
 }

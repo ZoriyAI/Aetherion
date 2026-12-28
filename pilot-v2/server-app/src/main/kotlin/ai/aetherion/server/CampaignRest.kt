@@ -85,6 +85,7 @@ internal object CampaignRest {
 }
 
 internal fun CampaignSessionV2.rest(cmd: CampaignCommand, line: HeroLine, rest: RestKind, engine: CampaignBattle): CampaignSessionV2 {
+    if (rest == RestKind.LONG) return startLongRest(line, engine)
     val result = CampaignRest.begin(sheet(engine.armorTable), actor(), minute, rest)
     val window = if (rest == RestKind.SHORT) RestWindow(null, 0) else null
     val time = if (rest == RestKind.SHORT) "Прошёл час." else "Прошло восемь часов."
@@ -99,6 +100,7 @@ internal fun CampaignSessionV2.rest(cmd: CampaignCommand, line: HeroLine, rest: 
 }
 
 internal fun CampaignSessionV2.finishRest(cmd: CampaignCommand, engine: CampaignBattle, dice: DicePort): CampaignSessionV2 {
+    if (rest?.long != null) return longRestCommand(cmd, engine, dice)
     if (cmd.verb == CampaignVerb.REST_FINISH) return finishArcaneRest(cmd, engine)
     cmd.fields()
     require(cmd.verb == CampaignVerb.REST_SPEND && actor().availableHitDice.isNotEmpty())

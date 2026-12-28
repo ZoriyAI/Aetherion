@@ -2,7 +2,8 @@ export function featureNames(detail, {client, values, kit, t}) {
   for (const key of client.view.featureOptions ?? []) {
     const label = t(key);
     if (client.view.sheet) {
-      kit.add(detail,'p', (client.view.featureNames?.[key] || label) + ' (' + label + ')');
+      const own=client.view.featureNames?.[key];
+      kit.add(detail,'p', own && own!==label ? own + ' (' + label + ')' : label);
     } else {
       const wrap = kit.add(detail,'label',t('featureAlias') + ' · ' + label);
       const input = kit.add(wrap,'input');

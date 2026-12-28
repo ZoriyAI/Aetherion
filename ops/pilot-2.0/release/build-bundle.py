@@ -13,7 +13,8 @@ LAN = ROOT / 'ops/pilot-2.0/lan'
 CLIENT = ROOT / 'pilot-v2/mobile-shell/src/browser'
 LAN_FILES = (
     'run.sh', 'preview.mjs', 'distribution.py', 'access.mjs', 'boundary.mjs',
-    'campaign-access.mjs', 'campaign-stream.mjs', 'table-access.mjs',
+    'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'table-access.mjs',
+    'world-architect.mjs', 'world-research.mjs', 'campaign.webmanifest',
     'index.html', 'app.js', 'view.js', 'launch.css', 'messages.json', 'art/NOTICE.md',
 )
 
@@ -24,6 +25,10 @@ def build(server_zip, output, version, unreal_runtime=None, local_model_key_file
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
             archive.write(source, f'{prefix}/{name}')
+        add(HERE / 'prepare-voice-tls.py', 'prepare-voice-tls.py')
+        for name in ('speech-start.mjs', 'speech-worker.py'):
+            add(ROOT / 'scripts' / name, 'scripts/' + name)
+        add(HERE / 'voice.example.json', 'config/voice.example.json')
         for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py', 'prepare-jev.py'):
             add(HERE / name, name)
         for source in sorted((HERE / 'unreal-stream').rglob('*')):
@@ -37,8 +42,8 @@ def build(server_zip, output, version, unreal_runtime=None, local_model_key_file
         archive.write(ROOT / 'pilot-v2/scripts/install-recall.py', f'{prefix}/install-recall.py')
         environment = (HERE / 'server.env').read_text(encoding='utf-8')
         if local_model_key_file:
-            environment += "\n# Existing local gateway key location, without key contents.\n"
-            environment += "AETHERION_LOCAL_GATEWAY_KEY_FILE=" + shlex.quote(str(local_model_key_file.resolve())) + "\n"
+            environment += "\n# Existing local model key path, without key contents.\n"
+            environment += "AETHERION_AI_KEY_FILE=" + shlex.quote(str(local_model_key_file.resolve())) + "\n"
         if local_data_home:
             environment += '\nAETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-' + str(local_data_home.resolve()) + '}"\n'
         archive.writestr(f'{prefix}/config/server.env', environment)

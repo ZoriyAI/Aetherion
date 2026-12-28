@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-28 10:51\n"
-"PO-Revision-Date: 2026-12-28 10:51\n"
+"POT-Creation-Date: 2026-12-28 11:58\n"
+"PO-Revision-Date: 2026-12-28 11:58\n"
 "Language-Team: \n"
 "Language: ru-RU\n"
 "MIME-Version: 1.0\n"
@@ -4724,6 +4724,13 @@ msgctxt "Aetherion.Lobby,TableSimpleLONG"
 msgid "Long Rest"
 msgstr "Продолжительный отдых"
 
+#. Key:	TableSimpleLongRestFinish
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleLongRestFinish"
+msgid "Finish Long Rest"
+msgstr "Закончить долгий отдых"
+
 #. Key:	TableSimplepassTo
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
@@ -4745,12 +4752,47 @@ msgctxt "Aetherion.Lobby,TableSimpleRestFinish"
 msgid "Finish Short Rest"
 msgstr "Закончить короткий отдых"
 
+#. Key:	TableSimpleRestLight
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestLight"
+msgid "Light activity · 60 minutes"
+msgstr "Лёгкая деятельность · 60 минут"
+
+#. Key:	TableSimpleRestResume
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestResume"
+msgid "Resume Long Rest"
+msgstr "Продолжить долгий отдых"
+
+#. Key:	TableSimpleRestSleep
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestSleep"
+msgid "Sleep for 60 minutes"
+msgstr "Спать 60 минут"
+
+#. Key:	TableSimpleRestSleepUntilComplete
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestSleepUntilComplete"
+msgid "Sleep until rest is complete"
+msgstr "Спать до завершения отдыха"
+
 #. Key:	TableSimpleRestSpend
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
 msgctxt "Aetherion.Lobby,TableSimpleRestSpend"
 msgid "Spend a Hit Point Die"
 msgstr "Потратить Кость Хитов"
+
+#. Key:	TableSimpleRestStop
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestStop"
+msgid "Stop Long Rest"
+msgstr "Прервать долгий отдых окончательно"
 
 #. Key:	TableSimpleroll
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
@@ -7860,6 +7902,34 @@ msgctxt "Aetherion.SharedPhone,S4Required"
 msgid "Required"
 msgstr "Требуется"
 
+#. Key:	S4RestCauseDamage
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestCauseDamage"
+msgid "Cause · taking damage"
+msgstr "Причина · получен урон"
+
+#. Key:	S4RestCauseExertion
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestCauseExertion"
+msgid "Cause · one hour of strenuous activity"
+msgstr "Причина · час напряжённой деятельности"
+
+#. Key:	S4RestCauseInitiative
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestCauseInitiative"
+msgid "Cause · initiative roll"
+msgstr "Причина · бросок инициативы"
+
+#. Key:	S4RestCauseNonCantrip
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestCauseNonCantrip"
+msgid "Cause · casting a non-cantrip spell"
+msgstr "Причина · заклинание кроме заговора"
+
 #. Key:	S4RestClock
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
 #: Localization/Tables/ST_UI_SharedPhone.csv
@@ -7880,6 +7950,13 @@ msgstr "Долгий отдых прерван"
 msgctxt "Aetherion.SharedPhone,S4RestInterruptions"
 msgid "Interruptions: {Count}"
 msgstr "Прерывания: {Count}"
+
+#. Key:	S4RestMinutes
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestMinutes"
+msgid "{Elapsed} of {Total} minutes elapsed"
+msgstr "Прошло {Elapsed} из {Total} мин"
 
 #. Key:	S4RestRemaining
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
@@ -7922,6 +7999,13 @@ msgstr "Короткий отдых засчитан"
 msgctxt "Aetherion.SharedPhone,S4RestShortPending"
 msgid "Full recovery not yet granted"
 msgstr "Полное восстановление ещё не получено"
+
+#. Key:	S4RestSleepLight
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestSleepLight"
+msgid "Sleep · {Sleep} min · light activity · {Light} min"
+msgstr "Сон · {Sleep} мин · лёгкая деятельность · {Light} мин"
 
 #. Key:	S4RestSource
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv

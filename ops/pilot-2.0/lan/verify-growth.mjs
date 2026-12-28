@@ -11,8 +11,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import {BlockList} from 'node:net';
+import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
-import {startPreview,stopPreview,unusedPort} from './campaign-probe.mjs';
+import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 
 // Payload-free observations only: no URLs, module names, headers, input, identity or error text.
@@ -86,9 +87,9 @@ await mkdir(root,{mode:0o700});
 const save=(name,value)=>writeFile(join(root,name),JSON.stringify(value,null,2)+'\n',{mode:0o600,flag:'wx'});
 const sessions=[],results=[],providerErrors=[],modelCalls=[],table=[];
 const heroes={
-  p1:{basis:'FIGHTER',die:10,scores:{strength:16,dexterity:14,constitution:14,intelligence:10,wisdom:12,charisma:8},
+  p1:{basis:'FIGHTER',die:10,scores:{strength:17,dexterity:14,constitution:14,intelligence:8,wisdom:10,charisma:12},
     skills:['PERCEPTION','SURVIVAL'],background:'SOLDIER'},
-  p2:{basis:'WIZARD',die:6,scores:{strength:8,dexterity:14,constitution:12,intelligence:16,wisdom:10,charisma:14},
+  p2:{basis:'WIZARD',die:6,scores:{strength:8,dexterity:12,constitution:13,intelligence:17,wisdom:15,charisma:10},
     skills:['INVESTIGATION','MEDICINE'],background:'SAGE'},
 };
 const stories={
@@ -135,7 +136,7 @@ const model=createServer(async(req,res)=>{
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(response)}}]}));
   } catch(error) {providerErrors.push(error.message);res.writeHead(500).end();}
 });
-model.listen(0,'127.0.0.1');await once(model,'listening');
+model.listen(await unusedPort('127.0.0.1'),'127.0.0.1');await once(model,'listening');
 const port=await unusedPort(address),origin=`http://${address}:${port}`;
 const env={PATH:process.env.PATH,HOME:process.env.HOME,...(process.env.JAVA_HOME?{JAVA_HOME:process.env.JAVA_HOME}:{}),
   AETHERION_CAMPAIGN:'1',AETHERION_PREVIEW_PORT:String(port),AETHERION_AI_PORT:String(model.address().port),
@@ -204,14 +205,17 @@ async function pass(s,next) {
 }
 async function sheet(s,seat) {
   const spec=heroes[seat];assert.equal(s.view.seat,seat);assert.equal(s.view.growth,undefined);
-  for(const [key,value] of Object.entries(spec.scores)) await s.page.locator(`[name=${key}]`).fill(String(value));
   await s.page.locator('[name=background]').selectOption(spec.background);
+  if(seat==='p1') await s.page.locator('[name=abilityBonussecondary]').selectOption('constitution');
+  else await s.page.locator('[name=abilityBonussecondary]').selectOption('wisdom');
+  await clearChecks(s.page,'classSkills');
   for(const skill of spec.skills) await s.page.locator(`[name=classSkills][value=${skill}]`).check();
   await s.page.locator('[name=defense]').selectOption('STANDARD');await s.page.locator('[name=order]').selectOption('NONE');
+  await clearChecks(s.page,'spells');
   if(seat==='p2') await s.page.locator('[name=spells][value="spell:fire-bolt"]').check();
   const count=modelCalls.length;await click(s,'SHEET','saveSheet');assert.equal(modelCalls.length,count);
   assert.equal(s.view.growth.level,1);assert.equal(s.view.growth.die,spec.die);
-  assert.equal(s.view.sheet.intelligence,spec.scores.intelligence);assert.equal(s.view.sheet.constitution,spec.scores.constitution);
+  for(const [key,value] of Object.entries(spec.scores)) assert.equal(s.view.sheet[key],value,key);
   s.initial[seat]=structuredClone(s.view);await snapshot(s,'level1-'+seat);
 }
 async function fresh(locale) {
@@ -223,10 +227,8 @@ async function fresh(locale) {
   page.on('pageerror',error=>s.errors.push(error.message));
   s.recoveryMode='NAVIGATE';await command(s,'RESUME',()=>page.goto(origin+'/'));s.recoveryMode=null;if(locale==='EN') await page.locator('#lang').click();
   await page.locator('[name=count]').selectOption('2');await page.locator('[name=premise]').fill(stories[locale].premise);
-  for(const [seat,spec] of Object.entries(heroes)) {
-    await page.locator(`[name=${seat}character]`).fill(stories[locale].names[Number(seat.slice(1))-1]);
-    await page.locator(`[name=${seat}basis]`).selectOption(spec.basis);
-  }
+  await manualRoster(page,locale,Object.entries(heroes).map(([seat,spec])=>({seat,basis:spec.basis,
+    character:stories[locale].names[Number(seat.slice(1))-1]})));
   await click(s,'CREATE','create');await click(s,'ACCEPT','accept');
   await sheet(s,'p1');await pass(s,'p2');await sheet(s,'p2');await pass(s,'p1');
   assert.deepEqual(s.view.sheet,s.initial.p1.sheet,'Returning to fighter never opens wizard sheet');
@@ -286,7 +288,8 @@ async function earn(s,decision) {
   const expectedRuntime=structuredClone(before.runtime);
   expectedRuntime.maxHp+=gain;expectedRuntime.currentHp+=gain;expectedRuntime.availableHitDice.push(g.die);
   expectedRuntime.slots=expectedRuntime.slots.map(slot=>({...slot,maximum:seat==='p2'&&slot.circle===1?3:slot.maximum}));
-  assert.deepEqual(after.runtime,expectedRuntime,'Only level-derived HP, Hit Die and slot maximum may change');
+  if(seat==='p1') expectedRuntime.resources.push({pool:'ACTION_SURGE',left:1,maximum:1});
+  assert.deepEqual(after.runtime,expectedRuntime,'Only level-derived HP, Hit Die, slot maximum and newly earned fighter Action Surge may change');
   if(seat==='p2') {assert.equal(after.runtime.slots.find(slot=>slot.circle===1).maximum,3);assert.deepEqual(after.selectedSpells,['spell:fire-bolt']);}
   assert.deepEqual(after.sheet,before.sheet);assert.deepEqual(after.recent,before.recent);
   assert.equal(after.minute,before.minute,'A personal level decision does not advance world time');

@@ -35,7 +35,7 @@ internal object CampaignChronicle {
             command.verb.name,
             command.input.toString(),
             CampaignDelta.encode(before, after),
-            CampaignObjects.changes(before, after),
+            canonicalObjects(CampaignObjects.changes(before, after)),
         )
         tx.appendEvent(id, event)
     }
@@ -51,7 +51,7 @@ internal object CampaignChronicle {
                 "IMPORT",
                 "{}",
                 CampaignDelta.encode(null, state),
-                CampaignObjects.changes(null, state),
+                canonicalObjects(CampaignObjects.changes(null, state)),
             )
             tx.appendEvent(id, imported)
         } else {
@@ -75,8 +75,14 @@ internal object CampaignChronicle {
     private fun matchesObjects(event: CampaignEvent, previous: CampaignSessionV2?, current: CampaignSessionV2): Boolean {
         val expected = CampaignObjects.changes(previous, current)
         if (event.objects == expected) return true
+        if (event.objects == canonicalObjects(expected)) return true
         // Before Flyway V6 the sole scalar image was the decimal world minute. Match its exact value and identity.
-        return event.objects == expected.map { if (it.key == "clock:world") it.copy(state = current.minute.toString()) else it }
+        val legacy = expected.map { if (it.key == "clock:world") it.copy(state = current.minute.toString()) else it }
+        return event.objects == legacy || event.objects == canonicalObjects(legacy)
+    }
+
+    private fun canonicalObjects(objects: List<ai.aetherion.domain.ObjectVersion>) = objects.map { objectVersion ->
+        objectVersion.copy(state = objectVersion.state?.let(CampaignCanonicalJson::canonicalPayload))
     }
 
     private fun replay(tree: ObjectNode, event: CampaignEvent, before: CampaignSessionV2?): CampaignSessionV2 {

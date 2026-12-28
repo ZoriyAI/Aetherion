@@ -148,6 +148,8 @@
 4. **Zero-Stub Grep Gate:** в директориях `rules-engine/`, `combat/`, `spells/`, `items/` отсутствуют `TODO`, `FIXME`, `simplified`, `Math.random` и хардкод средних значений урона.
 5. **Юнит-тесты D&D 2024:** покрыты Криты (удвоение только костей), `Cure Wounds 2d8` / `Healing Word 2d4`, `Counterspell (2024 CON Save без траты слота)`, `Hide DC 15 -> Invisible`, `Exhaustion 2024`, `Attunement Cap = 3`, `Object Damage Threshold`, `Lair Actions Init 20` и `Death Saves`.
 
+Финальная проверка v14 Master Kit сверяет именно канонические 23 документа в `aetherion_pilot_master_kit_v14/docs/` по `docs-manifest.json`. Не подменяйте этот архивный набор смешанным содержимым корневого `docs/`, где лежат более поздние Pilot 2 отчёты и исторические материалы.
+
 ## 6. Готовый блок для вставки в системный промпт ИИ-разработчика
 
 Скопируйте этот блок в `CLAUDE.md`, `GEMINI.md`, `.cursorrules` или в системные инструкции вашего кодинг-агента:

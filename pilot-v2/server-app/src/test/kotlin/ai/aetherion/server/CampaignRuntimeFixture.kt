@@ -51,6 +51,11 @@ internal open class CampaignRuntimeFixture : SituationTrialFixture() {
     protected fun say(words: String) =
         send(CampaignVerb.SPEAK, mapOf("confirmed" to true, "line" to HeroLine(who, MoveKind.FREE, null, words)))
 
+    protected fun completeLongRest(): Map<String, Any?> {
+        repeat(8) { send(CampaignVerb.REST_STEP, mapOf("activity" to "SLEEP")) }
+        return send(CampaignVerb.REST_FINISH)
+    }
+
     protected fun launch() {
         send(CampaignVerb.CREATE, group)
         send(CampaignVerb.ACCEPT)

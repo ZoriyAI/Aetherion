@@ -12,9 +12,9 @@ export class RequestError extends Error {
 }
 const requireThat = (ok,status=403) => { if (!ok) throw new RequestError(status); };
 
-export function browserCookie(raw = '') {
-  const fields = raw.split(';').map(s => s.trim()).filter(s => s.startsWith('aetherionEntry='));
-  const value = fields[0]?.slice('aetherionEntry='.length);
+export function browserCookie(raw = '', name = 'aetherionEntry') {
+  const fields = raw.split(';').map(s => s.trim()).filter(s => s.startsWith(name+'='));
+  const value = fields[0]?.slice(name.length+1);
   if (fields.length !== 1 || !validKey.test(value)) return null;
   return value;
 }

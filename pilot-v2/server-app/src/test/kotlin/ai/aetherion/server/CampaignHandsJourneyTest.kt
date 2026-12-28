@@ -61,6 +61,7 @@ internal class CampaignHandsJourneyTest : CampaignSecondWindFixture() {
         reply = "LONG"
         say("Ложусь отдыхать до утра.")
         send(CampaignVerb.CONFIRM)
+        completeLongRest()
         assertEquals(5, left())
         assertHistoryRestores()
     }

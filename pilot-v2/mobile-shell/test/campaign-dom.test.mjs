@@ -4,6 +4,8 @@ import {characterSheet,classSkillsFor,classSkillCount} from '../src/browser/camp
 import {renderCampaign} from '../src/browser/campaign-view.mjs';
 import {validateCampaignView,commandFor} from '../src/browser/campaign-client.mjs';
 import {words,skills} from '../src/browser/campaign-words.mjs';
+import {bylinaNames} from '../src/browser/campaign-bylina-names.mjs';
+import {vocabulary,worldLabel} from '../src/browser/campaign-world-terms.mjs';
 
 // Minimal DOM port for exercising the production renderers and their event handlers under Node.
 class Element {
@@ -36,7 +38,7 @@ const button = (node,label) => buttons(node).find(item => item.textContent === l
 function change(node,value) {
   if (node.type === 'checkbox') node.checked = value; else node.value = value;
   node.oninput?.(); node.onchange?.();
-  for (const listener of node.listeners.change ?? []) listener();
+  for (let target=node;target;target=target.parent)for (const listener of target.listeners.change ?? []) listener();
 }
 const submit = form => form.onsubmit({preventDefault(){}});
 const scores = {strength:15,dexterity:14,constitution:13,intelligence:12,wisdom:10,charisma:8};
@@ -79,9 +81,10 @@ for (const locale of ['RU','EN']) for (const [basis,allowed] of Object.entries(e
     assert.deepEqual(options.map(node => node.value).sort(),[...allowed].sort());
     const count = counts[basis] ?? 2;
     assert.equal(classSkillCount(basis),count);
-    assert.ok(parent.textContent.includes('0 / ' + count));
+    assert.ok(parent.textContent.includes(count + ' / ' + count));
     const form = walk(parent).find(node => node.tagName === 'form');
-    for (const [key,value] of Object.entries(scores)) change(byName(form,key),String(value));
+    assert.equal(walk(form).some(node => node.type === 'number'),false);
+    options.forEach(node => change(node,false));
     change(byName(form,'background'),'SAGE'); change(byName(form,'defense'),'STANDARD');
     change(byName(form,'order'),basis === 'CLERIC' ? 'PROTECTOR' : basis === 'DRUID' ? 'WARDEN' : 'NONE');
     submit(form); assert.equal(ctx.sent.length,0);
@@ -267,7 +270,7 @@ test('startCampaign clears all private drafts and DOM on HANDOFF and seat change
     heroes:[hero('FIGHTER'),{...hero('BARD'),seat:'p2'}]}};
   await client.resume();
   assert.equal(state.speech.words,undefined);
-  assert.equal(state.sheets.p2.weapon,undefined);
+  assert.equal(state.sheets.p2.weapon ?? '', '');
   assert.equal(state.review,null);
   assert.equal(nodes.get('campaign-sheet').textContent.includes('Secret'),false);
 });
@@ -292,7 +295,7 @@ for (const locale of ['RU','EN']) {
     form = walk(content).find(node => node.tagName === 'form' && byName(node,'weapon'));
     assert.equal(byName(form,'weaponAbility').value,'DEX');
     submit(form);
-    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:{...sheet,weapon:'weapon:dagger',weaponAbility:'DEX'}});
+    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:{...sheet,strength:17,dexterity:15,intelligence:8,charisma:12,standardArray:[15,14,13,8,10,12],weapon:'weapon:dagger',weaponAbility:'DEX'}});
     change(byName(form,'weapon'),'weapon:longsword');
     assert.equal(byName(form,'weaponAbility').value,'');
     assert.deepEqual(byName(form,'weaponAbility').children.map(node => node.value),['','STR']);
@@ -301,7 +304,7 @@ for (const locale of ['RU','EN']) {
     assert.equal(ctx.sent.at(-1).input.weaponAbility,'STR');
     change(byName(form,'weapon'),''); submit(form);
     assert.equal(byName(form,'weaponAbility'),undefined);
-    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:sheet});
+    assert.deepEqual(ctx.sent.at(-1),{verb:'SHEET',input:{...sheet,strength:17,dexterity:15,intelligence:8,charisma:12,standardArray:[15,14,13,8,10,12]}});
   });
   test(`${locale} equipped identity and one-handed grip survive reload projection and combat preserves weapon intent`,() => {
     const equippedWeapon = {id:'weapon:dagger',ability:'DEX',instanceId:'campaign-p1-weapon'};
@@ -728,3 +731,131 @@ for (const locale of ['RU','EN']) test(locale+' combat and reaction take precede
     assert.deepEqual(ctx.sent,[]);
   }
 });
+
+for (const locale of ['RU','EN']) for (const basis of Object.keys(expected)) {
+  test(`${locale} ${basis} accepts the ready sheet with no manual field entry`,() => {
+    const ctx=context(base(basis),locale),parent=new Element('div');characterSheet(parent,ctx);
+    const form=walk(parent).find(node=>node.tagName==='form');
+    assert.equal(form.reportValidity(),true);assert.equal(ctx.sent.length,0);
+    assert.equal(walk(form).some(node=>node.type==='number'),false);
+    submit(form);assert.equal(ctx.sent.length,1);
+    assert.deepEqual(ctx.sent[0].input.standardArray,ctx.state.sheets.p1.abilityDraft.base);
+    assert.equal(ctx.sent[0].input.classSkills.length,classSkillCount(basis));
+  });
+}
+for(const locale of ['RU','EN'])test(`${locale} ability swaps, bonus modes, background change, reset and locale redraw remain legal`,()=>{
+  const ctx=context(base('WIZARD'),locale);ctx.draw();const parent=ctx.nodes.get('campaign-sheet');
+  let values=ctx.state.sheets.p1;
+  change(byName(parent,'strength'),'15');
+  assert.deepEqual(values.abilityDraft.base,[15,12,13,8,14,10]);
+  assert.equal(byName(parent,'intelligence').value,'8');
+  change(byName(parent,'abilityBonusMode'),'THREE_ONES');
+  assert.deepEqual([values.constitution,values.intelligence,values.wisdom],[14,9,15]);
+  change(byName(parent,'background'),'ACOLYTE');
+  assert.ok(['intelligence','wisdom','charisma'].includes(values.abilityDraft.primary));
+  const prior=values.abilityDraft.primary;change(byName(parent,'abilityBonussecondary'),prior);
+  assert.notEqual(values.abilityDraft.primary,values.abilityDraft.secondary);
+  const priorBase=[...values.abilityDraft.base];ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();
+  assert.deepEqual(values.abilityDraft.base,priorBase);
+  const reset=buttons(parent).find(node=>Object.hasOwn(node.attributes,'data-ability-reset'));reset.onclick();
+  assert.deepEqual(values.abilityDraft.base,[8,12,13,15,14,10]);
+  assert.equal(values.background,'ACOLYTE');
+  change(byName(parent,'strength'),'10000');assert.equal(values.strength,8);
+  assert.equal(byName(parent,'strength').value,'8');
+  const readyForm=walk(parent).find(node=>node.tagName==='form'&&byName(node,'strength'));
+  assert.equal(readyForm.reportValidity(),true,JSON.stringify(walk(readyForm).filter(node=>node.validationMessage || node.required&&!node.value).map(node=>({name:node.name,value:node.value,message:node.validationMessage}))));
+  submit(readyForm);assert.equal(ctx.sent.length,1);
+});
+
+for(const locale of ['RU','EN'])test(`${locale} top ready acceptance previews actual choices, updates from form changes and stays customized across locale redraw`,()=>{
+  const ctx=context({...base('WIZARD'),weaponOptions:[{id:'weapon:dagger',finesse:true}],spellOptions:['spell:fire-bolt']},locale);
+  ctx.draw();const parent=ctx.nodes.get('campaign-sheet');
+  const form=walk(parent).find(node=>node.tagName==='form'&&byName(node,'strength'));
+  const byAttr=(key)=>walk(parent).find(node=>Object.hasOwn(node.attributes,key));
+  let top=byAttr('data-accept-ready-sheet');
+  assert.equal(top.textContent,locale==='RU'?'Принять готовый лист':'Accept ready sheet');
+  assert.equal(walk(form).filter(node=>node.tagName==='button'&&node.textContent===words[locale].saveSheet).length,1);
+  const summary=byAttr('data-ready-summary');
+  for(const text of [words[locale].classWIZARD,words[locale]['spell:fire-bolt'],words[locale]['weapon:dagger'],'17'])assert.ok(summary.textContent.includes(text),text);
+  assert.equal(ctx.sent.length,0);
+  change(byName(form,'strength'),'15');
+  assert.ok(summary.textContent.includes(words[locale].strength+' 15'));
+  assert.equal(top.textContent,locale==='RU'?'Принять лист':'Accept sheet');
+  change(inputs(form,'spells')[0],false);assert.equal(summary.textContent.includes(words[locale]['spell:fire-bolt']),false);
+  ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();
+  top=byAttr('data-accept-ready-sheet');assert.equal(top.textContent,ctx.state.locale==='RU'?'Принять лист':'Accept sheet');
+  const currentForm=walk(parent).find(node=>node.tagName==='form'&&byName(node,'strength'));
+  submit(currentForm);assert.equal(ctx.sent.length,1);
+  assert.equal(ctx.sent[0].input.strength,15);assert.equal(Object.hasOwn(ctx.sent[0].input,'spells'),false);
+});
+
+for(const locale of ['RU','EN'])test(`${locale} optional point buy starts collapsed, transfers individual points, blocks under-spend and resets to standard`,()=>{
+  const ctx=context(base('WIZARD'),locale);ctx.draw();const parent=ctx.nodes.get('campaign-sheet');
+  const byAttr=key=>walk(parent).find(node=>Object.hasOwn(node.attributes,key));
+  assert.equal(byAttr('data-point-buy').open,false);
+  assert.equal(ctx.state.sheets.p1.abilityDraft.generation,'STANDARD');
+  byAttr('data-point-buy-activate').onclick();
+  assert.equal(byAttr('data-point-buy').open,true);
+  assert.equal(ctx.state.sheets.p1.abilityDraft.generation,'POINT_BUY');
+  let form=walk(parent).find(node=>node.tagName==='form'&&byName(node,'strength'));
+  assert.equal(form.reportValidity(),true);
+  change(byName(form,'strength'),'9');assert.equal(ctx.state.sheets.p1.abilityDraft.base[0],8);
+  change(byName(form,'intelligence'),'14');assert.ok(byAttr('data-point-buy-budget').textContent.includes('25 / 27'));
+  assert.equal(form.reportValidity(),false);submit(form);assert.equal(ctx.sent.length,0);
+  change(byName(form,'strength'),'10');assert.equal(form.reportValidity(),true);
+  assert.ok(byAttr('data-ready-summary').textContent.includes(words[locale].strength+' 10'));
+  submit(form);assert.equal(ctx.sent.length,1);
+  assert.deepEqual(ctx.sent[0].input.pointBuy,[10,12,13,14,14,10]);
+  assert.equal(Object.hasOwn(ctx.sent[0].input,'standardArray'),false);
+  ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.equal(byAttr('data-point-buy').open,true);
+  assert.deepEqual(ctx.state.sheets.p1.abilityDraft.base,[10,12,13,14,14,10]);
+  byAttr('data-ability-reset').onclick();assert.equal(byAttr('data-point-buy').open,false);
+  form=walk(parent).find(node=>node.tagName==='form'&&byName(node,'strength'));submit(form);
+  assert.deepEqual(ctx.sent[1].input.standardArray,[8,12,13,15,14,10]);assert.equal(Object.hasOwn(ctx.sent[1].input,'pointBuy'),false);
+});
+
+for(const locale of ['RU','EN']) {
+  test(locale+' world names cover all displayed items and switch back to the book without replacing rule ids',()=>{
+    const names=bylinaNames(locale);
+    const basic=vocabulary(locale);
+    assert.deepEqual(Object.keys(basic).sort(),Object.keys(names).sort());
+    for(const key of Object.keys(basic)) {
+      assert.ok(basic[key],key);
+      assert.equal(worldLabel({locale,names},locale,key),names[key]);
+    }
+    for(const key of ['CURE_SELF','CURE','HEALING_WORD','POISON_SPRAY','SACRED_FLAME','FIRE_BOLT','ELDRITCH_BLAST','MAGIC_MISSILE']) {
+      if(key==='CURE_SELF') {
+        assert.equal(worldLabel({locale,names},locale,key),names['spell:cure-wounds']+(locale==='RU'?' на себя':' on self'));
+      } else assert.ok(Object.values(names).includes(worldLabel({locale,names},locale,key)));
+      assert.equal(worldLabel({locale,names},locale==='RU'?'EN':'RU',key),words[locale==='RU'?'EN':'RU'][key]);
+    }
+    for (const key of ['prepareCure','preparedCure','cureTargetExplicit','cureExplicit']) {
+      assert.ok(worldLabel({locale,names},locale,key).includes(names['spell:cure-wounds']));
+    }
+    assert.ok(worldLabel({locale,names},locale,'missileSubmit').includes(names['spell:magic-missile']));
+  });
+  for(const [basis,spells] of Object.entries({
+    BARD:['healing-word'], CLERIC:['healing-word','sacred-flame'],DRUID:['healing-word','poison-spray'],
+    SORCERER:['poison-spray','fire-bolt','magic-missile'], WARLOCK:['eldritch-blast','poison-spray'],
+    WIZARD:['poison-spray','fire-bolt','magic-missile'],
+  })) test(locale+' '+basis+' renders and accepts ready sheet with actual spell ids and localized costs',()=>{
+    const view=base(basis);
+    view.spellOptions=spells.map(id=>'spell:'+id);
+    view.company.worldTerms={locale,names:bylinaNames(locale)};
+    const ctx=context(view,locale);
+    renderCampaign(ctx);
+    const parent=ctx.nodes.get('campaign-sheet');
+    for(const id of view.spellOptions) {
+      assert.ok(parent.textContent.includes(view.company.worldTerms.names[id]),id);
+      assert.ok(parent.textContent.includes(words[locale][id+'Cost']),id+' cost');
+    }
+    const ready=walk(parent).find(item=>Object.hasOwn(item.attributes,'data-accept-ready-sheet'));
+    submit(ready.parent.parent);
+    assert.equal(ctx.sent.length,1);
+    assert.equal(ctx.sent[0].verb,'SHEET');
+    assert.deepEqual(ctx.sent[0].input.spells,view.spellOptions);
+    ctx.state.bookNames=true;
+    renderCampaign(ctx);
+    for(const id of view.spellOptions) assert.ok(parent.textContent.includes(words[locale][id]));
+  });
+}

@@ -1,5 +1,6 @@
 import {missileOrder} from './campaign-missile-contract.mjs';
 import {validateArcaneView} from './campaign-arcane-contract.mjs';
+import {isLongRest,validateLongRest} from './campaign-long-rest.mjs';
 import {validateBardicView} from './campaign-bardic-contract.mjs';
 import {martialOrder,martialReaction,validateMartialView} from './campaign-martial-contract.mjs';
 import {mobilityOrders,validateMobilityView} from './campaign-mobility-contract.mjs';
@@ -139,7 +140,8 @@ function validateRuntimeView(view) {
     || runtime.availableHitDice.some(sides => ![4,6,8,10,12,20,100].includes(sides))
     || !(runtime.lastLongRest === null || integer(runtime.lastLongRest)))) throw Error('INVALID_RESPONSE');
   if (activity && !['SHORT','LONG','DUEL','BUY','HIRE','WORK','WALK','AID'].includes(activity.kind)) throw Error('INVALID_RESPONSE');
-  if (rest && (typeof rest.canSpend !== 'boolean' || !integer(rest.healed)
+  validateLongRest(view);
+  if (rest && !isLongRest(view) && (typeof rest.canSpend !== 'boolean' || !integer(rest.healed)
     || !(rest.face == null || integer(rest.face)))) throw Error('INVALID_RESPONSE');
   if (battle && (!/^p[1-4]$|^npc$/.test(battle.next) || typeof battle.reaction !== 'boolean'
     || typeof battle.ended !== 'boolean' || !integer(battle.round) || !Number.isFinite(battle.distance) || battle.distance < 0

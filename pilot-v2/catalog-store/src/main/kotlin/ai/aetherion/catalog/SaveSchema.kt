@@ -8,7 +8,12 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 
-internal fun openSaves(path: Path, backupDirectory: Path, deferHistory: Boolean = true): Connection = storageOperation("saves.open") {
+/** Only the schema opener knows whether this connection was deliberately opened read-only. */
+internal class SaveConnection(val jdbc: Connection, val migrationDeferred: Boolean) : AutoCloseable {
+    override fun close() = jdbc.close()
+}
+
+internal fun openSaves(path: Path, backupDirectory: Path, deferHistory: Boolean = true): SaveConnection = storageOperation("saves.open") {
     val absolute = path.toAbsolutePath().normalize()
     Files.createDirectories(absolute.parent)
     val url = "jdbc:sqlite:${absolute.toUri()}"
@@ -18,18 +23,20 @@ internal fun openSaves(path: Path, backupDirectory: Path, deferHistory: Boolean 
     val hasPendingMigrations = pendingMigrations(flyway)
     if (deferHistory && hasPendingMigrations && canDeferHistoryMigration(flyway)) {
         validateDeferredSchema(inspect, flyway)
-        return@storageOperation DriverManager.getConnection("$url?mode=ro").also { it.configureSafety() }
+        val reader = DriverManager.getConnection(inspect).also { it.configureSafety() }
+        return@storageOperation SaveConnection(reader, migrationDeferred = true)
     }
     backupBeforeSchemaUpgrade(url, absolute, backupDirectory, hasPendingMigrations)
     val schema = if (hasPendingMigrations && inspect != url) configureFlyway(url) else flyway
     verifyOrMigrate(schema, hasPendingMigrations)
-    DriverManager.getConnection(url).also { connection ->
+    val writable = DriverManager.getConnection(url).also { connection ->
         connection.configureSafety()
         connection.createStatement().use {
             it.execute("PRAGMA journal_mode = WAL")
             it.execute("PRAGMA synchronous = NORMAL")
         }
     }
+    SaveConnection(writable, migrationDeferred = false)
 }
 
 private fun configureFlyway(url: String): Flyway = Flyway.configure()
@@ -59,8 +66,8 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     val current = info.current()?.version?.version?.toIntOrNull() ?: return false
-    if (current !in 1..15) return false
-    return pending == ((current + 1)..16).map(Int::toString)
+    if (current !in 1..16) return false
+    return pending == ((current + 1)..17).map(Int::toString)
 }
 
 private fun validateDeferredSchema(url: String, flyway: Flyway) {
@@ -111,17 +118,3 @@ internal fun hasCampaignServiceHistory(connection: Connection): Boolean = connec
 internal fun hasCampaignWorkHistory(connection: Connection): Boolean = connection.prepareStatement(
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_work_result'",
 ).use { query -> query.executeQuery().use { it.next() } }
-
-internal fun hasCampaignBardicHistory(connection: Connection): Boolean {
-    if (!hasCampaignHistory(connection)) return false
-    return connection.prepareStatement(
-        "SELECT 1 WHERE (SELECT count(*) FROM campaign_verbs WHERE verb IN ('SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS'," +
-            "'BARDIC_INSPIRATION','BARDIC_DECISION')) = 5 " +
-            "AND EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '16' AND success = 1) " +
-            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_hands_input') " +
-            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_bardic_grant_input') " +
-            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_bardic_decision_input')",
-    ).use { query ->
-        query.executeQuery().use { it.next() }
-    }
-}

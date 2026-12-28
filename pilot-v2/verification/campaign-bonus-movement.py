@@ -18,6 +18,7 @@ from pathlib import Path
 
 s = runpy.run_path(str(Path(__file__).with_name("surge-support.py")))
 growth, wind, stored, write = (s[key] for key in ("growth", "wind", "stored", "write"))
+long_rest = runpy.run_path(str(Path(__file__).with_name("campaign-long-rest.py")))
 ORDERS = dict(MONK=("PATIENT_DEFENSE", "PATIENT_DEFENSE_FOCUS", "STEP_OF_WIND", "STEP_OF_WIND_FOCUS"),
               ROGUE=("CUNNING_DASH", "CUNNING_DISENGAGE"))
 
@@ -168,10 +169,16 @@ def recover(p, short):
     focus(p, 0)
     p.say(p.model.text["rest"] if short else p.model.long_words)
     p.checkpoint(p.step("CONFIRM"))
-    assert p.view["minute"] == before + (60 if short else 480)
-    focus(p, 2)
     if short:
+        assert p.view["minute"] == before + 60
+        focus(p, 2)
         p.checkpoint(p.step("REST_FINISH"))
+        focus(p, 2)
+    else:
+        assert p.view["minute"] == before
+        focus(p, 0)
+        long_rest["complete_long"](p)
+        assert p.view["minute"] == before + 480
         focus(p, 2)
     return dict(depletedFocusRejectsPaidKeepsFree=True, nextTurnExpiresFlags=True,
                 restFromEmpty="SHORT" if short else "LONG", focusRestored=2)

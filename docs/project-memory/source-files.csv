@@ -36,6 +36,31 @@ path,purpose
 AGENTS.md,Конфигурация или обзор репозитория · документ
 LICENSE-SRD-5.2.1-CC-BY-4.0.txt,Конфигурация или обзор репозитория
 README.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/README-RU.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs-manifest.json,Конфигурация или обзор репозитория · данные
+aetherion_pilot_master_kit_v14/docs/00_dnd_5e_2024_core_rules_for_ai.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/01_brand_and_art_bible.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/02_game_design_doc_v2.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/03_world_skeleton_oop_spec.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/04_ai_orchestration_and_voice_spec.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/04b_architect_gm_runtime_playbook.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/05_ui_ux_ai_spec.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/06_3d_pipeline_blender_ue5_threejs.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/07_ttrpg_gm_theory_and_ai_best_practices.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/08_russian_localization_and_i18n.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/09_pilot_engineering_spec_db_qa_ops.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/10_local_ai_models_and_physics_stack.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/11_balance_calibration_and_combat_tuning_v4.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/12_v5_full_simulation_audit_and_fixes.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/13_dnd_2024_classes_magic_items_auras_and_world_physics.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/14_dnd_2024_complete_world_objects_skills_environments_and_live_gm_face.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/15_dnd_2024_complete_dice_combat_turn_engine_and_sudden_events.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/16_strict_dnd2024_anti_simplification_contract.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/17_unified_v9_engine_balance_spec.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/18_dnd_2024_quests_world_economy_merchants_karma_and_allies.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/19_dnd_2024_dynamic_morality_factions_reputation_and_consequences.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/20_dnd_2024_weapon_mastery_objects_hazards_multiclass_and_spells_errata.md,Конфигурация или обзор репозитория · документ
+aetherion_pilot_master_kit_v14/docs/21_dnd_2024_complete_world_physics_vision_weather_and_hazards.md,Конфигурация или обзор репозитория · документ
 art/arena-build.py,Художественные материалы
 art/arena-qa.py,Художественные материалы
 art/dice-build.py,Художественные материалы
@@ -166,6 +191,7 @@ docs/pilot-2.0/STATUS-dev.19.1-RU.md,"История выпусков, иссл�
 docs/pilot-2.0/STATUS-dev.2-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.10-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.11-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -849,6 +875,7 @@ ops/pilot-2.0/lan/art/02-quartermaster-drawer-clean.png,Запуск и пров
 ops/pilot-2.0/lan/art/03-guest-parcel-clean.png,Запуск и проверка доступа по домашней сети · ресурс
 ops/pilot-2.0/lan/art/04-live-companion-table-clean.png,Запуск и проверка доступа по домашней сети · ресурс
 ops/pilot-2.0/lan/art/NOTICE.md,Запуск и проверка доступа по домашней сети · документ
+ops/pilot-2.0/lan/art/aetherion-app.png,Запуск и проверка доступа по домашней сети · ресурс
 ops/pilot-2.0/lan/art/cormorant-garamond-cyrillic-700-normal.woff2,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/art/cormorant-garamond-latin-700-normal.woff2,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/art/fontsource-cormorant-garamond-5.3.1.txt,Запуск и проверка доступа по домашней сети
@@ -881,12 +908,16 @@ ops/pilot-2.0/lan/campaign-fixtures.mjs,Запуск и проверка дос�
 ops/pilot-2.0/lan/campaign-fixtures.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-http.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-knowledge.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-manifest.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-probe.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-purchase-probe.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-scene-probe.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-security.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-stream.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-stream.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-voice.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/campaign-voice.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign.webmanifest,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/distribution.py,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/examples/baton.json,Запуск и проверка доступа по домашней сети · данные
 ops/pilot-2.0/lan/examples/key.json,Запуск и проверка доступа по домашней сети · данные
@@ -912,6 +943,7 @@ ops/pilot-2.0/lan/verify-browser.cjs,Запуск и проверка досту
 ops/pilot-2.0/lan/verify-campaign-boot.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-campaign.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-cantrips.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/verify-character-controls.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-defensive-turns.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-drawer.cjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-endings.mjs,Запуск и проверка доступа по домашней сети
@@ -929,7 +961,12 @@ ops/pilot-2.0/lan/verify-sneak-attack.mjs,Запуск и проверка до�
 ops/pilot-2.0/lan/verify-table.cjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-table.sh,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-versatile.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/verify-voice-pair.cjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/view.js,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/voice-fixtures.py,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/world-architect.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/world-architect.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/world-research.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/release/CONFIGURATION-RU.md,Сборка и запуск комплекта для ПК · документ
 ops/pilot-2.0/release/README-RU.md,Сборка и запуск комплекта для ПК · документ
 ops/pilot-2.0/release/build-bundle.py,Сборка и запуск комплекта для ПК
@@ -937,10 +974,12 @@ ops/pilot-2.0/release/build-unreal.sh,Сборка и запуск компле�
 ops/pilot-2.0/release/configure-jev.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/jev-template.json,Сборка и запуск комплекта для ПК · данные
 ops/pilot-2.0/release/prepare-jev.py,Сборка и запуск комплекта для ПК
+ops/pilot-2.0/release/prepare-voice-tls.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/server.env,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start-unreal-stream.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_jev_profile.py,Сборка и запуск комплекта для ПК
+ops/pilot-2.0/release/tests/test_local_profile.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/unreal-stream/LICENSE-Epic.txt,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/unreal-stream/NOTICE.md,Сборка и запуск комплекта для ПК · документ
 ops/pilot-2.0/release/unreal-stream/build.cjs,Сборка и запуск комплекта для ПК
@@ -953,6 +992,7 @@ ops/pilot-2.0/release/unreal-stream/runtime-package-lock.json,Сборка и з
 ops/pilot-2.0/release/unreal-stream/runtime-package.json,Сборка и запуск комплекта для ПК · данные
 ops/pilot-2.0/release/unreal-stream/stream-health.mjs,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/unreal-stream/stream-health.test.mjs,Сборка и запуск комплекта для ПК · тест
+ops/pilot-2.0/release/voice.example.json,Сборка и запуск комплекта для ПК · данные
 package-lock.json,Конфигурация или обзор репозитория · данные
 package.json,Конфигурация или обзор репозитория · данные
 packages/rules-engine/bastion.ts,Общие пакеты исторического приложения
@@ -1072,6 +1112,7 @@ pilot-v2/catalog-store/src/main/resources/db/migration/V13__campaign_growth.sql,
 pilot-v2/catalog-store/src/main/resources/db/migration/V14__campaign_second_wind.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V15__campaign_lay_on_hands.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V16__campaign_bardic_inspiration.sql,Каталог и хранение данных кампаний · данные
+pilot-v2/catalog-store/src/main/resources/db/migration/V17__campaign_long_rest.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V1__campaign_saves.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V2__save_migration_audit.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V3__campaign_history.sql,Каталог и хранение данных кампаний · данные
@@ -1102,6 +1143,7 @@ pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignJourneyFixtu
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignJourneyHistoryTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignJourneyMigrationTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignJourneySqlTest.kt,Каталог и хранение данных кампаний · тест
+pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignLongRestMigrationTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignObjectHistoryTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignPlaceReportClockTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/CampaignPlaceReportFixture.kt,Каталог и хранение данных кампаний · тест
@@ -1415,6 +1457,9 @@ pilot-v2/docs/adr/ADR-0101-bard-expertise.md,Решение по архитек�
 pilot-v2/docs/adr/ADR-0102-bardic-inspiration.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0103-wizard-scholar-and-arcane-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0104-local-story-model-profiles.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0105-campaign-long-rest.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0106-shared-phone-audio.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0107-world-heroes.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1584,12 +1629,19 @@ pilot-v2/localization/table/ru-RU/aetherion.po,Конфигурация или �
 pilot-v2/mobile-shell/README.md,Клиент общего телефона и его проверки · документ
 pilot-v2/mobile-shell/package.json,Клиент общего телефона и его проверки · данные
 pilot-v2/mobile-shell/src/MobileSessionClient.ts,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ability-defaults.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ability-fields.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ability-point-buy.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ability-standard.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ability-summary.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-arcane-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-arcane.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-bardic-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-bardic-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-bardic.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-boot-locale.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-bylina-names.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-bylina.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-check-display.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-client.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-combat.mjs,Клиент общего телефона и его проверки
@@ -1611,6 +1663,7 @@ pilot-v2/mobile-shell/src/browser/campaign-hands.mjs,Клиент общего �
 pilot-v2/mobile-shell/src/browser/campaign-hire-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-hire.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-journey.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-long-rest.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-martial-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-martial-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-martial.mjs,Клиент общего телефона и его проверки
@@ -1621,11 +1674,14 @@ pilot-v2/mobile-shell/src/browser/campaign-mobility-contract.mjs,Клиент о
 pilot-v2/mobile-shell/src/browser/campaign-mobility-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-mobility.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-order-words.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-ornaments.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-parley.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-personal-pages.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-purchase-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-purchase.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reference.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-roster-words.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-roster.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-scene-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-service-log.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-sheet.mjs,Клиент общего телефона и его проверки
@@ -1635,12 +1691,20 @@ pilot-v2/mobile-shell/src/browser/campaign-spellwords.mjs,Клиент обще�
 pilot-v2/mobile-shell/src/browser/campaign-training.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-validation.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-view.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-audio.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-level.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-pcm.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-preferences.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-words.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice-worklet.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-voice.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-wind-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-wind-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-wind.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-work-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-work.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-world-terms.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign.html,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign.mjs,Клиент общего телефона и его проверки
@@ -1653,9 +1717,14 @@ pilot-v2/mobile-shell/src/browser/scenes.mjs,Клиент общего теле�
 pilot-v2/mobile-shell/src/browser/skin.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/window.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/insets.css,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/test/campaign-ability-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-ability-point-buy.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-ability-standard.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-arcane.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-bardic.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-bylina-names.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-bylina.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-combat-history.test.mjs,Клиент общего телефона и его проверки · тест
@@ -1676,6 +1745,7 @@ pilot-v2/mobile-shell/test/campaign-hire.test.mjs,Клиент общего те
 pilot-v2/mobile-shell/test/campaign-identity.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-journey-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-journey.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-long-rest.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-martial-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-martial-fixture.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-martial-language.test.mjs,Клиент общего телефона и его проверки · тест
@@ -1696,6 +1766,8 @@ pilot-v2/mobile-shell/test/campaign-purchase-browser-proof.mjs,Клиент об
 pilot-v2/mobile-shell/test/campaign-purchase.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-recovery.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-reference.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-roster-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-roster.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-rule-answer.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-scholar.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-service-log-browser-proof.mjs,Клиент общего телефона и его проверки · тест
@@ -1708,6 +1780,9 @@ pilot-v2/mobile-shell/test/campaign-surge-fixture.mjs,Клиент общего 
 pilot-v2/mobile-shell/test/campaign-surge.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-versatile-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-versatile.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-voice-controls.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-voice-level.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-voice.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-wind.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-work-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-work.test.mjs,Клиент общего телефона и его проверки · тест
@@ -1758,6 +1833,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBattleProfile.kt
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBattleReducer.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBattleView.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBonusMovement.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCanonicalJson.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCasting.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCastingCatalog.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCastingTargets.kt,Сервер кампаний и обработка игровых команд
@@ -1768,6 +1844,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCommission.kt,С
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignCommonerBaseline.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignConsole.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignContinuity.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignDeedQuestion.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignDefensiveActions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignDelta.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignDraftParser.kt,Сервер кампаний и обработка игровых команд
@@ -1779,8 +1856,10 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignHands.kt,Сер�
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignHandsAction.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignHandsScene.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignHandsSpeech.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignInitiative.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignJourney.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignLegacyV2.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignLongRest.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignMagicMissile.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignMarket.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignMarketAnswers.kt,Сервер кампаний и обработка игровых команд
@@ -1924,6 +2003,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SnapshotMetadata.kt,Се
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SnapshotState.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SnapshotWeapons.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SpeechScene.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/StandardArray.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/StartingFunds.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/TableDecisions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/TacticalMind.kt,Сервер кампаний и обработка игровых команд
@@ -1935,6 +2015,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/TurnDispatcher.kt,Сер
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/WifiEntry.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/WitnessInquiry.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/WorldDraft.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/WorldTerms.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/resources/configs/reference-config.schema.json,Сервер кампаний и обработка игровых команд · данные
 pilot-v2/server-app/src/main/resources/episode_vectors.py,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/resources/item-capability-grants.json,Сервер кампаний и обработка игровых команд · данные
@@ -1991,7 +2072,9 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCureRuntimeTest.
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCureSpeechGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDefensiveDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDefensiveTurnsTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDeltaCanonicalTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftContextTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftHeroesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftPlaceholderHardeningTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftValidationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignFinaleTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2002,7 +2085,9 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignHandsGuardTest.k
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignHandsJourneyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignHistoryContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignHistoryTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignInitiativeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignJourneyTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignLongRestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMagicMissileSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMagicMissileTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMartialOpportunityTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2051,6 +2136,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSneakReplayTest.
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSneakSpeechTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSpeechReceiptTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSpellSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignStandardArrayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignStreamTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSurgeAccessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSurgeFixture.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2183,6 +2269,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PersonalServiceLogTest.k
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PetrifiedDefenseTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PlaceHistoryBoundariesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PlaceHistoryTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PointBuyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PrivateContractTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PublicRemarkCodecTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PublicRemarkFixture.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2206,10 +2293,14 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationControlsTest.kt
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationTrialFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationTrialTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SourceRuleTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/StandardArrayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/TabletopRuleProbeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/TestimonyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/VersatileCatalogPlayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/WifiEntryTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/WorldTermsTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/resources/point-buy-sheets-12.json,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/resources/ready-sheets-12.json,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/settings.gradle.kts,Конфигурация или обзор репозитория
 pilot-v2/verification/build-catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-account-worlds.py,Воспроизводимые сценарии и проверки поставки
@@ -2228,6 +2319,8 @@ pilot-v2/verification/campaign-growth.py,Воспроизводимые сцен
 pilot-v2/verification/campaign-history.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-knowledge.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-lay-on-hands.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-long-rest-upgrade.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-long-rest.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-mind.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-personal-choice.py,Воспроизводимые сценарии и проверки поставки
@@ -2243,6 +2336,8 @@ pilot-v2/verification/campaign-spells.py,Воспроизводимые сцен
 pilot-v2/verification/campaign-stream-timeout-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-stream.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-bots.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-table-questions-ru.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-tides-stream.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-tides.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-tools.py,Воспроизводимые сценарии и проверки поставки
@@ -2298,6 +2393,7 @@ pilot-v2/verification/legacy-v1/GenerateLegacyV1.kt,Воспроизводимы
 pilot-v2/verification/legacy-v1/README.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/legacy-v1/generate.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/parley-mind-support.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/quest-pair.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reconcile-catalog.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reference-census-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reference-census.py,Воспроизводимые сценарии и проверки поставки
@@ -2310,6 +2406,7 @@ pilot-v2/verification/spell-concentration.py,Воспроизводимые сц
 pilot-v2/verification/srd521_facts.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/stage2-graph.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/surge-support.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/tests/test_campaign_history_snapshot.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/ue-locale/README-RU.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/ue-locale/prepare.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/ue-locale/probe.inl,Воспроизводимые сценарии и проверки поставки

@@ -98,7 +98,7 @@ for (const locale of ['RU','EN']) {
     assert.equal(ctx.sent.length,0);
     ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();input=byName(content,'spells');assert.equal(input.checked,true);
     input.parent.parent.parent.onsubmit({preventDefault(){}});
-    assert.deepEqual(ctx.sent.pop().input,{...sheet,spells:[healing],preparedCureWounds:true});
+    assert.deepEqual(ctx.sent.pop().input,{...sheet,strength:16,dexterity:8,constitution:14,intelligence:10,wisdom:15,charisma:12,standardArray:[14,8,13,10,15,12],spells:[healing],preparedCureWounds:true});
     ctx.client.view.spellOptions=[];ctx.draw();assert.equal(byName(content,'spells'),undefined);
     form=walk(content).find(node=>node.tagName==='form'&&byName(node,'strength'));form.onsubmit({preventDefault(){}});
     assert.equal(Object.hasOwn(ctx.sent.pop().input,'spells'),false);
@@ -141,8 +141,8 @@ test('shared-phone transfer clears draft spells and never restores the former se
   state.sheets.p1.spells=[healing];current={phase:'HANDOFF',revision:6,seat:'p2'};await client.resume();
   assert.deepEqual(state.sheets,{});
   current={...base(),revision:7,seat:'p2',spellOptions:[fire],selectedSpells:[]};await client.resume();
-  assert.equal(state.sheets.p1,undefined);assert.deepEqual(state.sheets.p2.spells,[]);
-  assert.equal(byName(ctx.nodes.get('campaign-sheet'),'spells').checked,false);
+  assert.equal(state.sheets.p1,undefined);assert.deepEqual(state.sheets.p2.spells,[fire]);
+  assert.equal(byName(ctx.nodes.get('campaign-sheet'),'spells').checked,true);
 });
 
 test('cleric projection after ACCEPT has no weapon mastery training', () => {

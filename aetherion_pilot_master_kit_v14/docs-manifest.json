@@ -1,0 +1,121 @@
+{
+  "version": "14.0.0",
+  "sourceArchiveSha256": "2c3a2425c90332f01284cdb4082bd7665ece34199826fdb88e4157edc5117dfe",
+  "documents": [
+    {
+      "path": "00_dnd_5e_2024_core_rules_for_ai.md",
+      "sizeBytes": 17149,
+      "sha256": "534b697e2bc0e3df6b1899262422ee169f9e1e7832a7f01db810e3ebb4fe193b"
+    },
+    {
+      "path": "01_brand_and_art_bible.md",
+      "sizeBytes": 13000,
+      "sha256": "f964ad782857cf2984369cb4623c937c7536bc7b83db0adc6281c6c246411917"
+    },
+    {
+      "path": "02_game_design_doc_v2.md",
+      "sizeBytes": 36516,
+      "sha256": "d17a9aed21722ce62f1cac2ade09f6467abee8a9cd9cf04d147abb5846aec879"
+    },
+    {
+      "path": "03_world_skeleton_oop_spec.md",
+      "sizeBytes": 19184,
+      "sha256": "ffbb51c221652dac6c10fc10d9b217fc6d94434a82be20719cd94320e227f7db"
+    },
+    {
+      "path": "04_ai_orchestration_and_voice_spec.md",
+      "sizeBytes": 21507,
+      "sha256": "66af8595c15c4d83e157418cf0e763cf1a478fb1aec39176fc9ae94a4127659b"
+    },
+    {
+      "path": "04b_architect_gm_runtime_playbook.md",
+      "sizeBytes": 22803,
+      "sha256": "db2e921a7abea2471e16595ba81b7e107ed4c2cd9912ab2a10af9f22bfb6fdb1"
+    },
+    {
+      "path": "05_ui_ux_ai_spec.md",
+      "sizeBytes": 15880,
+      "sha256": "0d25e77a8085685e6877daf78512e33c678e89f88c6064dce6d2d6c6e9b6f266"
+    },
+    {
+      "path": "06_3d_pipeline_blender_ue5_threejs.md",
+      "sizeBytes": 16859,
+      "sha256": "cbe82aa256b46e13bb6e658d5fbd55f477e989fdc86e12d9c883a125050761cf"
+    },
+    {
+      "path": "07_ttrpg_gm_theory_and_ai_best_practices.md",
+      "sizeBytes": 11087,
+      "sha256": "b3de0197175cb88eeacbfe24ea937b357751f75369d16ce20383ec2e1d09ff45"
+    },
+    {
+      "path": "08_russian_localization_and_i18n.md",
+      "sizeBytes": 13540,
+      "sha256": "732e88b8feb6f436aa680017f384d681a193452091e947977f8b6f8390a1f5a2"
+    },
+    {
+      "path": "09_pilot_engineering_spec_db_qa_ops.md",
+      "sizeBytes": 11985,
+      "sha256": "360bacd23f9f69752055758deae4051a77588e4877918514258c112857c4e721"
+    },
+    {
+      "path": "10_local_ai_models_and_physics_stack.md",
+      "sizeBytes": 16796,
+      "sha256": "6e9551f656beeb60578114a94159d9946489c1c0cafb89c9af9192df64a1dc25"
+    },
+    {
+      "path": "11_balance_calibration_and_combat_tuning_v4.md",
+      "sizeBytes": 10221,
+      "sha256": "0cb16a2dafdd82ebb60f1dd6326617526576668c91c43de318ef70d04aae2537"
+    },
+    {
+      "path": "12_v5_full_simulation_audit_and_fixes.md",
+      "sizeBytes": 10578,
+      "sha256": "58b418d806a252f07a6e7d3096f215539ebac95bfc371732105a56e60d077d96"
+    },
+    {
+      "path": "13_dnd_2024_classes_magic_items_auras_and_world_physics.md",
+      "sizeBytes": 18444,
+      "sha256": "01deb10e0f4efc0de5ae1fe33292bdc38158a8424d60ea6a9622be145ad228b3"
+    },
+    {
+      "path": "14_dnd_2024_complete_world_objects_skills_environments_and_live_gm_face.md",
+      "sizeBytes": 16721,
+      "sha256": "ddcc7607a5969da722e7906f2ad81c348bf3a3a92a94add480762a6dd985962e"
+    },
+    {
+      "path": "15_dnd_2024_complete_dice_combat_turn_engine_and_sudden_events.md",
+      "sizeBytes": 22864,
+      "sha256": "fc99f763432ab64e5548e3c0939e6540337c03d3c7434c1a39b1904393a1c729"
+    },
+    {
+      "path": "16_strict_dnd2024_anti_simplification_contract.md",
+      "sizeBytes": 20578,
+      "sha256": "cd31b363b0df7ec791f93d38b4f5623c85a2ea9238c1a9efe8a84ff0dcfd0164"
+    },
+    {
+      "path": "17_unified_v9_engine_balance_spec.md",
+      "sizeBytes": 6792,
+      "sha256": "04fe2ed7be080aa64ecf277cf533b7024deb6f553ffde72971213c2c2ac5ee5f"
+    },
+    {
+      "path": "18_dnd_2024_quests_world_economy_merchants_karma_and_allies.md",
+      "sizeBytes": 25215,
+      "sha256": "534372c43159d60f0c63ee75de89d2eaa49134089edab61713c349356312ea82"
+    },
+    {
+      "path": "19_dnd_2024_dynamic_morality_factions_reputation_and_consequences.md",
+      "sizeBytes": 9353,
+      "sha256": "d018be0c742712f6c2a23df51b7cee889fd65ddbd3e76549870dbc1e328af2bb"
+    },
+    {
+      "path": "20_dnd_2024_weapon_mastery_objects_hazards_multiclass_and_spells_errata.md",
+      "sizeBytes": 7456,
+      "sha256": "6e123a83929814b88ad82705a77553d16c034675415aa1740b10e57b7987b579"
+    },
+    {
+      "path": "21_dnd_2024_complete_world_physics_vision_weather_and_hazards.md",
+      "sizeBytes": 5526,
+      "sha256": "9ea5d845aa096cae4a2acca716b88a5d417eb71a60a6f56e54892e3e2165731a"
+    }
+  ]
+}

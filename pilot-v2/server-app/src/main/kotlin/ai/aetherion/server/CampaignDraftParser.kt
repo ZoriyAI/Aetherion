@@ -32,6 +32,7 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     draftFields.forEach { draftRequirement(it in fields, "MISSING_FIELD:$it") }
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
+    checkDraftSpelling(group, objectNode)
     val stated = monetaryTerms(group.premise)
     draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
     val cast = draftCast(objectNode, world)
@@ -47,6 +48,18 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
         residents = cast,
         placeHistory = parsePast(objectNode, cast),
     )
+}
+
+// A generation fault can join unrelated alphabets in one word. Names explicitly supplied
+// by the table remain valid, including multilingual settings. Saved games use a separate reader.
+private val mixedWord = Regex("""\p{L}*(?:\p{IsCyrillic}[\p{IsHan}\p{IsLatin}]|[\p{IsHan}\p{IsLatin}]\p{IsCyrillic})\p{L}*""")
+
+private fun checkDraftSpelling(group: Company, node: ObjectNode) {
+    val supplied = listOf(group.premise) + group.heroes.flatMap { listOfNotNull(it.character, it.skin) }
+    for (field in draftFields + neighbourFields + "pastAccount") {
+        val mixed = mixedWord.findAll(node.path(field).asText())
+        draftRequirement(mixed.all { m -> supplied.any { m.value in it } }, "MIXED_WORD:$field")
+    }
 }
 
 private fun draftCast(objectNode: ObjectNode, world: Setting): SceneResidents {

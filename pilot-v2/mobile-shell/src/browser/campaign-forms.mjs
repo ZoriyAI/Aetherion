@@ -1,5 +1,5 @@
-import {classes} from './campaign-words.mjs';
-import {heroGuide} from './hero-guide.mjs';
+import {rosterForm} from './campaign-roster.mjs';
+import {rosterWords} from './campaign-roster-words.mjs';
 
 export function fact(parent, label, content, {add,t}) {
   const box = add(parent,'section','','fact');
@@ -50,54 +50,18 @@ function actionButton(parent, key, action, submit, add, t) {
 }
 
 export function creationForm(sheet, ctx) {
-  const {state,t,send,draw,document} = ctx;
-  const values = state.creation;
-  const {add,field,select,button} = formKit(document,t,values);
-  add(sheet,'h2',t('create'));
-  add(sheet,'p',t('premiseHelp'));
-  const form = add(sheet,'form');
-  values.count ??= '1';
-  values.starter ??= 'p1';
-  const count = select(form,'count','count',[1,2,3,4].map(n => [String(n),String(n)]));
-  count.addEventListener('change',() => {
-    if (Number(values.starter.slice(1)) > Number(values.count)) values.starter = 'p1';
-    draw();
-  });
-  const seats = Array.from({length:Number(values.count)},(_,i) => 'p' + (i + 1));
-  select(form,'starter','starter',seats.map(seat => [seat,t(seat)]));
-  field(form,'premise','premise',{type:'textarea',maxLength:1000});
-  for (const seat of seats) heroFields(form,seat,{add,field,select},t,values);
-  button(form,'create',null,true);
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    const heroes = seats.map(seat => ({seat, character:values[seat + 'character'].trim(),
-      basis:values[seat + 'basis'], skin:values[seat + 'skin']?.trim() || null}));
-    send('CREATE',{starter:values.starter,premise:values.premise.trim(),heroes},values.starter);
-  };
-}
-
-function heroFields(form, seat, {add,field,select}, t, formGuideValues) {
-  const group = add(form,'fieldset');
-  add(group,'legend',t(seat));
-  field(group,seat + 'character','character',{maxLength:60});
-  heroGuide(group,{add,select},formGuideValues,seat,t);
-  select(group,seat + 'basis','basis',[['',t('choose')],...classes.map(key => [key,t('class' + key)])]);
-  field(group,seat + 'skin','skin',{maxLength:80,required:false});
+  const text = rosterWords[ctx.state.locale === 'EN' ? 'EN' : 'RU'];
+  const t = key => text[key] ?? ctx.t(key);
+  const kit = formKit(ctx.document,t,ctx.state.creation);
+  kit.add(sheet,'h2',ctx.t('create'));
+  kit.add(sheet,'p',ctx.t('premiseHelp'));
+  rosterForm(sheet,ctx,kit);
 }
 
 export function premiseForm(sheet, ctx) {
-  const {state,t,document,send,client} = ctx;
-  const values = state.edits;
-  values.premise ??= client.view.company.premise;
-  const {add,field,button} = formKit(document,t,values);
-  const form = add(sheet,'form');
-  field(form,'premise','premise',{type:'textarea',maxLength:1000});
-  button(form,'edit',null,true);
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (form.reportValidity()) send('EDIT',{premise:values.premise.trim()});
-  };
+  const text = rosterWords[ctx.state.locale === 'EN' ? 'EN' : 'RU'];
+  const t = key => text[key] ?? ctx.t(key);
+  rosterForm(sheet,ctx,formKit(ctx.document,t,ctx.state.edits),true);
 }
 
 export function speechForm(sheet, ctx) {
@@ -123,7 +87,9 @@ export function speechForm(sheet, ctx) {
       thread:['FOLLOW','DECLINE'].includes(values.kind) ? values.thread : null,words:values.words.trim()};
     state.reviewRevision = ctx.client.view.revision;
     draw();
+    document.getElementById('turn-review')?.scrollIntoView?.({block:'center'});
   };
+  return form;
 }
 
 export function transferForm(sheet, ctx) {
@@ -132,10 +98,12 @@ export function transferForm(sheet, ctx) {
   if (!choices.length) return;
   const {add,select,button} = formKit(document,t,state.transfer);
   const form = add(sheet,'form');
+  if(choices.length===1) state.transfer.next=choices[0].seat;
   select(form,'next','next',[['',t('choose')],...choices.map(hero => [hero.seat,hero.character])]);
   button(form,'pass',null,true);
   form.onsubmit = event => {
     event.preventDefault();
     if (form.reportValidity()) send('PASS',{next:state.transfer.next});
   };
+  return form;
 }

@@ -32,6 +32,7 @@ private fun CampaignSessionV2.selectCure(fields: ObjectNode, engine: CampaignBat
 internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(base.active !in base.sheets && base.plan == null && cmd.seat == base.active)
     val fields = cmd.input.deepCopy<ObjectNode>()
+    StandardArray.validateAndRemove(fields)
     val chosen = selectTraining(fields.remove("masteries"))
     val cures = selectCure(fields, engine)
     val choices = selectSpells(fields.remove("spells"), engine)

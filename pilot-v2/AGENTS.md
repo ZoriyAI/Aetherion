@@ -125,6 +125,11 @@ Check pause and resume at decisions and across evenings without a human GM or ma
 Beta requires all agreed D&D 2024 mechanics in play. Keep gaps explicit and fix them
 before promoting the build. Keep automated, live-model and human evidence separate.
 During each release, use the research assistant plus available local and cluster helpers.
+Use the local model and Robot-System workers first for independent scenario design,
+test inputs and bounded reviews. Reserve the shared Codex quota for integration,
+decisions and verification. Avoid duplicate fan-out. Give helpers only the context
+they need and keep credentials out of tasks. Verify the returned work against the
+game or its tests before accepting it. Track dispatch, receipt and verification separately.
 Check primary published rules and first-person player and GM accounts independently of Gemini.
 Turn findings into reproducible tests in a real campaign. Keep human acceptance separate.
 A model suggestion, a catalog row and a green isolated test cannot establish tabletop fidelity.

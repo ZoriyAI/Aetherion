@@ -128,3 +128,32 @@ internal class LocalFreeSceneTest : LocalStoryRequestFixture() {
         }
     }
 }
+
+internal class LocalWorldTermsTest : LocalStoryRequestFixture() {
+    @Test
+    fun worldNamesGuideOnlyTheGroupsArchitectAndNarrator() {
+        val group = """{"worldTerms":{"locale":"RU","names":{"ARCANA":"Ведовство"}}}"""
+        val data = """{"group":$group,"current":{"kind":"FREE","words":"Гляжу на реку"}}"""
+        val architect = capture(StoryRole.ARCHITECT, group)
+        val narration = capture(StoryRole.GM, data)
+        for (request in listOf(architect, narration)) {
+            assertTrue("worldTerms.names" in instruction(request))
+            assertFalse("Ведовство" in instruction(request))
+            assertTrue("Ведовство" in request["messages"][1]["content"].asText())
+        }
+        assertFalse("worldTerms.names" in instruction(capture(StoryRole.GM, "{}")))
+    }
+
+    @Test
+    fun sceneProseIsNotForcedToEndMidWordByTheSchema() {
+        val context = """{"sceneResidents":true,"placeMemory":true,"rulesReference":{}}"""
+        val request = capture(StoryRole.ARCHITECT, context)
+        val fields = request["response_format"]["json_schema"]["schema"]["properties"]
+        for (key in listOf("opening", "central", "side", "need", "secondNeed")) {
+            assertEquals("string", fields[key]["type"].asText())
+            assertFalse(fields[key].has("maxLength"))
+        }
+        assertEquals(40, fields["person"]["maxLength"].asInt())
+        assertTrue("законченное предложение" in instruction(request))
+    }
+}

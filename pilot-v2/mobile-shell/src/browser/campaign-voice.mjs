@@ -1,0 +1,135 @@
+import {audioOperations} from './campaign-voice-audio.mjs';
+import {voiceWords} from './campaign-voice-words.mjs';
+import {voicePreferences} from './campaign-voice-preferences.mjs';
+
+function canRead(view) {
+  if (!view || !['DRAFT','PLAY'].includes(view.phase)) return false;
+  if (view.finale) return view.finale.stage==='CLOSED' && view.finale.memories.length>0;
+  if (view.phase==='DRAFT' || !view.answer) return Boolean(view.world?.opening);
+  if (view.ruleAnswer) return true;
+  const last = view.recent?.at(-1)?.gm;
+  return last?.kind==='SCENE' && view.answer.kind==='SCENE'
+    && view.answer.reply===last.reply && view.answer.development===last.development;
+}
+
+function element(parent,tag,text='') {
+  const el=parent.ownerDocument.createElement(tag);
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+
+function controls(parent, name) {
+  const box=element(parent,'div');
+  box.className='voice-controls';
+  const button=element(box,'button');
+  button.type='button';
+  button.dataset.voiceAction=name;
+  const status=element(box,'span');
+  status.setAttribute('role','status');
+  status.setAttribute('aria-live','polite');
+  return {box,button,status};
+}
+
+function microphone(input, audio, headers, words, valid) {
+  const {box,button,status}=controls(input.form,'record');
+  input.parentElement.after(box);
+  const abort=element(box,'button',words.micCancel);
+  abort.type='button';
+  abort.onclick=audio.cancel;
+  let phase;
+  const update=key=>{
+    phase=key;
+    button.textContent=key==='micLive'?words.micEnd:words.micStart;
+    button.disabled=key==='micWaiting'||key==='micDecode';
+    abort.hidden=!['micWaiting','micLive','micDecode'].includes(key);
+    status.textContent=key?words[key]:'';
+  };
+  update('');
+  button.onclick=()=>{
+    if (phase==='micLive') return audio.stop();
+    const original=input.value;
+    audio.record(headers,update,text=>{
+      if (!valid() || !input.isConnected || input.value!==original) return 'micChanged';
+      const next=[original.trim(),text].filter(Boolean).join(' ');
+      if (input.maxLength>0 && next.length>input.maxLength) return 'micLong';
+      input.value=next;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      return 'micReady';
+    });
+  };
+}
+
+function voiceChoice(box,audio,words,prefs,locale) {
+  const label=element(box,'label',words.voiceChoice);
+  const select=element(label,'select');
+  select.name='voice-variant';
+  for (const [value,text] of [['first',words.voiceFirst],['second',words.voiceSecond]]) {
+    const option=element(select,'option',text);
+    option.value=value;
+  }
+  select.value=prefs.variant(locale);
+  select.onchange=()=>{ audio.cancel();prefs.choose(locale,select.value); };
+}
+
+function speaker(sheet, audio, headers, words, prefs, locale, sample=false) {
+  const {box,button,status}=controls(sheet,sample?'sample':'play');
+  voiceChoice(box,audio,words,prefs,locale);
+  const anchor=sheet.querySelector('h2');
+  if (anchor) anchor.after(box); else sheet.prepend(box);
+  const label=sample?null:element(box,'label');
+  const check=label?element(label,'input'):null;
+  if (check) {check.type='checkbox';check.checked=prefs.auto;label.append(words.voiceAuto);}
+  let playing=false;
+  const update=key=>{
+    playing=key==='voiceLoad'||key==='voicePlaying';
+    status.textContent=key ? words[sample && key==='voiceBlocked'?'voiceSampleBlocked':key] : '';
+    button.textContent=playing?words.voiceStop:sample?words.voiceSample:words.voicePlay;
+  };
+  update('');
+  const read=()=>audio[sample?'sample':'play']({...headers,'X-Voice-Variant':prefs.variant(locale)},update);
+  button.onclick=()=>playing?audio.cancel():read();
+  if (check) check.onchange=()=>{
+    prefs.auto=check.checked;
+    if (!check.checked) return audio.cancel();
+    if (!playing) read();
+  };
+  return read;
+}
+
+export function tableVoice(document,host,client,state) {
+  const mode=document.body?.dataset?.voice;
+  if (!['local','dictation'].includes(mode)) return null;
+  const audio=audioOperations(host);
+  const prefs=voicePreferences(host);
+  let read=null;
+  host.addEventListener('pagehide',audio.cancel);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) audio.cancel(); });
+  function mount() {
+    audio.cancel();
+    read=null;
+    const view=client.view;
+    if (!client.loaded || client.busy || view?.phase==='HANDOFF') return;
+    if (view && (client.pending || client.fault)) return;
+    const words=voiceWords[state.locale], sheet=document.getElementById('campaign-sheet');
+    const valid=()=>!document.hidden && !client.busy && client.view===view;
+    const headers={'X-Table-View':[client.gameId??'-',view?.revision??0,view?.seat??'-'].join('/'),
+      'X-Speech-Locale':state.locale==='RU'?'ru-RU':'en-US'};
+    for (const field of sheet.querySelectorAll('textarea[name=premise],textarea[name=words],#finale-sign-form input[name=words]')) {
+      if (mode==='local') microphone(field,audio,headers,words,valid);
+      else {
+        const hint=element(field.form,'small',words.dictation);
+        hint.className='voice-note';
+        field.parentElement.after(hint);
+      }
+    }
+    if (!view) speaker(sheet,audio,headers,words,prefs,state.locale,true);
+    else if (canRead(view)) read=speaker(sheet,audio,headers,words,prefs,state.locale);
+    else if (view?.answer && view.phase==='PLAY' && !view.finale) {
+      element(sheet,'small',words.voicePublic).className='voice-note';
+    }
+  }
+  return {cancel:audio.cancel,mount,announce(verb) {
+    if (prefs.auto && !document.hidden && ['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb)) read?.();
+  }};
+}

@@ -12,8 +12,8 @@ import java.nio.file.Path
 class SqliteCampaignStorageAdapter(private val path: Path, private val backupDirectory: Path) :
     CampaignStoragePort,
     AutoCloseable {
-    private var connection = openSaves(path, backupDirectory)
-    private var historyMigrationPending = !hasCampaignBardicHistory(connection)
+    private var opened = openSaves(path, backupDirectory)
+    private val connection get() = opened.jdbc
 
     @Synchronized
     override fun gameId(id: CampaignId): String? = storageOperation("saves.gameId") {
@@ -56,13 +56,12 @@ class SqliteCampaignStorageAdapter(private val path: Path, private val backupDir
     }
 
     private fun prepareWriteConnection(): java.sql.Connection {
-        if (historyMigrationPending) {
+        if (opened.migrationDeferred) {
             connection.rollback()
             connection.autoCommit = true
-            val previous = connection
-            connection = openSaves(path, backupDirectory, deferHistory = false)
+            val previous = opened
+            opened = openSaves(path, backupDirectory, deferHistory = false)
             previous.close()
-            historyMigrationPending = false
             connection.autoCommit = false
         }
         return connection

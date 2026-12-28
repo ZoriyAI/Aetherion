@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 s = runpy.run_path(str(Path(__file__).with_name("surge-support.py")))
+long_rest = runpy.run_path(str(Path(__file__).with_name("campaign-long-rest.py")))
 wind, growth, stored, write, database = (s[key] for key in ("wind", "growth", "stored", "write", "database"))
 sneak = runpy.run_path(str(Path(__file__).with_name("campaign-sneak-attack.py")))
 
@@ -231,10 +232,15 @@ def rest(p, kind, left):
     minute = p.view["minute"]
     p.say(p.model.text["short" if kind == "SHORT" else "long"])
     p.checkpoint(p.step("CONFIRM"))
-    assert p.view["minute"] == minute + (60 if kind == "SHORT" else 480)
-    resource(p, left)
     if kind == "SHORT":
+        assert p.view["minute"] == minute + 60
+        resource(p, left)
         p.checkpoint(p.step("REST_FINISH"))
+        resource(p, left)
+    else:
+        assert p.view["minute"] == minute
+        long_rest["complete_long"](p)
+        assert p.view["minute"] == minute + 480
         resource(p, left)
 
 

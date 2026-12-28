@@ -29,7 +29,10 @@ internal class CampaignRuntimeTest : CampaignRuntimeFixture() {
         assertThrows(StorageFailure.Conflict::class.java) { run(spend) }
         reply = "LONG"
         say("Сплю восемь часов")
-        val rested = send(CampaignVerb.CONFIRM)
+        val started = send(CampaignVerb.CONFIRM)
+        assertEquals(60L, started["minute"])
+        assertEquals(emptyList<Int>(), (started["runtime"] as Map<*, *>)["availableHitDice"])
+        val rested = completeLongRest()
         assertEquals(540L, rested["minute"])
         assertEquals(listOf(10), (rested["runtime"] as Map<*, *>)["availableHitDice"])
         assertThrows(ai.aetherion.domain.StorageFailure.Unavailable::class.java) { say("Сплю ещё") }

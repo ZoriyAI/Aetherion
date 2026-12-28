@@ -2,7 +2,7 @@
 set -euo pipefail
 if [[ ${1:-} == --help || ${1:-} == -h || $# -lt 1 ]]; then
   echo 'Usage: bash start.sh <Wi-Fi interface> [game port] [AI port] [AI model]'
-  echo 'Example: bash start.sh wlo1 18939 35303 qwen3-4b-q4-k-m'
+  echo 'Example: bash start.sh wlo1 18939 8080 qwen4-local'
   exit 0
 fi
 root=$(cd "$(dirname "$0")" && pwd)
@@ -11,6 +11,12 @@ for command in java node python3 flock; do
 done
 # server.env is an operator-editable shell configuration.
 source "$root/config/server.env"
+if [[ -n ${AETHERION_TLS_DIR:-} ]]; then
+  export AETHERION_TLS_CERT="$AETHERION_TLS_DIR/server.pem"
+  export AETHERION_TLS_KEY="$AETHERION_TLS_DIR/server.key"
+fi
+export AETHERION_TLS_CERT AETHERION_TLS_KEY AETHERION_SPEECH_PORT AETHERION_NARRATION_PORT
+export AETHERION_WORLD_SOURCES AETHERION_START_SEATS
 if [[ -z ${AETHERION_AI_KEY_FILE:-} ]]; then
   if [[ -f "$root/config/local-model.key" ]]; then
     AETHERION_AI_KEY_FILE="$root/config/local-model.key"

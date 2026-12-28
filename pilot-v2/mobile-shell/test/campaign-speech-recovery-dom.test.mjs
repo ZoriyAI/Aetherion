@@ -138,7 +138,8 @@ test('a newly projected identical intention without a receipt does not acknowled
 
 test('unrelated successful CONTINUE leaves a speech draft intact',async()=>{
   const app=await setup(); app.state.speech.words='Not submitted.'; app.queue.push(response(play(3)));
-  await button(app.nodes.get('campaign-actions'),words.RU.CONTINUE).onclick(); assert.equal(draft(app),'Not submitted.');
+  assert.equal(button(app.nodes.get('campaign-actions'),words.RU.CONTINUE),undefined);
+  await button(app.nodes.get('campaign-sheet'),words.RU.CONTINUE).onclick(); assert.equal(draft(app),'Not submitted.');
 });
 
 test('handoff and changed seat discard previous private words and recovered commands without replay',async()=>{

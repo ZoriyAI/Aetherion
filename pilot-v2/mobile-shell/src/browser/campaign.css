@@ -4,8 +4,21 @@
 .campaign fieldset{margin:14px 0;padding:12px;border:1px solid currentColor;border-radius:8px}
 .campaign legend{padding-inline:5px;font-weight:700}
 .campaign label{display:grid;gap:5px;font-size:14px}
-.campaign :is(input,textarea,select){width:100%;min-width:0;min-height:48px;padding:9px;border:1px solid #785732;border-radius:6px;background:#fff7df;color:#241810;font:inherit}
+.campaign :is(input,textarea,select){color-scheme:light;width:100%;min-width:0;min-height:48px;padding:9px;border:1px solid #785732;border-radius:6px;background:#fff7df;color:#241810;font:inherit;font-size:max(16px,1em)}
 .campaign textarea{min-height:110px;resize:vertical}
+.campaign .voice-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0 8px;min-width:0}
+.campaign .voice-controls button{width:auto;min-height:48px;padding:8px 15px;line-height:1.25;white-space:normal;
+ border:1px solid #a17842;border-radius:9px;background:linear-gradient(#65432d,#392418);color:#ffedc7;
+ box-shadow:inset 0 0 0 2px #382517,0 2px 4px #28170442;font:inherit}
+.campaign .voice-controls button[hidden]{display:none}
+.campaign .voice-controls button:focus-visible{outline:3px solid #945619;outline-offset:3px}
+.campaign .voice-controls label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.campaign #campaign-sheet .voice-controls label:has([name=voice-variant]){display:grid;grid-template-columns:auto minmax(0,1fr);width:100%;max-width:100%;overflow-wrap:normal}
+.campaign #campaign-sheet select[name=voice-variant]{min-width:0;width:100%;max-width:100%}
+.campaign .voice-controls input[type=checkbox]{accent-color:#78391d;flex-shrink:0}
+.campaign .voice-controls span,.campaign .voice-note{flex-basis:100%;font-size:15px;line-height:1.35}
+body.campaign #campaign-sheet .voice-note{display:block;color:#51371f;opacity:1;font-weight:500;margin-block:4px 10px}
+.campaign .voice-controls span:empty{display:none}
 .campaign input[type=checkbox]{width:24px;min-height:24px;margin:0}
 .campaign label.check{grid-template-columns:24px 1fr;align-items:center;gap:12px;min-height:48px}
 .campaign :is(p,blockquote){white-space:pre-wrap;overflow-wrap:anywhere}
@@ -115,7 +128,7 @@ body.campaign:has(.handoff-title) #campaign-actions button:focus-visible{outline
   background-image:linear-gradient(#100a06dd,#100a0655 36%,#100a0611 56%,#100a06aa),url(/art/sealed-handoff-wide.png);
   width:100%;height:100dvh;
  }
- body.campaign:has(.handoff-title) #app{height:auto;padding:10px max(18px,env(safe-area-inset-left)) 10px max(18px,env(safe-area-inset-right))}
+ body.campaign:has(.handoff-title) #app{height:auto;padding:max(10px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
  body.campaign:has(.handoff-title) #campaign-sheet{padding-top:0}
  body.campaign:has(.handoff-title) #campaign-actions{margin-bottom:8px}
 }
@@ -132,3 +145,30 @@ body.campaign #campaign-actions button[data-action^=growth-]{
 body.campaign #campaign-actions button[data-action^=growth-]:is(:active,:focus-visible){
  outline:2px solid #ffdb8b;outline-offset:-3px;
 }
+.campaign .campaign-roster :is(fieldset,label,details,select,input),
+.campaign [data-ability-builder] :is(fieldset,label,select,.ability-row){min-inline-size:0;max-inline-size:100%}
+.campaign :is(.campaign-roster,[data-ability-builder]) label{grid-template-columns:minmax(0,1fr)}
+.campaign .roster-hero legend,.campaign .hero-identity{font:700 19px/1.25 Hearth,Georgia,serif;color:#643415;overflow-wrap:anywhere}
+.campaign .roster-hook{font-style:italic;line-height:1.42}
+.campaign .roster-hero .roster-role-title{margin:12px 0 4px;color:#643415;font:700 20px/1.25 Hearth,Georgia,serif;overflow-wrap:anywhere}
+.campaign .roster-hero .roster-role-class{margin:0 0 8px;font-weight:600;line-height:1.35}
+.campaign .roster-hero :is(.roster-role-title,.roster-role-class):empty{display:none}
+.campaign .roster-hero textarea{min-width:0;min-height:4.75em;width:100%;max-width:100%;box-sizing:border-box;resize:vertical}
+.campaign .roster-hook:empty{display:none}
+.campaign .roster-status{border-inline-start:3px solid #885126;padding-inline-start:12px}
+.campaign .campaign-roster a{display:inline-flex;align-items:center;min-height:44px;margin-right:14px;color:#61300f}
+.campaign .ability-row{display:grid;gap:5px;padding-block:9px;border-bottom:1px solid #6b4e2d55}
+.campaign .ability-row output{font-size:15px;font-variant-numeric:tabular-nums}
+.campaign .world-terms :is(dt,dd){overflow-wrap:anywhere}
+.campaign .world-terms dt{margin-top:12px;font-weight:700}
+.campaign .world-terms dd{margin-inline-start:14px}
+.campaign #campaign-sheet :is(summary,button,legend){white-space:normal;overflow-wrap:anywhere}
+.campaign #campaign-sheet .ready-note{margin:.25em 0 .5em;font-size:15px}
+.campaign #campaign-sheet .sheet-limits{line-height:1.4;font-size:14px;color:#51361f;margin:.35em 0}
+.campaign #campaign-sheet [data-ready-sheet]{display:grid;gap:10px;min-width:0}
+.campaign #campaign-sheet [data-ready-sheet]>button{min-height:52px;background:linear-gradient(#7a391f,#4e1e13);border:1px solid #56220c;
+ box-shadow:inset 0 0 0 2px #cea25c,0 2px 4px #391d1029;color:#fff4d7;border-radius:10px;font-weight:700}
+.campaign #campaign-sheet select{appearance:none;padding-inline-end:31px;background-color:#fff5db;
+ background-image:linear-gradient(45deg,transparent 50%,#65361a 50%),linear-gradient(135deg,#65361a 50%,transparent 50%);
+ background-position:calc(100% - 17px) 50%,calc(100% - 11px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+@media (forced-colors:active){.campaign #campaign-sheet select{appearance:auto;background-image:none}}

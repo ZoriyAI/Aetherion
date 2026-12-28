@@ -8,9 +8,12 @@ import {trainingSummary,trainingFields} from './campaign-training.mjs';
 import {carriedEquipment} from './campaign-gear.mjs';
 import {skills} from './campaign-words.mjs';
 import {formKit} from './campaign-forms.mjs';
+import {abilityFields,abilityText} from './campaign-ability-fields.mjs';
+import {readySheetChoices} from './campaign-ability-defaults.mjs';
+import {standardArrayInput} from './campaign-ability-standard.mjs';
+import {readySheetSummary} from './campaign-ability-summary.mjs';
 const abilities = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
 const armor = ['PADDED','LEATHER','STUDDED_LEATHER','HIDE','CHAIN_SHIRT','SCALE_MAIL','BREASTPLATE','HALF_PLATE','RING_MAIL','CHAIN_MAIL','SPLINT','PLATE'];
-
 const classSkillsByBasis = {
   BARBARIAN:['ANIMAL_HANDLING','ATHLETICS','INTIMIDATION','NATURE','PERCEPTION','SURVIVAL'],
   BARD:skills,
@@ -25,7 +28,6 @@ const classSkillsByBasis = {
   WARLOCK:['ARCANA','DECEPTION','HISTORY','INTIMIDATION','INVESTIGATION','NATURE','RELIGION'],
   WIZARD:['ARCANA','HISTORY','INSIGHT','INVESTIGATION','MEDICINE','NATURE','RELIGION'],
 };
-
 const skillCounts = {BARBARIAN:2,BARD:3,CLERIC:2,DRUID:2,FIGHTER:2,MONK:2,PALADIN:2,RANGER:3,ROGUE:4,SORCERER:2,WARLOCK:2,WIZARD:2};
 export function classSkillsFor(basis) {
   if (!Object.hasOwn(classSkillsByBasis,basis)) throw Error('UNKNOWN_CLASS');
@@ -35,12 +37,11 @@ export function classSkillCount(basis) { classSkillsFor(basis); return skillCoun
 function retainedChoices(values,key,allowed) {
   values[key] = [...new Set(values[key] ?? [])].filter(value => allowed.includes(value));
 }
-
 export function sheetInput(values, spellOptions = []) {
   if (!goldInput(values)) throw Error('INVALID_STARTING_GOLD');
   const spells = [...new Set(values.spells ?? [])].filter(id => spellOptions.includes(id));
   if (values.weapon && !['STR','DEX'].includes(values.weaponAbility)) throw Error('INVALID_WEAPON_ABILITY');
-  return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
+  return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),...standardArrayInput(values),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
     ...(Object.keys(values.featureNames ?? {}).length ? {featureNames:values.featureNames} : {}),
@@ -50,7 +51,6 @@ export function sheetInput(values, spellOptions = []) {
     ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
 }
-
 function checks(parent, key, list, count, kit, values, t, changed = () => {}) {
   retainedChoices(values,key,list);
   const group = kit.add(parent,'fieldset');
@@ -77,7 +77,6 @@ function checks(parent, key, list, count, kit, values, t, changed = () => {}) {
   update();
   return group;
 }
-
 export function characterSheet(parent, ctx) {
   const {client,state,t,document,send} = ctx;
   const basis = client.view.company.heroes.find(hero => hero.seat === client.view.seat).basis;
@@ -86,7 +85,7 @@ export function characterSheet(parent, ctx) {
   const detail = kit.add(parent,'details');
   detail.open = !client.view.sheet;
   kit.add(detail,'summary',t('sheet'));
-  kit.add(detail,'p',t('sheetHelp'));
+  if (client.view.sheet) kit.add(detail,'p',t('sheetHelp'));
   featureNames(detail, {client, values, kit, t});
   if (!Object.hasOwn(classSkillsByBasis,basis)) {
     kit.add(detail,'p',t('unknownClass')).setAttribute('role','alert');
@@ -114,11 +113,15 @@ export function characterSheet(parent, ctx) {
     carriedEquipment(detail,ctx,kit);
     return;
   }
-  const form = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? []);
+  readySheetChoices(values,basis,client.view,classSkillsFor(basis),classSkillCount(basis));
+  kit.add(detail,'p',abilityText(state.locale).ready,'ready-note');
+  const {form,readiness} = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? [],state.locale,
+    client.view.company.heroes.find(hero=>hero.seat===client.view.seat),client.view.spellOptions??[]);
   startingMoney(form,client.view,values,kit,t);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
   spellFields(form,kit,values,t,client.view.spellOptions ?? []);
   trainingFields(form,client.view.training,kit,values,t);
+  readiness.update();
   kit.button(form,'saveSheet',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -169,13 +172,12 @@ function confirmedSheet(detail, sheet, kit, t) {
   if (sheet.shield) kit.add(detail,'p',t('shield'));
 }
 
-function sheetFields(detail, kit, values, t, basis, weaponOptions) {
+function sheetFields(detail, kit, values, t, basis, weaponOptions, locale, hero, spellOptions) {
   const form = kit.add(detail,'form');
-  for (const key of abilities) {
-    const input = kit.field(form,key,key,{type:'number'});
-    input.min = '1'; input.max = '20'; input.step = '1'; input.inputMode = 'numeric';
-  }
-  const background = kit.select(form,'background','background',[['',t('choose')],...Object.keys(backgroundSkills).map(key => [key,t(key)])]);
+  const readiness=readySheetSummary(form,{kit,values,t,locale,hero,spellOptions});
+  kit.add(form,'p',t('sheetHelp'),'sheet-limits');
+  const refreshAbilities = abilityFields(form,{kit,values,t,basis,locale,changed:readiness.changed});
+  const background = kit.select(form,'background','background',Object.keys(backgroundSkills).map(key => [key,t(key)]));
   const expertise = kit.add(form,'div');
   const refreshExpertise = () => {
     expertise.replaceChildren();
@@ -184,7 +186,7 @@ function sheetFields(detail, kit, values, t, basis, weaponOptions) {
   };
   checks(form,'classSkills',classSkillsFor(basis),classSkillCount(basis),kit,values,t,refreshExpertise);
   form.append(expertise);
-  background.addEventListener('change',refreshExpertise);
+  background.addEventListener('change',() => { refreshAbilities(); refreshExpertise(); });
   refreshExpertise();
   kit.select(form,'armor','armor',[['',t('none')],...armor.map(key => [key,t(key)])],true);
   weaponFields(form,kit,values,t,weaponOptions);
@@ -197,7 +199,7 @@ function sheetFields(detail, kit, values, t, basis, weaponOptions) {
   kit.select(form,'defense','defense',[['',t('choose')],...defenses.map(key => [key,t(key)])]);
   const orders = basis === 'CLERIC' ? ['PROTECTOR','THAUMATURGE'] : basis === 'DRUID' ? ['WARDEN','MAGICIAN'] : ['NONE'];
   kit.select(form,'order','order',[['',t('choose')],...orders.map(key => [key,t(key)])]);
-  return form;
+  return {form,readiness};
 }
 
 function weaponFields(form, kit, values, t, options) {

@@ -351,20 +351,57 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
   const TSharedPtr<FJsonObject>* RestProjection = nullptr;
   if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("rest"), RestProjection) && RestProjection && RestProjection->IsValid())
   {
+   const TSharedPtr<FJsonObject>& R = *RestProjection;
    bool CanSpend = false;
-   double Healed = 0;
-   double Face = 0;
-   const bool HasFace = (*RestProjection)->HasTypedField<EJson::Number>(TEXT("face"));
-   if (!(*RestProjection)->TryGetBoolField(TEXT("canSpend"), CanSpend) ||
-    !(*RestProjection)->TryGetNumberField(TEXT("healed"), Healed) ||
-    (HasFace && !(*RestProjection)->TryGetNumberField(TEXT("face"), Face)) ||
-    Healed < 0 || Healed > 1000000 || Healed != FMath::FloorToDouble(Healed) ||
-    Face < 0 || Face > 20 || Face != FMath::FloorToDouble(Face))
+   if (!R->TryGetBoolField(TEXT("canSpend"), CanSpend))
    { Fail(TEXT("Invalid rest projection")); return; }
    Projected.bHasRest = true;
    Projected.bCanSpendRestDie = CanSpend;
-   Projected.RestHealed = static_cast<int32>(Healed);
-   Projected.RestFace = static_cast<int32>(Face);
+   if (R->HasField(TEXT("kind")))
+   {
+    const FString RestPhase = Str(R, TEXT("phase"));
+    bool CanFinish = false;
+    double Rested = 0, Asleep = 0, Light = 0, Required = 0, Interruptions = 0;
+    auto Whole = [&R](const TCHAR* Key, double& Value, double Max)
+    {
+     return R->TryGetNumberField(Key, Value) && Value >= 0 && Value <= Max && Value == FMath::FloorToDouble(Value);
+    };
+    const FString Cause = Str(R, TEXT("cause"));
+    const bool Interrupted = RestPhase == TEXT("INTERRUPTED");
+    const bool KnownCause = Cause == TEXT("INITIATIVE") || Cause == TEXT("NON_CANTRIP") ||
+     Cause == TEXT("DAMAGE") || Cause == TEXT("HOUR_OF_EXERTION");
+    if (Str(R, TEXT("kind")) != TEXT("LONG") || (!Interrupted && RestPhase != TEXT("RESTING")) ||
+     !R->TryGetBoolField(TEXT("canFinish"), CanFinish) ||
+     !Whole(TEXT("rested"), Rested, 2147483647.0) || !Whole(TEXT("asleep"), Asleep, 2147483647.0) ||
+     !Whole(TEXT("light"), Light, 120) || !Whole(TEXT("required"), Required, 128849019300.0) ||
+     !Whole(TEXT("interruptions"), Interruptions, 2147483647.0) ||
+     Rested != Asleep + Light || Required != 480 + 60 * Interruptions ||
+     CanFinish != (!Interrupted && Rested >= Required && Asleep >= 360) ||
+     (Interrupted ? !KnownCause : !R->HasTypedField<EJson::Null>(TEXT("cause"))))
+    { Fail(TEXT("Invalid long rest projection")); return; }
+    Projected.bLongRest = true;
+    Projected.bRestInterrupted = Interrupted;
+    Projected.bCanFinishLongRest = CanFinish;
+    Projected.RestedMinutes = static_cast<int32>(Rested);
+    Projected.SleepMinutes = static_cast<int32>(Asleep);
+    Projected.LightMinutes = static_cast<int32>(Light);
+    Projected.RequiredRestMinutes = static_cast<int64>(Required);
+    Projected.RestInterruptions = static_cast<int32>(Interruptions);
+    Projected.RestCause = Cause;
+   }
+   else
+   {
+    double Healed = 0, Face = 0;
+    const bool HasFace = R->HasTypedField<EJson::Number>(TEXT("face"));
+    if (!R->TryGetNumberField(TEXT("healed"), Healed) ||
+     (!HasFace && !R->HasTypedField<EJson::Null>(TEXT("face"))) ||
+     (HasFace && !R->TryGetNumberField(TEXT("face"), Face)) ||
+     Healed < 0 || Healed > 1000000 || Healed != FMath::FloorToDouble(Healed) ||
+     (HasFace && Face < 1) || Face > 20 || Face != FMath::FloorToDouble(Face))
+    { Fail(TEXT("Invalid rest projection")); return; }
+    Projected.RestHealed = static_cast<int32>(Healed);
+    Projected.RestFace = static_cast<int32>(Face);
+   }
   }
 
   auto Add = [&](const FString& Key, const FString& Verb, const TSharedPtr<FJsonObject>& Input, const FText& Label)
@@ -572,9 +609,38 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
   const TSharedPtr<FJsonObject>* Rest = nullptr;
   if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("rest"), Rest))
   {
-   const bool CanSpend = Projected.bCanSpendRestDie;
-   if (CanSpend) Add(TEXT("rest-spend"), TEXT("REST_SPEND"), Obj(), Simple(TEXT("RestSpend")));
-   Add(TEXT("rest-finish"), TEXT("REST_FINISH"), Obj(), Simple(TEXT("RestFinish")));
+   if (!Projected.bLongRest)
+   {
+    if (Projected.bCanSpendRestDie) Add(TEXT("rest-spend"), TEXT("REST_SPEND"), Obj(), Simple(TEXT("RestSpend")));
+    Add(TEXT("rest-finish"), TEXT("REST_FINISH"), Obj(), Simple(TEXT("RestFinish")));
+   }
+   else
+   {
+    if (Projected.bRestInterrupted)
+    {
+     if (Projected.bCanSpendRestDie) Add(TEXT("rest-spend"), TEXT("REST_SPEND"), Obj(), Simple(TEXT("RestSpend")));
+     Add(TEXT("rest-resume"), TEXT("REST_RESUME"), Obj(), Simple(TEXT("RestResume")));
+    }
+    else if (Projected.bCanFinishLongRest)
+     Add(TEXT("rest-finish"), TEXT("REST_FINISH"), Obj(), Simple(TEXT("LongRestFinish")));
+    else
+    {
+     TSharedPtr<FJsonObject> Sleep = Obj();
+     Sleep->SetStringField(TEXT("activity"), TEXT("SLEEP"));
+     TSharedPtr<FJsonObject> UntilComplete = Obj();
+     UntilComplete->SetStringField(TEXT("activity"), TEXT("SLEEP"));
+     UntilComplete->SetBoolField(TEXT("untilComplete"), true);
+     Add(TEXT("rest-sleep-complete"), TEXT("REST_STEP"), UntilComplete, Simple(TEXT("RestSleepUntilComplete")));
+     Add(TEXT("rest-sleep"), TEXT("REST_STEP"), Sleep, Simple(TEXT("RestSleep")));
+     if (Projected.LightMinutes < 120)
+     {
+      TSharedPtr<FJsonObject> Light = Obj();
+      Light->SetStringField(TEXT("activity"), TEXT("LIGHT_ACTIVITY"));
+      Add(TEXT("rest-light"), TEXT("REST_STEP"), Light, Simple(TEXT("RestLight")));
+     }
+    }
+    Add(TEXT("rest-stop"), TEXT("REST_STOP"), Obj(), Simple(TEXT("RestStop")));
+   }
   }
   const TSharedPtr<FJsonObject>* Activity = nullptr;
   if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("activity"), Activity))

@@ -80,6 +80,12 @@ class LongRest private constructor(
         return LongRestResult(unit, profile.allHitDice, atMinute, finished)
     }
 
+    /** End an unfinished rest without granting long-rest benefits. */
+    fun abandon(actor: ActorId): Combatant {
+        require(actor == owner && progress.phase != LongRestPhase.COMPLETED)
+        return LongRestBenefits.wake(combatant, sleepCondition)
+    }
+
     companion object {
         fun start(unit: Combatant, profile: LongRestProfile, atMinute: RestMinute, lastCompletedAtMinute: RestMinute? = null): LongRest {
             require(unit.actor.hp.value >= 1 && !unit.death.dead)

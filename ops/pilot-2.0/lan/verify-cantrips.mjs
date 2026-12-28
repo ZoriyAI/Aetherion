@@ -10,8 +10,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {BlockList} from 'node:net';
+import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
-import {startPreview,stopPreview,unusedPort} from './campaign-probe.mjs';
+import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 
 const [distribution,output,nic,checksum] = process.argv.slice(2);
@@ -30,7 +31,11 @@ const save=(name,value)=>writeFile(join(root,name),JSON.stringify(value,null,2)+
 const specs=[{id:'sacred-flame',action:'SACRED_FLAME',basis:'CLERIC',skills:['MEDICINE','RELIGION']},
   {id:'eldritch-blast',action:'ELDRITCH_BLAST',basis:'WARLOCK',skills:['ARCANA','HISTORY'],die:10},
   {id:'poison-spray',action:'POISON_SPRAY',basis:'WIZARD',skills:['ARCANA','HISTORY'],die:12}];
-const scores={strength:12,dexterity:14,constitution:14,intelligence:16,wisdom:16,charisma:16};
+const expectedScores={
+  CLERIC:{strength:14,dexterity:8,constitution:14,intelligence:10,wisdom:17,charisma:12},
+  WARLOCK:{strength:8,dexterity:14,constitution:13,intelligence:13,wisdom:10,charisma:17},
+  WIZARD:{strength:8,dexterity:12,constitution:13,intelligence:17,wisdom:15,charisma:10},
+};
 const results=[],sessions=[],providerErrors=[];
 let calls=0,current='startup',server,browser;
 const model=createServer(async(req,res)=>{
@@ -45,7 +50,7 @@ const model=createServer(async(req,res)=>{
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(response)}}]}));
   } catch(error) {providerErrors.push(error.message);res.writeHead(500).end();}
 });
-model.listen(0,'127.0.0.1');await once(model,'listening');
+model.listen(await unusedPort('127.0.0.1'),'127.0.0.1');await once(model,'listening');
 const port=await unusedPort(address),origin=`http://${address}:${port}`;
 const env={PATH:process.env.PATH,HOME:process.env.HOME,...(process.env.JAVA_HOME?{JAVA_HOME:process.env.JAVA_HOME}:{}),
   AETHERION_CAMPAIGN:'1',AETHERION_PREVIEW_PORT:String(port),AETHERION_AI_PORT:String(model.address().port),
@@ -75,8 +80,7 @@ async function fresh(spec,locale) {
   await command(session,'RESUME',()=>page.goto(origin+'/'));
   if(locale==='EN') await page.locator('#lang').click();
   await page.locator('[name=premise]').fill('Фиктивная проверка заговора: город на спине кита');
-  await page.locator('[name=p1character]').fill('Фиктивный испытатель '+spec.id);
-  await page.locator('[name=p1basis]').selectOption(spec.basis);
+  await manualRoster(page,locale,[{seat:'p1',character:'Фиктивный испытатель '+spec.id,basis:spec.basis}]);
   await command(session,'CREATE',()=>button(session,'create').click());
   await command(session,'ACCEPT',()=>button(session,'accept').click());
   sessions.push(session);return session;
@@ -84,13 +88,18 @@ async function fresh(spec,locale) {
 
 async function sheet(session) {
   const {page,spec}=session;
-  for(const [key,value] of Object.entries(scores)) await page.locator(`[name=${key}]`).fill(String(value));
-  await page.locator('[name=background]').selectOption('SOLDIER');
+  await page.locator('[name=background]').selectOption(spec.basis==='CLERIC'?'SAGE':'ACOLYTE');
+  await clearChecks(page,'classSkills');
   for(const skill of spec.skills) await page.locator(`[name=classSkills][value=${skill}]`).check();
+  // The ready Cleric kit wears heavy armor; Thaumaturge casting requires trained armor.
+  await page.locator('[name=armor]').selectOption('');
+  await page.locator('[name=weapon]').selectOption('');
   await page.locator('[name=defense]').selectOption('STANDARD');
   await page.locator('[name=order]').selectOption(spec.basis==='CLERIC'?'THAUMATURGE':'NONE');
+  await clearChecks(page,'spells');
   await page.locator(`[name=spells][value="spell:${spec.id}"]`).check();
   await command(session,'SHEET',()=>button(session,'saveSheet').click());
+  for(const [key,value] of Object.entries(expectedScores[spec.basis])) assert.equal(session.view.sheet[key],value,key);
   assert.deepEqual(session.view.selectedSpells,['spell:'+spec.id]);
   await page.locator('[name=words]').fill('DUEL');
   await button(session,'review').click();
@@ -131,7 +140,7 @@ function sacredRules({view}) {
   const battle=view.battle,save=battle.spellSave;
   assert.ok(save);assert.equal(save.ability,'DEX');assert.equal(save.automaticFailure,false);
   assert.ok(battle.members.some(member=>member.id===save.target));
-  assert.equal(save.dc,8+view.stats.proficiency+Math.floor((scores.wisdom-10)/2));
+  assert.equal(save.dc,8+view.stats.proficiency+Math.floor((expectedScores.CLERIC.wisdom-10)/2));
   assert.equal(battle.hit,null);assert.ok(battle.dice[0]<=20);
   assert.equal(save.success,battle.dice[0]>=save.dc,'Reviewed Commoner has DEX save modifier 0');
   assert.equal(battle.dice.length,save.success?1:2);
@@ -201,6 +210,6 @@ try {
   await save('result.json',{status:'PASS',boundary:'Production browser + real HTTP/JVM/SQLite; SCRIPTED player and provider',
     cases:results,modelCalls:calls,serverRestart:true,physicalPhone:false,liveAi:false,humanAcceptance:false});
 } catch(error) {
-  await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors});
+  await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors,lastView:sessions.at(-1)?.view});
   console.error(current,error);process.exitCode=1;
 } finally {await browser?.close();await stopPreview(server);await new Promise(resolve=>model.close(resolve));}

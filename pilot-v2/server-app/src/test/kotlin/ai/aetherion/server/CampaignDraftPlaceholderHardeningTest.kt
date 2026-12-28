@@ -43,4 +43,14 @@ internal class CampaignDraftPlaceholderHardeningTest {
             assertThrows(InvalidCampaignDraft::class.java, { parseCampaignDraft(group, raw) }, value)
         }
     }
+
+    @Test
+    fun mixedScriptFaultsRequireRegenerationButSuppliedNamesSurvive() {
+        val setting = Setting("Мыс", "Ива", "Найти карту", "Канал купола г肿", "Починить шлюз", "Вернуть книгу")
+        val raw = trialJson.writeValueAsString(setting)
+        val failure = assertThrows(InvalidCampaignDraft::class.java) { parseCampaignDraft(group, raw) }
+        assertEquals("MIXED_WORD:opening", failure.reason)
+        val named = group.copy(premise = "Затопленная пристань у купола г肿")
+        assertEquals(setting.opening, parseCampaignDraft(named, raw).base.story.world.opening)
+    }
 }

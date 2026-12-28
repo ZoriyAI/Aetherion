@@ -122,6 +122,7 @@ internal class CampaignSecondWindTest : CampaignSecondWindFixture() {
         reply = "LONG"
         say("Отдыхаю восемь часов.")
         send(CampaignVerb.CONFIRM)
+        completeLongRest()
         assertEquals(2, projectedWind()["left"])
         assertTrue(faces.isEmpty())
         assertHistoryRestores()

@@ -40,7 +40,7 @@ internal fun appendGrowthAndReopen(path: Path, backups: Path, save: CampaignSave
 }
 
 internal fun assertGrowthPredecessorBackup(path: Path, backups: Path, save: CampaignSave, version: Int = 12) {
-    assertEquals("16", queryTestText(path, GROWTH_VERSION_SQL))
+    assertEquals("17", queryTestText(path, GROWTH_VERSION_SQL))
     assertEquals("1", queryTestText(path, GROWTH_VERB_SQL))
     assertEquals("2", queryTestText(path, SECOND_WIND_VERBS_SQL))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))

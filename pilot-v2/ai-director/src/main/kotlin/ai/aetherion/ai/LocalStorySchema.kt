@@ -42,8 +42,10 @@ internal object LocalStorySchema {
         if (data.has("knowledgeMenu")) {
             return mapOf("type" to "string", "enum" to data.required("knowledgeMenu").map { it.textValue() })
         }
-        if (draftLimit(role, field, data)) {
-            return mapOf("type" to "string", "maxLength" to DRAFT_LIMITS.getValue(field))
+        // A decoder forced to close a prose field mid-word can return valid but broken JSON prose.
+        // The draft parser checks complete fields against the domain limits and requests regeneration.
+        if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
+            return mapOf("type" to "string", "maxLength" to 40)
         }
         return sceneField(role, field, data)
     }
@@ -106,16 +108,7 @@ internal object LocalStorySchema {
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
 
     private val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
-    private fun draftLimit(role: StoryRole, field: String, data: JsonNode): Boolean {
-        if (!LocalPlaceHistoryStory.hasPast(role, data) || field !in DRAFT_LIMITS) return false
-        return data.has("rulesReference") || field in RESIDENT_NAMES
-    }
-
     private val RESIDENT_NAMES = setOf("person", "secondPerson", "thirdPerson")
-    private val DRAFT_LIMITS = mapOf(
-        "place" to 90, "person" to 40, "need" to 100, "opening" to 160, "central" to 110, "side" to 110,
-        "secondPerson" to 40, "thirdPerson" to 40, "secondNeed" to 100, "thirdNeed" to 100,
-    )
     private val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
     private val ACTIVITIES =
         setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD") +

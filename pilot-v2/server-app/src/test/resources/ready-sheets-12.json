@@ -1,0 +1,357 @@
+[
+  {
+    "basis": "BARBARIAN",
+    "input": {
+      "strength": 17,
+      "dexterity": 13,
+      "constitution": 15,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 8,
+      "standardArray": [
+        15,
+        13,
+        14,
+        10,
+        12,
+        8
+      ],
+      "classSkills": [
+        "PERCEPTION",
+        "SURVIVAL"
+      ],
+      "background": "SOLDIER",
+      "expertise": [],
+      "armor": "HIDE",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "BARD",
+    "input": {
+      "strength": 8,
+      "dexterity": 14,
+      "constitution": 12,
+      "intelligence": 14,
+      "wisdom": 10,
+      "charisma": 17,
+      "standardArray": [
+        8,
+        14,
+        12,
+        13,
+        10,
+        15
+      ],
+      "classSkills": [
+        "PERFORMANCE",
+        "PERSUASION",
+        "PERCEPTION"
+      ],
+      "background": "ACOLYTE",
+      "expertise": [],
+      "armor": "LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "CLERIC",
+    "input": {
+      "strength": 14,
+      "dexterity": 8,
+      "constitution": 13,
+      "intelligence": 10,
+      "wisdom": 17,
+      "charisma": 13,
+      "standardArray": [
+        14,
+        8,
+        13,
+        10,
+        15,
+        12
+      ],
+      "classSkills": [
+        "MEDICINE",
+        "PERSUASION"
+      ],
+      "background": "ACOLYTE",
+      "expertise": [],
+      "armor": "CHAIN_MAIL",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "PROTECTOR"
+    }
+  },
+  {
+    "basis": "DRUID",
+    "input": {
+      "strength": 8,
+      "dexterity": 12,
+      "constitution": 15,
+      "intelligence": 13,
+      "wisdom": 17,
+      "charisma": 10,
+      "standardArray": [
+        8,
+        12,
+        14,
+        13,
+        15,
+        10
+      ],
+      "classSkills": [
+        "PERCEPTION",
+        "SURVIVAL"
+      ],
+      "background": "SAGE",
+      "expertise": [],
+      "armor": "LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "WARDEN"
+    }
+  },
+  {
+    "basis": "FIGHTER",
+    "input": {
+      "strength": 17,
+      "dexterity": 15,
+      "constitution": 13,
+      "intelligence": 8,
+      "wisdom": 10,
+      "charisma": 12,
+      "standardArray": [
+        15,
+        14,
+        13,
+        8,
+        10,
+        12
+      ],
+      "classSkills": [
+        "PERCEPTION",
+        "SURVIVAL"
+      ],
+      "background": "SOLDIER",
+      "expertise": [],
+      "armor": "CHAIN_MAIL",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "MONK",
+    "input": {
+      "strength": 12,
+      "dexterity": 17,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 14,
+      "charisma": 8,
+      "standardArray": [
+        12,
+        15,
+        13,
+        10,
+        14,
+        8
+      ],
+      "classSkills": [
+        "ACROBATICS",
+        "STEALTH"
+      ],
+      "background": "SOLDIER",
+      "expertise": [],
+      "armor": null,
+      "shield": false,
+      "defense": "MONK",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "PALADIN",
+    "input": {
+      "strength": 17,
+      "dexterity": 10,
+      "constitution": 14,
+      "intelligence": 8,
+      "wisdom": 12,
+      "charisma": 14,
+      "standardArray": [
+        15,
+        10,
+        13,
+        8,
+        12,
+        14
+      ],
+      "classSkills": [
+        "INSIGHT",
+        "PERSUASION"
+      ],
+      "background": "SOLDIER",
+      "expertise": [],
+      "armor": "CHAIN_MAIL",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "RANGER",
+    "input": {
+      "strength": 12,
+      "dexterity": 17,
+      "constitution": 14,
+      "intelligence": 8,
+      "wisdom": 14,
+      "charisma": 10,
+      "standardArray": [
+        12,
+        15,
+        13,
+        8,
+        14,
+        10
+      ],
+      "classSkills": [
+        "PERCEPTION",
+        "STEALTH",
+        "SURVIVAL"
+      ],
+      "background": "SOLDIER",
+      "expertise": [],
+      "armor": "STUDDED_LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "ROGUE",
+    "input": {
+      "strength": 12,
+      "dexterity": 17,
+      "constitution": 13,
+      "intelligence": 15,
+      "wisdom": 10,
+      "charisma": 8,
+      "standardArray": [
+        12,
+        15,
+        13,
+        14,
+        10,
+        8
+      ],
+      "classSkills": [
+        "PERCEPTION",
+        "ACROBATICS",
+        "INVESTIGATION",
+        "DECEPTION"
+      ],
+      "background": "CRIMINAL",
+      "expertise": [
+        "PERCEPTION",
+        "ACROBATICS"
+      ],
+      "armor": "LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "SORCERER",
+    "input": {
+      "strength": 10,
+      "dexterity": 13,
+      "constitution": 14,
+      "intelligence": 8,
+      "wisdom": 13,
+      "charisma": 17,
+      "standardArray": [
+        10,
+        13,
+        14,
+        8,
+        12,
+        15
+      ],
+      "classSkills": [
+        "ARCANA",
+        "PERSUASION"
+      ],
+      "background": "ACOLYTE",
+      "expertise": [],
+      "armor": null,
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "WARLOCK",
+    "input": {
+      "strength": 8,
+      "dexterity": 14,
+      "constitution": 13,
+      "intelligence": 13,
+      "wisdom": 10,
+      "charisma": 17,
+      "standardArray": [
+        8,
+        14,
+        13,
+        12,
+        10,
+        15
+      ],
+      "classSkills": [
+        "ARCANA",
+        "DECEPTION"
+      ],
+      "background": "ACOLYTE",
+      "expertise": [],
+      "armor": "LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  },
+  {
+    "basis": "WIZARD",
+    "input": {
+      "strength": 8,
+      "dexterity": 12,
+      "constitution": 13,
+      "intelligence": 17,
+      "wisdom": 15,
+      "charisma": 10,
+      "standardArray": [
+        8,
+        12,
+        13,
+        15,
+        14,
+        10
+      ],
+      "classSkills": [
+        "INVESTIGATION",
+        "RELIGION"
+      ],
+      "background": "SAGE",
+      "expertise": [],
+      "armor": null,
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE"
+    }
+  }
+]

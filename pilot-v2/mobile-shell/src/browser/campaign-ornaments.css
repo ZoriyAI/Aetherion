@@ -1,0 +1,138 @@
+/* Hearth & Ink · shared carved fittings. Original CSS artwork; no external assets.
+ * Decorative layer only: the existing page, action rail and scroll areas own geometry.
+ */
+.campaign {
+ --orn-ink:#342218;--orn-muted:#6c4a30;--orn-wax:#782c24;
+ --orn-brass:#af8951;--orn-brass-light:#ead2a0;--orn-dark:#25170f;
+ --orn-paper:#eedbb0;--orn-corner:linear-gradient(135deg,#e4c995 0 10%,#543520 12% 16%,#af8951 18% 24%,transparent 26%);
+}
+/* The fittings are drawn inside the control, never outside its hit area. */
+body.campaign :is(button,.button,[role=button]) {
+ position:relative;box-sizing:border-box;min-height:44px;max-width:100%;
+ border:1px solid #b18c58;border-radius:4px;
+ color:#f5dfb5;text-shadow:0 1px 1px #130b07;
+ font-family:Hearth,Georgia,'Times New Roman',serif;font-weight:600;
+ line-height:1.28;white-space:normal;overflow-wrap:break-word;
+ background-color:#382116;
+ background-image:radial-gradient(ellipse at 50% 0,#a67b3b22,transparent 70%),repeating-linear-gradient(2deg,#d1a86a08 0 1px,transparent 1px 4px),linear-gradient(180deg,#65432d 0%,#3c261b 48%,#2c1b13 51%,#493020 100%);
+ box-shadow:inset 0 0 0 2px #29190f,inset 0 0 0 3px #a17d496e,inset 0 5px 7px #d1a46812,inset 0 -4px 5px #13090577,0 2px 3px #170b0755;
+ -webkit-tap-highlight-color:#d4b16c33;
+ transition:filter 120ms ease,box-shadow 120ms ease;
+}
+body.campaign :is(button,.button,[role=button])::after {
+ content:'';position:absolute;inset:3px;pointer-events:none;border:1px solid #c49b5a66;border-radius:2px;
+ background:var(--orn-corner) left top/12px 12px no-repeat,linear-gradient(225deg,#e4c995 0 10%,#543520 12% 16%,#af8951 18% 24%,transparent 26%) right top/12px 12px no-repeat,linear-gradient(45deg,#e4c995 0 10%,#543520 12% 16%,#af8951 18% 24%,transparent 26%) left bottom/12px 12px no-repeat,linear-gradient(315deg,#e4c995 0 10%,#543520 12% 16%,#af8951 18% 24%,transparent 26%) right bottom/12px 12px no-repeat;
+}
+@media (hover:hover) {
+ body.campaign :is(button,.button,[role=button]):not(:disabled):hover {filter:brightness(1.13)}
+}
+body.campaign :is(button,.button,[role=button]):not(:disabled):active {
+ filter:brightness(.88);box-shadow:inset 0 0 0 2px #29190f,inset 0 0 0 3px #ae875766,inset 0 3px 7px #100805aa,0 1px 1px #29180d55;
+}
+body.campaign :is(button,input,textarea,select,a,summary,[role=button]):focus-visible {
+ outline:2px solid #8f411f;outline-offset:3px;
+}
+body.campaign :is(header,.actions) :is(button,[role=button]):focus-visible {outline-color:#f1d390;outline-offset:2px}
+body.campaign button:disabled {filter:saturate(.4);opacity:.58}
+body.campaign :is(button,[role=button])[aria-busy=true] {box-shadow:inset 0 0 0 2px #29190f,inset 0 0 0 3px #e3bf7a;cursor:progress}
+/* Quiet iron alternative shares the same casting and gold tooling. */
+body.campaign :is(button.secondary,button[data-action*=decline],button[data-action*=reject],button[data-action=back]) {
+ background-image:repeating-linear-gradient(3deg,#c4ab7b09 0 1px,transparent 1px 4px),linear-gradient(#4c4540,#272723 52%,#3b352c);color:#e1d7c6;
+}
+body.campaign :is(.voice-controls button,#campaign-actions button,[data-ready-sheet]>button) {
+ border-radius:4px;border-color:#b18c58;
+ background-image:radial-gradient(ellipse at 50% 0,#a67b3b22,transparent 70%),repeating-linear-gradient(2deg,#d1a86a08 0 1px,transparent 1px 4px),linear-gradient(180deg,#65432d,#3c261b 48%,#2c1b13 51%,#493020);
+ box-shadow:inset 0 0 0 2px #29190f,inset 0 0 0 3px #a17d496e,inset 0 5px 7px #d1a46812,inset 0 -4px 5px #13090577,0 2px 3px #170b0755;
+}
+/* Inlaid folio fields retain the browser's keyboard and accessible semantics. */
+body.campaign :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {
+ box-sizing:border-box;max-width:100%;min-width:0;min-height:48px;
+ border:1px solid #795631;border-radius:2px;color:var(--orn-ink);caret-color:var(--orn-wax);
+ font-family:Hearth,Georgia,'Times New Roman',serif;font-size:max(16px,1em);line-height:1.4;
+ background-color:#efdfbd;
+ background-image:var(--orn-corner),linear-gradient(225deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(45deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(315deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(105deg,#c5a26b24,#fff5d84a 40%,#c5a26b15);
+ background-position:left top,right top,left bottom,right bottom,center;
+ background-size:12px 12px,12px 12px,12px 12px,12px 12px,100% 100%;background-repeat:no-repeat;
+ box-shadow:inset 0 0 0 2px #ead2a0,inset 0 0 0 3px #9673498a,inset 0 3px 7px #6c4a3033,0 1px 0 #fff3d680;
+ padding:10px 13px;
+}
+body.campaign #campaign-sheet select {
+ -webkit-appearance:none;appearance:none;padding-inline-end:34px;
+ background-image:linear-gradient(45deg,transparent 50%,#654321 50%),linear-gradient(135deg,#654321 50%,transparent 50%),var(--orn-corner),linear-gradient(225deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(45deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(315deg,#bd965a 0 11%,#5d3e27 13% 18%,transparent 20%),linear-gradient(105deg,#c5a26b24,#fff5d84a 40%,#c5a26b15);
+ background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%,left top,right top,left bottom,right bottom,center;
+ background-size:6px 7px,6px 7px,12px 12px,12px 12px,12px 12px,12px 12px,100% 100%;background-repeat:no-repeat;
+}
+body.campaign textarea {
+ background-image:repeating-linear-gradient(transparent 0 calc(1.4em - 1px),#8d6b392b calc(1.4em - 1px) 1.4em),linear-gradient(105deg,#d6ba852e,#fff2d03b);
+ background-origin:content-box,padding-box;
+}
+body.campaign :is(input,textarea)::placeholder {color:#775b42;opacity:.9}
+body.campaign :is(input,select,textarea):disabled {color:#78644f;filter:saturate(.5);opacity:.65}
+body.campaign :is(input,select,textarea)[aria-invalid=true] {border-color:var(--orn-wax);outline:2px solid #913b2d88;outline-offset:1px}
+body.campaign :is(input[type=checkbox],input[type=radio]) {
+ -webkit-appearance:none;appearance:none;box-sizing:border-box;display:inline-grid;place-content:center;
+ width:24px;height:24px;min-height:24px;flex:0 0 24px;padding:0;border:1px solid #674a30;border-radius:1px;
+ color:#7b2920;background:linear-gradient(125deg,#d5b78055,#f2e3c4);box-shadow:inset 0 0 0 2px #ebd7b2,inset 0 0 0 3px #96734977;
+}
+body.campaign input[type=checkbox]:checked::before {
+ content:'';width:8px;height:15px;border:solid #792b23;border-width:0 3px 3px 0;transform:translate(1px,-2px) rotate(40deg);
+}
+body.campaign input[type=radio] {border-radius:50%}
+body.campaign input[type=radio]:checked::before {content:'';width:10px;height:10px;background:#792b23;border-radius:50%;box-shadow:0 1px 2px #481a1466}
+/* An ink rule with a central lozenge is shared by headings and dividers. */
+body.campaign #campaign-sheet :is(h2,h3):not(.handoff-title) {
+ color:var(--orn-wax);font-family:Hearth,Georgia,'Times New Roman',serif;font-weight:600;line-height:1.2;
+ text-shadow:0 1px 0 #fff3d077;padding-bottom:11px;position:relative;
+ background-image:linear-gradient(90deg,transparent,#754d30 8%,#754d3066 42%,transparent 45%,transparent 55%,#754d3066 58%,#754d30 92%,transparent),linear-gradient(45deg,transparent 37%,#805432 39% 59%,transparent 61%);
+ background-size:100% 1px,10px 10px;background-position:center bottom,center calc(100% + 4px);background-repeat:no-repeat;
+}
+body.campaign #campaign-sheet h2:not(.handoff-title)::after {
+ content:'';position:absolute;bottom:-3px;left:calc(50% - 22px);width:44px;height:6px;
+ border-top:1px solid #895b36;border-bottom:1px solid #895b36;border-radius:50%;pointer-events:none;
+}
+body.campaign :is(hr,.grimoire-divider) {
+ height:11px;border:0;margin-block:16px;
+ background:linear-gradient(90deg,transparent,#72503299 10%,#72503299 43%,transparent 46% 54%,#72503299 57%,#72503299 90%,transparent) center/100% 1px no-repeat,linear-gradient(45deg,transparent 36%,#88623d 38% 61%,transparent 63%) center/9px 9px no-repeat;
+}
+body.campaign fieldset {
+ border:1px solid #8c6b4277;border-radius:2px;
+ background:linear-gradient(115deg,#d8bc8120,transparent 45%);box-shadow:inset 0 0 0 2px #fff0cf44;
+}
+body.campaign legend {font-family:Hearth,Georgia,'Times New Roman',serif;color:#693c23;padding-inline:8px}
+body.campaign summary {
+ color:#6f3822;text-decoration:none;border-bottom:1px solid #89634266;
+ background:linear-gradient(90deg,#b6975e12,transparent);line-height:1.35;
+}
+body.campaign details[open]>summary {color:#7a2d22;border-bottom-color:#8d4e3588}
+body.campaign #campaign-sheet a {
+ color:#73371e;text-decoration-color:#8d603f;text-decoration-thickness:1px;text-underline-offset:4px;
+ font-family:Hearth,Georgia,'Times New Roman',serif;
+}
+body.campaign :is(.fact,.world-terms dt) {color:#603c24}
+body.campaign blockquote {border-inline-start-color:#915c38;background:linear-gradient(90deg,#bb956321,transparent)}
+body.campaign #campaign-sheet [role=alert] {border-color:var(--orn-wax);background:linear-gradient(90deg,#9e413019,transparent);color:#6b2e23}
+/* Existing rail spacing and clipping remain exclusively in campaign.css. */
+body.campaign #campaign-actions {
+ border:1px solid #967243;
+ background-image:radial-gradient(circle at 7px 7px,#f1d59a 0 1px,#65462b 2px 3px,transparent 4px),radial-gradient(circle at calc(100% - 7px) 7px,#f1d59a 0 1px,#65462b 2px 3px,transparent 4px),repeating-linear-gradient(1deg,#a1743f0a 0 1px,transparent 1px 4px),linear-gradient(#4a3021,#29190f 50%,#382317);
+ box-shadow:inset 0 0 0 2px #24170e,inset 0 0 0 3px #b58b4b66,0 3px 9px #10090677;
+}
+body.campaign header :is(button,#lang) {font-size:clamp(14px,3.8vw,18px);letter-spacing:.025em}
+body.campaign #lang {border-radius:14px;min-width:72px;min-height:44px}
+body.campaign #lang::after {border-radius:10px}
+@media (max-width:430px) {
+ body.campaign :is(button,.button,[role=button]) {padding-inline:12px}
+ body.campaign #campaign-sheet :is(h2,h3):not(.handoff-title) {overflow-wrap:break-word}
+ body.campaign .voice-controls button {font-size:16px;padding:10px 13px}
+ body.campaign #campaign-actions button {font-size:15px;padding:9px 10px;line-height:1.3}
+}
+@media (prefers-reduced-motion:reduce) {
+ body.campaign :is(button,.button,[role=button]) {transition:none}
+}
+@media (forced-colors:active) {
+ body.campaign :is(button,.button,[role=button],input,select,textarea) {background-image:none;box-shadow:none;border-color:ButtonText}
+ body.campaign :is(button,.button,[role=button])::after {display:none}
+ body.campaign #campaign-sheet select {appearance:auto;background-image:none}
+ body.campaign :is(input[type=checkbox],input[type=radio]) {appearance:auto}
+ body.campaign :is(input[type=checkbox],input[type=radio])::before {display:none}
+}

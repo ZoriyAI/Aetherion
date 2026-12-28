@@ -12,7 +12,14 @@ internal fun String.publicLine(limit: Int = 600) {
 }
 
 @JvmRecord
-internal data class Company(val starter: String, val premise: String, val heroes: List<TrialHero>) {
+@com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = CompanyReader::class)
+internal data class Company(
+    val starter: String,
+    val premise: String,
+    val heroes: List<TrialHero>,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val worldTerms: WorldTerms? = null,
+) {
     init {
         premise.publicLine(1000)
         require(heroes.size in 1..4)
@@ -96,7 +103,7 @@ internal data class Evening(val group: Company, val world: Setting, val history:
 
     fun context(line: HeroLine, recalled: List<Exchange> = emptyList()) = trialJson.writeValueAsString(
         buildMap {
-            put("group", group)
+            put("group", group.narrationGroup(line))
             put("world", contextWorld(line))
             put("lastDecisions", progress())
             if (recalled.isNotEmpty()) put("recalled", recalled)
@@ -116,7 +123,7 @@ internal class EveningTable(
 
     fun start(id: CampaignId, group: Company): Evening {
         require(storage.load(id) == null)
-        val text = director.propose(StoryRole.ARCHITECT, trialJson.writeValueAsString(group))
+        val text = director.propose(StoryRole.ARCHITECT, trialJson.writeValueAsString(group.architectGroup()))
         val world = decodeStory(text, Setting::class.java)
         return Evening(group, world, emptyList()).also { write(id, it, null) }
     }

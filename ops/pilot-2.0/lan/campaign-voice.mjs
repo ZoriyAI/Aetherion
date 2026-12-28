@@ -1,0 +1,135 @@
+// A projection of the current public scene only. No command, body text or credentials go to the speaker.
+import {createHash} from 'node:crypto';
+import {RequestError} from './access.mjs';
+
+const check=(ok,status=400)=>{if (!ok) throw new RequestError(status);};
+const identify=token=>createHash('sha256').update(token).digest('hex');
+const maxClip=8*1024*1024;
+const line=(...parts)=>parts.filter(v=>typeof v==='string'&&v.trim()).join(' ').trim();
+const scene=m=>line(m?.reply,m?.development);
+
+// A finale may contain several long scenes. Never truncate a speaker's last scene.
+export function narrationParts(text) {
+  const parts=[];
+  let rest=text.trim();
+  while (rest.length>1800) {
+    const head=rest.slice(0,1800);
+    let cut=Math.max(...['. ','! ','? ','\n'].map(s=>head.lastIndexOf(s)))+1;
+    if (cut<900) cut=head.lastIndexOf(' ');
+    if (cut<900) cut=/[\uD800-\uDBFF]$/.test(head)?1799:1800;
+    parts.push(rest.slice(0,cut).trimEnd());
+    rest=rest.slice(cut).trimStart();
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+export function sharedNarration(view,language) {
+  if (!view || !['PLAY','DRAFT'].includes(view.phase)) return '';
+  const f=view.finale;
+  if (f) return f.stage==='CLOSED' ? f.memories.map(scene).join(' ') : '';
+  if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
+  if (view.ruleAnswer) return line(view.ruleAnswer[language]);
+  const last=view.recent?.at(-1)?.gm;
+  if (last?.kind!=='SCENE' || view.answer.kind!=='SCENE') return '';
+  return last.reply===view.answer.reply && last.development===view.answer.development ? scene(last) : '';
+}
+
+async function readClip(req,limit) {
+  const size=Number(req.headers['content-length']);
+  check(!req.headers['transfer-encoding']&&!req.headers['content-encoding']&&Number.isSafeInteger(size)&&size>0);
+  check(size<=limit,413);
+  const chunks=[];
+  let total=0;
+  for await (const chunk of req) {
+    total+=chunk.length;
+    check(total<=size,413);
+    chunks.push(chunk);
+  }
+  check(total===size);
+  return Buffer.concat(chunks);
+}
+
+async function forward(port,kind,locale,body,signal) {
+  const tts=kind==='tts';
+  const headers={'Content-Type':tts?'application/json':'application/octet-stream','X-Speech-Locale':locale};
+  const result=await fetch('http://127.0.0.1:'+port+'/'+kind,{
+    method:'POST',headers,body,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(45000)]),
+  });
+  check(result.ok,[413,429].includes(result.status)?result.status:503);
+  const length=Number(result.headers.get('content-length'));
+  check(length>0 && length<=(tts?24*1024*1024:16384),503);
+  const bytes=Buffer.from(await result.arrayBuffer());
+  check(length===bytes.length,503);
+  if (tts) {
+    check(result.headers.get('content-type')==='audio/wav' && bytes.length>44 &&
+      bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WAVE',503);
+    return [bytes,'audio/wav'];
+  }
+  const resultText=JSON.parse(bytes.toString('utf8'));
+  check(resultText.local===true && typeof resultText.text==='string' && resultText.text.length<=2000,503);
+  return [JSON.stringify({text:resultText.text.trim()}),'application/json; charset=utf-8'];
+}
+
+export function voiceMode(env, secure) {
+  const { AETHERION_SPEECH_PORT: speech, AETHERION_NARRATION_PORT: narration } = env;
+  if (speech && narration) throw Error('Choose either microphone or narration only');
+  if (speech && !secure) throw Error('Voice requires HTTPS and a trusted certificate');
+  if (speech) return {mode:'local', port:speech};
+  if (narration) return {mode:'dictation', port:narration};
+  return null;
+}
+
+export class CampaignVoice {
+  #pages=new Map();
+  #busy=false;
+  constructor(port, mode='local') {
+    check(/^\d+$/.test(port) && Number(port)>=1024 && Number(port)<=65535);
+    check(['local','dictation'].includes(mode));
+    this.mode=mode;
+    this.port=Number(port);
+  }
+  observe(token,result) {
+    if (!token || result.status!==200) return;
+    const v=result.view, key=identify(token);
+    const page={id:[result.gameId??'-',v?.revision??0,v?.seat??'-'].join('/'),
+      disabled:v?.phase==='HANDOFF',RU:sharedNarration(v,'RU'),EN:sharedNarration(v,'EN')};
+    this.#pages.delete(key);
+    if (this.#pages.size>=32) this.#pages.delete(this.#pages.keys().next().value);
+    this.#pages.set(key,page);
+  }
+  async request(token,req,signal) {
+    const sample=req.url==='/api/voice/sample';
+    check(sample || req.url==='/api/voice/tts' || (this.mode==='local' && req.url==='/api/voice/stt'),403);
+    check(token,403);
+    const key=identify(token), page=this.#pages.get(key);
+    check(page && !page.disabled && page.id===req.headers['x-table-view'],409);
+    const locale=req.headers['x-speech-locale'];
+    check(['ru-RU','en-US'].includes(locale));
+    check(!this.#busy,429);
+    const tts=sample || req.url==='/api/voice/tts';
+    const variant=req.headers['x-voice-variant']??'first';
+    check(['first','second'].includes(variant));
+    if (sample) check(page.id==='-/0/-',409);
+    const mime=req.headers['content-type']?.split(';')[0].trim().toLowerCase();
+    check(tts?mime==='application/json':['audio/mp4','audio/webm','audio/ogg','audio/wav','audio/x-wav'].includes(mime));
+    const clip=await readClip(req,tts?32:maxClip);
+    check(this.#pages.get(key)===page,409);
+    check(!this.#busy,429);
+    const parts=sample?[locale==='ru-RU'?'Зажгите свет над столом. Впереди ваша история. Хорошо ли меня слышно?':
+      'Light the lantern above the table. Your story is about to begin. Can you hear me clearly?']:
+      tts?narrationParts(page[locale==='ru-RU'?'RU':'EN']):[];
+    const index=req.headers['x-voice-part']??'0';
+    if (tts) {
+      check(clip.toString()==='{}');
+      check(/^(?:0|[1-9]\d?)$/.test(index) && Number(index)<parts.length,422);
+    }
+    this.#busy=true;
+    try {
+      const body=tts?JSON.stringify({text:parts[Number(index)],locale,speaker:variant==='second'?'npc':'gm'}):clip;
+      const response=await forward(this.port,tts?'tts':'stt',locale,body,signal);
+      check(this.#pages.get(key)===page,409);
+      return tts?[...response,parts.length]:response;
+    } finally {this.#busy=false;}
+  }
+}

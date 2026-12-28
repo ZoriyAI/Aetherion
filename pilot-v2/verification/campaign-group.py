@@ -87,7 +87,9 @@ class Probe:
                                 cwd=self.home, env=self.env, input=json.dumps(payload).encode(), capture_output=True,
                                 check=True, timeout=50)
         data = json.loads(result.stdout)
-        assert data["status"] == expected, (payload.get("verb"), expected, data)
+        assert data["status"] == expected, (
+            payload.get("verb"), expected, data, result.stderr.decode(errors="replace"),
+        )
         if expected != 200:
             assert data == dict(status=expected, view=None)
         return data

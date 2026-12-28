@@ -1,8 +1,11 @@
 import {CampaignClient} from './campaign-client.mjs';
 import {renderCampaign} from './campaign-view.mjs';
+import {tableVoice} from './campaign-voice.mjs';
 
 export function startCampaign(document, host = globalThis) {
   const state = {locale:'RU',creation:{},edits:{},speech:{},transfer:{},sheets:{},gear:{},activityForm:{},finale:{},review:null};
+  const seats=document.body?.dataset?.startSeats;
+  if (/^[1-4]$/.test(seats)) state.creation.count=seats;
   let storage;
   try {
     storage = host.sessionStorage;
@@ -45,7 +48,12 @@ export function startCampaign(document, host = globalThis) {
     if (newPage) document.getElementById('campaign-sheet').scrollTop = 0;
   }});
   if (!storage) client.storageFault = true;
-  const draw = () => renderCampaign({document,state,client,draw,send});
+  const voice = tableVoice(document,host,client,state);
+  const draw = () => {
+    voice?.cancel();
+    renderCampaign({document,state,client,draw,send});
+    voice?.mount();
+  };
   async function send(verb, input = {}, starter) {
     if (verb === 'SPEAK' && state.locale === 'EN' && input.line?.kind === 'FREE'
       && client.view?.battle && !client.view.battle.ended) input = {...input,promptLocale:'EN'};
@@ -54,6 +62,7 @@ export function startCampaign(document, host = globalThis) {
       if (verb === 'PASS') { state.sheets = {}; state.transfer = {}; }
       state.review = null;
       draw();
+      voice?.announce(verb);
     }
   }
   bindCampaignWindow(document,host,state,client,draw);

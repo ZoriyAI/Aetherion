@@ -182,12 +182,16 @@ def history_hash(tree):
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
+    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally bardicOffer bardicResult bardicGrant".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
-    for key in ("training", "spells"):
+    for key in ("training", "spells", "bardicDice"):
         if tree.get(key) == {}:
             tree.pop(key)
+    # CampaignDelta.campaignTree omits optional presentation names from snapshots.
+    for sheet in (tree.get("base") or {}).get("sheets", {}).values():
+        if sheet.get("featureNames") is None:
+            sheet.pop("featureNames", None)
     # Match the nested defaults omitted by influenceFields and purchasePositions.
     # A real term or position (including position zero) must still compare exactly.
     for encounter in ("battle", "party"):

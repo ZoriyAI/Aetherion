@@ -58,6 +58,7 @@ private fun CampaignSessionV2.partyBardicView(engine: CampaignBattle, free: Bool
 }
 
 private fun CampaignSessionV2.restView(engine: CampaignBattle) = rest?.let {
+    if (it.long != null) return@let longRestView(engine, it.long)
     mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed) +
         arcaneRestView(sheet(engine.armorTable), actor())
 }
