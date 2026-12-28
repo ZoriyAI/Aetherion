@@ -20,7 +20,7 @@ export const sceneWords = {
     groupInvitation:'Приглашение в схватку', invitedBy:'Кто приглашает', opponents:'Противники',
     rallyHelp:'Решите, будет ли ваш герой участвовать. До ответа каждого героя схватка не начнётся.',
     joinCombat:'Участвовать', declineCombat:'Остаться вне схватки', combatMembers:'Участники и положение',
-    positionX:'Положение по оси X (футы)', positionY:'Положение по оси Y (футы)', target:'Цель', CURE:'Лечение ран',
+    positionX:'Положение по горизонтали (футы)', positionY:'Положение по вертикали (футы)', target:'Цель', CURE:'Лечение ран',
   },
   EN: {
     parleyInfluence:'Attempt to influence', parleyVote:'Do you agree to a truce?',

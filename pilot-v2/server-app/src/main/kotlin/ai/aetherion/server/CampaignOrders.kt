@@ -52,6 +52,10 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             return state.copy(base = state.base.copy(answer = answer))
         }
         require(line.kind == MoveKind.FREE)
+        state.handsClarification(line, language)?.let { return it }
+        if (line.endTurnOnly() && BattleOrder.END_TURN.name in (current.view["legal"] as List<*>)) {
+            return clarify(state, BattleOrder.END_TURN, language)
+        }
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
         val proposal = state.reviewFighterOrder(line, choose(state, current, line, targets))
         state.sneakClarification(line, language)?.let { return it }

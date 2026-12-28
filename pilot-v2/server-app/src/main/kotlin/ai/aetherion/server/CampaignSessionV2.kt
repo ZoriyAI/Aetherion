@@ -44,6 +44,8 @@ internal data class CampaignSessionV2(
     val mindResult: MindResult? = null,
     val parleyMind: ParleyMind? = null,
     val parleyMindRevision: Long? = null,
+    val handsResult: HandsReceipt? = null,
+    val aftercare: Map<ResidentKey, Int>? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -84,6 +86,8 @@ internal data class CampaignSessionV2(
         validateLocalEncounter()
         validateRemarks()
         validateWind(engine)
+        validateHandsReceipt(engine)
+        validateAftercare(engine)
         validateParleyMind(engine)
         growth?.validate(this)
         finale?.validate(this, engine)
@@ -111,7 +115,7 @@ internal data class CampaignSessionV2(
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
         val result = engine.resume(replayContext().sheet(engine.armorTable, it.initial.hero), it)
         val memory = requireNotNull(residents.memories[it.opponent])
-        require(result.resident == memory.health && it.initial.hero in memory.fought)
+        require(afterTreatment(it.opponent, result.resident, result.ended) == memory.health && it.initial.hero in memory.fought)
         if (!result.ended) {
             require(replayGear == null && pack?.offer == null)
             require(result.actor == actor() && base.phase == CampaignPhase.PLAY && rest == null && base.pending == null)

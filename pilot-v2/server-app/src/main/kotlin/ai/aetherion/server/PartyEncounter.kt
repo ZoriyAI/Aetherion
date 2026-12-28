@@ -25,6 +25,7 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         party = result.journal,
         replayGear = null,
         growth = growth?.afterEncounterChange(),
+        aftercare = null,
         actors = actors + result.actors,
         residents = residents.copy(memories = residents.memories + observed, pending = null),
     )
@@ -56,7 +57,7 @@ internal fun CampaignSessionV2.groupEncounter(engine: CampaignBattle): PartyResu
     tacticalPlan?.validate(result, base.revision)
     result.residents.forEach { (key, unit) ->
         val memory = residents.memories.getValue(key)
-        require(memory.health == unit && memory.fought.containsAll(result.actors.keys))
+        require(memory.health == afterTreatment(key, unit, result.outcome != null) && memory.fought.containsAll(result.actors.keys))
     }
     if (result.outcome == null) {
         require(replayGear == null && pack?.offer == null)

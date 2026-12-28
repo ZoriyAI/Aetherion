@@ -80,6 +80,7 @@ internal class CampaignSpeech(
         cmd: CampaignCommand,
         history: CampaignAccountReview,
     ): CampaignSessionV2? {
+        state.handsClarification(line, RuleLanguage.RU)?.let { return it }
         val record = PersonalPromiseQuestion.answer(state, line)
             ?: return classify(state, line, cmd, history) ?: history.respond(state)
         return state.copy(base = state.base.respond(line, director, "", record))

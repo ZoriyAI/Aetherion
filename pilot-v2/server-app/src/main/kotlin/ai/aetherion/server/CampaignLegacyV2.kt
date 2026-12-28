@@ -42,7 +42,11 @@ private fun migrateBattle(old: com.fasterxml.jackson.databind.JsonNode, v2: Bool
 }
 
 internal fun readPreParty(root: ObjectNode): CampaignSessionV2 {
-    require(listOf("tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision").none { root.hasNonNull(it) })
+    require(
+        listOf("tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare").none {
+            root.hasNonNull(it)
+        },
+    )
     require(!root.hasNonNull("finale") && !root.hasNonNull("growth") && !root.hasNonNull("remarks"))
     require(
         listOf("services", "commissions", "placeHistory", "parleys", "journey", "market", "pack", "replayGear", "party", "rally").none {

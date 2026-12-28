@@ -16,7 +16,7 @@ import ai.aetherion.domain.WorldEntity
 
 typealias Condition = ai.aetherion.domain.Condition
 
-enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY, SECOND_WIND, ACTION_SURGE }
+enum class Pool { ACTION, BONUS_ACTION, REACTION, SPELL_SLOT, FOCUS, RAGE, CHANNEL_DIVINITY, SECOND_WIND, ACTION_SURGE, LAY_ON_HANDS }
 data class Resource(val pool: Pool, val circle: Int = 0) {
     init {
         require(if (pool == Pool.SPELL_SLOT) circle in 1..9 else circle == 0)
@@ -103,7 +103,8 @@ data class Combatant(
             return copy(conditions = conditions + fallen, unconsciousFromHp = unconsciousFromHp || Condition.UNCONSCIOUS !in conditions)
         }
         if (!unconsciousFromHp) return this
-        return copy(conditions = conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
+        val independent = conditionInstances.any { it.condition == Condition.UNCONSCIOUS }
+        return copy(conditions = if (independent) conditions else conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
     }
 
     internal fun changeCondition(condition: Condition, apply: Boolean, active: Set<ConditionInstance>): Combatant {

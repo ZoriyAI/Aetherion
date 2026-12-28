@@ -1,3 +1,4 @@
+import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
 
 // The save stores a locale-independent skill key in a resolved check. Match only
@@ -45,6 +46,11 @@ export function combatEntry(event,t) {
 
 export function combatAnswer(view,t) {
   const {answer} = view;
+  const order = orderAnswer(view,t);
+  if (order) return order;
+  if (view.phase === 'PLAY' && answer.kind === 'ASK' && answer.development === '' && !view.pending
+    && view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'PALADIN'
+    && ['RU','EN'].some(locale => answer.reply === words[locale].handsClarify)) return {...answer,reply:t('handsClarify')};
   if (answer.kind === 'ASK' && view.pending?.kind === 'FREE' && answer.development === '') {
     const label = ['clarifyTarget','clarifySeller','clarifyAid'].find(key => words.RU[key] === answer.reply);
     if (label) return {...answer,reply:t(label)};

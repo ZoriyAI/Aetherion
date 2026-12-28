@@ -3,13 +3,9 @@ package ai.aetherion.server
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.rules.CombatEngine
-import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.DicePort
-import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.HeroArmorTable
-import ai.aetherion.rules.InitiativeEntry
 import ai.aetherion.rules.ReviewedBlueprints
-import ai.aetherion.rules.TurnOrder
 
 /** Bounded scene adapter to the shared rules engine; never an alternate combat engine. */
 internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private val dice: DicePort) {
@@ -17,7 +13,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     val armorTable = HeroArmorTable.load(catalog)
     private val cure by lazy { CampaignBattleCure(catalog) }
     val group by lazy { PartyBattle(this, catalog, profile) }
-    private val profile by lazy { CampaignBattleProfile(catalog, weapons, cure) }
+    internal val profile by lazy { CampaignBattleProfile(catalog, weapons, cure) }
 
     val casting get() = profile.casting
     val residentMaximum get() = profile.maximumHp
@@ -46,17 +42,23 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         require(actor.currentHp > 0 && speed >= 0)
         val faces = mutableListOf<ThrownFace>()
         require(resident == null || resident.maxHp == profile.maximumHp && resident.instanceId == opponent.instance)
-        val initial = initial(sheet, actor, speed, recording(faces), resident?.hp)
+        val initial = profile.initial(sheet, actor, speed, recording(faces), resident?.hp)
         return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList(), resident?.hp, opponent), initial, faces)
     }
 
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
         outcome(sheet, journal, replay(sheet, journal), journal.decisions.lastOrNull()?.rolls ?: journal.initiative)
 
-    fun act(sheet: CharacterSheet, journal: BattleJournal, order: BattleOrder, terms: InfluenceTerms? = null): BattleOutcome {
+    fun act(
+        sheet: CharacterSheet,
+        journal: BattleJournal,
+        order: BattleOrder,
+        terms: InfluenceTerms? = null,
+        hands: HandsChoice? = null,
+    ): BattleOutcome {
         val before = replay(sheet, journal)
         val faces = mutableListOf<ThrownFace>()
-        val step = BattleDecision(order, emptyList(), terms)
+        val step = BattleDecision(order, emptyList(), terms, hands = hands)
         val active = before.copy(offerSneak = true)
         val after = play(sheet, journal, active, step, recording(faces), journal.decisions.lastOrNull()).copy(offerSneak = false)
         val recorded = step.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
@@ -65,7 +67,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     }
 
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
-        var frame = replayFaces(journal.initiative) { initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
+        var frame = replayFaces(journal.initiative) { profile.initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         var previous: BattleDecision? = null
         journal.decisions.forEach { decision ->
             val active = frame.copy(offerSneak = decision.sneakOffer == true)
@@ -85,32 +87,21 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         previous: BattleDecision?,
     ): CampaignBattleFrame {
         val view = CampaignBattleView(sheet, profile, journal.speed)
-        if (step.influence != null) {
-            require(before.pendingSneak == null && !view.ended(before) && step.influence.recipient == journal.opponent)
-            if (step.order == BattleOrder.INFLUENCE_MIND) {
-                require(previous?.order == BattleOrder.INFLUENCE && previous.influence == step.influence)
-                require(previous.rolls.any { it.sides == 20 })
-                val after = before.influenceMind(sheet, step.influence, profile.npc, dice)
-                return after.copy(truce = profile.npc in after.willing)
-            }
-            require(step.order == BattleOrder.INFLUENCE)
+        requireHandsDecision(step.order.name, step.hands, step.influence, step.sneakOffer, step.rolls)
+        if (step.hands != null) {
+            require(!view.ended(before))
             val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
-            val after = before.influence(combat, profile, sheet, step.influence, profile.npc)
-            return after.copy(truce = profile.npc in after.willing)
+            return before.duelHands(sheet, profile, journal.opponent, step.hands, combat)
+        }
+        if (step.influence != null) {
+            require(!view.ended(before))
+            val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
+            return before.duelInfluence(sheet, profile, journal.opponent, step, previous, combat, dice)
         }
         require(step.order.name in view.legal(before))
-        return reducer(sheet, journal.speed, dice).apply(before, step.order)
-    }
-
-    private fun initial(sheet: CharacterSheet, actor: ActorRuntimeState, speed: Int, source: DicePort, hp: Int?): CampaignBattleFrame {
-        val hero = actor.toCombatant(sheet)
-        require(hero.actor.id != profile.npc)
-        val npc = profile.unit(hero.point, hp)
-        val state = CombatState(mapOf(hero.actor.id to hero, npc.actor.id to npc), metric = DistanceMetric.TACTICAL_GRID_5FT)
-        val entries = listOf(hero.actor.id, profile.npc).map { InitiativeEntry(it, profile.dexterity(sheet, it)) }
-        val initiative = TurnOrder.roll(entries, CampaignBattleArmor.apply(state, sheet), source)
-        val startingSpeed = if (initiative.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else profile.npcSpeed
-        return CampaignBattleFrame(initiative.startTurn(state, startingSpeed.toDouble(), source), initiative)
+        val after = reducer(sheet, journal.speed, dice).apply(before, step.order)
+        val state = after.state.copy(lines = profile.duelPaths(sheet))
+        return after.copy(state = state, passage = after.passage?.withState(state))
     }
 
     private fun reducer(sheet: CharacterSheet, speed: Int, source: DicePort) =

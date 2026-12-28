@@ -1,3 +1,5 @@
+import {orderWords} from './campaign-order-words.mjs';
+import {handsWords} from './campaign-hands-words.mjs';
 import {windWords} from './campaign-wind-words.mjs';
 import {growthWords} from './campaign-growth-words.mjs';
 import {factWords} from './campaign-fact-words.mjs'; import {finaleWords} from './campaign-finale-words.mjs';
@@ -9,7 +11,7 @@ import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
-  RU: { ...windWords.RU,
+  RU: { ...orderWords(0),...windWords.RU,...handsWords.RU,
     SNEAK_ATTACK:'Коварная атака', SKIP_SNEAK:'Без добавочного урона',
     sneakTitle:'Коварная атака',
     sneakHelp:'Вы попали. Добавить урон? Эту способность можно применить один раз за ход.',
@@ -27,7 +29,7 @@ export const words = {
     prepareCure:'Подготовить «Лечение ран» (необязательно)', preparedCure:'Подготовлено: «Лечение ран»',
     CURE_SELF:'Лечение ран на себя', cureCost:'1 действие + 1 ячейка заклинания 1-го круга. Нужна свободная рука.',
     cureExplicit:'После уточнения ведущего для применения нажмите «Лечение ран на себя». Реплика сама по себе не применяет заклинание.',
-    cureFullHp:'Здоровье полное: восстановление 0 HP. Действие и ячейка всё равно потратятся. Можно применить, если это ваш выбор.',
+    cureFullHp:'Хиты уже на максимуме. Лечение не восстановит хитов. Действие и ячейка всё равно потратятся. Можно применить, если это ваш выбор.',
     weapon:'Предмет героя в руке (необязательно)', weaponAbility:'Характеристика удара оружием', unarmed:'Без оружия',
     weaponHelp:'Укажите уже имеющееся оружие. Новое снаряжение не выдаётся. Характеристику выберите явно; Ловкость доступна только для фехтовального оружия.',
     weaponGrip:'Ближний бой, досягаемость 5 футов. Обычный удар — одной рукой. Для универсального оружия доступный хват двумя руками выбирается отдельно на каждый удар.', WEAPON:'Удар оружием', ACCEPT_WEAPON:'Реакция: удар оружием', acceptWeaponReaction:'Реакция: удар оружием',
@@ -75,7 +77,7 @@ export const words = {
     confirmActivity:"Подтвердить намерение",
     duelFacts:"Один противник — обычный обыватель. Открытое место, расстояние 5 футов, видите друг друга, противник без оружия, внезапности нет. При равной инициативе герой ходит первым.",
     speed:"Базовая скорость вида на 1-м уровне (футы)",
-    speedHelp:"Укажите базовую скорость выбранного вида по SRD: 30 или 35 футов. Автоматического выбора нет.",
+    speedHelp:"Укажите базовую скорость выбранного вида по открытым правилам. Допустимо 30 или 35 футов. Автоматического выбора нет.",
     healed:"Восстановлено хитов",
     REST_SPEND:"Потратить Кость Хитов",
     REST_FINISH:"Закончить короткий отдых",
@@ -135,7 +137,7 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: { ...windWords.EN,
+  EN: { ...orderWords(1),...windWords.EN,...handsWords.EN,
     SNEAK_ATTACK:'Sneak Attack', SKIP_SNEAK:'Skip extra damage',
     sneakTitle:'Sneak Attack',
     sneakHelp:'You hit. Add extra damage? You can use this feature once per turn.',

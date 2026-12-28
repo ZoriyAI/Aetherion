@@ -20,3 +20,10 @@ internal fun CampaignSessionV2.reviewFighterOrder(line: HeroLine, proposed: Stri
     if (SceneResidents.hasExclusion(text) || '?' in text) return null
     return proposed.takeIf { it == features.singleOrNull() }
 }
+
+/** Only a whole, unqualified end-turn utterance. Recognition opens the usual confirmation and never executes it. */
+internal fun HeroLine.endTurnOnly(): Boolean {
+    if (kind != MoveKind.FREE || thread != null) return false
+    val request = SceneResidents.normalizeName(words).lowercase().trimEnd('.', '!', '?', '…')
+    return request in setOf("завершаю ход", "завершить ход", "заканчиваю ход", "end turn", "end my turn", "i end my turn")
+}

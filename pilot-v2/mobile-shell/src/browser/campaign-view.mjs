@@ -1,3 +1,4 @@
+import {handsControls} from './campaign-hands.mjs';
 import {checkDevelopment,combatEntry,combatAnswer} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs';
@@ -175,6 +176,7 @@ function play(env) {
   if (client.view.parleyMind) return tacticalMindOffer(sheet,env);
   if (client.view.tacticalMind) return pending(sheet,env);
   windResults(sheet,env);
+  handsControls(sheet,env);
   const combat = openBattle(client.view);
   if (!combat) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);

@@ -33,6 +33,7 @@ internal data class PartyDecision(
     val rolls: List<ThrownFace>,
     val influence: InfluenceTerms? = null,
     val sneakOffer: Boolean? = null,
+    val hands: HandsChoice? = null,
 )
 
 @JvmRecord

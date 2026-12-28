@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a private synthetic V13 save, read it on V14, verify backup and optional live TACTIC.
+"""Generate a private synthetic V13 save, read it on V15, verify backup and optional live TACTIC.
 
 python3 -B campaign-fighter-upgrade.py OLD_DIST DIST NEW_OUTPUT [--live]
 Only --live reads AETHERION_AI_MODEL, AETHERION_AI_PORT and optional AETHERION_AI_KEY_FILE.
@@ -93,7 +93,7 @@ def upgrade(old, home, root, model):
     create_duel(p, root)
     result = wind["spend"](p, 2)
     p.checkpoint()
-    assert version(p.folder) == "14" and stored(p.folder)[0][:rev] == rows
+    assert version(p.folder) == "15" and stored(p.folder)[0][:rev] == rows
     backup, = (p.folder / "backups").glob("*.sqlite")
     with sqlite3.connect(backup.as_uri() + "?mode=ro", uri=True) as db:
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]

@@ -1,0 +1,963 @@
+{
+  "baseline": "0c3a2aa5c60deaa0f8e9c8d916678a5b74ced4c0",
+  "cleanBuildInputTree": "dca97b58ca59e802b09d0ac3ef585ba168956f2b",
+  "clientAndBrowserInputTree": "b8fa4bc6b759abc124dd3496b48121d5c6961f19",
+  "jarSha256": "682790700dda048ad776ed60c70103a076650b54eb45e243738b463004c0dc6b",
+  "zipSha256": "f9f6d01b5afe64dd75881b184b81ff80d2e8d656ffbd75f2885dff57a0fad21d",
+  "physicalPhone": false,
+  "humanTable": false,
+  "providerForSeed": "SCRIPTED",
+  "tests": {
+    "jvm": {
+      "arch-tests": {
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observer-projection": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "server-app": {
+        "tests": 901,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "core-rules": {
+        "tests": 209,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "ai-director": {
+        "tests": 154,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "catalog-store": {
+        "tests": 182,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "world-skin": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "mobile": {
+      "tests": 453,
+      "pass": 453,
+      "fail": 0,
+      "skipped": 0
+    },
+    "lan": {
+      "tests": 64,
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0
+    },
+    "i18n": {
+      "tests": 46,
+      "pass": 46,
+      "fail": 0,
+      "skipped": 0
+    },
+    "gradleCleanBuild": true,
+    "distribution": [
+      "unzip",
+      "python"
+    ],
+    "recall": true,
+    "skills": true,
+    "characterTables": true,
+    "spellConcentration": true,
+    "campaignTides": {
+      "stepsPassed": 25,
+      "jvms": 4,
+      "provider": "SCRIPTED"
+    },
+    "preFix": {
+      "newJourneyFailures": 2,
+      "newJourneyTotal": 2,
+      "mixedLanguageFailures": 3,
+      "mixedLanguageTotal": 4
+    },
+    "mutation": {
+      "shortRestRefillsHands": "DETECTED: CampaignHandsJourneyTest, expected 3 but was 5"
+    },
+    "initialSwitchIncident": {
+      "locale": "RU",
+      "width": 412,
+      "code": "net::ERR_NETWORK_CHANGED",
+      "sourceUnchanged": true,
+      "cleanRepeatsPassed": 2
+    }
+  },
+  "shots": {
+    "RU-390-normal-before-choice.png": "649075aa87c112dd73160f42da10c7257a606441af3efb7430500093ed478262",
+    "RU-390-normal-empty-choice.png": "7f5f23ddd53f515bdf6a8f1b48cbb73021cb7d18d02594e1f51de42773143154",
+    "RU-390-normal-explicit-choice.png": "8173c22e475337fcc588b2ea29f49ee9907485665eec6972c8b8ef5241f99ba2",
+    "RU-390-normal-handsClarify.png": "28a49b4c2778f0ad3c736604153c5e013b10f0b90a596673ed46b947e7541e58",
+    "RU-390-normal-healed-result.png": "1402be647af7d507a3339db7c9fec2920e6e0fb3302b54f92f91f879ff1e29cb",
+    "RU-390-normal-pool-and-cost.png": "a0599a8da3d3e56888c22f5d5caf947c7a5c8e6b628716c43714a155cf157b71",
+    "RU-390-normal-selfAskEND_TURN.png": "a18b272f48211c4fb5fdd2698cecfb5e86a72068c302614ab7e84beaedb96ad6",
+    "RU-412-normal-before-choice.png": "be49e615f9ac9e1e1023c89b1b6d5ea2c8a3a145f4c4737f83dea47c1523a8f4",
+    "RU-412-normal-empty-choice.png": "6a5aafc664eb0ac5d20a08956456d138071433f3609d38f1234fac1a6db5274c",
+    "RU-412-normal-explicit-choice.png": "1cac82b452ed4e033da7bf2b00df853c0e09d285277c67cbe0839312d13260be",
+    "RU-412-normal-handsClarify.png": "cf488025d782e42a2a1c4792a89e1438f24d4d38aaaf9cea51a0777ffb126dfb",
+    "RU-412-normal-healed-result.png": "3097fe24be3ef22b4f0894c37be8136c41cf7c3b04d5d9aa623b9e6bb292d133",
+    "RU-412-normal-pool-and-cost.png": "1fa0f89ca8dfaa7b0efab16762bb3cbcb9e524079bd7be9e6b80fa88cf6588a2",
+    "RU-412-normal-selfAskEND_TURN.png": "2207842a9c4d874865cca68bb7a0619a456e1245df0ae2ded038fb7866f0afc3",
+    "RU-390-lost-response-healed-result.png": "8f9431c018422bffbcd27ba7704a449a829ed3d58e324bf22f4fb09e02550370",
+    "RU-390-lost-response-lost-committed-response.png": "cca9e9ba2cf3dd1913723c881ad1ac1d0a7c1450aebd45043b9980179d255d3e",
+    "RU-412-lost-response-healed-result.png": "d4fb71ba2ab8d4b6e7c414b45f731c052534701e5efcfd05ca881a569cfacc61",
+    "RU-412-lost-response-lost-committed-response.png": "7e17bcadf234cdeb7f14de133aab6b5b2c3f724e4aa4376f5255aaa45d1f41cb",
+    "RU-390-normal-reopened-before-choice.png": "6881bec448b106184ba4e8f19a46a8fb227d601e093ef566a0af0821cab2f04b",
+    "RU-390-normal-result-after-jvm-restart.png": "1320111967ea938d224d0dab8ccde8ead88e582a1eafba6b7c92026bba2ff4da",
+    "RU-412-normal-result-after-jvm-restart.png": "4ff489b5c3e8b55a47986531a32a25765e409be0c79b44ab268ed2427ad26569",
+    "EN-390-normal-before-choice.png": "d06522a72c6458be66eb0363d43fa90fcce49b5f7e3db1f860ea9d525ea3f188",
+    "EN-390-normal-empty-choice.png": "e193f5679ae1d4aee75289bb2e42329750a2f1398028ec60f56112ad106581f1",
+    "EN-390-normal-explicit-choice.png": "7daf5f04208631b4a23248a39c8d3d91055a4234fa3a5a5ddecd9d94e01e045d",
+    "EN-390-normal-handsClarify.png": "49df3d4b0605391a5ee2fbc6702b49f44e38eff04fc453b2a496d119ec705651",
+    "EN-390-normal-healed-result.png": "047df455a8b86f3d8b6f66dc8570d1c3ac559972d42b62b4e6a7ac87084ff7a0",
+    "EN-390-normal-pool-and-cost.png": "720e301bfa88e76f301d67dd644cd325eeb2c2729d70bf1f275b6a96f061ba40",
+    "EN-390-normal-selfAskEND_TURN.png": "e439ac51dbc684b28ea1c3e52a68c266d6ac2a8517e1f63d727156ab5a5537f4",
+    "EN-412-normal-before-choice.png": "50c58031888f79e115fd1b394732093f21399232c2204d2fe453352e632d35f5",
+    "EN-412-normal-empty-choice.png": "7efec1d3255e958f06bef792ac7f0ca0a344fb694b0714ccfcec3b6e030bf59f",
+    "EN-412-normal-explicit-choice.png": "bcf3453cabccc79e8f4469deb36c3819fc48a7ff8b527533119fd078ac521112",
+    "EN-412-normal-handsClarify.png": "a7d46124e4285b557e068b2355bd66dca6fa2ac4ec2e6df9b62ee602e80e982e",
+    "EN-412-normal-healed-result.png": "bfb9c1354e5c96240423f09fb8d7e6e861b8de32bd444a8084cecb3a76b82ba4",
+    "EN-412-normal-pool-and-cost.png": "69e720ff7ac0149c5c6da28c646d4e09256e8bcccc7f01b69a9d2d37ed06d81b",
+    "EN-412-normal-selfAskEND_TURN.png": "7e1f5b35581e27961afb54acde3402f6ff0613b6b0df8d6482beb4df7219ae25",
+    "EN-390-lost-response-healed-result.png": "9978c23f3740b5be941fd04ae5edc383f0c988fc82ad806284db9bbeaf667dee",
+    "EN-390-lost-response-lost-committed-response.png": "9392083cda043903a96582d5d836667d701b1ac9b30f7bdf886e0984faf233a6",
+    "EN-412-lost-response-healed-result.png": "79adfa40430599872b1ce57e29fc8567cae9228aec4e2f969eeed8d346cef657",
+    "EN-412-lost-response-lost-committed-response.png": "b587ce5712d40e73fe8cd67398d0ffb2b21dab8001a7d8fab3d89f7f3e2b5cc6",
+    "EN-390-normal-reopened-before-choice.png": "35b0368ca5d76b2d80a042add58b3fce3428d8e05b41006d58e36d66f906092b",
+    "EN-390-normal-result-after-jvm-restart.png": "e06db5dac826a7816e191bc97493d0694a0247018f649e7ff91dba1eca973ce7",
+    "EN-390-normal-result-reopened.png": "74d45756227a9c86799c62682eaea70952fe8534960c1e4fed80b66eec67964c",
+    "EN-412-normal-result-after-jvm-restart.png": "7949fb71049bb661b689bd9b5e8dd5a64efd7a8d4e6712602df799eb34001c6b"
+  },
+  "captures": {
+    "RU-390-normal-before-choice.png": "RU-390-normal-before-choice.png",
+    "RU-390-normal-empty-choice.png": "RU-390-normal-empty-choice.png",
+    "RU-390-normal-explicit-choice.png": "RU-390-normal-explicit-choice.png",
+    "RU-390-normal-handsClarify.png": "RU-390-normal-handsClarify.png",
+    "RU-390-normal-healed-result.png": "RU-390-normal-healed-result.png",
+    "RU-390-normal-pool-and-cost.png": "RU-390-normal-pool-and-cost.png",
+    "RU-390-normal-selfAskEND_TURN.png": "RU-390-normal-selfAskEND_TURN.png",
+    "RU-412-normal-before-choice.png": "RU-412-normal-before-choice.png",
+    "RU-412-normal-empty-choice.png": "RU-412-normal-empty-choice.png",
+    "RU-412-normal-explicit-choice.png": "RU-412-normal-explicit-choice.png",
+    "RU-412-normal-handsClarify.png": "RU-412-normal-handsClarify.png",
+    "RU-412-normal-healed-result.png": "RU-412-normal-healed-result.png",
+    "RU-412-normal-pool-and-cost.png": "RU-412-normal-pool-and-cost.png",
+    "RU-412-normal-selfAskEND_TURN.png": "RU-412-normal-selfAskEND_TURN.png",
+    "RU-390-lost-response-before-choice.png": "RU-390-normal-before-choice.png",
+    "RU-390-lost-response-empty-choice.png": "RU-390-normal-empty-choice.png",
+    "RU-390-lost-response-explicit-choice.png": "RU-390-normal-explicit-choice.png",
+    "RU-390-lost-response-healed-result.png": "RU-390-lost-response-healed-result.png",
+    "RU-390-lost-response-lost-committed-response.png": "RU-390-lost-response-lost-committed-response.png",
+    "RU-390-lost-response-pool-and-cost.png": "RU-390-normal-pool-and-cost.png",
+    "RU-412-lost-response-before-choice.png": "RU-412-normal-before-choice.png",
+    "RU-412-lost-response-empty-choice.png": "RU-412-normal-empty-choice.png",
+    "RU-412-lost-response-explicit-choice.png": "RU-412-normal-explicit-choice.png",
+    "RU-412-lost-response-healed-result.png": "RU-412-lost-response-healed-result.png",
+    "RU-412-lost-response-lost-committed-response.png": "RU-412-lost-response-lost-committed-response.png",
+    "RU-412-lost-response-pool-and-cost.png": "RU-412-normal-pool-and-cost.png",
+    "RU-390-normal-reopened-before-choice.png": "RU-390-normal-reopened-before-choice.png",
+    "RU-390-normal-result-after-jvm-restart.png": "RU-390-normal-result-after-jvm-restart.png",
+    "RU-390-normal-result-after-reload.png": "RU-390-normal-result-after-jvm-restart.png",
+    "RU-390-normal-result-reopened.png": "RU-390-lost-response-healed-result.png",
+    "RU-412-normal-reopened-before-choice.png": "RU-412-normal-before-choice.png",
+    "RU-412-normal-result-after-jvm-restart.png": "RU-412-normal-result-after-jvm-restart.png",
+    "RU-412-normal-result-after-reload.png": "RU-412-normal-result-after-jvm-restart.png",
+    "RU-412-normal-result-reopened.png": "RU-412-normal-result-after-jvm-restart.png",
+    "RU-390-lost-response-reopened-before-choice.png": "RU-390-normal-reopened-before-choice.png",
+    "RU-390-lost-response-result-after-jvm-restart.png": "RU-390-normal-result-after-jvm-restart.png",
+    "RU-390-lost-response-result-after-reload.png": "RU-390-lost-response-healed-result.png",
+    "RU-390-lost-response-result-reopened.png": "RU-390-lost-response-healed-result.png",
+    "RU-412-lost-response-reopened-before-choice.png": "RU-412-normal-before-choice.png",
+    "RU-412-lost-response-result-after-jvm-restart.png": "RU-412-normal-result-after-jvm-restart.png",
+    "RU-412-lost-response-result-after-reload.png": "RU-412-normal-result-after-jvm-restart.png",
+    "RU-412-lost-response-result-reopened.png": "RU-412-normal-result-after-jvm-restart.png",
+    "EN-390-normal-before-choice.png": "EN-390-normal-before-choice.png",
+    "EN-390-normal-empty-choice.png": "EN-390-normal-empty-choice.png",
+    "EN-390-normal-explicit-choice.png": "EN-390-normal-explicit-choice.png",
+    "EN-390-normal-handsClarify.png": "EN-390-normal-handsClarify.png",
+    "EN-390-normal-healed-result.png": "EN-390-normal-healed-result.png",
+    "EN-390-normal-pool-and-cost.png": "EN-390-normal-pool-and-cost.png",
+    "EN-390-normal-selfAskEND_TURN.png": "EN-390-normal-selfAskEND_TURN.png",
+    "EN-412-normal-before-choice.png": "EN-412-normal-before-choice.png",
+    "EN-412-normal-empty-choice.png": "EN-412-normal-empty-choice.png",
+    "EN-412-normal-explicit-choice.png": "EN-412-normal-explicit-choice.png",
+    "EN-412-normal-handsClarify.png": "EN-412-normal-handsClarify.png",
+    "EN-412-normal-healed-result.png": "EN-412-normal-healed-result.png",
+    "EN-412-normal-pool-and-cost.png": "EN-412-normal-pool-and-cost.png",
+    "EN-412-normal-selfAskEND_TURN.png": "EN-412-normal-selfAskEND_TURN.png",
+    "EN-390-lost-response-before-choice.png": "EN-390-normal-before-choice.png",
+    "EN-390-lost-response-empty-choice.png": "EN-390-normal-empty-choice.png",
+    "EN-390-lost-response-explicit-choice.png": "EN-390-normal-explicit-choice.png",
+    "EN-390-lost-response-healed-result.png": "EN-390-lost-response-healed-result.png",
+    "EN-390-lost-response-lost-committed-response.png": "EN-390-lost-response-lost-committed-response.png",
+    "EN-390-lost-response-pool-and-cost.png": "EN-390-normal-pool-and-cost.png",
+    "EN-412-lost-response-before-choice.png": "EN-412-normal-before-choice.png",
+    "EN-412-lost-response-empty-choice.png": "EN-412-normal-empty-choice.png",
+    "EN-412-lost-response-explicit-choice.png": "EN-412-normal-explicit-choice.png",
+    "EN-412-lost-response-healed-result.png": "EN-412-lost-response-healed-result.png",
+    "EN-412-lost-response-lost-committed-response.png": "EN-412-lost-response-lost-committed-response.png",
+    "EN-412-lost-response-pool-and-cost.png": "EN-412-normal-pool-and-cost.png",
+    "EN-390-normal-reopened-before-choice.png": "EN-390-normal-reopened-before-choice.png",
+    "EN-390-normal-result-after-jvm-restart.png": "EN-390-normal-result-after-jvm-restart.png",
+    "EN-390-normal-result-after-reload.png": "EN-390-normal-result-after-jvm-restart.png",
+    "EN-390-normal-result-reopened.png": "EN-390-normal-result-reopened.png",
+    "EN-412-normal-reopened-before-choice.png": "EN-412-normal-before-choice.png",
+    "EN-412-normal-result-after-jvm-restart.png": "EN-412-normal-result-after-jvm-restart.png",
+    "EN-412-normal-result-after-reload.png": "EN-412-normal-result-after-jvm-restart.png",
+    "EN-412-normal-result-reopened.png": "EN-412-normal-result-after-jvm-restart.png",
+    "EN-390-lost-response-reopened-before-choice.png": "EN-390-normal-reopened-before-choice.png",
+    "EN-390-lost-response-result-after-jvm-restart.png": "EN-390-normal-result-after-jvm-restart.png",
+    "EN-390-lost-response-result-after-reload.png": "EN-390-normal-result-reopened.png",
+    "EN-390-lost-response-result-reopened.png": "EN-390-normal-result-reopened.png",
+    "EN-412-lost-response-reopened-before-choice.png": "EN-412-normal-before-choice.png",
+    "EN-412-lost-response-result-after-jvm-restart.png": "EN-412-normal-result-after-jvm-restart.png",
+    "EN-412-lost-response-result-after-reload.png": "EN-412-normal-result-after-jvm-restart.png",
+    "EN-412-lost-response-result-reopened.png": "EN-412-normal-result-after-jvm-restart.png"
+  },
+  "locales": {
+    "RU": {
+      "pending": {
+        "provider": "SCRIPTED",
+        "playerController": "SCRIPTED",
+        "locale": "RU",
+        "stage": "WOUNDED_ALLY_BEFORE_EXPLICIT_LAY_ON_HANDS",
+        "reconstructedRevisions": 23,
+        "actualNpcAttacks": [
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 9
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          },
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 17
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          }
+        ],
+        "allyMissingHp": 1
+      },
+      "branches": [
+        {
+          "target": "p2",
+          "result": {
+            "target": "Орен",
+            "healed": 1,
+            "spent": 1,
+            "cleansed": false
+          },
+          "peaceful": {
+            "target": "Орен",
+            "healed": 0,
+            "spent": 1,
+            "cleansed": false
+          },
+          "noCarriedBonusGate": true,
+          "shortRestPreserves": true,
+          "longRestRecovers": true,
+          "handoffPrivacy": true,
+          "reconstructedRevisions": 41,
+          "streamProcesses": 11
+        },
+        {
+          "target": "p1",
+          "result": {
+            "target": "Тая",
+            "healed": 0,
+            "spent": 1,
+            "cleansed": false
+          },
+          "reconstructedRevisions": 25
+        }
+      ],
+      "browser": [
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "normal",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": false,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [],
+          "screenshots": [
+            "RU-390-normal-pool-and-cost.png",
+            "RU-390-normal-before-choice.png",
+            "RU-390-normal-empty-choice.png",
+            "RU-390-normal-reopened-before-choice.png",
+            "RU-390-normal-explicit-choice.png",
+            "RU-390-normal-healed-result.png",
+            "RU-390-normal-result-after-reload.png",
+            "RU-390-normal-result-reopened.png",
+            "RU-390-normal-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "1b63dc82b70adb5f726c0d7f25ac91684507618a75464a6fa394cd88d23c6efc",
+            "eventCount": 24,
+            "eventTrailSha256": "43c77005be343683386d488f1a49bc7e73323954445857e1bd2cc99b79c2b563",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "lost-committed-response-retry",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS",
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": true,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [
+            {
+              "path": "/api/campaign",
+              "error": "net::ERR_CONNECTION_RESET"
+            }
+          ],
+          "screenshots": [
+            "RU-390-lost-response-pool-and-cost.png",
+            "RU-390-lost-response-before-choice.png",
+            "RU-390-lost-response-empty-choice.png",
+            "RU-390-lost-response-reopened-before-choice.png",
+            "RU-390-lost-response-explicit-choice.png",
+            "RU-390-lost-response-lost-committed-response.png",
+            "RU-390-lost-response-healed-result.png",
+            "RU-390-lost-response-result-after-reload.png",
+            "RU-390-lost-response-result-reopened.png",
+            "RU-390-lost-response-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "61823b43db69c9df838871de21ac73f630ad188759f572dedd4f93fc7bcde1c1",
+            "eventCount": 24,
+            "eventTrailSha256": "876852f45753649efd8ade7dc077fbb20a179793366cb9ea6ff81b3c7423cb03",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "normal",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": false,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [],
+          "screenshots": [
+            "RU-412-normal-pool-and-cost.png",
+            "RU-412-normal-before-choice.png",
+            "RU-412-normal-empty-choice.png",
+            "RU-412-normal-reopened-before-choice.png",
+            "RU-412-normal-explicit-choice.png",
+            "RU-412-normal-healed-result.png",
+            "RU-412-normal-result-after-reload.png",
+            "RU-412-normal-result-reopened.png",
+            "RU-412-normal-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "b33e6bfc51c8ad76895f8ea6313a0c4374c9ea35be20df453671f7cdd52259b8",
+            "eventCount": 24,
+            "eventTrailSha256": "0bf578361d8aebe9a984edc49555dd6246257e030127622620f2429f7fa66d35",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "RU",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "lost-committed-response-retry",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS",
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": true,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [
+            {
+              "path": "/api/campaign",
+              "error": "net::ERR_CONNECTION_RESET"
+            }
+          ],
+          "screenshots": [
+            "RU-412-lost-response-pool-and-cost.png",
+            "RU-412-lost-response-before-choice.png",
+            "RU-412-lost-response-empty-choice.png",
+            "RU-412-lost-response-reopened-before-choice.png",
+            "RU-412-lost-response-explicit-choice.png",
+            "RU-412-lost-response-lost-committed-response.png",
+            "RU-412-lost-response-healed-result.png",
+            "RU-412-lost-response-result-after-reload.png",
+            "RU-412-lost-response-result-reopened.png",
+            "RU-412-lost-response-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "0960938ef1bb0ea897d5909c7d31a442bdcb6a94beeda76d6f2285d47525cf0c",
+            "eventCount": 24,
+            "eventTrailSha256": "38a9d6469467032f78de8b6bc783b258f29a8855dea5045a4820e30622536f35",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        }
+      ],
+      "languageSwitch": [
+        {
+          "locale": "RU",
+          "width": 390,
+          "switchedAndRestored": true,
+          "ordersExecuted": 0,
+          "modelCalls": 0,
+          "screenshots": [
+            "RU-390-normal-handsClarify.png",
+            "RU-390-normal-selfAskEND_TURN.png"
+          ]
+        },
+        {
+          "locale": "RU",
+          "width": 412,
+          "switchedAndRestored": true,
+          "ordersExecuted": 0,
+          "modelCalls": 0,
+          "screenshots": [
+            "RU-412-normal-handsClarify.png",
+            "RU-412-normal-selfAskEND_TURN.png"
+          ]
+        }
+      ],
+      "choiceProviderCalls": 0,
+      "sourceUnchanged": true
+    },
+    "EN": {
+      "pending": {
+        "provider": "SCRIPTED",
+        "playerController": "SCRIPTED",
+        "locale": "EN",
+        "stage": "WOUNDED_ALLY_BEFORE_EXPLICIT_LAY_ON_HANDS",
+        "reconstructedRevisions": 34,
+        "actualNpcAttacks": [
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 1
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          },
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 3
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          },
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 6
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          },
+          {
+            "owner": "resident:opening",
+            "key": "STRIKE:p2",
+            "rolls": [
+              {
+                "sides": 20,
+                "result": 20
+              }
+            ],
+            "influence": null,
+            "sneakOffer": null,
+            "hands": null
+          }
+        ],
+        "allyMissingHp": 1
+      },
+      "branches": [
+        {
+          "target": "p2",
+          "result": {
+            "target": "Oren",
+            "healed": 1,
+            "spent": 1,
+            "cleansed": false
+          },
+          "peaceful": {
+            "target": "Oren",
+            "healed": 0,
+            "spent": 1,
+            "cleansed": false
+          },
+          "noCarriedBonusGate": true,
+          "shortRestPreserves": true,
+          "longRestRecovers": true,
+          "handoffPrivacy": true,
+          "reconstructedRevisions": 56,
+          "streamProcesses": 11
+        },
+        {
+          "target": "p1",
+          "result": {
+            "target": "Taya",
+            "healed": 0,
+            "spent": 1,
+            "cleansed": false
+          },
+          "reconstructedRevisions": 36
+        }
+      ],
+      "browser": [
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "normal",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": false,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [],
+          "screenshots": [
+            "EN-390-normal-pool-and-cost.png",
+            "EN-390-normal-before-choice.png",
+            "EN-390-normal-empty-choice.png",
+            "EN-390-normal-reopened-before-choice.png",
+            "EN-390-normal-explicit-choice.png",
+            "EN-390-normal-healed-result.png",
+            "EN-390-normal-result-after-reload.png",
+            "EN-390-normal-result-reopened.png",
+            "EN-390-normal-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "0468850a820dfddcbde4fa1e26cc6075b51ece2c3dc745a424abde473836599b",
+            "eventCount": 35,
+            "eventTrailSha256": "56147cb6fa085a7d098ca11b33966b655b5b5f7a1d918ebe446b670e33babb8b",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "branch": "lost-committed-response-retry",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS",
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": true,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [
+            {
+              "path": "/api/campaign",
+              "error": "net::ERR_CONNECTION_RESET"
+            }
+          ],
+          "screenshots": [
+            "EN-390-lost-response-pool-and-cost.png",
+            "EN-390-lost-response-before-choice.png",
+            "EN-390-lost-response-empty-choice.png",
+            "EN-390-lost-response-reopened-before-choice.png",
+            "EN-390-lost-response-explicit-choice.png",
+            "EN-390-lost-response-lost-committed-response.png",
+            "EN-390-lost-response-healed-result.png",
+            "EN-390-lost-response-result-after-reload.png",
+            "EN-390-lost-response-result-reopened.png",
+            "EN-390-lost-response-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "077f0601a05f6ea63cefa6a6815f426f18fc69790f366553323462b33431d910",
+            "eventCount": 35,
+            "eventTrailSha256": "6f8c4cd4d6a219565094643a2d9087d5fe689c6666431cd91a1f1f1936cb9bd1",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "normal",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": false,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [],
+          "screenshots": [
+            "EN-412-normal-pool-and-cost.png",
+            "EN-412-normal-before-choice.png",
+            "EN-412-normal-empty-choice.png",
+            "EN-412-normal-reopened-before-choice.png",
+            "EN-412-normal-explicit-choice.png",
+            "EN-412-normal-healed-result.png",
+            "EN-412-normal-result-after-reload.png",
+            "EN-412-normal-result-reopened.png",
+            "EN-412-normal-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "df571fa13d5978f2580958d1a77e91b2733f654cfee45e22deb9b35e8dbc0330",
+            "eventCount": 35,
+            "eventTrailSha256": "be97317b2a8ad036b0973b2d31386fd30d763493d720159e2c046d941eff029e",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        },
+        {
+          "locale": "EN",
+          "viewport": {
+            "width": 412,
+            "height": 915
+          },
+          "branch": "lost-committed-response-retry",
+          "explicitTarget": true,
+          "explicitPoints": true,
+          "cancelDoesNotSpend": true,
+          "renderDoesNotPost": true,
+          "positiveHealing": {
+            "spent": 2,
+            "healed": 1,
+            "cleansed": false,
+            "bonusActionSpent": true,
+            "noDice": true
+          },
+          "writes": [
+            "LAY_ON_HANDS",
+            "LAY_ON_HANDS"
+          ],
+          "logicalWrites": 1,
+          "sameOperationRetry": true,
+          "staleRevisionRejected": true,
+          "currentSpentBonusRejected": true,
+          "reload": true,
+          "reopened": true,
+          "jvmRestart": true,
+          "exactReceipt": true,
+          "noDoubleDebit": true,
+          "mixedLocale": false,
+          "expectedNetworkFailures": [
+            {
+              "path": "/api/campaign",
+              "error": "net::ERR_CONNECTION_RESET"
+            }
+          ],
+          "screenshots": [
+            "EN-412-lost-response-pool-and-cost.png",
+            "EN-412-lost-response-before-choice.png",
+            "EN-412-lost-response-empty-choice.png",
+            "EN-412-lost-response-reopened-before-choice.png",
+            "EN-412-lost-response-explicit-choice.png",
+            "EN-412-lost-response-lost-committed-response.png",
+            "EN-412-lost-response-healed-result.png",
+            "EN-412-lost-response-result-after-reload.png",
+            "EN-412-lost-response-result-reopened.png",
+            "EN-412-lost-response-result-after-jvm-restart.png"
+          ],
+          "sqlite": {
+            "payloadSha256": "1d714acda371c3ffa816b6c7ffa45a99c65c4d6eaea06ed0b4674abe501aa564",
+            "eventCount": 35,
+            "eventTrailSha256": "4bd8f8b6d8888c97ca7626380c3c36071bd7a73b03b671b4e3b84f5b47a0e2d5",
+            "integrity": true,
+            "foreignKeys": true
+          }
+        }
+      ],
+      "languageSwitch": [
+        {
+          "locale": "EN",
+          "width": 390,
+          "switchedAndRestored": true,
+          "ordersExecuted": 0,
+          "modelCalls": 0,
+          "screenshots": [
+            "EN-390-normal-handsClarify.png",
+            "EN-390-normal-selfAskEND_TURN.png"
+          ]
+        },
+        {
+          "locale": "EN",
+          "width": 412,
+          "switchedAndRestored": true,
+          "ordersExecuted": 0,
+          "modelCalls": 0,
+          "screenshots": [
+            "EN-412-normal-handsClarify.png",
+            "EN-412-normal-selfAskEND_TURN.png"
+          ]
+        }
+      ],
+      "choiceProviderCalls": 0,
+      "sourceUnchanged": true
+    }
+  },
+  "liveSpeech": {
+    "local": {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "cases": [
+        {
+          "unchanged": true,
+          "handAdvice": true,
+          "seconds": 0.8
+        },
+        {
+          "unchanged": true,
+          "handAdvice": true,
+          "seconds": 0.3
+        },
+        {
+          "unchanged": true,
+          "handAdvice": false,
+          "seconds": 0.23
+        }
+      ],
+      "calls": [],
+      "restartExact": true,
+      "positiveCalls": [
+        "TACTIC"
+      ],
+      "positive": {
+        "pending": true,
+        "recipient": "OPENING",
+        "ceasefire": true
+      },
+      "verifiedRevisions": 25
+    },
+    "cluster": {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "cases": [
+        {
+          "unchanged": true,
+          "handAdvice": true,
+          "seconds": 0.74
+        },
+        {
+          "unchanged": true,
+          "handAdvice": true,
+          "seconds": 0.28
+        },
+        {
+          "unchanged": true,
+          "handAdvice": false,
+          "seconds": 0.3
+        }
+      ],
+      "calls": [],
+      "restartExact": true,
+      "positiveCalls": [
+        "TACTIC"
+      ],
+      "positive": {
+        "pending": true,
+        "recipient": "OPENING",
+        "ceasefire": true
+      },
+      "verifiedRevisions": 25
+    }
+  }
+}

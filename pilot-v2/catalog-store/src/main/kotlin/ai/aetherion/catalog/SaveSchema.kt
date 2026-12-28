@@ -59,8 +59,8 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     val current = info.current()?.version?.version?.toIntOrNull() ?: return false
-    if (current !in 1..13) return false
-    return pending == ((current + 1)..14).map(Int::toString)
+    if (current !in 1..14) return false
+    return pending == ((current + 1)..15).map(Int::toString)
 }
 
 private fun validateDeferredSchema(url: String, flyway: Flyway) {
@@ -112,11 +112,12 @@ internal fun hasCampaignWorkHistory(connection: Connection): Boolean = connectio
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_work_result'",
 ).use { query -> query.executeQuery().use { it.next() } }
 
-internal fun hasCampaignSecondWindHistory(connection: Connection): Boolean {
+internal fun hasCampaignHandsHistory(connection: Connection): Boolean {
     if (!hasCampaignHistory(connection)) return false
     return connection.prepareStatement(
-        "SELECT 1 WHERE (SELECT count(*) FROM campaign_verbs WHERE verb IN ('SECOND_WIND','TACTICAL_MIND')) = 2 AND EXISTS " +
-            "(SELECT 1 FROM flyway_schema_history WHERE version = '14' AND success = 1)",
+        "SELECT 1 WHERE (SELECT count(*) FROM campaign_verbs WHERE verb IN ('SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS')) = 3 " +
+            "AND EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '15' AND success = 1) " +
+            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_hands_input')",
     ).use { query ->
         query.executeQuery().use { it.next() }
     }

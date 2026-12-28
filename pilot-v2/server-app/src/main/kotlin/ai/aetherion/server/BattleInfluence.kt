@@ -28,6 +28,7 @@ internal fun ObjectNode.influenceFields(encode: Boolean) {
         if (encode && it.path("influence").isNull) it.remove("influence")
         if (!encode && !it.has("influence")) it.putNull("influence")
         it.sneakField(encode)
+        it.handsField(encode)
     }
 }
 
@@ -61,7 +62,7 @@ internal fun CampaignBattleFrame.influence(
 internal fun CampaignBattleFrame.afterOrder(key: String): CampaignBattleFrame {
     val nonHostile = setOf(
         "END_TURN", "STAND", "APPROACH", "RETREAT", "DISENGAGE", "DASH", "DODGE", "DECLINE", "CURE", "HEALING_WORD",
-        "SECOND_WIND", "ACTION_SURGE",
+        "SECOND_WIND", "ACTION_SURGE", "LAY_ON_HANDS",
     )
     return if (willing.isEmpty() || key.substringBefore(':') in nonHostile) this else copy(willing = emptySet())
 }
@@ -99,4 +100,26 @@ internal fun CampaignSessionV2.influenceTargets(frame: CampaignBattleFrame, line
             put("PEACE:" + key.instance, target)
         }
     }
+}
+
+internal fun CampaignBattleFrame.duelInfluence(
+    sheet: CharacterSheet,
+    profile: CampaignBattleProfile,
+    opponent: ResidentKey,
+    step: BattleDecision,
+    previous: BattleDecision?,
+    combat: CombatEngine,
+    dice: ai.aetherion.rules.DicePort,
+): CampaignBattleFrame {
+    val terms = requireNotNull(step.influence)
+    require(pendingSneak == null && terms.recipient == opponent)
+    val after = if (step.order == BattleOrder.INFLUENCE_MIND) {
+        require(previous?.order == BattleOrder.INFLUENCE && previous.influence == terms)
+        require(previous.rolls.any { it.sides == 20 })
+        influenceMind(sheet, terms, profile.npc, dice)
+    } else {
+        require(step.order == BattleOrder.INFLUENCE)
+        influence(combat, profile, sheet, terms, profile.npc)
+    }
+    return after.copy(truce = profile.npc in after.willing)
 }

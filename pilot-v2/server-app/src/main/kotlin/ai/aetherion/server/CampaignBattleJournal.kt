@@ -11,6 +11,7 @@ internal enum class BattleOrder {
     CURE_SELF,
     SECOND_WIND,
     ACTION_SURGE,
+    LAY_ON_HANDS,
     SNEAK_ATTACK,
     SKIP_SNEAK,
     WEAPON,
@@ -55,6 +56,7 @@ internal data class BattleDecision(
     val rolls: List<ThrownFace>,
     val influence: InfluenceTerms? = null,
     val sneakOffer: Boolean? = null,
+    val hands: HandsChoice? = null,
 )
 
 internal data class BattleOutcome(

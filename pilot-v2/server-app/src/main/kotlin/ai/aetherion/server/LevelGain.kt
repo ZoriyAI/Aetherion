@@ -29,6 +29,7 @@ internal data class LevelGain(val face: Int?, val gain: Int) {
             maxHp = Math.addExact(actor.maxHp, gain),
             availableHitDice = actor.availableHitDice + sheet.hitDie.value,
             slots = CharacterLevelSlots.advance(sheet, actor),
+            resources = actor.advancedHands(sheet),
         )
     }
 

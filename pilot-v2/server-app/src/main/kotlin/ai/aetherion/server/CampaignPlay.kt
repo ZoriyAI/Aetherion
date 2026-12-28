@@ -22,7 +22,7 @@ internal class CampaignPlay(
 
     fun prepare(id: CampaignId, current: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
         if (cmd.verb == CampaignVerb.CONTINUE) return prepareMove(id, current, cmd)
-        val state = current.copy(windResult = null, mindResult = null, parleyMindRevision = null)
+        val state = current.copy(handsResult = null, windResult = null, mindResult = null, parleyMindRevision = null)
         return when {
             state.parleyMind != null -> { -> state.decideParleyMind(engine, cmd) }
             state.tacticalMind != null -> { -> state.decideMind(cmd, state.sheet(engine.armorTable), dice) }
@@ -55,6 +55,7 @@ internal class CampaignPlay(
         if (state.parleys?.pending != null) return ParleyDirector(engine, director).prepare(state, cmd)
         if (state.pack?.offer != null || cmd.verb == CampaignVerb.GEAR) return { state.changeGear(cmd, engine) }
         if (state.rally != null) return { state.answerInvitation(cmd, engine) }
+        if (cmd.verb == CampaignVerb.LAY_ON_HANDS) return { state.placeHands(cmd, engine, catalog) }
         val party = state.groupEncounter(engine)
         if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
         return outsideParty(id, state, cmd)

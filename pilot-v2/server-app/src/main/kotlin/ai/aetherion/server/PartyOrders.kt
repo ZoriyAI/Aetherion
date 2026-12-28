@@ -51,6 +51,10 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
             return game.copy(base = game.base.copy(answer = answer))
         }
         require(line.kind == MoveKind.FREE)
+        game.handsClarification(line, language)?.let { return it }
+        if (line.endTurnOnly() && BattleOrder.END_TURN.name in current.legal) {
+            return clarifyOrder(game, language, BattleOrder.END_TURN.name)
+        }
         val targets = game.influenceTargets(current.frame, line)
         val proposal = game.reviewFighterOrder(line, choose(game, current, line, targets))
         game.sneakClarification(line, language)?.let { return it }

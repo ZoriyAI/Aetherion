@@ -174,7 +174,7 @@ def choose(p, index):
 def history_hash(tree):
     # CampaignDelta.hash preserves embedded order and orders optional root sections.
     ordered = dict(tree)
-    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks tacticalMind windResult mindResult parleyMind parleyMindRevision".split():
+    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare".split():
         if key in ordered:
             ordered[key] = ordered.pop(key)
     return hashlib.sha256(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
@@ -182,7 +182,7 @@ def history_hash(tree):
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
+    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
     for key in ("training", "spells"):
@@ -192,7 +192,16 @@ def history_snapshot(snapshot):
     # A real term or position (including position zero) must still compare exactly.
     for encounter in ("battle", "party"):
         for decision in (tree.get(encounter) or {}).get("decisions", []):
-            for key in ("influence", "sneakOffer"):
+            marker = decision.get("sneakOffer")
+            assert marker is None or marker is True, "Malformed persisted Sneak Attack offer"
+            hands = decision.get("hands")
+            assert (decision.get("key", decision.get("order")) == "LAY_ON_HANDS") == (hands is not None), "Hands payload/order mismatch"
+            if hands is not None:
+                assert type(hands) is dict and set(hands) == {"target", "points", "cleanse"}, "Malformed persisted hands fields"
+                assert type(hands["target"]) is str and hands["target"], "Malformed persisted hands target"
+                assert type(hands["points"]) is int and 0 <= hands["points"] <= 100, "Malformed persisted hands points"
+                assert type(hands["cleanse"]) is bool and 1 <= hands["points"] + (5 if hands["cleanse"] else 0) <= 100, "Malformed persisted hands cost"
+            for key in ("influence", "sneakOffer", "hands"):
                 if key in decision and decision[key] is None:
                     decision.pop(key)
     market = tree.get("market") or {}
@@ -209,7 +218,7 @@ def history(p, awards):
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
     assert [r[2] for r in rows] == list(range(1, len(rows) + 1))
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("14",)
+        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("15",)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()

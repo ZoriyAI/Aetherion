@@ -36,6 +36,7 @@ internal enum class CampaignVerb {
     FINALE,
     GROWTH,
     SECOND_WIND,
+    LAY_ON_HANDS,
     TACTICAL_MIND,
 }
 

@@ -71,6 +71,7 @@ internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: Ba
     party = null,
     replayGear = null,
     growth = growth?.afterEncounterChange(),
+    aftercare = null,
     activity = null,
     actors = actors + (base.active to result.actor),
     residents = residents.observe(result),

@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import java.util.HexFormat
 
 private val recentOptional = listOf(
-    "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision",
+    "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
     "remarks", "growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
 )
 private val nullableSections = recentOptional + listOf("pack", "replayGear", "party", "rally")
@@ -81,7 +81,7 @@ internal object CampaignDelta {
         val sections = listOf(
             "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
             "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth", "remarks",
-            "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision",
+            "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
         )
         for (name in sections) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }

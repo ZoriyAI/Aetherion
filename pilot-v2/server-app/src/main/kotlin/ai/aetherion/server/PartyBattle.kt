@@ -34,8 +34,9 @@ internal class PartyBattle(
         for (step in log.decisions) {
             require(step.owner == frame.next.raw)
             step.requireMindPredecessor(previous)
+            requireHandsDecision(step.key, step.hands, step.influence, step.sneakOffer, step.rolls)
             val active = frame.copy(offerSneak = step.sneakOffer == true)
-            frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence) }.replayedOffer(step.sneakOffer)
+            frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence, step.hands) }.replayedOffer(step.sneakOffer)
             previous = step
             if (turn.last().order != frame.order) turn.clear()
             turn.add(frame)
@@ -43,15 +44,22 @@ internal class PartyBattle(
         return summary(log, actors, frame).copy(turnFrames = turn.toList())
     }
 
-    fun act(game: CampaignSessionV2, before: PartyResult, key: String, terms: InfluenceTerms? = null): PartyResult {
+    fun act(
+        game: CampaignSessionV2,
+        before: PartyResult,
+        key: String,
+        terms: InfluenceTerms? = null,
+        hands: HandsChoice? = null,
+    ): PartyResult {
         val log = before.journal
-        val decision = PartyDecision(before.frame.next.raw, key, emptyList(), terms)
+        val decision = PartyDecision(before.frame.next.raw, key, emptyList(), terms, hands = hands)
         decision.requireMindPredecessor(log.decisions.lastOrNull())
-        if (key == "INFLUENCE_MIND") require(before.frame == resume(game, log).frame)
+        requireHandsDecision(key, hands, terms, null, emptyList())
+        if (key == "INFLUENCE_MIND" || hands != null) require(before.frame == resume(game, log).frame)
         val actors = formation(game, log.challenge, log.initialHp)
         val faces = mutableListOf<ThrownFace>()
         val active = before.frame.copy(offerSneak = true)
-        val after = actors.play(active, key, engine.recording(faces), terms).copy(offerSneak = false)
+        val after = actors.play(active, key, engine.recording(faces), terms, hands).copy(offerSneak = false)
         val recorded = decision.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
         return summary(log.copy(decisions = log.decisions + recorded), actors, after).copy(turnFrames = turn)
@@ -145,9 +153,13 @@ private class PartyField(
         add("DECLINE")
     }
 
-    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?): CampaignBattleFrame {
+    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
         val combat = engine(dice)
         require(outcome(frame) == null)
+        if (hands != null) {
+            require(key == BattleOrder.LAY_ON_HANDS.name && terms == null)
+            return frame.layOnHands(requireNotNull(sheets[frame.next]), combat, ActorId(hands.target), hands)
+        }
         if (terms != null) {
             require(frame.pendingSneak == null)
             if (key == "INFLUENCE_MIND") {
