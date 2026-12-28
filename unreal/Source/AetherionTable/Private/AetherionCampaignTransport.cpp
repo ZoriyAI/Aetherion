@@ -69,6 +69,54 @@ namespace
   return SlotName() + TEXT("_") + FMD5::HashAnsiString(*Origin);
  }
  FText Ui(const TCHAR* Key) { return UAetherionUiLibrary::UiText(TEXT("ST_UI_Common"), Key); }
+ FText Simple(const TCHAR* Key) { return UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), FString(TEXT("TableSimple")) + Key); }
+ FText SimpleFormat(const TCHAR* Key, const TCHAR* Arg, const FText& Value)
+ {
+  FFormatNamedArguments Args;
+  Args.Add(Arg, Value);
+  return FText::Format(Simple(Key), Args);
+ }
+ FString LabelKey(const FString& Prefix, const FString& Key)
+ {
+  FString Result = Prefix;
+  for (TCHAR Character : Key)
+  {
+   if ((Character >= 'A' && Character <= 'Z') || (Character >= 'a' && Character <= 'z') ||
+    (Character >= '0' && Character <= '9')) Result.AppendChar(Character);
+   else Result += FString::Printf(TEXT("X%02X"), static_cast<uint32>(Character));
+  }
+  return Result;
+ }
+ FText BattleLabel(const FString& Order, const TMap<FString, FString>& Members)
+ {
+  FString Action, Target;
+  if (!Order.Split(TEXT(":"), &Action, &Target)) Action = Order;
+  const FString Key = LabelKey(TEXT("TableAction"), Action);
+  const FString* Name = Members.Find(Target);
+  // Only use keys present in the generated table. Unknown orders remain explicitly labelled.
+  FText Text;
+  static const TSet<FString> Known = {
+   TEXT("STRIKE"), TEXT("CURE_SELF"), TEXT("SECOND_WIND"), TEXT("ACTION_SURGE"), TEXT("LAY_ON_HANDS"),
+   TEXT("SNEAK_ATTACK"), TEXT("SKIP_SNEAK"), TEXT("WEAPON"), TEXT("WEAPON_2H"), TEXT("APPROACH"),
+   TEXT("RETREAT"), TEXT("DISENGAGE"), TEXT("DASH"), TEXT("DODGE"), TEXT("CUNNING_DASH"),
+   TEXT("CUNNING_DISENGAGE"), TEXT("PATIENT_DEFENSE"), TEXT("PATIENT_DEFENSE_FOCUS"), TEXT("STEP_OF_WIND"),
+   TEXT("STEP_OF_WIND_FOCUS"), TEXT("END_TURN"), TEXT("ACCEPT"), TEXT("DECLINE"), TEXT("DEATH_SAVE"),
+   TEXT("CONCENTRATION_SAVE"), TEXT("STAND"), TEXT("TRUCE"), TEXT("INFLUENCE"), TEXT("INFLUENCE_MIND"),
+   TEXT("HEALING_WORD"), TEXT("FIRE_BOLT"), TEXT("ELDRITCH_BLAST"), TEXT("POISON_SPRAY"), TEXT("SACRED_FLAME"),
+   TEXT("CURE"), TEXT("SAP"), TEXT("VEX"), TEXT("SLOW"), TEXT("TOPPLE"), TEXT("PUSH5"), TEXT("PUSH10"),
+   TEXT("SAP_2H"), TEXT("TOPPLE_2H"), TEXT("PUSH5_2H"), TEXT("PUSH10_2H")
+  };
+  Text = Known.Contains(Action) ? UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), Key) :
+   UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), TEXT("TableActionOther"));
+  if (!Target.IsEmpty() && Name)
+  {
+   FFormatNamedArguments Args;
+   Args.Add(TEXT("Action"), Text);
+   Args.Add(TEXT("Target"), FText::AsCultureInvariant(*Name));
+   return FText::Format(UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), TEXT("TableActionTarget")), Args);
+  }
+  return Text;
+ }
 }
 
 void UAetherionCampaignTransport::Initialize(FSubsystemCollectionBase& Collection)
@@ -145,6 +193,9 @@ void UAetherionCampaignTransport::Connect(const FString& InOrigin)
   bHasCampaign = false;
   bCanSpeak = false;
   bBattleActive = false;
+  bCanBuildSheet = false;
+  SheetBasis.Empty();
+  SheetOptions = {};
   Observer->ClearView();
  }
  Saved->Origin = Origin;
@@ -266,6 +317,9 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
  TMap<FString, TSharedPtr<FJsonObject>> NewActions;
  bool bSpeak = false;
  bool NewBattleActive = false;
+ bool NewCanBuildSheet = false;
+ FString NewSheetBasis;
+ FAetherionHeroSheetOptions NewSheetOptions;
  if (Projected.bCurtain)
  {
   if (View->Values.Num() != 3) { Fail(TEXT("Invalid handoff")); return; }
@@ -280,7 +334,10 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
   {
    const TSharedPtr<FJsonObject>* H = nullptr;
    if (Hero->TryGetObject(H) && Str(*H, TEXT("seat")) == NewSeat)
+   {
     Projected.TurnName = FText::AsCultureInvariant(Str(*H, TEXT("character")));
+    NewSheetBasis = Str(*H, TEXT("basis"));
+   }
   }
   if (Projected.TurnName.IsEmpty()) { Fail(TEXT("Invalid response")); return; }
   Projected.bCanEditPremise = Phase == TEXT("DRAFT") || Phase == TEXT("REJECTED");
@@ -324,8 +381,77 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
    View->HasTypedField<EJson::Object>(TEXT("finale")) || View->HasTypedField<EJson::Object>(TEXT("parley")) ||
    View->HasTypedField<EJson::Object>(TEXT("bardicOffer")) || View->HasTypedField<EJson::Object>(TEXT("tacticalMind")) ||
    View->HasTypedField<EJson::Object>(TEXT("parleyMind"));
+  NewCanBuildSheet = Phase == TEXT("PLAY") && !Blocked &&
+   !View->HasTypedField<EJson::Object>(TEXT("sheet")) && (!HasBattle || Ended);
+  if (NewCanBuildSheet)
+  {
+   auto ReadList = [](const TSharedPtr<FJsonObject>& Object, const TCHAR* Key, TArray<FString>& Out)
+   {
+    const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+    if (Object && Object->TryGetArrayField(Key, Values))
+     for (const TSharedPtr<FJsonValue>& Value : *Values)
+     {
+      FString Id;
+      if (Value->TryGetString(Id)) Out.Add(Id);
+     }
+   };
+   ReadList(View, TEXT("spellOptions"), NewSheetOptions.Spells);
+   ReadList(View, TEXT("featureOptions"), NewSheetOptions.FeatureKeys);
+   bool CanCure = false;
+   View->TryGetBoolField(TEXT("canPrepareCure"), CanCure);
+   NewSheetOptions.bCanPrepareCure = CanCure;
+   const TSharedPtr<FJsonObject>* Training = nullptr;
+   if (View->TryGetObjectField(TEXT("training"), Training))
+   {
+    double Limit = 0;
+    if ((*Training)->TryGetNumberField(TEXT("limit"), Limit) && Limit >= 0 && Limit <= 10)
+     NewSheetOptions.MasteryLimit = static_cast<int32>(Limit);
+    const TArray<TSharedPtr<FJsonValue>>* Options = nullptr;
+    if ((*Training)->TryGetArrayField(TEXT("options"), Options))
+     for (const TSharedPtr<FJsonValue>& Value : *Options)
+     {
+      const TSharedPtr<FJsonObject>* Item = nullptr;
+      if (Value->TryGetObject(Item))
+      {
+       const FString Id = Str(*Item, TEXT("id"));
+       if (!Id.IsEmpty()) NewSheetOptions.Masteries.Add(Id);
+      }
+     }
+   }
+   const TSharedPtr<FJsonObject>* Gold = nullptr;
+   double ClassCp = 0, BackgroundCp = 0;
+   if (View->TryGetObjectField(TEXT("startingGold"), Gold) &&
+    (*Gold)->TryGetNumberField(TEXT("classCp"), ClassCp) &&
+    (*Gold)->TryGetNumberField(TEXT("backgroundCp"), BackgroundCp) &&
+    ClassCp >= 0 && ClassCp <= 1000000 && BackgroundCp >= 0 && BackgroundCp <= 1000000)
+   {
+    NewSheetOptions.bStartingGold = true;
+    NewSheetOptions.ClassCp = static_cast<int64>(ClassCp);
+    NewSheetOptions.BackgroundCp = static_cast<int64>(BackgroundCp);
+   }
+   TArray<FString> Labels = {TEXT("ACOLYTE"), TEXT("CRIMINAL"), TEXT("SAGE"), TEXT("SOLDIER"),
+    TEXT("NONE"), TEXT("PROTECTOR"), TEXT("THAUMATURGE"), TEXT("WARDEN"), TEXT("MAGICIAN"),
+    TEXT("STANDARD"), TEXT("BARBARIAN"), TEXT("MONK"), TEXT("PADDED"), TEXT("LEATHER"),
+    TEXT("STUDDED_LEATHER"), TEXT("HIDE"), TEXT("CHAIN_SHIRT"), TEXT("SCALE_MAIL"), TEXT("BREASTPLATE"),
+    TEXT("HALF_PLATE"), TEXT("RING_MAIL"), TEXT("CHAIN_MAIL"), TEXT("SPLINT"), TEXT("PLATE"),
+    TEXT("armor"), TEXT("defense"), TEXT("order"), TEXT("classGold"), TEXT("backgroundGold"),
+    TEXT("spells"), TEXT("masteries"), TEXT("featureAlias"), TEXT("preparedCureWounds")};
+   Labels.Append(NewSheetOptions.Spells);
+   Labels.Append(NewSheetOptions.Masteries);
+   Labels.Append(NewSheetOptions.FeatureKeys);
+   for (const FString& Key : Labels)
+    NewSheetOptions.Labels.Add(Key, UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), LabelKey(TEXT("SheetLabel"), Key)));
+  }
   if (Phase == TEXT("PLAY") && HasBattle && !Ended)
   {
+   TMap<FString, FString> Members;
+   const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
+   if ((*Battle)->TryGetArrayField(TEXT("members"), Rows))
+    for (const TSharedPtr<FJsonValue>& Row : *Rows)
+    {
+     const TSharedPtr<FJsonObject>* Member = nullptr;
+     if (Row->TryGetObject(Member)) Members.Add(Str(*Member, TEXT("id")), Str(*Member, TEXT("name")));
+    }
    const FString Next = Str(*Battle, TEXT("next"));
    if (Next == TEXT("npc") && !Reaction) Add(TEXT("npc"), TEXT("NPC_STEP"), Obj(), Ui(TEXT("Continue")));
    if (Next == NewSeat)
@@ -339,14 +465,34 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
       TSharedPtr<FJsonObject> Input = Obj();
       if (Reaction)
       {
-       if (Order != TEXT("ACCEPT") && Order != TEXT("DECLINE")) continue;
-       Input->SetBoolField(TEXT("accept"), Order == TEXT("ACCEPT"));
-       Add(Order, TEXT("REACT"), Input, FText::AsCultureInvariant(Order));
+       if (Order == TEXT("ACCEPT") || Order == TEXT("DECLINE"))
+        Input->SetBoolField(TEXT("accept"), Order == TEXT("ACCEPT"));
+       else if (Order == TEXT("ACCEPT_WEAPON") || Order == TEXT("ACCEPT_WEAPON_2H"))
+       {
+        Input->SetBoolField(TEXT("accept"), true);
+        Input->SetBoolField(TEXT("weapon"), true);
+        if (Order.EndsWith(TEXT("_2H"))) Input->SetBoolField(TEXT("twoHands"), true);
+       }
+       else if (Order == TEXT("ACCEPT_SAP") || Order == TEXT("ACCEPT_VEX") || Order == TEXT("ACCEPT_SLOW") ||
+        Order == TEXT("ACCEPT_TOPPLE") || Order == TEXT("ACCEPT_SAP_2H") || Order == TEXT("ACCEPT_TOPPLE_2H"))
+       {
+        FString Mastery = Order.Mid(7);
+        Mastery.RemoveFromEnd(TEXT("_2H"));
+        Input->SetBoolField(TEXT("accept"), true);
+        Input->SetBoolField(TEXT("weapon"), true);
+        Input->SetStringField(TEXT("mastery"), Mastery);
+        if (Order.EndsWith(TEXT("_2H"))) Input->SetBoolField(TEXT("twoHands"), true);
+       }
+       else continue;
+       Add(Order, TEXT("REACT"), Input, Order == TEXT("ACCEPT") || Order == TEXT("DECLINE") ?
+        BattleLabel(Order, Members) : BattleLabel(Order.Mid(7), Members));
       }
       else
       {
+       // Multi-target allocation needs an explicit form; do not expose raw allocations as buttons.
+       if (Order.StartsWith(TEXT("MAGIC_MISSILE:"))) continue;
        Input->SetStringField(TEXT("order"), Order);
-       Add(Order, TEXT("BATTLE"), Input, FText::AsCultureInvariant(Order));
+       Add(Order, TEXT("BATTLE"), Input, BattleLabel(Order, Members));
       }
      }
    }
@@ -362,13 +508,58 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
     if (Other.IsEmpty() || Other == NewSeat) continue;
     TSharedPtr<FJsonObject> Input = Obj();
     Input->SetStringField(TEXT("next"), Other);
-    Add(TEXT("pass:") + Other, TEXT("PASS"), Input, FText::AsCultureInvariant(Str(*H, TEXT("character"))));
+    Add(TEXT("pass:") + Other, TEXT("PASS"), Input,
+     SimpleFormat(TEXT("passTo"), TEXT("Name"), FText::AsCultureInvariant(Str(*H, TEXT("character")))));
    }
   }
   const bool HasPlan = View->HasTypedField<EJson::Object>(TEXT("plan"));
   if (Phase == TEXT("PLAY") && HasPlan && View->HasTypedField<EJson::Object>(TEXT("sheet")) &&
    !View->HasTypedField<EJson::Object>(TEXT("tacticalMind")))
-   Add(TEXT("roll"), TEXT("ROLL"), Obj(), Ui(TEXT("Confirm")));
+   Add(TEXT("roll"), TEXT("ROLL"), Obj(), Simple(TEXT("roll")));
+  if (Phase == TEXT("PLAY") && View->HasTypedField<EJson::Object>(TEXT("pending")) &&
+   !View->HasTypedField<EJson::Object>(TEXT("tacticalMind")))
+   Add(TEXT("cancel"), TEXT("CANCEL"), Obj(), Simple(TEXT("cancel")));
+  const TSharedPtr<FJsonObject>* Rest = nullptr;
+  if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("rest"), Rest))
+  {
+   bool CanSpend = false;
+   (*Rest)->TryGetBoolField(TEXT("canSpend"), CanSpend);
+   if (CanSpend) Add(TEXT("rest-spend"), TEXT("REST_SPEND"), Obj(), Simple(TEXT("RestSpend")));
+   Add(TEXT("rest-finish"), TEXT("REST_FINISH"), Obj(), Simple(TEXT("RestFinish")));
+  }
+  const TSharedPtr<FJsonObject>* Activity = nullptr;
+  if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("activity"), Activity))
+  {
+   const FString Kind = Str(*Activity, TEXT("kind"));
+   if (Kind == TEXT("WALK") || Kind == TEXT("AID"))
+    Add(TEXT("activity-confirm"), TEXT("CONFIRM"), Obj(),
+     Kind == TEXT("WALK") ? Simple(TEXT("confirmWalk")) : Simple(TEXT("confirmAid")));
+   if (Kind == TEXT("DUEL"))
+    for (int32 Speed : {30, 35})
+    {
+     TSharedPtr<FJsonObject> Input = Obj();
+     Input->SetNumberField(TEXT("speed"), Speed);
+     Add(FString::Printf(TEXT("duel-%d"), Speed), TEXT("CONFIRM"), Input,
+      SimpleFormat(TEXT("speedChoice"), TEXT("Speed"), FText::AsNumber(Speed)));
+    }
+   Add(TEXT("activity-cancel"), TEXT("CANCEL"), Obj(), Kind == TEXT("WALK") ? Simple(TEXT("declineWalk")) :
+    Kind == TEXT("AID") ? Simple(TEXT("declineAid")) : Simple(TEXT("cancel")));
+  }
+  if (Phase == TEXT("PLAY") && View->HasTypedField<EJson::Object>(TEXT("rally")))
+  {
+   for (int32 Speed : {30, 35})
+   {
+    TSharedPtr<FJsonObject> Input = Obj();
+    Input->SetBoolField(TEXT("join"), true);
+    Input->SetNumberField(TEXT("speed"), Speed);
+    Add(FString::Printf(TEXT("rally-%d"), Speed), TEXT("CONFIRM"), Input,
+     FText::Format(FText::FromString(TEXT("{0} · {1}")), Simple(TEXT("joinCombat")),
+      SimpleFormat(TEXT("speedChoice"), TEXT("Speed"), FText::AsNumber(Speed))));
+   }
+   TSharedPtr<FJsonObject> Input = Obj();
+   Input->SetBoolField(TEXT("join"), false);
+   Add(TEXT("rally-decline"), TEXT("CONFIRM"), Input, Simple(TEXT("declineCombat")));
+  }
   bSpeak = Phase == TEXT("PLAY") && !Blocked && (!HasBattle || Ended ||
    (!Reaction && Str(*Battle, TEXT("next")) == NewSeat));
   Projected.bCanSpeak = bSpeak;
@@ -378,6 +569,9 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
  Seat = NewSeat;
  Revision = Projected.Revision;
  bBattleActive = NewBattleActive;
+ bCanBuildSheet = NewCanBuildSheet;
+ SheetBasis = MoveTemp(NewSheetBasis);
+ SheetOptions = MoveTemp(NewSheetOptions);
  Actions = MoveTemp(NewActions);
  bHasCampaign = true;
  if (Saved)
@@ -442,25 +636,49 @@ void UAetherionCampaignTransport::Retry()
 
 void UAetherionCampaignTransport::CreateSolo(const FString& Name, const FString& Basis, const FString& Premise)
 {
- if (bBusy || !bConnected || bHasCampaign || Name.TrimStartAndEnd().IsEmpty() || Name.Len() > 60 ||
-  Premise.TrimStartAndEnd().IsEmpty() || Premise.Len() > 1000) return;
+ FAetherionHeroDraft Hero;
+ Hero.Name = Name;
+ Hero.Basis = Basis;
+ CreateGroup({Hero}, 0, Premise);
+}
+
+void UAetherionCampaignTransport::CreateGroup(const TArray<FAetherionHeroDraft>& Heroes, int32 StarterIndex, const FString& Premise)
+{
+ if (bBusy || !bConnected || bHasCampaign || Heroes.Num() < 1 || Heroes.Num() > 4 ||
+  !Heroes.IsValidIndex(StarterIndex)) return;
+ auto ValidLine = [](const FString& Value, int32 MaxLength)
+ {
+  const FString Trimmed = Value.TrimStartAndEnd();
+  if (Trimmed.IsEmpty() || Trimmed.Len() > MaxLength) return false;
+  for (TCHAR C : Trimmed) if (C < 32 || C == 127) return false;
+  return true;
+ };
+ if (!ValidLine(Premise, 1000)) return;
  static const TSet<FString> Classes = {TEXT("BARBARIAN"), TEXT("BARD"), TEXT("CLERIC"), TEXT("DRUID"),
   TEXT("FIGHTER"), TEXT("MONK"), TEXT("PALADIN"), TEXT("RANGER"), TEXT("ROGUE"), TEXT("SORCERER"),
   TEXT("WARLOCK"), TEXT("WIZARD")};
- if (!Classes.Contains(Basis)) return;
- TSharedPtr<FJsonObject> Hero = Obj();
- Hero->SetStringField(TEXT("seat"), TEXT("p1"));
- Hero->SetStringField(TEXT("character"), Name.TrimStartAndEnd());
- Hero->SetStringField(TEXT("basis"), Basis);
- Hero->SetField(TEXT("skin"), MakeShared<FJsonValueNull>());
- TArray<TSharedPtr<FJsonValue>> Heroes;
- Heroes.Add(MakeShared<FJsonValueObject>(Hero));
+ TArray<TSharedPtr<FJsonValue>> Entries;
+ for (int32 Index = 0; Index < Heroes.Num(); ++Index)
+ {
+  const FAetherionHeroDraft& Draft = Heroes[Index];
+  if (!ValidLine(Draft.Name, 60) || !Classes.Contains(Draft.Basis) ||
+   (!Draft.Skin.TrimStartAndEnd().IsEmpty() && !ValidLine(Draft.Skin, 80))) return;
+  TSharedPtr<FJsonObject> Hero = Obj();
+  Hero->SetStringField(TEXT("seat"), FString::Printf(TEXT("p%d"), Index + 1));
+  Hero->SetStringField(TEXT("character"), Draft.Name.TrimStartAndEnd());
+  Hero->SetStringField(TEXT("basis"), Draft.Basis);
+  const FString Skin = Draft.Skin.TrimStartAndEnd();
+  if (Skin.IsEmpty()) Hero->SetField(TEXT("skin"), MakeShared<FJsonValueNull>());
+  else Hero->SetStringField(TEXT("skin"), Skin);
+  Entries.Add(MakeShared<FJsonValueObject>(Hero));
+ }
+ const FString Starter = FString::Printf(TEXT("p%d"), StarterIndex + 1);
  TSharedPtr<FJsonObject> Input = Obj();
- Input->SetStringField(TEXT("starter"), TEXT("p1"));
+ Input->SetStringField(TEXT("starter"), Starter);
  Input->SetStringField(TEXT("premise"), Premise.TrimStartAndEnd());
- Input->SetArrayField(TEXT("heroes"), Heroes);
+ Input->SetArrayField(TEXT("heroes"), Entries);
  Revision = 0;
- SendCommand(TEXT("CREATE"), Input, TEXT("p1"));
+ SendCommand(TEXT("CREATE"), Input, Starter);
 }
 
 void UAetherionCampaignTransport::EditPremise(const FString& Premise)
@@ -470,4 +688,10 @@ void UAetherionCampaignTransport::EditPremise(const FString& Premise)
  TSharedPtr<FJsonObject> Input = Obj();
  Input->SetStringField(TEXT("premise"), Text);
  SendCommand(TEXT("EDIT"), Input, Seat);
+}
+
+void UAetherionCampaignTransport::SubmitSheet(const TSharedPtr<FJsonObject>& Input, int64 ViewRevision)
+{
+ if (!CanBuildSheet() || ViewRevision != Revision || !Input || Seat.IsEmpty()) return;
+ SendCommand(TEXT("SHEET"), Input, Seat);
 }

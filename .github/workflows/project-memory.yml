@@ -1,0 +1,13 @@
+name: Pilot 2 project handoff index
+on:
+  push:
+    branches: ['pilot-2.0/**']
+  pull_request:
+    branches: ['pilot-2.0/**']
+jobs:
+  project-memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check project handoff index
+        run: python3 -B scripts/project-memory.py --check

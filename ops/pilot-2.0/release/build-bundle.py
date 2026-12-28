@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 from pathlib import Path
+import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -68,4 +69,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.version or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-' for c in args.version):
         parser.error('Invalid version')
+    if args.version != 'ci':
+        subprocess.run(
+            ['python3', '-B', str(ROOT / 'scripts/project-memory.py'), '--release-check', args.version],
+            cwd=ROOT, check=True,
+        )
     build(args.server_zip, args.output, args.version)

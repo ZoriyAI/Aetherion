@@ -126,15 +126,61 @@ void UAetherionTableScreen::NativeTick(const FGeometry& Geometry, float DeltaTim
  if (Size.X > 0 && Size.Y > 0 && (Size.Y > Size.X) != bPortrait) Arrange(Size.Y > Size.X);
 }
 
+void UAetherionTableScreen::CaptureLobbyDraft()
+{
+ if (!CountBox) return;
+ if (PremiseBox) DraftPremise = PremiseBox->GetText().ToString();
+ if (StarterBox && StarterBox->GetSelectedIndex() != INDEX_NONE)
+  DraftStarter = StarterBox->GetSelectedIndex();
+ if (DraftHeroes.Num() < 4) DraftHeroes.SetNum(4);
+ for (int32 Index = 0; Index < HeroNameBoxes.Num() && Index < DraftHeroes.Num(); ++Index)
+ {
+  if (HeroNameBoxes[Index]) DraftHeroes[Index].Name = HeroNameBoxes[Index]->GetText().ToString();
+  if (HeroSkinBoxes.IsValidIndex(Index) && HeroSkinBoxes[Index])
+   DraftHeroes[Index].Skin = HeroSkinBoxes[Index]->GetText().ToString();
+  if (HeroBasisBoxes.IsValidIndex(Index) && HeroBasisBoxes[Index])
+  {
+   const int32 ClassIndex = HeroBasisBoxes[Index]->GetSelectedIndex() - 1;
+   DraftHeroes[Index].Basis = ClassIndex >= 0 && ClassIndex < UE_ARRAY_COUNT(TableClassIds)
+    ? TableClassIds[ClassIndex] : TEXT("");
+  }
+ }
+}
+
+void UAetherionTableScreen::CaptureSheetDraft()
+{
+ if (ActiveSheetDraft.IsEmpty()) return;
+ SheetForm.Capture(SheetDrafts.FindOrAdd(ActiveSheetDraft));
+ ActiveSheetDraft.Empty();
+}
+
+void UAetherionTableScreen::ChangeHeroCount(FString SelectedItem, ESelectInfo::Type SelectionType)
+{
+ const int32 NewCount = FCString::Atoi(*SelectedItem);
+ if (NewCount < 1 || NewCount > 4 || NewCount == DraftCount) return;
+ CaptureLobbyDraft();
+ DraftCount = NewCount;
+ if (DraftStarter >= DraftCount) DraftStarter = 0;
+ // The old starter widget still describes the previous count.
+ CountBox = nullptr;
+ bLobbyInvalid = false;
+ Refresh();
+}
+
 void UAetherionTableScreen::Refresh()
 {
  if (!Content) return;
+ CaptureLobbyDraft();
+ CaptureSheetDraft();
  Content->ClearChildren();
  IntentBox = nullptr;
  OriginBox = nullptr;
- NameBox = nullptr;
  PremiseBox = nullptr;
- BasisBox = nullptr;
+ CountBox = nullptr;
+ StarterBox = nullptr;
+ HeroNameBoxes.Reset();
+ HeroSkinBoxes.Reset();
+ HeroBasisBoxes.Reset();
  UGameInstance* Game = GetGameInstance();
  UAetherionCampaignObserver* Observer = Game ? Game->GetSubsystem<UAetherionCampaignObserver>() : nullptr;
  const FAetherionTableView* View = Observer ? &Observer->GetView() : nullptr;
@@ -196,20 +242,57 @@ void UAetherionTableScreen::Refresh()
  else if (!Preview && Transport && !Transport->HasCampaign())
  {
   auto Lobby = [](const TCHAR* Key) { return UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), Key); };
+  auto SeatLabel = [&](int32 Index)
+  {
+   FFormatNamedArguments Args;
+   Args.Add(TEXT("Number"), FText::AsNumber(Index + 1));
+   return FText::Format(Lobby(TEXT("LobbyPlayerNumber")), Args);
+  };
+  if (DraftHeroes.Num() < 4) DraftHeroes.SetNum(4);
   AddText(Lobby(TEXT("WorldCreateTitle")));
+  AddText(Lobby(TEXT("PlayerSeats")));
+  CountBox = WidgetTree->ConstructWidget<UComboBoxString>();
+  for (int32 Count = 1; Count <= 4; ++Count) CountBox->AddOption(FString::FromInt(Count));
+  CountBox->SetSelectedIndex(DraftCount - 1);
+  CountBox->OnSelectionChanged.AddDynamic(this, &UAetherionTableScreen::ChangeHeroCount);
+  Content->AddChildToVerticalBox(CountBox);
+  AddText(Lobby(TEXT("StarterLabel")));
+  StarterBox = WidgetTree->ConstructWidget<UComboBoxString>();
+  for (int32 Index = 0; Index < DraftCount; ++Index) StarterBox->AddOption(SeatLabel(Index).ToString());
+  StarterBox->SetSelectedIndex(DraftStarter);
+  Content->AddChildToVerticalBox(StarterBox);
   AddText(Lobby(TEXT("WorldPromptLabel")));
   PremiseBox = WidgetTree->ConstructWidget<UEditableTextBox>();
   PremiseBox->SetHintText(Lobby(TEXT("WorldPromptPlaceholder")));
+  PremiseBox->SetText(FText::AsCultureInvariant(DraftPremise));
   Content->AddChildToVerticalBox(PremiseBox);
-  AddText(Lobby(TEXT("HeroNameLabel")));
-  NameBox = WidgetTree->ConstructWidget<UEditableTextBox>();
-  Content->AddChildToVerticalBox(NameBox);
-  AddText(Lobby(TEXT("ClassLabel")));
-  BasisBox = WidgetTree->ConstructWidget<UComboBoxString>();
-  for (const TCHAR* ClassLabel : TableClassLabels)
-   BasisBox->AddOption(Lobby(ClassLabel).ToString());
-  BasisBox->SetSelectedIndex(UE_ARRAY_COUNT(TableClassIds) - 1);
-  Content->AddChildToVerticalBox(BasisBox);
+  for (int32 Index = 0; Index < DraftCount; ++Index)
+  {
+   AddText(SeatLabel(Index));
+   AddText(Lobby(TEXT("HeroNameLabel")));
+   UEditableTextBox* Name = WidgetTree->ConstructWidget<UEditableTextBox>();
+   Name->SetText(FText::AsCultureInvariant(DraftHeroes[Index].Name));
+   HeroNameBoxes.Add(Name);
+   Content->AddChildToVerticalBox(Name);
+   AddText(Lobby(TEXT("ClassLabel")));
+   UComboBoxString* Basis = WidgetTree->ConstructWidget<UComboBoxString>();
+   Basis->AddOption(Lobby(TEXT("ChooseClass")).ToString());
+   int32 Selected = 0;
+   for (int32 ClassIndex = 0; ClassIndex < UE_ARRAY_COUNT(TableClassIds); ++ClassIndex)
+   {
+    Basis->AddOption(Lobby(TableClassLabels[ClassIndex]).ToString());
+    if (DraftHeroes[Index].Basis == TableClassIds[ClassIndex]) Selected = ClassIndex + 1;
+   }
+   Basis->SetSelectedIndex(Selected);
+   HeroBasisBoxes.Add(Basis);
+   Content->AddChildToVerticalBox(Basis);
+   AddText(Lobby(TEXT("OptionalHeroSkin")));
+   UEditableTextBox* Skin = WidgetTree->ConstructWidget<UEditableTextBox>();
+   Skin->SetText(FText::AsCultureInvariant(DraftHeroes[Index].Skin));
+   HeroSkinBoxes.Add(Skin);
+   Content->AddChildToVerticalBox(Skin);
+  }
+  if (bLobbyInvalid) AddText(Lobby(TEXT("InvalidGroup")));
   AddButton(Lobby(TEXT("BeginTable")), true)->OnClicked.AddDynamic(this, &UAetherionTableScreen::CreateTable);
  }
  else if (!View || View->CampaignId.IsEmpty())
@@ -233,6 +316,22 @@ void UAetherionTableScreen::Refresh()
   AddText(Label(TEXT("AtTable")));
   AddText(View->TurnName);
   AddText(View->Narration);
+  if (Transport && Transport->CanBuildSheet() && !Observer->IsPending())
+  {
+   const FString DraftKey = View->CampaignId + TEXT(":") + View->SeatId;
+   FText Error;
+   AddText(UAetherionUiLibrary::UiText(TEXT("ST_UI_Common"), TEXT("SoloPlaySkills")));
+   if (SheetForm.Build(WidgetTree, Content, Transport->GetSheetBasis(), Transport->GetSheetOptions(),
+    SheetDrafts.FindOrAdd(DraftKey), Error))
+   {
+    ActiveSheetDraft = DraftKey;
+    SheetRevision = View->Revision;
+    if (bSheetInvalid) AddText(UAetherionUiLibrary::UiText(TEXT("ST_UI_SharedPhone"), TEXT("PartyErrorCharacterChoice")));
+    AddButton(UAetherionUiLibrary::UiText(TEXT("ST_UI_Common"), TEXT("Confirm")), true)
+     ->OnClicked.AddDynamic(this, &UAetherionTableScreen::SaveSheet);
+   }
+   else AddText(Error);
+  }
   if (View->bCanAct)
   {
    for (const FAetherionTableAction& Action : View->Actions)
@@ -264,6 +363,26 @@ void UAetherionTableScreen::Refresh()
  }
  AddButton(UAetherionUiLibrary::UiText(FName(TEXT("ST_UI_Common")), TEXT("Language")), true)
   ->OnClicked.AddDynamic(this, &UAetherionTableScreen::ChangeLanguage);
+}
+
+void UAetherionTableScreen::SaveSheet()
+{
+ UGameInstance* Game = GetGameInstance();
+ UAetherionCampaignTransport* Transport = Game ? Game->GetSubsystem<UAetherionCampaignTransport>() : nullptr;
+ if (!Transport || !Transport->CanBuildSheet() || ActiveSheetDraft.IsEmpty()) return;
+ const FString Key = ActiveSheetDraft;
+ CaptureSheetDraft();
+ TSharedPtr<FJsonObject> Input;
+ FText Error;
+ if (!FAetherionHeroSheetForm::MakeInput(SheetDrafts.FindChecked(Key), Transport->GetSheetBasis(),
+  Transport->GetSheetOptions(), Input, Error))
+ {
+  bSheetInvalid = true;
+  Refresh();
+  return;
+ }
+ bSheetInvalid = false;
+ Transport->SubmitSheet(Input, SheetRevision);
 }
 
 void UAetherionTableScreen::OnOrder(const FString& Order)
@@ -308,14 +427,33 @@ void UAetherionTableScreen::RetryTable()
 
 void UAetherionTableScreen::CreateTable()
 {
+ CaptureLobbyDraft();
+ auto ValidLine = [](const FString& Value, int32 Limit)
+ {
+  const FString Trimmed = Value.TrimStartAndEnd();
+  if (Trimmed.IsEmpty() || Trimmed.Len() > Limit) return false;
+  for (TCHAR C : Trimmed) if (C < 32 || C == 127) return false;
+  return true;
+ };
+ bool Valid = ValidLine(DraftPremise, 1000) && DraftStarter >= 0 && DraftStarter < DraftCount;
+ TArray<FAetherionHeroDraft> Heroes;
+ for (int32 Index = 0; Index < DraftCount; ++Index)
+ {
+  const FAetherionHeroDraft& Hero = DraftHeroes[Index];
+  Valid = Valid && ValidLine(Hero.Name, 60) && !Hero.Basis.IsEmpty() &&
+   (Hero.Skin.TrimStartAndEnd().IsEmpty() || ValidLine(Hero.Skin, 80));
+  Heroes.Add(Hero);
+ }
+ if (!Valid)
+ {
+  bLobbyInvalid = true;
+  Refresh();
+  return;
+ }
+ bLobbyInvalid = false;
  if (UGameInstance* Game = GetGameInstance())
   if (UAetherionCampaignTransport* Transport = Game->GetSubsystem<UAetherionCampaignTransport>())
-  {
-   const int32 Index = BasisBox ? BasisBox->GetSelectedIndex() : INDEX_NONE;
-   if (Index < 0 || Index >= UE_ARRAY_COUNT(TableClassIds)) return;
-   Transport->CreateSolo(NameBox ? NameBox->GetText().ToString() : FString(),
-    TableClassIds[Index], PremiseBox ? PremiseBox->GetText().ToString() : FString());
-  }
+   Transport->CreateGroup(Heroes, DraftStarter, DraftPremise);
 }
 
 void UAetherionTableScreen::EditTablePremise()
@@ -331,17 +469,15 @@ void UAetherionTableScreen::ChangeLanguage()
  UAetherionLocaleSubsystem* Locale = Game ? Game->GetSubsystem<UAetherionLocaleSubsystem>() : nullptr;
  if (!Locale) return;
  const FText Origin = OriginBox ? OriginBox->GetText() : FText::GetEmpty();
- const FText Name = NameBox ? NameBox->GetText() : FText::GetEmpty();
  const FText Premise = PremiseBox ? PremiseBox->GetText() : FText::GetEmpty();
  const FText Intent = IntentBox ? IntentBox->GetText() : FText::GetEmpty();
- const int32 ClassIndex = BasisBox ? BasisBox->GetSelectedIndex() : INDEX_NONE;
+ const bool WasLobby = CountBox != nullptr;
+ CaptureLobbyDraft();
  if (!Locale->SetLanguage(Locale->GetActiveBackendLocale() == TEXT("ru-RU") ? TEXT("en-US") : TEXT("ru-RU"))) return;
  Refresh();
  if (OriginBox) OriginBox->SetText(Origin);
- if (NameBox) NameBox->SetText(Name);
- if (PremiseBox) PremiseBox->SetText(Premise);
+ if (PremiseBox && !WasLobby) PremiseBox->SetText(Premise);
  if (IntentBox) IntentBox->SetText(Intent);
- if (BasisBox && ClassIndex != INDEX_NONE) BasisBox->SetSelectedIndex(ClassIndex);
 }
 
 void UAetherionTableScreen::Reveal()

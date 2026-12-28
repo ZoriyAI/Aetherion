@@ -1,3 +1,7 @@
+## Памятка проекта
+
+Перед продолжением Pilot 2 прочитайте [памятку](docs/project-memory/START-RU.md) и [текущее состояние](docs/project-memory/CURRENT-RU.md). После изменения дерева обновите индекс командой `python3 -B scripts/project-memory.py --refresh`, перед коммитом проверьте `--check`. Каждый выпуск обновляет состояние и журнал в [памятке](docs/project-memory/RELEASES-RU.md).
+
 # ЖЁСТКИЙ КОНТРАКТ РЕАЛИЗАЦИИ ПИЛОТА: ЗАПРЕТ НА УПРОЩЕНИЯ И ОТСЕБЯТИНУ (D&D 2024 FIDELITY CONTRACT)
 
 > **Статус документа:** ОБЯЗАТЕЛЬНЫЙ ИНЖЕНЕРНЫЙ ЗАКОН (P0 BLOCKER)  

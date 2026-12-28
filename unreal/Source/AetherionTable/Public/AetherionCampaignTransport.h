@@ -4,10 +4,20 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "GameFramework/SaveGame.h"
 #include "Interfaces/IHttpRequest.h"
+#include "AetherionHeroSheetForm.h"
 #include "AetherionCampaignTransport.generated.h"
 
 class FJsonObject;
 class UAetherionCampaignObserver;
+
+USTRUCT(BlueprintType)
+struct FAetherionHeroDraft
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Name;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Basis;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Skin;
+};
 
 UCLASS()
 class UAetherionTransportSave : public USaveGame
@@ -30,12 +40,17 @@ public:
  UFUNCTION(BlueprintCallable, Category="Aetherion|Table") void Connect(const FString& Origin);
  UFUNCTION(BlueprintCallable, Category="Aetherion|Table") void Retry();
  UFUNCTION(BlueprintCallable, Category="Aetherion|Table") void CreateSolo(const FString& Name, const FString& Basis, const FString& Premise);
+ UFUNCTION(BlueprintCallable, Category="Aetherion|Table") void CreateGroup(const TArray<FAetherionHeroDraft>& Heroes, int32 StarterIndex, const FString& Premise);
  UFUNCTION(BlueprintCallable, Category="Aetherion|Table") void EditPremise(const FString& Premise);
  bool IsBusy() const { return bBusy; }
  bool IsConnected() const { return bConnected; }
  const FString& GetOrigin() const { return Saved ? Saved->Origin : Empty; }
  const FString& GetFault() const { return Fault; }
  bool HasCampaign() const { return bHasCampaign; }
+ bool CanBuildSheet() const { return bCanBuildSheet && !bBusy && bConnected; }
+ const FString& GetSheetBasis() const { return SheetBasis; }
+ const FAetherionHeroSheetOptions& GetSheetOptions() const { return SheetOptions; }
+ void SubmitSheet(const TSharedPtr<FJsonObject>& Input, int64 ViewRevision);
 private:
  UPROPERTY() TObjectPtr<UAetherionTransportSave> Saved;
  UPROPERTY() TObjectPtr<UAetherionCampaignObserver> Observer;
@@ -51,6 +66,9 @@ private:
  bool bHasCampaign = false;
  bool bCanSpeak = false;
  bool bBattleActive = false;
+ bool bCanBuildSheet = false;
+ FString SheetBasis;
+ FAetherionHeroSheetOptions SheetOptions;
  bool Persist();
  void Bootstrap();
  void Post(const FString& Body);

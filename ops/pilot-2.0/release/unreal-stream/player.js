@@ -1,3 +1,5 @@
+import { installStreamHealth } from './stream-health.mjs';
+
 // Localize the streaming controls. Game UI is rendered and localized in Unreal.
 const language = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
 document.documentElement.lang = language;
@@ -20,3 +22,5 @@ if (language === 'ru') {
     new MutationObserver(translate).observe(document.body, { childList: true, subtree: true });
   });
 }
+
+installStreamHealth({ document, window, language });

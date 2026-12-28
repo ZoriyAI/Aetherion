@@ -140,6 +140,12 @@
       "ru-RU": "Не удалось применить выбор. Проверьте поля и повторите.",
       "en-US": "Check your choices and try again."
     },
+    "ChooseClass": {
+      "table": "Lobby",
+      "ru-RU": "Выберите класс…",
+      "en-US": "Choose a class…",
+      "nativeUse": "Unreal shared-phone group lobby"
+    },
     "ChooseHero": {
       "table": "Lobby",
       "ru-RU": "Выбор героя",
@@ -373,6 +379,12 @@
       "ru-RU": "Опишите одно действие и его цель…",
       "en-US": "Describe one action and its target…"
     },
+    "InvalidGroup": {
+      "table": "Lobby",
+      "ru-RU": "Проверьте описание мира, имена и классы героев. До 60 знаков для имени, 1000 для мира и 80 для образа.",
+      "en-US": "Check the world description, each hero name and class. Names allow 60 characters, descriptions 1000, and optional concepts 80.",
+      "nativeUse": "Unreal shared-phone group lobby"
+    },
     "Journal": {
       "table": "SharedPhone",
       "ru-RU": "Хроника",
@@ -412,6 +424,12 @@
       "table": "SharedPhone",
       "ru-RU": "Слушаю. Отпустите кнопку, когда закончите.",
       "en-US": "Listening. Release when finished."
+    },
+    "LobbyPlayerNumber": {
+      "table": "Lobby",
+      "ru-RU": "Игрок {Number}",
+      "en-US": "Player {Number}",
+      "nativeUse": "Unreal shared-phone group lobby"
     },
     "LocalVoiceUnavailable": {
       "table": "Common",
@@ -485,6 +503,12 @@
       "table": "SharedPhone",
       "ru-RU": "Показать",
       "en-US": "Reveal"
+    },
+    "OptionalHeroSkin": {
+      "table": "Lobby",
+      "ru-RU": "Образ или метакласс (необязательно)",
+      "en-US": "Class concept or archetype (optional)",
+      "nativeUse": "Unreal shared-phone group lobby"
     },
     "OptionsCount": {
       "table": "SharedPhone",
@@ -4131,6 +4155,12 @@
       "ru-RU": "Визуальная сцена недоступна.",
       "en-US": "The visual scene is unavailable."
     },
+    "StarterLabel": {
+      "table": "Lobby",
+      "ru-RU": "Кто начинает и описывает мир?",
+      "en-US": "Who starts and describes the world?",
+      "nativeUse": "Unreal shared-phone group lobby"
+    },
     "StoryComplete": {
       "table": "SharedPhone",
       "ru-RU": "История завершена",
@@ -5220,6 +5250,828 @@
       "ru-RU": "Волшебник",
       "en-US": "Wizard",
       "nativeUse": "AetherionTable class selector"
+    },
+    "SheetLabelACOLYTE": {
+      "table": "Lobby",
+      "ru-RU": "Послушник",
+      "en-US": "Acolyte",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelCRIMINAL": {
+      "table": "Lobby",
+      "ru-RU": "Преступник",
+      "en-US": "Criminal",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSAGE": {
+      "table": "Lobby",
+      "ru-RU": "Мудрец",
+      "en-US": "Sage",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSOLDIER": {
+      "table": "Lobby",
+      "ru-RU": "Солдат",
+      "en-US": "Soldier",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelNONE": {
+      "table": "Lobby",
+      "ru-RU": "Нет",
+      "en-US": "None",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelPROTECTOR": {
+      "table": "Lobby",
+      "ru-RU": "Защитник",
+      "en-US": "Protector",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelTHAUMATURGE": {
+      "table": "Lobby",
+      "ru-RU": "Чудотворец",
+      "en-US": "Thaumaturge",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelWARDEN": {
+      "table": "Lobby",
+      "ru-RU": "Страж",
+      "en-US": "Warden",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelMAGICIAN": {
+      "table": "Lobby",
+      "ru-RU": "Маг",
+      "en-US": "Magician",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSTANDARD": {
+      "table": "Lobby",
+      "ru-RU": "Обычная защита",
+      "en-US": "Standard defense",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelBARBARIAN": {
+      "table": "Lobby",
+      "ru-RU": "Защита варвара",
+      "en-US": "Barbarian defense",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelMONK": {
+      "table": "Lobby",
+      "ru-RU": "Защита монаха",
+      "en-US": "Monk defense",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelPADDED": {
+      "table": "Lobby",
+      "ru-RU": "Стёганый доспех",
+      "en-US": "Padded Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelLEATHER": {
+      "table": "Lobby",
+      "ru-RU": "Кожаный доспех",
+      "en-US": "Leather Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSTUDDEDX5FLEATHER": {
+      "table": "Lobby",
+      "ru-RU": "Проклёпанная кожа",
+      "en-US": "Studded Leather Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelHIDE": {
+      "table": "Lobby",
+      "ru-RU": "Шкурный доспех",
+      "en-US": "Hide Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelCHAINX5FSHIRT": {
+      "table": "Lobby",
+      "ru-RU": "Кольчужная рубаха",
+      "en-US": "Chain Shirt",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSCALEX5FMAIL": {
+      "table": "Lobby",
+      "ru-RU": "Чешуйчатый доспех",
+      "en-US": "Scale Mail",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelBREASTPLATE": {
+      "table": "Lobby",
+      "ru-RU": "Кираса",
+      "en-US": "Breastplate",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelHALFX5FPLATE": {
+      "table": "Lobby",
+      "ru-RU": "Полулаты",
+      "en-US": "Half Plate Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelRINGX5FMAIL": {
+      "table": "Lobby",
+      "ru-RU": "Колечный доспех",
+      "en-US": "Ring Mail",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelCHAINX5FMAIL": {
+      "table": "Lobby",
+      "ru-RU": "Кольчуга",
+      "en-US": "Chain Mail",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSPLINT": {
+      "table": "Lobby",
+      "ru-RU": "Наборный доспех",
+      "en-US": "Splint Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelPLATE": {
+      "table": "Lobby",
+      "ru-RU": "Латы",
+      "en-US": "Plate Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelarmor": {
+      "table": "Lobby",
+      "ru-RU": "Доспех",
+      "en-US": "Armor",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabeldefense": {
+      "table": "Lobby",
+      "ru-RU": "Формула защиты",
+      "en-US": "Defense formula",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelorder": {
+      "table": "Lobby",
+      "ru-RU": "Божественный или первобытный порядок",
+      "en-US": "Divine or primal order",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelclassGold": {
+      "table": "Lobby",
+      "ru-RU": "Взять начальные деньги класса",
+      "en-US": "Take starting class money",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelbackgroundGold": {
+      "table": "Lobby",
+      "ru-RU": "Взять начальные деньги предыстории",
+      "en-US": "Take starting background money",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspells": {
+      "table": "Lobby",
+      "ru-RU": "Заклинания (необязательно)",
+      "en-US": "Spells (optional)",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelmasteries": {
+      "table": "Lobby",
+      "ru-RU": "Оружейное мастерство (необязательно)",
+      "en-US": "Weapon Mastery (optional)",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelfeatureAlias": {
+      "table": "Lobby",
+      "ru-RU": "Своё название умения",
+      "en-US": "Custom feature name",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelBARDICX5FINSPIRATION": {
+      "table": "Lobby",
+      "ru-RU": "Вдохновение барда",
+      "en-US": "Bardic Inspiration",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSECONDX5FWIND": {
+      "table": "Lobby",
+      "ru-RU": "Второе дыхание",
+      "en-US": "Second Wind",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelLAYX5FONX5FHANDS": {
+      "table": "Lobby",
+      "ru-RU": "Возложение рук",
+      "en-US": "Lay on Hands",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelSNEAKX5FATTACK": {
+      "table": "Lobby",
+      "ru-RU": "Коварная атака",
+      "en-US": "Sneak Attack",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Abattleaxe": {
+      "table": "Lobby",
+      "ru-RU": "Боевой топор",
+      "en-US": "Battleaxe",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Aclub": {
+      "table": "Lobby",
+      "ru-RU": "Дубинка",
+      "en-US": "Club",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Adagger": {
+      "table": "Lobby",
+      "ru-RU": "Кинжал",
+      "en-US": "Dagger",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Aflail": {
+      "table": "Lobby",
+      "ru-RU": "Цеп",
+      "en-US": "Flail",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Aglaive": {
+      "table": "Lobby",
+      "ru-RU": "Глефа",
+      "en-US": "Glaive",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Agreataxe": {
+      "table": "Lobby",
+      "ru-RU": "Секира",
+      "en-US": "Greataxe",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Agreatclub": {
+      "table": "Lobby",
+      "ru-RU": "Палица",
+      "en-US": "Greatclub",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Agreatsword": {
+      "table": "Lobby",
+      "ru-RU": "Двуручный меч",
+      "en-US": "Greatsword",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Ahalberd": {
+      "table": "Lobby",
+      "ru-RU": "Алебарда",
+      "en-US": "Halberd",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Ahandaxe": {
+      "table": "Lobby",
+      "ru-RU": "Ручной топор",
+      "en-US": "Handaxe",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Ajavelin": {
+      "table": "Lobby",
+      "ru-RU": "Метательное копьё",
+      "en-US": "Javelin",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Alance": {
+      "table": "Lobby",
+      "ru-RU": "Рыцарское копьё",
+      "en-US": "Lance",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3AlightX2Dhammer": {
+      "table": "Lobby",
+      "ru-RU": "Лёгкий молот",
+      "en-US": "Light Hammer",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Alongsword": {
+      "table": "Lobby",
+      "ru-RU": "Длинный меч",
+      "en-US": "Longsword",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Amace": {
+      "table": "Lobby",
+      "ru-RU": "Булава",
+      "en-US": "Mace",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Amaul": {
+      "table": "Lobby",
+      "ru-RU": "Тяжёлый молот",
+      "en-US": "Maul",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Amorningstar": {
+      "table": "Lobby",
+      "ru-RU": "Шипастая булава",
+      "en-US": "Morningstar",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Apike": {
+      "table": "Lobby",
+      "ru-RU": "Пика",
+      "en-US": "Pike",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Aquarterstaff": {
+      "table": "Lobby",
+      "ru-RU": "Боевой посох",
+      "en-US": "Quarterstaff",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Arapier": {
+      "table": "Lobby",
+      "ru-RU": "Рапира",
+      "en-US": "Rapier",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Ascimitar": {
+      "table": "Lobby",
+      "ru-RU": "Сабля",
+      "en-US": "Scimitar",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Ashortsword": {
+      "table": "Lobby",
+      "ru-RU": "Короткий меч",
+      "en-US": "Shortsword",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Asickle": {
+      "table": "Lobby",
+      "ru-RU": "Серп",
+      "en-US": "Sickle",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Aspear": {
+      "table": "Lobby",
+      "ru-RU": "Копьё",
+      "en-US": "Spear",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Atrident": {
+      "table": "Lobby",
+      "ru-RU": "Трезубец",
+      "en-US": "Trident",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3AwarX2Dpick": {
+      "table": "Lobby",
+      "ru-RU": "Боевой клевец",
+      "en-US": "War Pick",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Awarhammer": {
+      "table": "Lobby",
+      "ru-RU": "Боевой молот",
+      "en-US": "Warhammer",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelweaponX3Awhip": {
+      "table": "Lobby",
+      "ru-RU": "Кнут",
+      "en-US": "Whip",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3AhealingX2Dword": {
+      "table": "Lobby",
+      "ru-RU": "Лечащее слово",
+      "en-US": "Healing Word",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3AfireX2Dbolt": {
+      "table": "Lobby",
+      "ru-RU": "Огненный снаряд",
+      "en-US": "Fire Bolt",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3AeldritchX2Dblast": {
+      "table": "Lobby",
+      "ru-RU": "Потусторонний разряд",
+      "en-US": "Eldritch Blast",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3ApoisonX2Dspray": {
+      "table": "Lobby",
+      "ru-RU": "Ядовитые брызги",
+      "en-US": "Poison Spray",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3AsacredX2Dflame": {
+      "table": "Lobby",
+      "ru-RU": "Священное пламя",
+      "en-US": "Sacred Flame",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelspellX3AmagicX2Dmissile": {
+      "table": "Lobby",
+      "ru-RU": "Волшебная стрела",
+      "en-US": "Magic Missile",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "SheetLabelpreparedCureWounds": {
+      "table": "Lobby",
+      "ru-RU": "Подготовить «Лечение ран» (необязательно)",
+      "en-US": "Prepare Cure Wounds (optional)",
+      "nativeUse": "AetherionTable hero sheet form"
+    },
+    "TableActionSTRIKE": {
+      "table": "Lobby",
+      "ru-RU": "Безоружный удар",
+      "en-US": "Unarmed Strike",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionCUREX5FSELF": {
+      "table": "Lobby",
+      "ru-RU": "Лечение ран на себя",
+      "en-US": "Cure Wounds on self",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSECONDX5FWIND": {
+      "table": "Lobby",
+      "ru-RU": "Второе дыхание",
+      "en-US": "Second Wind",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionACTIONX5FSURGE": {
+      "table": "Lobby",
+      "ru-RU": "Всплеск действий",
+      "en-US": "Action Surge",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionLAYX5FONX5FHANDS": {
+      "table": "Lobby",
+      "ru-RU": "Возложение рук",
+      "en-US": "Lay on Hands",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSNEAKX5FATTACK": {
+      "table": "Lobby",
+      "ru-RU": "Коварная атака",
+      "en-US": "Sneak Attack",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSKIPX5FSNEAK": {
+      "table": "Lobby",
+      "ru-RU": "Без добавочного урона",
+      "en-US": "Skip extra damage",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionWEAPON": {
+      "table": "Lobby",
+      "ru-RU": "Удар оружием",
+      "en-US": "Weapon attack",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionACCEPTX5FWEAPON": {
+      "table": "Lobby",
+      "ru-RU": "Реакция: удар оружием",
+      "en-US": "Reaction: weapon attack",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionWEAPONX5F2H": {
+      "table": "Lobby",
+      "ru-RU": "Удар оружием двумя руками",
+      "en-US": "Weapon attack with two hands",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionACCEPTX5FWEAPONX5F2H": {
+      "table": "Lobby",
+      "ru-RU": "Реакция: удар оружием двумя руками",
+      "en-US": "Reaction: weapon attack with two hands",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionAPPROACH": {
+      "table": "Lobby",
+      "ru-RU": "Приблизиться",
+      "en-US": "Approach",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionRETREAT": {
+      "table": "Lobby",
+      "ru-RU": "Отойти",
+      "en-US": "Move away",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionDISENGAGE": {
+      "table": "Lobby",
+      "ru-RU": "Отход",
+      "en-US": "Disengage",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionDASH": {
+      "table": "Lobby",
+      "ru-RU": "Рывок",
+      "en-US": "Dash",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionDODGE": {
+      "table": "Lobby",
+      "ru-RU": "Уклонение",
+      "en-US": "Dodge",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionCUNNINGX5FDASH": {
+      "table": "Lobby",
+      "ru-RU": "Хитрое действие: Рывок",
+      "en-US": "Cunning Action: Dash",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionCUNNINGX5FDISENGAGE": {
+      "table": "Lobby",
+      "ru-RU": "Хитрое действие: Отход",
+      "en-US": "Cunning Action: Disengage",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionPATIENTX5FDEFENSE": {
+      "table": "Lobby",
+      "ru-RU": "Терпеливая оборона: Отход",
+      "en-US": "Patient Defense: Disengage",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionPATIENTX5FDEFENSEX5FFOCUS": {
+      "table": "Lobby",
+      "ru-RU": "Терпеливая оборона: Отход и Уклонение",
+      "en-US": "Patient Defense: Disengage and Dodge",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSTEPX5FOFX5FWIND": {
+      "table": "Lobby",
+      "ru-RU": "Поступь ветра: Рывок",
+      "en-US": "Step of the Wind: Dash",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSTEPX5FOFX5FWINDX5FFOCUS": {
+      "table": "Lobby",
+      "ru-RU": "Поступь ветра: Рывок и Отход",
+      "en-US": "Step of the Wind: Dash and Disengage",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionENDX5FTURN": {
+      "table": "Lobby",
+      "ru-RU": "Закончить ход",
+      "en-US": "End turn",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionACCEPT": {
+      "table": "Lobby",
+      "ru-RU": "Принять",
+      "en-US": "Accept",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionDECLINE": {
+      "table": "Lobby",
+      "ru-RU": "Отказаться от возможности",
+      "en-US": "Decline an opportunity",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionDEATHX5FSAVE": {
+      "table": "Lobby",
+      "ru-RU": "Спасбросок от смерти",
+      "en-US": "Death Saving Throw",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionCONCENTRATIONX5FSAVE": {
+      "table": "Lobby",
+      "ru-RU": "Спасбросок концентрации",
+      "en-US": "Concentration Saving Throw",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSTAND": {
+      "table": "Lobby",
+      "ru-RU": "Встать",
+      "en-US": "Stand up",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionTRUCE": {
+      "table": "Lobby",
+      "ru-RU": "Перемирие",
+      "en-US": "Truce",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionHEALINGX5FWORD": {
+      "table": "Lobby",
+      "ru-RU": "Лечащее слово",
+      "en-US": "Healing Word",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionFIREX5FBOLT": {
+      "table": "Lobby",
+      "ru-RU": "Огненный снаряд",
+      "en-US": "Fire Bolt",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionELDRITCHX5FBLAST": {
+      "table": "Lobby",
+      "ru-RU": "Потусторонний разряд",
+      "en-US": "Eldritch Blast",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionPOISONX5FSPRAY": {
+      "table": "Lobby",
+      "ru-RU": "Ядовитые брызги",
+      "en-US": "Poison Spray",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSACREDX5FFLAME": {
+      "table": "Lobby",
+      "ru-RU": "Священное пламя",
+      "en-US": "Sacred Flame",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionCURE": {
+      "table": "Lobby",
+      "ru-RU": "Лечение ран",
+      "en-US": "Cure Wounds",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionMAGICX5FMISSILE": {
+      "table": "Lobby",
+      "ru-RU": "Волшебная стрела",
+      "en-US": "Magic Missile",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSAP": {
+      "table": "Lobby",
+      "ru-RU": "Ослабление",
+      "en-US": "Sap",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionVEX": {
+      "table": "Lobby",
+      "ru-RU": "Досаждение",
+      "en-US": "Vex",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionSLOW": {
+      "table": "Lobby",
+      "ru-RU": "Замедление",
+      "en-US": "Slow",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionTOPPLE": {
+      "table": "Lobby",
+      "ru-RU": "Опрокидывание",
+      "en-US": "Topple",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionPUSH5": {
+      "table": "Lobby",
+      "ru-RU": "Оттолкнуть ударом на 5 футов",
+      "en-US": "Weapon attack: push 5 feet",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionPUSH10": {
+      "table": "Lobby",
+      "ru-RU": "Оттолкнуть ударом на 10 футов",
+      "en-US": "Weapon attack: push 10 feet",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionINFLUENCE": {
+      "table": "Lobby",
+      "ru-RU": "Переговоры",
+      "en-US": "Influence",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionINFLUENCEX5FMIND": {
+      "table": "Lobby",
+      "ru-RU": "Уточнить подход к переговорам",
+      "en-US": "Clarify the approach to negotiations",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionOther": {
+      "table": "Lobby",
+      "ru-RU": "Доступное действие",
+      "en-US": "Available action",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableActionTarget": {
+      "table": "Lobby",
+      "ru-RU": "{Action} · Цель: {Target}",
+      "en-US": "{Action} · Target: {Target}",
+      "nativeUse": "AetherionTable action selector"
+    },
+    "TableSimplecancel": {
+      "table": "Lobby",
+      "ru-RU": "Отменить незавершённое намерение",
+      "en-US": "Cancel unfinished intention",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleroll": {
+      "table": "Lobby",
+      "ru-RU": "Выполнить проверку",
+      "en-US": "Make the check",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleconfirmActivity": {
+      "table": "Lobby",
+      "ru-RU": "Подтвердить намерение",
+      "en-US": "Confirm intention",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleconfirmWalk": {
+      "table": "Lobby",
+      "ru-RU": "Согласен идти",
+      "en-US": "Agree to travel",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpledeclineWalk": {
+      "table": "Lobby",
+      "ru-RU": "Отказаться от пути",
+      "en-US": "Decline this journey",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleconfirmAid": {
+      "table": "Lobby",
+      "ru-RU": "Оказать эту помощь",
+      "en-US": "Give this help",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpledeclineAid": {
+      "table": "Lobby",
+      "ru-RU": "Отказаться от помощи",
+      "en-US": "Decline this help",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplejoinCombat": {
+      "table": "Lobby",
+      "ru-RU": "Участвовать",
+      "en-US": "Take part",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpledeclineCombat": {
+      "table": "Lobby",
+      "ru-RU": "Остаться вне схватки",
+      "en-US": "Stay out of combat",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplepending": {
+      "table": "Lobby",
+      "ru-RU": "Незавершённое намерение",
+      "en-US": "Unfinished intention",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplerulePlan": {
+      "table": "Lobby",
+      "ru-RU": "Ведущий предложил проверку. Бросок выполняет движок по подтверждённому листу героя.",
+      "en-US": "The GM proposes a check. The engine rolls using your confirmed character sheet.",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleruleWait": {
+      "table": "Lobby",
+      "ru-RU": "Исход ещё не определён. Нужен проверенный расчёт по правилам. Можно уточнить намерение или отменить его.",
+      "en-US": "The outcome has not been determined. A verified rules calculation is needed. Clarify your intention or cancel it.",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleSHORT": {
+      "table": "Lobby",
+      "ru-RU": "Короткий отдых",
+      "en-US": "Short Rest",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleLONG": {
+      "table": "Lobby",
+      "ru-RU": "Продолжительный отдых",
+      "en-US": "Long Rest",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplehealed": {
+      "table": "Lobby",
+      "ru-RU": "Восстановлено хитов",
+      "en-US": "Hit Points restored",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpledie": {
+      "table": "Lobby",
+      "ru-RU": "Кость",
+      "en-US": "Die",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplespeedChoice": {
+      "table": "Lobby",
+      "ru-RU": "Подтвердить скорость {Speed} футов",
+      "en-US": "Confirm Speed of {Speed} feet",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimplepassTo": {
+      "table": "Lobby",
+      "ru-RU": "Передать телефон · {Name}",
+      "en-US": "Hand the phone to {Name}",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleRestSpend": {
+      "table": "Lobby",
+      "ru-RU": "Потратить Кость Хитов",
+      "en-US": "Spend a Hit Point Die",
+      "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleRestFinish": {
+      "table": "Lobby",
+      "ru-RU": "Закончить короткий отдых",
+      "en-US": "Finish Short Rest",
+      "nativeUse": "AetherionTable session controls"
     }
   }
 }

@@ -1,3 +1,7 @@
+## Памятка для восстановления контекста
+
+Прочитайте [памятку проекта](../docs/project-memory/START-RU.md) и [текущее состояние](../docs/project-memory/CURRENT-RU.md). При выпуске обновите [журнал](../docs/project-memory/RELEASES-RU.md) и индекс исходников.
+
 # Aetherion Pilot 2.0
 
 ## Start here for every Pilot 2 task

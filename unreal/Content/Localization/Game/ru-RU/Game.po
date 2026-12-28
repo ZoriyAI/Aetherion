@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-28 08:31\n"
-"PO-Revision-Date: 2026-12-28 08:31\n"
+"POT-Creation-Date: 2026-12-28 09:18\n"
+"PO-Revision-Date: 2026-12-28 09:18\n"
 "Language-Team: \n"
 "Language: ru-RU\n"
 "MIME-Version: 1.0\n"
@@ -3478,6 +3478,13 @@ msgctxt "Aetherion.Lobby,BeginTable"
 msgid "Put the phone in the center & begin"
 msgstr "Положить телефон в центр и начать"
 
+#. Key:	ChooseClass
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,ChooseClass"
+msgid "Choose a class…"
+msgstr "Выберите класс…"
+
 #. Key:	ChooseHero
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
@@ -3569,12 +3576,26 @@ msgctxt "Aetherion.Lobby,HeroNameLabel"
 msgid "Hero name"
 msgstr "Имя героя"
 
+#. Key:	InvalidGroup
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,InvalidGroup"
+msgid "Check the world description, each hero name and class. Names allow 60 characters, descriptions 1000, and optional concepts 80."
+msgstr "Проверьте описание мира, имена и классы героев. До 60 знаков для имени, 1000 для мира и 80 для образа."
+
 #. Key:	KeepOffscreen
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
 msgctxt "Aetherion.Lobby,KeepOffscreen"
 msgid "Keep offscreen"
 msgstr "Оставить за кадром"
+
+#. Key:	LobbyPlayerNumber
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,LobbyPlayerNumber"
+msgid "Player {Number}"
+msgstr "Игрок {Number}"
 
 #. Key:	MicrophoneClosedHint
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
@@ -3589,6 +3610,13 @@ msgstr "Микрофон включается, только пока вы уде
 msgctxt "Aetherion.Lobby,Offscreen"
 msgid "Offscreen"
 msgstr "За кадром"
+
+#. Key:	OptionalHeroSkin
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,OptionalHeroSkin"
+msgid "Class concept or archetype (optional)"
+msgstr "Образ или метакласс (необязательно)"
 
 #. Key:	PlayerNameLabel
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
@@ -3674,6 +3702,503 @@ msgctxt "Aetherion.Lobby,SettingPlaceholder"
 msgid "Fantasy, noir, space opera…"
 msgstr "Фэнтези, нуар, космоопера…"
 
+#. Key:	SheetLabelACOLYTE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelACOLYTE"
+msgid "Acolyte"
+msgstr "Послушник"
+
+#. Key:	SheetLabelarmor
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelarmor"
+msgid "Armor"
+msgstr "Доспех"
+
+#. Key:	SheetLabelbackgroundGold
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelbackgroundGold"
+msgid "Take starting background money"
+msgstr "Взять начальные деньги предыстории"
+
+#. Key:	SheetLabelBARBARIAN
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelBARBARIAN"
+msgid "Barbarian defense"
+msgstr "Защита варвара"
+
+#. Key:	SheetLabelBARDICX5FINSPIRATION
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelBARDICX5FINSPIRATION"
+msgid "Bardic Inspiration"
+msgstr "Вдохновение барда"
+
+#. Key:	SheetLabelBREASTPLATE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelBREASTPLATE"
+msgid "Breastplate"
+msgstr "Кираса"
+
+#. Key:	SheetLabelCHAINX5FMAIL
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelCHAINX5FMAIL"
+msgid "Chain Mail"
+msgstr "Кольчуга"
+
+#. Key:	SheetLabelCHAINX5FSHIRT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelCHAINX5FSHIRT"
+msgid "Chain Shirt"
+msgstr "Кольчужная рубаха"
+
+#. Key:	SheetLabelclassGold
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelclassGold"
+msgid "Take starting class money"
+msgstr "Взять начальные деньги класса"
+
+#. Key:	SheetLabelCRIMINAL
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelCRIMINAL"
+msgid "Criminal"
+msgstr "Преступник"
+
+#. Key:	SheetLabeldefense
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabeldefense"
+msgid "Defense formula"
+msgstr "Формула защиты"
+
+#. Key:	SheetLabelfeatureAlias
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelfeatureAlias"
+msgid "Custom feature name"
+msgstr "Своё название умения"
+
+#. Key:	SheetLabelHALFX5FPLATE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelHALFX5FPLATE"
+msgid "Half Plate Armor"
+msgstr "Полулаты"
+
+#. Key:	SheetLabelHIDE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelHIDE"
+msgid "Hide Armor"
+msgstr "Шкурный доспех"
+
+#. Key:	SheetLabelLAYX5FONX5FHANDS
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelLAYX5FONX5FHANDS"
+msgid "Lay on Hands"
+msgstr "Возложение рук"
+
+#. Key:	SheetLabelLEATHER
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelLEATHER"
+msgid "Leather Armor"
+msgstr "Кожаный доспех"
+
+#. Key:	SheetLabelMAGICIAN
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelMAGICIAN"
+msgid "Magician"
+msgstr "Маг"
+
+#. Key:	SheetLabelmasteries
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelmasteries"
+msgid "Weapon Mastery (optional)"
+msgstr "Оружейное мастерство (необязательно)"
+
+#. Key:	SheetLabelMONK
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelMONK"
+msgid "Monk defense"
+msgstr "Защита монаха"
+
+#. Key:	SheetLabelNONE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelNONE"
+msgid "None"
+msgstr "Нет"
+
+#. Key:	SheetLabelorder
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelorder"
+msgid "Divine or primal order"
+msgstr "Божественный или первобытный порядок"
+
+#. Key:	SheetLabelPADDED
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelPADDED"
+msgid "Padded Armor"
+msgstr "Стёганый доспех"
+
+#. Key:	SheetLabelPLATE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelPLATE"
+msgid "Plate Armor"
+msgstr "Латы"
+
+#. Key:	SheetLabelpreparedCureWounds
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelpreparedCureWounds"
+msgid "Prepare Cure Wounds (optional)"
+msgstr "Подготовить «Лечение ран» (необязательно)"
+
+#. Key:	SheetLabelPROTECTOR
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelPROTECTOR"
+msgid "Protector"
+msgstr "Защитник"
+
+#. Key:	SheetLabelRINGX5FMAIL
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelRINGX5FMAIL"
+msgid "Ring Mail"
+msgstr "Колечный доспех"
+
+#. Key:	SheetLabelSAGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSAGE"
+msgid "Sage"
+msgstr "Мудрец"
+
+#. Key:	SheetLabelSCALEX5FMAIL
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSCALEX5FMAIL"
+msgid "Scale Mail"
+msgstr "Чешуйчатый доспех"
+
+#. Key:	SheetLabelSECONDX5FWIND
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSECONDX5FWIND"
+msgid "Second Wind"
+msgstr "Второе дыхание"
+
+#. Key:	SheetLabelSNEAKX5FATTACK
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSNEAKX5FATTACK"
+msgid "Sneak Attack"
+msgstr "Коварная атака"
+
+#. Key:	SheetLabelSOLDIER
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSOLDIER"
+msgid "Soldier"
+msgstr "Солдат"
+
+#. Key:	SheetLabelspells
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspells"
+msgid "Spells (optional)"
+msgstr "Заклинания (необязательно)"
+
+#. Key:	SheetLabelspellX3AeldritchX2Dblast
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3AeldritchX2Dblast"
+msgid "Eldritch Blast"
+msgstr "Потусторонний разряд"
+
+#. Key:	SheetLabelspellX3AfireX2Dbolt
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3AfireX2Dbolt"
+msgid "Fire Bolt"
+msgstr "Огненный снаряд"
+
+#. Key:	SheetLabelspellX3AhealingX2Dword
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3AhealingX2Dword"
+msgid "Healing Word"
+msgstr "Лечащее слово"
+
+#. Key:	SheetLabelspellX3AmagicX2Dmissile
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3AmagicX2Dmissile"
+msgid "Magic Missile"
+msgstr "Волшебная стрела"
+
+#. Key:	SheetLabelspellX3ApoisonX2Dspray
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3ApoisonX2Dspray"
+msgid "Poison Spray"
+msgstr "Ядовитые брызги"
+
+#. Key:	SheetLabelspellX3AsacredX2Dflame
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelspellX3AsacredX2Dflame"
+msgid "Sacred Flame"
+msgstr "Священное пламя"
+
+#. Key:	SheetLabelSPLINT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSPLINT"
+msgid "Splint Armor"
+msgstr "Наборный доспех"
+
+#. Key:	SheetLabelSTANDARD
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSTANDARD"
+msgid "Standard defense"
+msgstr "Обычная защита"
+
+#. Key:	SheetLabelSTUDDEDX5FLEATHER
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelSTUDDEDX5FLEATHER"
+msgid "Studded Leather Armor"
+msgstr "Проклёпанная кожа"
+
+#. Key:	SheetLabelTHAUMATURGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelTHAUMATURGE"
+msgid "Thaumaturge"
+msgstr "Чудотворец"
+
+#. Key:	SheetLabelWARDEN
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelWARDEN"
+msgid "Warden"
+msgstr "Страж"
+
+#. Key:	SheetLabelweaponX3Abattleaxe
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Abattleaxe"
+msgid "Battleaxe"
+msgstr "Боевой топор"
+
+#. Key:	SheetLabelweaponX3Aclub
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Aclub"
+msgid "Club"
+msgstr "Дубинка"
+
+#. Key:	SheetLabelweaponX3Adagger
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Adagger"
+msgid "Dagger"
+msgstr "Кинжал"
+
+#. Key:	SheetLabelweaponX3Aflail
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Aflail"
+msgid "Flail"
+msgstr "Цеп"
+
+#. Key:	SheetLabelweaponX3Aglaive
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Aglaive"
+msgid "Glaive"
+msgstr "Глефа"
+
+#. Key:	SheetLabelweaponX3Agreataxe
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Agreataxe"
+msgid "Greataxe"
+msgstr "Секира"
+
+#. Key:	SheetLabelweaponX3Agreatclub
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Agreatclub"
+msgid "Greatclub"
+msgstr "Палица"
+
+#. Key:	SheetLabelweaponX3Agreatsword
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Agreatsword"
+msgid "Greatsword"
+msgstr "Двуручный меч"
+
+#. Key:	SheetLabelweaponX3Ahalberd
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Ahalberd"
+msgid "Halberd"
+msgstr "Алебарда"
+
+#. Key:	SheetLabelweaponX3Ahandaxe
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Ahandaxe"
+msgid "Handaxe"
+msgstr "Ручной топор"
+
+#. Key:	SheetLabelweaponX3Ajavelin
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Ajavelin"
+msgid "Javelin"
+msgstr "Метательное копьё"
+
+#. Key:	SheetLabelweaponX3Alance
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Alance"
+msgid "Lance"
+msgstr "Рыцарское копьё"
+
+#. Key:	SheetLabelweaponX3AlightX2Dhammer
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3AlightX2Dhammer"
+msgid "Light Hammer"
+msgstr "Лёгкий молот"
+
+#. Key:	SheetLabelweaponX3Alongsword
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Alongsword"
+msgid "Longsword"
+msgstr "Длинный меч"
+
+#. Key:	SheetLabelweaponX3Amace
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Amace"
+msgid "Mace"
+msgstr "Булава"
+
+#. Key:	SheetLabelweaponX3Amaul
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Amaul"
+msgid "Maul"
+msgstr "Тяжёлый молот"
+
+#. Key:	SheetLabelweaponX3Amorningstar
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Amorningstar"
+msgid "Morningstar"
+msgstr "Шипастая булава"
+
+#. Key:	SheetLabelweaponX3Apike
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Apike"
+msgid "Pike"
+msgstr "Пика"
+
+#. Key:	SheetLabelweaponX3Aquarterstaff
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Aquarterstaff"
+msgid "Quarterstaff"
+msgstr "Боевой посох"
+
+#. Key:	SheetLabelweaponX3Arapier
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Arapier"
+msgid "Rapier"
+msgstr "Рапира"
+
+#. Key:	SheetLabelweaponX3Ascimitar
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Ascimitar"
+msgid "Scimitar"
+msgstr "Сабля"
+
+#. Key:	SheetLabelweaponX3Ashortsword
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Ashortsword"
+msgid "Shortsword"
+msgstr "Короткий меч"
+
+#. Key:	SheetLabelweaponX3Asickle
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Asickle"
+msgid "Sickle"
+msgstr "Серп"
+
+#. Key:	SheetLabelweaponX3Aspear
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Aspear"
+msgid "Spear"
+msgstr "Копьё"
+
+#. Key:	SheetLabelweaponX3Atrident
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Atrident"
+msgid "Trident"
+msgstr "Трезубец"
+
+#. Key:	SheetLabelweaponX3Awarhammer
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Awarhammer"
+msgid "Warhammer"
+msgstr "Боевой молот"
+
+#. Key:	SheetLabelweaponX3AwarX2Dpick
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3AwarX2Dpick"
+msgid "War Pick"
+msgstr "Боевой клевец"
+
+#. Key:	SheetLabelweaponX3Awhip
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,SheetLabelweaponX3Awhip"
+msgid "Whip"
+msgstr "Кнут"
+
 #. Key:	SpeciesLabel
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
@@ -3681,12 +4206,341 @@ msgctxt "Aetherion.Lobby,SpeciesLabel"
 msgid "Species"
 msgstr "Вид"
 
+#. Key:	StarterLabel
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,StarterLabel"
+msgid "Who starts and describes the world?"
+msgstr "Кто начинает и описывает мир?"
+
 #. Key:	StrictDnd2024
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
 msgctxt "Aetherion.Lobby,StrictDnd2024"
 msgid "Strict D&D 2024"
 msgstr "Строгий D&D 2024"
+
+#. Key:	TableActionACCEPT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionACCEPT"
+msgid "Accept"
+msgstr "Принять"
+
+#. Key:	TableActionACCEPTX5FWEAPON
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionACCEPTX5FWEAPON"
+msgid "Reaction: weapon attack"
+msgstr "Реакция: удар оружием"
+
+#. Key:	TableActionACCEPTX5FWEAPONX5F2H
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionACCEPTX5FWEAPONX5F2H"
+msgid "Reaction: weapon attack with two hands"
+msgstr "Реакция: удар оружием двумя руками"
+
+#. Key:	TableActionACTIONX5FSURGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionACTIONX5FSURGE"
+msgid "Action Surge"
+msgstr "Всплеск действий"
+
+#. Key:	TableActionAPPROACH
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionAPPROACH"
+msgid "Approach"
+msgstr "Приблизиться"
+
+#. Key:	TableActionCONCENTRATIONX5FSAVE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionCONCENTRATIONX5FSAVE"
+msgid "Concentration Saving Throw"
+msgstr "Спасбросок концентрации"
+
+#. Key:	TableActionCUNNINGX5FDASH
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionCUNNINGX5FDASH"
+msgid "Cunning Action: Dash"
+msgstr "Хитрое действие: Рывок"
+
+#. Key:	TableActionCUNNINGX5FDISENGAGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionCUNNINGX5FDISENGAGE"
+msgid "Cunning Action: Disengage"
+msgstr "Хитрое действие: Отход"
+
+#. Key:	TableActionCURE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionCURE"
+msgid "Cure Wounds"
+msgstr "Лечение ран"
+
+#. Key:	TableActionCUREX5FSELF
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionCUREX5FSELF"
+msgid "Cure Wounds on self"
+msgstr "Лечение ран на себя"
+
+#. Key:	TableActionDASH
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionDASH"
+msgid "Dash"
+msgstr "Рывок"
+
+#. Key:	TableActionDEATHX5FSAVE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionDEATHX5FSAVE"
+msgid "Death Saving Throw"
+msgstr "Спасбросок от смерти"
+
+#. Key:	TableActionDECLINE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionDECLINE"
+msgid "Decline an opportunity"
+msgstr "Отказаться от возможности"
+
+#. Key:	TableActionDISENGAGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionDISENGAGE"
+msgid "Disengage"
+msgstr "Отход"
+
+#. Key:	TableActionDODGE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionDODGE"
+msgid "Dodge"
+msgstr "Уклонение"
+
+#. Key:	TableActionELDRITCHX5FBLAST
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionELDRITCHX5FBLAST"
+msgid "Eldritch Blast"
+msgstr "Потусторонний разряд"
+
+#. Key:	TableActionENDX5FTURN
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionENDX5FTURN"
+msgid "End turn"
+msgstr "Закончить ход"
+
+#. Key:	TableActionFIREX5FBOLT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionFIREX5FBOLT"
+msgid "Fire Bolt"
+msgstr "Огненный снаряд"
+
+#. Key:	TableActionHEALINGX5FWORD
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionHEALINGX5FWORD"
+msgid "Healing Word"
+msgstr "Лечащее слово"
+
+#. Key:	TableActionINFLUENCE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionINFLUENCE"
+msgid "Influence"
+msgstr "Переговоры"
+
+#. Key:	TableActionINFLUENCEX5FMIND
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionINFLUENCEX5FMIND"
+msgid "Clarify the approach to negotiations"
+msgstr "Уточнить подход к переговорам"
+
+#. Key:	TableActionLAYX5FONX5FHANDS
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionLAYX5FONX5FHANDS"
+msgid "Lay on Hands"
+msgstr "Возложение рук"
+
+#. Key:	TableActionMAGICX5FMISSILE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionMAGICX5FMISSILE"
+msgid "Magic Missile"
+msgstr "Волшебная стрела"
+
+#. Key:	TableActionOther
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionOther"
+msgid "Available action"
+msgstr "Доступное действие"
+
+#. Key:	TableActionPATIENTX5FDEFENSE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionPATIENTX5FDEFENSE"
+msgid "Patient Defense: Disengage"
+msgstr "Терпеливая оборона: Отход"
+
+#. Key:	TableActionPATIENTX5FDEFENSEX5FFOCUS
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionPATIENTX5FDEFENSEX5FFOCUS"
+msgid "Patient Defense: Disengage and Dodge"
+msgstr "Терпеливая оборона: Отход и Уклонение"
+
+#. Key:	TableActionPOISONX5FSPRAY
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionPOISONX5FSPRAY"
+msgid "Poison Spray"
+msgstr "Ядовитые брызги"
+
+#. Key:	TableActionPUSH10
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionPUSH10"
+msgid "Weapon attack: push 10 feet"
+msgstr "Оттолкнуть ударом на 10 футов"
+
+#. Key:	TableActionPUSH5
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionPUSH5"
+msgid "Weapon attack: push 5 feet"
+msgstr "Оттолкнуть ударом на 5 футов"
+
+#. Key:	TableActionRETREAT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionRETREAT"
+msgid "Move away"
+msgstr "Отойти"
+
+#. Key:	TableActionSACREDX5FFLAME
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSACREDX5FFLAME"
+msgid "Sacred Flame"
+msgstr "Священное пламя"
+
+#. Key:	TableActionSAP
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSAP"
+msgid "Sap"
+msgstr "Ослабление"
+
+#. Key:	TableActionSECONDX5FWIND
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSECONDX5FWIND"
+msgid "Second Wind"
+msgstr "Второе дыхание"
+
+#. Key:	TableActionSKIPX5FSNEAK
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSKIPX5FSNEAK"
+msgid "Skip extra damage"
+msgstr "Без добавочного урона"
+
+#. Key:	TableActionSLOW
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSLOW"
+msgid "Slow"
+msgstr "Замедление"
+
+#. Key:	TableActionSNEAKX5FATTACK
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSNEAKX5FATTACK"
+msgid "Sneak Attack"
+msgstr "Коварная атака"
+
+#. Key:	TableActionSTAND
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSTAND"
+msgid "Stand up"
+msgstr "Встать"
+
+#. Key:	TableActionSTEPX5FOFX5FWIND
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSTEPX5FOFX5FWIND"
+msgid "Step of the Wind: Dash"
+msgstr "Поступь ветра: Рывок"
+
+#. Key:	TableActionSTEPX5FOFX5FWINDX5FFOCUS
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSTEPX5FOFX5FWINDX5FFOCUS"
+msgid "Step of the Wind: Dash and Disengage"
+msgstr "Поступь ветра: Рывок и Отход"
+
+#. Key:	TableActionSTRIKE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionSTRIKE"
+msgid "Unarmed Strike"
+msgstr "Безоружный удар"
+
+#. Key:	TableActionTarget
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionTarget"
+msgid "{Action} · Target: {Target}"
+msgstr "{Action} · Цель: {Target}"
+
+#. Key:	TableActionTOPPLE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionTOPPLE"
+msgid "Topple"
+msgstr "Опрокидывание"
+
+#. Key:	TableActionTRUCE
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionTRUCE"
+msgid "Truce"
+msgstr "Перемирие"
+
+#. Key:	TableActionVEX
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionVEX"
+msgid "Vex"
+msgstr "Досаждение"
+
+#. Key:	TableActionWEAPON
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionWEAPON"
+msgid "Weapon attack"
+msgstr "Удар оружием"
+
+#. Key:	TableActionWEAPONX5F2H
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableActionWEAPONX5F2H"
+msgid "Weapon attack with two hands"
+msgstr "Удар оружием двумя руками"
 
 #. Key:	TableClassBarbarian
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
@@ -3771,6 +4625,146 @@ msgstr "Колдун"
 msgctxt "Aetherion.Lobby,TableClassWizard"
 msgid "Wizard"
 msgstr "Волшебник"
+
+#. Key:	TableSimplecancel
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplecancel"
+msgid "Cancel unfinished intention"
+msgstr "Отменить незавершённое намерение"
+
+#. Key:	TableSimpleconfirmActivity
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleconfirmActivity"
+msgid "Confirm intention"
+msgstr "Подтвердить намерение"
+
+#. Key:	TableSimpleconfirmAid
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleconfirmAid"
+msgid "Give this help"
+msgstr "Оказать эту помощь"
+
+#. Key:	TableSimpleconfirmWalk
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleconfirmWalk"
+msgid "Agree to travel"
+msgstr "Согласен идти"
+
+#. Key:	TableSimpledeclineAid
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpledeclineAid"
+msgid "Decline this help"
+msgstr "Отказаться от помощи"
+
+#. Key:	TableSimpledeclineCombat
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpledeclineCombat"
+msgid "Stay out of combat"
+msgstr "Остаться вне схватки"
+
+#. Key:	TableSimpledeclineWalk
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpledeclineWalk"
+msgid "Decline this journey"
+msgstr "Отказаться от пути"
+
+#. Key:	TableSimpledie
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpledie"
+msgid "Die"
+msgstr "Кость"
+
+#. Key:	TableSimplehealed
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplehealed"
+msgid "Hit Points restored"
+msgstr "Восстановлено хитов"
+
+#. Key:	TableSimplejoinCombat
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplejoinCombat"
+msgid "Take part"
+msgstr "Участвовать"
+
+#. Key:	TableSimpleLONG
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleLONG"
+msgid "Long Rest"
+msgstr "Продолжительный отдых"
+
+#. Key:	TableSimplepassTo
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplepassTo"
+msgid "Hand the phone to {Name}"
+msgstr "Передать телефон · {Name}"
+
+#. Key:	TableSimplepending
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplepending"
+msgid "Unfinished intention"
+msgstr "Незавершённое намерение"
+
+#. Key:	TableSimpleRestFinish
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestFinish"
+msgid "Finish Short Rest"
+msgstr "Закончить короткий отдых"
+
+#. Key:	TableSimpleRestSpend
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleRestSpend"
+msgid "Spend a Hit Point Die"
+msgstr "Потратить Кость Хитов"
+
+#. Key:	TableSimpleroll
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleroll"
+msgid "Make the check"
+msgstr "Выполнить проверку"
+
+#. Key:	TableSimplerulePlan
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplerulePlan"
+msgid "The GM proposes a check. The engine rolls using your confirmed character sheet."
+msgstr "Ведущий предложил проверку. Бросок выполняет движок по подтверждённому листу героя."
+
+#. Key:	TableSimpleruleWait
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleruleWait"
+msgid "The outcome has not been determined. A verified rules calculation is needed. Clarify your intention or cancel it."
+msgstr "Исход ещё не определён. Нужен проверенный расчёт по правилам. Можно уточнить намерение или отменить его."
+
+#. Key:	TableSimpleSHORT
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleSHORT"
+msgid "Short Rest"
+msgstr "Короткий отдых"
+
+#. Key:	TableSimplespeedChoice
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimplespeedChoice"
+msgid "Confirm Speed of {Speed} feet"
+msgstr "Подтвердить скорость {Speed} футов"
 
 #. Key:	WaitForHeroes
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
