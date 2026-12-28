@@ -33,7 +33,7 @@ internal class LocalSqliteReferenceProvider(private val catalog: SqliteCatalogAd
         if (expected != CatalogDomain.WEAPON && expected != CatalogDomain.SPELL) return null
         val record = catalog.findRecord(id) ?: return null
         if (record.domain != expected || record.admission != CatalogAdmission.ACCEPTED) return null
-        return ReferenceCard(id.raw, catalog.localizedText(id, "RU"), catalog.localizedText(id, "EN"))
+        return ReferenceCard(id.raw, RuleLanguage.RU.reference(catalog.localizedText(id, "RU")), catalog.localizedText(id, "EN"))
     }
 }
 

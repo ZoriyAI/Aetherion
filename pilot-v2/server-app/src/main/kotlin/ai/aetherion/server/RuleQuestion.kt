@@ -53,15 +53,18 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
 
     private fun article(key: String, language: RuleLanguage): String {
         val card = DirectorRules.article(key, language)
-        val page = if (language == RuleLanguage.EN) "p. " else "с. "
-        return card.getValue("rule") + " (SRD 5.2.1, " + page + card.getValue("section") + ")" + scope(key, language)
+        val source = when (language) {
+            RuleLanguage.RU -> "Справочник правил 5.2.1, с. "
+            RuleLanguage.EN -> "SRD 5.2.1, p. "
+        }
+        return card.getValue("rule") + " (" + source + card.getValue("section") + ")" + scope(key, language)
     }
 
     private fun scope(key: String, language: RuleLanguage): String {
         if (key != "TOPPLE") return ""
         return when (language) {
             RuleLanguage.EN -> " Pilot group combat currently supports Topple only against a Commoner without active Concentration."
-            RuleLanguage.RU -> " В группе Pilot пока допускает Topple только против обывателя без активной концентрации."
+            RuleLanguage.RU -> " В групповом бою пока можно опрокинуть только обывателя без активной концентрации."
         }
     }
 
@@ -69,7 +72,7 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         val id = BlueprintId(key)
         val record = catalog.findRecord(id) ?: return null
         if (record.admission != CatalogAdmission.ACCEPTED || record.domain !in setOf(CatalogDomain.SPELL, CatalogDomain.WEAPON)) return null
-        val text = catalog.localizedText(id, language.name)
+        val text = language.reference(catalog.localizedText(id, language.name))
         val mastery = record.facts.equipment?.weapon?.mastery?.name?.let { id ->
             DirectorRules.rule(id, language)?.plus(scope(id, language))
         }

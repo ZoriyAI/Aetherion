@@ -42,7 +42,7 @@ internal class KnowledgeDirectorTest : CombatFixture() {
         val director = KnowledgeDirector(select, catalog, file, RoleKnowledgeConfig(gm = true))
         val result = trialJson.readTree(director.propose(StoryRole.GM, question))
         assertTrue(result.path("reply").textValue().contains("5 футов"))
-        assertTrue(result.path("reply").textValue().contains("SRD 5.2.1"))
+        assertTrue(result.path("reply").textValue().contains("Справочник правил 5.2.1, с. 181"))
         assertEquals("", result.path("development").textValue())
     }
 

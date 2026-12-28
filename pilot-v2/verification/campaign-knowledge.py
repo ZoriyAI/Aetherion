@@ -146,7 +146,7 @@ def scenario(p):
         assert calls[before:] == ["ACCOUNT_REVIEW", "GM"], "Question source/GM dispatch sequence"
         assert p.view["answer"]["kind"] == "ANSWER"
         if p.model.gm:
-            fact = ("1d4", "5 футов", "скорость", "8 часов")[QUESTIONS.index(question)]
+            fact = ("1к4", "5 футов", "скорость", "8 часов")[QUESTIONS.index(question)]
             assert fact in p.view["answer"]["reply"], p.view["answer"]
         p.resume(command)
     before = len(calls)

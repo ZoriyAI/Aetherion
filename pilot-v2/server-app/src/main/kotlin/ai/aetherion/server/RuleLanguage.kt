@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.catalog.CatalogText
 import com.fasterxml.jackson.databind.JsonNode
 
 /** Presentation for the already supported explanation phrases; never used to choose mechanics. */
@@ -8,7 +9,15 @@ internal enum class RuleLanguage {
     EN,
     ;
 
+    /** Only catalog descriptions reach this formatter. Preserve identifiers, names and authored text. */
+    fun reference(text: CatalogText): CatalogText = when (this) {
+        EN -> text
+        RU -> text.copy(description = dice.replace(text.description) { it.value.replace('d', 'к') })
+    }
+
     companion object {
+        private val dice = Regex("""(?U)\b[0-9]*d[0-9]+\b""")
+
         private val englishExplanation = Regex("(?iuU)^(?:how (?:does|do)|explain the rule)\\s+")
 
         // The current campaign has no locale field. Match the public question's explicit language,

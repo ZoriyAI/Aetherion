@@ -83,7 +83,8 @@ internal class RuleQuestionLanguageTest : CombatFixture() {
             GmReferences(catalog) { true }.attach(input, view, line)
             val reply = answer(input, "weapon:dagger")
             val text = catalog.localizedText(BlueprintId("weapon:dagger"), language.name)
-            assertTrue(reply.startsWith(text.name + ". " + text.description))
+            val description = if (language == RuleLanguage.RU) text.description.replace("1d4", "1к4") else text.description
+            assertTrue(reply.startsWith(text.name + ". " + description))
             assertTrue(requireNotNull(DirectorRules.rule("NICK", language)) in reply)
             if (language == RuleLanguage.EN) {
                 assertTrue("ordinary attack" in reply)
