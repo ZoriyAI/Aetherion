@@ -41,7 +41,7 @@ test('bardic grant accepts only an available named other hero and explicit confi
   }
   for (const change of [v=>delete v.canBardicTargets,v=>v.runtime.resources[0].left=0,v=>v.runtime.currentHp=0,
     v=>v.runtime.conditions=['STUNNED'],v=>v.pending={seat:'p1'},v=>v.activity={kind:'SHORT'},
-    v=>v.battle=surgeView().battle,v=>v.company.heroes[0].basis='FIGHTER']) {
+    v=>v.battle={...surgeView().battle,reaction:true},v=>v.company.heroes[0].basis='FIGHTER']) {
     const v=grantView();change(v);assert.equal(bardicDecision(v,'BARDIC_INSPIRATION',grant),false);
   }
 });
@@ -149,4 +149,41 @@ test('an unresolved bardic decision exposes only use and decline, with no contin
       [words[locale].bardicUse,words[locale].bardicDecline]);
     assert.deepEqual(ctx.sent,[]);
   }
+});
+
+test('combat grant and missed attack require explicit decisions on the active seat', () => {
+  const grantInBattle=grantView();
+  grantInBattle.battle={...surgeView().battle,legal:['END_TURN']};
+  assert.equal(validateCampaignView(grantInBattle),grantInBattle);
+  assert.equal(commandFor(grantInBattle,'BARDIC_INSPIRATION',grant,null,operation).verb,'BARDIC_INSPIRATION');
+  invalid({...grantInBattle,battle:{...grantInBattle.battle,next:'p2'}});
+  const offer={...grantInBattle,bardicDie:{sides:6,expiresAt:4800},
+    bardicOffer:{kind:'ATTACK',sides:6,roll:8,total:10,dc:15}};
+  delete offer.canBardicTargets;
+  assert.equal(validateCampaignView(offer),offer);
+  for (const use of [true,false]) assert.equal(commandFor(offer,'BARDIC_DECISION',{use},null,operation).input.use,use);
+  for (const patch of [{roll:20},{dc:0},{total:15},{kind:'SAVE'},{extra:true}]) {
+    invalid({...offer,bardicOffer:{...offer.bardicOffer,...patch}});
+  }
+  assert.equal(validateCampaignView({...offer,bardicOffer:{...offer.bardicOffer,roll:1,total:20}}).seat,'p1');
+});
+for (const locale of ['RU','EN']) test(locale+' combat inspiration shows attack and target controls', () => {
+  const view=grantView();view.battle={...surgeView().battle,legal:['END_TURN']};
+  const ctx=context(view,locale);ctx.draw();
+  assert.ok(node(ctx,'bardic-open'));
+  ctx.client.view={...view,bardicDie:{sides:6,expiresAt:4800},
+    bardicOffer:{kind:'ATTACK',sides:6,roll:8,total:10,dc:15}};
+  delete ctx.client.view.canBardicTargets;
+  ctx.draw();
+  assert.ok(node(ctx,'bardic-offer').textContent.includes('15'));
+  node(ctx,'bardic-use').onclick();
+  assert.deepEqual(ctx.sent,[{verb:'BARDIC_DECISION',input:{use:true}}]);
+});
+
+test('inspiration granted in a later round uses the combat clock', () => {
+  const view=grantView();
+  view.battle={...surgeView().battle,round:4,legal:['END_TURN']};
+  view.bardicDie={sides:6,expiresAt:view.minute*60+18+3600};
+  assert.equal(validateCampaignView(view),view);
+  invalid({...view,bardicDie:{...view.bardicDie,expiresAt:view.bardicDie.expiresAt+1}});
 });

@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-28 09:18\n"
-"PO-Revision-Date: 2026-12-28 09:18\n"
+"POT-Creation-Date: 2026-12-28 10:51\n"
+"PO-Revision-Date: 2026-12-28 10:51\n"
 "Language-Team: \n"
 "Language: ru-RU\n"
 "MIME-Version: 1.0\n"
@@ -4625,6 +4625,27 @@ msgstr "Колдун"
 msgctxt "Aetherion.Lobby,TableClassWizard"
 msgid "Wizard"
 msgstr "Волшебник"
+
+#. Key:	TableSimpleBardicGrant
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicGrant"
+msgid "Grant inspiration · {Name} can perceive you and is within 60 feet"
+msgstr "Передать вдохновение · {Name} может вас воспринять и находится в пределах 60 футов"
+
+#. Key:	TableSimpleBardicKeep
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicKeep"
+msgid "Keep the failure and retain the die"
+msgstr "Оставить провал и сохранить кость"
+
+#. Key:	TableSimpleBardicUse
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicUse"
+msgid "Add inspiration die d{Sides}"
+msgstr "Добавить кость вдохновения d{Sides}"
 
 #. Key:	TableSimplecancel
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv

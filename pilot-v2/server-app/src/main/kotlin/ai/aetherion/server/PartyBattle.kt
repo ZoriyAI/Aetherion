@@ -22,13 +22,13 @@ internal class PartyBattle(
         val hp = challenge.opponents.associateWith { game.residents.memories[it]?.health?.hp ?: profile.maximumHp }
         val rolls = mutableListOf<ThrownFace>()
         val recorded = challenge.atInitiative(game, engine)
-        val actors = formation(game, recorded, hp)
+        val actors = formation(game, recorded, hp, game.bardicDice, game.minute * 60)
         val frame = actors.start(engine.recording(rolls))
-        return summary(PartyJournal(recorded, hp, rolls.toList(), emptyList()), actors, frame)
+        return summary(PartyJournal(recorded, hp, rolls.toList(), emptyList(), game.bardicDice, game.minute * 60), actors, frame)
     }
 
     fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
-        val actors = formation(game, log.challenge, log.initialHp)
+        val actors = formation(game, log.challenge, log.initialHp, log.initialBardic.orEmpty(), log.startSeconds ?: game.minute * 60)
         var frame = replayFaces(log.initiative, actors::start)
         val turn = mutableListOf(frame)
         var previous: PartyDecision? = null
@@ -56,8 +56,8 @@ internal class PartyBattle(
         val decision = PartyDecision(before.frame.next.raw, key, emptyList(), terms, hands = hands)
         decision.requireMindPredecessor(log.decisions.lastOrNull())
         requireHandsDecision(key, hands, terms, null, emptyList())
-        if (key == "INFLUENCE_MIND" || hands != null) require(before.frame == resume(game, log).frame)
-        val actors = formation(game, log.challenge, log.initialHp)
+        if (key == "INFLUENCE_MIND" || hands != null || bardicInternal(key)) require(before.frame == resume(game, log).frame)
+        val actors = formation(game, log.challenge, log.initialHp, log.initialBardic.orEmpty(), log.startSeconds ?: game.minute * 60)
         val faces = mutableListOf<ThrownFace>()
         val active = before.frame.copy(offerSneak = true)
         val after = actors.play(active, key, engine.recording(faces), terms, hands).copy(offerSneak = false)
@@ -78,7 +78,13 @@ internal class PartyBattle(
         return PartyResult(log, heroes, opponents, frame, actors.legal(frame), actors.outcome(frame))
     }
 
-    private fun formation(game: CampaignSessionV2, party: PartyChallenge, hp: Map<ResidentKey, Int>): PartyField {
+    private fun formation(
+        game: CampaignSessionV2,
+        party: PartyChallenge,
+        hp: Map<ResidentKey, Int>,
+        bardic: Map<String, StoredBardicDie>,
+        seconds: Long,
+    ): PartyField {
         val sheets = party.sheets(game, engine)
         val speeds = party.heroes.associate { ActorId(it.initial.hero) to it.speed } +
             party.opponents.associate { ActorId(it.instance) to profile.npcSpeed }
@@ -98,7 +104,12 @@ internal class PartyBattle(
             fighters[id] = npc.copy(actor = ActorState(id, npc.actor.hp, npc.actor.maxHp))
         }
         val start = CombatState(fighters, metric = DistanceMetric.TACTICAL_GRID_5FT)
-        return PartyField(sheets, speeds, profile, start) { CombatEngine(catalog, ReviewedBlueprints { null }, it) }
+        val features = game.base.sheets.keys.mapNotNull { seat ->
+            game.sheet(engine.armorTable, seat).bardic?.let { ActorId(seat) to it }
+        }.toMap()
+        return PartyField(sheets, speeds, profile, start, bardic, seconds, features) {
+            CombatEngine(catalog, ReviewedBlueprints { null }, it)
+        }
     }
 }
 
@@ -107,6 +118,9 @@ private class PartyField(
     private val speeds: Map<ActorId, Int>,
     private val profile: CampaignBattleProfile,
     private val initial: CombatState,
+    private val bardic: Map<String, StoredBardicDie>,
+    private val seconds: Long,
+    private val bardicFeatures: Map<ActorId, ai.aetherion.rules.BardicInspiration>,
     private val engine: (DicePort) -> CombatEngine,
 ) {
     private val lines = initial.fighters.keys.flatMap { a -> initial.fighters.keys.filter { it != a }.map { b -> a to b } }
@@ -128,38 +142,25 @@ private class PartyField(
         val armored = sheets.values.fold(initial, CampaignBattleArmor::apply)
         val order = TurnOrder.roll(entries, armored, source)
         val ready = order.startTurn(initial.copy(lines = lines), turns.speed(order.current), source)
-        return CampaignBattleFrame(ready, order)
+        return CampaignBattleFrame(ready, order, bardicDice = bardic, bardicStartSeconds = seconds)
     }
 
     fun outcome(frame: CampaignBattleFrame) = turns.outcome(frame)
 
     fun legal(frame: CampaignBattleFrame): List<String> = when {
         outcome(frame) != null -> emptyList()
+        frame.pendingBardic != null -> frame.bardicOrders(sheets)
         frame.pendingSneak != null -> sneakOrders
-        frame.state.window != null -> reactionLegal(frame)
+        frame.state.window != null -> partyReactionLegal(frame, sheets, profile, motion)
         frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
         frame.deathSaveDue -> listOf("DEATH_SAVE")
-        else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame)
-    }
-
-    private fun reactionLegal(frame: CampaignBattleFrame): List<String> = buildList {
-        add("ACCEPT")
-        sheets[frame.next]?.let { addAll(profile.martialReactions(it).map { order -> order.name }) }
-        sheets[frame.next]?.takeIf(profile::armed)?.let { sheet ->
-            add("ACCEPT_WEAPON")
-            val masteries = motion.reactionMasteries(frame)
-            masteries.forEach { add("ACCEPT_" + it.name) }
-            if (profile.versatile(sheet)) {
-                add("ACCEPT_WEAPON_2H")
-                masteries.forEach { add("ACCEPT_" + it.name + "_2H") }
-            }
-        }
-        add("DECLINE")
+        else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame) + frame.bardicOrders(sheets)
     }
 
     fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
         val combat = engine(dice)
         require(outcome(frame) == null)
+        if (bardicInternal(key)) return playBardic(frame, key, dice, combat, terms, hands, legal(frame), sheets, bardicFeatures, profile)
         if (hands != null) {
             require(key == BattleOrder.LAY_ON_HANDS.name && terms == null)
             return frame.layOnHands(requireNotNull(sheets[frame.next]), combat, ActorId(hands.target), hands)

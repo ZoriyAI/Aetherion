@@ -80,7 +80,9 @@ internal class PartyBattleActions(
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
         val attack = combat.apply(armored, trigger, Effect.AttackRoll(choice.attackBonus, choice.sight))
         val sneak = if (weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null
-        return WeaponHit(trigger, choice, mastery).resolve(frame.copy(state = attack), combat, sheet, sneak)
+        val strike = WeaponHit(trigger, choice, mastery)
+        val rolled = frame.copy(state = attack)
+        return rolled.offerBattleBardic(strike, weapon, sheets) ?: strike.resolve(rolled, combat, sheet, sneak)
     }
 
     private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(

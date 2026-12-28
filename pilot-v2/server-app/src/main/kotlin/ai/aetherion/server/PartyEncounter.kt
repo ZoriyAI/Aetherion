@@ -8,12 +8,8 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         ResidentMemory(health, outcome, previous + participants)
     }
     // A declined invitation must never leave its owner in control of the GM step.
-    val holder = when {
-        result.outcome == null && !result.npc -> result.frame.next.raw
-        base.active in participants -> base.active
-        else -> result.journal.challenge.heroes.first().initial.hero
-    }
-    val transferred = base.transferTo(holder)
+    val holder = result.holder(base.active)
+    val transferred = base.transferTo(holder).hidePendingBardic(result)
     val lastDecision = result.journal.decisions.lastOrNull()?.key
     val lastAttempt = parleys?.attempts?.lastOrNull()?.position
     val after = result.outcome?.let { transferred.concludeParty(it, lastDecision, lastAttempt) } ?: transferred
@@ -27,8 +23,25 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         growth = growth?.afterEncounterChange(),
         aftercare = null,
         actors = actors + result.actors,
+        bardicDice = if (result.outcome != null) result.frame.bardicDice else bardicDice,
+        minute = result.completedMinute(minute),
         residents = residents.copy(memories = residents.memories + observed, pending = null),
     )
+}
+
+private fun PartyResult.holder(active: String): String {
+    if (outcome == null && !npc) return frame.next.raw
+    if (active in actors) return active
+    return journal.challenge.heroes.first().initial.hero
+}
+
+private fun CampaignSessionV1.hidePendingBardic(result: PartyResult): CampaignSessionV1 =
+    if (result.frame.pendingBardic != null) copy(answer = null, lastRoll = null) else this
+
+private fun PartyResult.completedMinute(current: Long): Long {
+    if (outcome == null || journal.startSeconds == null) return current
+    val end = Math.addExact(frame.bardicSeconds(), 6L)
+    return maxOf(current, Math.addExact(end, 59L) / 60L)
 }
 
 private fun CampaignSessionV1.concludeParty(result: EncounterResult, decision: String?, lastAttempt: Int?): CampaignSessionV1 {

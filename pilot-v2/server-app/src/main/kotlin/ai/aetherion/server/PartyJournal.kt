@@ -42,6 +42,10 @@ internal data class PartyJournal(
     val initialHp: Map<ResidentKey, Int>,
     val initiative: List<ThrownFace>,
     val decisions: List<PartyDecision>,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val initialBardic: Map<String, StoredBardicDie>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val startSeconds: Long? = null,
 ) {
     init {
         require(initialHp.keys == challenge.opponents.toSet() && initialHp.values.all { it > 0 })
@@ -89,7 +93,7 @@ internal data class PartyResult(
             "round" to frame.order.round, "distance" to nearest, "canAct" to ("DISENGAGE" in legal),
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
-            "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
+            "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
         ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) }
     }

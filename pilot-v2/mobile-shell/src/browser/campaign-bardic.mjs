@@ -62,9 +62,14 @@ export function bardicOffer(parent,{client,add,t,button,actions,send}) {
   add(box,'h3',t('BARDIC_INSPIRATION'));
   add(box,'p',t('bardicPending')).setAttribute('role','status');
   add(box,'p',t('bardicDie') + ' · ' + t('oneDie') + view.bardicOffer.sides).id = 'bardic-die';
-  add(box,'p',t('skill') + ': ' + t(view.plan.skill) + ' · ' + t('dc') + ' ' + view.plan.dc);
-  add(box,'p',t('dice') + ' ' + view.bardicOffer.dice.join(' · ') + ' · ' + t('die') + ' ' + view.bardicOffer.roll
-    + ' · ' + t('total') + ' ' + view.bardicOffer.total).id = 'bardic-total';
+  if (view.bardicOffer.kind === 'ATTACK') {
+    add(box,'p',t('bardicAttack') + ' · ' + t('dc') + ' ' + view.bardicOffer.dc);
+    add(box,'p',t('die') + ' ' + view.bardicOffer.roll + ' · ' + t('total') + ' ' + view.bardicOffer.total).id = 'bardic-total';
+  } else {
+    add(box,'p',t('skill') + ': ' + t(view.plan.skill) + ' · ' + t('dc') + ' ' + view.plan.dc);
+    add(box,'p',t('dice') + ' ' + view.bardicOffer.dice.join(' · ') + ' · ' + t('die') + ' ' + view.bardicOffer.roll
+      + ' · ' + t('total') + ' ' + view.bardicOffer.total).id = 'bardic-total';
+  }
   add(box,'p',t('bardicDecisionHelp')).id = 'bardic-decision-help';
   for (const [key,use] of [['bardicUse',true],['bardicDecline',false]]) {
     const control = button(actions,key,() => send('BARDIC_DECISION',{use}));

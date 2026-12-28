@@ -7,28 +7,33 @@ import ai.aetherion.domain.StorageFailure
 /** Only the server chooses the decision owner. A TACTIC proposal for a human never resolves an action. */
 internal class PartyOrders(private val engine: CampaignBattle, private val director: StoryPort) {
     fun prepare(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
-        if (cmd.verb == CampaignVerb.SPEAK) {
-            require(!current.npc && !current.reaction)
-            require(current.frame.pendingSneak == null)
-            val updated = respond(game, current, cmd.line(inBattle = true), cmd.battleLanguage())
-            return { updated }
+        if (cmd.verb == CampaignVerb.SPEAK) return speak(game, current, cmd)
+        if (cmd.verb in setOf(CampaignVerb.BARDIC_INSPIRATION, CampaignVerb.BARDIC_DECISION)) {
+            require(!current.npc && !current.reaction && current.frame.next.raw == cmd.seat)
+            return execute(game, current, battleBardicKey(cmd))
         }
-        val key = when {
-            current.npc -> {
-                require(cmd.verb == CampaignVerb.NPC_STEP)
-                cmd.fields()
-                if (game.tacticalPlan != null && !current.reaction) return execute(game, current, "END_TURN")
-                choose(game, current, null)
-                    ?: throw StorageFailure.Unavailable("Invalid resident tactic", IllegalStateException("UNKNOWN"))
-            }
-            current.reaction -> partyReaction(cmd)
-            else -> {
-                require(cmd.verb == CampaignVerb.BATTLE)
-                cmd.fields("order")
-                cmd.text("order")
-            }
-        }
+        if (current.npc) return residentTurn(game, current, cmd)
+        if (current.reaction) return execute(game, current, partyReaction(cmd))
+        require(cmd.verb == CampaignVerb.BATTLE)
+        cmd.fields("order")
+        val key = cmd.text("order").also { require(!bardicInternal(it)) }
         return execute(game, current, key)
+    }
+
+    private fun residentTurn(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        require(cmd.verb == CampaignVerb.NPC_STEP)
+        cmd.fields()
+        if (game.tacticalPlan != null && !current.reaction) return execute(game, current, "END_TURN")
+        val key = choose(game, current, null)
+            ?: throw StorageFailure.Unavailable("Invalid resident tactic", IllegalStateException("UNKNOWN"))
+        return execute(game, current, key)
+    }
+
+    private fun speak(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
+        require(!current.npc && !current.reaction)
+        require(current.frame.pendingSneak == null && current.frame.pendingBardic == null)
+        val updated = respond(game, current, cmd.line(inBattle = true), cmd.battleLanguage())
+        return { updated }
     }
 
     private fun execute(game: CampaignSessionV2, current: PartyResult, key: String): () -> CampaignSessionV2 {

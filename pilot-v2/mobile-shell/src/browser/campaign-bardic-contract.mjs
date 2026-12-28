@@ -6,8 +6,7 @@ export const bardicGrantInput = input => exact(input,'perceivableAndWithin60Feet
   && seat(input.target) && input.perceivableAndWithin60Feet === true;
 export const bardicDecisionInput = input => exact(input,'use') && typeof input.use === 'boolean';
 export function bardicDecision(view,verb,input) {
-  if (view?.bardicOffer) return view.phase === 'PLAY' && view.sheet && view.pending?.seat === view.seat
-    && view.plan && view.bardicDie?.sides === view.bardicOffer.sides && validOffer(view.bardicOffer,view.plan)
+  if (view?.bardicOffer) return validBardicOffer(view)
     && verb === 'BARDIC_DECISION' && bardicDecisionInput(input);
   if (verb === 'BARDIC_DECISION') return false;
   if (verb !== 'BARDIC_INSPIRATION') return true;
@@ -22,7 +21,8 @@ function grantReady(view) {
     && !runtime.conditions.some(key => ['INCAPACITATED','PARALYZED','PETRIFIED','STUNNED','UNCONSCIOUS'].includes(key))
     && runtime.resources?.some(pool => pool.pool === 'BARDIC_INSPIRATION' && pool.left > 0)
     && !view.pending && !view.plan && !view.activity && !view.rest && !view.rally && !view.parley
-    && !view.parleyMind && !view.tacticalMind && !view.pack?.offer && !view.finale && (!view.battle || view.battle.ended);
+    && !view.parleyMind && !view.tacticalMind && !view.pack?.offer && !view.finale
+    && (!view.battle || view.battle.ended || !view.battle.reaction && !view.battle.sneak && view.battle.next === view.seat);
 }
 export function validateBardicView(view) {
   const has = key => Object.hasOwn(view,key);
@@ -38,9 +38,11 @@ export function validateBardicView(view) {
         || !view.company.heroes.some(hero => hero.seat === target.id && hero.character === target.name))
       || new Set(targets.map(target => target.id)).size !== targets.length) throw Error('INVALID_RESPONSE');
   }
+  const round = view.battle && !view.battle.ended ? view.battle.round : 1;
+  const now = view.minute * 60 + (round - 1) * 6;
   const expiry = value => sides(value.sides) && Number.isSafeInteger(value.expiresAt)
-    && Number.isSafeInteger(view.minute) && view.minute >= 0
-    && value.expiresAt > view.minute * 60 && value.expiresAt <= view.minute * 60 + 3600;
+    && Number.isSafeInteger(view.minute) && view.minute >= 0 && Number.isSafeInteger(round) && round >= 1
+    && Number.isSafeInteger(now) && value.expiresAt > now && value.expiresAt <= now + 3600;
   if (has('bardicDie') && (view.phase !== 'PLAY' || !view.sheet || !exact(view.bardicDie,'expiresAt,sides')
     || !expiry(view.bardicDie))) throw Error('INVALID_RESPONSE');
   if (has('bardicGrant')) {
@@ -49,9 +51,7 @@ export function validateBardicView(view) {
       || !seat(grant.target) || grant.target === view.seat
       || !view.company.heroes.some(hero => hero.seat === grant.target)) throw Error('INVALID_RESPONSE');
   }
-  if (has('bardicOffer') && (view.phase !== 'PLAY' || !view.sheet || !view.pending || view.pending.seat !== view.seat
-    || !view.plan || view.lastRoll || view.tacticalMind || view.parleyMind || view.battle && !view.battle.ended
-    || !view.bardicDie || view.bardicDie.sides !== view.bardicOffer?.sides || !validOffer(view.bardicOffer,view.plan))) throw Error('INVALID_RESPONSE');
+  if (has('bardicOffer') && !validBardicOffer(view)) throw Error('INVALID_RESPONSE');
   if (has('bardicResult') && (view.phase !== 'PLAY' || !view.sheet || view.bardicOffer || view.bardicDie || !exact(view.bardicResult,'face,success')
     || !Number.isSafeInteger(view.bardicResult.face) || view.bardicResult.face < 1 || view.bardicResult.face > 12
     || typeof view.bardicResult.success !== 'boolean' || !view.lastRoll || view.lastRoll.success !== view.bardicResult.success
@@ -66,4 +66,19 @@ function validOffer(offer,plan) {
   return offer.dice.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 20)
     && (offer.dice.slice(0,2).includes(offer.roll) || offer.dice.length === 1 && offer.dice[0] === offer.roll)
     && (offer.dice.length < 3 || offer.dice[2] <= 10);
+}
+
+function validBardicOffer(view) {
+  const offer = view?.bardicOffer;
+  if (view?.phase !== 'PLAY' || !view.sheet || !view.bardicDie || view.bardicDie.sides !== offer?.sides
+    || view.lastRoll || view.tacticalMind || view.parleyMind) return false;
+  if (offer?.kind === 'ATTACK') {
+    return !!view.battle && !view.battle.ended && view.battle.next === view.seat
+      && exact(offer,'dc,kind,roll,sides,total') && sides(offer.sides)
+      && Number.isSafeInteger(offer.roll) && offer.roll >= 1 && offer.roll <= 19
+      && Number.isSafeInteger(offer.total) && Number.isSafeInteger(offer.dc) && offer.dc > 0
+      && (offer.roll === 1 || offer.total < offer.dc);
+  }
+  return !!view.pending && view.pending.seat === view.seat && !!view.plan
+    && (!view.battle || view.battle.ended) && validOffer(offer,view.plan);
 }

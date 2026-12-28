@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-28 09:18\n"
-"PO-Revision-Date: 2026-12-28 09:18\n"
+"POT-Creation-Date: 2026-12-28 10:51\n"
+"PO-Revision-Date: 2026-12-28 10:51\n"
 "Language-Team: \n"
 "Language: en-US\n"
 "MIME-Version: 1.0\n"
@@ -4625,6 +4625,27 @@ msgstr "Warlock"
 msgctxt "Aetherion.Lobby,TableClassWizard"
 msgid "Wizard"
 msgstr "Wizard"
+
+#. Key:	TableSimpleBardicGrant
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicGrant"
+msgid "Grant inspiration · {Name} can perceive you and is within 60 feet"
+msgstr "Grant inspiration · {Name} can perceive you and is within 60 feet"
+
+#. Key:	TableSimpleBardicKeep
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicKeep"
+msgid "Keep the failure and retain the die"
+msgstr "Keep the failure and retain the die"
+
+#. Key:	TableSimpleBardicUse
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableSimpleBardicUse"
+msgid "Add inspiration die d{Sides}"
+msgstr "Add inspiration die d{Sides}"
 
 #. Key:	TableSimplecancel
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv

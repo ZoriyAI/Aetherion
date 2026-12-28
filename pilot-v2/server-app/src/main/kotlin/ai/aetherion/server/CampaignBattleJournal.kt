@@ -127,7 +127,11 @@ internal data class CampaignBattleFrame(
     val pendingSneak: PendingSneak? = null,
     val missileSaves: List<MissileSave> = emptyList(),
     val missileHits: List<MissileHit> = emptyList(),
+    val bardicDice: Map<String, StoredBardicDie> = emptyMap(),
+    val bardicStartSeconds: Long = 0,
+    val pendingBardic: PendingBattleBardic? = null,
 ) {
     val next
-        get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
+        get() = pendingBardic?.test?.trigger?.source ?: pendingSneak?.trigger?.source
+            ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
 }

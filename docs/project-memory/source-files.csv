@@ -169,6 +169,7 @@ docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, иссл�
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.8-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.9-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.3-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1859,6 +1860,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyBook.kt,Серве
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyMind.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyQuote.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyBardic.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyBattle.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyBattleActions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyBattleActionsLegality.kt,Сервер кампаний и обработка игровых команд
@@ -1868,6 +1870,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyEncounter.kt,Сер
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyInvitation.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyJournal.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyOrders.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyReactionLegal.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyTactics.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyTacticsCandidates.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyTurns.kt,Сервер кампаний и обработка игровых команд
@@ -2138,6 +2141,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindFixture.kt,С�
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindPartyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindTruceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyQuoteTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBardicTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsArmorTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsCureTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsFixture.kt,Сервер кампаний и обработка игровых команд · тест

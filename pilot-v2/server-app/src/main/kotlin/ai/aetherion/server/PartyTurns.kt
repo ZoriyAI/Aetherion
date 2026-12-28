@@ -63,6 +63,8 @@ internal class PartyTurns(
                     disengaged = frame.disengaged - id,
                     deathSaveDue = needsSave,
                     willing = frame.willing,
+                    bardicDice = frame.bardicDice,
+                    bardicStartSeconds = frame.bardicStartSeconds,
                 )
             }
         }
@@ -81,4 +83,4 @@ internal class PartyTurns(
 }
 
 internal fun CampaignBattleFrame.waitingForCombatChoice() =
-    pendingSneak != null || state.window != null || state.awaitingConcentration != null
+    pendingBardic != null || pendingSneak != null || state.window != null || state.awaitingConcentration != null

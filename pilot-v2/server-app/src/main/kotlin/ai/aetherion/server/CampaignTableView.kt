@@ -34,7 +34,7 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val hidden = privateStoryPositions()
     val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()
     val abilities = featureNameView(hero) + windView(engine, free) + growthView(engine, free) + parleyMindView(engine)
-    val hands = handsView(engine, free) + bardicView(engine, free)
+    val hands = handsView(engine, free) + partyBardicView(engine, free)
     return hands + abilities + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),
@@ -50,6 +50,11 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
         "battle" to fight.takeUnless { awaitingParley() },
         "minute" to minute,
     )
+}
+
+private fun CampaignSessionV2.partyBardicView(engine: CampaignBattle, free: Boolean): Map<String, Any?> {
+    val shared = groupEncounter(engine)
+    return if (shared != null && shared.outcome == null) shared.bardicBattleView(this, engine) else bardicView(engine, free)
 }
 
 private fun CampaignSessionV2.restView(engine: CampaignBattle) = rest?.let {

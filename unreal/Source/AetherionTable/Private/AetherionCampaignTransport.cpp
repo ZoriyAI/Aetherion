@@ -460,7 +460,39 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
    for (const FString& Key : Labels)
     NewSheetOptions.Labels.Add(Key, UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), LabelKey(TEXT("SheetLabel"), Key)));
   }
-  if (Phase == TEXT("PLAY") && HasBattle && !Ended)
+  const TSharedPtr<FJsonObject>* BardicOffer = nullptr;
+  const bool HasBardicOffer = Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("bardicOffer"), BardicOffer);
+  if (HasBardicOffer)
+  {
+   double Sides = 0;
+   if (!(*BardicOffer)->TryGetNumberField(TEXT("sides"), Sides) ||
+    !(Sides == 6 || Sides == 8 || Sides == 10 || Sides == 12))
+   { Fail(TEXT("Invalid inspiration projection")); return; }
+   for (bool Use : {true, false})
+   {
+    TSharedPtr<FJsonObject> Input = Obj();
+    Input->SetBoolField(TEXT("use"), Use);
+    Add(Use ? TEXT("bardic-use") : TEXT("bardic-keep"), TEXT("BARDIC_DECISION"), Input,
+     Use ? SimpleFormat(TEXT("BardicUse"), TEXT("Sides"), FText::AsNumber(Sides)) : Simple(TEXT("BardicKeep")));
+   }
+  }
+  const TArray<TSharedPtr<FJsonValue>>* BardicTargets = nullptr;
+  if (Phase == TEXT("PLAY") && !HasBardicOffer && View->TryGetArrayField(TEXT("canBardicTargets"), BardicTargets))
+  {
+   for (const TSharedPtr<FJsonValue>& Target : *BardicTargets)
+   {
+    const TSharedPtr<FJsonObject>* Recipient = nullptr;
+    if (!Target->TryGetObject(Recipient)) { Fail(TEXT("Invalid inspiration target")); return; }
+    const FString Id = Str(*Recipient, TEXT("id")), Name = Str(*Recipient, TEXT("name"));
+    if (Id.IsEmpty() || Name.IsEmpty()) { Fail(TEXT("Invalid inspiration target")); return; }
+    TSharedPtr<FJsonObject> Input = Obj();
+    Input->SetStringField(TEXT("target"), Id);
+    Input->SetBoolField(TEXT("perceivableAndWithin60Feet"), true);
+    Add(TEXT("bardic-grant:") + Id, TEXT("BARDIC_INSPIRATION"), Input,
+     SimpleFormat(TEXT("BardicGrant"), TEXT("Name"), FText::AsCultureInvariant(Name)));
+   }
+  }
+  if (Phase == TEXT("PLAY") && HasBattle && !Ended && !HasBardicOffer)
   {
    TMap<FString, FString> Members;
    const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
@@ -531,10 +563,10 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
    }
   }
   const bool HasPlan = View->HasTypedField<EJson::Object>(TEXT("plan"));
-  if (Phase == TEXT("PLAY") && HasPlan && View->HasTypedField<EJson::Object>(TEXT("sheet")) &&
+  if (Phase == TEXT("PLAY") && HasPlan && !HasBardicOffer && View->HasTypedField<EJson::Object>(TEXT("sheet")) &&
    !View->HasTypedField<EJson::Object>(TEXT("tacticalMind")))
    Add(TEXT("roll"), TEXT("ROLL"), Obj(), Simple(TEXT("roll")));
-  if (Phase == TEXT("PLAY") && View->HasTypedField<EJson::Object>(TEXT("pending")) &&
+  if (Phase == TEXT("PLAY") && !HasBardicOffer && View->HasTypedField<EJson::Object>(TEXT("pending")) &&
    !View->HasTypedField<EJson::Object>(TEXT("tacticalMind")))
    Add(TEXT("cancel"), TEXT("CANCEL"), Obj(), Simple(TEXT("cancel")));
   const TSharedPtr<FJsonObject>* Rest = nullptr;

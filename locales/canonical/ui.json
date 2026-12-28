@@ -6072,6 +6072,24 @@
       "ru-RU": "Закончить короткий отдых",
       "en-US": "Finish Short Rest",
       "nativeUse": "AetherionTable session controls"
+    },
+    "TableSimpleBardicGrant": {
+      "table": "Lobby",
+      "ru-RU": "Передать вдохновение · {Name} может вас воспринять и находится в пределах 60 футов",
+      "en-US": "Grant inspiration · {Name} can perceive you and is within 60 feet",
+      "nativeUse": "AetherionTable bardic controls"
+    },
+    "TableSimpleBardicUse": {
+      "table": "Lobby",
+      "ru-RU": "Добавить кость вдохновения d{Sides}",
+      "en-US": "Add inspiration die d{Sides}",
+      "nativeUse": "AetherionTable bardic controls"
+    },
+    "TableSimpleBardicKeep": {
+      "table": "Lobby",
+      "ru-RU": "Оставить провал и сохранить кость",
+      "en-US": "Keep the failure and retain the die",
+      "nativeUse": "AetherionTable bardic controls"
     }
   }
 }
