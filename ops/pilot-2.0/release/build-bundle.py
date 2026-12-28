@@ -22,7 +22,7 @@ def build(server_zip, output, version):
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
             archive.write(source, f'{prefix}/{name}')
-        for name in ('start.sh', 'README-RU.md', 'configure-jev.py'):
+        for name in ('start.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py'):
             add(HERE / name, name)
         # Already compressed; avoid recompressing the JVM distribution.
         from zipfile import ZIP_STORED

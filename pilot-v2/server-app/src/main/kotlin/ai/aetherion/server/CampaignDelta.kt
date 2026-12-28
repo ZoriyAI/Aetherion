@@ -156,10 +156,16 @@ private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
 // Older advancement receipts predate the feature marker. Decode them without
 // changing their recorded skill bonuses or their canonical history hashes.
 private fun ObjectNode.levelGainFields() {
-    val gains = path("growth").path("gains")
-    if (!gains.isObject) return
-    gains.forEach { gain ->
-        require(gain is ObjectNode)
-        if (!gain.has("jackOfAllTrades")) gain.putNull("jackOfAllTrades")
+    val growth = path("growth") as? ObjectNode ?: return
+    if (!growth.has("priorSkills")) growth.putNull("priorSkills")
+    for (gains in listOf(growth.path("gains"), growth.path("priorSkills"))) {
+        if (!gains.isObject) continue
+        gains.forEach { it.completeLevelGain() }
     }
+}
+
+private fun JsonNode.completeLevelGain() {
+    require(this is ObjectNode)
+    if (!has("jackOfAllTrades")) putNull("jackOfAllTrades")
+    if (!has("bardExpertise")) putNull("bardExpertise")
 }

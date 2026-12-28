@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonInclude
 
 /** One immutable server-awarded first level increase; null face records the fixed choice. */
@@ -10,6 +11,7 @@ internal data class LevelGain(
     val face: Int?,
     val gain: Int,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val jackOfAllTrades: Boolean? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val bardExpertise: List<Skill>? = null,
 ) {
     init {
         require(gain > 0)
@@ -19,9 +21,16 @@ internal data class LevelGain(
     fun validate(sheet: CharacterSheet) {
         require(sheet.level.value in 1..2)
         require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
+        validateExpertise(sheet)
         require(face == null || face in 1..sheet.hitDie.value)
         val base = face ?: (sheet.hitDie.value / 2 + 1)
         require(gain == maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)))
+    }
+
+    private fun validateExpertise(sheet: CharacterSheet) {
+        val selected = bardExpertise ?: return
+        require(sheet.basis == ClassBasis.BARD && jackOfAllTrades == true)
+        require(selected.size == 2 && selected.distinct().size == 2 && sheet.proficientSkills.containsAll(selected))
     }
 
     /** Supply the pre-advancement sheet. Existing wounds and maximum-HP reductions remain. */

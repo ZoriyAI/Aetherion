@@ -16,10 +16,11 @@ export AETHERION_AI_PORT="${3:-$AETHERION_AI_PORT}"
 export AETHERION_AI_MODEL="${4:-$AETHERION_AI_MODEL}"
 export AETHERION_CAMPAIGN AETHERION_STORY_METRICS AETHERION_RECALL AETHERION_CAMPAIGN_STREAM
 if [[ -n ${AETHERION_AI_KEY_FILE:-} ]]; then export AETHERION_AI_KEY_FILE; fi
-export AETHERION_REFERENCE_CONFIG="$root/config/reference-local.json"
-export AETHERION_KNOWLEDGE_CONFIG="$root/config/knowledge-tools-public.json"
-if [[ ${AETHERION_JEV_ENABLED:-0} == 1 && -f "$root/config/jev.json" ]]; then
-  export AETHERION_JEV_CONFIG="$root/config/jev.json"
+export AETHERION_REFERENCE_CONFIG="${AETHERION_REFERENCE_CONFIG:-$root/config/reference-local.json}"
+export AETHERION_KNOWLEDGE_CONFIG="${AETHERION_KNOWLEDGE_CONFIG:-$root/config/knowledge-tools-public.json}"
+jev_config="${AETHERION_JEV_CONFIG:-$root/config/jev.json}"
+if [[ ${AETHERION_JEV_ENABLED:-0} == 1 && -f "$jev_config" ]]; then
+  export AETHERION_JEV_CONFIG="$jev_config"
 else
   unset AETHERION_JEV_CONFIG
   echo 'Jev disabled. To enable: python3 configure-jev.py'

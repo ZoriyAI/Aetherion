@@ -672,6 +672,21 @@ for (const locale of ['RU','EN']) test(`${locale} growth shows active hero and s
   ctx.client.view={phase:'HANDOFF',revision:6,seat:'p2'};ctx.draw();
   assert.equal(content.textContent.includes(g.evidence),false);assert.equal(content.textContent.includes(words[locale].growthTitle),false);
 });
+for (const locale of ['RU','EN']) test(`${locale} bard selects two expertise skills explicitly`,() => {
+  const growth={level:2,mode:'EARNED',die:8,modifier:0,fixedGain:5,evidence:'The bridge opened.',face:null,gain:5,
+    expertiseOptions:['HISTORY','INSIGHT','PERCEPTION']};
+  const ctx=context({...base('BARD'),sheet,growth},locale);
+  ctx.draw();
+  const content=ctx.nodes.get('campaign-sheet');
+  const form=walk(content).find(node=>node.tagName==='form' && button(node,words[locale].growthExpertiseSave));
+  const choices=walk(form).filter(node=>node.type==='checkbox');
+  const save=button(form,words[locale].growthExpertiseSave);
+  assert.equal(save.disabled,true);
+  change(choices[0],true); change(choices[1],true); assert.equal(save.disabled,false);
+  change(choices[2],true); assert.equal(save.disabled,true);
+  change(choices[2],false); submit(form);
+  assert.deepEqual(ctx.sent,[{verb:'GROWTH',input:{decision:'EXPERTISE',skills:['HISTORY','INSIGHT']}}]);
+});
 test('level-two runtime accepts two Hit Dice, three ordinary slots and two pact slots recovering two',()=>{
   for(const slots of [[{circle:1,used:1,maximum:3,shortRestRecovery:0}],[{circle:1,used:2,maximum:2,shortRestRecovery:2}]]){
     const view={...base('WARLOCK'),sheet,runtime:{...runtime,availableHitDice:[8,8],slots}};

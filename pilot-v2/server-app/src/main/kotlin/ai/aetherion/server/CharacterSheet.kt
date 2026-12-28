@@ -34,6 +34,7 @@ internal class CharacterSheet(
     gain: LevelGain? = null,
 ) {
     private val jackOfAllTrades = gain?.jackOfAllTrades == true
+    private val bardExpertise = gain?.bardExpertise.orEmpty().toSet()
     val level = CharacterLevel(if (gain == null) 1 else 2)
     val proficiencyBonus = 2 + (level.value - 1) / 4
     private val traits = CharacterSheetClassRules.forClass(basis)
@@ -68,7 +69,9 @@ internal class CharacterSheet(
         if (ability in savingThrowProficiencies) proficiencyBonus else 0
 
     fun skills(): CharacterSheetSkills {
-        val training = proficientSkills.associateWith { if (it in expertise) SkillTraining.EXPERTISE else SkillTraining.PROFICIENT }
+        val training = proficientSkills.associateWith {
+            if (it in expertise || it in bardExpertise) SkillTraining.EXPERTISE else SkillTraining.PROFICIENT
+        }
         val skills = HeroSkills(hero, level, scores, training, jackOfAllTrades)
         return CharacterSheetSkills(skills, order, abilityModifier(CheckAbility.WIS), armorProfile)
     }

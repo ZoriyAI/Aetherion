@@ -1,5 +1,7 @@
 export const growthWords = {
   RU: {
+    growthExpertise:'Экспертиза барда', growthExpertiseHelp:'Выберите два навыка, которыми герой уже владеет.',
+    growthExpertiseSave:'Сохранить экспертизу',
     growthTitle:'Рост героя', growthLevel:'Уровень',
     growthREVIEW:'Можно попросить ИИ-Мастера оценить общие достижения по публичным последствиям истории.',
     growthWAIT:'Когда что-то изменится в мире, можно будет попросить Мастера оценить достижения.',
@@ -17,6 +19,8 @@ export const growthWords = {
     growthFixedResult:'Выбран фиксированный прирост', growthRollResult:'Сохранён результат броска', growthFace:'Грань Кости Хитов', growthGain:'Полученный прирост хитов',
   },
   EN: {
+    growthExpertise:'Bard Expertise', growthExpertiseHelp:'Choose two skills your hero already knows.',
+    growthExpertiseSave:'Save Expertise',
     growthTitle:'Character advancement', growthLevel:'Level',
     growthREVIEW:'You can ask the AI GM to assess the table’s achievements from public story consequences.',
     growthWAIT:'When the world changes, you can ask the GM to review your achievements.',

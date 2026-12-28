@@ -1,11 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampaignClient,commandFor,validateCampaignView,validateRecovery} from '../src/browser/campaign-client.mjs';
+import {growthInput,growthDecision} from '../src/browser/campaign-growth.mjs';
 const operation='a'.repeat(32),gameId='b'.repeat(32);
 const base=()=>({phase:'PLAY',revision:4,seat:'p1',company:{starter:'p1',premise:'World',heroes:[{seat:'p1',character:'One',basis:'FIGHTER'},{seat:'p2',character:'Two',basis:'WARLOCK'}]},world:{place:'Place',person:'Keeper',need:'Need',opening:'Opening',central:'Central',side:'Side'},recent:[],decisions:{},sheet:{strength:15}});
 const growth=(mode='CHOOSE')=>({level:mode==='EARNED'?2:1,mode,die:10,modifier:1,fixedGain:7,evidence:['CHOOSE','EARNED'].includes(mode)?'The bridge is open to everyone.':null,face:null,gain:mode==='EARNED'?7:null});
 const view=(mode='CHOOSE')=>({...base(),growth:growth(mode)});
 const invalid=value=>assert.throws(()=>validateCampaignView(value),/INVALID_RESPONSE/);
+test('bard expertise accepts only two distinct currently offered skills',()=>{
+  const ready={...view('EARNED'),growth:{...growth('EARNED'),expertiseOptions:['HISTORY','INSIGHT','PERCEPTION']}};
+  validateCampaignView(ready);
+  assert.equal(growthDecision(ready,'GROWTH',{decision:'EXPERTISE',skills:['HISTORY','INSIGHT']}),true);
+  for(const skills of [['HISTORY','HISTORY'],['HISTORY','ARCANA'],['HISTORY'],['HISTORY','INSIGHT','PERCEPTION'],['HISTORY','BAD']])
+    assert.equal(growthDecision(ready,'GROWTH',{decision:'EXPERTISE',skills}),false);
+  assert.equal(growthInput({decision:'EXPERTISE',skills:['HISTORY','INSIGHT'],extra:true}),false);
+  validateCampaignView({...ready,growth:{...growth('EARNED'),expertiseChosen:['HISTORY','INSIGHT']}});
+  for(const extra of [{expertiseOptions:[]},{expertiseOptions:['BAD','HISTORY']},
+    {expertiseChosen:['HISTORY','HISTORY']},{expertiseChosen:['HISTORY','INSIGHT'],expertiseOptions:['HISTORY','INSIGHT']}])
+    invalid({...ready,growth:{...growth('EARNED'),...extra}});
+});
 test('growth validates five exact modes, all class dice, minimum-one gain and absent legacy field',()=>{
   validateCampaignView(base());
   for(const mode of ['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'])validateCampaignView(view(mode));

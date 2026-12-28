@@ -1,10 +1,16 @@
 import {checkDevelopment} from './campaign-check-display.mjs';
+import {skills} from './campaign-words.mjs';
 // ADR-0081: the server evaluates public achievements and owns every HP roll.
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;
 const named = value => typeof value === 'string' && Boolean(value.trim());
 export function growthInput(input) {
+  if (input?.decision === 'EXPERTISE') return exact(input,'decision,skills') && skillList(input.skills,2,2);
   return exact(input,'decision') && ['REVIEW','FIXED','ROLL'].includes(input.decision);
+}
+function skillList(values,min,max) {
+  return Array.isArray(values) && values.length >= min && values.length <= max
+    && new Set(values).size === values.length && values.every(value => skills.includes(value));
 }
 function idle(view) {
   return view?.phase === 'PLAY' && view.sheet && !view.finale && !view.pending && !view.plan
@@ -14,13 +20,19 @@ function idle(view) {
 export function growthDecision(view, verb, input) {
   if (verb !== 'GROWTH') return true;
   if (!growthInput(input) || !idle(view)) return false;
+  if (input.decision === 'EXPERTISE') return view.growth?.mode === 'EARNED'
+    && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
   return input.decision === 'REVIEW' ? view.growth?.mode === 'REVIEW' : view.growth?.mode === 'CHOOSE';
 }
 export function validateGrowthView(view) {
   if (!Object.hasOwn(view,'growth')) return;
   const g = view.growth;
+  const options = g?.expertiseOptions, chosen = g?.expertiseChosen;
+  const extra = options !== undefined ? ',expertiseOptions' : chosen !== undefined ? ',expertiseChosen' : '';
+  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra).split(',').sort().join(',');
   if (view.phase !== 'PLAY' || !view.sheet || view.finale
-    || !exact(g,'die,evidence,face,fixedGain,gain,level,mode,modifier')
+    || !exact(g,keys) || options !== undefined && (g.mode !== 'EARNED' || !skillList(options,2,18))
+    || chosen !== undefined && (g.mode !== 'EARNED' || !skillList(chosen,2,2))
     || ![1,2].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
     || ![6,8,10,12].includes(g.die) || !Number.isSafeInteger(g.modifier) || g.modifier < -5 || g.modifier > 5
     || g.fixedGain !== Math.max(1,g.die / 2 + 1 + g.modifier)
@@ -56,8 +68,28 @@ export function growthRecord(parent,env) {
     if (g.face !== null) add(result,'p',t('growthFace') + ': ' + g.face);
     add(result,'p',t('growthGain') + ': +' + g.gain);
     add(result,'p',t('growthResultPreserved'));
+    if (g.expertiseChosen) add(result,'p',t('growthExpertise') + ': ' + g.expertiseChosen.map(t).join(', '));
+    if (g.expertiseOptions && idle(client.view)) expertiseForm(record,env,g.expertiseOptions);
   }
   add(record,'p',t('growthBoundary'),'hint');
+}
+function expertiseForm(parent,env,options) {
+  const {add,button,t,send,client} = env;
+  const form = add(parent,'form'), group = add(form,'fieldset');
+  add(group,'legend',t('growthExpertise'));
+  add(group,'p',t('growthExpertiseHelp'));
+  const inputs = options.map(skill => {
+    const label = add(group,'label','','check'), input = add(label,'input');
+    input.type = 'checkbox'; input.value = skill;
+    add(label,'span',t(skill));
+    return input;
+  });
+  const submit = button(form,'growthExpertiseSave',null,true);
+  const selected = () => inputs.filter(input => input.checked).map(input => input.value);
+  const update = () => { submit.disabled = !growthDecision(client.view,'GROWTH',{decision:'EXPERTISE',skills:selected()}); };
+  for (const input of inputs) input.onchange = update;
+  update();
+  form.onsubmit = event => { event.preventDefault(); update(); if (!submit.disabled) send('GROWTH',{decision:'EXPERTISE',skills:selected()}); };
 }
 function growthChoice(parent,env,g) {
   const {add,t} = env;

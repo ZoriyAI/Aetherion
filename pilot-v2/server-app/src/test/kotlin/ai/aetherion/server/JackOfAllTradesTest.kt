@@ -4,10 +4,24 @@ import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Skill
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class JackOfAllTradesTest {
+    @Test
+    fun expertiseRequiresTwoDistinctTrainedBardSkills() {
+        val first = growthSheet(ClassBasis.BARD)
+        val gain = LevelGain.award(first, false) { error("No roll expected") }
+        val skills = first.proficientSkills.take(2)
+        val second = growthSheet(ClassBasis.BARD, gain.copy(bardExpertise = skills))
+        for (skill in skills) assertEquals(second.abilityModifier(skill.usual) + 4, second.skills().bonus(skill))
+        val untrained = Skill.entries.first { it !in first.proficientSkills }
+        for (bad in listOf(listOf(skills.first(), skills.first()), listOf(skills.first(), untrained))) {
+            assertThrows(IllegalArgumentException::class.java) { growthSheet(ClassBasis.BARD, gain.copy(bardExpertise = bad)) }
+        }
+    }
+
     @Test
     fun newBardReceiptsGrantHalfProficiencyOnlyToUntrainedSkills() {
         val first = growthSheet(ClassBasis.BARD)

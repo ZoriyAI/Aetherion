@@ -2,8 +2,10 @@ package ai.aetherion.server
 
 /** Last completed encounter replays with the hands that rolled it, even after the weapon changes owners. */
 internal fun CampaignSessionV2.replayContext(): CampaignSessionV2 {
-    if (replayGear == null && growth?.prior.isNullOrEmpty()) return this
-    val earlier = growth?.let { it.copy(gains = it.gains - it.prior, prior = emptySet()) }
+    if (replayGear == null && growth?.prior.isNullOrEmpty() && growth?.priorSkills == null) return this
+    val earlier = growth?.let {
+        it.copy(gains = (it.gains + it.priorSkills.orEmpty()) - it.prior, prior = emptySet(), priorSkills = null)
+    }
     return copy(equipped = replayGear ?: equipped, growth = earlier)
 }
 

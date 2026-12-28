@@ -4,6 +4,8 @@ import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.Skill
+import com.fasterxml.jackson.annotation.JsonInclude
 
 /** Positions refer to canonical exchanges. They never cross the model or phone boundary. */
 @JvmRecord
@@ -12,6 +14,7 @@ internal data class CampaignGrowth(
     val evidence: Int? = null,
     val gains: Map<String, LevelGain> = emptyMap(),
     val prior: Set<String> = emptySet(),
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val priorSkills: Map<String, LevelGain>? = null,
 ) {
     fun validate(game: CampaignSessionV2) {
         require(game.base.phase == CampaignPhase.PLAY || game.base.phase == CampaignPhase.HANDOFF)
@@ -19,7 +22,16 @@ internal data class CampaignGrowth(
         require(gains.isEmpty() || evidence != null)
         require(game.actors.keys.containsAll(gains.keys))
         require(gains.keys.containsAll(prior) && game.encounterSeats().containsAll(prior))
+        validatePriorSkills(game)
         validatePublicPositions(game)
+    }
+
+    private fun validatePriorSkills(game: CampaignSessionV2) {
+        priorSkills?.forEach { (seat, old) ->
+            val current = requireNotNull(gains[seat])
+            require(seat in game.encounterSeats() && seat !in prior && old.bardExpertise == null)
+            require(current.bardExpertise != null && old.face == current.face && old.gain == current.gain)
+        }
     }
 
     private fun validatePublicPositions(game: CampaignSessionV2) {
@@ -31,7 +43,7 @@ internal data class CampaignGrowth(
         }
     }
 
-    fun afterEncounterChange() = if (prior.isEmpty()) this else copy(prior = emptySet())
+    fun afterEncounterChange() = if (prior.isEmpty() && priorSkills == null) this else copy(prior = emptySet(), priorSkills = null)
 
     fun apply(game: CampaignSessionV2, sheet: CharacterSheet, gain: LevelGain): CampaignSessionV2 {
         val seat = game.base.active
@@ -90,7 +102,16 @@ internal fun CampaignSessionV2.growthView(engine: CampaignBattle, free: Boolean)
         "face" to gain?.face,
         "gain" to gain?.gain,
     )
-    return mapOf("growth" to view)
+    val expertise = if (sheet.basis == ClassBasis.BARD && gain != null) {
+        if (gain.bardExpertise == null) {
+            mapOf("expertiseOptions" to sheet.proficientSkills.map { it.name }.sorted())
+        } else {
+            mapOf("expertiseChosen" to gain.bardExpertise.map { it.name })
+        }
+    } else {
+        emptyMap()
+    }
+    return mapOf("growth" to (view + expertise))
 }
 
 internal fun CampaignSessionV2.prepareGrowth(
@@ -99,11 +120,14 @@ internal fun CampaignSessionV2.prepareGrowth(
     director: StoryPort,
     dice: DicePort,
 ): () -> CampaignSessionV2 {
-    cmd.fields("decision")
     require(cmd.seat in actors && base.phase == CampaignPhase.PLAY && finale == null)
     val ledger = requireNotNull(growth)
     val decision = cmd.text("decision")
     val mode = growthMode(freeForDecision(engine))
+    if (decision == "EXPERTISE") {
+        return prepareBardExpertise(cmd, engine, ledger)
+    }
+    cmd.fields("decision")
     if (decision == "REVIEW") {
         require(mode == GrowthMode.REVIEW)
         val next = ledger.review(this, director)
@@ -112,4 +136,27 @@ internal fun CampaignSessionV2.prepareGrowth(
     require(mode == GrowthMode.CHOOSE && decision in setOf("FIXED", "ROLL"))
     val sheet = sheet(engine.armorTable)
     return { ledger.apply(this, sheet, LevelGain.award(sheet, decision == "ROLL", dice)) }
+}
+
+private fun CampaignSessionV2.prepareBardExpertise(
+    cmd: CampaignCommand,
+    engine: CampaignBattle,
+    ledger: CampaignGrowth,
+): () -> CampaignSessionV2 {
+    cmd.fields("decision", "skills")
+    require(freeForDecision(engine) && actor().currentHp > 0)
+    val sheet = sheet(engine.armorTable)
+    val old = requireNotNull(ledger.gains[base.active])
+    require(sheet.basis == ClassBasis.BARD && old.bardExpertise == null)
+    val raw = cmd.input.path("skills")
+    require(raw.isArray && raw.size() == 2 && raw.all { it.isTextual })
+    val skills = raw.map { Skill.valueOf(it.textValue()) }.sortedBy { it.name }
+    val next = old.copy(jackOfAllTrades = true, bardExpertise = skills)
+    next.validate(sheet)
+    val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
+        (ledger.priorSkills.orEmpty() + (base.active to old))
+    } else {
+        ledger.priorSkills
+    }
+    return { copy(growth = ledger.copy(gains = ledger.gains + (base.active to next), priorSkills = freeze)) }
 }
