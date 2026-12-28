@@ -1,3 +1,4 @@
+import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
 import {checkDevelopment,combatEntry,combatAnswer} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
@@ -166,6 +167,7 @@ function play(env) {
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
+  if (client.view.bardicOffer) return bardicOffer(sheet,env);
   const nextEvening = !journeyActivity(client.view) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
@@ -177,6 +179,7 @@ function play(env) {
   if (client.view.tacticalMind) return pending(sheet,env);
   windResults(sheet,env);
   handsControls(sheet,env);
+  bardicControls(sheet,env);
   const combat = openBattle(client.view);
   if (!combat) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);

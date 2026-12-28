@@ -46,6 +46,10 @@ internal data class CampaignSessionV2(
     val parleyMindRevision: Long? = null,
     val handsResult: HandsReceipt? = null,
     val aftercare: Map<ResidentKey, Int>? = null,
+    val bardicDice: Map<String, StoredBardicDie> = emptyMap(),
+    val bardicOffer: BardicOffer? = null,
+    val bardicResult: BardicResult? = null,
+    val bardicGrant: BardicGrantReceipt? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -86,6 +90,7 @@ internal data class CampaignSessionV2(
         validateLocalEncounter()
         validateRemarks()
         validateWind(engine)
+        validateBardic(engine)
         validateHandsReceipt(engine)
         validateAftercare(engine)
         validateParleyMind(engine)

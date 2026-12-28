@@ -87,7 +87,7 @@ private fun appendFinaleAndReopen(path: Path, backups: Path, save: CampaignSave)
 }
 
 private fun assertFinaleBackup(path: Path, backups: Path, save: CampaignSave) {
-    assertEquals("15", queryTestText(path, FINALE_VERSION_SQL))
+    assertEquals("16", queryTestText(path, FINALE_VERSION_SQL))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_verbs WHERE verb='FINALE'"))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_sessions"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_objects"))

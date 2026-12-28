@@ -29,7 +29,7 @@ class CampaignHandsMigrationTest {
                 it.appendEvent(save.campaignId, hands)
             }
         }
-        assertEquals("15", queryTestText(path, GROWTH_VERSION_SQL))
+        assertEquals("16", queryTestText(path, GROWTH_VERSION_SQL))
         assertEquals(game, queryTestText(path, "SELECT game_id FROM campaign_identity"))
         assertEquals("0", queryTestText(path, "SELECT count(*) FROM pragma_foreign_key_check"))
         assertEquals("ok", queryTestText(path, "PRAGMA integrity_check"))

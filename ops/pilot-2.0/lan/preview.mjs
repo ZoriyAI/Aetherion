@@ -46,7 +46,10 @@ if (campaign) {
   assets.set('/art/sealed-handoff.jpg', {
     mime:'image/jpeg', bytes:await readFile(join(bundled,'art','sealed-handoff.jpg')),
   });
-  const modules = (await readdir(client)).filter(name => /^campaign(?:-[a-z]+)*\.mjs$/.test(name));
+  const modules = [
+    ...(await readdir(client)).filter(name => /^campaign(?:-[a-z]+)*\.mjs$/.test(name)),
+    'hero-guide.mjs', 'hero-feature-names.mjs',
+  ];
   for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
     ['campaign.css', 'text/css; charset=utf-8'], ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {
     assets.set(name === 'campaign.html' ? '/campaign' : '/client/' + name,

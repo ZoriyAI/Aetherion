@@ -38,6 +38,8 @@ internal enum class CampaignVerb {
     SECOND_WIND,
     LAY_ON_HANDS,
     TACTICAL_MIND,
+    BARDIC_INSPIRATION,
+    BARDIC_DECISION,
 }
 
 @JvmRecord

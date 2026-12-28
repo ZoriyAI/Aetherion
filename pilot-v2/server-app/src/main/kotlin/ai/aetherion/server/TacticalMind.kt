@@ -29,7 +29,7 @@ internal fun CampaignSessionV2.attemptCheck(sheet: CharacterSheet, catalog: Sqli
             tacticalMind = TacticalMindWindow(check.roll, check.dice, check.total),
         )
     }
-    return copy(base = base.resolveCheck(check))
+    return settleOrOfferBardic(TacticalMindWindow(check.roll, check.dice, check.total))
 }
 
 internal fun CampaignSessionV2.decideMind(cmd: CampaignCommand, sheet: CharacterSheet, dice: DicePort): CampaignSessionV2 {
@@ -39,9 +39,10 @@ internal fun CampaignSessionV2.decideMind(cmd: CampaignCommand, sheet: Character
     require(use.isBoolean)
     val pending = requireNotNull(tacticalMind)
     val check = pending.failedCheck()
-    if (!use.booleanValue()) return copy(base = base.resolveCheck(check), tacticalMind = null)
+    if (!use.booleanValue()) return settleOrOfferBardic(pending)
     val feature = requireNotNull(sheet.wind)
     val next = feature.tacticalMind(actor().toCombatant(sheet), pending.total, requireNotNull(base.plan).dc, dice)
+    if (!next.success) return settleOrOfferBardic(pending, next.face)
     val resolved = check.copy(total = next.total, success = next.success, dice = pending.dice + next.face)
     return copy(
         base = base.resolveCheck(resolved),

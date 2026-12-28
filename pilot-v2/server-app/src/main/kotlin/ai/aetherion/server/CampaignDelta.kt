@@ -9,16 +9,17 @@ import java.util.HexFormat
 
 private val recentOptional = listOf(
     "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-    "remarks", "growth", "finale", "services", "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
+    "bardicOffer", "bardicResult", "bardicGrant", "remarks", "growth", "finale", "services",
+    "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
 )
 private val nullableSections = recentOptional + listOf("pack", "replayGear", "party", "rally")
-private val postPackFields = recentOptional - "tacticalPlan" + "spells"
+private val postPackFields = recentOptional - "tacticalPlan" + listOf("spells", "bardicDice")
 
 /** Private replay codec. An array edit keeps the unchanged prefix and replaces only its tail. */
 internal object CampaignDelta {
     fun encode(before: CampaignSessionV2?, after: CampaignSessionV2): String {
-        val start = tree(before)
-        val end = tree(after)
+        val start = campaignTree(before)
+        val end = campaignTree(after)
         val delta = trialJson.createObjectNode().put("format", 1).put("from", hash(start)).put("to", hash(end))
         delta.put("worldMinute", after.minute)
         changes(start, end, emptyList(), delta.putArray("edits"))
@@ -27,24 +28,9 @@ internal object CampaignDelta {
 
     fun verifyHead(delta: String, state: CampaignSessionV2) {
         val entry = trialJson.readTree(delta)
-        if (entry.required("to").textValue() != hash(tree(state)) || !matchesTime(entry, state.minute)) {
+        if (entry.required("to").textValue() != hash(campaignTree(state)) || !matchesTime(entry, state.minute)) {
             throw StorageFailure.Integrity("History and snapshot disagree")
         }
-    }
-
-    // Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
-    private fun tree(state: CampaignSessionV2?): ObjectNode {
-        if (state == null) return trialJson.createObjectNode()
-        val tree = trialJson.valueToTree<ObjectNode>(state)
-        nullableSections.forEach {
-            if (tree.path(it).isNull) tree.remove(it)
-        }
-        if (state.training.isEmpty()) tree.remove("training")
-        if (state.spells.isEmpty()) tree.remove("spells")
-        tree.influenceFields(encode = true)
-        tree.purchasePositions(encode = true)
-        tree.sheetNames(encode = true)
-        return tree
     }
 
     fun decodeCurrent(payload: String): CampaignSessionV2 {
@@ -57,6 +43,7 @@ internal object CampaignDelta {
         for (name in recentOptional) {
             if (!tree.has(name)) tree.putNull(name)
         }
+        if (!tree.has("bardicDice")) tree.putObject("bardicDice")
         if (!tree.has("spells")) tree.putObject("spells")
         tree.levelGainFields()
         tree.influenceFields(encode = false)
@@ -70,6 +57,7 @@ internal object CampaignDelta {
         for (name in nullableSections) {
             if (!complete.has(name)) complete.putNull(name)
         }
+        if (!complete.has("bardicDice")) complete.putObject("bardicDice")
         if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("training")) complete.putObject("training")
         complete.levelGainFields()
@@ -86,7 +74,8 @@ internal object CampaignDelta {
         val sections = listOf(
             "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
             "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth", "remarks",
-            "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
+            "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "bardicDice",
+            "bardicOffer", "bardicResult", "bardicGrant",
         )
         for (name in sections) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }
@@ -146,6 +135,22 @@ internal object CampaignDelta {
             else -> parent.set<JsonNode>(name, edit.required("value"))
         }
     }
+}
+
+// Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
+private fun campaignTree(state: CampaignSessionV2?): ObjectNode {
+    if (state == null) return trialJson.createObjectNode()
+    val tree = trialJson.valueToTree<ObjectNode>(state)
+    nullableSections.forEach {
+        if (tree.path(it).isNull) tree.remove(it)
+    }
+    if (state.bardicDice.isEmpty()) tree.remove("bardicDice")
+    if (state.training.isEmpty()) tree.remove("training")
+    if (state.spells.isEmpty()) tree.remove("spells")
+    tree.influenceFields(encode = true)
+    tree.purchasePositions(encode = true)
+    tree.sheetNames(encode = true)
+    return tree
 }
 
 private fun matchesTime(delta: JsonNode, minute: Long): Boolean {

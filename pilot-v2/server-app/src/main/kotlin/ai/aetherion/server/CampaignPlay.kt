@@ -21,9 +21,20 @@ internal class CampaignPlay(
     private val partyOrders = PartyOrders(engine, director)
 
     fun prepare(id: CampaignId, current: CampaignSessionV2, cmd: CampaignCommand): () -> CampaignSessionV2 {
-        if (cmd.verb == CampaignVerb.CONTINUE) return prepareMove(id, current, cmd)
-        val state = current.copy(handsResult = null, windResult = null, mindResult = null, parleyMindRevision = null)
+        if (cmd.verb == CampaignVerb.CONTINUE) {
+            require(current.bardicOffer == null)
+            return prepareMove(id, current, cmd)
+        }
+        val state = current.copy(
+            handsResult = null,
+            windResult = null,
+            mindResult = null,
+            bardicResult = null,
+            bardicGrant = null,
+            parleyMindRevision = null,
+        )
         return when {
+            state.bardicOffer != null -> { -> state.decideBardic(cmd, dice, engine) }
             state.parleyMind != null -> { -> state.decideParleyMind(engine, cmd) }
             state.tacticalMind != null -> { -> state.decideMind(cmd, state.sheet(engine.armorTable), dice) }
             else -> prepareMove(id, state, cmd)
@@ -71,7 +82,7 @@ internal class CampaignPlay(
             require(base.pending != null)
             return { state.cancelActivity(cmd) }
         }
-        if (state.activity != null) return { confirm(state, cmd) }
+        if (state.activity != null) return { confirm(state, cmd, engine) }
         if (cmd.verb == CampaignVerb.SPEAK) {
             val next = speech.propose(id, state, cmd)
             return { next }
@@ -88,6 +99,7 @@ internal class CampaignPlay(
                 require(next != base.active && base.pending == null)
                 state.copy(base = base.copy(phase = CampaignPhase.HANDOFF, active = next, answer = null, lastRoll = null))
             }
+            CampaignVerb.BARDIC_INSPIRATION -> state.grantBardic(cmd, engine)
             CampaignVerb.SHEET -> state.addSheet(cmd, engine)
             CampaignVerb.SECOND_WIND -> state.restoringBreath(cmd, engine, CombatEngine(catalog, ReviewedBlueprints { null }, dice))
             CampaignVerb.ROLL -> {
@@ -98,30 +110,30 @@ internal class CampaignPlay(
             else -> throw IllegalArgumentException()
         }
     }
+}
 
-    private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
-        require(cmd.verb == CampaignVerb.CONFIRM)
-        val kind = requireNotNull(state.activity)
-        if (kind == ActivityKind.WORK) return state.confirmWork(cmd)
-        if (kind == ActivityKind.HIRE) return state.confirmHire(cmd)
-        if (kind == ActivityKind.BUY) return state.confirmPurchase(cmd, engine.weapons)
-        val line = requireNotNull(state.base.pending)
-        if (kind == ActivityKind.DUEL) {
-            if (cmd.input.has("opponents")) return PartyInvitation(state).open(cmd, engine)
-            cmd.fields("speed")
-            val speed = cmd.walkingSpeed()
-            val key = requireNotNull(state.residents.pending)
-            require(!state.residents.ambiguous(state.base.story.world, key))
-            if (state.base.active in state.training || state.base.active in state.spells) return state.trainedDuel(engine, key, speed)
-            val resident = state.residents.memories[key]?.health
-            val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
-            val target = state.residents.person(key, state.base.story.world)
-            val next = state.record(line, "Началась схватка.", "Противник — " + target.take(120) + ".")
-            return state.withEncounter(next, result)
-        }
-        cmd.fields()
-        return state.rest(cmd, line, RestKind.valueOf(kind.name), engine)
+private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
+    require(cmd.verb == CampaignVerb.CONFIRM)
+    val kind = requireNotNull(state.activity)
+    if (kind == ActivityKind.WORK) return state.confirmWork(cmd)
+    if (kind == ActivityKind.HIRE) return state.confirmHire(cmd)
+    if (kind == ActivityKind.BUY) return state.confirmPurchase(cmd, engine.weapons)
+    val line = requireNotNull(state.base.pending)
+    if (kind == ActivityKind.DUEL) {
+        if (cmd.input.has("opponents")) return PartyInvitation(state).open(cmd, engine)
+        cmd.fields("speed")
+        val speed = cmd.walkingSpeed()
+        val key = requireNotNull(state.residents.pending)
+        require(!state.residents.ambiguous(state.base.story.world, key))
+        if (state.base.active in state.training || state.base.active in state.spells) return state.trainedDuel(engine, key, speed)
+        val resident = state.residents.memories[key]?.health
+        val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
+        val target = state.residents.person(key, state.base.story.world)
+        val next = state.record(line, "Началась схватка.", "Противник — " + target.take(120) + ".")
+        return state.withEncounter(next, result)
     }
+    cmd.fields()
+    return state.rest(cmd, line, RestKind.valueOf(kind.name), engine)
 }
 
 private fun CampaignSessionV2.enter(cmd: CampaignCommand, director: StoryPort, audit: DraftAudit): CampaignSessionV2 {

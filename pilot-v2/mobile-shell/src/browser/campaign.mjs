@@ -25,6 +25,7 @@ export function startCampaign(document, host = globalThis) {
       state.gear = {};
       state.finale = {};
       state.hands = null;
+      state.bardic = null;
     }
     const newPage = revision !== view?.revision;
     if (newPage) {
@@ -34,6 +35,7 @@ export function startCampaign(document, host = globalThis) {
       state.gear = {};
       state.finale = {};
       state.hands = null;
+      state.bardic = null;
       revision = view?.revision;
     }
     seat = view?.seat ?? null;

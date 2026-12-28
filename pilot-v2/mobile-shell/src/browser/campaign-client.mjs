@@ -1,3 +1,4 @@
+import {bardicDecision,bardicGrantInput,bardicDecisionInput} from './campaign-bardic-contract.mjs';
 import {martialDecision,martialReaction} from './campaign-martial-contract.mjs'; import {mobilityDecision} from './campaign-mobility-contract.mjs';
 import {handsDecision,handsInput} from './campaign-hands-contract.mjs'; import {sneakDecision} from './campaign-sneak.mjs';
 import {windDecision,mindInput} from './campaign-wind-contract.mjs';
@@ -13,7 +14,7 @@ import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList,battleOrder,speechProjection,promptLocaleInput,promptLocaleDecision} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -47,7 +48,7 @@ function legalBattleCommand(view,verb,input) {
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
+  if (!bardicDecision(view,verb,input) || !campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) throw Error('INVALID_COMMAND');
@@ -85,6 +86,8 @@ export function validateRecovery(value) {
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
     || value.verb === 'FINALE' && !finaleInput(value.input)
+    || value.verb === 'BARDIC_INSPIRATION' && !bardicGrantInput(value.input)
+    || value.verb === 'BARDIC_DECISION' && !bardicDecisionInput(value.input)
     || value.verb === 'LAY_ON_HANDS' && !handsInput(value.input)
     || value.verb === 'TACTICAL_MIND' && !mindInput(value.input)
     || ['CONTINUE','CANCEL','SECOND_WIND'].includes(value.verb) && !emptyInput(value.input)
@@ -147,7 +150,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
-    if (!promptLocaleDecision(this.view,verb,input) || !handsDecision(this.view,verb,input) || !windDecision(this.view,verb,input) || !legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
+    if (!bardicDecision(this.view,verb,input) || !promptLocaleDecision(this.view,verb,input) || !handsDecision(this.view,verb,input) || !windDecision(this.view,verb,input) || !legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
     if (this.view?.parley && !parleyDecision(verb,input)) return false;
@@ -219,7 +222,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
-    if (!promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
+    if (!bardicDecision(view,verb,input) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
     if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;
     if (view.activity?.kind === 'HIRE' && !hireDecision(view,verb,input)) return true;

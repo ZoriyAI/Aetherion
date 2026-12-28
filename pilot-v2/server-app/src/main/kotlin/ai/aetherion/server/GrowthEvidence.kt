@@ -22,6 +22,7 @@ private val evidenceCommands = setOf(
     CampaignVerb.SPEAK,
     CampaignVerb.ROLL,
     CampaignVerb.TACTICAL_MIND,
+    CampaignVerb.BARDIC_DECISION,
     CampaignVerb.BATTLE,
     CampaignVerb.REACT,
     CampaignVerb.NPC_STEP,

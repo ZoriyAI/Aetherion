@@ -29,7 +29,7 @@ internal fun appendSecondWindAndMind(path: Path, backups: Path, save: CampaignSa
 }
 
 internal fun assertSecondWindUpgrade(path: Path, backups: Path, save: CampaignSave) {
-    assertEquals("15", queryTestText(path, GROWTH_VERSION_SQL))
+    assertEquals("16", queryTestText(path, GROWTH_VERSION_SQL))
     assertEquals("2", queryTestText(path, SECOND_WIND_VERBS_SQL))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_sessions"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_objects"))

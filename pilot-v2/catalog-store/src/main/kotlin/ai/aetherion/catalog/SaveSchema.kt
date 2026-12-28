@@ -59,8 +59,8 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     val current = info.current()?.version?.version?.toIntOrNull() ?: return false
-    if (current !in 1..14) return false
-    return pending == ((current + 1)..15).map(Int::toString)
+    if (current !in 1..15) return false
+    return pending == ((current + 1)..16).map(Int::toString)
 }
 
 private fun validateDeferredSchema(url: String, flyway: Flyway) {
@@ -112,12 +112,15 @@ internal fun hasCampaignWorkHistory(connection: Connection): Boolean = connectio
     "SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'project_campaign_work_result'",
 ).use { query -> query.executeQuery().use { it.next() } }
 
-internal fun hasCampaignHandsHistory(connection: Connection): Boolean {
+internal fun hasCampaignBardicHistory(connection: Connection): Boolean {
     if (!hasCampaignHistory(connection)) return false
     return connection.prepareStatement(
-        "SELECT 1 WHERE (SELECT count(*) FROM campaign_verbs WHERE verb IN ('SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS')) = 3 " +
-            "AND EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '15' AND success = 1) " +
-            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_hands_input')",
+        "SELECT 1 WHERE (SELECT count(*) FROM campaign_verbs WHERE verb IN ('SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS'," +
+            "'BARDIC_INSPIRATION','BARDIC_DECISION')) = 5 " +
+            "AND EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '16' AND success = 1) " +
+            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_hands_input') " +
+            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_bardic_grant_input') " +
+            "AND EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'campaign_bardic_decision_input')",
     ).use { query ->
         query.executeQuery().use { it.next() }
     }

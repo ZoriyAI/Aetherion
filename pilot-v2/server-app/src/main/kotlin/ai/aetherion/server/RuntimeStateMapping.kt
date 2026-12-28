@@ -19,10 +19,7 @@ internal object RuntimeStateMapping {
     fun toCombatant(state: ActorRuntimeState, sheet: CharacterSheet): Combatant = with(state) {
         require(hero == sheet.hero.raw && armorClass == sheet.armorClass.value)
         require(maxHp <= sheet.maximumHp.value)
-        resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
-        resources.singleOrNull { it.pool == Pool.ACTION_SURGE }?.let { require(it.maximum == sheet.surge?.maximum) }
-        resources.singleOrNull { it.pool == Pool.LAY_ON_HANDS }?.let { require(it.maximum == sheet.hands?.maximum) }
-        resources.singleOrNull { it.pool == Pool.FOCUS }?.let { require(it.maximum == sheet.focusLimit) }
+        validateClassCounters(this, sheet)
         require(availableHitDice.size <= sheet.level.value && availableHitDice.all { it == sheet.hitDie.value })
         require(slots.map { it.copy(used = 0) } == CharacterLevelSlots.forSheet(sheet))
         Combatant(
@@ -41,13 +38,21 @@ internal object RuntimeStateMapping {
         )
     }
 
+    private fun validateClassCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
+        resources.singleOrNull { it.pool == Pool.BARDIC_INSPIRATION }?.let { require(it.maximum == sheet.bardic?.maximum) }
+        resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
+        resources.singleOrNull { it.pool == Pool.ACTION_SURGE }?.let { require(it.maximum == sheet.surge?.maximum) }
+        resources.singleOrNull { it.pool == Pool.LAY_ON_HANDS }?.let { require(it.maximum == sheet.hands?.maximum) }
+        resources.singleOrNull { it.pool == Pool.FOCUS }?.let { require(it.maximum == sheet.focusLimit) }
+    }
+
     fun update(state: ActorRuntimeState, unit: Combatant): ActorRuntimeState = with(state) {
         require(unit.actor.id.raw == hero && unit.ac.value == armorClass)
         require(unit.modifiers.isEmpty() && unit.form == null && unit.creature == null)
         require(unit.actor.activeConcentrations.size <= 1)
         require(
             resources.none {
-                it.pool in setOf(Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS, Pool.FOCUS) &&
+                it.pool in setOf(Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS, Pool.FOCUS, Pool.BARDIC_INSPIRATION) &&
                     it.resource() !in unit.resources
             },
         )

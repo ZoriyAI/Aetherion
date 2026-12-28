@@ -8,7 +8,7 @@ internal val CharacterSheet.hands: LayOnHands?
     get() = if (basis == ClassBasis.PALADIN) LayOnHands(level) else null
 
 internal fun ActorRuntimeState.withClassCounters(sheet: CharacterSheet): ActorRuntimeState {
-    val feature = sheet.hands ?: return withFighterCounters(sheet).withFocusCounter(sheet)
+    val feature = sheet.hands ?: return withFighterCounters(sheet).withFocusCounter(sheet).withBardicCounter(sheet)
     if (resources.any { it.pool == Pool.LAY_ON_HANDS }) return this
     return copy(resources = resources + RuntimePool(Pool.LAY_ON_HANDS, feature.maximum, feature.maximum))
 }
