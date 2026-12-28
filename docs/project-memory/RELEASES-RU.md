@@ -4,7 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
-| v2.0.0-dev.20.8 | Кандидат, публикация ещё не подтверждена | [Отчёт](../pilot-2.0/STATUS-dev.20.8-RU.md) |
+| v2.0.0-dev.20.8 | Опубликован на `9df744d4f4244aacd3088dba57cf55be6ec67aea` | [Отчёт](../pilot-2.0/STATUS-dev.20.8-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.8), ZIP SHA-256 `ac5cc9c2c4fc2980194c242bbd9e800d35311bd327507a9bb4925a127a168b02` |
 | v2.0.0-dev.20.7 | Опубликован на b822a2b80daff08bd6a49724c42999bf2a28b48e | [Текущее состояние](CURRENT-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.7), ZIP SHA-256 `ca44f3369602619a20310c601a027f1c9e9df7707c48801581eea092239bac2d` |
 | v2.0.0-dev.20.6 | Опубликован на коммите fca2929b47d3cb7b81dce61a161b19a1859ae174 | [Отчёт](../pilot-2.0/STATUS-dev.20.6-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.6) |
 
