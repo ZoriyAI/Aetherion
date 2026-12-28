@@ -7,6 +7,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 internal class GmReferences(catalog: SqliteCatalogAdapter, private val enabled: () -> Boolean = { RoleKnowledgeConfig.load().gm }) {
     private val provider = LocalSqliteReferenceProvider(catalog)
 
+    fun exact(line: HeroLine): Narration? {
+        if (line.kind != MoveKind.QUESTION || line.thread != null || !enabled()) return null
+        return ExactRule.answer(line.words)
+    }
+
     fun forQuestion(context: ObjectNode, line: HeroLine, projection: () -> Map<String, Any?>) {
         try {
             if (enabled()) includeCards(context, projection(), line)

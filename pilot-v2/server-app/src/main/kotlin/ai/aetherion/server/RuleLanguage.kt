@@ -25,7 +25,9 @@ internal enum class RuleLanguage {
         fun from(scene: JsonNode): RuleLanguage {
             val current = scene.path("current")
             val words = if (current.isTextual) current.asText() else current.path("words").asText("")
-            return if (englishExplanation.containsMatchIn(words.trim())) EN else RU
+            return from(words)
         }
+
+        fun from(words: String): RuleLanguage = if (englishExplanation.containsMatchIn(words.trim())) EN else RU
     }
 }

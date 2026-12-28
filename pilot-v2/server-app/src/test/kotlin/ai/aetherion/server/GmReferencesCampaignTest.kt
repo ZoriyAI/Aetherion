@@ -13,7 +13,7 @@ internal class GmReferencesCampaignTest : CombatFixture() {
     @Test
     fun deliveredGmQuestionKeepsWordsAndHistoryAndCannotMutateHeroOrSharedJournal() {
         val battle = CampaignBattle(catalog, DicePort { error("A question must not roll") })
-        val state = preparedSession(battle)
+        val state = preparedReferenceSession(battle)
         var delivered = ""
         val director = StoryPort { role, context ->
             assertEquals(StoryRole.GM, role)
@@ -44,7 +44,7 @@ internal class GmReferencesCampaignTest : CombatFixture() {
     @Test
     fun personalPromiseLookupCannotInventAnAgreementOrSendAnUnnecessaryToolRequest() {
         val battle = CampaignBattle(catalog, DicePort { error("lookup rolled") })
-        val state = preparedSession(battle)
+        val state = preparedReferenceSession(battle)
         val speech = CampaignSpeech(StoryPort { _, _ -> error("unexpected model") }, null, battle, DraftAudit.NONE)
         val line = HeroLine("p1", MoveKind.QUESTION, null, "Кому я обещал помочь?")
         val cmd = CampaignCommand(
@@ -64,7 +64,7 @@ internal class GmReferencesCampaignTest : CombatFixture() {
     @Test
     fun personalQuotesRetainNegationAndExcludeOtherSeatsAndNarration() {
         val battle = CampaignBattle(catalog, DicePort { error("no dice") })
-        val state = preparedSession(battle)
+        val state = preparedReferenceSession(battle)
         val story = state.base.story
         val group = story.group.copy(heroes = story.group.heroes + TrialHero("p2", "Мира", ClassBasis.BARD, null))
         val scene = Narration(NarrationKind.SCENE, "Другой житель обещал помочь Арне.", "В порту тихо.")
@@ -78,16 +78,16 @@ internal class GmReferencesCampaignTest : CombatFixture() {
         assertTrue("Я не обещал помогать кузнецу." in reply)
         assertFalse("садовнику" in reply || "Арне" in reply)
     }
+}
 
-    private fun preparedSession(battle: CampaignBattle): CampaignSessionV2 {
-        val group = Company("p1", "Мир стеклянных кораблей", listOf(TrialHero("p1", "Моряк", ClassBasis.FIGHTER, "Навигатор")))
-        val world = Setting("Причал", "Мастер", "Починить парус", "Ясное утро", "Парус", "Остров")
-        val base = CampaignSessionV1.initial(group, world).copy(
-            phase = CampaignPhase.PLAY,
-            sheets = mapOf("p1" to characterInput(ClassBasis.FIGHTER)),
-        )
-        return CampaignSessionV2.upgrade(base, battle.armorTable).copy(
-            equipped = mapOf("p1" to HeldWeapon("p1", "item:" + "1".repeat(32), "weapon:dagger", "DEX")),
-        )
-    }
+internal fun preparedReferenceSession(battle: CampaignBattle): CampaignSessionV2 {
+    val group = Company("p1", "Мир стеклянных кораблей", listOf(TrialHero("p1", "Моряк", ClassBasis.FIGHTER, "Навигатор")))
+    val world = Setting("Причал", "Мастер", "Починить парус", "Ясное утро", "Парус", "Остров")
+    val base = CampaignSessionV1.initial(group, world).copy(
+        phase = CampaignPhase.PLAY,
+        sheets = mapOf("p1" to characterInput(ClassBasis.FIGHTER)),
+    )
+    return CampaignSessionV2.upgrade(base, battle.armorTable).copy(
+        equipped = mapOf("p1" to HeldWeapon("p1", "item:" + "1".repeat(32), "weapon:dagger", "DEX")),
+    )
 }

@@ -34,7 +34,7 @@ internal class CampaignSpeech(
     recall: EpisodeRecall?,
     private val engine: CampaignBattle,
     audit: DraftAudit,
-    references: GmReferences? = null,
+    private val references: GmReferences? = null,
 ) {
     private val scene = SpeechScene(recall, engine, references)
     private val hire = ServiceDirector(ArchitectGeneration(director, audit))
@@ -80,6 +80,10 @@ internal class CampaignSpeech(
         cmd: CampaignCommand,
         history: CampaignAccountReview,
     ): CampaignSessionV2? {
+        // A reviewed wage table is not a model quote. Never route player prices through this branch.
+        references?.exact(line)?.let { answer ->
+            return state.copy(base = state.base.respond(line, director, "", answer))
+        }
         state.handsClarification(line, RuleLanguage.RU)?.let { return it }
         val record = PersonalPromiseQuestion.answer(state, line)
             ?: return classify(state, line, cmd, history) ?: history.respond(state)

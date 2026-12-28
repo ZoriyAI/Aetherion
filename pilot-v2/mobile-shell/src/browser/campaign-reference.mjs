@@ -3,7 +3,17 @@ const shape = (value, keys) => value !== null && typeof value === 'object' && !A
 const text = (value, maximum) => typeof value === 'string' && value.trim().length > 0 && value.length <= maximum;
 const translation = value => shape(value,'description,name') && text(value.name,120) && text(value.description,1200);
 
+// ADR-0098: only a complete reviewed article can gain an alternate presentation.
+function validateRuleAnswer(view) {
+  if (!Object.hasOwn(view,'ruleAnswer')) return;
+  const {ruleAnswer:pair,answer} = view;
+  if (view.phase !== 'PLAY' || !shape(pair,'EN,RU') || !text(pair.RU,600) || !text(pair.EN,600)
+    || pair.RU === pair.EN || answer?.kind !== 'ANSWER' || answer.development !== ''
+    || ![pair.RU,pair.EN].includes(answer.reply)) throw Error('INVALID_RESPONSE');
+}
+
 export function validateReferenceCards(view) {
+  validateRuleAnswer(view);
   if (!Object.hasOwn(view,'referenceCards')) return;
   const {referenceCards:cards} = view;
   if (view.phase !== 'PLAY' || !view.sheet || !Array.isArray(cards) || cards.length < 1 || cards.length > 4) {

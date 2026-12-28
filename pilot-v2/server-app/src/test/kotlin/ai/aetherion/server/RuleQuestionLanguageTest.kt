@@ -36,7 +36,7 @@ internal class RuleQuestionLanguageTest : CombatFixture() {
 
     @Test
     fun englishQuestionDeliversEnglishCardsAnswerAndClarificationWithoutNewProtocolFields() {
-        val input = scene("How does Exhaustion work?")
+        val input = scene("How does Exhaustion work in combat?")
         for (selection in listOf("EXHAUSTION", "CLARIFY")) {
             val model = StoryPort { role, body ->
                 assertEquals(StoryRole.GM, role)

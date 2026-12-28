@@ -1,0 +1,79 @@
+D20	Проверка характеристики|Проверки характеристик|Тест к20|Тесты к20|Преимущество и помеха	Ability check|Ability checks|D20 Test|D20 Tests|Advantage and Disadvantage
+DC	Сложность проверки|Класс сложности	Difficulty Class|Difficulty Classes
+SAVE	Спасбросок|Спасброски	Saving throw|Saving throws
+INFLUENCE	действие Влияние	Influence action
+ATTITUDE	Отношение существа|Отношение собеседника	Creature attitude|Creature attitudes
+SEARCH	действие Поиск|действие Изучение	Search action|Study action
+HELP	действие Помощь	Help action
+HIDE	действие Засада|действие Скрыться	Hide action
+HIDE_END	Прекращение скрытности|Окончание скрытности	Ending hiding|Ending the benefits of hiding
+LIGHT	Освещение и заслонённость|Тусклый свет|Сильная заслонённость	Light and obscurement|Dim Light|Heavy Obscurement
+TRAVEL	Темп путешествия|Скорость путешествия	Travel pace
+HAZARDS	Урон от падения|Падение в воду	Falling damage|Falling into water
+OBJECTS	Урон предметам|Прочность предметов|Порог урона	Damaging objects|Object durability|Damage Threshold
+CRAFT	Изготовление предметов|Изготовление немагических предметов	Crafting items|Crafting nonmagical items
+HIRE	Наём работников|Оплата наёмников	Hiring hirelings|Hireling wages
+GEAR	Использование снаряжения|Грузоподъёмность	Using equipment|Carrying capacity
+INITIATIVE	Инициатива|Внезапность в бою	Initiative|Surprise in combat
+TURN	Ход в бою|Экономика действий|Бонусное действие|Бонусные действия	Combat turn|Action economy|Bonus Action|Bonus Actions
+OPPORTUNITY	Провоцированная атака|Провоцированные атаки	Opportunity Attack|Opportunity Attacks
+MOVEMENT	Перемещение в бою|Труднопроходимая местность|Ползание|Плавание и лазание	Combat movement|Difficult Terrain|Crawling|Swimming and climbing
+COVER	Укрытие в бою|Половинное укрытие|Укрытие на три четверти|Полное укрытие	Cover in combat|Half Cover|Three-Quarters Cover|Total Cover
+ATTACK	Бросок атаки|Броски атаки|Критическое попадание|Критические попадания	Attack roll|Attack rolls|Critical Hit|Critical Hits
+DAMAGE	Сопротивление урону|Уязвимость к урону|Расчёт урона	Damage Resistance|Damage Vulnerability|Damage calculation
+DEATH	Спасбросок от смерти|Спасброски от смерти|Стабилизация при нуле хитов	Death Saving Throw|Death Saving Throws|Death Saves|Stabilizing at zero Hit Points
+TEMP_HP	Временные хиты	Temporary Hit Points|Temporary HP
+GRAPPLE	Захват и толчок|Захват безоружным ударом|Толчок безоружным ударом	Grappling and shoving|Unarmed Strike grapple|Unarmed Strike shove
+PRONE	состояние Сбитый с ног|состояние Сбит с ног	Prone|Prone condition
+STUNNED	Ошеломление|состояние Ошеломлённый	Stunned|Stunned condition
+INCAPACITATED	Недееспособность|состояние Недееспособный	Incapacitated|Incapacitated condition
+EXHAUSTION	Истощение|Уровни истощения	Exhaustion|Exhaustion levels
+FRIGHTENED	состояние Испуганный|состояние Испуган	Frightened|Frightened condition
+PETRIFIED	состояние Окаменевший|состояние Окаменение	Petrified|Petrified condition
+POISONED	состояние Отравленный|состояние Отравлен	Poisoned|Poisoned condition
+PARALYZED	состояние Парализованный|состояние Паралич	Paralyzed|Paralyzed condition
+REST_SHORT	Короткий отдых	Short Rest
+REST_LONG	Долгий отдых|Продолжительный отдых	Long Rest
+INTERRUPT_REST	Прерывание долгого отдыха|Прерывание продолжительного отдыха	Interrupting a Long Rest|Long Rest interruption
+CONCENTRATION	Концентрация|Концентрация на заклинании	Concentration|Spell Concentration
+SLOT	Ячейка заклинания|Ячейки заклинаний|Расход ячеек заклинаний	Spell slot|Spell slots|Expending spell slots
+RITUAL	Ритуальное сотворение|Сотворение заклинания ритуалом	Ritual casting|Casting a spell as a ritual
+ATTUNEMENT	Настройка на магический предмет|Настройка на магические предметы	Attunement|Magic item Attunement
+MASTERY	Оружейное мастерство|Свойства оружейного мастерства	Weapon Mastery|Weapon mastery properties
+TOPPLE	Опрокидывание|свойство мастерства Опрокидывание	Topple|Topple mastery|Topple mastery property
+BLINDED	Ослепление|состояние Ослеплённый	Blinded|Blinded condition
+CHARMED	состояние Очарованный|состояние Очарован	Charmed|Charmed condition
+DEAFENED	состояние Оглохший|состояние Глухота	Deafened|Deafened condition
+GRAPPLED	состояние Схваченный|состояние Схвачен	Grappled|Grappled condition
+INVISIBLE	состояние Невидимый|состояние Невидимость	Invisible|Invisible condition
+RESTRAINED	состояние Опутанный|состояние Опутан	Restrained|Restrained condition
+UNCONSCIOUS	состояние Бессознательный|состояние Без сознания	Unconscious|Unconscious condition
+CLEAVE	Рассечение|свойство мастерства Рассечение	Cleave|Cleave mastery|Cleave mastery property
+GRAZE	Касательный удар|свойство мастерства Касательный удар	Graze|Graze mastery|Graze mastery property
+NICK	свойство мастерства Выпад	Nick mastery|Nick mastery property
+PUSH	свойство мастерства Отталкивание	Push mastery|Push mastery property
+SAP	свойство мастерства Ослабление	Sap mastery|Sap mastery property
+SLOW	свойство мастерства Замедление	Slow mastery|Slow mastery property
+VEX	Досаждение|свойство мастерства Досаждение	Vex|Vex mastery|Vex mastery property
+INSIGHT	Проверка Проницательности	Insight check
+PASSIVE	Пассивное Восприятие	Passive Perception
+JUMP	Прыжок в длину|Прыжок в высоту|Прыжки в длину и высоту	Long Jump|High Jump|Long and High Jumps
+FOOD_WATER	Нормы пищи и воды|Истощение от голода и жажды	Food and water requirements|Exhaustion from hunger and thirst
+SUFFOCATION	Удушение|Задержка дыхания	Suffocation|Holding your breath
+BURNING	Горение существа|Тушение горящего существа	Burning creature|Extinguishing a burning creature
+WEATHER	Влияние погоды|Сильный ветер|Сильный дождь и снег	Weather effects|Strong wind|Heavy rain and snow
+EXTENDED_TRAVEL	Форсированный марш|Путешествие дольше восьми часов	Forced march|Extended travel
+TOOLS	Владение инструментами|Владение инструментом	Tool proficiency
+KNOCKOUT	Нелетальный урон|Лишение существа сознания	Nonlethal damage|Knocking out a creature
+READY	действие Подготовка|Подготовленное действие	Ready action|Readied action
+EXTREME_TEMP	Экстремальный холод|Экстремальная жара|Воздействие экстремальных температур	Extreme cold|Extreme heat|Extreme temperature effects
+CUNNING_ACTION	Хитрое действие	Cunning Action
+MONK_FOCUS	Монашеская сосредоточенность|Очки сосредоточенности|Очки фокуса	Monk's Focus|Monk’s Focus|Focus Points
+PATIENT_DEFENSE	Терпеливая оборона|Терпеливая защита	Patient Defense|Patient Defence
+STEP_OF_WIND	Поступь ветра|Шаг ветра	Step of the Wind
+UNARMORED_MOVEMENT	Движение без доспехов	Unarmored Movement|Unarmoured Movement
+DASH	действие Рывок	Dash action
+MARTIAL_ARTS	Боевые искусства	Martial Arts
+MONK_WEAPONS	Оружие монаха|Монашеское оружие	Monk weapons|Monk weapon
+MARTIAL_DIE	Кость боевых искусств|Ловкие атаки	Martial Arts die|Dexterous Attacks
+FLURRY_BLOWS	Шквал ударов	Flurry of Blows

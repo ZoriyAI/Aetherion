@@ -22,11 +22,18 @@ internal class KnowledgeDirector(
         val enabled = if (architect) config.architect else config.gm
         if (!enabled || role.evidenceOnly) return next.propose(role, publicContext)
         val scene = enriched(role, publicContext) ?: return next.propose(role, publicContext)
+        directAnswer(role, scene)?.let { return it }
         tools.consult(role, scene, next)
         if (role == StoryRole.GM) {
             question.resolve(scene) { next.propose(role, it) }?.let { return it }
         }
         return next.propose(role, scene.toString())
+    }
+
+    private fun directAnswer(role: StoryRole, scene: ObjectNode): String? {
+        val current = scene.path("current")
+        if (role != StoryRole.GM || current.path("kind").asText() != "QUESTION" || scene.has("validationError")) return null
+        return ExactRule.answer(current.path("words").asText(""))?.let { trialJson.writeValueAsString(it) }
     }
 
     private fun focusedReview(role: StoryRole, scene: ObjectNode): Boolean = when (role) {

@@ -182,7 +182,8 @@ function play(env) {
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
-  if (client.view.answer) narration(sheet,combatAnswer(client.view,t),env);
+  if (client.view.answer) narration(sheet,client.view.ruleAnswer
+    ? {...client.view.answer,reply:client.view.ruleAnswer[state.locale]} : combatAnswer(client.view,t),env);
   if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
     serviceRecord(sheet,env);
     factLogRecord(sheet,env);

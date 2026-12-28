@@ -1,0 +1,1313 @@
+{
+  "status": "PASS",
+  "jarSha": "27e4ef7aa7e1bf0c27077cc62b643243ef9d4d2a2f7cd60f3bd7b2b062d2e2e3",
+  "sources": {
+    "RU": "abf0a5c2d912e6168e0440e1691dd56a90367c7441867288863b7152a62a31c8",
+    "EN": "508825df1ca6fcb3970c9a941b616ee05e4c4480ff7ced384f8c1114aa49782f"
+  },
+  "sourceUnchanged": true,
+  "providerCalls": [],
+  "providerErrors": [],
+  "results": [
+    {
+      "name": "RU-390",
+      "status": "PASS",
+      "locale": "RU",
+      "width": 390,
+      "height": 844,
+      "question": "Как работает Опрокидывание?",
+      "revision": 24,
+      "reload": true,
+      "oppositeReload": true,
+      "switchedBack": true,
+      "modelCalls": 0,
+      "noSpend": true,
+      "buttonNameAndCostPreserved": true,
+      "sqliteUnchangedAfterReload": true,
+      "frames": [
+        {
+          "label": "answer",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 233.5,
+              "width": 252.828125,
+              "height": 281.9375,
+              "top": 233.5,
+              "right": 356.515625,
+              "bottom": 515.4375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-390-answer.png",
+          "sha256": "1b8e48c0146d9b4c05cda5e67a7b1418931c2c360f8e471f24e80decee66088b"
+        },
+        {
+          "label": "after-reload",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 233.5,
+              "width": 252.828125,
+              "height": 281.9375,
+              "top": 233.5,
+              "right": 356.515625,
+              "bottom": 515.4375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-390-after-reload.png",
+          "sha256": "9735a844ec340d6bf52ed044e373fe6d07c8ee2ea9fa1f0162c190ac1f9a7681"
+        },
+        {
+          "label": "opposite",
+          "locale": "EN",
+          "revision": 24,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Рада",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Рада",
+              "Move away · Target: Орен",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 254.8125,
+              "width": 252.828125,
+              "height": 238.5625,
+              "top": 254.8125,
+              "right": 356.515625,
+              "bottom": 493.375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-390-opposite.png",
+          "sha256": "2a7606341d40b95d8a730fa1a0b4731f77e76a2d5da45329bf9b588e84740a42"
+        },
+        {
+          "label": "opposite-after-reload",
+          "locale": "EN",
+          "revision": 24,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Рада",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Рада",
+              "Move away · Target: Орен",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 254.8125,
+              "width": 252.828125,
+              "height": 238.5625,
+              "top": 254.8125,
+              "right": 356.515625,
+              "bottom": 493.375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-390-opposite-after-reload.png",
+          "sha256": "10f85b91d913f8f07c6b617441c72c8f81e726eb506e2fd2af8a8d20107893dc"
+        },
+        {
+          "label": "back",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 233.5,
+              "width": 252.828125,
+              "height": 281.9375,
+              "top": 233.5,
+              "right": 356.515625,
+              "bottom": 515.4375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-390-back.png",
+          "sha256": "df67ad0a4436112d86313b4c41700bbc937b04e250d9944c0e58c67790c3b5ae"
+        }
+      ]
+    },
+    {
+      "name": "RU-412",
+      "status": "PASS",
+      "locale": "RU",
+      "width": 412,
+      "height": 915,
+      "question": "Как работает Опрокидывание?",
+      "revision": 24,
+      "reload": true,
+      "oppositeReload": true,
+      "switchedBack": true,
+      "modelCalls": 0,
+      "noSpend": true,
+      "buttonNameAndCostPreserved": true,
+      "sqliteUnchangedAfterReload": true,
+      "frames": [
+        {
+          "label": "answer",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 276.015625,
+              "width": 268.6875,
+              "height": 260.25,
+              "top": 276.015625,
+              "right": 377.421875,
+              "bottom": 536.265625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-412-answer.png",
+          "sha256": "ec87d91ac042385dc906c56bc1d4e4c2c5b088128ee2bf92984bb3727c81d6ca"
+        },
+        {
+          "label": "after-reload",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 276.015625,
+              "width": 268.6875,
+              "height": 260.25,
+              "top": 276.015625,
+              "right": 377.421875,
+              "bottom": 536.265625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-412-after-reload.png",
+          "sha256": "55a00316c012e17219289599266946b1aafffca04574ceaf3135362fd4411ecc"
+        },
+        {
+          "label": "opposite",
+          "locale": "EN",
+          "revision": 24,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Рада",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Рада",
+              "Move away · Target: Орен",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 297.640625,
+              "width": 268.6875,
+              "height": 216.875,
+              "top": 297.640625,
+              "right": 377.421875,
+              "bottom": 514.515625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-412-opposite.png",
+          "sha256": "cdb6b13a64775da3b5fd543756ff695cf9f0bb0e4ad716aef4f9a3760f0d6ee8"
+        },
+        {
+          "label": "opposite-after-reload",
+          "locale": "EN",
+          "revision": 24,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Рада",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Рада",
+              "Move away · Target: Орен",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 297.640625,
+              "width": 268.6875,
+              "height": 216.875,
+              "top": 297.640625,
+              "right": 377.421875,
+              "bottom": 514.515625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-412-opposite-after-reload.png",
+          "sha256": "cdb6b13a64775da3b5fd543756ff695cf9f0bb0e4ad716aef4f9a3760f0d6ee8"
+        },
+        {
+          "label": "back",
+          "locale": "RU",
+          "revision": 24,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Рада",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Рада",
+              "Отойти · Цель: Орен",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 276.015625,
+              "width": 268.6875,
+              "height": 260.25,
+              "top": 276.015625,
+              "right": 377.421875,
+              "bottom": 536.265625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "RU-412-back.png",
+          "sha256": "55a00316c012e17219289599266946b1aafffca04574ceaf3135362fd4411ecc"
+        }
+      ]
+    },
+    {
+      "name": "EN-390",
+      "status": "PASS",
+      "locale": "EN",
+      "width": 390,
+      "height": 844,
+      "question": "How does Topple work?",
+      "revision": 35,
+      "reload": true,
+      "oppositeReload": true,
+      "switchedBack": true,
+      "modelCalls": 0,
+      "noSpend": true,
+      "buttonNameAndCostPreserved": true,
+      "sqliteUnchangedAfterReload": true,
+      "frames": [
+        {
+          "label": "answer",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 254.8125,
+              "width": 252.828125,
+              "height": 238.5625,
+              "top": 254.8125,
+              "right": 356.515625,
+              "bottom": 493.375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-390-answer.png",
+          "sha256": "b005f6af1e916b32dec233f4cbac1afc3b1d15bb033c54f0ef8dd1af8b8924a5"
+        },
+        {
+          "label": "after-reload",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 254.8125,
+              "width": 252.828125,
+              "height": 238.5625,
+              "top": 254.8125,
+              "right": 356.515625,
+              "bottom": 493.375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-390-after-reload.png",
+          "sha256": "c58026bdb1ea1c5ae145bbeeb2214a59dd0867de27cdf3c912639e735b5a1734"
+        },
+        {
+          "label": "opposite",
+          "locale": "RU",
+          "revision": 35,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Rada",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Rada",
+              "Отойти · Цель: Oren",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 233.5,
+              "width": 252.828125,
+              "height": 281.9375,
+              "top": 233.5,
+              "right": 356.515625,
+              "bottom": 515.4375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-390-opposite.png",
+          "sha256": "69747e76a1b789e07359036cfb0e20f46c1aa6b086dbbdd863bc7725fcab7007"
+        },
+        {
+          "label": "opposite-after-reload",
+          "locale": "RU",
+          "revision": 35,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Rada",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Rada",
+              "Отойти · Цель: Oren",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 233.5,
+              "width": 252.828125,
+              "height": 281.9375,
+              "top": 233.5,
+              "right": 356.515625,
+              "bottom": 515.4375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-390-opposite-after-reload.png",
+          "sha256": "636ecb922e2b1c75bd510ccb8ad227a769c9fd9bcd9de98fbd417fae781dd5ea"
+        },
+        {
+          "label": "back",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 103.6875,
+              "y": 254.8125,
+              "width": 252.828125,
+              "height": 238.5625,
+              "top": 254.8125,
+              "right": 356.515625,
+              "bottom": 493.375,
+              "left": 103.6875
+            },
+            "clip": {
+              "left": 64.6875,
+              "right": 360.40625,
+              "top": 151.90625,
+              "bottom": 596.125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 390,
+            "scrollWidth": 390,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-390-back.png",
+          "sha256": "f1f325dc87de71b9b402033e26954f06158bb8ea7c3376a610c311c04e40f0c1"
+        }
+      ]
+    },
+    {
+      "name": "EN-412",
+      "status": "PASS",
+      "locale": "EN",
+      "width": 412,
+      "height": 915,
+      "question": "How does Topple work?",
+      "revision": 35,
+      "reload": true,
+      "oppositeReload": true,
+      "switchedBack": true,
+      "modelCalls": 0,
+      "noSpend": true,
+      "buttonNameAndCostPreserved": true,
+      "sqliteUnchangedAfterReload": true,
+      "frames": [
+        {
+          "label": "answer",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 297.640625,
+              "width": 268.6875,
+              "height": 216.875,
+              "top": 297.640625,
+              "right": 377.421875,
+              "bottom": 514.515625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-412-answer.png",
+          "sha256": "88ff412dca7ababd0d3341aa19f247bc181eb1a1697023ea391aa47d5dea3d72"
+        },
+        {
+          "label": "after-reload",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 297.640625,
+              "width": 268.6875,
+              "height": 216.875,
+              "top": 297.640625,
+              "right": 377.421875,
+              "bottom": 514.515625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-412-after-reload.png",
+          "sha256": "f7f1d7359f19b6fac77ce78bd337963fd63d7b077c0ec3b26f2c23d011e0bbc4"
+        },
+        {
+          "label": "opposite",
+          "locale": "RU",
+          "revision": 35,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Rada",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Rada",
+              "Отойти · Цель: Oren",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 276.015625,
+              "width": 268.6875,
+              "height": 260.25,
+              "top": 276.015625,
+              "right": 377.421875,
+              "bottom": 536.265625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-412-opposite.png",
+          "sha256": "ed74c2e623236b5fbf41db927d88183bf9038887e1521082028d6ea0c9119fd1"
+        },
+        {
+          "label": "opposite-after-reload",
+          "locale": "RU",
+          "revision": 35,
+          "answer": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Язык",
+              "Возложение рук",
+              "Проверить реплику",
+              "Безоружный удар · Цель: Rada",
+              "Отход",
+              "Рывок",
+              "Уклонение",
+              "Отойти · Цель: Rada",
+              "Отойти · Цель: Oren",
+              "Закончить ход",
+              "Начать новый вечер"
+            ],
+            "name": "Возложение рук",
+            "cost": "Явно выберите цель и очки лечения; для одного снятия укажите 0. Каждое очко лечения стоит 1 очко запаса. Снятие отравления стоит ещё 5. Нажатие «Применить» подтверждает расход.",
+            "timing": "В бою применение также расходует 1 бонусное действие своего хода. Цель должна быть в пределах касания."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 276.015625,
+              "width": 268.6875,
+              "height": 260.25,
+              "top": 276.015625,
+              "right": 377.421875,
+              "bottom": 536.265625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-412-opposite-after-reload.png",
+          "sha256": "ed74c2e623236b5fbf41db927d88183bf9038887e1521082028d6ea0c9119fd1"
+        },
+        {
+          "label": "back",
+          "locale": "EN",
+          "revision": 35,
+          "answer": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+          "originalAnswer": {
+            "kind": "ANSWER",
+            "reply": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration.",
+            "development": ""
+          },
+          "ruleAnswer": {
+            "RU": "Опрокидывание. При попадании оружием с этим освоенным свойством вы можете потребовать от цели спасбросок Телосложения. Сл равна 8 + бонус владения + модификатор характеристики броска атаки. При провале цель сбита с ног. Ограничения по размеру нет. (Справочник правил 5.2.1, с. 90) В групповом бою пока можно опрокинуть только обывателя без активной концентрации.",
+            "EN": "On a hit with a weapon whose Topple mastery you can use, you may force a Constitution save: DC 8 + your Proficiency Bonus + the ability modifier used for the attack roll. Failure makes the target Prone. This property specifies no size restriction. (SRD 5.2.1, p. 90) Pilot group combat currently supports Topple only against a Commoner without active Concentration."
+          },
+          "controls": {
+            "labels": [
+              "Language",
+              "Lay on Hands",
+              "Review your words",
+              "Unarmed Strike · Target: Rada",
+              "Disengage",
+              "Dash",
+              "Dodge",
+              "Move away · Target: Rada",
+              "Move away · Target: Oren",
+              "End turn",
+              "Begin another evening"
+            ],
+            "name": "Lay on Hands",
+            "cost": "Choose the target and healing points explicitly; enter 0 to end Poisoned only. Each healing point costs 1 pool point. Ending Poisoned costs 5 more. Press Apply to confirm the expenditure.",
+            "timing": "In combat this also uses 1 Bonus Action on your turn. The target must be within touch range."
+          },
+          "layout": {
+            "rect": {
+              "x": 108.734375,
+              "y": 297.640625,
+              "width": 268.6875,
+              "height": 216.875,
+              "top": 297.640625,
+              "right": 377.421875,
+              "bottom": 514.515625,
+              "left": 108.734375
+            },
+            "clip": {
+              "left": 67.546875,
+              "right": 381.53125,
+              "top": 164.6875,
+              "bottom": 647.953125
+            },
+            "covered": false,
+            "hit": true,
+            "visible": true,
+            "background": "none",
+            "fits": true,
+            "width": 412,
+            "scrollWidth": 412,
+            "sheetOverflow": false
+          },
+          "screenshot": "EN-412-back.png",
+          "sha256": "f7f1d7359f19b6fac77ce78bd337963fd63d7b077c0ec3b26f2c23d011e0bbc4"
+        }
+      ]
+    }
+  ],
+  "playerController": "SCRIPTED",
+  "provider": "FORBIDDEN_REQUEST_SPY",
+  "modelCalls": 0,
+  "realBrowser": true,
+  "realPackagedJvm": true,
+  "physicalPhone": false,
+  "liveAi": false,
+  "humanAcceptance": false
+}

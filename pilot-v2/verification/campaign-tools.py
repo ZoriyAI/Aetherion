@@ -17,7 +17,7 @@ knowledge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(knowledge)
 reference, history, tides = knowledge.reference, knowledge.history, knowledge.tides
 write_json = knowledge.write_json
-QUESTION = "Как работает Истощение?"
+QUESTION = "Как работает Истощение в бою?"
 GEAR = "Как работает Кинжал?"
 NETWORK_CHOICES = ("OPEN5E:EQUIPMENT", "DND5E_API:EQUIPMENT")
 INVALID = "MCP_CATALOG:env:forest'; SELECT * FROM campaign; --"
@@ -72,8 +72,12 @@ class Provider(history.Provider):
             system = request["messages"][0]["content"]
             planning = "knowledgeMenu" in context
             self.server.phases.append(dict(role=role, phase="PLAN" if planning else "PRIMARY"))
-            assert role in ("GM", "ARCHITECT"), "Unexpected role or recursive tool request"
-            if planning:
+            assert role in ("GM", "ARCHITECT", "ACCOUNT_REVIEW"), "Unexpected role or recursive tool request"
+            if role == "ACCOUNT_REVIEW":
+                assert not planning and self.server.pending is None, "Review cannot plan or consume a tool request"
+                words = GEAR if self.server.selection in NETWORK_CHOICES else QUESTION
+                result = tides.witness_source(context, schema, words)
+            elif planning:
                 assert self.server.enabled, "Disabled tools added a planning pass"
                 assert self.server.pending is None, "Recursive planning pass"
                 menu = context["knowledgeMenu"]
@@ -141,7 +145,7 @@ def scenario(p, report):
         catalogs = reference.catalog(p.home)
         query = GEAR if selection in NETWORK_CHOICES else QUESTION
         command = p.say(query, "QUESTION")
-        assert p.model.calls[before:] == ["GM"] * (2 if p.model.enabled else 1)
+        assert p.model.calls[before:] == ["ACCOUNT_REVIEW"] + ["GM"] * (2 if p.model.enabled else 1)
         assert p.view["answer"]["kind"] == "ANSWER"
         expected_text = "Кинжал" if selection in NETWORK_CHOICES else "5 футов из скорости"
         assert expected_text in p.view["answer"]["reply"], p.view["answer"]
@@ -156,7 +160,7 @@ def scenario(p, report):
     p.read_only(invalid, 400)
     assert not p.model.failures, p.model.failures
     assert p.model.pending is None
-    expected = (1 + len(selections)) * (2 if p.model.enabled else 1)
+    expected = (1 + len(selections)) * (2 if p.model.enabled else 1) + len(selections)
     assert len(p.model.calls) == expected, p.model.calls
     assert len(p.metrics) == expected, "Metrics omitted or added dispatches"
 

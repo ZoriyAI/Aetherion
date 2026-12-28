@@ -55,6 +55,7 @@ internal data class CampaignSessionV1(
         put("decisions", story.progress())
         put("recent", story.history.takeLast(6))
         put("answer", answer)
+        ExactRule.translation(answer)?.let { put("ruleAnswer", it) }
         put("pending", pending)
         put("sheet", sheets[active])
         put(

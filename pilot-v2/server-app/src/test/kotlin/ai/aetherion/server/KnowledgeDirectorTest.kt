@@ -13,7 +13,7 @@ import java.nio.file.Path
 
 internal class KnowledgeDirectorTest : CombatFixture() {
     private val file = Path.of(System.getProperty("aetherion.root"), "data", "catalog-v2.sqlite")
-    private val question = """{"current":{"kind":"QUESTION","words":"Как работает Истощение?"},"world":"PRIVATE_NOISE"}"""
+    private val question = """{"current":{"kind":"QUESTION","words":"Как работает Истощение в бою?"},"world":"PRIVATE_NOISE"}"""
 
     @Test
     fun disabledLeavesEveryRoleByteIdenticalAndDoesNotRequireCatalogDiscovery() {
@@ -77,7 +77,7 @@ internal class KnowledgeDirectorTest : CombatFixture() {
         }
         val director = KnowledgeDirector(model, catalog, file, RoleKnowledgeConfig(gm = true))
         for (words in listOf("Кто в этом месте помнит Истощение?", "Как работает паром?", "Как работает слово?")) {
-            assertEquals("ok", director.propose(StoryRole.GM, question.replace("Как работает Истощение?", words)))
+            assertEquals("ok", director.propose(StoryRole.GM, question.replace("Как работает Истощение в бою?", words)))
         }
         assertEquals("ok", director.propose(StoryRole.GM, question.replace("QUESTION", "FREE")))
     }

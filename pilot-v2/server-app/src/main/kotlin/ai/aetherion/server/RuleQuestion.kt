@@ -52,17 +52,6 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         }
     }
 
-    private fun article(key: String, language: RuleLanguage): String {
-        val card = DirectorRules.article(key, language)
-        val source = when (language) {
-            RuleLanguage.RU -> "Справочник правил 5.2.1, с. "
-            RuleLanguage.EN -> "SRD 5.2.1, p. "
-        }
-        return card.getValue("rule") + " (" + source + card.getValue("section") + ")" + scope(key, language)
-    }
-
-    private fun scope(key: String, language: RuleLanguage): String = scopes[key]?.get(language).orEmpty()
-
     private fun catalogAnswer(key: String, language: RuleLanguage): String? {
         val id = BlueprintId(key)
         val record = catalog.findRecord(id) ?: return null
@@ -81,6 +70,17 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
     }
 
     companion object {
+        fun article(key: String, language: RuleLanguage): String {
+            val card = DirectorRules.article(key, language)
+            val source = when (language) {
+                RuleLanguage.RU -> "Справочник правил 5.2.1, с. "
+                RuleLanguage.EN -> "SRD 5.2.1, p. "
+            }
+            return card.getValue("rule") + " (" + source + card.getValue("section") + ")" + scope(key, language)
+        }
+
+        private fun scope(key: String, language: RuleLanguage): String = scopes[key]?.get(language).orEmpty()
+
         private val scopes = mapOf(
             "MARTIAL_ARTS" to mapOf(
                 RuleLanguage.RU to

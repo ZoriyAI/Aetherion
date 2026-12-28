@@ -143,7 +143,12 @@ def scenario(p):
     for question in QUESTIONS:
         before = len(calls)
         command = p.say(question, "QUESTION")
-        assert calls[before:] == ["ACCOUNT_REVIEW", "GM"], "Question source/GM dispatch sequence"
+        direct = p.model.gm and question == QUESTIONS[1]
+        expected = [] if direct else ["ACCOUNT_REVIEW", "GM"]
+        assert calls[before:] == expected, "Question source/GM dispatch sequence"
+        if direct:
+            assert p.view["ruleAnswer"]["RU"] == p.view["answer"]["reply"]
+            assert "Exhaustion" in p.view["ruleAnswer"]["EN"]
         assert p.view["answer"]["kind"] == "ANSWER"
         if p.model.gm:
             fact = ("1к4", "5 футов", "скорость", "8 часов")[QUESTIONS.index(question)]
@@ -161,7 +166,7 @@ def scenario(p):
     p.resume(command)
     p.read_only({})
     assert len(p.metrics) == len(calls), "Metrics/model dispatch count differs"
-    assert len(calls) == 13, "Unexpected role dispatch count"
+    assert len(calls) == (11 if p.model.gm else 13), "Unexpected role dispatch count"
 
 
 def mechanical_trace(trace):
@@ -170,6 +175,9 @@ def mechanical_trace(trace):
     for step in copy:
         answer = step["view"].get("answer")
         if answer and answer["kind"] == "ANSWER" and step["input"].get("line", {}).get("words") in QUESTIONS:
+            localized = step["view"].pop("ruleAnswer", None)
+            if localized is not None:
+                assert set(localized) == {"RU", "EN"} and answer["reply"] == localized["RU"]
             answer["reply"] = "<checked separately>"
     return copy
 
@@ -227,7 +235,7 @@ def main():
         assert all(p["status"] == "PASS" for p in report["profiles"].values()), "One or more profiles failed"
         report["checks"] = ["four identical mechanical traces, with separately checked rule answers", "exact role-separated user-context delivery",
                             "dagger owner reference and exhaustion rule", "Stunned and long-rest questions delivered",
-                            "ACTIVITY/CHECK coverage", "13 dispatches/profile; restart and receipt replay add none",
+                            "ACTIVITY/CHECK coverage", "11 dispatches with GM knowledge, otherwise 13; restart and receipt replay add none",
                             "unchanged packaged catalogs; isolated retained synthetic saves"]
         report["status"] = "PASS"
     finally:

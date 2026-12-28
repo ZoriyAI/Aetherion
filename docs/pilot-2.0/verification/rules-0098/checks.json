@@ -1,0 +1,140 @@
+{
+  "verifiedTree": "cc7cd28eee54246f95341605bef37c788887ccd2",
+  "java": {
+    "tests": 1589,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "packagedZipSha256": "ea3e267c4edb4d3692cd7347cfd0a8b3c292370d5c170193e8ca3e7d99a69c3a",
+  "packagedJarSha256": "27e4ef7aa7e1bf0c27077cc62b643243ef9d4d2a2f7cd60f3bd7b2b062d2e2e3",
+  "npm": {
+    "mobile": 522,
+    "lan": 64,
+    "i18n": 46
+  },
+  "distribution": [
+    "unzip",
+    "python"
+  ],
+  "recall": "sqlite-vec + MiniLM",
+  "scriptedSteps": 25,
+  "browser": {
+    "frames": 20,
+    "modelCalls": 0,
+    "touchViewports": [
+      [
+        390,
+        844
+      ],
+      [
+        412,
+        915
+      ]
+    ],
+    "physicalPhone": false,
+    "humanPlaytest": false
+  },
+  "titles": 334,
+  "articles": 79,
+  "postHire": {
+    "before": "market clarification replaced exact wage reference in both locales",
+    "after": "RU and EN articles restored without changes to funds or hires"
+  },
+  "live": [
+    {
+      "provider": "cluster",
+      "locale": "EN",
+      "model": "qwen3-4b-q4-k-m",
+      "articleModelCalls": 0,
+      "freeSpeechModelCalls": [
+        "TACTIC"
+      ],
+      "localArticleSecondsWhileBuilding": [
+        1.0802,
+        0.1715,
+        0.2338,
+        0.3676
+      ],
+      "secondStrikeNoExtraSpend": true
+    },
+    {
+      "provider": "cluster",
+      "locale": "RU",
+      "model": "qwen3-4b-q4-k-m",
+      "articleModelCalls": 0,
+      "freeSpeechModelCalls": [
+        "TACTIC"
+      ],
+      "localArticleSecondsWhileBuilding": [
+        0.9052,
+        0.5491,
+        0.4715,
+        0.1019
+      ],
+      "secondStrikeNoExtraSpend": true
+    },
+    {
+      "provider": "local",
+      "locale": "EN",
+      "model": "qwen3:4b-instruct",
+      "articleModelCalls": 0,
+      "freeSpeechModelCalls": [
+        "TACTIC"
+      ],
+      "localArticleSecondsWhileBuilding": [
+        0.6508,
+        0.3057,
+        0.2882,
+        0.264
+      ],
+      "secondStrikeNoExtraSpend": true
+    },
+    {
+      "provider": "local",
+      "locale": "RU",
+      "model": "qwen3:4b-instruct",
+      "articleModelCalls": 0,
+      "freeSpeechModelCalls": [
+        "TACTIC"
+      ],
+      "localArticleSecondsWhileBuilding": [
+        1.3588,
+        0.3282,
+        0.1522,
+        0.6263
+      ],
+      "secondStrikeNoExtraSpend": true
+    }
+  ],
+  "quietSeconds": {
+    "RU": {
+      "before": [
+        38.23,
+        29.64,
+        38.13,
+        35.39
+      ],
+      "after": [
+        0.1526,
+        0.0624,
+        0.0639,
+        0.0573
+      ]
+    },
+    "EN": {
+      "before": [
+        37.08,
+        34.85,
+        41.1,
+        31.78
+      ],
+      "after": [
+        0.1583,
+        0.0598,
+        0.0584,
+        0.0491
+      ]
+    }
+  }
+}
