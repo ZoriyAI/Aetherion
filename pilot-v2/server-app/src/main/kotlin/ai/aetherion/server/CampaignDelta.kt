@@ -43,6 +43,7 @@ internal object CampaignDelta {
         if (state.spells.isEmpty()) tree.remove("spells")
         tree.influenceFields(encode = true)
         tree.purchasePositions(encode = true)
+        tree.sheetNames(encode = true)
         return tree
     }
 
@@ -59,6 +60,7 @@ internal object CampaignDelta {
         if (!tree.has("spells")) tree.putObject("spells")
         tree.influenceFields(encode = false)
         tree.purchasePositions(encode = false)
+        tree.sheetNames(encode = false)
         return trialJson.treeToValue(tree, CampaignSessionV2::class.java)
     }
 
@@ -71,6 +73,7 @@ internal object CampaignDelta {
         if (!complete.has("training")) complete.putObject("training")
         complete.influenceFields(encode = false)
         complete.purchasePositions(encode = false)
+        complete.sheetNames(encode = false)
         return trialJson.treeToValue(complete, CampaignSessionV2::class.java)
     }
 

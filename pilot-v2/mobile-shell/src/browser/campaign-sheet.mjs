@@ -1,3 +1,4 @@
+import {featureNames} from './hero-feature-names.mjs';
 import {concentrationName,spellSlots} from './campaign-check-display.mjs';
 import {secondWindAction} from './campaign-wind.mjs';
 import {startingMoney,goldInput} from './campaign-purchase.mjs';
@@ -43,6 +44,7 @@ export function sheetInput(values, spellOptions = []) {
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),
     classSkills:values.classSkills ?? [],background:values.background,expertise:values.expertise ?? [],
     armor:values.armor || null,shield:values.shield === true,defense:values.defense,order:values.order,
+    ...(Object.keys(values.featureNames ?? {}).length ? {featureNames:values.featureNames} : {}),
     ...(values.classGold === true ? {classGold:true} : {}), ...(values.backgroundGold === true ? {backgroundGold:true} : {}),
     ...(spells.length ? {spells} : {}),
     ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
@@ -86,6 +88,7 @@ export function characterSheet(parent, ctx) {
   detail.open = !client.view.sheet;
   kit.add(detail,'summary',t('sheet'));
   kit.add(detail,'p',t('sheetHelp'));
+  featureNames(detail, {client, values, kit, t});
   if (!Object.hasOwn(classSkillsByBasis,basis)) {
     kit.add(detail,'p',t('unknownClass')).setAttribute('role','alert');
     return;

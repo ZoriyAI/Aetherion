@@ -25,6 +25,7 @@ internal data class CharacterSheetInput(
     @param:JsonProperty(required = true) val shield: Boolean,
     @param:JsonProperty(required = true) val defense: CharacterSheetDefense,
     @param:JsonProperty(required = true) val order: CharacterSheetOrder,
+    val featureNames: Map<String, String>? = null,
 ) {
     fun build(
         hero: TrialHero,

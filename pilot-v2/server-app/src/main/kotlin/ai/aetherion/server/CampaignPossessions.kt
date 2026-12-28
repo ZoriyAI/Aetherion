@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-private val sheetFields = CharacterSheetInput::class.java.recordComponents.map { it.name }.toSet()
+private val sheetFields = CharacterSheetInput::class.java.recordComponents.map { it.name }.toSet() - "featureNames"
 
 /** A campaign-local instance, not the catalog blueprint. The client cannot set the owner or instance. */
 @JvmRecord
@@ -35,10 +35,12 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
     val chosen = selectTraining(fields.remove("masteries"))
     val cures = selectCure(fields, engine)
     val choices = selectSpells(fields.remove("spells"), engine)
+    val names = readFeatureNames(fields.remove("featureNames"), basisOf(base.active))
     val selection = cmd.startingWeapon(fields)
     val ledger = withFunds(fields, selection)
     require(fields.fieldNames().asSequence().toSet() == sheetFields)
-    val input = trialJson.treeToValue(fields, CharacterSheetInput::class.java)
+    fields.putNull("featureNames")
+    val input = trialJson.treeToValue(fields, CharacterSheetInput::class.java).copy(featureNames = names)
     val next = base.copy(sheets = base.sheets + (base.active to input))
     val sheet = requireNotNull(next.activeSheet(engine.armorTable))
     val items = if (selection == null) {
