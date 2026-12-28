@@ -101,7 +101,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         if (plans.isNotEmpty()) scene["planOptions"] = plans
         if (current.npc) scene["turnHistory"] = PartyTactics.history(current)
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
-        val key = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
+        val key = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine() } }
         return key.takeIf { it in candidates || it in plans || it in targets }
     }
 }
@@ -156,8 +156,13 @@ private val targetActions = mapOf(
 internal fun partyPrompt(key: String?, targetName: (String) -> String?): String {
     val ask = "Уточните действие и цель."
     if (key == null) return ask
+    if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.RU) ?: ask
     selfPrompts[key]?.let { return it }
     bonusPhrasesRu[key]?.let { return it.replaceFirstChar(Char::uppercase) + "?" }
+    return aimedPartyPrompt(key, targetName, ask)
+}
+
+private fun aimedPartyPrompt(key: String, targetName: (String) -> String?, ask: String): String {
     val kind = key.substringBefore(':')
     val action = targetActions[kind] ?: monkPrompt(kind, RuleLanguage.RU)?.replaceFirstChar(Char::uppercase) ?: return ask
     val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask

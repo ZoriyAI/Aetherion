@@ -4,3 +4,9 @@ docs/srd-review/index.csv -text whitespace=cr-at-eol
 data/srd-2024/reviewed/*.json -text
 data/aetherion-canonical-books2024.json -text
 tests/fixtures/canonical-books-alpha5.json -text
+
+# Unmodified upstream Epic player bundle.
+ops/pilot-2.0/release/unreal-stream/player.bundle.js -whitespace -text
+
+# Unreal exports PO files with generated whitespace.
+unreal/Content/Localization/Game/*/Game.po -whitespace

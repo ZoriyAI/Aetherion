@@ -7,5 +7,6 @@ public class AetherionTarget : TargetRules
   DefaultBuildSettings = BuildSettingsVersion.Latest;
   IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
   ExtraModuleNames.Add("AetherionLocalization");
+  ExtraModuleNames.Add("AetherionTable");
  }
 }

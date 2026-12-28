@@ -46,12 +46,15 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
         "weaponOptions" to engine.weapons.options().filter { runtime == null || it["id"] == equipped[base.active]?.id },
         "equippedWeapon" to equipped[base.active]?.view(),
         "activity" to activity?.let { activityView(it) },
-        "rest" to rest?.let {
-            mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed)
-        },
+        "rest" to restView(engine),
         "battle" to fight.takeUnless { awaitingParley() },
         "minute" to minute,
     )
+}
+
+private fun CampaignSessionV2.restView(engine: CampaignBattle) = rest?.let {
+    mapOf("canSpend" to actor().availableHitDice.isNotEmpty(), "face" to it.face, "healed" to it.healed) +
+        arcaneRestView(sheet(engine.armorTable), actor())
 }
 
 private fun CampaignSessionV2.awaitingParley() = parleys?.pending != null || parleyMind != null

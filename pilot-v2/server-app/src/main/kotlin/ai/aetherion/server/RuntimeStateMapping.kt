@@ -39,6 +39,9 @@ internal object RuntimeStateMapping {
     }
 
     private fun validateClassCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
+        resources.singleOrNull { it.pool == Pool.ARCANE_RECOVERY }?.let {
+            require(sheet.basis == ClassBasis.WIZARD && it.maximum == 1)
+        }
         resources.singleOrNull { it.pool == Pool.BARDIC_INSPIRATION }?.let { require(it.maximum == sheet.bardic?.maximum) }
         resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
         resources.singleOrNull { it.pool == Pool.ACTION_SURGE }?.let { require(it.maximum == sheet.surge?.maximum) }
@@ -50,12 +53,7 @@ internal object RuntimeStateMapping {
         require(unit.actor.id.raw == hero && unit.ac.value == armorClass)
         require(unit.modifiers.isEmpty() && unit.form == null && unit.creature == null)
         require(unit.actor.activeConcentrations.size <= 1)
-        require(
-            resources.none {
-                it.pool in setOf(Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS, Pool.FOCUS, Pool.BARDIC_INSPIRATION) &&
-                    it.resource() !in unit.resources
-            },
-        )
+        require(resources.none { it.pool in classPools && it.resource() !in unit.resources })
         require(unit.actor.slots.map { it.circle.value }.toSet() == slots.map { it.circle }.toSet())
         copy(
             currentHp = unit.actor.hp.value, maxHp = unit.actor.maxHp.value, tempHp = unit.actor.tempHp.value,
@@ -75,4 +73,13 @@ internal object RuntimeStateMapping {
             point = RuntimePoint(unit.point.x, unit.point.y, unit.point.z), movementLeft = unit.movementLeft,
         )
     }
+
+    private val classPools = setOf(
+        Pool.SECOND_WIND,
+        Pool.ACTION_SURGE,
+        Pool.LAY_ON_HANDS,
+        Pool.FOCUS,
+        Pool.BARDIC_INSPIRATION,
+        Pool.ARCANE_RECOVERY,
+    )
 }

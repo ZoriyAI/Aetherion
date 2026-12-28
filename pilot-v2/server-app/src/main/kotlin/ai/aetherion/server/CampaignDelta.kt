@@ -173,4 +173,5 @@ private fun JsonNode.completeLevelGain() {
     require(this is ObjectNode)
     if (!has("jackOfAllTrades")) putNull("jackOfAllTrades")
     if (!has("bardExpertise")) putNull("bardExpertise")
+    if (!has("scholar")) putNull("scholar")
 }

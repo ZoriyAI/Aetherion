@@ -5148,6 +5148,78 @@
       "table": "SharedPhone",
       "ru-RU": "Событие: {Event}",
       "en-US": "Event: {Event}"
+    },
+    "TableClassBarbarian": {
+      "table": "Lobby",
+      "ru-RU": "Варвар",
+      "en-US": "Barbarian",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassBard": {
+      "table": "Lobby",
+      "ru-RU": "Бард",
+      "en-US": "Bard",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassCleric": {
+      "table": "Lobby",
+      "ru-RU": "Жрец",
+      "en-US": "Cleric",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassDruid": {
+      "table": "Lobby",
+      "ru-RU": "Друид",
+      "en-US": "Druid",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassFighter": {
+      "table": "Lobby",
+      "ru-RU": "Воин",
+      "en-US": "Fighter",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassMonk": {
+      "table": "Lobby",
+      "ru-RU": "Монах",
+      "en-US": "Monk",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassPaladin": {
+      "table": "Lobby",
+      "ru-RU": "Паладин",
+      "en-US": "Paladin",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassRanger": {
+      "table": "Lobby",
+      "ru-RU": "Следопыт",
+      "en-US": "Ranger",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassRogue": {
+      "table": "Lobby",
+      "ru-RU": "Плут",
+      "en-US": "Rogue",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassSorcerer": {
+      "table": "Lobby",
+      "ru-RU": "Чародей",
+      "en-US": "Sorcerer",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassWarlock": {
+      "table": "Lobby",
+      "ru-RU": "Колдун",
+      "en-US": "Warlock",
+      "nativeUse": "AetherionTable class selector"
+    },
+    "TableClassWizard": {
+      "table": "Lobby",
+      "ru-RU": "Волшебник",
+      "en-US": "Wizard",
+      "nativeUse": "AetherionTable class selector"
     }
   }
 }

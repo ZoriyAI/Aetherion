@@ -1,11 +1,11 @@
 # Game English (United States) translation.
 # Fill out your copyright notice in the Description page of Project Settings.
-#
+# 
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-22 11:55\n"
-"PO-Revision-Date: 2026-12-22 11:55\n"
+"POT-Creation-Date: 2026-12-28 08:31\n"
+"PO-Revision-Date: 2026-12-28 08:31\n"
 "Language-Team: \n"
 "Language: en-US\n"
 "MIME-Version: 1.0\n"
@@ -124,6 +124,48 @@ msgstr "d20. Tap to roll."
 msgctxt "Aetherion.Combat,DiceValueD20"
 msgid "d20: {Value}"
 msgstr "d20: {Value}"
+
+#. Key:	DivineSmiteDecisionTitle
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmiteDecisionTitle"
+msgid "Divine Smite"
+msgstr "Divine Smite"
+
+#. Key:	DivineSmiteDecline
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmiteDecline"
+msgid "Without Divine Smite"
+msgstr "Without Divine Smite"
+
+#. Key:	DivineSmiteFree
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmiteFree"
+msgid "Divine Smite · +{Dice}d8 Radiant · free class use · Bonus Action"
+msgstr "Divine Smite · +{Dice}d8 Radiant · free class use · Bonus Action"
+
+#. Key:	DivineSmiteHelp
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmiteHelp"
+msgid "The hit is determined. Add Radiant damage? Choose an available payment. This is a Bonus Action, not a Reaction. Declining preserves the Bonus Action and payment."
+msgstr "The hit is determined. Add Radiant damage? Choose an available payment. This is a Bonus Action, not a Reaction. Declining preserves the Bonus Action and payment."
+
+#. Key:	DivineSmitePact
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmitePact"
+msgid "Divine Smite · +{Dice}d8 Radiant · Pact Magic slot {Level} · Bonus Action"
+msgstr "Divine Smite · +{Dice}d8 Radiant · Pact Magic slot {Level} · Bonus Action"
+
+#. Key:	DivineSmiteSlot
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,DivineSmiteSlot"
+msgid "Divine Smite · +{Dice}d8 Radiant · spell slot {Level} · Bonus Action"
+msgstr "Divine Smite · +{Dice}d8 Radiant · spell slot {Level} · Bonus Action"
 
 #. Key:	EndTurn
 #. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
@@ -278,6 +320,34 @@ msgstr "Round {Round}"
 msgctxt "Aetherion.Combat,Shield"
 msgid "Shield"
 msgstr "Shield"
+
+#. Key:	SneakAttackDecisionTitle
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,SneakAttackDecisionTitle"
+msgid "Sneak Attack"
+msgstr "Sneak Attack"
+
+#. Key:	SneakAttackDecline
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,SneakAttackDecline"
+msgid "Without Sneak Attack"
+msgstr "Without Sneak Attack"
+
+#. Key:	SneakAttackHelp
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,SneakAttackHelp"
+msgid "The hit is determined. Add Sneak Attack dice or preserve it for another hit this turn. This spends no Reaction."
+msgstr "The hit is determined. Add Sneak Attack dice or preserve it for another hit this turn. This spends no Reaction."
+
+#. Key:	SneakAttackUse
+#. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
+#: Localization/Tables/ST_UI_Combat.csv
+msgctxt "Aetherion.Combat,SneakAttackUse"
+msgid "Use Sneak Attack · +{Dice}d6 · no Reaction"
+msgstr "Use Sneak Attack · +{Dice}d6 · no Reaction"
 
 #. Key:	SpellSlotsRemaining
 #. SourceLocation:	Localization/Tables/ST_UI_Combat.csv
@@ -1357,6 +1427,167 @@ msgctxt "Aetherion.Common,SoloPlayAfterRollDecision"
 msgid "After-roll decision"
 msgstr "After-roll decision"
 
+#. Key:	SoloPlayAimAllyWarning
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimAllyWarning"
+msgid "Your ally is in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
+msgstr "Your ally is in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
+
+#. Key:	SoloPlayAimBothWarning
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimBothWarning"
+msgid "You and your ally are in the sphere: fire damage is possible. Dexterity saves, resistance, immunity and Evasion may reduce or prevent the damage for each of you."
+msgstr "You and your ally are in the sphere: fire damage is possible. Dexterity saves, resistance, immunity and Evasion may reduce or prevent the damage for each of you."
+
+#. Key:	SoloPlayAimCancelFree
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimCancelFree"
+msgid "Cancel"
+msgstr "Cancel"
+
+#. Key:	SoloPlayAimConfirm
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimConfirm"
+msgid "Cast"
+msgstr "Cast"
+
+#. Key:	SoloPlayAimConfirmAlly
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimConfirmAlly"
+msgid "Cast, accepting risk to your ally"
+msgstr "Cast, accepting risk to your ally"
+
+#. Key:	SoloPlayAimConfirmBoth
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimConfirmBoth"
+msgid "Cast, accepting risk to both"
+msgstr "Cast, accepting risk to both"
+
+#. Key:	SoloPlayAimConfirmObjects
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimConfirmObjects"
+msgid "Ignite objects"
+msgstr "Ignite objects"
+
+#. Key:	SoloPlayAimConfirmSelf
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimConfirmSelf"
+msgid "Cast, accepting risk to yourself"
+msgstr "Cast, accepting risk to yourself"
+
+#. Key:	SoloPlayAimCover
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimCover"
+msgid "Cover: +{Bonus} to save"
+msgstr "Cover: +{Bonus} to save"
+
+#. Key:	SoloPlayAimFireball
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimFireball"
+msgid "Fireball"
+msgstr "Fireball"
+
+#. Key:	SoloPlayAimFireCount
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimFireCount"
+msgid "Objects ignited: {Count}"
+msgstr "Objects ignited: {Count}"
+
+#. Key:	SoloPlayAimHint
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimHint"
+msgid "Speak freely or choose a reply."
+msgstr "Speak freely or choose a reply."
+
+#. Key:	SoloPlayAimMain
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimMain"
+msgid "Main opponent"
+msgstr "Main opponent"
+
+#. Key:	SoloPlayAimMinion
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimMinion"
+msgid "Second opponent"
+msgstr "Second opponent"
+
+#. Key:	SoloPlayAimNoTargets
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimNoTargets"
+msgid "no targets"
+msgstr "no targets"
+
+#. Key:	SoloPlayAimObjectsWarning
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimObjectsWarning"
+msgid "Only flammable objects are in the sphere: the spell will ignite them."
+msgstr "Only flammable objects are in the sphere: the spell will ignite them."
+
+#. Key:	SoloPlayAimPactSlot
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimPactSlot"
+msgid "{Level} · Pact Magic"
+msgstr "{Level} · Pact Magic"
+
+#. Key:	SoloPlayAimPointUnavailable
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimPointUnavailable"
+msgid "Tell me where the fire should erupt. Your slot is still available."
+msgstr "Tell me where the fire should erupt. Your slot is still available."
+
+#. Key:	SoloPlayAimSafe
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimSafe"
+msgid "You and your allies are outside the blast."
+msgstr "You and your allies are outside the blast."
+
+#. Key:	SoloPlayAimSelfWarning
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimSelfWarning"
+msgid "You are in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
+msgstr "You are in the sphere: fire damage is possible. The Dexterity save, resistance, immunity and Evasion may reduce or prevent the damage."
+
+#. Key:	SoloPlayAimSlot
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimSlot"
+msgid "Spell slot"
+msgstr "Spell slot"
+
+#. Key:	SoloPlayAimStandardSlot
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimStandardSlot"
+msgid "{Level} · Standard"
+msgstr "{Level} · Standard"
+
+#. Key:	SoloPlayAimTargets
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAimTargets"
+msgid "In the sphere: {Targets}"
+msgstr "In the sphere: {Targets}"
+
 #. Key:	SoloPlayAlignmentCE
 #. SourceLocation:	Localization/Tables/ST_UI_Common.csv
 #: Localization/Tables/ST_UI_Common.csv
@@ -1433,6 +1664,13 @@ msgstr "Alignment & reputation"
 msgctxt "Aetherion.Common,SoloPlayArmor"
 msgid "AC"
 msgstr "AC"
+
+#. Key:	SoloPlayAttackRoll
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayAttackRoll"
+msgid "Attack roll"
+msgstr "Attack roll"
 
 #. Key:	SoloPlayAttunement
 #. SourceLocation:	Localization/Tables/ST_UI_Common.csv
@@ -1770,6 +2008,13 @@ msgctxt "Aetherion.Common,SoloPlayHero"
 msgid "Hero"
 msgstr "Hero"
 
+#. Key:	SoloPlayHit
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayHit"
+msgid "Hit"
+msgstr "Hit"
+
 #. Key:	SoloPlayHitDice
 #. SourceLocation:	Localization/Tables/ST_UI_Common.csv
 #: Localization/Tables/ST_UI_Common.csv
@@ -1874,6 +2119,13 @@ msgstr "Discovered artifact"
 msgctxt "Aetherion.Common,SoloPlayMap"
 msgid "Map"
 msgstr "Map"
+
+#. Key:	SoloPlayMiss
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlayMiss"
+msgid "Miss"
+msgstr "Miss"
 
 #. Key:	SoloPlayMoreActions
 #. SourceLocation:	Localization/Tables/ST_UI_Common.csv
@@ -1993,6 +2245,27 @@ msgstr "Supplies · risk of injury"
 msgctxt "Aetherion.Common,SoloPlayRoll"
 msgid "Roll d20"
 msgstr "Roll d20"
+
+#. Key:	SoloPlaySaveFailure
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlaySaveFailure"
+msgid "Save failed"
+msgstr "Save failed"
+
+#. Key:	SoloPlaySaveSuccess
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlaySaveSuccess"
+msgid "Save succeeded"
+msgstr "Save succeeded"
+
+#. Key:	SoloPlaySavingThrow
+#. SourceLocation:	Localization/Tables/ST_UI_Common.csv
+#: Localization/Tables/ST_UI_Common.csv
+msgctxt "Aetherion.Common,SoloPlaySavingThrow"
+msgid "Saving throw"
+msgstr "Saving throw"
 
 #. Key:	SoloPlaySavingThrowProficiency
 #. SourceLocation:	Localization/Tables/ST_UI_Common.csv
@@ -3415,6 +3688,90 @@ msgctxt "Aetherion.Lobby,StrictDnd2024"
 msgid "Strict D&D 2024"
 msgstr "Strict D&D 2024"
 
+#. Key:	TableClassBarbarian
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassBarbarian"
+msgid "Barbarian"
+msgstr "Barbarian"
+
+#. Key:	TableClassBard
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassBard"
+msgid "Bard"
+msgstr "Bard"
+
+#. Key:	TableClassCleric
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassCleric"
+msgid "Cleric"
+msgstr "Cleric"
+
+#. Key:	TableClassDruid
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassDruid"
+msgid "Druid"
+msgstr "Druid"
+
+#. Key:	TableClassFighter
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassFighter"
+msgid "Fighter"
+msgstr "Fighter"
+
+#. Key:	TableClassMonk
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassMonk"
+msgid "Monk"
+msgstr "Monk"
+
+#. Key:	TableClassPaladin
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassPaladin"
+msgid "Paladin"
+msgstr "Paladin"
+
+#. Key:	TableClassRanger
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassRanger"
+msgid "Ranger"
+msgstr "Ranger"
+
+#. Key:	TableClassRogue
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassRogue"
+msgid "Rogue"
+msgstr "Rogue"
+
+#. Key:	TableClassSorcerer
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassSorcerer"
+msgid "Sorcerer"
+msgstr "Sorcerer"
+
+#. Key:	TableClassWarlock
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassWarlock"
+msgid "Warlock"
+msgstr "Warlock"
+
+#. Key:	TableClassWizard
+#. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
+#: Localization/Tables/ST_UI_Lobby.csv
+msgctxt "Aetherion.Lobby,TableClassWizard"
+msgid "Wizard"
+msgstr "Wizard"
+
 #. Key:	WaitForHeroes
 #. SourceLocation:	Localization/Tables/ST_UI_Lobby.csv
 #: Localization/Tables/ST_UI_Lobby.csv
@@ -3604,12 +3961,61 @@ msgctxt "Aetherion.SharedPhone,DecisionBelongsToSeat"
 msgid "The decision belongs to player {SeatIndex}"
 msgstr "The decision belongs to player {SeatIndex}"
 
+#. Key:	DeclareAction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeclareAction"
+msgid "Declare action"
+msgstr "Declare action"
+
 #. Key:	DefaultSpeakerHint
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
 #: Localization/Tables/ST_UI_SharedPhone.csv
 msgctxt "Aetherion.SharedPhone,DefaultSpeakerHint"
 msgid "The microphone is closed. Hold your seat’s talk button to address the storyteller."
 msgstr "The microphone is closed. Hold your seat’s talk button to address the storyteller."
+
+#. Key:	DeflectAttacksDecisionTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectAttacksDecisionTitle"
+msgid "Deflect Attacks"
+msgstr "Deflect Attacks"
+
+#. Key:	DeflectAttacksReaction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectAttacksReaction"
+msgid "Deflect Attacks · {Damage} damage · Reaction, no Focus"
+msgstr "Deflect Attacks · {Damage} damage · Reaction, no Focus"
+
+#. Key:	DeflectAttacksReduction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectAttacksReduction"
+msgid "{PlayerName}: Deflect Attacks reduces damage by {ReducedDamage}."
+msgstr "{PlayerName}: Deflect Attacks reduces damage by {ReducedDamage}."
+
+#. Key:	DeflectKeepFocus
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectKeepFocus"
+msgid "Keep Focus"
+msgstr "Keep Focus"
+
+#. Key:	DeflectRedirectDecisionTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectRedirectDecisionTitle"
+msgid "Redirect the attack or keep Focus"
+msgstr "Redirect the attack or keep Focus"
+
+#. Key:	DeflectRedirectTarget
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DeflectRedirectTarget"
+msgid "Redirect: {TargetName} · {FocusCost} Focus"
+msgstr "Redirect: {TargetName} · {FocusCost} Focus"
 
 #. Key:	DifferentDevices
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
@@ -3624,6 +4030,13 @@ msgstr "Different devices"
 msgctxt "Aetherion.SharedPhone,DifferentDevicesPrompt"
 msgid "Everyone has their own screen? Play on different devices"
 msgstr "Everyone has their own screen? Play on different devices"
+
+#. Key:	DirectDeclarationHelp
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,DirectDeclarationHelp"
+msgid "A clear declaration goes straight to the rules. The GM asks about risks or missing details."
+msgstr "A clear declaration goes straight to the rules. The GM asks about risks or missing details."
 
 #. Key:	Duo
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
@@ -5760,6 +6173,930 @@ msgctxt "Aetherion.SharedPhone,Routes"
 msgid "Routes"
 msgstr "Routes"
 
+#. Key:	S4BastionAwait
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionAwait"
+msgid "Awaiting the next Bastion turn"
+msgstr "Awaiting the next Bastion turn"
+
+#. Key:	S4BastionDefenderCount
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionDefenderCount"
+msgid "Defenders: {Count}"
+msgstr "Defenders: {Count}"
+
+#. Key:	S4BastionDefenders
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionDefenders"
+msgid "Defenders and garrison"
+msgstr "Defenders and garrison"
+
+#. Key:	S4BastionDisabled
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionDisabled"
+msgid "Unavailable this turn"
+msgstr "Unavailable this turn"
+
+#. Key:	S4BastionEventAllIsWell
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventAllIsWell"
+msgid "All Is Well"
+msgstr "All Is Well"
+
+#. Key:	S4BastionEventAttack
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventAttack"
+msgid "Attack"
+msgstr "Attack"
+
+#. Key:	S4BastionEventCriminalHireling
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventCriminalHireling"
+msgid "Criminal Hireling"
+msgstr "Criminal Hireling"
+
+#. Key:	S4BastionEventExtraordinaryOpportunity
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventExtraordinaryOpportunity"
+msgid "Extraordinary Opportunity"
+msgstr "Extraordinary Opportunity"
+
+#. Key:	S4BastionEventFriendlyVisitors
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventFriendlyVisitors"
+msgid "Friendly Visitors"
+msgstr "Friendly Visitors"
+
+#. Key:	S4BastionEventGuest
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventGuest"
+msgid "Guest"
+msgstr "Guest"
+
+#. Key:	S4BastionEventLostHirelings
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventLostHirelings"
+msgid "Lost Hirelings"
+msgstr "Lost Hirelings"
+
+#. Key:	S4BastionEventMagicalDiscovery
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventMagicalDiscovery"
+msgid "Magical Discovery"
+msgstr "Magical Discovery"
+
+#. Key:	S4BastionEventRefugees
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventRefugees"
+msgid "Refugees"
+msgstr "Refugees"
+
+#. Key:	S4BastionEventRequestForAid
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventRequestForAid"
+msgid "Request for Aid"
+msgstr "Request for Aid"
+
+#. Key:	S4BastionEventTreasure
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionEventTreasure"
+msgid "Treasure"
+msgstr "Treasure"
+
+#. Key:	S4BastionFacilities
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionFacilities"
+msgid "Special facilities"
+msgstr "Special facilities"
+
+#. Key:	S4BastionHirelings
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionHirelings"
+msgid "Hirelings: {Count}"
+msgstr "Hirelings: {Count}"
+
+#. Key:	S4BastionLastEvent
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionLastEvent"
+msgid "Event: {Event}"
+msgstr "Event: {Event}"
+
+#. Key:	S4BastionMaintain
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionMaintain"
+msgid "Maintain: d100 event"
+msgstr "Maintain: d100 event"
+
+#. Key:	S4BastionNext
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionNext"
+msgid "Next turn: day {Day}"
+msgstr "Next turn: day {Day}"
+
+#. Key:	S4BastionOrders
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionOrders"
+msgid "Bastion orders"
+msgstr "Bastion orders"
+
+#. Key:	S4BastionPending
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionPending"
+msgid "The event awaits the owner’s decision"
+msgstr "The event awaits the owner’s decision"
+
+#. Key:	S4BastionPublic
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionPublic"
+msgid "Public Bastion information"
+msgstr "Public Bastion information"
+
+#. Key:	S4BastionSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionSource"
+msgid "RAW · DMG 2024, Chapter 8 “Bastions”"
+msgstr "RAW · DMG 2024, Chapter 8 “Bastions”"
+
+#. Key:	S4BastionTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionTitle"
+msgid "Bastion · {Name}"
+msgstr "Bastion · {Name}"
+
+#. Key:	S4BastionWallet
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BastionWallet"
+msgid "Wallet: {Count} CP · private"
+msgstr "Wallet: {Count} CP · private"
+
+#. Key:	S4Breath
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Breath"
+msgid "Underwater breath"
+msgstr "Underwater breath"
+
+#. Key:	S4BreathRounds
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4BreathRounds"
+msgid "{Count} rounds"
+msgstr "{Count} rounds"
+
+#. Key:	S4Caster
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Caster"
+msgid "Caster"
+msgstr "Caster"
+
+#. Key:	S4Choose
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Choose"
+msgid "Choose"
+msgstr "Choose"
+
+#. Key:	S4ClassTraining
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4ClassTraining"
+msgid "Mastery training"
+msgstr "Mastery training"
+
+#. Key:	S4Copper
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Copper"
+msgid "CP"
+msgstr "CP"
+
+#. Key:	S4Count
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Count"
+msgid "{Name} · {Count} left"
+msgstr "{Name} · {Count} left"
+
+#. Key:	S4CrossingFall
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4CrossingFall"
+msgid "Falling · liquid-entry Reaction"
+msgstr "Falling · liquid-entry Reaction"
+
+#. Key:	S4CrossingJump
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4CrossingJump"
+msgid "Jump across the obstacle"
+msgstr "Jump across the obstacle"
+
+#. Key:	S4CrossingLanded
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4CrossingLanded"
+msgid "Movement result"
+msgstr "Movement result"
+
+#. Key:	S4CrossingSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4CrossingSource"
+msgid "RAW · PHB 2024 · SRD 5.2 p. 182"
+msgstr "RAW · PHB 2024 · SRD 5.2 p. 182"
+
+#. Key:	S4CrossingTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4CrossingTitle"
+msgid "Jump and falling"
+msgstr "Jump and falling"
+
+#. Key:	S4DirectAction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4DirectAction"
+msgid "A clear declaration applies immediately, without another confirmation or aiming."
+msgstr "A clear declaration applies immediately, without another confirmation or aiming."
+
+#. Key:	S4Duration
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Duration"
+msgid "Elapsed / total"
+msgstr "Elapsed / total"
+
+#. Key:	S4Electrum
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Electrum"
+msgid "EP"
+msgstr "EP"
+
+#. Key:	S4FallHeight
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4FallHeight"
+msgid "Height {Height} ft"
+msgstr "Height {Height} ft"
+
+#. Key:	S4Falling
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Falling"
+msgid "Falling"
+msgstr "Falling"
+
+#. Key:	S4FallRules
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4FallRules"
+msgid "1d6 Bludgeoning per 10 ft, up to 20d6; Prone if damage is taken"
+msgstr "1d6 Bludgeoning per 10 ft, up to 20d6; Prone if damage is taken"
+
+#. Key:	S4Fixed
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Fixed"
+msgid "Fixed"
+msgstr "Fixed"
+
+#. Key:	S4Focus
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Focus"
+msgid "Concentration"
+msgstr "Concentration"
+
+#. Key:	S4Free
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Free"
+msgid "Free"
+msgstr "Free"
+
+#. Key:	S4Gold
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Gold"
+msgid "GP"
+msgstr "GP"
+
+#. Key:	S4HandOff
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HandOff"
+msgid "Hand over to {Name}"
+msgstr "Hand over to {Name}"
+
+#. Key:	S4HealthBloodied
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HealthBloodied"
+msgid "Bloodied"
+msgstr "Bloodied"
+
+#. Key:	S4HealthDefeated
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HealthDefeated"
+msgid "Defeated"
+msgstr "Defeated"
+
+#. Key:	S4HealthUnharmed
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HealthUnharmed"
+msgid "Unhurt"
+msgstr "Unhurt"
+
+#. Key:	S4HealthWounded
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HealthWounded"
+msgid "Wounded"
+msgstr "Wounded"
+
+#. Key:	S4Hidden
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Hidden"
+msgid "Behind the Keeper’s screen"
+msgstr "Behind the Keeper’s screen"
+
+#. Key:	S4HoursMinutes
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HoursMinutes"
+msgid "{Hours} h {Minutes} min"
+msgstr "{Hours} h {Minutes} min"
+
+#. Key:	S4HpCon
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpCon"
+msgid "Constitution modifier"
+msgstr "Constitution modifier"
+
+#. Key:	S4HpDie
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpDie"
+msgid "Hit Point Die"
+msgstr "Hit Point Die"
+
+#. Key:	S4HpFixed
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpFixed"
+msgid "Take the fixed increase · +{Gain}"
+msgstr "Take the fixed increase · +{Gain}"
+
+#. Key:	S4HpIntro
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpIntro"
+msgid "{Name} reaches level {Level}. Choose how to increase your Hit Point maximum."
+msgstr "{Name} reaches level {Level}. Choose how to increase your Hit Point maximum."
+
+#. Key:	S4HpMin
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpMin"
+msgid "Minimum per level"
+msgstr "Minimum per level"
+
+#. Key:	S4HpNow
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpNow"
+msgid "Current Hit Point maximum"
+msgstr "Current Hit Point maximum"
+
+#. Key:	S4HpRange
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpRange"
+msgid "Gain +{Min} to +{Max} HP · One roll"
+msgstr "Gain +{Min} to +{Max} HP · One roll"
+
+#. Key:	S4HpRoll
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpRoll"
+msgid "Roll {Die} {Bonus}"
+msgstr "Roll {Die} {Bonus}"
+
+#. Key:	S4HpSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpSource"
+msgid "Player’s Handbook 2024 · Ch. 2 · Level Advancement"
+msgstr "Player’s Handbook 2024 · Ch. 2 · Level Advancement"
+
+#. Key:	S4HpTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpTitle"
+msgid "Level up · Hit Points ({From} → {To})"
+msgstr "Level up · Hit Points ({From} → {To})"
+
+#. Key:	S4HpTotal
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4HpTotal"
+msgid "New Hit Point maximum · {Max}"
+msgstr "New Hit Point maximum · {Max}"
+
+#. Key:	S4InHand
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4InHand"
+msgid "Hand"
+msgstr "Hand"
+
+#. Key:	S4Interrupt
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Interrupt"
+msgid "Interrupt"
+msgstr "Interrupt"
+
+#. Key:	S4Journal
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Journal"
+msgid "Chronicle"
+msgstr "Chronicle"
+
+#. Key:	S4JumpCalculation
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4JumpCalculation"
+msgid "Jump calculation · RAW"
+msgstr "Jump calculation · RAW"
+
+#. Key:	S4JumpRange
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4JumpRange"
+msgid "Standing {Standing} ft · running {Running} ft"
+msgstr "Standing {Standing} ft · running {Running} ft"
+
+#. Key:	S4JumpSpan
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4JumpSpan"
+msgid "Gap {Span} ft · run-up {Run} ft"
+msgstr "Gap {Span} ft · run-up {Run} ft"
+
+#. Key:	S4Keeper
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Keeper"
+msgid "Keeper · Rules review"
+msgstr "Keeper · Rules review"
+
+#. Key:	S4KeeperNote
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4KeeperNote"
+msgid "Keeper’s log · Hidden values stay behind the screen."
+msgstr "Keeper’s log · Hidden values stay behind the screen."
+
+#. Key:	S4Left
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Left"
+msgid "Left hand"
+msgstr "Left hand"
+
+#. Key:	S4LiquidReaction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4LiquidReaction"
+msgid "Liquid entry: Reaction available · DC 15 Athletics or Acrobatics to halve damage"
+msgstr "Liquid entry: Reaction available · DC 15 Athletics or Acrobatics to halve damage"
+
+#. Key:	S4MarketExtra
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4MarketExtra"
+msgid "Counter and equipment"
+msgstr "Counter and equipment"
+
+#. Key:	S4Masked
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Masked"
+msgid "Other heroes’ modifiers and resources are private."
+msgstr "Other heroes’ modifiers and resources are private."
+
+#. Key:	S4MasterySource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4MasterySource"
+msgid "Player’s Handbook 2024 · Ch. 6 · Mastery Properties"
+msgstr "Player’s Handbook 2024 · Ch. 6 · Mastery Properties"
+
+#. Key:	S4Minutes
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Minutes"
+msgid "{Count} min"
+msgstr "{Count} min"
+
+#. Key:	S4Money
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Money"
+msgid "Your purse"
+msgstr "Your purse"
+
+#. Key:	S4NoFacilities
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4NoFacilities"
+msgid "No facilities available"
+msgstr "No facilities available"
+
+#. Key:	S4NoLiquidReaction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4NoLiquidReaction"
+msgid "The engine resolves the result from terrain facts"
+msgstr "The engine resolves the result from terrain facts"
+
+#. Key:	S4NoReaction
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4NoReaction"
+msgid "No Reaction spent"
+msgstr "No Reaction spent"
+
+#. Key:	S4Now
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Now"
+msgid "Now"
+msgstr "Now"
+
+#. Key:	S4OtherActions
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4OtherActions"
+msgid "Other available actions"
+msgstr "Other available actions"
+
+#. Key:	S4OtherGoods
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4OtherGoods"
+msgid "More goods and equipment"
+msgstr "More goods and equipment"
+
+#. Key:	S4OwnResources
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4OwnResources"
+msgid "Your resources · private"
+msgstr "Your resources · private"
+
+#. Key:	S4Pack
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Pack"
+msgid "Pack"
+msgstr "Pack"
+
+#. Key:	S4Platinum
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Platinum"
+msgid "PP"
+msgstr "PP"
+
+#. Key:	S4Privacy
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Privacy"
+msgid "Only you and the Keeper can see your choices and resources."
+msgstr "Only you and the Keeper can see your choices and resources."
+
+#. Key:	S4Private
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Private"
+msgid "Active player · Private choice"
+msgstr "Active player · Private choice"
+
+#. Key:	S4PrivatePanel
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4PrivatePanel"
+msgid "Private choices"
+msgstr "Private choices"
+
+#. Key:	S4Public
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Public"
+msgid "Other players · Public table"
+msgstr "Other players · Public table"
+
+#. Key:	S4PublicTrade
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4PublicTrade"
+msgid "The table can see the stock and prices. Open your private view to see your purse."
+msgstr "The table can see the stock and prices. Open your private view to see your purse."
+
+#. Key:	S4Required
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Required"
+msgid "Required"
+msgstr "Required"
+
+#. Key:	S4RestClock
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestClock"
+msgid "{Elapsed} of {Total} elapsed"
+msgstr "{Elapsed} of {Total} elapsed"
+
+#. Key:	S4RestInterrupted
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestInterrupted"
+msgid "Long Rest interrupted"
+msgstr "Long Rest interrupted"
+
+#. Key:	S4RestInterruptions
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestInterruptions"
+msgid "Interruptions: {Count}"
+msgstr "Interruptions: {Count}"
+
+#. Key:	S4RestRemaining
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestRemaining"
+msgid "Completion requirements"
+msgstr "Completion requirements"
+
+#. Key:	S4RestResources
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestResources"
+msgid "HP {Hp}/{Max} · Hit Dice {Dice}"
+msgstr "HP {Hp}/{Max} · Hit Dice {Dice}"
+
+#. Key:	S4RestResting
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestResting"
+msgid "Rest in progress"
+msgstr "Rest in progress"
+
+#. Key:	S4RestResumable
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestResumable"
+msgid "Paused · can resume"
+msgstr "Paused · can resume"
+
+#. Key:	S4RestShortGranted
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestShortGranted"
+msgid "Short Rest credited"
+msgstr "Short Rest credited"
+
+#. Key:	S4RestShortPending
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestShortPending"
+msgid "Full recovery not yet granted"
+msgstr "Full recovery not yet granted"
+
+#. Key:	S4RestSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestSource"
+msgid "RAW · PHB 2024 p. 366 · SRD 5.2"
+msgstr "RAW · PHB 2024 p. 366 · SRD 5.2"
+
+#. Key:	S4RestStatus
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestStatus"
+msgid "Rest status"
+msgstr "Rest status"
+
+#. Key:	S4RestTimeLeft
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestTimeLeft"
+msgid "{Time} rest remaining"
+msgstr "{Time} rest remaining"
+
+#. Key:	S4RestTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RestTitle"
+msgid "Long Rest"
+msgstr "Long Rest"
+
+#. Key:	S4Right
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Right"
+msgid "Right hand"
+msgstr "Right hand"
+
+#. Key:	S4Ritual
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Ritual"
+msgid "Ritual"
+msgstr "Ritual"
+
+#. Key:	S4RitualComplete
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualComplete"
+msgid "Ritual completed"
+msgstr "Ritual completed"
+
+#. Key:	S4RitualEnded
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualEnded"
+msgid "Ritual ended"
+msgstr "Ritual ended"
+
+#. Key:	S4RitualExtra
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualExtra"
+msgid "Available rituals"
+msgstr "Available rituals"
+
+#. Key:	S4RitualInterrupted
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualInterrupted"
+msgid "Ritual interrupted"
+msgstr "Ritual interrupted"
+
+#. Key:	S4RitualRules
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualRules"
+msgid "A ritual adds 10 minutes and requires Concentration. Interrupting it does not restore elapsed time."
+msgstr "A ritual adds 10 minutes and requires Concentration. Interrupting it does not restore elapsed time."
+
+#. Key:	S4RitualSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualSource"
+msgid "Player’s Handbook 2024 · Ch. 7 · Casting Time"
+msgstr "Player’s Handbook 2024 · Ch. 7 · Casting Time"
+
+#. Key:	S4RitualTime
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualTime"
+msgid "{Time} min"
+msgstr "{Time} min"
+
+#. Key:	S4RitualTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4RitualTitle"
+msgid "Ritual · {Name}"
+msgstr "Ritual · {Name}"
+
+#. Key:	S4SaveActor
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4SaveActor"
+msgid "Attacker"
+msgstr "Attacker"
+
+#. Key:	S4SaveSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4SaveSource"
+msgid "Player’s Handbook 2024 · Rules Glossary · Unarmed Strike"
+msgstr "Player’s Handbook 2024 · Rules Glossary · Unarmed Strike"
+
+#. Key:	S4Silver
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Silver"
+msgid "SP"
+msgstr "SP"
+
+#. Key:	S4Slots
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Slots"
+msgid "Spell slots spent"
+msgstr "Spell slots spent"
+
+#. Key:	S4Start
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Start"
+msgid "Start"
+msgstr "Start"
+
+#. Key:	S4Stock
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Stock"
+msgid "On the counter"
+msgstr "On the counter"
+
+#. Key:	S4Target
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Target"
+msgid "Target"
+msgstr "Target"
+
+#. Key:	S4TradeIntro
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4TradeIntro"
+msgid "Choose an item and where to put it. Your hands and the merchant’s stock determine your options."
+msgstr "Choose an item and where to put it. Your hands and the merchant’s stock determine your options."
+
+#. Key:	S4TradeSource
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4TradeSource"
+msgid "Player’s Handbook 2024 · Ch. 6 · Equipment and Coins"
+msgstr "Player’s Handbook 2024 · Ch. 6 · Equipment and Coins"
+
+#. Key:	S4TradeTitle
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4TradeTitle"
+msgid "Shared counter · {Name}"
+msgstr "Shared counter · {Name}"
+
+#. Key:	S4Wait
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Wait"
+msgid "Waiting for {Name}"
+msgstr "Waiting for {Name}"
+
+#. Key:	S4Waiting
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Waiting"
+msgid "Pending"
+msgstr "Pending"
+
+#. Key:	S4Worlds
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,S4Worlds"
+msgid "Keeper of worlds"
+msgstr "Keeper of worlds"
+
 #. Key:	SeatIdentity
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
 #: Localization/Tables/ST_UI_SharedPhone.csv
@@ -5809,6 +7146,20 @@ msgctxt "Aetherion.SharedPhone,SecondsCountOther"
 msgid "{Count} seconds"
 msgstr "{Count} seconds"
 
+#. Key:	SharedHoldToReveal
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,SharedHoldToReveal"
+msgid "Hold to reveal"
+msgstr "Hold to reveal"
+
+#. Key:	SharedHoldToRevealHint
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,SharedHoldToRevealHint"
+msgid "Release the button to hide the message immediately."
+msgstr "Release the button to hide the message immediately."
+
 #. Key:	SharedTable
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
 #: Localization/Tables/ST_UI_SharedPhone.csv
@@ -5830,12 +7181,26 @@ msgctxt "Aetherion.SharedPhone,Solo"
 msgid "Solo"
 msgstr "Solo"
 
+#. Key:	SoloSrdAttribution
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,SoloSrdAttribution"
+msgid "About · SRD sources and license"
+msgstr "About · SRD sources and license"
+
 #. Key:	SpeakingSeat
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
 #: Localization/Tables/ST_UI_SharedPhone.csv
 msgctxt "Aetherion.SharedPhone,SpeakingSeat"
 msgid "Speaking → Seat {SeatIndex} · {HeroName}"
 msgstr "Speaking → Seat {SeatIndex} · {HeroName}"
+
+#. Key:	SrdSnapshotMismatch
+#. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
+#: Localization/Tables/ST_UI_SharedPhone.csv
+msgctxt "Aetherion.SharedPhone,SrdSnapshotMismatch"
+msgid "This campaign uses another rules snapshot. Select its saved SRD database on the host and restart the server."
+msgstr "This campaign uses another rules snapshot. Select its saved SRD database on the host and restart the server."
 
 #. Key:	StoryComplete
 #. SourceLocation:	Localization/Tables/ST_UI_SharedPhone.csv
@@ -5920,3 +7285,5 @@ msgstr "No timer · wait for a decision"
 msgctxt "Aetherion.SharedPhone,YourTurn"
 msgid "Your turn"
 msgstr "Your turn"
+
+

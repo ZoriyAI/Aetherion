@@ -1,3 +1,4 @@
+import {scholarSkills,scholarOptionsFor} from './campaign-skill-contract.mjs';
 import {checkDevelopment} from './campaign-check-display.mjs';
 import {skills} from './campaign-words.mjs';
 // ADR-0081: the server evaluates public achievements and owns every HP roll.
@@ -5,6 +6,7 @@ const exact = (value, keys) => value && typeof value === 'object' && !Array.isAr
   && Object.keys(value).sort().join(',') === keys;
 const named = value => typeof value === 'string' && Boolean(value.trim());
 export function growthInput(input) {
+  if (input?.decision === 'SCHOLAR') return exact(input,'decision,skill') && scholarSkills.includes(input.skill);
   if (input?.decision === 'EXPERTISE') return exact(input,'decision,skills') && skillList(input.skills,2,2);
   return exact(input,'decision') && ['REVIEW','FIXED','ROLL'].includes(input.decision);
 }
@@ -20,6 +22,9 @@ function idle(view) {
 export function growthDecision(view, verb, input) {
   if (verb !== 'GROWTH') return true;
   if (!growthInput(input) || !idle(view)) return false;
+  if (input.decision === 'SCHOLAR') return view.growth?.mode === 'EARNED'
+    && view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'WIZARD'
+    && view.growth.scholarOptions?.includes(input.skill) === true && scholarOptionsFor(view.sheet).includes(input.skill);
   if (input.decision === 'EXPERTISE') return view.growth?.mode === 'EARNED'
     && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
   return input.decision === 'REVIEW' ? view.growth?.mode === 'REVIEW' : view.growth?.mode === 'CHOOSE';
@@ -28,7 +33,16 @@ export function validateGrowthView(view) {
   if (!Object.hasOwn(view,'growth')) return;
   const g = view.growth;
   const options = g?.expertiseOptions, chosen = g?.expertiseChosen;
-  const extra = options !== undefined ? ',expertiseOptions' : chosen !== undefined ? ',expertiseChosen' : '';
+  const scholarOptions = g?.scholarOptions, scholarChosen = g?.scholarChosen;
+  const extras = ['expertiseOptions','expertiseChosen','scholarOptions','scholarChosen'].filter(key => g?.[key] !== undefined);
+  const extra = extras.map(key => ',' + key).join('');
+  const wizard = view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'WIZARD';
+  const eligible = wizard && view.sheet ? scholarOptionsFor(view.sheet) : [];
+  if (extras.length > 1 || (scholarOptions !== undefined || scholarChosen !== undefined)
+    && (!wizard || g.mode !== 'EARNED' || !eligible.length
+      || scholarOptions !== undefined && (!Array.isArray(scholarOptions) || scholarOptions.length !== eligible.length
+        || new Set(scholarOptions).size !== scholarOptions.length || scholarOptions.some(skill => !eligible.includes(skill)))
+      || scholarChosen !== undefined && !eligible.includes(scholarChosen))) throw Error('INVALID_RESPONSE');
   const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra).split(',').sort().join(',');
   if (view.phase !== 'PLAY' || !view.sheet || view.finale
     || !exact(g,keys) || options !== undefined && (g.mode !== 'EARNED' || !skillList(options,2,18))
@@ -69,27 +83,32 @@ export function growthRecord(parent,env) {
     add(result,'p',t('growthGain') + ': +' + g.gain);
     add(result,'p',t('growthResultPreserved'));
     if (g.expertiseChosen) add(result,'p',t('growthExpertise') + ': ' + g.expertiseChosen.map(t).join(', '));
-    if (g.expertiseOptions && idle(client.view)) expertiseForm(record,env,g.expertiseOptions);
+    if (g.expertiseOptions && idle(client.view)) expertiseForm(record,env,g.expertiseOptions,'EXPERTISE');
+    if (g.scholarChosen) add(result,'p',t('growthScholar') + ': ' + t(g.scholarChosen));
+    if (g.scholarOptions?.length && idle(client.view)) expertiseForm(record,env,g.scholarOptions,'SCHOLAR');
   }
   add(record,'p',t('growthBoundary'),'hint');
 }
-function expertiseForm(parent,env,options) {
+function expertiseForm(parent,env,options,decision) {
   const {add,button,t,send,client} = env;
   const form = add(parent,'form'), group = add(form,'fieldset');
-  add(group,'legend',t('growthExpertise'));
-  add(group,'p',t('growthExpertiseHelp'));
+  const scholar = decision === 'SCHOLAR';
+  form.id = scholar ? 'scholar-form' : 'bard-expertise-form';
+  add(group,'legend',t(scholar ? 'growthScholar' : 'growthExpertise'));
+  add(group,'p',t(scholar ? 'growthScholarHelp' : 'growthExpertiseHelp'));
   const inputs = options.map(skill => {
     const label = add(group,'label','','check'), input = add(label,'input');
-    input.type = 'checkbox'; input.value = skill;
+    input.type = scholar ? 'radio' : 'checkbox'; input.name = scholar ? 'scholarSkill' : 'expertiseSkill'; input.value = skill;
     add(label,'span',t(skill));
     return input;
   });
-  const submit = button(form,'growthExpertiseSave',null,true);
+  const submit = button(form,scholar ? 'growthScholarSave' : 'growthExpertiseSave',null,true);
   const selected = () => inputs.filter(input => input.checked).map(input => input.value);
-  const update = () => { submit.disabled = !growthDecision(client.view,'GROWTH',{decision:'EXPERTISE',skills:selected()}); };
+  const input = () => scholar ? {decision,skill:selected().length === 1 ? selected()[0] : ''} : {decision,skills:selected()};
+  const update = () => { submit.disabled = !growthDecision(client.view,'GROWTH',input()); };
   for (const input of inputs) input.onchange = update;
   update();
-  form.onsubmit = event => { event.preventDefault(); update(); if (!submit.disabled) send('GROWTH',{decision:'EXPERTISE',skills:selected()}); };
+  form.onsubmit = event => { event.preventDefault(); update(); if (!submit.disabled) send('GROWTH',input()); };
 }
 function growthChoice(parent,env,g) {
   const {add,t} = env;

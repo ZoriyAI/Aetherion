@@ -185,9 +185,11 @@ test('NPC and reaction windows never choose automatically; ended battle restores
 test('new activity verbs retain operation recovery and malformed runtime fails before rendering',() => {
   const view = {...base('FIGHTER'),sheet,runtime,battle};
   assert.equal(validateCampaignView(view),view);
-  for (const verb of ['CONFIRM','REST_SPEND','REST_FINISH','NPC_STEP']) {
+  for (const verb of ['CONFIRM','REST_SPEND','NPC_STEP']) {
     assert.equal(commandFor(view,verb,{},null,'0'.repeat(32)).verb,verb);
   }
+  assert.throws(() => commandFor(view,'REST_FINISH',{},null,'0'.repeat(32)),/INVALID_COMMAND/);
+  assert.equal(commandFor({...view,rest:{canSpend:false,healed:0,face:null}},'REST_FINISH',{},null,'0'.repeat(32)).verb,'REST_FINISH');
   assert.equal(commandFor(view,'BATTLE',{order:'STRIKE'},null,'0'.repeat(32)).verb,'BATTLE');
   const reacting = {...view,battle:{...battle,reaction:true,legal:['ACCEPT','DECLINE']}};
   assert.equal(commandFor(reacting,'REACT',{accept:true},null,'0'.repeat(32)).verb,'REACT');

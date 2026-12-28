@@ -11,6 +11,9 @@ for command in java node python3 flock; do
 done
 # server.env is an operator-editable shell configuration.
 source "$root/config/server.env"
+if [[ -z ${AETHERION_AI_KEY_FILE:-} && -f "$root/config/local-model.key" ]]; then
+  AETHERION_AI_KEY_FILE="$root/config/local-model.key"
+fi
 export AETHERION_PREVIEW_PORT="${2:-$AETHERION_PREVIEW_PORT}"
 export AETHERION_AI_PORT="${3:-$AETHERION_AI_PORT}"
 export AETHERION_AI_MODEL="${4:-$AETHERION_AI_MODEL}"

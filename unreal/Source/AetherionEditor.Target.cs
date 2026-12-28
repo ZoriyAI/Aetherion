@@ -6,6 +6,6 @@ public class AetherionEditorTarget : TargetRules
   Type = TargetType.Editor;
   DefaultBuildSettings = BuildSettingsVersion.Latest;
   IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-  ExtraModuleNames.AddRange(new[] {"AetherionLocalization", "AetherionLocalizationEditor"});
+  ExtraModuleNames.AddRange(new[] {"AetherionLocalization", "AetherionLocalizationEditor", "AetherionTable"});
  }
 }

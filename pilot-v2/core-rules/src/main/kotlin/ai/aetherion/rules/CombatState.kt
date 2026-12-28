@@ -28,6 +28,7 @@ enum class Pool {
     ACTION_SURGE,
     LAY_ON_HANDS,
     BARDIC_INSPIRATION,
+    ARCANE_RECOVERY,
 }
 data class Resource(val pool: Pool, val circle: Int = 0) {
     init {

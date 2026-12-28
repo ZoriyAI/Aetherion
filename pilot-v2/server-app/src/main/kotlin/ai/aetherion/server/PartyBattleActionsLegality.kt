@@ -64,10 +64,11 @@ internal class PartyBattleActionsLegality(
     private fun spells(frame: CampaignBattleFrame): List<String> {
         val sheet = sheets[frame.order.current] ?: return emptyList()
         val enemies = frame.state.fighters.keys - sheets.keys
-        return sheet.spells.flatMap { spell ->
+        val ordinary = sheet.spells.filter { it.resolution != SpellResolution.DARTS }.flatMap { spell ->
             frame.state.fighters.keys.filter { profile.casting.available(spell, sheet, frame, it, enemies) }
                 .map { "${spell.name}:${it.raw}" }
         }
+        return ordinary + profile.casting.missiles.orders(sheet, frame, enemies)
     }
 
     private fun cures(frame: CampaignBattleFrame): List<String> {

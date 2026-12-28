@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.SpellSchool
 import com.fasterxml.jackson.databind.JsonNode
 
-internal enum class SpellResolution { HEAL, RANGED_ATTACK, DEX_SAVE }
+internal enum class SpellResolution { HEAL, RANGED_ATTACK, DEX_SAVE, DARTS }
 
 internal enum class CampaignSpell(val id: String, val feet: Int, val school: SpellSchool, val resolution: SpellResolution) {
     HEALING_WORD("spell:healing-word", 60, SpellSchool.ABJURATION, SpellResolution.HEAL),
@@ -11,6 +11,7 @@ internal enum class CampaignSpell(val id: String, val feet: Int, val school: Spe
     ELDRITCH_BLAST("spell:eldritch-blast", 120, SpellSchool.EVOCATION, SpellResolution.RANGED_ATTACK),
     POISON_SPRAY("spell:poison-spray", 30, SpellSchool.NECROMANCY, SpellResolution.RANGED_ATTACK),
     SACRED_FLAME("spell:sacred-flame", 60, SpellSchool.EVOCATION, SpellResolution.DEX_SAVE),
+    MAGIC_MISSILE("spell:magic-missile", 120, SpellSchool.EVOCATION, SpellResolution.DARTS),
 }
 
 internal fun CampaignSessionV2.selectSpells(input: JsonNode?, engine: CampaignBattle): Map<String, List<String>> {

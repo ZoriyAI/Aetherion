@@ -56,6 +56,7 @@ internal fun duelClarificationEn(proposal: BattleOrder?): String {
 internal fun partyPromptEn(key: String?, targetName: (String) -> String?): String {
     val ask = "Please clarify the action and its target."
     if (key == null) return ask
+    if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.EN) ?: ask
     selfOrdersEn[key]?.let { return "Do you want to $it?" }
     val kind = key.substringBefore(':')
     val action = aimedOrdersEn[kind] ?: monkPrompt(kind, RuleLanguage.EN) ?: return ask

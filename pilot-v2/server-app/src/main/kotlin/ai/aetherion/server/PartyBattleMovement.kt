@@ -113,7 +113,7 @@ internal class PartyBattleMovement(
         val bonus = sheets[actor]?.savingThrowBonus(CheckAbility.CON) ?: 0
         val progress = frame.passage
         if (progress != null) return finish(frame, passage.concentration(progress, actor, frame.state.version, bonus))
-        return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus))
+        return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus)).openNextMissileSave()
     }
 
     private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)

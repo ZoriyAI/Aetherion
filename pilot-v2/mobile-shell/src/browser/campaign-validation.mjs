@@ -1,3 +1,5 @@
+import {missileOrder} from './campaign-missile-contract.mjs';
+import {validateArcaneView} from './campaign-arcane-contract.mjs';
 import {validateBardicView} from './campaign-bardic-contract.mjs';
 import {martialOrder,martialReaction,validateMartialView} from './campaign-martial-contract.mjs';
 import {mobilityOrders,validateMobilityView} from './campaign-mobility-contract.mjs';
@@ -38,6 +40,7 @@ export function validateCampaignView(view) {
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   validateBardicView(view);
+  validateArcaneView(view);
   validateMobilityView(view);
   validateMartialView(view);
   validateHandsView(view);
@@ -147,7 +150,7 @@ function validateRuntimeView(view) {
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
-export function battleOrder(value) { return battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value); }
+export function battleOrder(value) { return battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
 function targetOrder(value) {
   return typeof value === 'string' && /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
@@ -193,6 +196,9 @@ function validateGroupView(view) {
   validateDefensiveState(view,grouped);
   validateSpellSave(battle,grouped);
   for (const order of battle.legal) {
+    const missile = missileOrder(order);
+    if (missile && (!grouped || battle.reaction || battle.ended || battle.next !== view.seat
+      || missile.targets.some(id => !battle.members.some(member => member.id === id)))) throw Error('INVALID_RESPONSE');
     if (targetOrder(order) && (!grouped || !battle.members.some(member => member.id === order.slice(order.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
   }
 }

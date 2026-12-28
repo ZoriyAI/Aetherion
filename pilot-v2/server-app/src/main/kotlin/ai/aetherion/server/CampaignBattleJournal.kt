@@ -125,6 +125,8 @@ internal data class CampaignBattleFrame(
     val flurryOwner: ActorId? = null,
     val offerSneak: Boolean = false,
     val pendingSneak: PendingSneak? = null,
+    val missileSaves: List<MissileSave> = emptyList(),
+    val missileHits: List<MissileHit> = emptyList(),
 ) {
     val next
         get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current

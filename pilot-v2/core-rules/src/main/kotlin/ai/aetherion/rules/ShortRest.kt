@@ -23,8 +23,12 @@ class ShortRest private constructor(
 
     /** Apply the existing feature policy only to this completed rest's owner and HP snapshot. */
     fun recoverFeatures(unit: Combatant, profile: LongRestProfile): Combatant {
-        require(unit.actor.id == owner && unit.actor.hp == hp && unit.actor.maxHp == maximum && !unit.death.dead)
+        requireOwner(unit)
         return LongRestBenefits.shortRest(unit, profile)
+    }
+
+    internal fun requireOwner(unit: Combatant) {
+        require(unit.actor.id == owner && unit.actor.hp == hp && unit.actor.maxHp == maximum && !unit.death.dead)
     }
 
     fun spend(actor: ActorId, die: DieSides, rolls: DicePort): RestStep {

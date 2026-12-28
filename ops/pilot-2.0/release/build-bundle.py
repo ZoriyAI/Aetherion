@@ -22,8 +22,11 @@ def build(server_zip, output, version):
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
             archive.write(source, f'{prefix}/{name}')
-        for name in ('start.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py'):
+        for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py'):
             add(HERE / name, name)
+        for source in sorted((HERE / 'unreal-stream').rglob('*')):
+            if source.is_file() and '__pycache__' not in source.parts:
+                add(source, 'unreal-stream/' + source.relative_to(HERE / 'unreal-stream').as_posix())
         # Already compressed; avoid recompressing the JVM distribution.
         from zipfile import ZIP_STORED
         archive.write(server_zip, f'{prefix}/server-app-2.0.0-dev.zip', compress_type=ZIP_STORED)
@@ -41,6 +44,16 @@ def build(server_zip, output, version):
         for source in sorted(CLIENT.iterdir()):
             if source.is_file():
                 add(source, 'lan/browser/' + source.name)
+        # Ship the editable Unreal project and Blender source, without engine
+        # build products or editor-generated caches.
+        archive.write(ROOT / 'locales/canonical/ui.json', f'{prefix}/locales/canonical/ui.json')
+        unreal = ROOT / 'unreal'
+        for name in ('Aetherion.uproject', 'README-RU.md', 'README-TABLE-RU.md', 'architecture.cue'):
+            add(unreal / name, 'unreal/' + name)
+        for directory in ('Config', 'Source', 'Content', 'ArtSource', 'art-pipeline', 'Scripts'):
+            for source in sorted((unreal / directory).rglob('*')):
+                if source.is_file() and '__pycache__' not in source.parts and not source.name.endswith(('.pyc', '.blend1')):
+                    add(source, 'unreal/' + source.relative_to(unreal).as_posix())
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('Invalid release archive')

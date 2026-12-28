@@ -23,7 +23,16 @@ internal class PartyBattleActions(
 
     fun apply(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
         require(key in legal(frame))
-        val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null)
+        val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null, missileHits = emptyList())
+        if (key.startsWith("${CampaignSpell.MAGIC_MISSILE.name}:")) {
+            return profile.casting.missiles.perform(
+                sheets.getValue(ready.order.current),
+                ready,
+                ready.state.fighters.keys - sheets.keys,
+                key,
+                combat,
+            )
+        }
         return when (key) {
             BattleOrder.SECOND_WIND.name -> ready.secondWind(sheets.getValue(ready.order.current), combat)
             BattleOrder.ACTION_SURGE.name -> ready.actionSurge(sheets.getValue(ready.order.current))

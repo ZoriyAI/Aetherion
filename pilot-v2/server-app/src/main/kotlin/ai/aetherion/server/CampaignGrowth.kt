@@ -29,8 +29,12 @@ internal data class CampaignGrowth(
     private fun validatePriorSkills(game: CampaignSessionV2) {
         priorSkills?.forEach { (seat, old) ->
             val current = requireNotNull(gains[seat])
-            require(seat in game.encounterSeats() && seat !in prior && old.bardExpertise == null)
-            require(current.bardExpertise != null && old.face == current.face && old.gain == current.gain)
+            require(seat in game.encounterSeats() && seat !in prior)
+            require(old.bardExpertise == null && old.scholar == null)
+            require(current.bardExpertise != null || current.scholar != null)
+            require(
+                current.copy(jackOfAllTrades = old.jackOfAllTrades, bardExpertise = old.bardExpertise, scholar = old.scholar) == old,
+            )
         }
     }
 
@@ -102,16 +106,28 @@ internal fun CampaignSessionV2.growthView(engine: CampaignBattle, free: Boolean)
         "face" to gain?.face,
         "gain" to gain?.gain,
     )
-    val expertise = if (sheet.basis == ClassBasis.BARD && gain != null) {
-        if (gain.bardExpertise == null) {
-            mapOf("expertiseOptions" to sheet.proficientSkills.map { it.name }.sorted())
-        } else {
-            mapOf("expertiseChosen" to gain.bardExpertise.map { it.name })
+    return mapOf("growth" to (view + skillChoiceView(sheet, gain)))
+}
+
+private fun skillChoiceView(sheet: CharacterSheet, gain: LevelGain?): Map<String, Any> {
+    if (gain == null) return emptyMap()
+    return when (sheet.basis) {
+        ClassBasis.BARD -> {
+            if (gain.bardExpertise == null) {
+                mapOf("expertiseOptions" to sheet.proficientSkills.map { it.name }.sorted())
+            } else {
+                mapOf("expertiseChosen" to gain.bardExpertise.map { it.name })
+            }
         }
-    } else {
-        emptyMap()
+        ClassBasis.WIZARD -> {
+            if (gain.scholar == null) {
+                mapOf("scholarOptions" to scholarOptions(sheet).map { it.name }.sorted())
+            } else {
+                mapOf("scholarChosen" to gain.scholar.name)
+            }
+        }
+        else -> emptyMap()
     }
-    return mapOf("growth" to (view + expertise))
 }
 
 internal fun CampaignSessionV2.prepareGrowth(
@@ -124,6 +140,9 @@ internal fun CampaignSessionV2.prepareGrowth(
     val ledger = requireNotNull(growth)
     val decision = cmd.text("decision")
     val mode = growthMode(freeForDecision(engine))
+    if (decision == "SCHOLAR") {
+        return prepareScholar(cmd, engine, ledger)
+    }
     if (decision == "EXPERTISE") {
         return prepareBardExpertise(cmd, engine, ledger)
     }
@@ -155,6 +174,27 @@ private fun CampaignSessionV2.prepareBardExpertise(
     next.validate(sheet)
     val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
         (ledger.priorSkills.orEmpty() + (base.active to old))
+    } else {
+        ledger.priorSkills
+    }
+    return { copy(growth = ledger.copy(gains = ledger.gains + (base.active to next), priorSkills = freeze)) }
+}
+
+private fun CampaignSessionV2.prepareScholar(
+    cmd: CampaignCommand,
+    engine: CampaignBattle,
+    ledger: CampaignGrowth,
+): () -> CampaignSessionV2 {
+    cmd.fields("decision", "skill")
+    require(freeForDecision(engine) && actor().currentHp > 0)
+    val sheet = sheet(engine.armorTable)
+    val old = requireNotNull(ledger.gains[base.active])
+    require(sheet.basis == ClassBasis.WIZARD && old.scholar == null)
+    val skill = Skill.valueOf(cmd.text("skill"))
+    val next = old.copy(scholar = skill)
+    next.validate(sheet)
+    val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
+        ledger.priorSkills.orEmpty() + (base.active to old)
     } else {
         ledger.priorSkills
     }

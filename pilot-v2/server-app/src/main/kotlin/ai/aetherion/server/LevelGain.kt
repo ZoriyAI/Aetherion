@@ -5,6 +5,17 @@ import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonInclude
 
+internal val scholarSkills = setOf(
+    Skill.ARCANA,
+    Skill.HISTORY,
+    Skill.INVESTIGATION,
+    Skill.MEDICINE,
+    Skill.NATURE,
+    Skill.RELIGION,
+)
+
+internal fun scholarOptions(sheet: CharacterSheet): Set<Skill> = sheet.proficientSkills intersect scholarSkills
+
 /** One immutable server-awarded first level increase; null face records the fixed choice. */
 @JvmRecord
 internal data class LevelGain(
@@ -12,6 +23,7 @@ internal data class LevelGain(
     val gain: Int,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val jackOfAllTrades: Boolean? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val bardExpertise: List<Skill>? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val scholar: Skill? = null,
 ) {
     init {
         require(gain > 0)
@@ -22,6 +34,9 @@ internal data class LevelGain(
         require(sheet.level.value in 1..2)
         require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
         validateExpertise(sheet)
+        scholar?.let {
+            require(sheet.basis == ClassBasis.WIZARD && it in scholarOptions(sheet))
+        }
         require(face == null || face in 1..sheet.hitDie.value)
         val base = face ?: (sheet.hitDie.value / 2 + 1)
         require(gain == maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)))

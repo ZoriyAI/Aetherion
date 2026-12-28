@@ -1,5 +1,6 @@
 export const growthWords = {
   RU: {
+    growthScholar:'Учёный', growthScholarHelp:'Выберите один уже освоенный академический навык. Бонус мастерства для него удвоится.', growthScholarSave:'Сохранить выбор учёного',
     growthExpertise:'Экспертиза барда', growthExpertiseHelp:'Выберите два навыка, которыми герой уже владеет.',
     growthExpertiseSave:'Сохранить экспертизу',
     growthTitle:'Рост героя', growthLevel:'Уровень',
@@ -19,6 +20,7 @@ export const growthWords = {
     growthFixedResult:'Выбран фиксированный прирост', growthRollResult:'Сохранён результат броска', growthFace:'Грань Кости Хитов', growthGain:'Полученный прирост хитов',
   },
   EN: {
+    growthScholar:'Scholar', growthScholarHelp:'Choose one academic skill you already know. Double your Proficiency Bonus for that skill.', growthScholarSave:'Save Scholar choice',
     growthExpertise:'Bard Expertise', growthExpertiseHelp:'Choose two skills your hero already knows.',
     growthExpertiseSave:'Save Expertise',
     growthTitle:'Character advancement', growthLevel:'Level',

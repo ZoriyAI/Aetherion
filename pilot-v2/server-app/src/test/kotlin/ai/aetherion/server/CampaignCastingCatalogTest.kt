@@ -23,7 +23,7 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
                 ClassBasis.CLERIC -> listOf("HEALING_WORD", "SACRED_FLAME")
                 ClassBasis.DRUID -> listOf("HEALING_WORD", "POISON_SPRAY")
                 ClassBasis.WARLOCK -> listOf("ELDRITCH_BLAST", "POISON_SPRAY")
-                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf("FIRE_BOLT", "POISON_SPRAY")
+                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf("FIRE_BOLT", "POISON_SPRAY", "MAGIC_MISSILE")
                 else -> emptyList()
             }
             assertEquals(expected, casting.options(basis).map { it.name }, basis.name)

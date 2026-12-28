@@ -1,4 +1,4 @@
-import {martialControls} from './campaign-martial.mjs'; import {martialOrder} from './campaign-martial-contract.mjs';
+import {missileControls} from './campaign-missile.mjs'; import {arcaneControls} from './campaign-arcane.mjs'; import {martialControls} from './campaign-martial.mjs'; import {martialOrder} from './campaign-martial-contract.mjs';
 import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs'; import {sneakOffer} from './campaign-sneak.mjs';
 import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs'; import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs'; import {hireOffer} from './campaign-hire.mjs';
@@ -90,10 +90,10 @@ export function rest(parent, env) {
   const result = client.view.rest;
   if (!result) return;
   add(parent,'h3',t('SHORT'));
-  if (result.face != null) fact(parent,'die',result.face,env);
-  fact(parent,'healed',result.healed,env);
+  if (result.face != null) fact(parent,'die',result.face,env); fact(parent,'healed',result.healed,env);
+  arcaneControls(parent,env);
   if (result.canSpend) button(actions,'REST_SPEND',() => send('REST_SPEND'));
-  button(actions,'REST_FINISH',() => send('REST_FINISH'));
+  button(actions,result.arcane ? 'arcaneSkip' : 'REST_FINISH',() => send('REST_FINISH'));
 }
 export function battle(parent, env) {
   const {client,add,button,t,actions,send} = env;
@@ -152,9 +152,9 @@ export function battle(parent, env) {
   versatileHelp(parent,combat,env);
   cureHelp(parent,env);
   spellHelp(parent,env);
-  martialControls(parent,env);
+  martialControls(parent,env); missileControls(parent,env);
   for (const order of combat.legal) {
-    if (martialOrder(order)) continue;
+    if (martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
     if (order === 'SECOND_WIND') { secondWindAction(parent,env,true); continue; }
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);

@@ -12,10 +12,11 @@ import {hireWords} from './campaign-hire-words.mjs';
 import {purchaseWords} from './campaign-purchase-words.mjs';
 import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
+import {missileWords} from './campaign-missile-words.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
 
-  RU: { ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
+  RU: { ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
     SNEAK_ATTACK:'Коварная атака', SKIP_SNEAK:'Без добавочного урона',
     sneakTitle:'Коварная атака',
     sneakHelp:'Вы попали. Добавить урон? Эту способность можно применить один раз за ход.',
@@ -23,6 +24,8 @@ export const words = {
     sneakCritical:'Критическое попадание. Число костей уже удвоено.',
     sneakOpportunity:'Реакция уже потрачена на провоцированную атаку.',
 
+    arcaneRecovery:'Магическое восстановление', arcaneHelp:'Выберите число восстанавливаемых ячеек каждого круга. Сумма кругов не должна превышать бюджет. Подтвердите выбор, чтобы закончить отдых.',
+    arcaneBudget:'Бюджет кругов',arcaneUsed:'Потрачено ячеек',arcaneCost:'Выбрано кругов',arcaneApply:'Восстановить и закончить отдых',arcaneSkip:'Закончить без восстановления',
     language:'Язык', switchLanguage:'Язык — перейти на английский',
     ...growthWords.RU,
     ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
@@ -146,7 +149,8 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: { ...bardicWords.EN, featureAlias:'Custom feature name',LAY_ON_HANDS:'Lay on Hands', ...martialWords.EN, ...mobilityWords.EN,...orderWords(1),...windWords.EN,...handsWords.EN,
+  EN: { ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
+    arcaneBudget:'Level budget',arcaneUsed:'Slots expended',arcaneCost:'Levels selected',arcaneApply:'Recover and finish rest',arcaneSkip:'Finish without recovery', ...bardicWords.EN, featureAlias:'Custom feature name',LAY_ON_HANDS:'Lay on Hands', ...martialWords.EN, ...mobilityWords.EN,...orderWords(1),...windWords.EN,...handsWords.EN,
     SNEAK_ATTACK:'Sneak Attack', SKIP_SNEAK:'Skip extra damage',
     sneakTitle:'Sneak Attack',
     sneakHelp:'You hit. Add extra damage? You can use this feature once per turn.',

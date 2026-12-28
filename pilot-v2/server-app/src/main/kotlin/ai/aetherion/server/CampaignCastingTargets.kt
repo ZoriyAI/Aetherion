@@ -19,12 +19,23 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         val caster = frame.state.fighters[sheet.hero] ?: return false
         val recipient = frame.state.fighters[target] ?: return false
         if (recipient.death.dead) return false
-        if (spell.resolution != SpellResolution.HEAL) {
-            if (target !in enemies || !validEnemies(sheet, frame, enemies)) return false
-            if (caster.instancesOf(Condition.CHARMED).any { it.source == target }) return false
-        }
+        if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false
         if (frame.state.metric.feet(caster.point, recipient.point) > spell.feet) return false
         return perception(spell, caster, recipient, frame, target)
+    }
+
+    private fun allowedRecipient(
+        spell: CampaignSpell,
+        sheet: CharacterSheet,
+        frame: CampaignBattleFrame,
+        caster: Combatant,
+        target: ActorId,
+        enemies: Set<ActorId>,
+    ): Boolean {
+        if (spell.resolution == SpellResolution.HEAL) return true
+        if (caster.instancesOf(Condition.CHARMED).any { it.source == target }) return false
+        if (spell.resolution == SpellResolution.DARTS) return true
+        return target in enemies && validEnemies(sheet, frame, enemies)
     }
 
     private fun validEnemies(sheet: CharacterSheet, frame: CampaignBattleFrame, enemies: Set<ActorId>) =

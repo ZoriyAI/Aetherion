@@ -16,7 +16,7 @@ internal class CampaignSpellSessionTest : CampaignPartyFixture() {
         val members = draft(count).heroes.map { it.copy(basis = if (it.seat == "p1") basis else ClassBasis.FIGHTER) }
         send(CampaignVerb.CREATE, Company("p1", group.premise, members))
         val start = send(CampaignVerb.ACCEPT)
-        val options = if (basis == ClassBasis.BARD) listOf(word) else listOf(bolt, "spell:poison-spray")
+        val options = if (basis == ClassBasis.BARD) listOf(word) else listOf(bolt, "spell:poison-spray", "spell:magic-missile")
         assertEquals(options, start["spellOptions"])
         assertEquals(emptyList<String>(), start["selectedSpells"])
         return trialJson.valueToTree(characterInput(basis).copy(armor = null, shield = false))

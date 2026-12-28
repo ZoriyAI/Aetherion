@@ -22,6 +22,7 @@ import ai.aetherion.rules.Trigger
 internal class CampaignCasting(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
+    val missiles = CampaignMagicMissile(this)
     private val commonerDex by lazy {
         val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
         Math.floorDiv(baseline.dexterity - 10, 2)
@@ -35,12 +36,13 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         frame: CampaignBattleFrame,
         target: ActorId,
         enemies: Set<ActorId>,
+        circle: Int = 1,
     ): Boolean = spell in sheet.spells &&
         headers.admitted(spell, sheet.basis) &&
         frameReady(sheet, frame) &&
         casterReady(spell, sheet, frame) &&
         targets.available(spell, sheet, frame, target, enemies) &&
-        paymentReady(spell, sheet, frame, target, enemies)
+        paymentReady(spell, sheet, frame, target, enemies, circle)
 
     private fun frameReady(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean = frame.order.current == sheet.hero &&
         !frame.truce &&
@@ -65,19 +67,22 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         frame: CampaignBattleFrame,
         target: ActorId,
         enemies: Set<ActorId>,
+        circle: Int,
     ): Boolean = when (spell.resolution) {
-        SpellResolution.HEAL ->
-            sheet.hero !in frame.state.slotCasters &&
-                hasSlot(sheet, frame)
+        SpellResolution.HEAL -> canSpendSlot(sheet, frame, 1)
         SpellResolution.RANGED_ATTACK -> targets.freeHand(sheet) && targets.opposition(sheet, frame, target, enemies)
+        SpellResolution.DARTS -> targets.freeHand(sheet) && canSpendSlot(sheet, frame, circle)
         SpellResolution.DEX_SAVE -> {
             val recipient = frame.state.fighters.getValue(target)
             targets.freeHand(sheet) && recipient.form == null && recipient.creature == null
         }
     }
 
-    private fun hasSlot(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
-        val slot = frame.state.fighters.getValue(sheet.hero).actor.slots.singleOrNull { it.circle == SpellCircle(1) } ?: return false
+    private fun canSpendSlot(sheet: CharacterSheet, frame: CampaignBattleFrame, circle: Int): Boolean =
+        sheet.hero !in frame.state.slotCasters && hasSlot(sheet, frame, circle)
+
+    private fun hasSlot(sheet: CharacterSheet, frame: CampaignBattleFrame, circle: Int = 1): Boolean {
+        val slot = frame.state.fighters.getValue(sheet.hero).actor.slots.singleOrNull { it.circle.value == circle } ?: return false
         return slot.used.value < slot.max.value
     }
 
@@ -97,6 +102,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
             SpellResolution.HEAL -> heal(sheet, paid, trigger, combat)
             SpellResolution.RANGED_ATTACK -> bolt(sheet, paid, trigger, enemies, combat, spell)
             SpellResolution.DEX_SAVE -> flame(sheet, paid, trigger, combat)
+            SpellResolution.DARTS -> error("Magic Missile requires a slot and dart allocation")
         }
     }
 
@@ -139,7 +145,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
 
     private fun pool(spell: CampaignSpell): Pool = when (spell.resolution) {
         SpellResolution.HEAL -> Pool.BONUS_ACTION
-        SpellResolution.RANGED_ATTACK, SpellResolution.DEX_SAVE -> Pool.ACTION
+        SpellResolution.RANGED_ATTACK, SpellResolution.DEX_SAVE, SpellResolution.DARTS -> Pool.ACTION
     }
 }
 
@@ -150,6 +156,7 @@ private fun CampaignSpell.strike(): WeaponStrike {
         CampaignSpell.ELDRITCH_BLAST -> DamageType.FORCE to 10
         CampaignSpell.SACRED_FLAME -> DamageType.RADIANT to 8
         CampaignSpell.HEALING_WORD -> error("Healing Word is not a damage effect")
+        CampaignSpell.MAGIC_MISSILE -> error("Magic Missile resolves individual darts")
     }
     return WeaponStrike(type, DamageDice(DiceCount(1), DieSides(sides)), null)
 }

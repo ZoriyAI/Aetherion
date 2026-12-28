@@ -43,7 +43,7 @@ export function renderCampaign(ctx) {
   if (!client.loaded) return notice(env,'loading');
   if (!client.view) return creationForm(sheet,env);
   const {view} = client;
-  if (view.phase === 'HANDOFF') return handoff(env);
+  if (view.phase === 'HANDOFF') { state.arcane = null; state.missile = null; return handoff(env); }
   if (view.finale) return finale(env);
   if (view.phase === 'PLAY') return play(env);
   draft(env);

@@ -1,3 +1,4 @@
+import {proficientSkillsFor,backgroundSkills} from './campaign-skill-contract.mjs';
 import {featureNames} from './hero-feature-names.mjs';
 import {concentrationName,spellSlots} from './campaign-check-display.mjs';
 import {secondWindAction} from './campaign-wind.mjs';
@@ -26,7 +27,6 @@ const classSkillsByBasis = {
 };
 
 const skillCounts = {BARBARIAN:2,BARD:3,CLERIC:2,DRUID:2,FIGHTER:2,MONK:2,PALADIN:2,RANGER:3,ROGUE:4,SORCERER:2,WARLOCK:2,WIZARD:2};
-const backgroundSkills = {ACOLYTE:['INSIGHT','RELIGION'],CRIMINAL:['SLEIGHT_OF_HAND','STEALTH'],SAGE:['ARCANA','HISTORY'],SOLDIER:['ATHLETICS','INTIMIDATION']};
 export function classSkillsFor(basis) {
   if (!Object.hasOwn(classSkillsByBasis,basis)) throw Error('UNKNOWN_CLASS');
   return [...classSkillsByBasis[basis]];
@@ -35,7 +35,6 @@ export function classSkillCount(basis) { classSkillsFor(basis); return skillCoun
 function retainedChoices(values,key,allowed) {
   values[key] = [...new Set(values[key] ?? [])].filter(value => allowed.includes(value));
 }
-function expertiseFor(values) { return [...new Set([...values.classSkills,...(backgroundSkills[values.background] ?? [])])]; }
 
 export function sheetInput(values, spellOptions = []) {
   if (!goldInput(values)) throw Error('INVALID_STARTING_GOLD');
@@ -180,7 +179,7 @@ function sheetFields(detail, kit, values, t, basis, weaponOptions) {
   const expertise = kit.add(form,'div');
   const refreshExpertise = () => {
     expertise.replaceChildren();
-    if (basis === 'ROGUE') checks(expertise,'expertise',expertiseFor(values),2,kit,values,t);
+    if (basis === 'ROGUE') checks(expertise,'expertise',proficientSkillsFor(values),2,kit,values,t);
     else values.expertise = [];
   };
   checks(form,'classSkills',classSkillsFor(basis),classSkillCount(basis),kit,values,t,refreshExpertise);

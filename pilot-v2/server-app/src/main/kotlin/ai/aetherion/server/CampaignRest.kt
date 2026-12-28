@@ -1,6 +1,9 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.SlotCount
+import ai.aetherion.domain.SpellCircle
+import ai.aetherion.rules.ArcaneRecovery
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.LongRest
 import ai.aetherion.rules.LongRestActivity
@@ -40,6 +43,13 @@ internal object CampaignRest {
             availableHitDice = step.remaining.available.map { it.value },
         )
         return RestOutcome(next, minute, step.spend.face, step.spend.recovered.value)
+    }
+
+    fun recoverArcane(sheet: CharacterSheet, actor: ActorRuntimeState, selection: Map<SpellCircle, SlotCount>): ActorRuntimeState {
+        require(sheet.basis == ClassBasis.WIZARD)
+        val rest = completedShortRest(sheet, actor)
+        val recovered = ArcaneRecovery(sheet.level).recover(rest, actor.toCombatant(sheet), selection)
+        return actor.update(recovered)
     }
 
     private fun completedShortRest(sheet: CharacterSheet, actor: ActorRuntimeState): ShortRest {
@@ -89,8 +99,8 @@ internal fun CampaignSessionV2.rest(cmd: CampaignCommand, line: HeroLine, rest: 
 }
 
 internal fun CampaignSessionV2.finishRest(cmd: CampaignCommand, engine: CampaignBattle, dice: DicePort): CampaignSessionV2 {
+    if (cmd.verb == CampaignVerb.REST_FINISH) return finishArcaneRest(cmd, engine)
     cmd.fields()
-    if (cmd.verb == CampaignVerb.REST_FINISH) return copy(rest = null)
     require(cmd.verb == CampaignVerb.REST_SPEND && actor().availableHitDice.isNotEmpty())
     val result = CampaignRest.spend(sheet(engine.armorTable), actor(), minute, dice)
     return copy(actors = actors + (cmd.seat to result.actor), rest = RestWindow(result.face, result.healed))
