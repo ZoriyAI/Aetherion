@@ -165,6 +165,7 @@ docs/pilot-2.0/STATUS-dev.19-RU.md,"История выпусков, иссле�
 docs/pilot-2.0/STATUS-dev.19.1-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.2-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.10-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -981,6 +982,7 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalJourneyStory.kt,Инт
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalPlaceHistoryStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalServiceStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryAdapter.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryPorts.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStorySchema.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalToolGuide.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalWitnessStory.kt,Интеграция ИИ и обработка предложений
@@ -1002,6 +1004,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterJourneySch
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterPlaceHistoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterServiceSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterWorkSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalWitnessStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/RecipeComponentCases.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/RecipeCompositionCases.kt,Интеграция ИИ и обработка предложений · тест
@@ -1411,6 +1414,7 @@ pilot-v2/docs/adr/ADR-0100-bard-skill-proficiency.md,Решение по арх�
 pilot-v2/docs/adr/ADR-0101-bard-expertise.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0102-bardic-inspiration.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0103-wizard-scholar-and-arcane-recovery.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0104-local-story-model-profiles.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ

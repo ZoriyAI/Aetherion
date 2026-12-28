@@ -94,6 +94,14 @@ test('only server AI settings and reviewed config paths are allowlisted; raw key
   assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_JEV_CONFIG'), 'absent config must remain absent');
 });
 
+test('the campaign receives the optional architect model profile', () => {
+  const profile = { AETHERION_ARCHITECT_AI_PORT:'11434', AETHERION_ARCHITECT_AI_MODEL:'architect-test',
+    AETHERION_ARCHITECT_AI_KEY_FILE:'/local/architect.key' };
+  const environment = campaignEnvironment(profile);
+  for (const [name, value] of Object.entries(profile)) assert.equal(environment[name], value);
+  for (const name of Object.keys(profile)) assert.ok(!Object.hasOwn(campaignEnvironment({}), name));
+});
+
 test('JVM deadline covers two sequential model read/connect budgets and commit overhead', () => {
   assert.ok(campaignLimits.timeout >= 2 * (240000 + 3000) + 10000);
 });

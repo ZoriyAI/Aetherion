@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
-import ai.aetherion.ai.LocalStoryAdapter
 import ai.aetherion.ai.StoryPort
+import ai.aetherion.ai.configuredLocalStoryPort
 import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.CampaignCatalogPin
@@ -57,7 +57,7 @@ private fun campaignRequest(
     val random = SecureRandom()
     val dice = DicePort { random.nextInt(it.value) + 1 }
     return SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
-        val local = KnowledgeDirector(StoryPort(::requestStory), catalog, file)
+        val local = KnowledgeDirector(localStory(), catalog, file)
         val model = campaignDirector(local, command?.verb)
         val pin = CampaignCatalogPin(catalog.identity.snapshotSha256, catalog.identity.registrySha256)
         SqliteCampaignStorageAdapter(directory.resolve("campaign.sqlite"), directory.resolve("backups")).use { storage ->
@@ -92,10 +92,15 @@ private fun response(view: Map<String, Any?>?, gameId: String?) = buildMap<Strin
     if (view != null && gameId != null) put("gameId", gameId)
 }
 
-private fun requestStory(role: ai.aetherion.ai.StoryRole, context: String): String = try {
-    LocalStoryAdapter().propose(role, context)
-} catch (failure: Exception) {
-    throw StorageFailure.Unavailable("Story service unavailable", failure)
+private fun localStory(): StoryPort {
+    val port = configuredLocalStoryPort()
+    return StoryPort { role, context ->
+        try {
+            port.propose(role, context)
+        } catch (failure: Exception) {
+            throw StorageFailure.Unavailable("Story service unavailable", failure)
+        }
+    }
 }
 
 private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, query: CampaignRead?) =

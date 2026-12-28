@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.ai.LocalStoryAdapter
+import ai.aetherion.ai.configuredLocalStoryPort
 import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.CampaignCatalogPin
@@ -18,7 +18,7 @@ internal fun eveningConsole(args: Array<String>) {
         SqliteCatalogAdapter(Path.of(args[1]), expectedCatalogHash()).use { catalog ->
             val pin = CampaignCatalogPin(catalog.identity.snapshotSha256, catalog.identity.registrySha256)
             SqliteCampaignStorageAdapter(directory.resolve("evenings.sqlite"), directory.resolve("backups")).use {
-                val table = EveningTable(it, pin, LocalStoryAdapter())
+                val table = EveningTable(it, pin, configuredLocalStoryPort())
                 if (args[4] == "new") table.start(id, company().also { println("ИИ-Архитектор развивает ваш мир…") })
                 converse(id, table)
             }
