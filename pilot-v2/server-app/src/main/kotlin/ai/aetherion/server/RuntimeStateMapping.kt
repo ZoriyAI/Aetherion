@@ -22,6 +22,7 @@ internal object RuntimeStateMapping {
         resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
         resources.singleOrNull { it.pool == Pool.ACTION_SURGE }?.let { require(it.maximum == sheet.surge?.maximum) }
         resources.singleOrNull { it.pool == Pool.LAY_ON_HANDS }?.let { require(it.maximum == sheet.hands?.maximum) }
+        resources.singleOrNull { it.pool == Pool.FOCUS }?.let { require(it.maximum == sheet.focusLimit) }
         require(availableHitDice.size <= sheet.level.value && availableHitDice.all { it == sheet.hitDie.value })
         require(slots.map { it.copy(used = 0) } == CharacterLevelSlots.forSheet(sheet))
         Combatant(
@@ -45,7 +46,7 @@ internal object RuntimeStateMapping {
         require(unit.actor.activeConcentrations.size <= 1)
         require(
             resources.none {
-                it.pool in setOf(Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS) &&
+                it.pool in setOf(Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS, Pool.FOCUS) &&
                     it.resource() !in unit.resources
             },
         )

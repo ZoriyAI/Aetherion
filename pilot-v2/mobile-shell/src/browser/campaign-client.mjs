@@ -1,3 +1,4 @@
+import {mobilityDecision} from './campaign-mobility-contract.mjs';
 import {handsDecision,handsInput} from './campaign-hands-contract.mjs';
 import {sneakDecision} from './campaign-sneak.mjs';
 import {windDecision,mindInput} from './campaign-wind-contract.mjs';
@@ -37,7 +38,7 @@ function reactionOrder(value) {
   return 'ACCEPT_' + (mastery ? value.mastery : 'WEAPON') + (twoHands ? '_2H' : '');
 }
 function legalBattleCommand(view,verb,input) {
-  if (!sneakDecision(view,verb,input)) return false;
+  if (!sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
   if (!['BATTLE','REACT'].includes(verb)) return true;
   const battle = view?.battle;
   if (view?.phase !== 'PLAY' || !battle || battle.ended || battle.next !== view.seat) return false;

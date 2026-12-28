@@ -56,7 +56,8 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
             return clarifyOrder(game, language, BattleOrder.END_TURN.name)
         }
         val targets = game.influenceTargets(current.frame, line)
-        val proposal = game.reviewFighterOrder(line, choose(game, current, line, targets))
+        val tactic = game.reviewFighterOrder(line, choose(game, current, line, targets))
+        val proposal = game.reviewBonusOrder(line, tactic)
         game.sneakClarification(line, language)?.let { return it }
         if (proposal != null && proposal in targets) return game.proposeParley(proposal, line)
         return clarifyOrder(game, language, proposal)
@@ -156,6 +157,7 @@ internal fun partyPrompt(key: String?, targetName: (String) -> String?): String 
     val ask = "Уточните действие и цель."
     if (key == null) return ask
     selfPrompts[key]?.let { return it }
+    bonusPhrasesRu[key]?.let { return it.replaceFirstChar(Char::uppercase) + "?" }
     val action = targetActions[key.substringBefore(':')] ?: return ask
     val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
     val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask

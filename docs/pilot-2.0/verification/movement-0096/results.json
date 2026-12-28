@@ -1,0 +1,1562 @@
+{
+  "baseline": "86b658093b5103bf347d27b05f83e8a49e97e833",
+  "cleanBuildInputTree": "6616b166b7e2c146c8625ee290baa3087b046f73",
+  "jarSha256": "018cac6a1474cd4f20b499fb27c20af4894ff66abef52fdf3488120ae4e600b2",
+  "zipSha256": "0b593953ce1bef9449e4944bd1380e8f11eb8abf6804d83a61b984e26ce90132",
+  "physicalPhone": false,
+  "humanAcceptance": false,
+  "shots": {
+    "RU/RU-390-cunning_dash-choice-cost.png": "751c3c90fdbb06cc3cce7ac56f0aff82cf48d5490ec4c3a8401bda63cb9ac39f",
+    "RU/RU-390-cunning_dash-choice-help.png": "0da99d331f0ce7de3d0c0dc1e3be965a3c13ff0a9f6cb2247db51a79cd20f0a1",
+    "RU/RU-390-cunning_dash-result.png": "ee9e9768394e856ef0c466c0bacb5758e21685da105513f0955cbb99530e9391",
+    "RU/RU-390-cunning_dash-result-reloaded.png": "1bcde14bc82e96b99c67bb2f179f0e2cc0d8ef397420f7bebda5bb1ae0f1646e",
+    "RU/RU-390-cunning_dash-result-reopened.png": "1bcde14bc82e96b99c67bb2f179f0e2cc0d8ef397420f7bebda5bb1ae0f1646e",
+    "RU/RU-390-cunning_disengage-choice-cost.png": "751c3c90fdbb06cc3cce7ac56f0aff82cf48d5490ec4c3a8401bda63cb9ac39f",
+    "RU/RU-390-cunning_disengage-choice-help.png": "030e302a67310b9534f369f4a02c142f616f0802d9bb8ddc984c605d0f84ffc8",
+    "RU/RU-390-cunning_disengage-lost-committed-response.png": "a2a12faaaf07f7ff92bc6b63e77d870771253c3a0c3582e58e3c666f2449e3cc",
+    "RU/RU-390-cunning_disengage-result.png": "9baaa07a3364f34ab5fac6326c1b3b53d33552e8dfec53546bcb49005a99e47b",
+    "RU/RU-390-cunning_disengage-result-reloaded.png": "d9cce0fa6ed97d94430d2b90bb9ad8a4bdec12732598b9d9850a6125338e6411",
+    "RU/RU-390-cunning_disengage-disengaged-active.png": "d9cce0fa6ed97d94430d2b90bb9ad8a4bdec12732598b9d9850a6125338e6411",
+    "RU/RU-390-cunning_disengage-result-reopened.png": "d9cce0fa6ed97d94430d2b90bb9ad8a4bdec12732598b9d9850a6125338e6411",
+    "RU/RU-390-patient_defense-choice-cost.png": "ac3005c10eb5ff9faa37df8b33eceea322d4811a20ea348d45a4dcd243dd5895",
+    "RU/RU-390-patient_defense-choice-help.png": "1323dfa89a1a40547f4ea6f561a366406313c92c5bf82dd0e7fcccbcdee5f7de",
+    "RU/RU-390-patient_defense-focus-stock.png": "10311241469a80fe5feecc537b3d59de241cdffbece6d978fd62f52f1d90266d",
+    "RU/RU-390-patient_defense-result.png": "389a01da287101eb08fca06995fbbb8116d2c3a33b84db16e6d1a0c41ade25e9",
+    "RU/RU-390-patient_defense-result-reloaded.png": "3b3702f077b8193618d19694db0640ca32ef104fb16ba18d0df9e5085452339b",
+    "RU/RU-390-patient_defense-disengaged-active.png": "b378130e4169cb17668bcf5252459563df1a8fc635e4560093c72984c3f315b1",
+    "RU/RU-390-patient_defense-result-reopened.png": "b378130e4169cb17668bcf5252459563df1a8fc635e4560093c72984c3f315b1",
+    "RU/RU-390-patient_defense_focus-choice-cost.png": "e6cfc1b163e25d7955e8e6fed8f8beee881b423b5212441b1d4fa6656c92fa1d",
+    "RU/RU-390-patient_defense_focus-choice-help.png": "ecfaf54876551a3c5d9eab4a80267f81b89b99e511a71ac70c587d3aca309b7e",
+    "RU/RU-390-patient_defense_focus-focus-stock.png": "151ec84fb0472e6ef58a9f94445c180aef6dd04646d33117e623766ab5dffb2c",
+    "RU/RU-390-patient_defense_focus-result.png": "e82b38cc886ed6821a5b3ef3147efd0a5154b8f2fe64e168c2d419db2ca2850f",
+    "RU/RU-390-patient_defense_focus-result-reloaded.png": "0dd2e4826ec16c9d36884b60b5f2e4e596e8a1842f024dcca34f571b478b69de",
+    "RU/RU-390-patient_defense_focus-disengaged-active.png": "7f30c7e266cb20cc1d98655ff690cfd65fb02ba367eef7326e02a6672cb6272e",
+    "RU/RU-390-patient_defense_focus-result-reopened.png": "7f30c7e266cb20cc1d98655ff690cfd65fb02ba367eef7326e02a6672cb6272e",
+    "RU/RU-390-step_of_wind-choice-cost.png": "d7821b3c26038a8720bd1a573ac3e1cfd2f2eb75411981ffbd5798da3125d1ac",
+    "RU/RU-390-step_of_wind-choice-help.png": "3f3d0e6c68bdd19c46c6794c066427f3567a903e35dd024b67db580396ab3f0c",
+    "RU/RU-390-step_of_wind-focus-stock.png": "537ec1a4edc19d4e7141a66944cb034b39de93cd6ffc861717b529ed6684660b",
+    "RU/RU-390-step_of_wind-result.png": "773764bba71e24dee7ee0dae7392f676cefef7ac5a3b34484fc9261630c7c870",
+    "RU/RU-390-step_of_wind-result-reloaded.png": "c4a9cebab24efabf6c572341684f25051dd0e758b86a0b9f52bea827519f05f4",
+    "RU/RU-390-step_of_wind-result-reopened.png": "c4a9cebab24efabf6c572341684f25051dd0e758b86a0b9f52bea827519f05f4",
+    "RU/RU-390-step_of_wind_focus-choice-cost.png": "823bfa251f42315eff66d94b77e4b61443c57b23a58dd72ffbdd3aa3aac4cea9",
+    "RU/RU-390-step_of_wind_focus-choice-help.png": "c47984c66a6601a7d9da0a85ee34e3523a37197b07ebb336276ba03369ed1fb5",
+    "RU/RU-390-step_of_wind_focus-focus-stock.png": "b1e5bb4dca7aa19b8ddfc713f2e3d6cecf7dc528bce5672625d641a4e956365f",
+    "RU/RU-390-step_of_wind_focus-lost-committed-response.png": "a2a12faaaf07f7ff92bc6b63e77d870771253c3a0c3582e58e3c666f2449e3cc",
+    "RU/RU-390-step_of_wind_focus-result.png": "ce3ebd82693b0fb33c70ccbd26136892947e939823970bf75d8440fc766ea81e",
+    "RU/RU-390-step_of_wind_focus-result-reloaded.png": "bb9dcbeb98c8b4a10f73ef8cc6b7b0e99d14765ec68f79d0569d01c80966b981",
+    "RU/RU-390-step_of_wind_focus-disengaged-active.png": "77cceffc2d92bd97d6911489f9f612e12b8f882a0603a180999e7fe221db8163",
+    "RU/RU-390-step_of_wind_focus-jumpDoubled-active.png": "a63acd32ac9296a6a491f2965b9cc7143a5dcd82df877edc71498912ea9cdb61",
+    "RU/RU-390-step_of_wind_focus-result-reopened.png": "a63acd32ac9296a6a491f2965b9cc7143a5dcd82df877edc71498912ea9cdb61",
+    "RU/RU-412-cunning_dash-choice-cost.png": "2a3671fc8d28b6496c8e8aea53f6bd55ed8bafde4c7d4889225bde50d7e5b791",
+    "RU/RU-412-cunning_dash-choice-help.png": "01e4e975276ecbacf13d52b15a9a733c08fd06474419b078ac7b5f2438180784",
+    "RU/RU-412-cunning_dash-result.png": "6cbc1e7f5ab67512f0574edbb3251f5ce05fa3247cc3c5d1dbd553609764b58f",
+    "RU/RU-412-cunning_dash-result-reloaded.png": "6cbc1e7f5ab67512f0574edbb3251f5ce05fa3247cc3c5d1dbd553609764b58f",
+    "RU/RU-412-cunning_dash-result-reopened.png": "6cbc1e7f5ab67512f0574edbb3251f5ce05fa3247cc3c5d1dbd553609764b58f",
+    "RU/RU-412-cunning_disengage-choice-cost.png": "2a3671fc8d28b6496c8e8aea53f6bd55ed8bafde4c7d4889225bde50d7e5b791",
+    "RU/RU-412-cunning_disengage-choice-help.png": "65372e1ceb81bca178a0c40909c0d86f640029dce39b102e8b4aac141099e896",
+    "RU/RU-412-cunning_disengage-lost-committed-response.png": "8a93a0b06368a2fe1a63192b1d758f273cb57c6c47c6ddeec65d0c2c627f5dd9",
+    "RU/RU-412-cunning_disengage-result.png": "7096257001e21a9ee5004aaab9a306122cbff33590a59c912dd2c30eb7f1dccd",
+    "RU/RU-412-cunning_disengage-result-reloaded.png": "3c118be550949ac8e28b1ff785991ec6a1e8d8610501204840a31961d4d3cb6b",
+    "RU/RU-412-cunning_disengage-disengaged-active.png": "3c118be550949ac8e28b1ff785991ec6a1e8d8610501204840a31961d4d3cb6b",
+    "RU/RU-412-cunning_disengage-result-reopened.png": "3c118be550949ac8e28b1ff785991ec6a1e8d8610501204840a31961d4d3cb6b",
+    "RU/RU-412-patient_defense-choice-cost.png": "d085a23692cf6bd34159c0d1498e5f0d1bc6435955a0080b58862cf6f7de8ea5",
+    "RU/RU-412-patient_defense-choice-help.png": "4fc1f5410ff5ccd5f458c7b657fa6313f406570bd7ee0eca34c2b14229274a1d",
+    "RU/RU-412-patient_defense-focus-stock.png": "b87c107f4b38ceeac2e0cafc8d7422f5cd4adae3ae70b932b2902292390a099a",
+    "RU/RU-412-patient_defense-result.png": "455cc8914b2630668db8c9dd971f1de08956c04caf6627e1d2397b0bf7985717",
+    "RU/RU-412-patient_defense-result-reloaded.png": "455cc8914b2630668db8c9dd971f1de08956c04caf6627e1d2397b0bf7985717",
+    "RU/RU-412-patient_defense-disengaged-active.png": "455cc8914b2630668db8c9dd971f1de08956c04caf6627e1d2397b0bf7985717",
+    "RU/RU-412-patient_defense-result-reopened.png": "455cc8914b2630668db8c9dd971f1de08956c04caf6627e1d2397b0bf7985717",
+    "RU/RU-412-patient_defense_focus-choice-cost.png": "d085a23692cf6bd34159c0d1498e5f0d1bc6435955a0080b58862cf6f7de8ea5",
+    "RU/RU-412-patient_defense_focus-choice-help.png": "0b521a5bba4bb6574d7d46ed974c848bbc4d254731c57cea4643a7f379605459",
+    "RU/RU-412-patient_defense_focus-focus-stock.png": "b87c107f4b38ceeac2e0cafc8d7422f5cd4adae3ae70b932b2902292390a099a",
+    "RU/RU-412-patient_defense_focus-result.png": "843b74c899063d875adf5aa04df8db9fcd1d547d2b3b711a83abf2ff6befd1be",
+    "RU/RU-412-patient_defense_focus-result-reloaded.png": "843b74c899063d875adf5aa04df8db9fcd1d547d2b3b711a83abf2ff6befd1be",
+    "RU/RU-412-patient_defense_focus-disengaged-active.png": "843b74c899063d875adf5aa04df8db9fcd1d547d2b3b711a83abf2ff6befd1be",
+    "RU/RU-412-patient_defense_focus-result-reopened.png": "843b74c899063d875adf5aa04df8db9fcd1d547d2b3b711a83abf2ff6befd1be",
+    "RU/RU-412-step_of_wind-choice-cost.png": "14772bb872119d0be2089dffb4d79730dd3d79261701cc973f4f965957b7ffdc",
+    "RU/RU-412-step_of_wind-choice-help.png": "e9f0cafa848d1569856b092df7d8177284a0e8766ba5aae992015ef72d317867",
+    "RU/RU-412-step_of_wind-focus-stock.png": "87e7d3567175bcac1b2c1c23ddd6307fd2bebefc04d538d198338056ee157a62",
+    "RU/RU-412-step_of_wind-result.png": "be161a86171479ee065827c40705ba1db39294300042a93ca298abc29f2123d5",
+    "RU/RU-412-step_of_wind-result-reloaded.png": "be161a86171479ee065827c40705ba1db39294300042a93ca298abc29f2123d5",
+    "RU/RU-412-step_of_wind-result-reopened.png": "be161a86171479ee065827c40705ba1db39294300042a93ca298abc29f2123d5",
+    "RU/RU-412-step_of_wind_focus-choice-cost.png": "bf87c5038afc29668f0c29efad3490cdca2afa950d210af8044fe14fd5af42de",
+    "RU/RU-412-step_of_wind_focus-choice-help.png": "9cd5598c70b5f1d5d0251daa1420c0b8257b4400ba2e5615d4b26f7344a28aae",
+    "RU/RU-412-step_of_wind_focus-focus-stock.png": "2e0514359aec32765ea5513423aeb3b1319a1864d949049f9f742b955d14d933",
+    "RU/RU-412-step_of_wind_focus-lost-committed-response.png": "8a93a0b06368a2fe1a63192b1d758f273cb57c6c47c6ddeec65d0c2c627f5dd9",
+    "RU/RU-412-step_of_wind_focus-result.png": "89b38c0daf6f8438f7e2be192ebe9bd9b6aa1852fa49f68732a7cd4bd4ff1b59",
+    "RU/RU-412-step_of_wind_focus-result-reloaded.png": "69e1664a12c0d43f36c140b367e918afd66754b9414faeaacd8983265fc0f972",
+    "RU/RU-412-step_of_wind_focus-disengaged-active.png": "69e1664a12c0d43f36c140b367e918afd66754b9414faeaacd8983265fc0f972",
+    "RU/RU-412-step_of_wind_focus-jumpDoubled-active.png": "27fc08f5dd727276016d2475935e4f654006812d99a676158f17780bb7436c05",
+    "RU/RU-412-step_of_wind_focus-result-reopened.png": "27fc08f5dd727276016d2475935e4f654006812d99a676158f17780bb7436c05",
+    "EN/EN-390-cunning_dash-choice-cost.png": "acae925aea0b5a45e07fcc24f2bc853802b26a441f6b6ca2cb19f473b7e4ccdc",
+    "EN/EN-390-cunning_dash-choice-help.png": "bfb260ef758cbe6f08bb559b358765201ecdea01adce259ffedd089da6544c94",
+    "EN/EN-390-cunning_dash-result.png": "261318720783d4b5c127994d6c792b9f5457e613845c9fe91e52ce3a0adfd0f7",
+    "EN/EN-390-cunning_dash-result-reloaded.png": "a21da6d04f8dc7b79c1f29020f483f98e1f6ea8a341ea91bb42512ae9824505b",
+    "EN/EN-390-cunning_dash-result-reopened.png": "a21da6d04f8dc7b79c1f29020f483f98e1f6ea8a341ea91bb42512ae9824505b",
+    "EN/EN-390-cunning_disengage-choice-cost.png": "acae925aea0b5a45e07fcc24f2bc853802b26a441f6b6ca2cb19f473b7e4ccdc",
+    "EN/EN-390-cunning_disengage-choice-help.png": "1705ad377379f69d9afa8d1e301c61347c8d6259fa28baeb9859418762abaa32",
+    "EN/EN-390-cunning_disengage-lost-committed-response.png": "5e7099d336046e15e38ffae32d47c59b294f3d1661b94001f4239d72f7e133e9",
+    "EN/EN-390-cunning_disengage-result.png": "8cac3dfe5996c52b21f4f60515a1e13ecef2698801e9d55b039fa83d0a9275a9",
+    "EN/EN-390-cunning_disengage-result-reloaded.png": "8cac3dfe5996c52b21f4f60515a1e13ecef2698801e9d55b039fa83d0a9275a9",
+    "EN/EN-390-cunning_disengage-disengaged-active.png": "8cac3dfe5996c52b21f4f60515a1e13ecef2698801e9d55b039fa83d0a9275a9",
+    "EN/EN-390-cunning_disengage-result-reopened.png": "8cac3dfe5996c52b21f4f60515a1e13ecef2698801e9d55b039fa83d0a9275a9",
+    "EN/EN-390-patient_defense-choice-cost.png": "883be2015ce7efaa6cfcd898454b738ecb8a40d7078c19de9baccd322dc24068",
+    "EN/EN-390-patient_defense-choice-help.png": "4e4ee570f229e772b1f40a65123641e6c270ff8e769a8d3bb576579fc122079a",
+    "EN/EN-390-patient_defense-focus-stock.png": "e3ea5e0b11a9d8c870dc43f7cf7ec5eecbf45ca378d097daad5f4dbda610b67f",
+    "EN/EN-390-patient_defense-result.png": "135f17350fd323700f42595679a59fde7b8eeb254b42e25b26ca1673a07374f1",
+    "EN/EN-390-patient_defense-result-reloaded.png": "a698cbe362f5dde320fbe7808415f9a2a717b8d34cee12089bd47bdb2ead5f2d",
+    "EN/EN-390-patient_defense-disengaged-active.png": "a698cbe362f5dde320fbe7808415f9a2a717b8d34cee12089bd47bdb2ead5f2d",
+    "EN/EN-390-patient_defense-result-reopened.png": "a698cbe362f5dde320fbe7808415f9a2a717b8d34cee12089bd47bdb2ead5f2d",
+    "EN/EN-390-patient_defense_focus-choice-cost.png": "883be2015ce7efaa6cfcd898454b738ecb8a40d7078c19de9baccd322dc24068",
+    "EN/EN-390-patient_defense_focus-choice-help.png": "2ecba8d7b6233d5efa5b2246eab924e448d7dc9f154dc69b681de1223e3aea31",
+    "EN/EN-390-patient_defense_focus-focus-stock.png": "e3ea5e0b11a9d8c870dc43f7cf7ec5eecbf45ca378d097daad5f4dbda610b67f",
+    "EN/EN-390-patient_defense_focus-result.png": "ac707f9e1db70df64797aeea4080786bd6b1f6460acbee9db1388af330f1adc2",
+    "EN/EN-390-patient_defense_focus-result-reloaded.png": "8235f85bb77c08b3f5b5eab7cf10788b0aa71302f79b04d550f578769fb4a3d8",
+    "EN/EN-390-patient_defense_focus-disengaged-active.png": "8235f85bb77c08b3f5b5eab7cf10788b0aa71302f79b04d550f578769fb4a3d8",
+    "EN/EN-390-patient_defense_focus-result-reopened.png": "8235f85bb77c08b3f5b5eab7cf10788b0aa71302f79b04d550f578769fb4a3d8",
+    "EN/EN-390-step_of_wind-choice-cost.png": "c86aa442582554faabd6ebd59163a7589a64b62a04e1d6da83a79a188761c67a",
+    "EN/EN-390-step_of_wind-choice-help.png": "e5a210054441c1beea8c2577426597f0161da612f92546589b73b039227639ab",
+    "EN/EN-390-step_of_wind-focus-stock.png": "03bb233d3d88ad508772d2d517f2a07243f8519421ab81fafd7cfc65121090ef",
+    "EN/EN-390-step_of_wind-result.png": "4344af986906bc0dd4d462a62b030c5c809792850b2bef10ebe3b5cdaa351a23",
+    "EN/EN-390-step_of_wind-result-reloaded.png": "496017705ea96ab49b0fbc840149d5d3820dc44618eb29bea5241496791a15c0",
+    "EN/EN-390-step_of_wind-result-reopened.png": "496017705ea96ab49b0fbc840149d5d3820dc44618eb29bea5241496791a15c0",
+    "EN/EN-390-step_of_wind_focus-choice-cost.png": "99038608db354ee0519bd9b5096ede329199e50c8510998a0c3edfb9d6c4e419",
+    "EN/EN-390-step_of_wind_focus-choice-help.png": "7b14e1ae5bc3abf003f81101ef9119a05be02181279f7df6c4fa52124973debe",
+    "EN/EN-390-step_of_wind_focus-focus-stock.png": "2627f84de05a0136abccc5ae343524df29f0cc140bfcf35a44d22d9a0df4be47",
+    "EN/EN-390-step_of_wind_focus-lost-committed-response.png": "c9a2bf6d492ad147e7eeadcaa399c0e9a01231e28a81f63b514f2eb3256f69df",
+    "EN/EN-390-step_of_wind_focus-result.png": "dcb04d3518093fd6f8bfe19c9b6b9550f168d73a76294e3dc8a8aedcee183418",
+    "EN/EN-390-step_of_wind_focus-result-reloaded.png": "dcb04d3518093fd6f8bfe19c9b6b9550f168d73a76294e3dc8a8aedcee183418",
+    "EN/EN-390-step_of_wind_focus-disengaged-active.png": "dcb04d3518093fd6f8bfe19c9b6b9550f168d73a76294e3dc8a8aedcee183418",
+    "EN/EN-390-step_of_wind_focus-jumpDoubled-active.png": "2e0f91eb19929370be24877c0689e9db4624f0939b5b3f86b12577980385084f",
+    "EN/EN-390-step_of_wind_focus-result-reopened.png": "2e0f91eb19929370be24877c0689e9db4624f0939b5b3f86b12577980385084f",
+    "EN/EN-412-cunning_dash-choice-cost.png": "d95a85267f29d52b7786ed1a33eaf63511f8735bbc05eed9c580377475fabed6",
+    "EN/EN-412-cunning_dash-choice-help.png": "3f58bfa9f3b92636d3b389e1d43fe2b9386cd645d21a3ec85acfba6307a8df1a",
+    "EN/EN-412-cunning_dash-result.png": "9eb409037a5072a9f2b51a21d562d037f9a1b7d49e7299099056baf94c3b9bb1",
+    "EN/EN-412-cunning_dash-result-reloaded.png": "9eb409037a5072a9f2b51a21d562d037f9a1b7d49e7299099056baf94c3b9bb1",
+    "EN/EN-412-cunning_dash-result-reopened.png": "9eb409037a5072a9f2b51a21d562d037f9a1b7d49e7299099056baf94c3b9bb1",
+    "EN/EN-412-cunning_disengage-choice-cost.png": "d95a85267f29d52b7786ed1a33eaf63511f8735bbc05eed9c580377475fabed6",
+    "EN/EN-412-cunning_disengage-choice-help.png": "c0801461b9f3621fa4487792c3c5369dbbce517b46e376c745e88e464753ac93",
+    "EN/EN-412-cunning_disengage-lost-committed-response.png": "09bf3c6ee1a4ee60067036fc6a81ab00a130e4c9c01cc58c3106b88e7a67be91",
+    "EN/EN-412-cunning_disengage-result.png": "6184078924fe75e76284e3d07cedd842bf69c42c65c4c4db5750ab88115435b6",
+    "EN/EN-412-cunning_disengage-result-reloaded.png": "6184078924fe75e76284e3d07cedd842bf69c42c65c4c4db5750ab88115435b6",
+    "EN/EN-412-cunning_disengage-disengaged-active.png": "6184078924fe75e76284e3d07cedd842bf69c42c65c4c4db5750ab88115435b6",
+    "EN/EN-412-cunning_disengage-result-reopened.png": "6184078924fe75e76284e3d07cedd842bf69c42c65c4c4db5750ab88115435b6",
+    "EN/EN-412-patient_defense-choice-cost.png": "7e5ab06b1315f0b9620df778f207d73e6fd38f8d9f0922368c0bb20b536d6c82",
+    "EN/EN-412-patient_defense-choice-help.png": "14b5db1c0f8cf4d826cab4f1afa7d8040515e7fd21ffe751f278b375076957e2",
+    "EN/EN-412-patient_defense-focus-stock.png": "25e6d7ad9a6e8b1983f75240eb76cb6dfe811473f732b1684aa7d1b424799ebe",
+    "EN/EN-412-patient_defense-result.png": "b4d277f37e7983d9f4ef2d32dd340951d57117abbb239baa0c1e2b3aec23f92d",
+    "EN/EN-412-patient_defense-result-reloaded.png": "b4d277f37e7983d9f4ef2d32dd340951d57117abbb239baa0c1e2b3aec23f92d",
+    "EN/EN-412-patient_defense-disengaged-active.png": "b4d277f37e7983d9f4ef2d32dd340951d57117abbb239baa0c1e2b3aec23f92d",
+    "EN/EN-412-patient_defense-result-reopened.png": "b4d277f37e7983d9f4ef2d32dd340951d57117abbb239baa0c1e2b3aec23f92d",
+    "EN/EN-412-patient_defense_focus-choice-cost.png": "7e5ab06b1315f0b9620df778f207d73e6fd38f8d9f0922368c0bb20b536d6c82",
+    "EN/EN-412-patient_defense_focus-choice-help.png": "2d77456f46e764b56cf7bd43c882a1ac8e11e37311a78fcb98ee08d9f42d1f68",
+    "EN/EN-412-patient_defense_focus-focus-stock.png": "25e6d7ad9a6e8b1983f75240eb76cb6dfe811473f732b1684aa7d1b424799ebe",
+    "EN/EN-412-patient_defense_focus-result.png": "c96eabc69edc8009b4b032df107c615cb881422eea56c226985088c9d7c9e614",
+    "EN/EN-412-patient_defense_focus-result-reloaded.png": "c96eabc69edc8009b4b032df107c615cb881422eea56c226985088c9d7c9e614",
+    "EN/EN-412-patient_defense_focus-disengaged-active.png": "c96eabc69edc8009b4b032df107c615cb881422eea56c226985088c9d7c9e614",
+    "EN/EN-412-patient_defense_focus-result-reopened.png": "c96eabc69edc8009b4b032df107c615cb881422eea56c226985088c9d7c9e614",
+    "EN/EN-412-step_of_wind-choice-cost.png": "9f38d4e8c29d1d401587556d34eedb8097844790fb39b928f9911ab81706298f",
+    "EN/EN-412-step_of_wind-choice-help.png": "5ccf5d09dbe11edbf44e8c06b1933e7011bf79755b6fb79fddba8643a30ea2cf",
+    "EN/EN-412-step_of_wind-focus-stock.png": "17dcbb25333d104ec0859c1b690489b73da6aa3413d26918bcf7ebb633fd6db8",
+    "EN/EN-412-step_of_wind-result.png": "3a14185a138091ecb278aafde49d7a6fe7e45b44d5ab36dc82380d898d61cfe1",
+    "EN/EN-412-step_of_wind-result-reloaded.png": "3a14185a138091ecb278aafde49d7a6fe7e45b44d5ab36dc82380d898d61cfe1",
+    "EN/EN-412-step_of_wind-result-reopened.png": "3a14185a138091ecb278aafde49d7a6fe7e45b44d5ab36dc82380d898d61cfe1",
+    "EN/EN-412-step_of_wind_focus-choice-cost.png": "8242660acf1e814a3fa4d8b469a64eef41044c0824b70c7f06335320b5eb1b90",
+    "EN/EN-412-step_of_wind_focus-choice-help.png": "2619a4b961b12910684b8b1a66a6b8bc8f3539ee96662b8a9d8a3dbd3ee29744",
+    "EN/EN-412-step_of_wind_focus-focus-stock.png": "b2708acdbb8770834ff6bb6582153e61bdf3233584343f9afd77f19f72bb66a4",
+    "EN/EN-412-step_of_wind_focus-lost-committed-response.png": "09bf3c6ee1a4ee60067036fc6a81ab00a130e4c9c01cc58c3106b88e7a67be91",
+    "EN/EN-412-step_of_wind_focus-result.png": "a5bc5ed852823dff25dc29c61f1d423d16a87aa9c306dfac2b148fb0f1427c02",
+    "EN/EN-412-step_of_wind_focus-result-reloaded.png": "a5bc5ed852823dff25dc29c61f1d423d16a87aa9c306dfac2b148fb0f1427c02",
+    "EN/EN-412-step_of_wind_focus-disengaged-active.png": "a5bc5ed852823dff25dc29c61f1d423d16a87aa9c306dfac2b148fb0f1427c02",
+    "EN/EN-412-step_of_wind_focus-jumpDoubled-active.png": "1be13c68faeee876f4c848b0134b98a3a3c46b84867d559afd40980e4a1c8b3b",
+    "EN/EN-412-step_of_wind_focus-result-reopened.png": "1be13c68faeee876f4c848b0134b98a3a3c46b84867d559afd40980e4a1c8b3b"
+  },
+  "tests": {
+    "jvm": 1524,
+    "modules": {
+      "arch-tests": 23,
+      "observer-projection": 12,
+      "server-app": 918,
+      "core-rules": 221,
+      "ai-director": 154,
+      "catalog-store": 182,
+      "world-skin": 14
+    },
+    "distributionModes": 2,
+    "semanticRecall": true,
+    "scriptedTidesSteps": 25,
+    "mobile": 480,
+    "lan": 64,
+    "i18n": 46
+  },
+  "live": [
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "RU",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 4.6
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 4.01
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 4.03
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 4.07
+        },
+        {
+          "index": 4,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.32
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "verifiedRevisions": 19
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "lang": "RU",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.09
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.96
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 7.47
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.26
+        },
+        {
+          "index": 4,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.89
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "verifiedRevisions": 19
+    },
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "EN",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 2.94
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.54
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.71
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.33
+        },
+        {
+          "index": 4,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 3.59
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "verifiedRevisions": 18
+    },
+    {
+      "provider": "cluster",
+      "model": "qwen3-4b-q4-k-m",
+      "lang": "EN",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.79
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.65
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 6.36
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 5.34
+        },
+        {
+          "index": 4,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 4.68
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "verifiedRevisions": 18
+    }
+  ],
+  "browser": [
+    {
+      "locale": "RU",
+      "order": "CUNNING_DASH",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 60,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-cunning_dash-choice-cost.png",
+        "RU-390-cunning_dash-choice-help.png",
+        "RU-390-cunning_dash-result.png",
+        "RU-390-cunning_dash-result-reloaded.png",
+        "RU-390-cunning_dash-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "077963947b335e0cb441ee2705fea166105cf7db42fe84f0e65b1fa14992d3ea",
+        "eventCount": 12,
+        "eventTrailSha256": "6419d7780e6ee9f6b87ff1b789854edbf251c18ccb561160d9a075633ec55e77",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "CUNNING_DISENGAGE",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 30,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-cunning_disengage-choice-cost.png",
+        "RU-390-cunning_disengage-choice-help.png",
+        "RU-390-cunning_disengage-lost-committed-response.png",
+        "RU-390-cunning_disengage-result.png",
+        "RU-390-cunning_disengage-result-reloaded.png",
+        "RU-390-cunning_disengage-disengaged-active.png",
+        "RU-390-cunning_disengage-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "4dbafb5adad6cb27983bcdc74c5c7bb8ca8481c58fad17fdd263802604b8e4c6",
+        "eventCount": 12,
+        "eventTrailSha256": "0d869f08d47c3a79d05e560c53932517c6a06fa99f4b810a87edabcc857ff589",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "PATIENT_DEFENSE",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-patient_defense-choice-cost.png",
+        "RU-390-patient_defense-choice-help.png",
+        "RU-390-patient_defense-focus-stock.png",
+        "RU-390-patient_defense-result.png",
+        "RU-390-patient_defense-result-reloaded.png",
+        "RU-390-patient_defense-disengaged-active.png",
+        "RU-390-patient_defense-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "f9ace5b08d307df6ba6d2151d1b7ff5d55c1555c401d99a606e233e91a2c1468",
+        "eventCount": 12,
+        "eventTrailSha256": "0168aa0ebdfdf64d4d996478275691a4e8e1c345c0f170b4405b735ff389b4a2",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "PATIENT_DEFENSE_FOCUS",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-patient_defense_focus-choice-cost.png",
+        "RU-390-patient_defense_focus-choice-help.png",
+        "RU-390-patient_defense_focus-focus-stock.png",
+        "RU-390-patient_defense_focus-result.png",
+        "RU-390-patient_defense_focus-result-reloaded.png",
+        "RU-390-patient_defense_focus-disengaged-active.png",
+        "RU-390-patient_defense_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "b39cb678d149806fc3bb8a3315f7ab9ef3175a8ff86713d7cc1daac71abc641f",
+        "eventCount": 12,
+        "eventTrailSha256": "81ec68a9ff0966346e32ef5177263e3ae68a6fbca8ae0b15ef9bebc948164041",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "STEP_OF_WIND",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-step_of_wind-choice-cost.png",
+        "RU-390-step_of_wind-choice-help.png",
+        "RU-390-step_of_wind-focus-stock.png",
+        "RU-390-step_of_wind-result.png",
+        "RU-390-step_of_wind-result-reloaded.png",
+        "RU-390-step_of_wind-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "f687dc6fa89796d58ee76c11db6716f418b2b5235a3a137039f41ebd17c068d0",
+        "eventCount": 12,
+        "eventTrailSha256": "718eb29915b19f793b2e59fae7c30e1bdafa3731458a7dfba7d8e339348d0b90",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "STEP_OF_WIND_FOCUS",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": true,
+        "jumpDoubled": true,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-390-step_of_wind_focus-choice-cost.png",
+        "RU-390-step_of_wind_focus-choice-help.png",
+        "RU-390-step_of_wind_focus-focus-stock.png",
+        "RU-390-step_of_wind_focus-lost-committed-response.png",
+        "RU-390-step_of_wind_focus-result.png",
+        "RU-390-step_of_wind_focus-result-reloaded.png",
+        "RU-390-step_of_wind_focus-disengaged-active.png",
+        "RU-390-step_of_wind_focus-jumpDoubled-active.png",
+        "RU-390-step_of_wind_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "d3f5cd886091966c7417388e6b4a7cef467e39505709d3d726b3d29e9e69df0c",
+        "eventCount": 12,
+        "eventTrailSha256": "b72802a2be2a978a4f31a69d515c3a438f8bd4084cebeda0bd4d02201064b1a4",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "CUNNING_DASH",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 60,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-cunning_dash-choice-cost.png",
+        "RU-412-cunning_dash-choice-help.png",
+        "RU-412-cunning_dash-result.png",
+        "RU-412-cunning_dash-result-reloaded.png",
+        "RU-412-cunning_dash-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "da0d8cd0cdbfab922e6ca0cc1993fd162dd5bb128cfc096aee4728dce0183aab",
+        "eventCount": 12,
+        "eventTrailSha256": "eecbb90ec3b8404feb117c9ef48eaf81c5f2e357f966ca2ae11c2bd00ce25806",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "CUNNING_DISENGAGE",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 30,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-cunning_disengage-choice-cost.png",
+        "RU-412-cunning_disengage-choice-help.png",
+        "RU-412-cunning_disengage-lost-committed-response.png",
+        "RU-412-cunning_disengage-result.png",
+        "RU-412-cunning_disengage-result-reloaded.png",
+        "RU-412-cunning_disengage-disengaged-active.png",
+        "RU-412-cunning_disengage-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "c5d383788d2ba417f698227ab510c3b582fac2393ec8a934d391f89d5d20d946",
+        "eventCount": 12,
+        "eventTrailSha256": "a57f257c6a0f1b13d57c8d23052f33bd7467099b1847f959687088b49e60769d",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "PATIENT_DEFENSE",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-patient_defense-choice-cost.png",
+        "RU-412-patient_defense-choice-help.png",
+        "RU-412-patient_defense-focus-stock.png",
+        "RU-412-patient_defense-result.png",
+        "RU-412-patient_defense-result-reloaded.png",
+        "RU-412-patient_defense-disengaged-active.png",
+        "RU-412-patient_defense-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "7e5ad67b4feb462fddcf7df7d77f31eacbf9e8781d085ef4afcfd5dc26eac8a2",
+        "eventCount": 12,
+        "eventTrailSha256": "366679e851b6a82873fa2d904838802ce3ace9be426c95ba846adf64f792b722",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "PATIENT_DEFENSE_FOCUS",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-patient_defense_focus-choice-cost.png",
+        "RU-412-patient_defense_focus-choice-help.png",
+        "RU-412-patient_defense_focus-focus-stock.png",
+        "RU-412-patient_defense_focus-result.png",
+        "RU-412-patient_defense_focus-result-reloaded.png",
+        "RU-412-patient_defense_focus-disengaged-active.png",
+        "RU-412-patient_defense_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "db24a54e71c7a92dfbc1fd6b9528e708ee53112175f1c79d279e242df05b04cc",
+        "eventCount": 12,
+        "eventTrailSha256": "4751011b1afd9faba20627b84e4fc17ee658093494b07e14922c1fa3d980a6a7",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "STEP_OF_WIND",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-step_of_wind-choice-cost.png",
+        "RU-412-step_of_wind-choice-help.png",
+        "RU-412-step_of_wind-focus-stock.png",
+        "RU-412-step_of_wind-result.png",
+        "RU-412-step_of_wind-result-reloaded.png",
+        "RU-412-step_of_wind-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "b968a254140b8a844eebb69cd1309c82aea21e516db19a6d6ee22810ae717d23",
+        "eventCount": 12,
+        "eventTrailSha256": "7eece272986225d817820bdec9172d3adb77503fea06648b3cad9f27c1d68e5b",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "RU",
+      "order": "STEP_OF_WIND_FOCUS",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": true,
+        "jumpDoubled": true,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "RU-412-step_of_wind_focus-choice-cost.png",
+        "RU-412-step_of_wind_focus-choice-help.png",
+        "RU-412-step_of_wind_focus-focus-stock.png",
+        "RU-412-step_of_wind_focus-lost-committed-response.png",
+        "RU-412-step_of_wind_focus-result.png",
+        "RU-412-step_of_wind_focus-result-reloaded.png",
+        "RU-412-step_of_wind_focus-disengaged-active.png",
+        "RU-412-step_of_wind_focus-jumpDoubled-active.png",
+        "RU-412-step_of_wind_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "468020c940045d84f2fbf7f0f5a392713546890ee7a4469dc7c7e5cc06217725",
+        "eventCount": 12,
+        "eventTrailSha256": "23d2015ad7dff9965c9f25cc1d265ed9b21bc0e61facc36649ae276040aa02a2",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "CUNNING_DASH",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 60,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-cunning_dash-choice-cost.png",
+        "EN-390-cunning_dash-choice-help.png",
+        "EN-390-cunning_dash-result.png",
+        "EN-390-cunning_dash-result-reloaded.png",
+        "EN-390-cunning_dash-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "4324f07d20126020bccd1cb5ac1d882835c1aff273412586c8f61a83cef59672",
+        "eventCount": 12,
+        "eventTrailSha256": "5008982afc9c0d1bb5d32841c90e6f311565b4b1a9e500fafee94722c336579f",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "CUNNING_DISENGAGE",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 30,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-cunning_disengage-choice-cost.png",
+        "EN-390-cunning_disengage-choice-help.png",
+        "EN-390-cunning_disengage-lost-committed-response.png",
+        "EN-390-cunning_disengage-result.png",
+        "EN-390-cunning_disengage-result-reloaded.png",
+        "EN-390-cunning_disengage-disengaged-active.png",
+        "EN-390-cunning_disengage-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "095541a87766ea978e43e2e73dd19977f21faa508e5ad779fd05df65448f8b40",
+        "eventCount": 12,
+        "eventTrailSha256": "cd512123a70077eee215418ee0e3d0a059164b9c78092801bda02893187d261b",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "PATIENT_DEFENSE",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-patient_defense-choice-cost.png",
+        "EN-390-patient_defense-choice-help.png",
+        "EN-390-patient_defense-focus-stock.png",
+        "EN-390-patient_defense-result.png",
+        "EN-390-patient_defense-result-reloaded.png",
+        "EN-390-patient_defense-disengaged-active.png",
+        "EN-390-patient_defense-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "6e84c1287a19f39666200f103a25f3aa2cf35cd13b028fa1cadba89dbe5f5af8",
+        "eventCount": 12,
+        "eventTrailSha256": "5335c530faf4a7778532ee80cdd05e08cd7d3d017efb36cf7a78096a1b9c09d8",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "PATIENT_DEFENSE_FOCUS",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-patient_defense_focus-choice-cost.png",
+        "EN-390-patient_defense_focus-choice-help.png",
+        "EN-390-patient_defense_focus-focus-stock.png",
+        "EN-390-patient_defense_focus-result.png",
+        "EN-390-patient_defense_focus-result-reloaded.png",
+        "EN-390-patient_defense_focus-disengaged-active.png",
+        "EN-390-patient_defense_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "8051ef3b6d207ea0bbd3ff82a3281604d6750e3776e4bf2afe196871189ddc15",
+        "eventCount": 12,
+        "eventTrailSha256": "49f0eb42ed7f861afff8c0429df60953cc3c114337a43db2383273bdf96249da",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "STEP_OF_WIND",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-step_of_wind-choice-cost.png",
+        "EN-390-step_of_wind-choice-help.png",
+        "EN-390-step_of_wind-focus-stock.png",
+        "EN-390-step_of_wind-result.png",
+        "EN-390-step_of_wind-result-reloaded.png",
+        "EN-390-step_of_wind-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "650ca0926a70c16400266660cbc9cddb45d59ab222dfadf85d0446344b17e3f0",
+        "eventCount": 12,
+        "eventTrailSha256": "4ec88005e14a91fbdb65b4f797268bb474edbf176e1ca01583b674a8f51b1545",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "STEP_OF_WIND_FOCUS",
+      "width": 390,
+      "height": 844,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": true,
+        "jumpDoubled": true,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-390-step_of_wind_focus-choice-cost.png",
+        "EN-390-step_of_wind_focus-choice-help.png",
+        "EN-390-step_of_wind_focus-focus-stock.png",
+        "EN-390-step_of_wind_focus-lost-committed-response.png",
+        "EN-390-step_of_wind_focus-result.png",
+        "EN-390-step_of_wind_focus-result-reloaded.png",
+        "EN-390-step_of_wind_focus-disengaged-active.png",
+        "EN-390-step_of_wind_focus-jumpDoubled-active.png",
+        "EN-390-step_of_wind_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "8469a6bcb5aa7b142ca2120184fc5028ee8ba21c94767ba9fde1a1a9b0ebd659",
+        "eventCount": 12,
+        "eventTrailSha256": "95be39f2f938cab2c97a302823acb2422c1889a9cd961b751374c8e0ef74cbf9",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "CUNNING_DASH",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 60,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-cunning_dash-choice-cost.png",
+        "EN-412-cunning_dash-choice-help.png",
+        "EN-412-cunning_dash-result.png",
+        "EN-412-cunning_dash-result-reloaded.png",
+        "EN-412-cunning_dash-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "5f95753b87016849e26105c66a04a7eec6ab3959fb67011e443d7765e924db7c",
+        "eventCount": 12,
+        "eventTrailSha256": "f49638a67d5cb4c0c50b0b4e35ee948b7a60f981d37afbbb195ce7f1af090a17",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "CUNNING_DISENGAGE",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 30,
+        "movementAfter": 30,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-cunning_disengage-choice-cost.png",
+        "EN-412-cunning_disengage-choice-help.png",
+        "EN-412-cunning_disengage-lost-committed-response.png",
+        "EN-412-cunning_disengage-result.png",
+        "EN-412-cunning_disengage-result-reloaded.png",
+        "EN-412-cunning_disengage-disengaged-active.png",
+        "EN-412-cunning_disengage-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "6ac547b508d6dbcb5d3fdbca3660045a66ab27c94bff4c4070104b73c8ee07b1",
+        "eventCount": 12,
+        "eventTrailSha256": "dd291a0489a87dfa29c8c9cb8121e3bd558df298c2f88f37ad54c02ebfeeda5a",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "PATIENT_DEFENSE",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-patient_defense-choice-cost.png",
+        "EN-412-patient_defense-choice-help.png",
+        "EN-412-patient_defense-focus-stock.png",
+        "EN-412-patient_defense-result.png",
+        "EN-412-patient_defense-result-reloaded.png",
+        "EN-412-patient_defense-disengaged-active.png",
+        "EN-412-patient_defense-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "d585e3ed4318a7861e7029e76316243eb51bde69363eca4fb5b486373b79a119",
+        "eventCount": 12,
+        "eventTrailSha256": "52d3404a4481acbb4fef78b118d30e8d8d01ead22dd1d046fc93d43d5e07ba04",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "PATIENT_DEFENSE_FOCUS",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 40,
+        "disengaged": true,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-patient_defense_focus-choice-cost.png",
+        "EN-412-patient_defense_focus-choice-help.png",
+        "EN-412-patient_defense_focus-focus-stock.png",
+        "EN-412-patient_defense_focus-result.png",
+        "EN-412-patient_defense_focus-result-reloaded.png",
+        "EN-412-patient_defense_focus-disengaged-active.png",
+        "EN-412-patient_defense_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "a1366174b427e64d048c3db39b540a1240671852e7e6a0f223ab638e1d961748",
+        "eventCount": 12,
+        "eventTrailSha256": "c27850d0c28b70bd63b82c5eaadc9ff5469ef8834bfca1ebdd43ccef17a7d5dc",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "STEP_OF_WIND",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": false,
+      "doubleTap": true,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 0,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": false,
+        "jumpDoubled": false,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-step_of_wind-choice-cost.png",
+        "EN-412-step_of_wind-choice-help.png",
+        "EN-412-step_of_wind-focus-stock.png",
+        "EN-412-step_of_wind-result.png",
+        "EN-412-step_of_wind-result-reloaded.png",
+        "EN-412-step_of_wind-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "f6a5cb2ce92b98dd376370fca0e969d80628b101f3b54ade902925d92c6efd70",
+        "eventCount": 12,
+        "eventTrailSha256": "41529f207c2974f66bdbdbbed98dbb2eebb852d2d342c4bb897d3ac06ddfb836",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    },
+    {
+      "locale": "EN",
+      "order": "STEP_OF_WIND_FOCUS",
+      "width": 412,
+      "height": 915,
+      "lostCommittedReply": true,
+      "doubleTap": false,
+      "exactReceipt": true,
+      "reload": true,
+      "reopened": true,
+      "effects": {
+        "focusSpent": 1,
+        "bonusSpent": 1,
+        "actionPreserved": true,
+        "reactionPreserved": true,
+        "movementBefore": 40,
+        "movementAfter": 80,
+        "disengaged": true,
+        "jumpDoubled": true,
+        "noDice": true
+      },
+      "modelCalls": 0,
+      "mixedLocale": false,
+      "screenshots": [
+        "EN-412-step_of_wind_focus-choice-cost.png",
+        "EN-412-step_of_wind_focus-choice-help.png",
+        "EN-412-step_of_wind_focus-focus-stock.png",
+        "EN-412-step_of_wind_focus-lost-committed-response.png",
+        "EN-412-step_of_wind_focus-result.png",
+        "EN-412-step_of_wind_focus-result-reloaded.png",
+        "EN-412-step_of_wind_focus-disengaged-active.png",
+        "EN-412-step_of_wind_focus-jumpDoubled-active.png",
+        "EN-412-step_of_wind_focus-result-reopened.png"
+      ],
+      "sqlite": {
+        "payloadSha256": "229f75bd8bb03f2258cab33ae24bc088a7b12eaa631887ec7c367f5517bf46e3",
+        "eventCount": 12,
+        "eventTrailSha256": "e9c344bd42f0e5d022a451e00d3cabdca3f3bca6f5f8670cdc90abe741283fb2",
+        "integrity": true,
+        "foreignKeys": true
+      }
+    }
+  ],
+  "flow": {
+    "RU": {
+      "provider": "SCRIPTED",
+      "calls": 24,
+      "branches": [
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "SHORT",
+          "focusRestored": 2,
+          "reconstructedRevisions": 24,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "LONG",
+          "focusRestored": 2,
+          "reconstructedRevisions": 23,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 60.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 90.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DISENGAGE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 30.0
+        }
+      ]
+    },
+    "EN": {
+      "provider": "SCRIPTED",
+      "calls": 24,
+      "branches": [
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "PATIENT_DEFENSE_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "SHORT",
+          "focusRestored": 2,
+          "reconstructedRevisions": 24,
+          "movement": 40.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "depletedFocusRejectsPaidKeepsFree": true,
+          "nextTurnExpiresFlags": true,
+          "restFromEmpty": "LONG",
+          "focusRestored": 2,
+          "reconstructedRevisions": 23,
+          "movement": 80.0
+        },
+        {
+          "hero": "MONK",
+          "order": "STEP_OF_WIND_FOCUS",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 120.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 60.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DASH",
+          "stacked": true,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 14,
+          "movement": 90.0
+        },
+        {
+          "hero": "ROGUE",
+          "order": "CUNNING_DISENGAGE",
+          "stacked": false,
+          "exactRetryAndRestart": true,
+          "staleRejected": true,
+          "reconstructedRevisions": 13,
+          "movement": 30.0
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "off": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "gm": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "architect": {
+      "equivalent": true,
+      "dispatchCount": 13
+    },
+    "both": {
+      "equivalent": true,
+      "dispatchCount": 13
+    }
+  }
+}

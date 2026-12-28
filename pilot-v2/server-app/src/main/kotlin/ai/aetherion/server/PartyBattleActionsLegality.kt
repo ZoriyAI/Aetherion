@@ -21,6 +21,7 @@ internal class PartyBattleActionsLegality(
         sheets[frame.order.current]?.let { sheet ->
             if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
             if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
+            addAll(frame.bonusMovementOrders(sheet, speed(frame)).map { it.name })
         }
         val unit = frame.state.fighters.getValue(frame.order.current)
         if (frame.state.canTakeNonMagicAction(frame.order.current)) {

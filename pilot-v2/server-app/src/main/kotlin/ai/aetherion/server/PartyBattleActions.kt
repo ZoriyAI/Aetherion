@@ -30,6 +30,7 @@ internal class PartyBattleActions(
             BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.STAND.name -> stand(ready)
             BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))
+            in bonusMovementOrders -> ready.bonusMove(sheets.getValue(ready.order.current), choices.speed(ready), BattleOrder.valueOf(key))
             else -> targeted(ready, key.substringBefore(':'), ActorId(key.substringAfter(':')))
         }
     }

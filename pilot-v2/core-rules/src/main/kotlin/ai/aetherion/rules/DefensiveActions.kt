@@ -3,9 +3,10 @@ package ai.aetherion.rules
 import ai.aetherion.domain.ActorId
 
 /** The turn's spent movement survives a Speed reduction that floors the remaining movement at zero. */
-data class TurnMovement(val baseSpeed: Double, val dashes: Int = 0, val spent: Double = 0.0) {
+data class TurnMovement(val baseSpeed: Double, val dashes: Int = 0, val spent: Double = 0.0, val jumpMultiplier: Int = 1) {
     init {
         require(baseSpeed.isFinite() && baseSpeed >= 0 && dashes >= 0 && spent.isFinite() && spent >= 0)
+        require(jumpMultiplier in 1..2)
     }
 }
 
@@ -31,28 +32,32 @@ fun CombatState.isDodging(actor: ActorId): Boolean {
 
 fun CombatEngine.dodge(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
     state.requireDefensiveAction(trigger, baseSpeed)
-    val paid = spendNonMagicAction(state, trigger)
-    val previous = paid.defensiveActions
-    val dodges = if (paid.walkingSpeed(trigger.source, baseSpeed) > 0) {
-        previous.dodges + (trigger.source to baseSpeed)
+    return spendNonMagicAction(state, trigger).grantDodge(trigger.source, baseSpeed)
+}
+
+internal fun CombatState.grantDodge(actor: ActorId, baseSpeed: Double): CombatState {
+    val dodges = if (walkingSpeed(actor, baseSpeed) > 0) {
+        defensiveActions.dodges + (actor to baseSpeed)
     } else {
-        previous.dodges - trigger.source
+        defensiveActions.dodges - actor
     }
-    return paid.copy(defensiveActions = previous.copy(dodges = dodges))
+    return copy(defensiveActions = defensiveActions.copy(dodges = dodges))
 }
 
 fun CombatEngine.dash(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
     state.requireDefensiveAction(trigger, baseSpeed)
-    val actor = trigger.source
-    val unit = state.fighters.getValue(actor)
-    val speed = state.walkingSpeed(actor, baseSpeed)
-    val before = state.defensiveActions.movement[actor] ?: TurnMovement(baseSpeed, spent = (speed - unit.movementLeft).coerceAtLeast(0.0))
+    return spendNonMagicAction(state, trigger).grantDash(trigger.source, baseSpeed)
+}
+
+internal fun CombatState.grantDash(actor: ActorId, baseSpeed: Double): CombatState {
+    val unit = fighters.getValue(actor)
+    val speed = walkingSpeed(actor, baseSpeed)
+    val before = defensiveActions.movement[actor] ?: TurnMovement(baseSpeed, spent = (speed - unit.movementLeft).coerceAtLeast(0.0))
     val allowance = before.copy(baseSpeed = baseSpeed, dashes = Math.incrementExact(before.dashes))
     val left = movementRemaining(speed, allowance)
-    val paid = spendNonMagicAction(state, trigger)
-    return paid.copy(
-        fighters = paid.fighters + (actor to paid.fighters.getValue(actor).copy(movementLeft = left)),
-        defensiveActions = paid.defensiveActions.copy(movement = mapOf(actor to allowance)),
+    return copy(
+        fighters = fighters + (actor to unit.copy(movementLeft = left)),
+        defensiveActions = defensiveActions.copy(movement = mapOf(actor to allowance)),
     )
 }
 

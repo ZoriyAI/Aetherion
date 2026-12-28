@@ -21,9 +21,10 @@ internal class PartyBattle(
     fun start(game: CampaignSessionV2, challenge: PartyChallenge): PartyResult {
         val hp = challenge.opponents.associateWith { game.residents.memories[it]?.health?.hp ?: profile.maximumHp }
         val rolls = mutableListOf<ThrownFace>()
-        val actors = formation(game, challenge, hp)
+        val recorded = challenge.atInitiative(game, engine)
+        val actors = formation(game, recorded, hp)
         val frame = actors.start(engine.recording(rolls))
-        return summary(PartyJournal(challenge, hp, rolls.toList(), emptyList()), actors, frame)
+        return summary(PartyJournal(recorded, hp, rolls.toList(), emptyList()), actors, frame)
     }
 
     fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
@@ -86,7 +87,9 @@ internal class PartyBattle(
         val fighters = linkedMapOf<ActorId, Combatant>()
         party.heroes.forEachIndexed { i, entry ->
             val id = ActorId(entry.initial.hero)
-            val hero = entry.initial.toCombatant(sheets.getValue(id))
+            val sheet = sheets.getValue(id)
+            sheet.requireRecordedSpeed(entry.speed)
+            val hero = entry.initial.toCombatant(sheet)
             fighters[id] = hero.copy(point = anchor.copy(y = anchor.y + offsets[i]))
         }
         party.opponents.forEachIndexed { i, key ->

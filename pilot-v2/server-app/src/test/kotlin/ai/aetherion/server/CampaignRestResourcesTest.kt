@@ -12,19 +12,19 @@ internal class CampaignRestResourcesTest {
 
     @Test
     fun completedShortRestUsesExistingFeaturePolicyWithoutRefreshingActions() {
-        val fresh = ActorRuntimeState.fresh(sheet)
-        val before = fresh.copy(
-            resources = fresh.resources.map { it.copy(left = 0) } + listOf(
-                RuntimePool(Pool.FOCUS, 0, 2),
-                RuntimePool(Pool.RAGE, 0, 2),
-                RuntimePool(Pool.CHANNEL_DIVINITY, 0, 3),
-            ),
-        )
-        val after = CampaignRest.begin(sheet, before, 0, RestKind.SHORT).actor
+        val monk = growthSheet(ClassBasis.MONK)
+        val advanced = growthSheet(ClassBasis.MONK, LevelGain(null, LevelGain.fixedGain(monk)))
+        checkRest(advanced, Pool.FOCUS, 2, 2)
+        checkRest(growthSheet(ClassBasis.BARBARIAN), Pool.RAGE, 2, 1)
+        checkRest(growthSheet(ClassBasis.CLERIC), Pool.CHANNEL_DIVINITY, 3, 1)
+    }
+
+    private fun checkRest(owner: CharacterSheet, pool: Pool, maximum: Int, expected: Int) {
+        val fresh = ActorRuntimeState.fresh(owner)
+        val before = fresh.copy(resources = fresh.resources.map { it.copy(left = 0) } + RuntimePool(pool, 0, maximum))
+        val after = CampaignRest.begin(owner, before, 0, RestKind.SHORT).actor
         val pools = after.resources.associate { it.pool to it.left }
-        assertEquals(2, pools[Pool.FOCUS])
-        assertEquals(1, pools[Pool.RAGE])
-        assertEquals(1, pools[Pool.CHANNEL_DIVINITY])
+        assertEquals(expected, pools[pool])
         listOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION).forEach { assertEquals(0, pools[it]) }
     }
 

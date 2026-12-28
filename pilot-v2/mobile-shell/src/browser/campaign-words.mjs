@@ -1,3 +1,4 @@
+import {mobilityWords} from './campaign-mobility-words.mjs';
 import {orderWords} from './campaign-order-words.mjs';
 import {handsWords} from './campaign-hands-words.mjs';
 import {windWords} from './campaign-wind-words.mjs';
@@ -11,7 +12,7 @@ import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
-  RU: { ...orderWords(0),...windWords.RU,...handsWords.RU,
+  RU: { ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
     SNEAK_ATTACK:'Коварная атака', SKIP_SNEAK:'Без добавочного урона',
     sneakTitle:'Коварная атака',
     sneakHelp:'Вы попали. Добавить урон? Эту способность можно применить один раз за ход.',
@@ -137,7 +138,7 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: { ...orderWords(1),...windWords.EN,...handsWords.EN,
+  EN: { ...mobilityWords.EN,...orderWords(1),...windWords.EN,...handsWords.EN,
     SNEAK_ATTACK:'Sneak Attack', SKIP_SNEAK:'Skip extra damage',
     sneakTitle:'Sneak Attack',
     sneakHelp:'You hit. Add extra damage? You can use this feature once per turn.',

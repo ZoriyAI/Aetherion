@@ -15,6 +15,33 @@ const duel = {
   ACTION_SURGE: ["потратить одно применение Всплеска действий на дополнительное действие, кроме Магии", "spend one use of Action Surge for an extra action other than Magic"],
   SECOND_WIND: ["использовать Второе дыхание, потратив бонусное действие и одно применение", "spend a Bonus Action and one use of Second Wind"],
 };
+const mobility = {
+  "CUNNING_DASH": [
+    "использовать Хитрое действие для Рывка, потратив бонусное действие",
+    "spend a Bonus Action on Cunning Action to Dash"
+  ],
+  "CUNNING_DISENGAGE": [
+    "использовать Хитрое действие для Отхода, потратив бонусное действие",
+    "spend a Bonus Action on Cunning Action to Disengage"
+  ],
+  "PATIENT_DEFENSE": [
+    "использовать Терпеливую оборону для Отхода, потратив бонусное действие без очков сосредоточенности",
+    "spend a Bonus Action on Patient Defense to Disengage without Focus Points"
+  ],
+  "PATIENT_DEFENSE_FOCUS": [
+    "использовать Терпеливую оборону для Отхода и Уклонения, потратив бонусное действие и 1 очко сосредоточенности",
+    "spend a Bonus Action and 1 Focus Point on Patient Defense to Disengage and Dodge"
+  ],
+  "STEP_OF_WIND": [
+    "использовать Поступь ветра для Рывка, потратив бонусное действие без очков сосредоточенности",
+    "spend a Bonus Action on Step of the Wind to Dash without Focus Points"
+  ],
+  "STEP_OF_WIND_FOCUS": [
+    "использовать Поступь ветра для Рывка и Отхода с удвоением дальности прыжков на этот ход, потратив бонусное действие и 1 очко сосредоточенности",
+    "spend a Bonus Action and 1 Focus Point on Step of the Wind to Dash, Disengage, and double jump distance for this turn"
+  ]
+};
+Object.assign(duel,mobility);
 const self = {
   ACTION_SURGE: ["Потратить одно применение Всплеска действий на дополнительное действие, кроме Магии?", "spend one use of Action Surge for an extra action other than Magic"],
   SECOND_WIND: ["Использовать Второе дыхание, потратив бонусное действие и одно применение?", "spend a Bonus Action and one use of Second Wind"],
@@ -24,6 +51,7 @@ const self = {
   STAND: ["Встать, потратив часть перемещения?", "spend movement to stand up"],
   END_TURN: ["Завершить ход?", "end your turn"],
 };
+for(const [key,[ru,en]] of Object.entries(mobility)) self[key]=[ru[0].toUpperCase()+ru.slice(1)+'?',en];
 const aimed = {
   WEAPON: ["Атака оружием", "attack with your weapon"],
   WEAPON_2H: ["Атака оружием двумя руками", "attack with your weapon in two hands"],

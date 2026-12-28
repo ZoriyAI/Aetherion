@@ -104,8 +104,15 @@ internal object DirectorRules {
             if ("STAND" in legal || battle.path("members").any { it.path("prone").asBoolean() }) add("PRONE")
             if (scene.has("influenceTargets")) add("INFLUENCE")
             if ("DEATH_SAVE" in legal) add("DEATH")
+            motionTopic(legal)?.let(::add)
             addAll(listOf("TURN", "ATTACK", "MOVEMENT"))
         }
+    }
+
+    private fun motionTopic(legal: Set<String>): String? = when {
+        "CUNNING_DASH" in legal -> "CUNNING_ACTION"
+        "STEP_OF_WIND" in legal -> "MONK_FOCUS"
+        else -> null
     }
 
     private class Topic(val id: String, val words: Regex, val card: Map<String, String>)

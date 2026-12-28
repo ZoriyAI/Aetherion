@@ -23,7 +23,11 @@ internal class CampaignBattleReducer(
         val ready = frame.copy(healed = null)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
-            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE -> useFeature(ready, order)
+            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE,
+            BattleOrder.CUNNING_DASH, BattleOrder.CUNNING_DISENGAGE,
+            BattleOrder.PATIENT_DEFENSE, BattleOrder.PATIENT_DEFENSE_FOCUS,
+            BattleOrder.STEP_OF_WIND, BattleOrder.STEP_OF_WIND_FOCUS,
+            -> useFeature(ready, order)
             BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
@@ -37,7 +41,7 @@ internal class CampaignBattleReducer(
         BattleOrder.ACTION_SURGE -> frame.actionSurge(sheet)
         BattleOrder.SECOND_WIND -> frame.secondWind(sheet, combat)
         BattleOrder.CURE_SELF -> profile.cure.perform(sheet, frame, combat)
-        else -> error("Expected a self-directed feature or spell")
+        else -> frame.bonusMove(sheet, view.baseSpeed(frame), order)
     }
 
     private fun resolvePending(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {

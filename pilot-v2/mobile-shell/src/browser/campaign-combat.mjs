@@ -1,3 +1,4 @@
+import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs';
 import {sneakOffer} from './campaign-sneak.mjs';
 import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs';
 import {workOffer} from './campaign-work.mjs';
@@ -164,9 +165,11 @@ export function battle(parent, env) {
       + (client.view.runtime?.resources.some(pool => pool.pool === 'ACTION_SURGE') ? ' action-surge-stock' : ''));
     if (action.endsWith('_2H')) control.setAttribute('aria-describedby','versatile-attack-help');
     if (['DASH','DODGE'].includes(order)) {
+      add(parent,'h4',t(order)).id = order + '-title';
       add(parent,'p',t(order + 'Help')).id = order + '-help';
       control.setAttribute('aria-describedby',order + '-help');
     }
+    mobilityAction(parent,control,order,env);
     if (separator >= 0) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       control.className = 'target-order';
@@ -195,6 +198,7 @@ function versatileHelp(parent, combat, {add,t}) {
 function defensiveFacts(parent, combat, env) {
   const {client} = env;
   if (combat.movementLeft !== undefined) fact(parent,'battleMovementLeft',combat.movementLeft,env);
+  mobilityFacts(parent,combat,env);
   if (!combat.dodging) return;
   const name = id => combat.members?.find(member => member.id === id)?.name
     ?? (id === 'npc' ? encounterPerson(client.view,combat) : client.view.company.heroes.find(hero => hero.seat === id).character);

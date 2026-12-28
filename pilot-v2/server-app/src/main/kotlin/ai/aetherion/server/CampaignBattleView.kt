@@ -47,6 +47,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
         if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE)
+        addAll(frame.bonusMovementOrders(sheet, baseSpeed(frame)))
         if (frame.state.canTakeNonMagicAction(frame.order.current)) {
             addAll(attacks(frame))
             add(BattleOrder.DISENGAGE)
@@ -118,6 +119,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
             "legal" to choices, "outcome" to outcome(frame),
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
             (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
-            frame.defenseView(choices, ended(frame)) + frame.surgeView(choices)
+            frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices)
     }
 }

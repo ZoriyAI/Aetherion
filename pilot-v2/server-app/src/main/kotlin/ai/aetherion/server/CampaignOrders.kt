@@ -57,14 +57,15 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             return clarify(state, BattleOrder.END_TURN, language)
         }
         val targets = state.influenceTargets(current.frame, line, current.journal.opponent)
-        val proposal = state.reviewFighterOrder(line, choose(state, current, line, targets))
+        val tactic = state.reviewFighterOrder(line, choose(state, current, line, targets))
+        val proposal = state.reviewBonusOrder(line, tactic)
         state.sneakClarification(line, language)?.let { return it }
         if (proposal != null && proposal in targets) return state.proposeParley(proposal, line)
         return clarify(state, proposal?.let(BattleOrder::valueOf), language)
     }
 
     private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?, language: RuleLanguage): CampaignSessionV2 {
-        val action = battleProposals[proposal]
+        val action = battleProposals[proposal] ?: bonusPhrasesRu[proposal?.name]
         val text = if (language == RuleLanguage.EN) {
             duelClarificationEn(proposal)
         } else if (action == null) {

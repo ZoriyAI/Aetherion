@@ -42,8 +42,9 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         require(actor.currentHp > 0 && speed >= 0)
         val faces = mutableListOf<ThrownFace>()
         require(resident == null || resident.maxHp == profile.maximumHp && resident.instanceId == opponent.instance)
-        val initial = profile.initial(sheet, actor, speed, recording(faces), resident?.hp)
-        return outcome(sheet, BattleJournal(actor, speed, faces.toList(), emptyList(), resident?.hp, opponent), initial, faces)
+        val recordedSpeed = sheet.openingSpeed(speed)
+        val initial = profile.initial(sheet, actor, recordedSpeed, recording(faces), resident?.hp)
+        return outcome(sheet, BattleJournal(actor, recordedSpeed, faces.toList(), emptyList(), resident?.hp, opponent), initial, faces)
     }
 
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
@@ -67,6 +68,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     }
 
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
+        sheet.requireRecordedSpeed(journal.speed)
         var frame = replayFaces(journal.initiative) { profile.initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         var previous: BattleDecision? = null
         journal.decisions.forEach { decision ->

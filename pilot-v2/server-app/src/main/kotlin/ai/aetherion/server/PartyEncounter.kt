@@ -73,7 +73,7 @@ internal fun CampaignSessionV2.validateRally() {
     require(base.phase in setOf(CampaignPhase.PLAY, CampaignPhase.HANDOFF) && base.active == call.waiting.first())
     require(base.pending == null && rest == null && activity == null)
     require(call.waiting.all { (actors[it]?.currentHp ?: 0) > 0 })
-    require(call.challenge.heroes.all { it.initial == actors[it.initial.hero] })
+    require(call.challenge.heroes.all { it.initial == actors[it.initial.hero] && it.speed in setOf(30, 35) })
     require(call.challenge.opponents.all { it in residents.available() && !residents.ambiguous(base.story.world, it) })
 }
 

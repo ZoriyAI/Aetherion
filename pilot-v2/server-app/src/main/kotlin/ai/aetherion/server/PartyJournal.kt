@@ -6,7 +6,7 @@ import ai.aetherion.domain.ActorId
 @JvmRecord
 internal data class PartyHero(val initial: ActorRuntimeState, val speed: Int) {
     init {
-        require(initial.currentHp > 0 && speed in setOf(30, 35))
+        require(initial.currentHp > 0 && speed in setOf(30, 35, 40, 45))
     }
 }
 
@@ -90,7 +90,7 @@ internal data class PartyResult(
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal, "outcome" to outcome?.name, "healed" to frame.healed,
-        ) + spellResult() + frame.defenseView(legal, outcome != null) + frame.surgeView(legal) +
+        ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) }
     }
 

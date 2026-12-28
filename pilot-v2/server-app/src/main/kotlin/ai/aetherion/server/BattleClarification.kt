@@ -12,7 +12,7 @@ private val selfOrdersEn = mapOf(
     "DODGE" to "take the Dodge action",
     "STAND" to "spend movement to stand up",
     "END_TURN" to "end your turn",
-)
+) + bonusPhrasesEn
 
 private val duelOrdersEn = mapOf(
     "STRIKE" to "make an Unarmed Strike",
