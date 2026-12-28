@@ -1,0 +1,120 @@
+{
+  "sourceCommit": "06553f890d9c8428d61e57659125a8895a2ea9ef",
+  "sourceWithAdditionalTest": "795ffe1362854a3ab360656c92f849f938421991",
+  "testSha256": "6e5a1165ee772cf2b7a86151ba4ef1a6041841ae61d71e6922ce03aeb9307539",
+  "serverJar": "d10a3bcaf00a3dec0c71f62b67358a2952405ece60d7f2ec4683ac9c9a185c51",
+  "physicalPhone": false,
+  "humanAcceptance": false,
+  "mobile": 512,
+  "runs": [
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "RU",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 38.23
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 29.64
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 38.13
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 35.39
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    },
+    {
+      "provider": "local",
+      "model": "qwen3:4b-instruct",
+      "lang": "EN",
+      "cases": [
+        {
+          "index": 0,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 37.08
+        },
+        {
+          "index": 1,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 34.85
+        },
+        {
+          "index": 2,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 41.1
+        },
+        {
+          "index": 3,
+          "unchanged": true,
+          "localized": true,
+          "seconds": 31.78
+        }
+      ],
+      "refusalPreserved": true,
+      "refusalLocalized": true,
+      "explicitSpend": true,
+      "calls": [
+        "GM",
+        "GM",
+        "GM",
+        "GM",
+        "TACTIC"
+      ],
+      "restartExact": true,
+      "firstStrikeRevision": 17,
+      "secondStrikeNoExtraSpend": true,
+      "secondStrikeRevision": 18,
+      "sourceUnchanged": true,
+      "verifiedRevisions": 18
+    }
+  ],
+  "mutation": {
+    "locale": "RU",
+    "from": "1к6",
+    "to": "1d6",
+    "failed": [
+      "RU action",
+      "RU follow",
+      "RU reaction"
+    ],
+    "passed": [
+      "EN action",
+      "EN follow",
+      "EN reaction"
+    ]
+  }
+}
