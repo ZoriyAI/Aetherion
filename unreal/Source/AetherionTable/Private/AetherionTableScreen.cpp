@@ -360,6 +360,19 @@ void UAetherionTableScreen::Refresh()
    AddButton(UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), TEXT("EditWorld")), true)
     ->OnClicked.AddDynamic(this, &UAetherionTableScreen::EditTablePremise);
   }
+  if (View->bHasRest)
+  {
+   FFormatNamedArguments RestArgs;
+   RestArgs.Add(TEXT("Label"), UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), TEXT("TableSimplehealed")));
+   RestArgs.Add(TEXT("Healed"), FText::AsNumber(View->RestHealed));
+   RestArgs.Add(TEXT("Die"), UAetherionUiLibrary::UiText(TEXT("ST_UI_Lobby"), TEXT("TableSimpledie")));
+   RestArgs.Add(TEXT("Face"), FText::AsNumber(View->RestFace));
+   const FText RestStatus = FText::Format(
+    FText::FromString(View->RestFace > 0
+     ? TEXT("{Label}: {Healed} · {Die}: {Face}")
+     : TEXT("{Label}: {Healed}")), RestArgs);
+   AddText(RestStatus);
+  }
  }
  AddButton(UAetherionUiLibrary::UiText(FName(TEXT("ST_UI_Common")), TEXT("Language")), true)
   ->OnClicked.AddDynamic(this, &UAetherionTableScreen::ChangeLanguage);

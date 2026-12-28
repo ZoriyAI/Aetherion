@@ -2,6 +2,7 @@
 """Build the portable PC release from the packaged JVM and existing LAN client."""
 import argparse
 import hashlib
+import shlex
 from pathlib import Path
 import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -17,13 +18,13 @@ LAN_FILES = (
 )
 
 
-def build(server_zip, output, version):
+def build(server_zip, output, version, unreal_runtime=None, local_model_key_file=None, local_data_home=None):
     checksum = hashlib.sha256(server_zip.read_bytes()).hexdigest()
     prefix = f'Aetherion-Pilot2-{version}'
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
             archive.write(source, f'{prefix}/{name}')
-        for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py'):
+        for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py', 'prepare-jev.py'):
             add(HERE / name, name)
         for source in sorted((HERE / 'unreal-stream').rglob('*')):
             if source.is_file() and '__pycache__' not in source.parts:
@@ -34,7 +35,14 @@ def build(server_zip, output, version):
         archive.writestr(f'{prefix}/release-version.txt', version + '\n')
         archive.writestr(f'{prefix}/server-app.sha256', checksum + '  server-app-2.0.0-dev.zip\n')
         archive.write(ROOT / 'pilot-v2/scripts/install-recall.py', f'{prefix}/install-recall.py')
-        archive.write(HERE / 'server.env', f'{prefix}/config/server.env')
+        environment = (HERE / 'server.env').read_text(encoding='utf-8')
+        if local_model_key_file:
+            environment += "\n# Existing local gateway key location, without key contents.\n"
+            environment += "AETHERION_LOCAL_GATEWAY_KEY_FILE=" + shlex.quote(str(local_model_key_file.resolve())) + "\n"
+        if local_data_home:
+            environment += '\nAETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-' + str(local_data_home.resolve()) + '}"\n'
+        archive.writestr(f'{prefix}/config/server.env', environment)
+        archive.write(HERE / 'jev-template.json', f'{prefix}/config/jev.json')
         for name in ('reference-local.json', 'knowledge-tools-public.json'):
             archive.write(ROOT / 'pilot-v2/examples' / name, f'{prefix}/config/{name}')
         for name in LAN_FILES:
@@ -48,6 +56,14 @@ def build(server_zip, output, version):
         # Ship the editable Unreal project and Blender source, without engine
         # build products or editor-generated caches.
         archive.write(ROOT / 'locales/canonical/ui.json', f'{prefix}/locales/canonical/ui.json')
+        if unreal_runtime is not None:
+            if not (unreal_runtime / 'Aetherion.sh').is_file() or not (
+                unreal_runtime / 'Aetherion/Binaries/Linux/Aetherion'
+            ).is_file():
+                raise ValueError('Expected a staged Linux Aetherion runtime')
+            for source in sorted(unreal_runtime.rglob('*')):
+                if source.is_file():
+                    archive.write(source, f'{prefix}/unreal-runtime/{source.relative_to(unreal_runtime).as_posix()}')
         unreal = ROOT / 'unreal'
         for name in ('Aetherion.uproject', 'README-RU.md', 'README-TABLE-RU.md', 'architecture.cue'):
             add(unreal / name, 'unreal/' + name)
@@ -66,6 +82,9 @@ if __name__ == '__main__':
     parser.add_argument('--server-zip', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--version', required=True)
+    parser.add_argument('--local-model-key-file', type=Path, help='Existing local gateway key path, never its contents')
+    parser.add_argument('--local-data-home', type=Path, help='Existing game data directory for this machine')
+    parser.add_argument('--unreal-runtime', type=Path, help='Optional staged Linux Unreal runtime directory')
     args = parser.parse_args()
     if not args.version or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-' for c in args.version):
         parser.error('Invalid version')
@@ -74,4 +93,4 @@ if __name__ == '__main__':
             ['python3', '-B', str(ROOT / 'scripts/project-memory.py'), '--release-check', args.version],
             cwd=ROOT, check=True,
         )
-    build(args.server_zip, args.output, args.version)
+    build(args.server_zip, args.output, args.version, args.unreal_runtime, args.local_model_key_file, args.local_data_home)

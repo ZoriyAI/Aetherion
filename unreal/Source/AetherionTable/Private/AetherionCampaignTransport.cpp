@@ -348,6 +348,24 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
   if (View->TryGetObjectField(TEXT("answer"), Answer)) Narration = Str(*Answer, TEXT("reply"));
   if (Narration.IsEmpty() && View->TryGetObjectField(TEXT("world"), World)) Narration = Str(*World, TEXT("opening"));
   Projected.Narration = FText::AsCultureInvariant(Narration);
+  const TSharedPtr<FJsonObject>* RestProjection = nullptr;
+  if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("rest"), RestProjection) && RestProjection && RestProjection->IsValid())
+  {
+   bool CanSpend = false;
+   double Healed = 0;
+   double Face = 0;
+   const bool HasFace = (*RestProjection)->HasTypedField<EJson::Number>(TEXT("face"));
+   if (!(*RestProjection)->TryGetBoolField(TEXT("canSpend"), CanSpend) ||
+    !(*RestProjection)->TryGetNumberField(TEXT("healed"), Healed) ||
+    (HasFace && !(*RestProjection)->TryGetNumberField(TEXT("face"), Face)) ||
+    Healed < 0 || Healed > 1000000 || Healed != FMath::FloorToDouble(Healed) ||
+    Face < 0 || Face > 20 || Face != FMath::FloorToDouble(Face))
+   { Fail(TEXT("Invalid rest projection")); return; }
+   Projected.bHasRest = true;
+   Projected.bCanSpendRestDie = CanSpend;
+   Projected.RestHealed = static_cast<int32>(Healed);
+   Projected.RestFace = static_cast<int32>(Face);
+  }
 
   auto Add = [&](const FString& Key, const FString& Verb, const TSharedPtr<FJsonObject>& Input, const FText& Label)
   {
@@ -522,8 +540,7 @@ void UAetherionCampaignTransport::Publish(const TSharedPtr<FJsonObject>& Envelop
   const TSharedPtr<FJsonObject>* Rest = nullptr;
   if (Phase == TEXT("PLAY") && View->TryGetObjectField(TEXT("rest"), Rest))
   {
-   bool CanSpend = false;
-   (*Rest)->TryGetBoolField(TEXT("canSpend"), CanSpend);
+   const bool CanSpend = Projected.bCanSpendRestDie;
    if (CanSpend) Add(TEXT("rest-spend"), TEXT("REST_SPEND"), Obj(), Simple(TEXT("RestSpend")));
    Add(TEXT("rest-finish"), TEXT("REST_FINISH"), Obj(), Simple(TEXT("RestFinish")));
   }

@@ -74,12 +74,15 @@ internal class AidMemory(private val game: CampaignSessionV2, private val engine
         val personal = events.filter { story.history[it.position].hero.seat == game.base.active }
         val name = game.residents.person(key, story.world).take(70)
         val service = if (key in received) "$name помнит помощь исполнителя." else ""
+        // Standing is a world fact, but private aid must not become a public projection
+        // for another hero. Only the helper's own witness inquiry may reveal its level.
+        val goodwill = if (personal.isNotEmpty()) "Доверие $name выросло после помощи: ${personal.size}." else ""
         val direct = when {
             personal.isNotEmpty() -> describe(personal)
             events.isNotEmpty() -> "$name помнит помощь другого героя."
             else -> ""
         }
-        return listOf(direct, service).filter { it.isNotEmpty() }.joinToString(" ")
+        return listOf(direct, service, goodwill).filter { it.isNotEmpty() }.joinToString(" ")
             .ifEmpty { "У этого жителя нет личного свидетельства о такой помощи." }
     }
 

@@ -2,7 +2,8 @@
 # Experimental preview: launch a campaign server and shared Unreal display.
 set -euo pipefail
 if [[ $# -lt 1 || ${1:-} == --help ]]; then
-  echo 'Usage: AETHERION_UNREAL_EDITOR=/path/to/UnrealEditor bash start-unreal-stream.sh <Wi-Fi interface> [game port] [stream port] [AI port] [AI model]'
+  echo 'Usage: bash start-unreal-stream.sh <Wi-Fi interface> [game port] [stream port] [AI port] [AI model]'
+  echo 'Use the bundled Linux runtime or set AETHERION_UNREAL_EDITOR and AETHERION_UNREAL_PROJECT.'
   exit 0
 fi
 root=$(cd "$(dirname "$0")" && pwd)
@@ -18,10 +19,16 @@ for port in "$game_port" "$stream_port" "$streamer_port" "$sfu_port"; do
   [[ $port =~ ^[0-9]+$ ]] && (( 10#$port >= 1024 && 10#$port <= 65535 )) || { echo 'Invalid port' >&2; exit 1; }
 done
 [[ $game_port != "$stream_port" && $game_port != "$streamer_port" && $game_port != "$sfu_port" && $stream_port != "$streamer_port" && $stream_port != "$sfu_port" && $streamer_port != "$sfu_port" ]] || { echo 'Ports must differ' >&2; exit 1; }
-editor=${AETHERION_UNREAL_EDITOR:?Set AETHERION_UNREAL_EDITOR to the UnrealEditor executable}
-[[ -x $editor ]] || { echo 'UnrealEditor executable not found' >&2; exit 1; }
-project=${AETHERION_UNREAL_PROJECT:-$root/unreal/Aetherion.uproject}
-[[ -f $project ]] || { echo 'Unreal project not found' >&2; exit 1; }
+runtime=${AETHERION_UNREAL_RUNTIME:-$root/unreal-runtime}
+if [[ -z ${AETHERION_UNREAL_EDITOR:-} && -x $runtime/Aetherion.sh ]]; then
+  launch=("$runtime/Aetherion.sh")
+else
+  editor=${AETHERION_UNREAL_EDITOR:?Set AETHERION_UNREAL_EDITOR or provide the bundled Linux runtime}
+  [[ -x $editor ]] || { echo 'UnrealEditor executable not found' >&2; exit 1; }
+  project=${AETHERION_UNREAL_PROJECT:-$root/unreal/Aetherion.uproject}
+  [[ -f $project ]] || { echo 'Unreal project not found' >&2; exit 1; }
+  launch=("$editor" "$project" -game)
+fi
 render_mode=${AETHERION_UNREAL_RENDER_MODE:-offscreen}
 case "$render_mode" in
   windowed) render_args=(-Windowed) ;;
@@ -74,7 +81,7 @@ sleep 2
 kill -0 "${pids[1]}" 2>/dev/null || { echo "Signalling server failed. See $log/signalling.log" >&2; exit 1; }
 culture_args=()
 if [[ -n ${AETHERION_UNREAL_CULTURE:-} ]]; then culture_args=("-culture=$AETHERION_UNREAL_CULTURE"); fi
-setsid "$editor" "$project" "-abslog=$log/unreal-engine.log" -game "${render_args[@]}" -vulkan -unattended -NoSound -NoSplash -ForceRes \
+setsid "${launch[@]}" "-abslog=$log/unreal-engine.log" "${render_args[@]}" -vulkan -unattended -NoSound -NoSplash -ForceRes \
   "${culture_args[@]}" -ResX="${AETHERION_UNREAL_WIDTH:-1280}" -ResY="${AETHERION_UNREAL_HEIGHT:-720}" \
   -EnablePlugins=PixelStreaming2 "-PixelStreamingConnectionURL=ws://127.0.0.1:$streamer_port" \
   "-AetherionServerOrigin=http://$address:$game_port" > "$log/unreal.log" 2>&1 & pids+=("$!")

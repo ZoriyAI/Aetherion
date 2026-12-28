@@ -121,6 +121,22 @@ internal class CampaignJourneyTest : LocalRoadFixture() {
     }
 
     @Test
+    fun acceptedAidRaisesPlaceScopedStandingAndSurvivesReloadForFutureQuestions() {
+        fundedSolo()
+        intent = "AID_OPENING"
+        renderAid()
+        vote()
+
+        val afterAid = saved()
+        assertEquals(1, afterAid.journey?.deeds?.count { it.place == FIRST_PLACE && it.recipient == ResidentKey.OPENING })
+
+        topic = "ASK_OPENING"
+        val answer = ask("Дина, что ты теперь обо мне думаешь?")
+        assertTrue("Доверие Дина выросло после помощи: 1." in answer, answer)
+        assertEquals(afterAid.journey, saved().journey)
+    }
+
+    @Test
     fun privateDeedCannotShiftPublicEvidenceOrResurfaceInRecall() {
         fundedSolo()
         intent = "AID_OPENING"

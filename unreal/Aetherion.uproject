@@ -10,6 +10,7 @@
  ],
  "Plugins": [
   {"Name":"ModelingToolsEditorMode","Enabled":false},
-  {"Name":"PythonScriptPlugin","Enabled":false}
+  {"Name":"PythonScriptPlugin","Enabled":false},
+  {"Name":"PixelStreaming2","Enabled":true}
  ]
 }

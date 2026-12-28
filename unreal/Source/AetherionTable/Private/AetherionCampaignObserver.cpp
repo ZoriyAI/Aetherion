@@ -4,7 +4,7 @@ bool UAetherionCampaignObserver::ApplyObserverView(const FAetherionTableView& Vi
 {
  if (View.CampaignId.IsEmpty() || View.SeatId.IsEmpty() || View.Revision < 0) return false;
  if (Current.CampaignId == View.CampaignId && View.Revision < Current.Revision) return false;
- if (View.bCurtain && (View.bCanAct || View.bCanSpeak || View.bCanEditPremise || !View.Premise.IsEmpty() || !View.TurnName.IsEmpty() || !View.Narration.IsEmpty() || !View.Actions.IsEmpty()))
+ if (View.bCurtain && (View.bCanAct || View.bCanSpeak || View.bCanEditPremise || View.bHasRest || View.bCanSpendRestDie || View.RestHealed != 0 || View.RestFace != 0 || !View.Premise.IsEmpty() || !View.TurnName.IsEmpty() || !View.Narration.IsEmpty() || !View.Actions.IsEmpty()))
   return false;
  TSet<FString> Orders;
  for (const FAetherionTableAction& Action : View.Actions)

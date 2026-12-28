@@ -11,8 +11,14 @@ for command in java node python3 flock; do
 done
 # server.env is an operator-editable shell configuration.
 source "$root/config/server.env"
-if [[ -z ${AETHERION_AI_KEY_FILE:-} && -f "$root/config/local-model.key" ]]; then
-  AETHERION_AI_KEY_FILE="$root/config/local-model.key"
+if [[ -z ${AETHERION_AI_KEY_FILE:-} ]]; then
+  if [[ -f "$root/config/local-model.key" ]]; then
+    AETHERION_AI_KEY_FILE="$root/config/local-model.key"
+  elif [[ -n ${AETHERION_LOCAL_GATEWAY_KEY_FILE:-} && -f $AETHERION_LOCAL_GATEWAY_KEY_FILE ]]; then
+    AETHERION_AI_KEY_FILE="$AETHERION_LOCAL_GATEWAY_KEY_FILE"
+  elif [[ -n ${AETHERION_LOCAL_GATEWAY_KEY_FILE:-} ]]; then
+    echo 'Local gateway key file unavailable. Set AETHERION_AI_KEY_FILE or config/local-model.key.' >&2
+  fi
 fi
 export AETHERION_PREVIEW_PORT="${2:-$AETHERION_PREVIEW_PORT}"
 export AETHERION_AI_PORT="${3:-$AETHERION_AI_PORT}"
@@ -21,14 +27,24 @@ export AETHERION_CAMPAIGN AETHERION_STORY_METRICS AETHERION_RECALL AETHERION_CAM
 if [[ -n ${AETHERION_AI_KEY_FILE:-} ]]; then export AETHERION_AI_KEY_FILE; fi
 export AETHERION_REFERENCE_CONFIG="${AETHERION_REFERENCE_CONFIG:-$root/config/reference-local.json}"
 export AETHERION_KNOWLEDGE_CONFIG="${AETHERION_KNOWLEDGE_CONFIG:-$root/config/knowledge-tools-public.json}"
+export AETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}"
+if [[ -n ${AETHERION_JEV_KEY_FILE:-} ]]; then export AETHERION_JEV_KEY_FILE; fi
 jev_config="${AETHERION_JEV_CONFIG:-$root/config/jev.json}"
-if [[ ${AETHERION_JEV_ENABLED:-0} == 1 && -f "$jev_config" ]]; then
-  export AETHERION_JEV_CONFIG="$jev_config"
+if [[ ${AETHERION_JEV_ENABLED:-0} == 1 ]]; then
+  if [[ ! -f $jev_config ]]; then echo "Missing Jev configuration: $jev_config" >&2; exit 1; fi
+  if resolved=$(python3 -B "$root/prepare-jev.py" "$jev_config" "$AETHERION_PREVIEW_HOME/jev-config"); then
+    export AETHERION_JEV_CONFIG="$resolved"
+    echo 'Jev configured.'
+  else
+    status=$?
+    if [[ $status != 3 ]]; then exit "$status"; fi
+    unset AETHERION_JEV_CONFIG
+    echo 'Jev configured but disabled or key absent. See python3 configure-jev.py'
+  fi
 else
   unset AETHERION_JEV_CONFIG
-  echo 'Jev disabled. To enable: python3 configure-jev.py'
+  echo 'Jev disabled in config/server.env.'
 fi
-export AETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}"
 export AETHERION_PREVIEW_PORT AETHERION_AI_PORT AETHERION_AI_MODEL
 read -r AETHERION_RELEASE < "$root/release-version.txt"
 export AETHERION_RELEASE
