@@ -13,6 +13,7 @@ import {gearWords} from './campaign-gear-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
+
   RU: { ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
     SNEAK_ATTACK:'Коварная атака', SKIP_SNEAK:'Без добавочного урона',
     sneakTitle:'Коварная атака',
@@ -136,6 +137,11 @@ export const words = {
     classSkills:'Навыки класса',expertise:'Компетентность',background:'Предыстория',armor:'Доспех',defense:'Формула защиты',order:'Божественный или первобытный порядок',
     hp:'Хиты',ac:'Класс Доспеха',proficiency:'Бонус мастерства',none:'Нет',STANDARD:'Обычная защита',BARBARIAN:'Защита варвара',MONK:'Защита монаха',
     ACOLYTE:'Послушник',CRIMINAL:'Преступник',SAGE:'Мудрец',SOLDIER:'Солдат',NONE:'Нет',PROTECTOR:'Защитник',THAUMATURGE:'Чудотворец',WARDEN:'Страж',MAGICIAN:'Маг',
+    guideClassBARBARIAN:"Ярость и стойкость",guideClassBARD:"Вдохновение и магия поддержки",guideClassCLERIC:"Божественная магия и лечение",guideClassDRUID:"Природная магия и лечение",guideClassFIGHTER:"Оружие и восстановление сил",guideClassMONK:"Подвижность и безоружный бой",guideClassPALADIN:"Защита и возложение рук",guideClassRANGER:"Разведка и оружие",guideClassROGUE:"Скрытность и хитрые атаки",guideClassSORCERER:"Врождённая магия",guideClassWARLOCK:"Магия по договору",guideClassWIZARD:"Изученные заклинания",
+    guideStyle:'Как вы хотите играть?',guideSkip:'Выбрать самостоятельно',
+    guide_protect:'Защищать спутников',guide_heal:'Лечить и поддерживать',guide_explore:'Исследовать и разведать',
+    guide_speak:'Договариваться',guide_magic:'Пользоваться магией',guide_endure:'Выдерживать опасность',
+    guideSuggestions:'Возможные основы',guideBoundary:'Посмотрите описание класса и выберите любую основу ниже.',
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
@@ -262,6 +268,11 @@ export const words = {
     classSkills:'Class skills',expertise:'Expertise',background:'Background',armor:'Armor',defense:'Defense formula',order:'Divine or primal order',
     hp:'Hit Points',ac:'Armor Class',proficiency:'Proficiency Bonus',none:'None',STANDARD:'Standard defense',BARBARIAN:'Barbarian defense',MONK:'Monk defense',
     ACOLYTE:'Acolyte',CRIMINAL:'Criminal',SAGE:'Sage',SOLDIER:'Soldier',NONE:'None',PROTECTOR:'Protector',THAUMATURGE:'Thaumaturge',WARDEN:'Warden',MAGICIAN:'Magician',
+    guideClassBARBARIAN:"Rage and resilience",guideClassBARD:"Inspiration and support magic",guideClassCLERIC:"Divine magic and healing",guideClassDRUID:"Nature magic and healing",guideClassFIGHTER:"Weapons and self recovery",guideClassMONK:"Mobility and unarmed combat",guideClassPALADIN:"Protection and healing touch",guideClassRANGER:"Scouting and weapons",guideClassROGUE:"Stealth and sneak attacks",guideClassSORCERER:"Innate magic",guideClassWARLOCK:"Pact magic",guideClassWIZARD:"Studied spells",
+    guideStyle:'How do you want to play?',guideSkip:'Choose independently',
+    guide_protect:'Protect companions',guide_heal:'Heal and support',guide_explore:'Explore and scout',
+    guide_speak:'Negotiate',guide_magic:'Use magic',guide_endure:'Withstand danger',
+    guideSuggestions:'Possible classes',guideBoundary:'Review the class and choose any class below.',
     classBARBARIAN:'Barbarian',classBARD:'Bard',classCLERIC:'Cleric',classDRUID:'Druid',classFIGHTER:'Fighter',classMONK:'Monk',classPALADIN:'Paladin',classRANGER:'Ranger',classROGUE:'Rogue',classSORCERER:'Sorcerer',classWARLOCK:'Warlock',classWIZARD:'Wizard',
     ATHLETICS:'Athletics',ACROBATICS:'Acrobatics',SLEIGHT_OF_HAND:'Sleight of Hand',STEALTH:'Stealth',ARCANA:'Arcana',HISTORY:'History',INVESTIGATION:'Investigation',NATURE:'Nature',RELIGION:'Religion',ANIMAL_HANDLING:'Animal Handling',INSIGHT:'Insight',MEDICINE:'Medicine',PERCEPTION:'Perception',SURVIVAL:'Survival',DECEPTION:'Deception',INTIMIDATION:'Intimidation',PERFORMANCE:'Performance',PERSUASION:'Persuasion',STR:'Strength',DEX:'Dexterity',CON:'Constitution',INT:'Intelligence',WIS:'Wisdom',CHA:'Charisma',
   },

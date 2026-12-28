@@ -1,4 +1,5 @@
 import {classes} from './campaign-words.mjs';
+import {heroGuide} from './hero-guide.mjs';
 
 export function fact(parent, label, content, {add,t}) {
   const box = add(parent,'section','','fact');
@@ -65,7 +66,7 @@ export function creationForm(sheet, ctx) {
   const seats = Array.from({length:Number(values.count)},(_,i) => 'p' + (i + 1));
   select(form,'starter','starter',seats.map(seat => [seat,t(seat)]));
   field(form,'premise','premise',{type:'textarea',maxLength:1000});
-  for (const seat of seats) heroFields(form,seat,{add,field,select},t);
+  for (const seat of seats) heroFields(form,seat,{add,field,select},t,values);
   button(form,'create',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -76,10 +77,11 @@ export function creationForm(sheet, ctx) {
   };
 }
 
-function heroFields(form, seat, {add,field,select}, t) {
+function heroFields(form, seat, {add,field,select}, t, formGuideValues) {
   const group = add(form,'fieldset');
   add(group,'legend',t(seat));
   field(group,seat + 'character','character',{maxLength:60});
+  heroGuide(group,{add,select},formGuideValues,seat,t);
   select(group,seat + 'basis','basis',[['',t('choose')],...classes.map(key => [key,t('class' + key)])]);
   field(group,seat + 'skin','skin',{maxLength:80,required:false});
 }
