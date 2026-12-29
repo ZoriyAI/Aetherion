@@ -171,6 +171,7 @@ private fun ObjectNode.levelGainFields() {
     val growth = path("growth") as? ObjectNode ?: return
     if (!growth.has("priorSkills")) growth.putNull("priorSkills")
     if (!growth.has("thirdWindow")) growth.putNull("thirdWindow")
+    if (!growth.has("fourthWindow")) growth.putNull("fourthWindow")
     for (gains in listOf(growth.path("gains"), growth.path("priorSkills"))) {
         if (!gains.isObject) continue
         gains.forEach { it.completeLevelGain() }

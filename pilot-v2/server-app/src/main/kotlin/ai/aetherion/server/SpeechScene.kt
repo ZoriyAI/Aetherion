@@ -23,11 +23,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
         if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
-        state.growth?.evidence?.let { index ->
-            val latest = state.growth.thirdWindow?.evidence ?: index
-            tree.put("sharedAchievement", state.base.story.history[latest].gm.development)
-            tree.put("heroLevel", levelFor(state.growth.gains[line.seat]).value)
-        }
+        state.includeAchievement(tree, line.seat)
         state.includeLocalChange(tree)
         state.includeRage(tree, line.seat)
         if (line.kind == MoveKind.QUESTION) {
@@ -40,6 +36,14 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         tree.put("restMinutesElapsed", state.minute)
         return tree.toString()
     }
+}
+
+private fun CampaignSessionV2.includeAchievement(tree: ObjectNode, seat: String) {
+    val ledger = growth ?: return
+    val first = ledger.evidence ?: return
+    val latest = ledger.fourthWindow?.evidence ?: ledger.thirdWindow?.evidence ?: first
+    tree.put("sharedAchievement", base.story.history[latest].gm.development)
+    tree.put("heroLevel", levelFor(ledger.gains[seat]).value)
 }
 
 private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: CampaignBattle, line: HeroLine) {

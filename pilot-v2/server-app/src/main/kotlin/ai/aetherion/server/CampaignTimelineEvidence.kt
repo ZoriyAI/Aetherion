@@ -22,7 +22,7 @@ private fun timelineLevelChanges(before: CampaignSessionV2, after: CampaignSessi
         val old = before.growth?.gains?.get(seat)
         if (old == gain || key != null && key != "hero:$seat") return@mapNotNull null
         val award = levelFor(old) != levelFor(gain)
-        val evidence = if (award && gain.third != null) after.growth?.thirdWindow?.evidence else after.growth?.evidence
+        val evidence = levelEvidence(after.growth, gain, award)
         mapOf(
             "hero" to "hero:$seat",
             "type" to if (award) "LEVEL_GAIN_AWARDED" else "LEVEL_GAIN_UPDATED",
@@ -34,6 +34,13 @@ private fun timelineLevelChanges(before: CampaignSessionV2, after: CampaignSessi
             "revision" to after.base.revision,
         )
     }
+
+private fun levelEvidence(growth: CampaignGrowth?, gain: LevelGain, award: Boolean): Int? = when {
+    !award -> growth?.evidence
+    gain.fourth != null -> growth?.fourthWindow?.evidence
+    gain.third != null -> growth?.thirdWindow?.evidence
+    else -> growth?.evidence
+}
 
 private fun timelineMemories(state: CampaignSessionV2): Map<String, ResidentMemory> {
     if (state.base.phase !in setOf(CampaignPhase.PLAY, CampaignPhase.HANDOFF)) return emptyMap()

@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 /** Record only concrete, visible changes. Neither a declared intention nor the mere opening of combat counts. */
 internal fun CampaignSessionV2.collectGrowthEvidence(previous: CampaignSessionV2?, verb: CampaignVerb): CampaignSessionV2 {
-    if (previous == null || growth?.thirdWindow?.evidence != null || verb !in evidenceCommands) return this
+    if (previous == null || growth?.fourthWindow?.evidence != null || verb !in evidenceCommands) return this
     val position = newPublicOutcome(previous) ?: return this
     val ledger = growth ?: CampaignGrowth()
     if (ledger.evidence != null) return collectNextOutcome(ledger, position)
@@ -11,6 +11,11 @@ internal fun CampaignSessionV2.collectGrowthEvidence(previous: CampaignSessionV2
 }
 
 private fun CampaignSessionV2.collectNextOutcome(ledger: CampaignGrowth, position: Int): CampaignSessionV2 {
+    ledger.thirdWindow?.evidence?.let { previous ->
+        val window = ledger.fourthWindow ?: MilestoneWindow()
+        if (position <= previous || position in window.pending) return this
+        return copy(growth = ledger.copy(fourthWindow = window.copy(pending = window.pending + position)))
+    }
     val window = ledger.thirdWindow ?: MilestoneWindow()
     if (position <= requireNotNull(ledger.evidence) || position in window.pending) return this
     return copy(growth = ledger.copy(thirdWindow = window.copy(pending = window.pending + position)))

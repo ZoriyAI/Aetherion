@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
-import ai.aetherion.rules.CheckAbility
+import ai.aetherion.domain.AbilityScores
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.DicePort
 
 /**
@@ -18,6 +19,9 @@ internal sealed interface LevelAward {
     fun checkTransition(sheet: CharacterSheet)
 
     fun defenseChange(sheet: CharacterSheet): Int
+
+    /** Only awards granting an ability improvement change the ability-dependent resource limits. */
+    fun improvedScores(before: AbilityScores): AbilityScores = before
 }
 
 /**
@@ -35,7 +39,7 @@ internal fun LevelAward.apply(sheet: CharacterSheet, actor: ActorRuntimeState): 
         maxHp = Math.addExact(actor.maxHp, gain),
         availableHitDice = actor.availableHitDice + sheet.hitDie.value,
         slots = CharacterLevelSlots.advance(sheet, actor),
-        resources = ClassResourceProgression.advance(actor, sheet),
+        resources = ClassResourceProgression.advance(actor, sheet, improvedScores(sheet.scores)),
     )
 }
 
@@ -48,7 +52,7 @@ internal object LevelHitPoints {
     fun amount(sheet: CharacterSheet, face: Int?, subclass: HeroSubclass? = null): Int {
         require(face == null || face in 1..sheet.hitDie.value)
         val base = face ?: (sheet.hitDie.value / 2 + 1)
-        val vitality = maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)) + sheet.hpPerLevel
+        val vitality = maxOf(1, base + sheet.initialScores.constitution.modifier()) + sheet.hpPerLevel
         return vitality + if (subclass == HeroSubclass.DRACONIC) 3 else 0
     }
 }

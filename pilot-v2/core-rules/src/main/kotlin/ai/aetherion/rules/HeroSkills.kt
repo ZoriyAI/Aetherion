@@ -21,7 +21,7 @@ enum class CheckAbility {
     ;
 
     /** Selects the typed score without deriving its modifier; [AbilityScore.modifier] owns that arithmetic. */
-    internal fun score(values: AbilityScores): AbilityScore = when (this) {
+    fun score(values: AbilityScores): AbilityScore = when (this) {
         STR -> values.strength
         DEX -> values.dexterity
         CON -> values.constitution

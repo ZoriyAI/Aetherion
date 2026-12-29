@@ -31,15 +31,18 @@ internal data class LevelGain(
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val scholar: Skill? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val fightingStyle: FightingStyle? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val third: ThirdLevelGain? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fourth: FourthLevelGain? = null,
 ) : LevelAward {
     init {
         require(gain > 0)
+        require(fourth == null || third != null)
         require(face == null || face in 1..12)
     }
 
     override fun validate(sheet: CharacterSheet) {
         require(sheet.level.value in CampaignLevels.supported)
         third?.validate(sheet)
+        fourth?.validate(sheet)
         require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
         require(fightingStyle == null || sheet.basis in fightingStyleClasses)
         validateExpertise(sheet)

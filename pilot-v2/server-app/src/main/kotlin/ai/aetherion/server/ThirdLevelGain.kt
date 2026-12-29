@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
-import ai.aetherion.rules.CheckAbility
+import ai.aetherion.domain.AbilityScores
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.DicePort
 
 /** SRD 5.2.1, pp.28–82: stable paths tied to [ClassBasis], never inferred from a fictional title or translation. */
@@ -58,5 +59,5 @@ internal data class ThirdLevelGain(override val face: Int?, override val gain: I
  * Возвращает только прирост к обычному КД для [CharacterSheet] и [ThirdLevelGain.defenseChange]:
  * отрицательная Харизма не отнимает доступную обычную защиту, положительная улучшает её.
  */
-internal fun CharacterSheet.draconicDefense(path: HeroSubclass?): Int =
-    if (path == HeroSubclass.DRACONIC && armor == null) maxOf(0, abilityModifier(CheckAbility.CHA)) else 0
+internal fun CharacterSheet.draconicDefense(path: HeroSubclass?, values: AbilityScores = scores): Int =
+    if (path == HeroSubclass.DRACONIC && armor == null) maxOf(0, values.charisma.modifier()) else 0

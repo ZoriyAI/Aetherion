@@ -11,6 +11,19 @@ internal class BarbarianRageProgressionTest {
     private val stock = Resource(Pool.RAGE)
 
     @Test
+    fun `fourth level retains all spent rages and the same damage bonus`() {
+        val rule = BarbarianRage(CharacterLevel(4))
+        val actor = fixture.state().fighters.getValue(fixture.hero)
+        assertEquals(3, rule.maximum)
+        assertEquals(2, rule.damageBonus)
+        for (left in 0..3) {
+            val before = actor.copy(resources = actor.resources + (stock to Counter(left, 3)))
+            assertEquals(Counter(left, 3), rule.uses(before))
+        }
+        assertThrows(IllegalArgumentException::class.java) { BarbarianRage(CharacterLevel(5)) }
+    }
+
+    @Test
     fun `third level has three rages without changing rage damage or spending stock on read`() {
         val rule = BarbarianRage(CharacterLevel(3))
         val before = fixture.state()

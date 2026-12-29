@@ -16,9 +16,10 @@ export function windDecision(view,verb,input) {
   return verb !== 'SECOND_WIND' || view?.canSecondWind === true && quiet(view) && ready(view) && empty(input);
 }
 function fighter(view) { return view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'FIGHTER'; }
+const windMaximum = (view,pool) => pool?.maximum === (view.growth?.level === 4 ? 3 : 2);
 function ready(view) {
   const runtime = view.runtime, pool = runtime?.resources?.find(pool => pool.pool === 'SECOND_WIND');
-  return fighter(view) && view.sheet && pool?.maximum === 2 && pool.left > 0 && runtime.currentHp > 0
+  return fighter(view) && view.sheet && windMaximum(view,pool) && pool.left > 0 && runtime.currentHp > 0
     && !runtime.death.dead && !runtime.conditions.some(key => ['INCAPACITATED','PARALYZED','PETRIFIED','STUNNED','UNCONSCIOUS'].includes(key));
 }
 function quiet(view) {
@@ -34,7 +35,7 @@ function battleReady(view) {
 export function validateWindView(view) {
   validateSurge(view);
   const pools = Array.isArray(view.runtime?.resources) ? view.runtime.resources.filter(pool => pool.pool === 'SECOND_WIND') : [];
-  if (pools.length > 1 || pools.some(pool => view.phase !== 'PLAY' || !fighter(view) || pool.maximum !== 2)) throw Error('INVALID_RESPONSE');
+  if (pools.length > 1 || pools.some(pool => view.phase !== 'PLAY' || !fighter(view) || !windMaximum(view,pool))) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'canSecondWind') && (view.canSecondWind !== true || !quiet(view) || !ready(view))) throw Error('INVALID_RESPONSE');
   if (view.battle?.legal.includes('SECOND_WIND') && !battleReady(view)) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'tacticalMind')) validateMind(view);

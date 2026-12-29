@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.rules.ActionSurge
 import ai.aetherion.rules.BarbarianRage
@@ -17,10 +18,10 @@ internal object ClassResourceProgression {
      * Preserves maximum-minus-left expenditure and unrelated pools while granting only actual capacity increases.
      * Absent unchanged pools remain lazy for historical saves; newly granted or growing absent pools start full.
      */
-    fun advance(actor: ActorRuntimeState, sheet: CharacterSheet): List<RuntimePool> {
+    fun advance(actor: ActorRuntimeState, sheet: CharacterSheet, scores: AbilityScores): List<RuntimePool> {
         val nextLevel = CampaignLevels.next(sheet.level)
         val previous = maximums(sheet, sheet.level)
-        val next = maximums(sheet, nextLevel)
+        val next = maximums(sheet, nextLevel, scores)
         val advanced = actor.resources.map { stock ->
             val maximum = next[stock.pool] ?: return@map stock
             require(stock.maximum == previous.getValue(stock.pool))
@@ -32,14 +33,15 @@ internal object ClassResourceProgression {
         return advanced + granted
     }
 
-    private fun maximums(sheet: CharacterSheet, level: CharacterLevel): Map<Pool, Int> = when (sheet.basis) {
-        ClassBasis.PALADIN -> mapOf(Pool.LAY_ON_HANDS to LayOnHands(level).maximum)
-        ClassBasis.BARBARIAN -> mapOf(Pool.RAGE to BarbarianRage(level).maximum)
-        ClassBasis.BARD -> mapOf(Pool.BARDIC_INSPIRATION to requireNotNull(sheet.bardicAt(level)).maximum)
-        ClassBasis.MONK -> positiveMaximum(Pool.FOCUS, MonkFocus(level).maximum)
-        ClassBasis.FIGHTER -> fighterMaximums(level)
-        else -> emptyMap()
-    }
+    private fun maximums(sheet: CharacterSheet, level: CharacterLevel, scores: AbilityScores = sheet.scores): Map<Pool, Int> =
+        when (sheet.basis) {
+            ClassBasis.PALADIN -> mapOf(Pool.LAY_ON_HANDS to LayOnHands(level).maximum)
+            ClassBasis.BARBARIAN -> mapOf(Pool.RAGE to BarbarianRage(level).maximum)
+            ClassBasis.BARD -> mapOf(Pool.BARDIC_INSPIRATION to requireNotNull(sheet.bardicAt(level, scores)).maximum)
+            ClassBasis.MONK -> positiveMaximum(Pool.FOCUS, MonkFocus(level).maximum)
+            ClassBasis.FIGHTER -> fighterMaximums(level)
+            else -> emptyMap()
+        }
 
     private fun positiveMaximum(pool: Pool, maximum: Int): Map<Pool, Int> = if (maximum > 0) mapOf(pool to maximum) else emptyMap()
 

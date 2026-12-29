@@ -57,12 +57,11 @@ internal data class CampaignSessionV1(
         put("answer", if (pending == null) answer else unresolvedRule(answer, plan))
         ExactRule.translation(answer)?.let { put("ruleAnswer", it) }
         put("pending", pending)
-        val input = sheets[active]
-        val style = activeSheet(table, gain)?.fightingStyle
-        put("sheet", input?.let { if (style == it.fightingStyle) it else it.copy(fightingStyle = style) })
+        val current = activeSheet(table, gain)
+        put("sheet", current?.let { sheets.getValue(active).project(it) })
         put(
             "stats",
-            activeSheet(table, gain)?.let {
+            current?.let {
                 mapOf(
                     "hp" to it.maximumHp.value,
                     "ac" to it.armorClass.value,

@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
-import ai.aetherion.rules.CheckAbility
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -19,6 +19,7 @@ internal data class CampaignGrowth(
     val prior: Set<String> = emptySet(),
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val priorSkills: Map<String, LevelGain>? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val thirdWindow: MilestoneWindow? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fourthWindow: MilestoneWindow? = null,
 ) {
     fun validate(game: CampaignSessionV2) {
         require(game.base.phase == CampaignPhase.PLAY || game.base.phase == CampaignPhase.HANDOFF)
@@ -27,6 +28,8 @@ internal data class CampaignGrowth(
         require(game.actors.keys.containsAll(gains.keys))
         require(gains.values.none { it.third != null } || thirdWindow?.evidence != null)
         thirdWindow?.validate(requireNotNull(evidence))
+        require(gains.values.none { it.fourth != null } || fourthWindow?.evidence != null)
+        fourthWindow?.validate(requireNotNull(thirdWindow?.evidence))
         require(gains.keys.containsAll(prior) && game.encounterSeats().containsAll(prior))
         validatePriorSkills(game)
         validatePublicPositions(game)
@@ -42,7 +45,8 @@ internal data class CampaignGrowth(
 
     private fun validatePublicPositions(game: CampaignSessionV2) {
         val hidden = game.privateStoryPositions()
-        for (position in pending + listOfNotNull(evidence) + thirdWindow?.positions().orEmpty()) {
+        val later = listOfNotNull(thirdWindow, fourthWindow).flatMap { it.positions() }
+        for (position in pending + listOfNotNull(evidence) + later) {
             require(position in game.base.story.history.indices)
             val entry = game.base.story.history[position]
             require(position !in hidden && entry.hero.kind == MoveKind.FREE && entry.gm.kind == NarrationKind.SCENE)
@@ -88,14 +92,14 @@ internal fun CampaignSessionV2.growthView(engine: CampaignBattle, free: Boolean)
         "level" to sheet.level.value,
         "mode" to growthMode(free).name,
         "die" to sheet.hitDie.value,
-        "modifier" to sheet.abilityModifier(CheckAbility.CON),
+        "modifier" to sheet.initialScores.constitution.modifier(),
         "fixedGain" to LevelGain.fixedGain(sheet),
         "rollGains" to firstGrowthRollGains(sheet),
         "evidence" to reason,
         "face" to gain?.face,
         "gain" to gain?.gain,
     )
-    return mapOf("growth" to (view + skillChoiceView(sheet, gain) + thirdView(sheet, gain, free)))
+    return mapOf("growth" to (view + skillChoiceView(sheet, gain) + thirdView(sheet, gain, free) + fourthView(sheet, gain, free)))
 }
 
 private fun skillChoiceView(sheet: CharacterSheet, gain: LevelGain?): Map<String, Any> {
@@ -139,7 +143,7 @@ internal fun CampaignSessionV2.prepareGrowth(
     if (decision == "EXPERTISE") {
         return prepareBardExpertise(cmd, engine, ledger)
     }
-    if (mode == GrowthMode.EARNED) return prepareThird(cmd, engine, director, dice, ledger)
+    if (mode == GrowthMode.EARNED) return prepareLater(cmd, engine, director, dice, ledger)
     if (decision == "REVIEW") {
         cmd.fields("decision")
         require(mode == GrowthMode.REVIEW)
@@ -174,11 +178,7 @@ private fun CampaignSessionV2.prepareBardExpertise(
     val skills = raw.map { Skill.valueOf(it.textValue()) }.sortedBy { it.name }
     val next = old.copy(jackOfAllTrades = true, bardExpertise = skills)
     next.validate(sheet)
-    val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
-        ledger.freeze(base.active, old)
-    } else {
-        ledger.priorSkills
-    }
+    val freeze = frozenSkills(ledger, old)
     return { copy(growth = ledger.copy(gains = ledger.gains + (base.active to next), priorSkills = freeze)) }
 }
 
@@ -195,11 +195,7 @@ private fun CampaignSessionV2.prepareScholar(
     val skill = Skill.valueOf(cmd.text("skill"))
     val next = old.copy(scholar = skill)
     next.validate(sheet)
-    val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
-        ledger.freeze(base.active, old)
-    } else {
-        ledger.priorSkills
-    }
+    val freeze = frozenSkills(ledger, old)
     return { copy(growth = ledger.copy(gains = ledger.gains + (base.active to next), priorSkills = freeze)) }
 }
 

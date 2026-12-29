@@ -6,7 +6,7 @@ const targetId = value => typeof value === 'string' && /^(p[1-4]|resident:(openi
 export const handsInput = input => exact(input,'cleanse,points,target') && targetId(input.target)
   && integer(input.points) && typeof input.cleanse === 'boolean' && integer(handsCost(input)) && handsCost(input) > 0;
 export const handsCost = input => input.points + (input.cleanse ? 5 : 0);
-const maximum = (view,value) => [5,10].includes(value) || value === 15 && view.growth?.level === 3;
+const maximum = (view,value) => [5,10].includes(value) || value === 15 && view.growth?.level === 3 || value === 20 && view.growth?.level === 4;
 const paladin = view => view?.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'PALADIN';
 function available(view) {
   const runtime = view?.runtime, battle = view?.battle;

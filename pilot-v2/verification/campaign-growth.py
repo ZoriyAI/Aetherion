@@ -124,10 +124,12 @@ def growth(p, mode, level=1):
         assert g["rollGains"] == list(range(3, DICE[basis] + 3)) and all(type(n) is int for n in g["rollGains"])
     # The first award remains the top-level contract; L2+ may also expose the
     # independently earned third-level milestone. Reject every other new field.
-    extra = {"third"} if level >= 2 and "third" in g else set()
+    extra = {key for key in ("third", "fourth") if key in g and level >= (2 if key == "third" else 3)}
     assert set(g) == fields | set(choices) | extra, g
-    if extra:
+    if "third" in extra:
         third_projection(g["third"], basis)
+    if "fourth" in extra:
+        assert set(g["fourth"]) == {"mode", "evidence", "options", "gain", "face"}, g["fourth"]
     for key, options in choices.items():
         assert g[key] == options, (basis, key, g[key])
     die = DICE[basis]
@@ -289,7 +291,7 @@ def history_snapshot(snapshot):
             purchase.pop("position")
     return tree
 
-def history(p, awards, thirds=()):
+def history(p, awards, thirds=(), fourths=()):
     rows, final = stored(p.folder)
     assert [row[2:6] for row in rows] == p.events
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
@@ -299,7 +301,7 @@ def history(p, awards, thirds=()):
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()
-    rebuilt, previous, old, third_receipts = {}, None, {}, {}
+    rebuilt, previous, old, third_receipts, fourth_receipts = {}, None, {}, {}, {}
     for revision, encoded in changes:
         delta = json.loads(encoded)
         assert delta["format"] == 1 and delta["from"] == history_hash(rebuilt)
@@ -326,8 +328,19 @@ def history(p, awards, thirds=()):
                 assert award["seat"] not in third_receipts, "Repeated L3 receipt in expected history"
                 assert rebuilt["growth"]["gains"][award["seat"]]["third"] == receipt
                 third_receipts[award["seat"]] = receipt
+        for award in fourths:
+            if award["revision"] == revision:
+                receipt = {key: award[key] for key in ("face", "gain", "abilities")}
+                assert award["seat"] not in fourth_receipts, "Repeated L4 receipt"
+                assert rebuilt["growth"]["gains"][award["seat"]]["fourth"] == receipt
+                fourth_receipts[award["seat"]] = receipt
         for seat, gain in old.items():
             actual = copy.deepcopy(rebuilt["growth"]["gains"][seat])
+            if "fourth" in actual:
+                assert seat in fourth_receipts, "Unexpected L4 receipt before award"
+                assert actual.pop("fourth") == fourth_receipts[seat], "L4 receipt changed during replay"
+            else:
+                assert seat not in fourth_receipts, "L4 receipt disappeared"
             if "third" in actual:
                 assert seat in third_receipts, "Unexpected L3 receipt before its award revision"
                 assert actual.pop("third") == third_receipts[seat], "L3 receipt changed during replay"
@@ -337,6 +350,7 @@ def history(p, awards, thirds=()):
         previous = delta["to"]
     assert rebuilt == history_snapshot(final) and len(old) == len(p.classes)
     assert len(third_receipts) == len(thirds), "Expected L3 receipt revision missing from history"
+    assert len(fourth_receipts) == len(fourths), "Expected L4 receipt missing"
     return len(rows)
 
 def campaign(home, folder, env, model, classes, number):

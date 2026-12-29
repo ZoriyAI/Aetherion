@@ -1,6 +1,5 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
@@ -23,7 +22,8 @@ internal fun levelFor(gain: LevelGain?) = CharacterLevel(
     when {
         gain == null -> 1
         gain.third == null -> 2
-        else -> 3
+        gain.fourth == null -> 3
+        else -> 4
     },
 )
 
@@ -35,7 +35,7 @@ internal fun levelFor(gain: LevelGain?) = CharacterLevel(
 internal class CharacterSheet(
     val hero: ActorId,
     val basis: ClassBasis,
-    val scores: AbilityScores,
+    scores: AbilityScores,
     val background: CharacterSheetBackground,
     classSkills: Set<Skill>,
     expertise: Set<Skill>,
@@ -43,7 +43,7 @@ internal class CharacterSheet(
     val shield: Boolean,
     val defense: CharacterSheetDefense,
     val order: CharacterSheetOrder,
-    armorTable: HeroArmorTable,
+    private val armorTable: HeroArmorTable,
     val held: HeldWeapon? = null,
     val preparedCureWounds: Boolean = false,
     val trainedWeapons: Set<String> = emptySet(),
@@ -52,6 +52,9 @@ internal class CharacterSheet(
     val species: HeroSpecies? = null,
     selectedFightingStyle: FightingStyle? = null,
 ) {
+    /** Historical receipts always use these original values, even when the current sheet has improved. */
+    val initialScores = scores
+    val scores = gain?.fourth?.improvedScores(initialScores) ?: initialScores
     val fightingStyle: FightingStyle? = gain?.fightingStyle ?: selectedFightingStyle
     private val jackOfAllTrades = gain?.jackOfAllTrades == true
     private val bardExpertise = gain?.bardExpertise.orEmpty().toSet()
@@ -73,7 +76,7 @@ internal class CharacterSheet(
     val hitDie = traits.hitDie
 
     init {
-        require(CheckAbility.entries.all { score(it) in 1..20 })
+        require(CheckAbility.entries.all { it.score(initialScores).value in 1..20 })
         require(this.classSkills.size == traits.skillCount && traits.skills.containsAll(this.classSkills))
         require(this.expertise.size == if (basis == ClassBasis.ROGUE) 2 else 0)
         require(proficientSkills.containsAll(this.expertise))
@@ -86,14 +89,21 @@ internal class CharacterSheet(
     }
 
     /** Unreduced maximum implied by validated choices and receipts; rebuilding does not heal the runtime actor. */
-    val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON) + hpPerLevel + (gain?.gain ?: 0) + (gain?.third?.gain ?: 0))
-    val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable).let {
-        it.copy(armorClass = ArmorClass(it.armorClass.value + fightingStyle.defenseBonus(armor) + draconicDefense(subclass)))
-    }
+    val maximumHp = HitPoints(
+        hitDie.value + initialScores.constitution.modifier() + hpPerLevel +
+            listOfNotNull(gain, gain?.third, gain?.fourth).sumOf { it.gain },
+    )
+    val armorProfile = defenseAt(this.scores)
     val armorClass get() = armorProfile.armorClass
 
-    /** Selects a saved score and delegates its conversion to the domain [AbilityScore] numeric authority. */
-    fun abilityModifier(ability: CheckAbility): Int = AbilityScore(score(ability)).modifier()
+    /** One armour resolution path for the current sheet and the proposed improvement. */
+    fun defenseAt(values: AbilityScores) = HeroArmorRules.resolve(values, armor, shield, armorTraining, defense, armorTable).let {
+        val extra = fightingStyle.defenseBonus(armor) + draconicDefense(subclass, values)
+        it.copy(armorClass = ArmorClass(it.armorClass.value + extra))
+    }
+
+    /** Selects a saved score and delegates its conversion to the domain [ai.aetherion.domain.AbilityScore] numeric authority. */
+    fun abilityModifier(ability: CheckAbility): Int = ability.score(scores).modifier()
 
     /** Adds proficiency only for this class's recorded saving-throw training; never samples dice. */
     fun savingThrowBonus(ability: CheckAbility): Int = abilityModifier(ability) +
@@ -112,15 +122,6 @@ internal class CharacterSheet(
     fun actorState(currentHp: HitPoints): ActorState {
         require(currentHp.value <= maximumHp.value)
         return ActorState(hero, currentHp, maximumHp)
-    }
-
-    private fun score(ability: CheckAbility): Int = when (ability) {
-        CheckAbility.STR -> scores.strength.value
-        CheckAbility.DEX -> scores.dexterity.value
-        CheckAbility.CON -> scores.constitution.value
-        CheckAbility.INT -> scores.intelligence.value
-        CheckAbility.WIS -> scores.wisdom.value
-        CheckAbility.CHA -> scores.charisma.value
     }
 
     companion object {

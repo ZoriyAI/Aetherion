@@ -31,6 +31,19 @@ internal data class CharacterSheetInput(
     val featureNames: Map<String, String>? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val fightingStyle: FightingStyle? = null,
 ) {
+    /** The phone sees earned scores. The original creation record stays untouched for replay. */
+    fun project(sheet: CharacterSheet): CharacterSheetInput = with(sheet.scores) {
+        this@CharacterSheetInput.copy(
+            strength = strength.value,
+            dexterity = dexterity.value,
+            constitution = constitution.value,
+            intelligence = intelligence.value,
+            wisdom = wisdom.value,
+            charisma = charisma.value,
+            fightingStyle = sheet.fightingStyle,
+        )
+    }
+
     fun build(
         hero: TrialHero,
         table: HeroArmorTable,

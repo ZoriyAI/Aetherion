@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run python3 -B campaign-level-boundary.py [--expect-old-cap] DIST NEW_OUTPUT.
 
-Default: twelve classes, 1-4 seats, independent 1->2->3 milestones, locked 4,
+Default: twelve classes, 1-4 seats, independent 1->2->3 milestones, unchosen 4,
 CLI restarts/receipt retries, exact event replay and read-only SQLite integrity.
 --expect-old-cap retains the original L2-cap probe as initial RED evidence for L3.
 Synthetic worlds/provider/controllers only; no live AI, browser, phone or human acceptance.
@@ -108,7 +108,7 @@ class Provider(growth["Provider"]):
 
 
 def first_award(p):
-    return {key: copy.deepcopy(value) for key, value in p.view["growth"].items() if key not in ("third", "level")}
+    return {key: copy.deepcopy(value) for key, value in p.view["growth"].items() if key not in ("third", "fourth", "level")}
 
 
 def third(p, mode, level=2):
@@ -278,11 +278,8 @@ def measure(home, folder, env, model, classes):
             assert first_award(p) == preserved[seat]
             growth["scene"](p, "Проверяю иной проход после третьего уровня, сохраняя все прежние последствия.")
             third(p, "EARNED", 3)
-            for decision in ("REVIEW", "FIXED", "ROLL"):
-                inputs = dict(decision=decision)
-                if decision != "REVIEW":
-                    inputs["subclass"] = SUBCLASSES[basis]
-                p.reject("GROWTH", **inputs)
+            for decision in ("FIXED", "ROLL"):
+                p.reject("GROWTH", decision=decision, subclass=SUBCLASSES[basis])
                 attempts.append(dict(seat=seat, basis=basis, decision=decision, status=400))
         before = growth["state"](p)
         p.resume(p.step("CONTINUE"))
@@ -298,7 +295,7 @@ def measure(home, folder, env, model, classes):
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert not model.failures, model.failures
         row = dict(status="PASS", classes=classes, seats=len(classes), firstAwards=awards, thirdAwards=thirds,
-                   attempts=attempts, reached=3, firstBoundary="3->4", continuation=True, restarts=p.restarts,
+                   attempts=attempts, reached=3, fourthChosen=False, continuation=True, restarts=p.restarts,
                    handoffs=p.handoffs, events=revisions, reviews=model.review_windows,
                    independentlyCaughtUp=True, firstAwardPreserved=True, exactReceiptRetries=True,
                    scope="PACKAGED_JVM_STREAM_SQLITE", provider="SCRIPTED", controller="SCRIPTED",
@@ -336,11 +333,13 @@ def main():
                 write(root / "proof.json", report)
             assert len({c for row in report["tables"] for c in row["classes"]}) == 12
             assert {row.get("seats", len(row["classes"])) for row in report["tables"]} == {1, 2, 3, 4}
-            assert sum(len(row["attempts"]) for row in report["tables"]) == 36
+            assert sum(len(row["attempts"]) for row in report["tables"]) == (36 if old_cap else 24)
             report.update(status="OLD_CAP_CONFIRMED_RED" if old_cap else "PASS", reached=2 if old_cap else 3,
-                          firstBoundary="2->3" if old_cap else "3->4", unreachableAfterRejection=list(range(4, 11)))
+                          fourthChosen=False)
+            if old_cap:
+                report.update(firstBoundary="2->3", unreachableAfterRejection=list(range(3, 11)))
             print("Old L2 cap confirmed (RED for L3)." if old_cap else
-                  "12 classes reached level 3 across 1-4 seats; transition 3->4 rejected 36 times; restarts/retries replayed.")
+                  "12 classes reached level 3 across 1-4 seats; 24 incomplete L4 choices rejected; restarts/retries replayed.")
         except Exception as error:
             report.update(status="FAIL", error=type(error).__name__ + ": " + str(error))
             (root / "failure.txt").write_text(traceback.format_exc(), encoding="utf-8")

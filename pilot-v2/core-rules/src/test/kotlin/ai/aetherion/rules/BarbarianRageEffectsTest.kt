@@ -142,7 +142,7 @@ internal class RageDamageParityTest {
 
     @Test
     fun `displayed rage bonus matches applied damage at every supported class level`() {
-        for (level in 1..3) {
+        for (level in 1..4) {
             val feature = BarbarianRage(CharacterLevel(level))
             val active = feature.start(f.state(), f.hero, false)
             val engine = f.engine(10)

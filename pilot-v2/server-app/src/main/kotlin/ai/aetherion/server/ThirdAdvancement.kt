@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
+import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
 
 /** Keeps the earliest [LevelGain] used by an encounter so later choices cannot rewrite its replayed mechanics. */
@@ -8,28 +9,41 @@ internal fun CampaignGrowth.freeze(seat: String, old: LevelGain): Map<String, Le
 
 /** Permits only additive receipt choices; a recorded HP result, skill or subclass cannot be replaced during replay. */
 internal fun LevelGain.precedes(current: LevelGain): Boolean {
-    if (third != null && third != current.third) return false
+    if (!keepsAwards(current)) return false
     if (bardExpertise != null && bardExpertise != current.bardExpertise) return false
     if (scholar != null && scholar != current.scholar) return false
     if (!keepsBardTraining(current)) return false
-    return current.copy(jackOfAllTrades = jackOfAllTrades, bardExpertise = bardExpertise, scholar = scholar, third = third) == this
+    return current.copy(
+        jackOfAllTrades = jackOfAllTrades,
+        bardExpertise = bardExpertise,
+        scholar = scholar,
+        third = third,
+        fourth = fourth,
+    ) == this
 }
+
+private fun LevelGain.keepsAwards(current: LevelGain): Boolean =
+    (third == null || third == current.third) && (fourth == null || fourth == current.fourth)
 
 private fun LevelGain.keepsBardTraining(current: LevelGain): Boolean =
     jackOfAllTrades == current.jackOfAllTrades || jackOfAllTrades == null && current.bardExpertise != null
 
-private fun CampaignSessionV2.nextMode(gain: LevelGain, free: Boolean): GrowthMode = when {
-    gain.third != null -> GrowthMode.EARNED
+/** All post-second-level awards use the same eligibility and disclosure checks. */
+internal fun CampaignSessionV2.laterMode(award: LevelAward?, window: MilestoneWindow?, free: Boolean): GrowthMode = when {
+    award != null -> GrowthMode.EARNED
     !free || actor().currentHp == 0 -> GrowthMode.LOCKED
-    growth?.thirdWindow?.evidence != null -> GrowthMode.CHOOSE
-    !growth?.thirdWindow?.pending.isNullOrEmpty() -> GrowthMode.REVIEW
+    window?.evidence != null -> GrowthMode.CHOOSE
+    !window?.pending.isNullOrEmpty() -> GrowthMode.REVIEW
     else -> GrowthMode.WAIT
 }
+
+internal fun CampaignSessionV2.frozenSkills(ledger: CampaignGrowth, old: LevelGain): Map<String, LevelGain>? =
+    if (base.active in encounterSeats() && base.active !in ledger.prior) ledger.freeze(base.active, old) else ledger.priorSkills
 
 /** Projects server-computed HP choices; before award, the displayed [HeroSubclass] is a preview rather than consent. */
 internal fun CampaignSessionV2.thirdView(sheet: CharacterSheet, gain: LevelGain?, free: Boolean): Map<String, Any> {
     if (gain == null) return emptyMap()
-    val mode = nextMode(gain, free)
+    val mode = laterMode(gain.third, growth?.thirdWindow, free)
     val evidence = growth?.thirdWindow?.evidence?.takeIf { mode == GrowthMode.CHOOSE || mode == GrowthMode.EARNED }
     val path = gain.third?.subclass ?: HeroSubclass.forClass(sheet.basis)
     val third = mapOf(
@@ -45,11 +59,8 @@ internal fun CampaignSessionV2.thirdView(sheet: CharacterSheet, gain: LevelGain?
     return mapOf("third" to third)
 }
 
-/**
- * Validates the [MilestoneWindow] and explicit class-compatible [HeroSubclass] before returning the award operation.
- * Only that deferred operation can roll HP, so rejected choices leave RNG and the saved actor untouched.
- */
-internal fun CampaignSessionV2.prepareThird(
+/** Review a new shared milestone or prepare a private award. No random number is sampled during validation. */
+internal fun CampaignSessionV2.prepareLater(
     cmd: CampaignCommand,
     engine: CampaignBattle,
     director: StoryPort,
@@ -57,27 +68,44 @@ internal fun CampaignSessionV2.prepareThird(
     ledger: CampaignGrowth,
 ): () -> CampaignSessionV2 {
     val old = ledger.gains.getValue(base.active)
-    val mode = nextMode(old, freeForDecision(engine))
+    val fourth = old.third != null
+    val window = if (fourth) ledger.fourthWindow else ledger.thirdWindow
+    val mode = laterMode(old.fourth, window, freeForDecision(engine))
     val decision = cmd.text("decision")
     if (decision == "REVIEW") {
         cmd.fields("decision")
         require(mode == GrowthMode.REVIEW)
-        val next = requireNotNull(ledger.thirdWindow).review(this, director).takeIf { it.positions().isNotEmpty() }
-        return { copy(growth = ledger.copy(thirdWindow = next)) }
+        val next = requireNotNull(window).review(this, director).takeIf { it.positions().isNotEmpty() }
+        val reviewed = if (fourth) ledger.copy(fourthWindow = next) else ledger.copy(thirdWindow = next)
+        return { copy(growth = reviewed) }
     }
     require(mode == GrowthMode.CHOOSE && decision in setOf("FIXED", "ROLL"))
-    cmd.fields("decision", "subclass")
     val sheet = sheet(engine.armorTable)
-    val subclass = HeroSubclass.valueOf(cmd.text("subclass"))
-    require(subclass.basis == sheet.basis)
-    val frozen = if (base.active in encounterSeats() && base.active !in ledger.prior) {
-        ledger.freeze(base.active, old)
-    } else {
-        ledger.priorSkills
-    }
+    val choose = cmd.choiceFor(sheet, decision == "ROLL", dice)
+    val frozen = frozenSkills(ledger, old)
     return {
-        val award = ThirdLevelGain.award(sheet, subclass, decision == "ROLL", dice)
-        val next = ledger.copy(gains = ledger.gains + (base.active to old.copy(third = award)), priorSkills = frozen)
+        val award = choose()
+        val updated = when (award) {
+            is ThirdLevelGain -> old.copy(third = award)
+            is FourthLevelGain -> old.copy(fourth = award)
+            is LevelGain -> error("First award has a separate entry point")
+        }
+        val next = ledger.copy(gains = ledger.gains + (base.active to updated), priorSkills = frozen)
         copy(growth = next, actors = actors + (base.active to award.apply(sheet, actor())))
     }
+}
+
+private fun CampaignCommand.choiceFor(sheet: CharacterSheet, roll: Boolean, dice: DicePort): () -> LevelAward {
+    if (sheet.subclass == null) {
+        fields("decision", "subclass")
+        val path = HeroSubclass.valueOf(text("subclass"))
+        require(path.basis == sheet.basis)
+        return { ThirdLevelGain.award(sheet, path, roll, dice) }
+    }
+    fields("decision", "abilities")
+    val raw = input.path("abilities")
+    require(raw.isArray && raw.size() == 2 && raw.all { it.isTextual })
+    val choices = raw.map { CheckAbility.valueOf(it.textValue()) }
+    require(ScoreImprovement(choices).allowed(sheet.scores))
+    return { FourthLevelGain.award(sheet, choices, roll, dice) }
 }

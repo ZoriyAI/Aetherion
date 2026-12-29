@@ -61,7 +61,7 @@ internal class ActorRuntimeVitalTest {
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(unconsciousFromHp = true) }
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(lastLongRest = -1L) }
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = listOf(10, 10)).toCombatant(sheet) }
-        assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = listOf(10, 10, 10, 10)) }
+        assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = List(CampaignLevels.supported.last + 1) { 10 }) }
         assertThrows(IllegalArgumentException::class.java) {
             fresh.copy(
                 currentHp = 0,

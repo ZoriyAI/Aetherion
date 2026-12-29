@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.rules.DicePort
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -18,7 +19,62 @@ internal class ThirdLevelSlotsTest {
             }
             assertEquals(expected, CharacterLevelSlots.forLevel(basis, 3), basis.name)
         }
-        assertThrows(IllegalArgumentException::class.java) { CharacterLevelSlots.forLevel(ClassBasis.WIZARD, 4) }
+        assertThrows(IllegalArgumentException::class.java) { CharacterLevelSlots.forLevel(ClassBasis.WIZARD, 5) }
+    }
+
+    @Test
+    fun fourthLevelMatchesEveryClassTableAndPreservesExpenditurePerCircle() {
+        val full = setOf(ClassBasis.BARD, ClassBasis.CLERIC, ClassBasis.DRUID, ClassBasis.SORCERER, ClassBasis.WIZARD)
+        val half = setOf(ClassBasis.PALADIN, ClassBasis.RANGER)
+        for (basis in ClassBasis.entries) {
+            val expected = when (basis) {
+                in full -> listOf(RuntimeSlot(1, 0, 4, 0), RuntimeSlot(2, 0, 3, 0))
+                in half -> listOf(RuntimeSlot(1, 0, 3, 0))
+                ClassBasis.WARLOCK -> listOf(RuntimeSlot(2, 0, 2, 2))
+                else -> emptyList()
+            }
+            assertEquals(expected, CharacterLevelSlots.forLevel(basis, 4), basis.name)
+            checkFourthExpenditure(basis, expected)
+        }
+    }
+
+    private fun checkFourthExpenditure(basis: ClassBasis, expected: List<RuntimeSlot>) {
+        val first = growthSheet(basis)
+        val secondGain = LevelGain(null, LevelGain.fixedGain(first))
+        val second = growthSheet(basis, secondGain)
+        val thirdGain = ThirdLevelGain.award(
+            second,
+            HeroSubclass.forClass(basis),
+            false,
+            DicePort { error("Fixed award must not roll") },
+        )
+        val third = growthSheet(basis, secondGain.copy(third = thirdGain))
+        val fresh = ActorRuntimeState.fresh(third)
+        val firstMaximum = fresh.slots.firstOrNull()?.maximum ?: 0
+        val secondMaximum = fresh.slots.getOrNull(1)?.maximum ?: 0
+        for (firstUsed in 0..firstMaximum) {
+            for (secondUsed in 0..secondMaximum) {
+                checkFourthSpent(third, fresh, expected, firstUsed, secondUsed)
+            }
+        }
+    }
+
+    private fun checkFourthSpent(
+        third: CharacterSheet,
+        fresh: ActorRuntimeState,
+        expected: List<RuntimeSlot>,
+        firstUsed: Int,
+        secondUsed: Int,
+    ) {
+        val before = fresh.copy(
+            slots = fresh.slots.mapIndexed { index, slot ->
+                slot.copy(used = if (index == 0) firstUsed else secondUsed)
+            },
+        )
+        val advanced = CharacterLevelSlots.advance(third, before)
+        assertEquals(expected, advanced.map { it.copy(used = 0) }, third.basis.name)
+        assertEquals(before.slots.map { it.used }, advanced.map { it.used }, third.basis.name)
+        assertEquals(before, trialJson.readValue(trialJson.writeValueAsString(before), ActorRuntimeState::class.java))
     }
 
     @Test

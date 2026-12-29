@@ -4,6 +4,7 @@ import {skills,classes} from './campaign-words.mjs';
 import {fightingStyleInput,fightingStyleDecision} from './campaign-style-contract.mjs';
 import {growthStyleChoice} from './campaign-style.mjs';
 import {growthWords} from './campaign-growth-words.mjs';
+import {fourthInput,fourthDecision,validateFourth,fourthRecord} from './campaign-fourth-growth.mjs';
 // ADR-0127: the third award retains the first award fields and requires an explicit subclass.
 const subclassId = value => typeof value === 'string' && ['RU','EN'].every(locale =>
   Object.hasOwn(growthWords[locale],'growthSubclass' + value) && Object.hasOwn(growthWords[locale],'growthSubclass' + value + 'Help'));
@@ -13,6 +14,7 @@ const exact = (value, keys) => value && typeof value === 'object' && !Array.isAr
   && Object.keys(value).sort().join(',') === keys;
 const named = value => typeof value === 'string' && Boolean(value.trim());
 export function growthInput(input) {
+  if (Object.hasOwn(input ?? {},'abilities')) return fourthInput(input);
   if (Object.hasOwn(input ?? {},'subclass')) return exact(input,'decision,subclass')
     && ['FIXED','ROLL'].includes(input.decision) && subclassId(input.subclass);
   if (input?.decision === 'SCHOLAR') return exact(input,'decision,skill') && scholarSkills.includes(input.skill);
@@ -38,11 +40,12 @@ export function growthDecision(view, verb, input) {
   if (input.decision === 'EXPERTISE') return view.growth?.mode === 'EARNED'
     && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
   const g = view.growth, third = g?.third;
+  if (g?.level >= 3) return fourthDecision(g,input);
   if (g?.level === 2 && third) {
     if (third.basis !== activeBasis(view) || !classes.includes(third.basis) || !subclassId(third.subclass)) return false;
     return input.decision === 'REVIEW' ? third.mode === 'REVIEW' : third.mode === 'CHOOSE' && input.subclass === third.subclass;
   }
-  return !Object.hasOwn(input,'subclass') && (input.decision === 'REVIEW' ? g?.mode === 'REVIEW' : g?.mode === 'CHOOSE');
+  return !Object.hasOwn(input,'subclass') && !Object.hasOwn(input,'abilities') && (input.decision === 'REVIEW' ? g?.mode === 'REVIEW' : g?.mode === 'CHOOSE');
 }
 const activeBasis = view => view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis;
 function validGain(award,die,fixedGain,rollGains = null) {
@@ -52,13 +55,13 @@ function validGain(award,die,fixedGain,rollGains = null) {
     && (rollGains === null || award.gain === rollGains[award.face - 1]);
 }
 function validateThird(view,g) {
-  if (!Object.hasOwn(g,'third')) { if (g.level === 3) throw Error('INVALID_RESPONSE'); return; }
+  if (!Object.hasOwn(g,'third')) { if (g.level >= 3) throw Error('INVALID_RESPONSE'); return; }
   const third = g.third;
   if (g.level < 2 || g.mode !== 'EARNED' || !exact(third,'basis,evidence,face,fixedGain,gain,mode,rollGains,subclass')
     || third.basis !== activeBasis(view) || !classes.includes(third.basis) || !subclassId(third.subclass) || !positive(third.fixedGain)
     || !Array.isArray(third.rollGains) || third.rollGains.length !== g.die
     || Array.from(third.rollGains).some(value => !positive(value)) || !['WAIT','LOCKED','REVIEW','CHOOSE','EARNED'].includes(third.mode)
-    || (third.mode === 'EARNED') !== (g.level === 3)
+    || (third.mode === 'EARNED') !== (g.level >= 3)
     || (['CHOOSE','EARNED'].includes(third.mode) ? !named(third.evidence) : third.evidence !== null)
     || (third.mode === 'EARNED' ? !validGain(third,g.die,third.fixedGain,third.rollGains) : third.face !== null || third.gain !== null)
     || ['WAIT','REVIEW','CHOOSE'].includes(third.mode) && !idle(view)) throw Error('INVALID_RESPONSE');
@@ -77,11 +80,11 @@ export function validateGrowthView(view) {
       || scholarOptions !== undefined && (!Array.isArray(scholarOptions) || scholarOptions.length !== eligible.length
         || new Set(scholarOptions).size !== scholarOptions.length || scholarOptions.some(skill => !eligible.includes(skill)))
       || scholarChosen !== undefined && !eligible.includes(scholarChosen))) throw Error('INVALID_RESPONSE');
-  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra + (Object.hasOwn(g ?? {},'third') ? ',third' : '') + (Object.hasOwn(g ?? {},'rollGains') ? ',rollGains' : '')).split(',').sort().join(',');
+  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra + (Object.hasOwn(g ?? {},'third') ? ',third' : '') + (Object.hasOwn(g ?? {},'fourth') ? ',fourth' : '') + (Object.hasOwn(g ?? {},'rollGains') ? ',rollGains' : '')).split(',').sort().join(',');
   if (view.phase !== 'PLAY' || !view.sheet || view.finale
     || !exact(g,keys) || options !== undefined && (g.mode !== 'EARNED' || !skillList(options,2,18))
     || chosen !== undefined && (g.mode !== 'EARNED' || !skillList(chosen,2,2))
-    || ![1,2,3].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
+    || ![1,2,3,4].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
     || ![6,8,10,12].includes(g.die) || !Number.isSafeInteger(g.modifier) || g.modifier < -5 || g.modifier > 5
     || Object.hasOwn(g,'rollGains') && (!Array.isArray(g.rollGains) || g.rollGains.length !== g.die
       || Array.from(g.rollGains).some(value => !positive(value)))
@@ -94,11 +97,12 @@ export function validateGrowthView(view) {
     || g.mode === 'CHOOSE' && !named(g.evidence)) throw Error('INVALID_RESPONSE');
   if (['REVIEW','WAIT','CHOOSE'].includes(g.mode) && !idle(view)) throw Error('INVALID_RESPONSE');
   validateThird(view,g);
+  validateFourth(view,g,idle(view));
 }
 export function growthRecord(parent,env) {
   const {client,add,t} = env;
   const g = client.view.growth;
-  if (!g) return;
+  if (!g || client.view.phase !== 'PLAY') return;
   const record = add(parent,'section'); record.id = 'growth-record'; record.setAttribute('data-mode',g.mode);
   add(record,'h3',t('growthTitle'));
   const hero = client.view.company.heroes.find(hero => hero.seat === client.view.seat);
@@ -124,6 +128,7 @@ export function growthRecord(parent,env) {
     if (g.scholarOptions?.length && idle(client.view)) expertiseForm(record,env,g.scholarOptions,'SCHOLAR');
   }
   if (g.third) thirdRecord(record,env,g);
+  if (g.fourth) fourthRecord(record,env,g);
   add(record,'p',t('growthBoundary'),'hint');
 }
 function thirdRecord(parent,env,g) {
