@@ -1,5 +1,10 @@
 # ADR 0113 · Optional advice for a direct public social declaration
 
+Amended in dev.20.15 by [ADR 0126](ADR-0126-jev-resident-focus.md). New release profiles
+default to advice with a configured game key. Standalone profiles with omitted
+modes retain their original behavior. Two public facts about the addressee
+can now inform the choice. The original contract and checkpoint follow.
+
 Extends ADR 0056 and 0073 only for an explicit private operator `socialMode` of
 `observe` or `advise`. Omission and `off` add zero calls. The global switch wins.
 The strict profile accepts the existing fields and optional independent parley

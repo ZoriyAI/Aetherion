@@ -35,21 +35,41 @@ internal object RuntimeStateMapping {
             resources.associate { it.resource() to it.counter() },
             conditionInstances = conditionInstances.map { it.instance() }.toSet(), unconsciousFromHp = unconsciousFromHp,
             dangerSense = sheet.basis == ClassBasis.BARBARIAN && sheet.level.value >= 2,
+            rage = rageClock?.effect(),
         )
     }
 
-    private fun validateClassCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
+    private fun validateClassCounters(state: ActorRuntimeState, sheet: CharacterSheet) {
+        validateSpellcasterCounters(state, sheet)
+        validateWarriorCounters(state, sheet)
+        validateRageCounter(state, sheet)
+        validatePointCounters(state, sheet)
+    }
+
+    private fun validateSpellcasterCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
         resources.singleOrNull { it.pool == Pool.ARCANE_RECOVERY }?.let {
             require(sheet.basis == ClassBasis.WIZARD && it.maximum == 1)
         }
         resources.singleOrNull { it.pool == Pool.BARDIC_INSPIRATION }?.let { require(it.maximum == sheet.bardic?.maximum) }
+    }
+
+    private fun validateWarriorCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
         resources.singleOrNull { it.pool == Pool.SECOND_WIND }?.let { require(it.maximum == sheet.wind?.maximum) }
         resources.singleOrNull { it.pool == Pool.ACTION_SURGE }?.let { require(it.maximum == sheet.surge?.maximum) }
+    }
+
+    private fun validateRageCounter(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
+        val rage = resources.singleOrNull { it.pool == Pool.RAGE }
+        if (rage != null) require(rage.maximum == sheet.rageFeature?.maximum)
+        if (rageClock != null) require(rage != null && rage.left < rage.maximum && !sheet.heavyArmor)
+    }
+
+    private fun validatePointCounters(state: ActorRuntimeState, sheet: CharacterSheet) = with(state) {
         resources.singleOrNull { it.pool == Pool.LAY_ON_HANDS }?.let { require(it.maximum == sheet.hands?.maximum) }
         resources.singleOrNull { it.pool == Pool.FOCUS }?.let { require(it.maximum == sheet.focusLimit) }
     }
 
-    fun update(state: ActorRuntimeState, unit: Combatant): ActorRuntimeState = with(state) {
+    fun update(state: ActorRuntimeState, unit: Combatant, ownTurn: Int?): ActorRuntimeState = with(state) {
         require(unit.actor.id.raw == hero && unit.ac.value == armorClass)
         require(unit.modifiers.isEmpty() && unit.form == null && unit.creature == null)
         require(unit.actor.activeConcentrations.size <= 1)
@@ -69,6 +89,9 @@ internal object RuntimeStateMapping {
                 prior.copy(used = slot.used.value)
             },
             concentration = unit.actor.activeConcentrations.singleOrNull()?.raw,
+            rageClock = unit.rage?.let {
+                RuntimeRage(it.startedOn.value, requireNotNull(ownTurn ?: rageClock?.current), it.expiresAfter.value)
+            },
             resources = unit.resources.map { (key, counter) -> RuntimePool(key.pool, counter.left, counter.maximum) },
             point = RuntimePoint(unit.point.x, unit.point.y, unit.point.z), movementLeft = unit.movementLeft,
         )
@@ -77,6 +100,7 @@ internal object RuntimeStateMapping {
     private val classPools = setOf(
         Pool.SECOND_WIND,
         Pool.ACTION_SURGE,
+        Pool.RAGE,
         Pool.LAY_ON_HANDS,
         Pool.FOCUS,
         Pool.BARDIC_INSPIRATION,

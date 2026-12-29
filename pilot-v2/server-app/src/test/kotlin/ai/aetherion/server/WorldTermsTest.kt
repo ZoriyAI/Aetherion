@@ -31,7 +31,9 @@ internal class WorldTermsTest {
 
     @Test
     fun `allowlist is closed and accepts all agreed stable identities`() {
-        assertEquals(97, WorldTermKeys.allowed.size)
+        assertEquals(99, WorldTermKeys.allowed.size)
+        assertTrue(WorldTermKeys.allowed.containsAll(listOf("RAGE", "RECKLESS_ATTACK")))
+        assertEquals(listOf("RAGE"), featureKeys(ClassBasis.BARBARIAN))
         assertEquals(38, WorldTermKeys.allowed.count { it.startsWith("weapon:") })
         assertTrue("spell:hellish-rebuke" in WorldTermKeys.allowed)
         assertEquals(8, WorldTermKeys.allowed.count { it.startsWith("spell:") })
@@ -87,7 +89,7 @@ internal class WorldTermsTest {
         assertEquals(setOf("classWIZARD"), quiet.worldTerms?.names?.keys)
         assertTrue(requireNotNull(company.architectGroup().worldTerms).names.size <= 16)
         assertEquals(terms.names, company.worldTerms?.names)
-        assertEquals(97, company.worldTerms?.names?.size)
+        assertEquals(99, company.worldTerms?.names?.size)
         assertEquals(group, group.narrationGroup(line))
     }
 }

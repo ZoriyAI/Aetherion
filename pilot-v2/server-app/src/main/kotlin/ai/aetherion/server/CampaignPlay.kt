@@ -28,6 +28,7 @@ internal class CampaignPlay(
             return prepareMove(id, current, cmd)
         }
         val state = current.copy(
+            rageReceipt = null,
             handsResult = null,
             windResult = null,
             mindResult = null,
@@ -86,6 +87,7 @@ internal class CampaignPlay(
         }
         if (state.activity != null) return { confirm(state, cmd, engine) }
         if (cmd.verb == CampaignVerb.SPEAK) {
+            state.declareSceneRage(cmd, engine)?.let { return it }
             val next = speech.resume(id, state, cmd, storage)
             return { next }
         }
@@ -101,6 +103,7 @@ internal class CampaignPlay(
                 require(next != base.active && base.pending == null)
                 state.copy(base = base.copy(phase = CampaignPhase.HANDOFF, active = next, answer = null, lastRoll = null))
             }
+            CampaignVerb.RAGE, CampaignVerb.EXTEND_RAGE -> state.startSceneRage(cmd, engine)
             CampaignVerb.BARDIC_INSPIRATION -> state.grantBardic(cmd, engine)
             CampaignVerb.SHEET -> state.addSheet(cmd, engine)
             CampaignVerb.SECOND_WIND -> state.restoringBreath(cmd, engine, CombatEngine(catalog, ReviewedBlueprints { null }, dice))

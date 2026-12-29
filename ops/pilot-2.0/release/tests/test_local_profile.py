@@ -20,7 +20,7 @@ class LocalProfileTest(unittest.TestCase):
         self.assertTrue(profile["enabled"])
         self.assertEqual("jev.key", profile["keyFile"])
         self.assertEqual("advise", profile["parleyMode"])
-        self.assertEqual("off", profile["socialMode"])
+        self.assertEqual("advise", profile["socialMode"])
         self.assertEqual({"enabled", "model", "keyFile", "parleyMode", "socialMode"}, set(profile))
 
     def test_alternate_architect_profile_is_documented_and_forwarded(self):

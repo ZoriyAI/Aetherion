@@ -6,15 +6,15 @@ const guides = {
   BARBARIAN: {
     RU: [
       'Первобытная сила питает вашу Ярость. Она даёт вам могущество и стойкость.',
-      'Вы сражаетесь оружием и выбираете оружейное мастерство. Можете защищаться без доспеха. Ярость пока недоступна в игре.',
+      'Ярость стоит бонусного действия и применения. При попадании оружием или безоружным ударом через Силу даёт +2 к урону. Даёт сопротивление дробящему, колющему и рубящему урону.',
       'Сила помогает бить и применять Атлетику. Телосложение даёт здоровье. Ловкость и Телосложение улучшают защиту без доспеха.',
     ],
     EN: [
       'Primal power fuels your Rage. It gives you might and resilience.',
-      'You fight with weapons and choose Weapon Mastery. You can use Unarmored Defense. Rage is not available in play yet.',
+      'Rage costs a Bonus Action and a use. On a hit with a weapon or Unarmed Strike using Strength, add +2 damage. Resist Bludgeoning, Piercing and Slashing damage.',
       'Strength helps attacks and Athletics. Constitution adds health. Dexterity and Constitution improve Unarmored Defense.',
     ],
-    terms: ['ATHLETICS','INTIMIDATION','PERCEPTION','SURVIVAL'],
+    terms: ['RAGE','ATHLETICS','INTIMIDATION','PERCEPTION','SURVIVAL'],
   },
   BARD: {
     RU: [

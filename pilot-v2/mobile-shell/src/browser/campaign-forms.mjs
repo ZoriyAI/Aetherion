@@ -116,6 +116,12 @@ export function transferForm(sheet, ctx) {
   return form;
 }
 
+export function reviewingBattle(view) {
+  const fight=view.battle;
+  return fight && !fight.ended && !fight.reaction && !fight.sneak && fight.next===view.seat &&
+    !view.parley && !view.parleyMind && !view.tacticalMind && !view.plan && !view.activity && !view.rest;
+}
+
 export function review(parent, env, clarification = false) {
   const {state,client,add,t,button,draw,send,actions} = env;
   if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env,clarification); }

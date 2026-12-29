@@ -19,6 +19,7 @@ data class MeleeOption(
     val martialOptions: Map<String, MeleeOption> = emptyMap(),
     val damageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
     val twoHandedDamageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
+    val attackAbility: CheckAbility? = null,
 ) {
     init {
         require(reach.value > 0)

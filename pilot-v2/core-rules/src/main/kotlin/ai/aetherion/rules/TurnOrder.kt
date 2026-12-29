@@ -23,7 +23,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
     fun startTurn(state: CombatState, speed: Double, dice: DicePort? = null): CombatState {
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
-        val ready = state.startMasteryTurn(current).startDefensiveTurn(current, speed)
+        val ready = state.advanceRageTurn(current).startMasteryTurn(current).startRecklessTurn(current).startDefensiveTurn(current, speed)
             .copy(
                 slotCasters = emptySet(),
                 resistibleSaveVersion = null,

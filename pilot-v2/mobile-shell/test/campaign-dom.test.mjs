@@ -215,7 +215,8 @@ for (const locale of ['RU','EN']) {
     assert.deepEqual(ctx.sent.at(-1),{verb:'SPEAK',input:{line:{seat:'p1',kind:'FREE',thread:null,words:'I approach without striking.'},confirmed:true}});
     ctx.state.review = null; ctx.client.view.battle = {...battle,next:'npc'}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
-    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP,words[locale].CONTINUE]);
+    assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].NPC_STEP]);
+    assert.ok(button(content,words[locale].CONTINUE));
     ctx.client.view.battle = {...battle,reaction:true,legal:['ACCEPT','DECLINE']}; ctx.draw();
     assert.equal(byName(content,'words'),undefined);
     assert.deepEqual(buttons(ctx.nodes.get('campaign-actions')).map(node => node.textContent),[words[locale].acceptReaction,words[locale].declineReaction,words[locale].CONTINUE]);
@@ -410,7 +411,8 @@ for (const locale of ['RU','EN']) {
       if (action === 'CURE') { assert.ok(control.textContent.includes(words[locale].cureCost)); assert.equal(control.attributes['aria-describedby'],'cure-cost cure-explicit'); }
     }
     assert.ok(content.textContent.includes('-5')); assert.ok(content.textContent.includes(words[locale].combatMembers));
-    button(actions,words[locale].CONTINUE).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONTINUE',input:{}});
+    assert.equal(button(actions,words[locale].CONTINUE),undefined);
+    button(content,words[locale].CONTINUE).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'CONTINUE',input:{}});
     ctx.client.view.battle = {...ctx.client.view.battle,next:'npc',acting:'resident:third',legal:['TRUCE']}; ctx.draw();
     assert.ok(content.textContent.includes('Ferrier'));
     button(actions,words[locale].NPC_STEP).onclick(); assert.deepEqual(ctx.sent.pop(),{verb:'NPC_STEP',input:{}});
@@ -729,7 +731,8 @@ for (const locale of ['RU','EN']) test(locale+' combat and reaction take precede
     assert.equal(nodes.filter(n => n.id === 'growth-record').length,1);
     const buttons = walk(ctx.nodes.get('campaign-actions')).filter(n => n.tagName === 'button');
     assert.equal(buttons[0].textContent,words[locale][reaction ? 'acceptReaction' : 'STRIKE']);
-    assert.equal(buttons.filter(n => n.textContent === words[locale].CONTINUE).length,1);
+    assert.equal(buttons.filter(n => n.textContent === words[locale].CONTINUE).length,reaction ? 1 : 0);
+    assert.equal(nodes.filter(n => n.tagName==='button' && n.textContent===words[locale].CONTINUE).length,reaction ? 0 : 1);
     assert.deepEqual(ctx.sent,[]);
   }
 });
@@ -837,7 +840,7 @@ for(const locale of ['RU','EN']) {
   test(locale+' world names cover all displayed items and switch back to the book without replacing rule ids',()=>{
     const names=bylinaNames(locale);
     const basic=vocabulary(locale);
-    assert.deepEqual(Object.keys(basic).filter(key=>key!=='spell:hellish-rebuke').sort(),Object.keys(names).sort());
+    assert.deepEqual(Object.keys(basic).filter(key=>!['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK'].includes(key)).sort(),Object.keys(names).sort());
     for(const key of Object.keys(basic)) {
       assert.ok(basic[key],key);
       assert.equal(worldLabel({locale,names},locale,key),names[key] ?? basic[key]);

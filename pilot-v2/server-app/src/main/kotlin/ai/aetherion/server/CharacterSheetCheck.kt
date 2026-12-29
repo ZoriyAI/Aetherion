@@ -34,7 +34,7 @@ internal fun CharacterSheet.rollCheck(
     val actor = runtime.toCombatant(this).copy(modifiers = modifiers)
     require(!actor.unableToAct && runtime.currentHp > 0)
     val state = CombatState(mapOf(hero to actor))
-    val effect = Effect.AbilityCheck(profile.bonus(skill, ability), DifficultyClass(dc))
+    val effect = Effect.AbilityCheck(profile.bonus(skill, ability), DifficultyClass(dc), ability = ability)
     val checked = engine.apply(state, Trigger(hero, hero, TurnId("sheet-check:${hero.raw}")), effect)
     val result = requireNotNull(checked.test)
     return CharacterCheckResult(requireNotNull(result.natural), requireNotNull(result.total), result.success, faces.toList())

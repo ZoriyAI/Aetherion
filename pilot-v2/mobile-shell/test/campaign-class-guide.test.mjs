@@ -15,7 +15,7 @@ const spells = {
   SORCERER:['fire-bolt','poison-spray','magic-missile'],
   WARLOCK:['eldritch-blast','poison-spray','hellish-rebuke'], WIZARD:['fire-bolt','poison-spray','magic-missile'],
 };
-const features = {BARD:'BARDIC_INSPIRATION',FIGHTER:'SECOND_WIND',PALADIN:'LAY_ON_HANDS',ROGUE:'SNEAK_ATTACK'};
+const features = {BARBARIAN:'RAGE',BARD:'BARDIC_INSPIRATION',FIGHTER:'SECOND_WIND',PALADIN:'LAY_ON_HANDS',ROGUE:'SNEAK_ATTACK'};
 
 for (const locale of ['RU','EN']) for (const basis of classes) {
   test(locale+' '+basis+' has compact localized guidance and only class-admitted vocabulary previews', () => {
@@ -64,7 +64,7 @@ test('arcane identities distinguish patron pact, innate magic and learned spellb
 
 test('not-yet-executable class signatures remain explicit and absent from spell previews', () => {
   for (const locale of ['RU','EN']) {
-    for (const basis of ['BARBARIAN','DRUID','RANGER','SORCERER','WARLOCK']) {
+    for (const basis of ['DRUID','RANGER','SORCERER','WARLOCK']) {
       assert.match(classGuide(basis,locale).play,locale==='RU'?/пока/iu:/not.*yet/iu);
     }
     assert.match(classGuide('MONK',locale).play,locale==='RU'?/бонусный безоружный удар/iu:/Bonus Action Unarmed Strike/u);

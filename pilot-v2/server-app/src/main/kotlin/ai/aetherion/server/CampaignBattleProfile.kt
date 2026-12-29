@@ -75,6 +75,7 @@ internal class CampaignBattleProfile(
             twoHandedStrike = weapon.twoHandedStrike,
             damageDiceRule = if (twoHands) diceRule else DamageDiceRule.AS_ROLLED,
             twoHandedDamageDiceRule = diceRule,
+            attackAbility = CheckAbility.valueOf(held.ability),
         )
     }
 
@@ -104,5 +105,5 @@ internal class CampaignBattleProfile(
     fun strike(sheet: CharacterSheet, actor: ActorId) = WeaponStrike(DamageType.BLUDGEONING, null, 1 + strength(sheet, actor))
 
     fun option(sheet: CharacterSheet, actor: ActorId) =
-        MeleeOption(actor, Feet(5), path, attackBonus(sheet, actor), strike(sheet, actor), 0)
+        MeleeOption(actor, Feet(5), path, attackBonus(sheet, actor), strike(sheet, actor), 0, attackAbility = CheckAbility.STR)
 }

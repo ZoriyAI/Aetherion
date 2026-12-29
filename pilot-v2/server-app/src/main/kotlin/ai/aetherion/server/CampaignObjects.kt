@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ObjectVersion
 import ai.aetherion.rules.HeroArmor
+import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** Identities are scoped by the database game. Never join a resident or possession by display name. */
 internal object CampaignObjects {
@@ -43,7 +44,8 @@ internal object CampaignObjects {
         base.story.group.heroes.forEach { hero ->
             val seat = hero.seat
             val identity = "hero:$seat"
-            val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
+            val actor = state.actors[seat]?.historyImage()
+            val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to actor)
             val identityFields = listOfNotNull(
                 hero.species?.let { "species" to it.name },
                 hero.elvenLineage?.let { "elvenLineage" to it.name },
@@ -115,6 +117,8 @@ internal object CampaignObjects {
         }
     }
 }
+
+private fun ActorRuntimeState.historyImage() = trialJson.valueToTree<ObjectNode>(this).apply { rageClocks(encode = true) }
 
 private fun image(key: String, kind: String, data: Any, basis: String? = null, parent: String? = "world") =
     ObjectVersion(key, kind, basis, parent, trialJson.writeValueAsString(data))

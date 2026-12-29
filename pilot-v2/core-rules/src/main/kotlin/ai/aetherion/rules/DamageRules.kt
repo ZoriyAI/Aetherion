@@ -42,7 +42,8 @@ internal class DamageRules(private val dice: DicePort) {
         return next to Impact(value, reduced, resisted, taken, absorbed, dc)
     }
 
-    private fun Combatant.resists(type: DamageType): Boolean = Condition.PETRIFIED in conditions ||
+    private fun Combatant.resists(type: DamageType): Boolean = rageResists(type) ||
+        Condition.PETRIFIED in conditions ||
         body?.traits?.resistantDamage?.contains(type) == true ||
         Modifier.Resistance(type) in modifiers.values
 

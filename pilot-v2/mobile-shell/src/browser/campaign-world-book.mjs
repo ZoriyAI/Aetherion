@@ -1,3 +1,5 @@
+import {recklessWords} from './campaign-reckless-words.mjs';
+import {rageWords} from './campaign-rage-words.mjs';
 import {classes, skills, words} from './campaign-words.mjs';
 import {compareClass} from './campaign-class-comparison.mjs';
 import {speciesKeys, speciesWords, speciesImpact} from './campaign-species.mjs';
@@ -6,6 +8,8 @@ import {backgroundSkills} from './campaign-skill-contract.mjs';
 // Original short explanations: SRD 5.2.1 Skills table, spell entries and the
 // executable CampaignCasting, CampaignBattleCure, Bardic, Hands and Sneak owners.
 const explanations = {
+  RECKLESS_ATTACK:['RU','EN'].map(locale=>recklessWords[locale].recklessLevel+' '+recklessWords[locale].recklessHelp),
+  RAGE:['RU','EN'].map(locale=>['RAGECost','rageEffects','rageLimits','rageMaintain','rageRecovery'].map(key=>rageWords[locale][key]).join(' ')),
   ATHLETICS:['Карабкаться, плыть и преодолевать препятствия силой.','Climb, swim and overcome physical obstacles with strength.'],
   ACROBATICS:['Сохранять равновесие и выполнять ловкие движения.','Keep your balance and perform agile movements.'],
   SLEIGHT_OF_HAND:['Незаметно действовать руками, прятать или подбирать небольшой предмет.','Use subtle hand movements to conceal or take a small object.'],

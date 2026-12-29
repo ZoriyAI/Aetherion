@@ -3,6 +3,8 @@ package ai.aetherion.rules
 import ai.aetherion.domain.RollKind
 
 internal class CombatChecks(private val rolls: CombatRolls) {
+    private val saves = CombatSavingThrows(rolls)
+
     fun resolve(state: CombatState, trigger: Trigger, check: Effect.Check): CombatState {
         val source = state.fighters.getValue(trigger.source)
         val target = state.fighters.getValue(trigger.target)
@@ -15,14 +17,11 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                     check.bonus,
                     check.dc.value,
                     source,
-                    state.abilityConditions(source) + check.socialModifiers(source, target) + check.situational,
+                    state.abilityConditions(source) + check.socialModifiers(source, target) + check.situational +
+                        source.rageCheckModifiers(check.ability),
                 ),
             )
-            is Effect.SavingThrow -> {
-                val save = savingThrow(state, trigger, check, target)
-                val decision = if (!save.success && target.canResist) Math.incrementExact(state.version) else null
-                state.copy(test = save, resistibleSaveVersion = decision)
-            }
+            is Effect.SavingThrow -> saves.resolve(state, trigger, check, target)
             is Effect.ContestedCheck -> contest(state, trigger, check, source, target)
             is Effect.DeathSave -> death(state, trigger, check, target)
         }
@@ -33,27 +32,16 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         return if (charmer) listOf(Modifier.Advantage) else emptyList()
     }
 
-    private fun savingThrow(state: CombatState, trigger: Trigger, check: Effect.SavingThrow, target: Combatant): TestResult {
-        val physical = check.ability == SaveAbility.STR || check.ability == SaveAbility.DEX
-        if (physical && target.conditions.any { it in failedPhysical }) {
-            return TestResult(trigger, RollKind.SAVING_THROW, null, null, check.dc.value, false, automaticFailure = true)
-        }
-        val restrained = check.ability == SaveAbility.DEX && Condition.RESTRAINED in target.conditions
-        val extra = buildList {
-            if (restrained) add(Modifier.Disadvantage)
-            if (check.ability == SaveAbility.DEX && state.dexSaveAdvantage(trigger.target)) add(Modifier.Advantage)
-        }
-        return rolls.test(trigger, RollKind.SAVING_THROW, check.bonus, check.dc.value, target, extra)
-    }
-
     private fun attack(state: CombatState, trigger: Trigger, op: Effect.AttackRoll, source: Combatant, target: Combatant): CombatState {
         require(!source.unableToAct && source.canStrike(trigger.target) && op.path.directPath)
+        val prepared = state.recordRecklessAttack(trigger.source, op.reckless)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
         val effects = attackModifiers(source, target, op.path, state.metric) + state.dodgeAttackModifiers(trigger, op.path) +
             state.fear(source, trigger.target, op.path) +
-            state.rangedAttackModifiers(trigger, op)
+            state.rangedAttackModifiers(trigger, op) + prepared.recklessAttackModifiers(trigger, op.attackAbility)
         val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects + state.masteryAttackModifiers(trigger))
-        return state.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
+        val continued = if (op.rageEnemy && trigger.source != trigger.target) prepared.continueRage(trigger.source) else prepared
+        return continued.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
     }
 
     /** An explicit opposed test only. Grapple and Shove use a target save. Ties keep the status quo. */
@@ -64,7 +52,14 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         source: Combatant,
         target: Combatant,
     ): CombatState {
-        val defense = rolls.test(trigger, RollKind.ABILITY_CHECK, op.defender, null, target, state.abilityConditions(target))
+        val defense = rolls.test(
+            trigger,
+            RollKind.ABILITY_CHECK,
+            op.defender,
+            null,
+            target,
+            state.abilityConditions(target) + target.rageCheckModifiers(op.defenderAbility),
+        )
         val targetNumber = defense.total?.let { if (it == Int.MAX_VALUE) null else it + 1 }
         val rolled = rolls.test(
             trigger,
@@ -72,7 +67,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
             op.challenger,
             targetNumber,
             source,
-            state.abilityConditions(source),
+            state.abilityConditions(source) + source.rageCheckModifiers(op.challengerAbility),
         )
         val result = if (defense.total == Int.MAX_VALUE) rolled.copy(success = false) else rolled
         return state.copy(test = result)
@@ -97,17 +92,10 @@ internal class CombatChecks(private val rolls: CombatRolls) {
     }
 }
 
-private fun CombatState.dexSaveAdvantage(actor: ai.aetherion.domain.ActorId): Boolean {
-    val target = fighters.getValue(actor)
-    return isDodging(actor) || target.dangerSense && !target.unableToAct
-}
-
 internal fun CombatState.abilityConditions(unit: Combatant): List<Modifier> = buildList {
     if (unit.affectedByPoison) add(Modifier.Disadvantage)
     addAll(fear(unit))
 }
-
-private val failedPhysical = setOf(Condition.STUNNED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
 
 /** Rechecks the confirmed roll against current armor after defensive reactions. */
 internal fun CombatState.attackHits(result: TestResult): Boolean {

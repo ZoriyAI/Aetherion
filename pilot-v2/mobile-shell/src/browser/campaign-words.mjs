@@ -1,3 +1,5 @@
+import {recklessWords} from './campaign-reckless-words.mjs';
+import {rageWords} from './campaign-rage-words.mjs';
 import {bardicWords} from './campaign-bardic-words.mjs';
 import {martialWords} from './campaign-martial-words.mjs';
 import {mobilityWords} from './campaign-mobility-words.mjs';
@@ -17,7 +19,7 @@ import {missileWords} from './campaign-missile-words.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
 
-  RU: { ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
+  RU: { ...recklessWords.RU, ...rageWords.RU, ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
     longRestTitle:'Долгий отдых', longRestRested:'Отдых, мин', longRestSleepTime:'Сон, мин', longRestLightTime:'Лёгкая активность, мин',
     longRestResting:'Отдых продолжается', longRestInterrupted:'Отдых прерван', longRestSleep:'Спать', longRestLight:'Лёгкая активность',
     longRestResume:'Сразу продолжить отдых', longRestFinish:'Завершить долгий отдых', longRestStop:'Прекратить отдых',
@@ -105,8 +107,9 @@ export const words = {
     REST_FINISH:"Закончить короткий отдых",
     battle:"Бой",
     round:"Раунд",
-    distance:"Расстояние до противника (футы)",
+    distance:"До противника (фт)",
     battleNext:"Следующий ход",
+    battleAttackCost:"Удар тратит 1 действие. Если бой продолжается, вы ещё можете использовать оставшееся движение и бонусное действие.",
     npc:"Персонаж ведущего",
     NPC_STEP:"Продолжить ход персонажа ведущего",
     acceptReaction:"Реакция: безоружный удар",
@@ -115,7 +118,7 @@ export const words = {
     APPROACH:"Приблизиться",
     RETREAT:"Отойти",
     DISENGAGE:"Отход",
-    DASH:'Рывок', DODGE:'Уклонение', battleMovementLeft:'Оставшееся перемещение текущего участника (футы)', dodging:'Уклоняются',
+    DASH:'Рывок', DODGE:'Уклонение', battleMovementLeft:'Можно пройти (фт)', dodging:'Уклоняются',
     DASHHelp:'1 действие. Добавляет перемещение на этот ход в размере текущей Скорости с учётом всех изменений. Само по себе не перемещает героя и не предотвращает провоцированные атаки.',
     DODGEHelp:'1 действие. До начала вашего следующего хода броски атак по вам получают помеху, только если вы видите атакующего, а ваши спасброски Ловкости — преимущество. Эффект прекращается при недееспособности или Скорости 0.',
     END_TURN:"Закончить ход",
@@ -167,7 +170,7 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: { ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
+  EN: { ...recklessWords.EN, ...rageWords.EN, ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
     longRestTitle:'Long Rest', longRestRested:'Rest, min', longRestSleepTime:'Sleep, min', longRestLightTime:'Light activity, min',
     longRestResting:'Rest in progress', longRestInterrupted:'Rest interrupted', longRestSleep:'Sleep', longRestLight:'Light activity',
     longRestResume:'Resume rest immediately', longRestFinish:'Finish Long Rest', longRestStop:'Stop resting',
@@ -254,8 +257,9 @@ export const words = {
     REST_FINISH:"Finish Short Rest",
     battle:"Combat",
     round:"Round",
-    distance:"Distance to foe (feet)",
+    distance:"Distance to foe (ft)",
     battleNext:"Next turn",
+    battleAttackCost:"Attacking costs 1 action. If combat continues, you can still use any remaining movement and bonus action.",
     npc:"GM character",
     NPC_STEP:"Continue the GM character’s turn",
     acceptReaction:"Reaction: Unarmed Strike",
@@ -264,7 +268,7 @@ export const words = {
     APPROACH:"Approach",
     RETREAT:"Move away",
     DISENGAGE:"Disengage",
-    DASH:'Dash', DODGE:'Dodge', battleMovementLeft:'Current actor’s remaining movement (feet)', dodging:'Dodging',
+    DASH:'Dash', DODGE:'Dodge', battleMovementLeft:'Movement left (ft)', dodging:'Dodging',
     DASHHelp:'1 action. Adds movement for this turn equal to your current Speed after all modifiers. Does not move you automatically or prevent Opportunity Attacks.',
     DODGEHelp:'1 action. Until the start of your next turn, attack rolls against you have Disadvantage only if you can see the attacker, and your Dexterity saving throws have Advantage. Ends if you are Incapacitated or your Speed is 0.',
     END_TURN:"End turn",

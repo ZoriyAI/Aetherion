@@ -9,6 +9,43 @@ import org.junit.jupiter.api.Test
 
 internal class CampaignInitiativeTest : LocalRoadFixture() {
     @Test
+    fun aChangeOfMindInOrdinarySpeechSupersedesTheFormerGoal() {
+        val draft = campaignDraft(group, gm)
+        for (words in listOf("Больше не хочу искать сад. Теперь буду строить лодку.", "I no longer want to look for a garden.")) {
+            val entries = listOf("Я хочу найти сад", words).map {
+                Exchange(HeroLine("p1", MoveKind.FREE, null, it), Narration(NarrationKind.SCENE, "Слышу.", "Принято."))
+            }
+            val story = draft.base.story.copy(history = entries)
+            val state = draft.copy(base = draft.base.copy(phase = CampaignPhase.PLAY, story = story))
+            val prompt = createPrompt(state, HeroLine("p1", MoveKind.FREE, null, "Осматриваюсь."))
+            assertEquals(words, prompt.at("/playerIntentions/0/words").asText())
+        }
+    }
+
+    @Test
+    fun onlyAnExplicitQuestionCanRecallTheSpeakersDeclinedOfferAsPastEvidence() {
+        val draft = campaignDraft(group, gm)
+        val line = HeroLine("p1", MoveKind.DECLINE, ThreadName.CENTRAL, "Остаюсь здесь")
+        val refused = Exchange(line, Narration(NarrationKind.SCENE, "Слышу.", "Принято."))
+        val world = draft.base.story.world.copy(central = "Осмотреть улицу", side = "Искать ключи")
+        val story = draft.base.story.copy(world = world, history = listOf(refused))
+        val game = draft.copy(base = draft.base.copy(phase = CampaignPhase.PLAY, story = story))
+        val query = HeroLine("p1", MoveKind.QUESTION, null, "Где мы остановились? От чего я отказалась?")
+        for (text in listOf(query.words, "Что я отклонил?", "What did I turn down?", "Which offer did I decline?")) {
+            val prompt = createPrompt(game, query.copy(words = text))
+            assertEquals(world.central, prompt.at("/declinedHistory/CENTRAL").asText(), text)
+            assertEquals(1, prompt.path("declinedHistory").size())
+            assertFalse(prompt.path("world").has("central"))
+        }
+        assertFalse(createPrompt(game, query.copy(kind = MoveKind.FREE)).has("declinedHistory"))
+        assertFalse(createPrompt(game, query.copy(seat = "p2")).has("declinedHistory"))
+        assertFalse(createPrompt(game, query.copy(words = "Какая погода?")).has("declinedHistory"))
+        val accepted = refused.copy(hero = line.copy(kind = MoveKind.FOLLOW, words = "Передумала, беру дело"))
+        val changed = game.copy(base = game.base.copy(story = story.copy(history = story.history + accepted)))
+        assertFalse(createPrompt(changed, query).has("declinedHistory"))
+    }
+
+    @Test
     fun helpAfterRestartDoesNotBecomeEitherAPublicDisclosureOrAPartyWideDenial() {
         begin()
         send(CampaignVerb.SHEET, cash())

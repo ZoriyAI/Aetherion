@@ -7,11 +7,11 @@
 const comparisons = {
   BARBARIAN: {
     RU: ['Оружие и стойкость',
-      'Много здоровья, владение оружием и возможность защищаться без доспеха.',
-      'Ярость пока недоступна. Заклинаний класса нет.', 'Сила'],
+      'Ярость добавляет урон при попадании и стойкость. Много здоровья и защита без доспеха.',
+      'Запас Ярости ограничен. Тяжёлый доспех мешает ей. Во время ярости нельзя творить заклинания.', 'Сила'],
     EN: ['Weapons and endurance',
-      'High health, weapon training and the option to defend without armor.',
-      'Rage is not available yet. The class has no spells.', 'Strength'],
+      'Rage adds damage on a hit and resilience. High health and Unarmored Defense.',
+      'Rage has limited uses. Heavy Armor prevents it. You cannot cast spells while raging.', 'Strength'],
   },
   BARD: {
     RU: ['Магия и поддержка',

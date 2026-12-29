@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 private val recentOptional = listOf(
-    "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
+    "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "rageReceipt",
     "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "remarks", "growth", "finale", "services",
     "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
 )
@@ -34,6 +34,9 @@ internal object CampaignDelta {
         }
     }
 
+    // Preserve the historical actor shape. A missing inactive clock is also the exact form in the event trail.
+    fun encodeCurrent(state: CampaignSessionV2): String = snapshotTree(state).toString()
+
     fun decodeCurrent(payload: String): CampaignSessionV2 {
         val tree = trialJson.readValue(payload, ObjectNode::class.java)
         require(tree.has("rally") && tree.has("party"))
@@ -51,6 +54,7 @@ internal object CampaignDelta {
         tree.influenceFields(encode = false)
         tree.purchasePositions(encode = false)
         tree.sheetNames(encode = false)
+        tree.rageClocks(encode = false)
         return trialJson.treeToValue(CampaignCanonicalJson.canonical(tree), CampaignSessionV2::class.java)
     }
 
@@ -67,6 +71,7 @@ internal object CampaignDelta {
         complete.influenceFields(encode = false)
         complete.purchasePositions(encode = false)
         complete.sheetNames(encode = false)
+        complete.rageClocks(encode = false)
         return trialJson.treeToValue(CampaignCanonicalJson.canonical(complete), CampaignSessionV2::class.java)
     }
 
@@ -136,10 +141,13 @@ internal object CampaignDelta {
     }
 }
 
+private fun snapshotTree(state: CampaignSessionV2): ObjectNode =
+    trialJson.valueToTree<ObjectNode>(state).apply { rageClocks(encode = true) }
+
 // Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
 private fun campaignTree(state: CampaignSessionV2?): ObjectNode {
     if (state == null) return trialJson.createObjectNode()
-    val tree = trialJson.valueToTree<ObjectNode>(state)
+    val tree = snapshotTree(state)
     nullableSections.forEach {
         if (tree.path(it).isNull) tree.remove(it)
     }

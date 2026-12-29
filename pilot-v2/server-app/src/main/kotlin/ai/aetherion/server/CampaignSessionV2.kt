@@ -57,9 +57,11 @@ internal data class CampaignSessionV2(
     val bardicResult: BardicResult? = null,
     val bardicGrant: BardicGrantReceipt? = null,
     val actionTerm: String? = null,
+    val rageReceipt: BattleOrder? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
+        require(rageReceipt == null || rageReceipt in setOf(BattleOrder.RAGE, BattleOrder.EXTEND_RAGE))
         require(minute >= 0 && actors.keys == base.sheets.keys)
         actors.forEach { (seat, actor) ->
             require(actor.hero == seat)
@@ -87,44 +89,13 @@ internal data class CampaignSessionV2(
     )
 
     fun validate(engine: CampaignBattle) {
-        actionTerm?.let { require(base.story.group.worldTerms?.appearances?.containsKey(it) == true) }
-        rest?.long?.let { window ->
-            val sheet = sheet(engine.armorTable)
-            val replay = window.replay(sheet)
-            require(replay.progress.now.value == minute && window.actor(sheet, replay) == actor())
-        }
+        validateActionTerm()
+        validateRestReplay(engine)
         residents.validate(base, engine.residentMaximum)
-        spells.forEach { (seat, choices) -> checkChoices(choices, seat, engine) }
-        prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
-        require(battle == null || party == null)
-        validateLocalEncounter()
-        validateRemarks()
-        validateWind(engine)
-        validateBardic(engine)
-        validateHandsReceipt(engine)
-        validateAftercare(engine)
-        validateParleyMind(engine)
-        growth?.validate(this)
-        finale?.validate(this, engine)
-        journey?.validate(this, engine.residentMaximum)
-        validateRally()
-        placeHistory?.validate(this)
-        services?.validate(this)
-        commissions?.validate(this)
-        parleys?.validate(this, engine)
-        require(tacticalPlan == null || party != null)
-        require(equipped.all { (seat, item) -> seat == item.owner })
-        validatePack(engine)
-        market?.validate(this, engine.weapons)
-        validateTraining(engine)
-        validateReplayGear(engine)
-        actors.forEach { (seat, actor) -> actor.toCombatant(sheet(engine.armorTable, seat)) }
-    }
-
-    private fun validateLocalEncounter() {
-        val noBattle = battle == null && party == null
-        if (!noBattle) require(residents.memories.isNotEmpty())
-        if (noBattle && residents.memories.isNotEmpty()) require(!journey?.paths.isNullOrEmpty())
+        validateSpellChoices(engine)
+        validateActivityState(engine)
+        validateWorldState(engine)
+        validateInventory(engine)
     }
 
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
@@ -158,6 +129,62 @@ internal data class CampaignSessionV2(
             )
         }
     }
+}
+
+private fun CampaignSessionV2.validateActionTerm() {
+    actionTerm?.let { require(base.story.group.worldTerms?.appearances?.containsKey(it) == true) }
+}
+
+private fun CampaignSessionV2.validateRestReplay(engine: CampaignBattle) {
+    rest?.long?.let { window ->
+        val sheet = sheet(engine.armorTable)
+        val replay = window.replay(sheet)
+        require(replay.progress.now.value == minute && window.actor(sheet, replay) == actor())
+    }
+}
+
+private fun CampaignSessionV2.validateSpellChoices(engine: CampaignBattle) {
+    spells.forEach { (seat, choices) -> checkChoices(choices, seat, engine) }
+    prepared.forEach { require(engine.canPrepareCure(sheet(engine.armorTable, it).basis)) }
+}
+
+private fun CampaignSessionV2.validateActivityState(engine: CampaignBattle) {
+    require(battle == null || party == null)
+    validateLocalEncounter()
+    validateRemarks()
+    validateWind(engine)
+    if (rageReceipt != null) require(base.phase == CampaignPhase.PLAY && actor().rageClock != null)
+    validateBardic(engine)
+    validateHandsReceipt(engine)
+    validateAftercare(engine)
+    validateParleyMind(engine)
+}
+
+private fun CampaignSessionV2.validateWorldState(engine: CampaignBattle) {
+    growth?.validate(this)
+    finale?.validate(this, engine)
+    journey?.validate(this, engine.residentMaximum)
+    validateRally()
+    placeHistory?.validate(this)
+    services?.validate(this)
+    commissions?.validate(this)
+    parleys?.validate(this, engine)
+}
+
+private fun CampaignSessionV2.validateInventory(engine: CampaignBattle) {
+    require(tacticalPlan == null || party != null)
+    require(equipped.all { (seat, item) -> seat == item.owner })
+    validatePack(engine)
+    market?.validate(this, engine.weapons)
+    validateTraining(engine)
+    validateReplayGear(engine)
+    actors.forEach { (seat, actor) -> actor.toCombatant(sheet(engine.armorTable, seat)) }
+}
+
+private fun CampaignSessionV2.validateLocalEncounter() {
+    val noBattle = battle == null && party == null
+    if (!noBattle) require(residents.memories.isNotEmpty())
+    if (noBattle && residents.memories.isNotEmpty()) require(!journey?.paths.isNullOrEmpty())
 }
 
 internal fun CampaignSessionV2.record(line: HeroLine, reply: String, result: String): CampaignSessionV1 {

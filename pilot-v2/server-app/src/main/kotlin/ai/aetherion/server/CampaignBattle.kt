@@ -115,7 +115,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         val projection = CampaignBattleView(sheet, profile, journal.speed)
         return BattleOutcome(
             journal,
-            journal.initial.update(frame.state.fighters.getValue(sheet.hero)),
+            journal.initial.afterCombatStep(frame),
             CampaignResident(journal.opponent.instance, frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
             frame.next.raw,
             frame.reacting,

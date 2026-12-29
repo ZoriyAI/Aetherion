@@ -49,8 +49,9 @@ function canonicalSelect(ctx,seat='p1',roles=[]){
   const basis=named(ctx.root,seat+'basis');assert.ok(basis);assert.equal(basis.tagName,'select');
   assert.equal(walk(ctx.root).filter(node=>node.name===seat+'basis').length,1,'exactly one class selector per seat');
   assert.equal(ancestors(basis).some(node=>node.tagName==='details'||node.hidden),false,'class select is always visible');
-  assert.deepEqual(basis.children.map(option=>option.value),classes);
-  for(const option of basis.children){
+  assert.deepEqual(basis.children.map(option=>option.value),['',...classes]);
+  assert.equal(basis.children[0].textContent,rosterWords[ctx.state.locale].chooseClass);
+  for(const option of basis.children.filter(option=>option.value)){
     const role=roles.find(role=>role.basis===option.value),book=words[ctx.state.locale]['class'+option.value];
     assert.equal(option.textContent,role?book+' — '+role.title:book);
   }
@@ -70,13 +71,13 @@ for(const locale of ['RU','EN'])test(locale+' CREATE keeps a Fighter identity se
   assert.ok(ctx.sent[0].input.heroes.every(hero=>!Object.hasOwn(hero,'fightingStyle')));
 });
 
-for(const locale of ['RU','EN'])test(`${locale} manual path exposes one canonical class select and editable default names for 1–4 seats`,()=>{
+for(const locale of ['RU','EN'])test(`${locale} manual path exposes one canonical class select and empty editable names for 1–4 seats`,()=>{
   for(const count of [1,2,3,4]){
     const ctx=context(locale);assert.equal(named(ctx.root,'p1character'),undefined);
     change(named(ctx.root,'premise'),'An original world');change(named(ctx.root,'count'),String(count));click(ctx,'manual');
     noPreset(ctx);
     for(let i=1;i<=count;i++){
-      const seat='p'+i;canonicalSelect(ctx,seat);assert.ok(named(ctx.root,seat+'character').value);
+      const seat='p'+i;canonicalSelect(ctx,seat);assert.equal(named(ctx.root,seat+'character').value,'');assert.equal(named(ctx.root,seat+'basis').value,'');change(named(ctx.root,seat+'basis'),'FIGHTER');
       assert.equal(named(ctx.root,seat+'skin').tagName,'textarea');assert.equal(named(ctx.root,seat+'skin').value,'');
       assert.equal(ancestors(named(ctx.root,seat+'skin')).some(node=>node.tagName==='details'),false);
       const gender=named(ctx.root,seat+'gender');assert.equal(gender.tagName,'select');assert.equal(gender.required,false);
@@ -88,7 +89,7 @@ for(const locale of ['RU','EN'])test(`${locale} manual path exposes one canonica
   }
 });
 for(const locale of ['RU','EN'])test(`${locale} chosen gender is optional and toggling back to unspecified omits it`,()=>{
-  const ctx=context(locale);change(named(ctx.root,'premise'),'A new world');click(ctx,'manual');enterNames(ctx);
+  const ctx=context(locale);change(named(ctx.root,'premise'),'A new world');click(ctx,'manual');enterNames(ctx);change(named(ctx.root,'p1basis'),'BARD');
   change(named(ctx.root,'p1gender'),'FEMALE');submit(ctx);assert.equal(ctx.sent[0].input.heroes[0].gender,'FEMALE');
   change(named(ctx.root,'p1gender'),'MALE');submit(ctx);assert.equal(ctx.sent[1].input.heroes[0].gender,'MALE');
   change(named(ctx.root,'p1gender'),'');submit(ctx);assert.equal(Object.hasOwn(ctx.sent[2].input.heroes[0],'gender'),false);
@@ -102,7 +103,7 @@ for(const locale of ['RU','EN'])test(`${locale} suggested names replace untouche
   }
   change(named(ctx.root,'p1gender'),'FEMALE');assert.equal(named(ctx.root,'p1character').value,'F One');
   change(named(ctx.root,'p1character'),'My edited name');change(named(ctx.root,'p1gender'),'MALE');
-  assert.equal(named(ctx.root,'p1character').value,'My edited name');submit(ctx);
+  assert.equal(named(ctx.root,'p1character').value,'My edited name');for(const seat of ['p1','p2','p3','p4'])change(named(ctx.root,seat+'basis'),'WIZARD');submit(ctx);
   assert.equal(ctx.sent[0].input.heroes[0].gender,'MALE');
   assert.ok(ctx.sent[0].input.heroes.slice(1).every(hero=>!Object.hasOwn(hero,'gender')));
 });
@@ -126,7 +127,7 @@ test('live role preview uses the real request contract and maps response-only ti
   change(named(ctx.root,'premise'),'A sea on the moon');await click(ctx,'explore');
   assert.equal(request.url,'/api/architect/roles');assert.equal(request.headers['X-Preview'],'1');
   assert.deepEqual(JSON.parse(request.body),{premise:'A sea on the moon',locale:'EN'});
-  canonicalSelect(ctx,'p1',[modelRole]);assert.ok(named(ctx.root,'p1character').value);
+  canonicalSelect(ctx,'p1',[modelRole]);assert.equal(named(ctx.root,'p1character').value,'');assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');
   assert.equal(named(ctx.root,'p1basis').value,'WIZARD');assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');
   assert.equal(byClass(ctx.root,'roster-hook').textContent,modelRole.hook);enterNames(ctx);submit(ctx);
   assert.deepEqual(ctx.sent[0].input.worldTerms,worldTerms);
@@ -134,7 +135,7 @@ test('live role preview uses the real request contract and maps response-only ti
 for(const locale of ['RU','EN'])test(`${locale} folklore waits with bare book classes and no preset concepts; cancelled response is ignored`,async()=>{
   let resolve;const ctx=context(locale,false,()=>deferredReply(done=>resolve=done));
   change(named(ctx.root,'premise'),'Мир русских былин');const pending=click(ctx,'explore');
-  canonicalSelect(ctx);noPreset(ctx);assert.equal(named(ctx.root,'p1skin').value,'');assert.ok(named(ctx.root,'p1character').value);
+  canonicalSelect(ctx);noPreset(ctx);assert.equal(named(ctx.root,'p1skin').value,'');assert.equal(named(ctx.root,'p1character').value,'');
   assert.equal(ctx.state.creation.worldTerms,undefined);click(ctx,'cancel');
   resolve(response());await pending;canonicalSelect(ctx);noPreset(ctx);assert.equal(ctx.state.creation.worldTerms,undefined);
 });
@@ -165,14 +166,15 @@ for(const locale of ['RU','EN'])test(`${locale} folklore model result exposes ex
   const ctx=context(locale,false,async()=>response([modelRole,bardRole]));
   change(named(ctx.root,'count'),'2');change(named(ctx.root,'premise'),'Мир русских былин');await click(ctx,'explore');
   assert.deepEqual(ctx.state.creation.rosterRoles,[modelRole,bardRole]);
-  for(const seat of ['p1','p2'])canonicalSelect(ctx,seat,[modelRole,bardRole]);
+  for(const seat of ['p1','p2']){canonicalSelect(ctx,seat,[modelRole,bardRole]);assert.equal(named(ctx.root,seat+'basis').value,'');}
+  change(named(ctx.root,'p1basis'),'WIZARD');change(named(ctx.root,'p2basis'),'BARD');
   assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');assert.equal(named(ctx.root,'p2skin').value,'Architect Singer · New Saga');
-  assert.ok(named(ctx.root,'p1character').value);assert.ok(named(ctx.root,'p2character').value);
+  assert.equal(named(ctx.root,'p1character').value,'');assert.equal(named(ctx.root,'p2character').value,'');
   assert.doesNotMatch(ctx.root.textContent,/Кощей|Koschei|Некромант|Necromancer/);
 });
 test('changed premise blocks stale submit and discards old automatic skin before manual reuse',async()=>{
   const ctx=context('EN',false,async()=>response());
-  change(named(ctx.root,'premise'),'First\nworld');await click(ctx,'explore');enterNames(ctx);
+  change(named(ctx.root,'premise'),'First\nworld');await click(ctx,'explore');enterNames(ctx);change(named(ctx.root,'p1basis'),'WIZARD');
   assert.equal(ctx.state.creation.rosterPremise,'First world');change(named(ctx.root,'premise'),'Second\r\nworld');submit(ctx);assert.equal(ctx.sent.length,0);
   click(ctx,'manual');canonicalSelect(ctx);assert.equal(named(ctx.root,'p1skin').value,'');noPreset(ctx);submit(ctx);
   assert.equal(ctx.sent[0].input.premise,'Second  world');assert.equal(ctx.sent[0].input.worldTerms,undefined);
@@ -185,7 +187,7 @@ test('class changes select matching generated skin and preserve custom textarea 
   assert.equal(named(ctx.root,'p1skin').value,'My personal concept');
 });
 test('retry waiting and failure remove a previous automatic role title even for the same world',async()=>{
-  let resolve;const ctx=context('EN',false,async()=>response());change(named(ctx.root,'premise'),'Moon ocean');await click(ctx,'explore');
+  let resolve;const ctx=context('EN',false,async()=>response());change(named(ctx.root,'premise'),'Moon ocean');await click(ctx,'explore');change(named(ctx.root,'p1basis'),'WIZARD');
   ctx.client.fetcher=()=>deferredReply(done=>resolve=done);const pending=click(ctx,'retry');
   canonicalSelect(ctx);noPreset(ctx);assert.equal(named(ctx.root,'p1skin').value,'');
   resolve({ok:false,status:503});await pending;canonicalSelect(ctx);noPreset(ctx);assert.equal(named(ctx.root,'p1skin').value,'');
@@ -197,7 +199,8 @@ for(const custom of [false,true])test('world change removes old automatic titles
   change(named(ctx.root,'premise'),'Clockwork city');const pending=click(ctx,'retry');noPreset(ctx);canonicalSelect(ctx);
   assert.equal(named(ctx.root,'p1character').value,'My Name');assert.equal(named(ctx.root,'p1skin').value,custom?'My private concept':'');
   resolve(response([fighterRole]));await pending;canonicalSelect(ctx,'p1',[fighterRole]);
-  assert.equal(named(ctx.root,'p1character').value,'My Name');assert.equal(named(ctx.root,'p1skin').value,custom?'My private concept':'Clock Guard · Brass Gates');
+  assert.equal(named(ctx.root,'p1character').value,'My Name');assert.equal(named(ctx.root,'p1skin').value,custom?'My private concept':'');change(named(ctx.root,'p1basis'),'FIGHTER');
+  assert.equal(named(ctx.root,'p1skin').value,custom?'My private concept':'Clock Guard · Brass Gates');
 });
 for(const custom of [false,true])test('manual basis selected while waiting survives reply and gains matching skin unless custom '+custom,async()=>{
   let resolve;const ctx=context('EN',false,()=>deferredReply(done=>resolve=done));change(named(ctx.root,'premise'),'Moon ocean');const pending=click(ctx,'explore');
@@ -220,7 +223,7 @@ test('reveal scroll occurs once for an explicit first choice without repeated re
 });
 test('custom concept survives reply and failed retry with an explicit manual fallback',async()=>{
   let resolve;const ctx=context('RU',false,()=>deferredReply(done=>resolve=done));change(named(ctx.root,'premise'),'Мир русских былин');let pending=click(ctx,'explore');
-  enterNames(ctx);change(named(ctx.root,'p1skin'),'Мой собственный образ');const originalBasis=named(ctx.root,'p1basis').value;
+  enterNames(ctx);change(named(ctx.root,'p1basis'),'MONK');change(named(ctx.root,'p1skin'),'Мой собственный образ');const originalBasis=named(ctx.root,'p1basis').value;
   resolve(response());await pending;assert.equal(named(ctx.root,'p1skin').value,'Мой собственный образ');assert.equal(named(ctx.root,'p1basis').value,originalBasis);
   pending=click(ctx,'retry');noPreset(ctx);resolve({ok:false,status:503});await pending;
   assert.equal(named(ctx.root,'p1skin').value,'Мой собственный образ');submit(ctx);assert.equal(ctx.sent.length,0);
@@ -228,17 +231,18 @@ test('custom concept survives reply and failed retry with an explicit manual fal
 });
 for(const outcome of ['503','cancel','local'])test(`folklore ${outcome} has no preset answer and requires manual confirmation`,async()=>{
   let resolve;const ctx=context('RU',false,()=>deferredReply(done=>resolve=done));change(named(ctx.root,'premise'),'Мир русских былин');const pending=click(ctx,'explore');
-  noPreset(ctx);enterNames(ctx);if(outcome==='cancel')click(ctx,'cancel');
+  noPreset(ctx);enterNames(ctx);change(named(ctx.root,'p1basis'),'RANGER');if(outcome==='cancel')click(ctx,'cancel');
   resolve(outcome==='503'?{ok:false,status:503}:response([modelRole],{mode:outcome==='local'?'local':'model'}));await pending;
   noPreset(ctx);canonicalSelect(ctx);submit(ctx);assert.equal(ctx.sent.length,0);click(ctx,'manual');submit(ctx);assert.equal(ctx.sent.length,1);
 });
-for(const when of ['after','during'])test('new seats '+when+' generation use only returned role defaults and editable default player names',async()=>{
+for(const when of ['after','during'])test('new seats '+when+' generation keep names and classes unassigned without explicit suggestions',async()=>{
   let resolve;const ctx=context('RU',false,()=>deferredReply(done=>resolve=done));change(named(ctx.root,'premise'),'Мир русских былин');const pending=click(ctx,'explore');
   if(when==='during')change(named(ctx.root,'count'),'4');resolve(response());await pending;if(when==='after')change(named(ctx.root,'count'),'4');
-  for(const seat of ['p1','p2','p3','p4']){canonicalSelect(ctx,seat,[modelRole]);assert.equal(named(ctx.root,seat+'skin').value,'Tide Scholar · Moon Archive');assert.ok(named(ctx.root,seat+'character').value);}
+  for(const seat of ['p1','p2','p3','p4']){canonicalSelect(ctx,seat,[modelRole]);assert.equal(named(ctx.root,seat+'skin').value,'');assert.equal(named(ctx.root,seat+'character').value,'');assert.equal(named(ctx.root,seat+'basis').value,'');}
 });
 for(const locale of ['RU','EN'])test(`${locale} heading, book class, hook and guide follow the single basis selector`,async()=>{
   const ctx=context(locale,false,async()=>response([modelRole,bardRole]));change(named(ctx.root,'premise'),'An original world');await click(ctx,'explore');
+  assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');
   const heading=()=>byClass(ctx.root,'roster-role-title'),classLabel=()=>byClass(ctx.root,'roster-role-class');
   assert.equal(heading().textContent,'Tide Scholar · Moon Archive');
   assert.equal(classLabel().textContent,rosterWords[locale].canonicalClass+': '+words[locale].classWIZARD);
@@ -252,7 +256,7 @@ for(const locale of ['RU','EN'])test(`${locale} heading, book class, hook and gu
   assert.ok(named(ctx.root,'p1style'),'class guide stays present');
 });
 for(const from of ['RU','EN'])test(from+' locale switch invalidates old preview and late reply without inventing replacement names',async()=>{
-  let resolve;const ctx=context(from,false,async()=>response());change(named(ctx.root,'premise'),'An original world');await click(ctx,'explore');enterNames(ctx);
+  let resolve;const ctx=context(from,false,async()=>response());change(named(ctx.root,'premise'),'An original world');await click(ctx,'explore');enterNames(ctx);change(named(ctx.root,'p1basis'),'WIZARD');
   ctx.client.fetcher=()=>deferredReply(done=>resolve=done);const pending=click(ctx,'retry');
   ctx.state.locale=from==='RU'?'EN':'RU';ctx.draw();canonicalSelect(ctx);noPreset(ctx);
   assert.equal(named(ctx.root,'p1character').value,'Player Hero 1');assert.equal(named(ctx.root,'p1skin').value,'');
@@ -278,7 +282,7 @@ test('medium is sent only on request, and changing it fences a late book proposa
   assert.equal(named(ctx.root,'p1basis'),undefined);
   await click(ctx,'explore');
   assert.equal(calls[1].body.sourceKind,'GAME');
-  assert.equal(named(ctx.root,'p1basis').value,'BARD');
+  assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'BARD');assert.equal(named(ctx.root,'p1skin').value,'Architect Singer · New Saga');
   assert.equal(ctx.sent.length,0);
 });
 test('unresolved source is not a confirmed campaign and explicit original is a fresh request',async()=>{
@@ -291,7 +295,7 @@ test('unresolved source is not a confirmed campaign and explicit original is a f
   assert.deepEqual(calls[0],{premise:'A city of ships',locale:'EN'});
   submit(ctx);assert.equal(ctx.sent.length,0);
   assert.equal(named(ctx.root,'p1basis'),undefined);await click(ctx,'original');
-  assert.equal(calls[1].original,true);assert.equal(named(ctx.root,'p1basis').value,'WIZARD');
+  assert.equal(calls[1].original,true);assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');
 });
 
 for(const finalStage of [false,true])test('phone deadline after '+(finalStage?'description work':'a stalled opening'),async t=>{

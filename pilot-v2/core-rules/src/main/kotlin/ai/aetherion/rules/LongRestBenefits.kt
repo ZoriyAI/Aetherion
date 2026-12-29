@@ -33,6 +33,7 @@ internal object LongRestBenefits {
             actor = actor,
             resources = resources,
             death = DeathTrack(),
+            rage = null,
             creature = rested.creature?.afterCompletedRest()?.copy(resistanceSpent = 0),
         )
     }
@@ -54,7 +55,7 @@ internal object LongRestBenefits {
         }
         require(before.slots.map { it.circle }.containsAll(profile.shortRestSlotRecovery.keys))
         val actor = ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, slots)
-        return unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest())
+        return unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest(), rage = null)
     }
 
     fun sleep(unit: Combatant): Pair<Combatant, ConditionInstance> {

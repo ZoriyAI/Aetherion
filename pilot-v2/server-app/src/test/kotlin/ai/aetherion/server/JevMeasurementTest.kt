@@ -15,6 +15,19 @@ import java.nio.file.attribute.PosixFilePermissions
 
 internal class JevMeasurementTest {
     @Test
+    fun aMixedBatchCountsOnlyTheNoulQuestionsWithoutLoggingTheChosenTopic() {
+        val logs = mutableListOf<String>()
+        val meter = JevMeasurement(true, { 0L }, logs::add)
+        val response = """{"answers":{"one":{"type":"noul","noul":0.1},"two":{"type":"choice","choice":"secret-topic"}}}"""
+        meter.transport { start ->
+            start()
+            response.toByteArray()
+        }
+        assertTrue(logs.single().endsWith("noulAnswers=1"))
+        assertTrue("secret-topic" !in logs.single())
+    }
+
+    @Test
     fun frozenResponseShapeProducesOnlyBoundedAccounting() {
         val logs = mutableListOf<String>()
         val times = listOf(900_000_000L, 912_900_000L).iterator()

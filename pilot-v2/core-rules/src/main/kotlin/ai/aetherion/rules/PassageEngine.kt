@@ -40,6 +40,7 @@ class PassageEngine(private val combat: CombatEngine, pauseOnDamage: Set<ActorId
         twoHands: Boolean = false,
         sneak: SneakAttack? = null,
         martial: String? = null,
+        reckless: Boolean = false,
     ): PassageProgress {
         require(progress.pendingSneak == null && progress.pendingDamage == null)
         if (martial != null) {
@@ -50,14 +51,22 @@ class PassageEngine(private val combat: CombatEngine, pauseOnDamage: Set<ActorId
         val offered = progress.order.steps[progress.cursor].options[progress.nextOption - 1]
         require(window.againstProvoker && window.trigger.target == offered.reactor)
         require(window.trigger.source == progress.order.mover && window.trigger.turn == progress.order.turn)
-        require(accept || !useAlternative)
+        validateAttackChoice(accept, useAlternative, reckless)
         val option = offered.selected(useAlternative, twoHands, martial)
         require(!accept || option.crosses(progress.state, progress.order.mover, progress.order.steps[progress.cursor].to))
-        val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
+        val attack = Effect.AttackRoll(option.attackBonus, option.sight, attackAbility = option.attackAbility, reckless = reckless)
+        val chosen = window.copy(effect = attack)
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         if (!accept) return combat.advancePassage(progress.copy(state = result))
         val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
-        val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK, damageDiceRule = option.damageDiceRule)
+        val hit = Effect.DealDamage(
+            option.strike,
+            option.damageBonus,
+            DamageBasis.ATTACK,
+            damageDiceRule = option.damageDiceRule,
+            attackAbility = option.attackAbility,
+            weaponOrUnarmed = true,
+        )
         if (sneak?.eligible(result, trigger) == true) {
             val pending = PassageSneak(trigger, sneak, hit, weaponMastery, onWeaponHit != null)
             return progress.copy(state = result, pendingSneak = pending)
@@ -145,13 +154,17 @@ private fun CombatEngine.offer(progress: PassageProgress, step: PassageStep): Pa
         if (option.crosses(progress.state, order.mover, step.to) ||
             option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
         ) {
-            val attack = Effect.AttackRoll(option.attackBonus, option.sight)
+            val attack = Effect.AttackRoll(option.attackBonus, option.sight, attackAbility = option.attackAbility)
             val trigger = Trigger(order.mover, option.reactor, order.turn)
             val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
             return progress.copy(state = apply(progress.state, trigger, open), nextOption = index + 1)
         }
     }
     return null
+}
+
+private fun validateAttackChoice(accept: Boolean, useAlternative: Boolean, reckless: Boolean) {
+    require(accept || (!useAlternative && !reckless))
 }
 
 private fun validateMartialChoice(

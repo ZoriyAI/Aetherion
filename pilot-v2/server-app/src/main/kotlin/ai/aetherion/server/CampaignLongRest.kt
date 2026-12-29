@@ -71,10 +71,12 @@ internal data class LongRestWindow(val started: Long, val initial: ActorRuntimeS
 }
 
 internal fun CampaignSessionV2.startLongRest(line: HeroLine, engine: CampaignBattle): CampaignSessionV2 {
-    val window = LongRestWindow(minute, actor(), emptyList())
+    val initial = actor().copy(rageClock = null)
+    val window = LongRestWindow(minute, initial, emptyList())
     window.replay(sheet(engine.armorTable))
     return copy(
         base = record(line, "Начался долгий отдых.", "Герой устраивается на отдых."),
+        actors = actors + (base.active to initial),
         activity = null,
         rest = RestWindow(null, 0, window),
     )

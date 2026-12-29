@@ -22,6 +22,7 @@ internal data class ActorRuntimeState(
     val movementLeft: Double,
     val availableHitDice: List<Int>,
     val lastLongRest: Long?,
+    val rageClock: RuntimeRage? = null,
 ) {
     init {
         RuntimeStateValidation.check(this)
@@ -29,7 +30,7 @@ internal data class ActorRuntimeState(
 
     fun toCombatant(sheet: CharacterSheet): Combatant = RuntimeStateMapping.toCombatant(this, sheet)
 
-    fun update(unit: Combatant): ActorRuntimeState = RuntimeStateMapping.update(this, unit)
+    fun update(unit: Combatant, ownTurn: Int? = null): ActorRuntimeState = RuntimeStateMapping.update(this, unit, ownTurn)
 
     /** Only the current player's sheet projection may attach this map. No source identities. */
     fun view(): Map<String, Any?> = mapOf(

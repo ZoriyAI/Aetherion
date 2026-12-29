@@ -19,6 +19,7 @@ internal class PartyBattleActionsLegality(
     fun legal(frame: CampaignBattleFrame): List<String> = buildList {
         if (pending(frame)) return@buildList
         sheets[frame.order.current]?.let { sheet ->
+            frame.rageOrder(sheet)?.let { add(it.name) }
             if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
             if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
             addAll(frame.bonusMovementOrders(sheet, speed(frame)).map { it.name })
@@ -26,7 +27,9 @@ internal class PartyBattleActionsLegality(
         }
         val unit = frame.state.fighters.getValue(frame.order.current)
         if (frame.state.canTakeNonMagicAction(frame.order.current)) {
-            addAll(attacks(frame, unit))
+            val attacks = attacks(frame, unit)
+            addAll(attacks)
+            if (frame.canOfferReckless(sheets[frame.order.current])) addAll(attacks.map { RECKLESS_PREFIX + it })
             add(BattleOrder.DISENGAGE.name)
             addAll(frame.defensiveOrders(speed(frame)).map { it.name })
             addAll(cures(frame))

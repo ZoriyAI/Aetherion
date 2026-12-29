@@ -10,7 +10,7 @@ export const termKey = key => Object.hasOwn(spells,key) ? 'spell:'+spells[key] :
 export function vocabulary(locale) {
   const labels=words[locale];
   const keys=[...classes.map(c=>'class'+c),...skills,...Object.values(spells).map(s=>'spell:'+s),
-    'ACOLYTE','CRIMINAL','SAGE','SOLDIER','SECOND_WIND','SNEAK_ATTACK','BARDIC_INSPIRATION','LAY_ON_HANDS',
+    'ACOLYTE','CRIMINAL','SAGE','SOLDIER','RAGE','RECKLESS_ATTACK','SECOND_WIND','SNEAK_ATTACK','BARDIC_INSPIRATION','LAY_ON_HANDS',
     ...Object.keys(equipment[locale])];
   return Object.fromEntries(keys.map(key=>[key,key==='spell:cure-wounds'?labels.CURE:labels[key]]));
 }
@@ -18,6 +18,7 @@ export function vocabulary(locale) {
 export function worldLabel(terms,locale,key) {
   const id=termKey(key);
   const labels=words[locale];
+  if(key==='EXTEND_RAGE' && terms?.locale===locale && terms.names?.RAGE)return labels.rageExtendPrefix+' '+terms.names.RAGE;
   if(terms?.locale!==locale || !terms.names) return labels[key];
   const cure=terms.names['spell:cure-wounds'];
   if(cure && ['CURE_SELF','prepareCure','preparedCure','cureTargetExplicit','cureExplicit'].includes(key)) {

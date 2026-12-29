@@ -32,7 +32,10 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     private fun speak(game: CampaignSessionV2, current: PartyResult, cmd: CampaignCommand): () -> CampaignSessionV2 {
         require(!current.npc && !current.reaction)
         require(current.frame.pendingSneak == null && current.frame.pendingBardic == null)
-        val updated = respond(game, current, cmd.line(inBattle = true), cmd.battleLanguage())
+        val line = cmd.line(inBattle = true)
+        val language = cmd.battleLanguage()
+        game.declaredBattleOrder(line, current.legal)?.let { return execute(game, current, it) }
+        val updated = respond(game, current, line, language)
         return { updated }
     }
 
@@ -126,6 +129,8 @@ private fun partyReaction(cmd: CampaignCommand): String {
 
 private val selfPrompts = mapOf(
     "ACTION_SURGE" to "Потратить одно применение Всплеска действий на дополнительное действие, кроме Магии?",
+    "RAGE" to "Впасть в Ярость, потратив бонусное действие и одно применение?",
+    "EXTEND_RAGE" to "Продлить Ярость бонусным действием без расхода применений?",
     "SECOND_WIND" to "Использовать Второе дыхание, потратив бонусное действие и одно применение?",
     "DISENGAGE" to "Использовать Отход и потратить действие?",
     "DASH" to "Использовать Рывок и потратить действие?",
@@ -169,8 +174,10 @@ internal fun partyPrompt(key: String?, targetName: (String) -> String?): String 
 
 private fun aimedPartyPrompt(key: String, targetName: (String) -> String?, ask: String): String {
     val kind = key.substringBefore(':')
-    val action = targetActions[kind] ?: monkPrompt(kind, RuleLanguage.RU)?.replaceFirstChar(Char::uppercase) ?: return ask
+    val action = targetActions[kind.removePrefix(RECKLESS_PREFIX)]
+        ?: monkPrompt(kind, RuleLanguage.RU)?.replaceFirstChar(Char::uppercase) ?: return ask
     val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
     val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask
-    return "$action. Цель — $name?"
+    val risk = if (kind.startsWith(RECKLESS_PREFIX)) "Безрассудная атака. " else ""
+    return "$risk$action. Цель — $name?"
 }

@@ -7,6 +7,7 @@ import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Condition
+import ai.aetherion.rules.isRaging
 
 internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
     fun available(
@@ -17,6 +18,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         enemies: Set<ActorId>,
     ): Boolean {
         val caster = frame.state.fighters[sheet.hero] ?: return false
+        if (caster.isRaging) return false
         val recipient = frame.state.fighters[target] ?: return false
         if (recipient.death.dead) return false
         if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false

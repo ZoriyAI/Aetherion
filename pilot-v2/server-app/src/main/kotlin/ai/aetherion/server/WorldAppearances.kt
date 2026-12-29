@@ -34,6 +34,7 @@ private val fighting = setOf(CampaignVerb.BATTLE, CampaignVerb.REACT, CampaignVe
 
 private fun CampaignSessionV2.resolvedTerm(before: CampaignSessionV2, cmd: CampaignCommand): String? = when (cmd.verb) {
     in rolling -> if (base.lastRoll != null) before.base.plan?.skill?.name else battleTerm(before, cmd.seat)
+    CampaignVerb.RAGE, CampaignVerb.EXTEND_RAGE -> "RAGE"
     CampaignVerb.SECOND_WIND -> "SECOND_WIND"
     CampaignVerb.BARDIC_INSPIRATION -> "BARDIC_INSPIRATION"
     CampaignVerb.LAY_ON_HANDS -> "LAY_ON_HANDS"
@@ -41,17 +42,26 @@ private fun CampaignSessionV2.resolvedTerm(before: CampaignSessionV2, cmd: Campa
     else -> null
 }
 
-private fun CampaignSessionV2.battleTerm(before: CampaignSessionV2, seat: String): String? {
+internal fun CampaignSessionV2.latestBattleOrder(before: CampaignSessionV2, seat: String): String? {
     val partyMove = party?.decisions?.takeIf { it.size > before.party?.decisions.orEmpty().size }
         ?.lastOrNull()?.takeIf { it.owner == seat }?.key
     val duelMove = battle?.decisions?.takeIf { it.size > before.battle?.decisions.orEmpty().size }
         ?.lastOrNull()?.order?.name
-    val order = (partyMove ?: duelMove)?.substringBefore(':') ?: return null
-    return displayedOrder(order, before.equipped[seat])
+    return (partyMove ?: duelMove)?.substringBefore(':')
+}
+
+private fun CampaignSessionV2.battleTerm(before: CampaignSessionV2, seat: String): String? {
+    if (rageReceipt != null) return "RAGE"
+    val order = latestBattleOrder(before, seat) ?: return null
+    if (order.startsWith(RECKLESS_PREFIX) && base.story.group.worldTerms?.appearances?.containsKey("RECKLESS_ATTACK") == true) {
+        return "RECKLESS_ATTACK"
+    }
+    return displayedOrder(order.removePrefix(RECKLESS_PREFIX), before.equipped[seat])
 }
 
 private fun displayedOrder(order: String, weapon: HeldWeapon?): String? = when {
-    order == "CURE" || order == "CURE_SELF" -> "spell:cure-wounds"
+    order in setOf("CURE", "CURE_SELF") -> "spell:cure-wounds"
+    order in setOf("RAGE", "EXTEND_RAGE") -> "RAGE"
     order in setOf("SECOND_WIND", "LAY_ON_HANDS", "SNEAK_ATTACK") -> order
     order in setOf("WEAPON", "WEAPON_2H", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H") ||
         order.startsWith("ART_WEAPON_") ||

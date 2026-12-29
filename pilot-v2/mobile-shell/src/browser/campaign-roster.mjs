@@ -1,3 +1,5 @@
+import {rageHelp} from './campaign-rage.mjs';
+import {words as campaignWords} from './campaign-words.mjs';
 import {ideaTools} from './campaign-world-idea.mjs';
 import {creatingWorld,readPreview} from './campaign-creation.mjs';
 import {setupPages,classBrief} from './campaign-roster-navigation.mjs';
@@ -31,15 +33,12 @@ export function sourceLink(value) {
   } catch { return null; }
 }
 const seatsFor = count => Array.from({length:Number(count)},(_,i) => 'p' + (i+1));
-function defaultName(values,seat,locale) {
+function suggestedName(values,seat) {
   const index=Number(seat.slice(1))-1;
   const gender=values[seat+'gender'] || (index%2?'FEMALE':'MALE');
   const suggestion=values.rosterNames?.[gender]?.[index];
   if(typeof suggestion==='string' && /^[\p{L}][\p{L} ’'-]{0,27}$/u.test(suggestion))return suggestion;
-  const pools=locale==='RU'
-    ? {MALE:['Иван','Илья','Данила','Матвей'],FEMALE:['Дарья','Марья','Вера','Алёна']}
-    : {MALE:['Ari','Finn','Rowan','Kai'],FEMALE:['Ada','Mira','Nora','Tessa']};
-  return pools[gender][index];
+  return '';
 }
 const skinFor = role => (role.title + ' · ' + role.path).slice(0,80);
 function applyRole(values,seat,role) {
@@ -68,13 +67,15 @@ function fillHeroes(values,seats,roles,locale) {
   seats.forEach((seat,i) => {
     const name=seat+'character', auto=seat+'suggested';
     if(values[name]===undefined || (!values[seat+'nameEdited'] && values[name]===values[auto])) {
-      values[auto]=defaultName(values,seat,locale); values[name]=values[auto];
+      values[auto]=suggestedName(values,seat); values[name]=values[auto];
     }
     const chosen=values[seat+'basis'];
     const fixed=values[seat+'basisEdited'] || values[seat+'skinEdited'];
-    const role=fixed ? roles.find(item=>item.basis===chosen) : roles.find(item=>item.basis===values.suggestedClasses?.[i]) ?? roles[i%roles.length];
+    const preference=fixed ? chosen : values.suggestedClasses?.[i] ?? chosen;
+    const role=roles.find(item=>item.basis===preference);
     if(role)applyRole(values,seat,role);
-    else if(!chosen)values[seat+'basis']=['FIGHTER','BARD','ROGUE','CLERIC'][i];
+    else if(classes.includes(preference))values[seat+'basis']=preference;
+    else if(!chosen)values[seat+'basis']='';
   });
 }
 function article(add,parent,title,url) {
@@ -85,6 +86,7 @@ function article(add,parent,title,url) {
 }
 function classCard(parent,add,basis,locale,terms,custom) {
   const text=rosterWords[locale], base=vocabulary(locale);
+  if(!classes.includes(basis)){add(parent,'p',text.chooseClass);return;}
   const {identity,play,ability,terms:examples}=classGuide(basis,locale);
   classBrief(parent,add,basis,locale);
   add(parent,'p',identity,'class-identity');
@@ -95,6 +97,7 @@ function classCard(parent,add,basis,locale,terms,custom) {
   }
   const info=add(parent,'details','','class-guide'); add(info,'summary',text.details);
   add(info,'p',play);add(info,'p',ability);
+  if(basis==='BARBARIAN')rageHelp(info,{add,t:key=>campaignWords[locale][key]});
   if(['BARD','CLERIC','DRUID','PALADIN','RANGER','SORCERER','WARLOCK','WIZARD'].includes(basis)) {
     add(info,'p',locale==='RU'
       ? 'Заговор можно применять снова без отдыха. Ячейка позволяет один раз сотворить заклинание, которое её требует.'
@@ -255,7 +258,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   if (runtime.busy) { waitingStatus=add(pending,'p',text.waiting,'roster-status');waitingStatus.setAttribute('role','status'); button(pending,'cancel',cancel);runtime.inline=waitingStatus; }
   const manual=button(world,'manual',() => {
     if(!editing && ctx.actions && !values.premise?.trim()){premise.setCustomValidity(text.required);premise.reportValidity();return;}
-    runtime.page='classes';runtime.player=null;
+    runtime.page='classes';runtime.player=null;runtime.worldAccepted=true;
     const firstChoice=!editing && !values.rosterReady;
     if(values.rosterPremise!==cleanText(values.premise))clearPreview(values,seatsFor(4),currentTerms());
     if(firstChoice){dismissKeyboard();requestReveal();}
@@ -355,16 +358,26 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     for(const principle of setting.principles)add(list,'li',principle);
     button(overview,'editWorld',()=>{premise.scrollIntoView?.({block:'center'});premise.focus?.();});
   }
+  const characterFields=new Map();
   for (const seat of seats) {
     const group=add(choices,'fieldset','','roster-hero'); add(group,'legend',ctx.t(seat));
     const edited=()=>{runtime.editVersion=(runtime.editVersion ?? 0)+1;runtime.reveal=false;};
     const character=field(group,seat+'character','character',{maxLength:60});
+    characterFields.set(seat,character);
+    character.placeholder=text.namePlaceholder;
+    character.addEventListener('input',()=>character.setCustomValidity(''));
     const gender=select(group,seat+'gender','gender',[['',text.genderUnspecified],['FEMALE',text.FEMALE],['MALE',text.MALE]],true);
     const peoples=matching?.setting?.peoples ?? [];
     const origin=seat+'heritage', pickKey=seat+'originChoice';
     let originControl;
     if(matching?.setting?.origins) {
-      originControl=originPicker(group,{kit,values,seat,setting:matching.setting,locale,edited});
+      const panel=add(group,'div');panel.setAttribute('data-origin-panel','');
+      const refresh=()=>{
+        panel.textContent='';
+        if(classes.includes(values[seat+'basis']))originPicker(panel,{kit,values,seat,setting:matching.setting,locale,edited});
+        else add(panel,'p',text.chooseClass);
+      };
+      originControl={refresh};refresh();
     } else if(peoples.length) {
       values[pickKey]=!values[origin]?'':peoples.includes(values[origin])?values[origin]:'*';
       const pick=select(group,pickKey,'heritage',[['',text.heritageNone],...peoples.map(value=>[value,value]),['*',text.heritageCustom]],true);
@@ -383,10 +396,10 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
       own.addEventListener('input',()=>{edited();values[seat+'originMode']='custom';values[seat+'originId']='';values[seat+'fromSetting']=false;});
     }
     buildSpeciesPicker(group,{kit,values,seat,locale,terms:matching,edited,editing});
-    const basis=select(group,seat+'basis','classChoice',classes.map(key=>{
+    const basis=select(group,seat+'basis','classChoice',[['',text.chooseClass],...classes.map(key=>{
       const book=words[locale]['class'+key], local=roles.find(option=>option.basis===key)?.title ?? matching?.names['class'+key];
       return [key,local && local!==book ? book+' — '+local : book];
-    }));
+    })]);
     const title=add(group,'h3','','roster-role-title');
     const classLabel=add(group,'p','','roster-role-class');
     const hook=add(group,'p','','roster-hook');hook.setAttribute('data-class-preview','');
@@ -400,7 +413,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
       const custom=!!values[seat+'skinEdited'] && !(!values.rosterReady && saved && values[seat+'skin']?.startsWith(saved.title+' · '));
       const concept=cleanText(values[seat+'skin']);
       title.textContent=concept && !editing && ctx.actions ? (locale==='RU'?'Образ в мире · ':'World role · ')+concept : concept||'';
-      classLabel.textContent=text.canonicalClass+': '+words[locale]['class'+key];
+      classLabel.textContent=classes.includes(key)?text.canonicalClass+': '+words[locale]['class'+key]:text.chooseClass;
       hook.textContent=custom?'':role?.hook ?? saved?.hook ?? '';
       card.textContent='';
       classCard(card,add,key,locale,matching,custom);
@@ -410,12 +423,12 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     gender.addEventListener('change',()=>{
       edited();
       if(!values[seat+'nameEdited'] && values[seat+'character']===values[seat+'suggested']) {
-        const name=defaultName(values,seat,locale);
+        const name=suggestedName(values,seat);
         values[seat+'character']=name;values[seat+'suggested']=name;character.value=name;
       }
     });
     basis.addEventListener('change',()=>{
-      edited();values[seat+'basisEdited']=true;
+      edited();basis.setCustomValidity('');values[seat+'basisEdited']=true;
       const chosen=roles.find(item=>item.basis===basis.value);
       if(chosen)applyRole(values,seat,chosen);
       else if(!values[seat+'skinEdited'])values[seat+'skin']='';
@@ -437,6 +450,10 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   submitButton.disabled=submitBlocked();
   form.onsubmit=event => {
     event.preventDefault(); if (!editing && ctx.actions && runtime.page && runtime.page!=='review')return;
+    for(const seat of seats){
+      if(!cleanText(values[seat+'character'])){characterFields.get(seat).setCustomValidity(text.missingName);form.reportValidity();return;}
+      if(!classes.includes(values[seat+'basis'])){form.reportValidity();return;}
+    }
     if (submitBlocked() || !form.reportValidity()) return;
     const identityTerms=currentTerms();
     const heroes=seats.map(seat => ({seat,character:cleanText(values[seat+'character']),basis:values[seat+'basis'],skin:cleanText(values[seat+'skin']) || null,

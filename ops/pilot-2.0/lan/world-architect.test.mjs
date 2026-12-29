@@ -18,7 +18,7 @@ function candidate() {
     const {title,path,hook}=bylinaRoles('RU').find(r=>r.basis===basis);
     return [basis,{title,path,hook}];
   }));
-  return {roles,names:Object.fromEntries(keys.map(k=>[k,k==='spell:hellish-rebuke'?'Огненное возмездие':bylinaNames('RU')[k]]))};
+  return {roles,names:Object.fromEntries(keys.map(k=>[k,k==='spell:hellish-rebuke'?'Огненное возмездие':k==='RAGE'?'Порыв силы':k==='RECKLESS_ATTACK'?'Навстречу буре':bylinaNames('RU')[k]]))};
 }
 const finish=(object,finish_reason='stop')=>Response.json({choices:[{message:{content:JSON.stringify(object)},finish_reason}]});
 
@@ -66,7 +66,7 @@ test('local planner requests public titles, never forwards the premise, and bind
   assert.equal(result.mode,'model');assert.equal(result.sourceStatus,'online');
   assert.deepEqual(result.sources,[{title:'Село',url:'https://ru.wikipedia.org/?curid=2'}]);
   assert.equal(result.worldTerms.lore.BARD.pageId,2);assert.equal(Object.keys(result.worldTerms.lore).length,1);
-  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,87);
+  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,89);
 });
 test('disabled research makes only one local call and creates no campaign',async()=>{
   let calls=0;
@@ -331,7 +331,7 @@ for(const [locale,offer,forced] of [
       }
       const raw=ru?candidate():{
         roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-        names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':bylinaNames('EN')[key]])),
+        names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':bylinaNames('EN')[key]])),
       };
       raw.roles.WARLOCK.hook=offer;
       return finish(raw);
@@ -344,7 +344,7 @@ for(const locale of ['RU','EN'])test(locale+' new reaction vocabulary carries it
   const id='spell:hellish-rebuke',good=locale==='RU'?'Огненное возмездие':'Ember Reprisal';let calls=0;
   const raw=locale==='RU'?candidate():{
     roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-    names:Object.fromEntries(keys.map(key=>[key,key===id?good:bylinaNames('EN')[key]])),
+    names:Object.fromEntries(keys.map(key=>[key,key===id?good:key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':bylinaNames('EN')[key]])),
   };
   raw.names[id]=locale==='RU'?'Ледяное возмездие':'Frost Reprisal';
   const design=prepare(async(_url,init)=>{

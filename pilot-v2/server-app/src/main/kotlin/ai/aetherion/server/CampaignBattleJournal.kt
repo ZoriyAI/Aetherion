@@ -8,6 +8,9 @@ import ai.aetherion.rules.TurnOrder
 
 internal enum class BattleOrder {
     STRIKE,
+    RECKLESS_STRIKE,
+    RECKLESS_WEAPON,
+    RECKLESS_WEAPON_2H,
     ART_STR_DIE,
     ART_DEX_FIXED,
     ART_DEX_DIE,
@@ -43,6 +46,8 @@ internal enum class BattleOrder {
     FOLLOW_DEX_FIXED,
     FOLLOW_DEX_DIE,
     CURE_SELF,
+    RAGE,
+    EXTEND_RAGE,
     SECOND_WIND,
     ACTION_SURGE,
     LAY_ON_HANDS,

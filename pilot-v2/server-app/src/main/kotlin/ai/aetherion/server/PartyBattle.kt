@@ -71,7 +71,7 @@ internal class PartyBattle(
     private fun summary(log: PartyJournal, actors: PartyField, frame: CampaignBattleFrame): PartyResult {
         val heroes = log.challenge.heroes.associate {
             val id = it.initial.hero
-            id to it.initial.update(frame.state.fighters.getValue(ActorId(id)))
+            id to it.initial.afterCombatStep(frame)
         }
         val opponents = log.challenge.opponents.associateWith { key ->
             val unit = frame.state.fighters.getValue(ActorId(key.instance))
@@ -107,6 +107,7 @@ internal class PartyBattle(
             fighters[id] = npc.copy(actor = ActorState(id, npc.actor.hp, npc.actor.maxHp))
         }
         val start = CombatState(fighters, metric = DistanceMetric.TACTICAL_GRID_5FT)
+            .resumeRageTurns(party.heroes.map { it.initial })
         val features = game.base.sheets.keys.mapNotNull { seat ->
             game.sheet(engine.armorTable, seat).bardic?.let { ActorId(seat) to it }
         }.toMap()

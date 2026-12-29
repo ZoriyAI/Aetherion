@@ -22,6 +22,14 @@ internal object RuntimeStateValidation {
         validateDeath(this)
         validateUnconsciousness(this)
         validateConcentration(this)
+        validateRage(this)
+    }
+
+    private fun validateRage(state: ActorRuntimeState) = with(state) {
+        if (rageClock != null) {
+            require(currentHp > 0 && !death.dead && concentration == null && conditions.none { it in incapacitating })
+            require(resources.any { it.pool == Pool.RAGE && it.maximum == 2 && it.left < it.maximum })
+        }
     }
 
     private fun validateRest(state: ActorRuntimeState) = with(state) {

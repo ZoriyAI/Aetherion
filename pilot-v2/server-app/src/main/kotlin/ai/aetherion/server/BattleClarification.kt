@@ -5,6 +5,8 @@ internal fun CampaignCommand.battleLanguage(): RuleLanguage =
     if (input.has("promptLocale")) RuleLanguage.valueOf(text("promptLocale")) else RuleLanguage.RU
 
 private val selfOrdersEn = mapOf(
+    "RAGE" to "enter Rage for a Bonus Action and one use",
+    "EXTEND_RAGE" to "extend Rage for a Bonus Action without using another charge",
     "ACTION_SURGE" to "spend one use of Action Surge for an extra action other than Magic",
     "SECOND_WIND" to "spend a Bonus Action and one use of Second Wind",
     "DISENGAGE" to "take the Disengage action",
@@ -15,6 +17,9 @@ private val selfOrdersEn = mapOf(
 ) + bonusPhrasesEn
 
 private val duelOrdersEn = mapOf(
+    "RECKLESS_STRIKE" to "use Reckless Attack with an Unarmed Strike",
+    "RECKLESS_WEAPON" to "use Reckless Attack with your weapon",
+    "RECKLESS_WEAPON_2H" to "use Reckless Attack with your weapon in two hands",
     "STRIKE" to "make an Unarmed Strike",
     "WEAPON" to "attack with your weapon",
     "WEAPON_2H" to "attack with your weapon in two hands",
@@ -58,9 +63,14 @@ internal fun partyPromptEn(key: String?, targetName: (String) -> String?): Strin
     if (key == null) return ask
     if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.EN) ?: ask
     selfOrdersEn[key]?.let { return "Do you want to $it?" }
+    return aimedPartyPromptEn(key, targetName, ask)
+}
+
+private fun aimedPartyPromptEn(key: String, targetName: (String) -> String?, ask: String): String {
     val kind = key.substringBefore(':')
-    val action = aimedOrdersEn[kind] ?: monkPrompt(kind, RuleLanguage.EN) ?: return ask
+    val action = aimedOrdersEn[kind.removePrefix(RECKLESS_PREFIX)] ?: monkPrompt(kind, RuleLanguage.EN) ?: return ask
     val id = key.substringAfter(':', "").takeIf { it.isNotBlank() } ?: return ask
     val name = targetName(id)?.takeIf { it.isNotBlank() } ?: return ask
-    return "Do you want to $action? Target: $name."
+    val risk = if (kind.startsWith(RECKLESS_PREFIX)) "use Reckless Attack and " else ""
+    return "Do you want to $risk$action? Target: $name."
 }

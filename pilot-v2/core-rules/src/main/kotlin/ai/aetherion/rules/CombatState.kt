@@ -63,6 +63,7 @@ data class Combatant(
     internal val conditionInstances: Set<ConditionInstance> = emptySet(),
     internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
     val dangerSense: Boolean = false,
+    val rage: RageState? = null,
 ) {
     init {
         require(movementLeft.isFinite() && movementLeft >= 0)
@@ -102,7 +103,7 @@ data class Combatant(
             actor.slots,
         ),
         death = track,
-    ).withVitalConditions()
+    ).withVitalConditions().endIncapacitatedRage()
 
     // Only the condition caused by reaching zero ends on healing. Independent effects survive.
     private fun withVitalConditions(): Combatant {
@@ -128,8 +129,10 @@ data class Combatant(
             conditions = if (Condition.UNCONSCIOUS in updated) updated + Condition.PRONE else updated,
             unconsciousFromHp = unconsciousFromHp && condition != Condition.UNCONSCIOUS,
         ).withVitalConditions()
-        return if (next.unableToAct) next.update(concentration = emptyList()) else next
+        return if (next.unableToAct) next.update(concentration = emptyList()).copy(rage = null) else next
     }
+
+    private fun endIncapacitatedRage(): Combatant = if (unableToAct || death.dead) copy(rage = null) else this
 
     companion object {
         private val fallen = setOf(Condition.UNCONSCIOUS, Condition.PRONE)
@@ -168,6 +171,7 @@ data class CombatState(
     val defensiveActions: DefensiveActions = DefensiveActions(),
     val surgeTurn: SurgeTurn = SurgeTurn(),
     val sneakAttackUsed: Set<ActorId> = emptySet(),
+    val recklessAttacks: RecklessAttacks = RecklessAttacks(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
@@ -179,6 +183,7 @@ data class CombatState(
         require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
         require(surgeTurn.owner == null || surgeTurn.owner in fighters)
         require(fighters.keys.containsAll(sneakAttackUsed))
+        require(fighters.keys.containsAll(recklessAttacks.attacksMade))
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {
             val origin = fighters.values.first().point
             fighters.values.forEach { metric.feet(origin, it.point) }

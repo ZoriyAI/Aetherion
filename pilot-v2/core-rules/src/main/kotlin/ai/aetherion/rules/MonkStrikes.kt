@@ -73,6 +73,7 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
             damageBonus = modifier,
             alternative = null,
             twoHandedStrike = null,
+            attackAbility = if (useDexterity) CheckAbility.DEX else CheckAbility.STR,
         )
     }
 

@@ -35,7 +35,7 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val hidden = privateStoryPositions()
     val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()
     val abilities = featureNameView(hero) + windView(engine, free) + growthView(engine, free) + parleyMindView(engine)
-    val hands = handsView(engine, free) + partyBardicView(engine, free)
+    val hands = handsView(engine, free) + partyBardicView(engine, free) + rageView(engine, free)
     return hands + abilities + closing + extra + receipt + history + workReceipt() + parleyView() + moneyView(hero.basis) + mapOf(
         "pack" to packView(engine, fight?.get("ended") == false),
         "training" to trainingView(engine.weapons, hero.basis),

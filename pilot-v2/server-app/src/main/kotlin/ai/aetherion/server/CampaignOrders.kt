@@ -5,6 +5,11 @@ import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.StorageFailure
 
 private val battleProposals = mapOf(
+    BattleOrder.RAGE to "впасть в Ярость, потратив бонусное действие и одно применение",
+    BattleOrder.EXTEND_RAGE to "продлить Ярость бонусным действием без расхода применений",
+    BattleOrder.RECKLESS_STRIKE to "выбрать Безрассудную атаку и ударить без оружия",
+    BattleOrder.RECKLESS_WEAPON to "выбрать Безрассудную атаку и ударить оружием",
+    BattleOrder.RECKLESS_WEAPON_2H to "выбрать Безрассудную атаку и ударить оружием двумя руками",
     BattleOrder.STRIKE to "ударить без оружия",
     BattleOrder.WEAPON to "атаковать оружием",
     BattleOrder.WEAPON_2H to "атаковать оружием двумя руками",
@@ -31,14 +36,20 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         val line = if (cmd.verb == CampaignVerb.SPEAK) cmd.line(inBattle = true) else null
         if (line != null) {
             require(!npc && !current.reaction)
-            val next = respond(state, current, line, cmd.battleLanguage())
+            val language = cmd.battleLanguage()
+            val legal = current.view["legal"] as List<*>
+            state.declaredBattleOrder(line, legal, current.journal.opponent)?.let {
+                return execute(state, current, BattleOrder.valueOf(it))
+            }
+            val next = respond(state, current, line, language)
             return { next }
         }
-        val order = resolveOrder(state, current, cmd, npc)
-        return {
-            val next = engine.act(state.sheet(engine.armorTable), current.journal, order)
-            apply(state, next)
-        }
+        return execute(state, current, resolveOrder(state, current, cmd, npc))
+    }
+
+    private fun execute(state: CampaignSessionV2, current: BattleOutcome, order: BattleOrder): () -> CampaignSessionV2 = {
+        val next = engine.act(state.sheet(engine.armorTable), current.journal, order)
+        apply(state, next)
     }
 
     private fun respond(state: CampaignSessionV2, current: BattleOutcome, line: HeroLine, language: RuleLanguage): CampaignSessionV2 {

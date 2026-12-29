@@ -18,7 +18,9 @@ private val neighbourFields = setOf("secondPerson", "secondNeed", "thirdPerson",
 private val invisibleDraftCharacters = Regex("[\\p{M}\\p{Z}\\p{C}\\u115F\\u1160\\u2800\\u3164\\uFFA0]")
 
 /** Pure proposal boundary. Saved campaigns keep their separate, backwards-compatible reader. */
-internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 {
+internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 = parseNewDraft(group, raw)
+
+private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<String> = emptySet()): CampaignSessionV2 {
     draftRequirement(raw.length in 2..8192, "DOCUMENT_SIZE")
     val node = try {
         trialJson.readTree(raw)
@@ -33,6 +35,7 @@ internal fun parseCampaignDraft(group: Company, raw: String): CampaignSessionV2 
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
     checkDraftSpelling(group, objectNode)
+    checkDraftLanguage(group, objectNode, retainedFields)
     val stated = monetaryTerms(group.premise)
     draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
     val cast = draftCast(objectNode, world)
@@ -154,6 +157,7 @@ internal fun parseDistrict(group: Company, world: Setting, raw: String): Distric
     draftText(node, "person", 120)
     draftText(node, "need", 240)
     node.put("central", world.central).put("side", world.side)
-    val generated = parseCampaignDraft(group, node.toString())
+    // These threads were accepted earlier; validate only the new district's prose.
+    val generated = parseNewDraft(group, node.toString(), setOf("central", "side"))
     return DistrictProposal(generated.district(), feet.toInt(), generated.placeHistory)
 }

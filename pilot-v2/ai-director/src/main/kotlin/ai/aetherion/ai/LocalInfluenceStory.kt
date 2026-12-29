@@ -49,6 +49,11 @@ internal object LocalInfluenceStory {
     private fun proposalTask(data: JsonNode): String = buildString {
         append(PROPOSAL_TASK)
         val legal = data.path("battle").path("legal").map { it.asText() }
+        if ("RAGE" in legal) append("\nПрямое намерение войти в Ярость (Rage) — RAGE.")
+        if ("EXTEND_RAGE" in legal) append("\nПрямое намерение продлить уже действующую Ярость — EXTEND_RAGE.")
+        if (legal.any { it.startsWith("RECKLESS_") }) {
+            append("\nПредлагай RECKLESS_ лишь по прямой просьбе о Безрассудной атаке (Reckless Attack). Сохрани цель и способ удара.")
+        }
         if ("SECOND_WIND" in legal) append("\nЕсли герой применяет к себе «Второе дыхание» (Second Wind), верни SECOND_WIND.")
         if ("ACTION_SURGE" in legal) append("\nЕсли герой применяет «Всплеск действий» (Action Surge), верни ACTION_SURGE.")
         if ("SECOND_WIND" in legal || "ACTION_SURGE" in legal) {

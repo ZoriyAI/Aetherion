@@ -72,6 +72,8 @@ internal data class WeaponHit(val trigger: Trigger, val option: MeleeOption, val
             DamageBasis.ATTACK,
             sneak = extra,
             damageDiceRule = option.damageDiceRule,
+            attackAbility = option.attackAbility,
+            weaponOrUnarmed = true,
         )
         val after = combat.apply(frame.state, trigger, damage)
         val affected = if (mastery == null) {

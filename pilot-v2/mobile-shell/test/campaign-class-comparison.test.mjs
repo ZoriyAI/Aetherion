@@ -41,7 +41,7 @@ test('all twelve classes have distinct styles and current live ability previews'
   assert.deepEqual(Object.keys(attributes).sort(), [...classes].sort());
   for (const locale of ['RU', 'EN']) {
     assert.equal(new Set(classes.map(basis => compareClass(basis, locale).style)).size, 12);
-    for (const basis of ['BARBARIAN', 'DRUID', 'RANGER', 'SORCERER', 'WARLOCK']) {
+    for (const basis of ['DRUID', 'RANGER', 'SORCERER', 'WARLOCK']) {
       assert.match(compareClass(basis, locale).weak, locale === 'RU' ? /пока недоступн/u : /not available yet/u);
     }
     assert.match(compareClass('WARLOCK', locale).strong, locale === 'RU' ? /без расхода ячеек/u : /without spending spell slots/u);

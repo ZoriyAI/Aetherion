@@ -17,6 +17,7 @@ internal fun ObjectNode.sheetNames(encode: Boolean) {
 
 /** Display names never select a rule or change its costs. Keys identify implemented level-one features. */
 internal fun featureKeys(basis: ClassBasis): List<String> = when (basis) {
+    ClassBasis.BARBARIAN -> listOf("RAGE")
     ClassBasis.BARD -> listOf("BARDIC_INSPIRATION")
     ClassBasis.FIGHTER -> listOf("SECOND_WIND")
     ClassBasis.PALADIN -> listOf("LAY_ON_HANDS")

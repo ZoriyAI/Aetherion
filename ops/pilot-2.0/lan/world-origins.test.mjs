@@ -19,12 +19,58 @@ function setting(locale='RU',count=4) {
 }
 function candidate(locale='RU') {
   return {roles:Object.fromEntries(bylinaRoles(locale).map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-    names:Object.fromEntries(Object.keys(vocabulary(locale)).filter(k=>!k.startsWith('class')).map(k=>[k,k==='spell:hellish-rebuke'?vocabulary(locale)[k]:bylinaNames(locale)[k]]))};
+    names:Object.fromEntries(Object.keys(vocabulary(locale)).filter(k=>!k.startsWith('class')).map(k=>[k,['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK'].includes(k)?vocabulary(locale)[k]:bylinaNames(locale)[k]]))};
 }
 const finish=value=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]});
 const token='4'.repeat(64),request=locale=>Buffer.from(JSON.stringify({premise:locale==='RU'?'Наш собственный город в облаках':'Our own city among clouds',locale}));
 const make=fetcher=>createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),
   env:{AETHERION_WORLD_SOURCES:'off'},fetcher});
+
+function wordingProbe() {
+  const calls=[];
+  const prepare=createArchitect({classes,vocabulary:()=>({ATHLETICS:'Атлетика',STEALTH:'Скрытность'}),
+    classGuide:basis=>({identity:basis,terms:[]}),includeAppearances:true,env:{AETHERION_WORLD_SOURCES:'off'},
+    fetcher:async(_url,init)=>{
+      const payload=JSON.parse(init.body),fields=payload.response_format.json_schema.schema.properties;
+      const data=JSON.parse(payload.messages[1].content);
+      if(fields.setting) {calls.push('world');return finish({sources:[],setting:setting()});}
+      if(fields.corrections)return finish({corrections:[]});
+      if(fields.roles) {
+        const c=candidate();
+        c.names={ATHLETICS:'Сила канатчика',STEALTH:'Тихая поступь'};
+        return finish(c);
+      }
+      calls.push(data.requestedKeys);
+      const ok=calls.filter(Array.isArray).length>3;
+      const lines={ATHLETICS:'Пальцы сжимают мокрый канат у колодца.',STEALTH:ok?'Шаги стихают на войлоке мостков.':'?'};
+      return finish(Object.fromEntries(Object.keys(fields).map(k=>[k,lines[k]])));
+    }});
+  return {calls,run:(who=token,bytes=request('RU'))=>prepare(who,bytes,new AbortController().signal)};
+}
+
+test('retrying an incomplete book preserves its validated world and only repairs outstanding lines',async()=>{
+  const {calls,run}=wordingProbe();
+  await assert.rejects(run(),{code:'INVALID_WORLD_APPEARANCES'});
+  assert.equal(calls.filter(Array.isArray).length,3);
+  const world=await run();
+  assert.equal(calls.filter(k=>k==='world').length,1);
+  assert.deepEqual(calls.at(-1),['STEALTH']);
+  assert.deepEqual(world.worldTerms.appearances,{
+    ATHLETICS:'Пальцы сжимают мокрый канат у колодца.',STEALTH:'Шаги стихают на войлоке мостков.',
+  });
+  await run();
+  assert.equal(calls.filter(k=>k==='world').length,2,'the next world after success must be fresh');
+});
+
+test('a different browser, premise or source may not inherit a previous book',async()=>{
+  for(const [who,change] of [['b'.repeat(64),{}],[token,{premise:'Наш новый город'}],[token,{original:true}]]) {
+    const {calls,run}=wordingProbe();
+    await assert.rejects(run(),{code:'INVALID_WORLD_APPEARANCES'});
+    await run(who,Buffer.from(JSON.stringify({...JSON.parse(request('RU')),...change})));
+    assert.equal(calls.filter(k=>k==='world').length,2);
+    assert.deepEqual(calls.at(-1),['ATHLETICS','STEALTH']);
+  }
+});
 
 test('ADR-0110 keeps legacy settings unchanged and accepts every background and cardinality',()=>{
   const old=setting();delete old.origins;

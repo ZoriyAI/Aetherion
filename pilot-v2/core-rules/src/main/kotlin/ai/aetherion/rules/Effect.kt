@@ -17,15 +17,29 @@ sealed interface Effect {
     sealed interface Check : Effect
 
     /** Null is melee; a non-null set is the trusted, exact opposition for a ranged attack. */
-    data class AttackRoll(val bonus: Int, val path: SightLine, val rangedEnemies: Set<ActorId>? = null) : Check
-    data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null) : Check
+    data class AttackRoll(
+        val bonus: Int,
+        val path: SightLine,
+        val rangedEnemies: Set<ActorId>? = null,
+        val rageEnemy: Boolean = false,
+        val attackAbility: CheckAbility? = null,
+        val reckless: Boolean = false,
+    ) : Check
+    data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null, val rageEnemy: Boolean = false) :
+        Check
     data class AbilityCheck(
         val bonus: Int,
         val dc: DifficultyClass,
         val social: Boolean = false,
         val situational: List<Modifier> = emptyList(),
+        val ability: CheckAbility? = null,
     ) : Check
-    data class ContestedCheck(val challenger: Int, val defender: Int) : Check
+    data class ContestedCheck(
+        val challenger: Int,
+        val defender: Int,
+        val challengerAbility: CheckAbility? = null,
+        val defenderAbility: CheckAbility? = null,
+    ) : Check
     data class DeathSave(val bonus: Int) : Check
 
     sealed interface Health : Effect
@@ -35,6 +49,8 @@ sealed interface Effect {
         val result: DamageBasis = DamageBasis.DIRECT,
         val sneak: SneakAttack? = null,
         val damageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
+        val attackAbility: CheckAbility? = null,
+        val weaponOrUnarmed: Boolean = false,
     ) : Health {
         init {
             require(damageDiceRule == DamageDiceRule.AS_ROLLED || result == DamageBasis.ATTACK)

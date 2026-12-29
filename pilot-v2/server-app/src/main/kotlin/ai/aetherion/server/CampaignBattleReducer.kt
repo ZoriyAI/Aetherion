@@ -22,8 +22,10 @@ internal class CampaignBattleReducer(
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val ready = frame.beforeStrikeDecision(order.name).copy(healed = null)
         return when (order) {
-            BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H -> strike(ready, order)
-            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE,
+            BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H,
+            BattleOrder.RECKLESS_STRIKE, BattleOrder.RECKLESS_WEAPON, BattleOrder.RECKLESS_WEAPON_2H,
+            -> strike(ready, order)
+            BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE, BattleOrder.RAGE, BattleOrder.EXTEND_RAGE,
             BattleOrder.CUNNING_DASH, BattleOrder.CUNNING_DISENGAGE,
             BattleOrder.PATIENT_DEFENSE, BattleOrder.PATIENT_DEFENSE_FOCUS,
             BattleOrder.STEP_OF_WIND, BattleOrder.STEP_OF_WIND_FOCUS,
@@ -38,6 +40,7 @@ internal class CampaignBattleReducer(
     }
 
     private fun useFeature(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
+        BattleOrder.RAGE, BattleOrder.EXTEND_RAGE -> frame.useRage(sheet, order)
         BattleOrder.ACTION_SURGE -> frame.actionSurge(sheet)
         BattleOrder.SECOND_WIND -> frame.secondWind(sheet, combat)
         BattleOrder.CURE_SELF -> profile.cure.perform(sheet, frame, combat)
@@ -59,7 +62,8 @@ internal class CampaignBattleReducer(
         else -> error("Expected a pending reaction or saving throw")
     }
 
-    private fun strike(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+    private fun strike(frame: CampaignBattleFrame, choice: BattleOrder): CampaignBattleFrame {
+        val order = BattleOrder.valueOf(choice.name.removePrefix(RECKLESS_PREFIX))
         val attacker = frame.order.current
         val target = if (attacker == sheet.hero) profile.npc else sheet.hero
         val trigger = Trigger(attacker, target, turn(frame))
@@ -72,7 +76,7 @@ internal class CampaignBattleReducer(
         val attack = combat.apply(
             CampaignBattleArmor.apply(paid, sheet),
             trigger,
-            Effect.AttackRoll(option.attackBonus, option.sight),
+            option.meleeRoll(reckless = choice != order),
         )
         val sneak = if (order == BattleOrder.STRIKE) null else frame.sneakCandidate(profile, sheet, emptySet())
         val hit = WeaponHit(trigger, option).resolve(frame.copy(state = attack), combat, sheet, sneak)

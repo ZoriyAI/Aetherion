@@ -75,8 +75,8 @@ function classPage(parent,add,locale,roles,terms,onPick) {
     const tile=press(add,grid,'',()=>onPick(basis),'class-pick');
     tile.setAttribute('data-class-choice',basis);
     add(tile,'strong',name||title,'class-world-name');
-    const canonical=add(tile,'span',title,'class-canonical');
-    if(detail.aliases.length)add(canonical,'span',' · '+detail.aliases.join(' · '),'class-alias');
+    const canonical=add(tile,'span',name && name!==title?title:'','class-canonical');
+    if(detail.aliases.length)add(canonical,'span',(name && name!==title?' · ':'')+detail.aliases.join(' · '),'class-alias');
 
     add(tile,'span',detail.style,'class-specialty');
   }
@@ -110,7 +110,7 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
   if(pending)form.append(pending);
   const previous=()=>runtime.page==='profile'?go('classes',index()):index()?go('profile',index()-1):go('world');
   const accept=(basis)=>{
-    if(!values.rosterModelReady || runtime.busy || runtime.failed || runtime.clarify)return go('world');
+    if(!(values.rosterModelReady || values.rosterManual) || runtime.busy || runtime.failed || runtime.clarify)return go('world');
     if(!runtime.worldAccepted)return go('introduction');
     pick(input(seats[index()]+'basis'),basis);
     go('profile',index());
@@ -149,7 +149,7 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
     name.parentElement.after(hook,hero.querySelector('.roster-class-card'));
     const origins=hero.querySelector('[data-origin-panel]');
     if(origins)disclose(origins,'origin-disclosure',()=>{
-      const selected=originSelection(values,seat,terms?.setting,values[seat+'basis'],false);
+      const selected=classes.includes(values[seat+'basis'])?originSelection(values,seat,terms?.setting,values[seat+'basis'],false):null;
       return (locale==='RU'?'Происхождение: ':'Origin: ')+(selected?selected.people+' · '+originGrowth(selected,values[seat+'basis'],locale):values[seat+'heritage']||originCopy(locale).none);
     });
     const species=hero.querySelector('.species-picker');
@@ -170,6 +170,7 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
     panel.addEventListener('click',update);panel.addEventListener('change',update);details.addEventListener('refresh',update);
   }
   function valid(i) {
+    if(!classes.includes(values[seats[i]+'basis'])){go('classes',i);return false;}
     const name=input(seats[i]+'character');
     if(name.value.trim())return true;
     if(runtime.page!=='profile'||index()!==i)go('profile',i);
@@ -215,12 +216,13 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
   }
   let pageEvents;
   function go(page,i=0,focus=true){
-    const ready=values.rosterModelReady && !runtime.busy && !runtime.failed && !runtime.clarify;
+    const ready=(values.rosterModelReady || values.rosterManual) && !runtime.busy && !runtime.failed && !runtime.clarify;
     if(page!=='world' && !ready)page='world';
     if(['classes','profile','review'].includes(page) && !runtime.worldAccepted)page='introduction';
     pageEvents?.abort();
     pageEvents=new AbortController();
     i=Math.min(i,seats.length-1);
+    if(page==='profile' && !classes.includes(values[seats[i]+'basis']))page='classes';
     runtime.page=page;runtime.player=seats[i];
     if(!runtime.busy)runtime.resultReveal=false;
     const atWorld=page==='world',inWorld=page==='introduction',inClass=page==='classes',profile=page==='profile';
@@ -282,9 +284,11 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
         const c=values[seats[i]+'basis'];
         const wanted=!values[seats[i]+'basisEdited'] && values.suggestedClasses?.[i]===c;
         cards.intro.textContent=wanted?(locale==='RU'?'По вашему описанию подходит класс «'+book['class'+c]+'». Сравните его с остальными.':'Based on your idea, try '+book['class'+c]+'. Compare it with the others.'):t.chooseHelp;
-        const current=press(add,rail,book['class'+c]+' · '+(locale==='RU'?'Подробнее':'Details'),()=>accept(c),'setup-next');
         for(const pick of cards.section.querySelectorAll('[data-class-choice]'))pick.setAttribute('aria-pressed',String(pick.dataset.classChoice===c));
-        current.setAttribute('data-setup-current','');
+        if(classes.includes(c)){
+          const current=press(add,rail,book['class'+c]+' · '+(locale==='RU'?'Подробнее':'Details'),()=>accept(c),'setup-next');
+          current.setAttribute('data-setup-current','');
+        }
       }
       if(page==='review' && submitButton){recap();submitButton.textContent=t.send;rail.append(submitButton);}
     }

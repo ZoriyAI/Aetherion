@@ -50,6 +50,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         if (frame.order.current == sheet.hero && frame.canReachForStrike(sheet.hero, profile.npc)) {
             addAll(frame.monkAttacks(sheet, profile).keys)
         }
+        frame.rageOrder(sheet)?.let { add(it) }
         if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
         if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE)
         addAll(frame.bonusMovementOrders(sheet, baseSpeed(frame)))
@@ -70,6 +71,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
                 add(BattleOrder.WEAPON)
                 if (profile.versatile(sheet)) add(BattleOrder.WEAPON_2H)
             }
+            if (frame.canOfferReckless(sheet)) addAll(map { BattleOrder.valueOf(RECKLESS_PREFIX + it.name) })
         }
     }
 
@@ -124,6 +126,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
             "legal" to choices, "outcome" to outcome(frame),
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
             (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
-            frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices) + frame.rebukeView()
+            frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices) + frame.rebukeView() +
+            frame.recklessView(sheet.hero.raw, ended(frame))
     }
 }

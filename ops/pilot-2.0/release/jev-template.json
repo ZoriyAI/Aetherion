@@ -3,5 +3,5 @@
   "model": "typesafe/jev-1.16",
   "keyFile": "jev.key",
   "parleyMode": "advise",
-  "socialMode": "off"
+  "socialMode": "advise"
 }

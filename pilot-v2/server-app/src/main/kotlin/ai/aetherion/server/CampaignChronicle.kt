@@ -5,6 +5,7 @@ import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignSave
 import ai.aetherion.domain.CampaignStoragePort
 import ai.aetherion.domain.CampaignTransaction
+import ai.aetherion.domain.ObjectVersion
 import ai.aetherion.domain.StorageFailure
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
@@ -111,12 +112,15 @@ internal object CampaignChronicle {
         val expected = CampaignObjects.changes(previous, current)
         if (event.objects == expected) return true
         if (event.objects == canonicalObjects(expected)) return true
+        // Intermediate builds wrote an explicit null for inactive Hero clocks. Only accept that exact variant.
+        val nullableClocks = expected.map { it.withNullableHeroClock() }
+        if (event.objects == nullableClocks || event.objects == canonicalObjects(nullableClocks)) return true
         // Before Flyway V6 the sole scalar image was the decimal world minute. Match its exact value and identity.
         val legacy = expected.map { if (it.key == "clock:world") it.copy(state = current.minute.toString()) else it }
         return event.objects == legacy || event.objects == canonicalObjects(legacy)
     }
 
-    private fun canonicalObjects(objects: List<ai.aetherion.domain.ObjectVersion>) = objects.map { objectVersion ->
+    private fun canonicalObjects(objects: List<ObjectVersion>) = objects.map { objectVersion ->
         objectVersion.copy(state = objectVersion.state?.let(CampaignCanonicalJson::canonicalPayload))
     }
 
@@ -134,6 +138,15 @@ internal object CampaignChronicle {
         }
         return next
     }
+}
+
+private fun ObjectVersion.withNullableHeroClock(): ObjectVersion {
+    val image = state ?: return this
+    if (kind != "HERO") return this
+    val data = trialJson.readTree(image)
+    val actor = data.path("actor") as? ObjectNode ?: return this
+    if (!actor.has("rageClock")) actor.putNull("rageClock")
+    return copy(state = data.toString())
 }
 
 private fun CampaignSessionV2.hasPendingSpeech(): Boolean = base.phase == CampaignPhase.PLAY &&

@@ -1,3 +1,5 @@
+import {recklessDecision,recklessFeatureInput} from './campaign-reckless-contract.mjs';
+import {rageDecision} from './campaign-rage-contract.mjs';
 import {arcaneDecision,arcaneFinishInput} from './campaign-arcane-contract.mjs';
 import {longRestDecision,longRestStepInput} from './campaign-long-rest.mjs';
 import {bardicDecision,bardicGrantInput,bardicDecisionInput} from './campaign-bardic-contract.mjs';
@@ -17,7 +19,7 @@ import {gearShape,legalGear} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList,battleOrder,rebukeWindow,speechProjection,promptLocaleInput,promptLocaleDecision,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','RAGE','EXTEND_RAGE','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -43,7 +45,7 @@ function reactionOrder(value) {
   return 'ACCEPT_' + (mastery ? value.mastery : 'WEAPON') + (twoHands ? '_2H' : '');
 }
 function legalBattleCommand(view,verb,input) {
-  if (!martialDecision(view,verb,input) || !sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
+  if (!recklessDecision(view,verb,input) || !rageDecision(view,verb,input) || !martialDecision(view,verb,input) || !sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
   if (!['BATTLE','REACT'].includes(verb)) return true;
   const battle = view?.battle;
   if (view?.phase !== 'PLAY' || !battle || battle.ended || battle.next !== view.seat) return false;
@@ -90,7 +92,7 @@ export function validateRecovery(value) {
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input) || !promptLocaleInput(value.verb,value.input)
     || !heroGenderInput(value.verb,value.input)
     || !worldLoreInput(value.verb,value.input)
-    || !fightingStyleInput(value.verb,value.input)
+    || !fightingStyleInput(value.verb,value.input) || !recklessFeatureInput(value.verb,value.input)
     || value.verb === 'BATTLE' && !battleInput(value.input)
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
@@ -102,7 +104,7 @@ export function validateRecovery(value) {
     || value.verb === 'BARDIC_DECISION' && !bardicDecisionInput(value.input)
     || value.verb === 'LAY_ON_HANDS' && !handsInput(value.input)
     || value.verb === 'TACTICAL_MIND' && !mindInput(value.input)
-    || ['CONTINUE','CANCEL','SECOND_WIND'].includes(value.verb) && !emptyInput(value.input)
+    || ['CONTINUE','CANCEL','RAGE','EXTEND_RAGE','SECOND_WIND'].includes(value.verb) && !emptyInput(value.input)
     || value.verb === 'CONFIRM' && workFields(value.input) && !workInput(value.input)
     || value.verb === 'CONFIRM' && (hireFields(value.input) ? !hireInput(value.input) : purchaseFields(value.input) && !purchaseInput(value.input))
     || value.verb === 'SHEET' && !goldInput(value.input)

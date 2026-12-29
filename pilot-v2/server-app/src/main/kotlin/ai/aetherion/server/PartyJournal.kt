@@ -95,7 +95,7 @@ internal data class PartyResult(
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
         ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
-            frame.sneakView { names.getValue(it.raw) } + frame.rebukeView()
+            frame.sneakView { names.getValue(it.raw) } + frame.rebukeView() + frame.recklessView(game.base.active, outcome != null)
     }
 
     private fun spellResult(): Map<String, Any> {

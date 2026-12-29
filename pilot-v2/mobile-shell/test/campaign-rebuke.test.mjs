@@ -74,10 +74,11 @@ for(const accept of [true,false]) test('rebuke duplicate suppression lost respon
   assert.equal(await reloaded.resume(),true);assert.deepEqual(reloaded.pending,pending);
   assert.equal(await reloaded.retry(),true);assert.deepEqual(sent.at(-1),pending);assert.equal(reloaded.pending,null);
 });
-for(const locale of ['RU','EN']) test(locale+' legacy 74 and new 75 world appearance maps remain valid',()=>{
-  for(const modern of [false,true]) {
-    const names=modern?vocabulary(locale):bylinaNames(locale),keys=Object.keys(names).filter(key=>!key.startsWith('class'));
-    assert.equal(keys.length,modern?75:74);
+for(const locale of ['RU','EN']) test(locale+' legacy 74, reaction 75, Rage 76 and Reckless 77 world appearance maps remain valid',()=>{
+  for(const count of [74,75,76,77]) {
+    const names=count===74?bylinaNames(locale):Object.fromEntries(Object.entries(vocabulary(locale)).filter(([key])=>count===77||key!=='RECKLESS_ATTACK'&&(count===76||key!=='RAGE')));
+    const keys=Object.keys(names).filter(key=>!key.startsWith('class'));
+    assert.equal(keys.length,count);
     const letters='abcdefghijklmnopqrstuvwxyz';
     const appearances=Object.fromEntries(keys.map((key,index)=>[key,locale==='RU'
       ? 'Вдали заметен знак '+String.fromCharCode(0x430+Math.floor(index/26))+String.fromCharCode(0x430+index%26)+'.'

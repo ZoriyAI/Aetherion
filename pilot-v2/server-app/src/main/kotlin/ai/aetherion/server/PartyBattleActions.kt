@@ -33,15 +33,19 @@ internal class PartyBattleActions(
                 combat,
             )
         }
-        return when (key) {
-            BattleOrder.SECOND_WIND.name -> ready.secondWind(sheets.getValue(ready.order.current), combat)
-            BattleOrder.ACTION_SURGE.name -> ready.actionSurge(sheets.getValue(ready.order.current))
-            BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
-            BattleOrder.STAND.name -> stand(ready)
-            BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))
-            in bonusMovementOrders -> ready.bonusMove(sheets.getValue(ready.order.current), choices.speed(ready), BattleOrder.valueOf(key))
-            else -> targeted(ready, key.substringBefore(':'), ActorId(key.substringAfter(':')))
-        }
+        return ordinary(ready, key)
+    }
+
+    private fun ordinary(ready: CampaignBattleFrame, key: String): CampaignBattleFrame = when (key) {
+        BattleOrder.RAGE.name, BattleOrder.EXTEND_RAGE.name ->
+            ready.useRage(sheets.getValue(ready.order.current), BattleOrder.valueOf(key))
+        BattleOrder.SECOND_WIND.name -> ready.secondWind(sheets.getValue(ready.order.current), combat)
+        BattleOrder.ACTION_SURGE.name -> ready.actionSurge(sheets.getValue(ready.order.current))
+        BattleOrder.DISENGAGE.name -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
+        BattleOrder.STAND.name -> stand(ready)
+        BattleOrder.DASH.name, BattleOrder.DODGE.name -> ready.defend(combat, BattleOrder.valueOf(key), choices.speed(ready))
+        in bonusMovementOrders -> ready.bonusMove(sheets.getValue(ready.order.current), choices.speed(ready), BattleOrder.valueOf(key))
+        else -> targeted(ready, key.substringBefore(':'), ActorId(key.substringAfter(':')))
     }
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
@@ -55,8 +59,7 @@ internal class PartyBattleActions(
             frame.state.fighters.keys - sheets.keys,
             combat,
         )
-        "STRIKE", "WEAPON", "WEAPON_2H" -> strike(frame, target, kind != "STRIKE", twoHands = kind == "WEAPON_2H")
-        else -> strike(frame, target, true, PartyWeaponMasteryOrder.valueOf(kind.removeSuffix("_2H")), kind.endsWith("_2H"))
+        else -> strike(frame, target, kind.removePrefix(RECKLESS_PREFIX), kind.startsWith(RECKLESS_PREFIX))
     }
 
     private fun option(actor: ActorId, weapon: Boolean, twoHands: Boolean): MeleeOption {
@@ -65,20 +68,19 @@ internal class PartyBattleActions(
         return profile.option(sheets.values.first(), profile.npc).copy(reactor = actor)
     }
 
-    private fun strike(
-        frame: CampaignBattleFrame,
-        target: ActorId,
-        weapon: Boolean,
-        mastery: PartyWeaponMasteryOrder? = null,
-        twoHands: Boolean = false,
-    ): CampaignBattleFrame {
+    private fun strike(frame: CampaignBattleFrame, target: ActorId, kind: String, reckless: Boolean): CampaignBattleFrame {
+        val base = kind.removeSuffix("_2H")
+        val weapon = base != "STRIKE"
+        val twoHands = kind.endsWith("_2H")
+        val mastery = if (weapon && base != "WEAPON") PartyWeaponMasteryOrder.valueOf(base) else null
         val actor = frame.order.current
         val trigger = Trigger(actor, target, turn(frame))
         val choice = option(actor, weapon, twoHands).copy(sight = frame.state.lines.getValue(actor to target))
         val sheet = sheets[actor]
         val paid = spendAction(frame)
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
-        val attack = combat.apply(armored, trigger, Effect.AttackRoll(choice.attackBonus, choice.sight))
+        val roll = choice.meleeRoll(reckless, enemy = (actor in sheets) != (target in sheets))
+        val attack = combat.apply(armored, trigger, roll)
         val sneak = if (weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null
         val strike = WeaponHit(trigger, choice, mastery)
         val rolled = frame.copy(state = attack)

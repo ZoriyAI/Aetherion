@@ -1,3 +1,5 @@
+import {recklessOrder,validateRecklessView} from './campaign-reckless-contract.mjs';
+import {validateRageView,rageOrders} from './campaign-rage-contract.mjs';
 import {missileOrder} from './campaign-missile-contract.mjs';
 import {actionDescription,validAppearances} from './campaign-appearance.mjs';
 import {validateArcaneView} from './campaign-arcane-contract.mjs';
@@ -128,6 +130,7 @@ export function validateCampaignView(view) {
     throw Error('INVALID_RESPONSE');
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
+  validateRageView(view); validateRecklessView(view);
   validateBardicView(view);
   validateArcaneView(view);
   validateMobilityView(view);
@@ -243,7 +246,7 @@ function validateRuntimeView(view) {
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
-export function battleOrder(value) { return battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
+export function battleOrder(value) { return Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
 function targetOrder(value) {
   return typeof value === 'string' && /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
@@ -292,7 +295,8 @@ function validateGroupView(view) {
     const missile = missileOrder(order);
     if (missile && (!grouped || battle.reaction || battle.ended || battle.next !== view.seat
       || missile.targets.some(id => !battle.members.some(member => member.id === id)))) throw Error('INVALID_RESPONSE');
-    if (targetOrder(order) && (!grouped || !battle.members.some(member => member.id === order.slice(order.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
+    const targeted=recklessOrder(order)??order;
+    if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === targeted.slice(targeted.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
   }
 }
 function validateDefensiveState(view, grouped) {
@@ -368,7 +372,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND','ACTION_SURGE','LAY_ON_HANDS','BARDIC_INSPIRATION'];
-const battleOrders = [...rebukeOrders,...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const battleOrders = [...rageOrders,...rebukeOrders,...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

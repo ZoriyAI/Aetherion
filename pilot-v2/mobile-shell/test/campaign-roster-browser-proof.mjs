@@ -187,11 +187,36 @@ async function failedRetry(page,locale) {
   await page.waitForFunction(()=>window.researchRequests.length===2);await gated(page);
   await release(page,locale,1,'A world of floating islands');await accept(page,locale);
 }
+async function freeChoice(page,locale) {
+  const premise='A world without predetermined heroes';await reset(page,premise);
+  const index=await startResearch(page,locale),result=proposal(locale,premise);
+  delete result.suggestedClasses;
+  result.roles.find(role=>role.basis==='ROGUE').title=words[locale].classROGUE;
+  await reply(page,index,result);await accept(page,locale);
+  assert.equal(await page.locator('[data-class-choice][aria-pressed=true]').count(),0,'A role catalogue does not choose a hero');
+  assert.equal(await page.locator('[data-setup-current]').count(),0,'No current class action is invented');
+  const rogue=page.locator('[data-class-choice=ROGUE]');
+  assert.equal(await rogue.locator('.class-world-name').innerText(),words[locale].classROGUE);
+  assert.doesNotMatch(await rogue.locator('.class-canonical').innerText(),new RegExp(words[locale].classROGUE),'The canonical title is not repeated');
+  await choose(page,'ROGUE');
+  const name=page.locator('[name=p1character]');assert.equal(await name.inputValue(),'');
+  assert.equal(await name.getAttribute('placeholder'),rosterWords[locale].namePlaceholder);
+  await page.locator('#campaign-actions [data-setup-next]').click();
+  assert.equal(await page.locator('[data-setup-page=profile]').isVisible(),true);
+  assert.equal(await name.evaluate(node=>node.validationMessage),rosterWords[locale].missingName);
+  await name.fill('   ');await page.locator('#campaign-actions [data-setup-next]').click();
+  assert.equal(await page.locator('[data-setup-page=profile]').isVisible(),true);await noCommand(page);
+  await name.fill('A name chosen by the player');await page.locator('#campaign-actions [data-setup-next]').click();
+  await page.getByRole('button',{name:copy[locale].world,exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.sent[0][1].heroes[0].character),'A name chosen by the player');
+  assert.equal(await page.evaluate(()=>window.sent[0][1].heroes[0].basis),'ROGUE');
+}
 try {
   for(const locale of ['RU','EN'])for(const [id,run] of [
     ...[1,2,3,4].map(count=>['party-'+count,page=>party(page,locale,count)]),
     ['cancelled-late-response',page=>cancelled(page,locale)],['superseded-late-response',page=>superseded(page,locale)],
     ['expanded-premise',page=>expanded(page,locale)],['failed-retry',page=>failedRetry(page,locale)],
+    ['free-name-and-class-choice',page=>freeChoice(page,locale)],
   ]) {
     const {context,page,errors}=await fixture(locale);
     try {await run(page);assert.deepEqual(errors,[]);checks++;cases.push(locale+'-'+id);}

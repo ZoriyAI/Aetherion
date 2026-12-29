@@ -67,11 +67,11 @@ function context(locale,editing=false,saved=undefined){
   ctx.draw=()=>{ctx.root=new Element('div');(editing?premiseForm:creationForm)(ctx.root,ctx);};
   ctx.draw();return ctx;
 }
-async function generated(ctx){change(ctx,'premise',premise);await click(ctx,'explore');}
+async function generated(ctx){change(ctx,'premise',premise);await click(ctx,'explore');change(ctx,'p1character','Chosen hero');change(ctx,'p1basis','BARD');}
 
 for(const locale of ['RU','EN']){
   test(locale+' manual CREATE has an explicit editable Human choice without world prototypes',()=>{
-    const ctx=context(locale);change(ctx,'premise',premise);click(ctx,'manual');
+    const ctx=context(locale);change(ctx,'premise',premise);click(ctx,'manual');change(ctx,'p1character','Chosen hero');change(ctx,'p1basis','FIGHTER');
     assert.equal(ctx.state.creation.p1species,'HUMAN');
     assert.equal(submit(ctx).heroes[0].species,'HUMAN');
     choose(ctx,'p1species','ELF');choose(ctx,'p1elvenLineage','WOOD');

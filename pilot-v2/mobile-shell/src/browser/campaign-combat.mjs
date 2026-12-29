@@ -1,3 +1,6 @@
+import {recklessControls,battleOrderAction} from './campaign-reckless.mjs'; import {rageAction,rageFacts} from './campaign-rage.mjs';
+import {rageOrders} from './campaign-rage-contract.mjs';
+import {attackCost,battleButtons,markTurnAction,versatileHelp} from './campaign-battle-buttons.mjs';
 import {missileControls} from './campaign-missile.mjs'; import {arcaneControls} from './campaign-arcane.mjs'; import {martialControls} from './campaign-martial.mjs'; import {martialOrder} from './campaign-martial-contract.mjs';
 import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs'; import {sneakOffer} from './campaign-sneak.mjs';
 import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs'; import {workOffer} from './campaign-work.mjs';
@@ -106,15 +109,16 @@ export function battle(parent, env) {
   add(parent,'h3',t('battle'));
   if (!combat.ended) spellHandsWarning(parent,env,'battle');
   actionSurgeFacts(parent,env);
-  defensiveFacts(parent,combat,env);
-  fact(parent,'person',encounterPerson(client.view,combat),env);
-  if (combat.healed != null) fact(parent,'healed',combat.healed,env);
-  for (const key of ['round','distance']) fact(parent,key,combat[key],env);
-  if (combat.dice.length) fact(parent,'recentDice',combat.dice.join(' · '),env);
-  spellSaveResult(parent,combat,env);
-  if (combat.hit != null) fact(parent,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
-  if (combat.damage != null) fact(parent,'damage',combat.damage,env);
-  fact(parent,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
+  const facts=add(parent,'div','','battle-facts'); defensiveFacts(facts,combat,env);
+  fact(facts,'person',encounterPerson(client.view,combat),env);
+  if (combat.healed != null) fact(facts,'healed',combat.healed,env);
+  for (const key of ['round','distance']) fact(facts,key,combat[key],env);
+  if (combat.dice.length) fact(facts,'recentDice',combat.dice.join(' · '),env);
+  spellSaveResult(facts,combat,env);
+  if (combat.hit != null) fact(facts,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
+  if (combat.damage != null) fact(facts,'damage',combat.damage,env);
+  fact(facts,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
+  attackCost(parent,combat,env); rageFacts(parent,env); recklessControls(parent,env);
   if (combat.members) {
     const members = add(parent,'details');
     add(members,'summary',t('combatMembers'));
@@ -158,15 +162,17 @@ export function battle(parent, env) {
   cureHelp(parent,env);
   spellHelp(parent,env);
   martialControls(parent,env); missileControls(parent,env);
-  for (const order of combat.legal) {
-    if (martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
+  for (const order of battleButtons(combat)) {
+    if (order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
+    if (rageOrders.includes(order)) { rageAction(parent,order,env); continue; }
     if (order === 'SECOND_WIND') { secondWindAction(parent,env,true); continue; }
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
     const baseAction = action.replace(/_2H$/,'');
     const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(baseAction) ? baseAction.replace(/5|10/g,'') : null;
     if (mastery) add(parent,'p',t(mastery + 'Help'));
-    const control = button(actions,action,() => send('BATTLE',{order}));
+    const control = button(actions,action,battleOrderAction(env,order));
+    markTurnAction(control,action);
     if (order === 'ACTION_SURGE') control.setAttribute('aria-describedby','action-surge-help'
       + (client.view.runtime?.resources.some(pool => pool.pool === 'ACTION_SURGE') ? ' action-surge-stock' : ''));
     if (action.endsWith('_2H')) control.setAttribute('aria-describedby','versatile-attack-help');
@@ -194,11 +200,6 @@ export function battle(parent, env) {
     }
     if (order === 'CURE_SELF') control.setAttribute('aria-describedby',
       'cure-cost cure-explicit' + (client.view.runtime && client.view.runtime.currentHp === client.view.runtime.maxHp ? ' cure-full-hp' : ''));
-  }
-}
-function versatileHelp(parent, combat, {add,t}) {
-  if (combat.legal.some(order => order.split(':')[0].endsWith('_2H'))) {
-    add(parent,'p',t('versatileAttackHelp')).id = 'versatile-attack-help';
   }
 }
 function defensiveFacts(parent, combat, env) {

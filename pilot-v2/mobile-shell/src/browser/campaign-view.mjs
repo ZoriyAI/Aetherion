@@ -1,3 +1,4 @@
+import {reconcileRecklessChoice} from './campaign-reckless.mjs'; import {rageFacts,rageLabel} from './campaign-rage.mjs';
 import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
@@ -15,14 +16,15 @@ import {words} from './campaign-words.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
 import {showAction} from './campaign-appearance.mjs';
-import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review} from './campaign-forms.mjs';
+import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review,reviewingBattle} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 export function renderCampaign(ctx) {
-  const {document,state,client} = ctx;
+  const {document,state,client} = ctx; reconcileRecklessChoice(ctx);
   const t = key => {
-    const value = state.bookNames ? words[state.locale][key] : worldLabel(client.view?.company?.worldTerms,state.locale,key);
+    const personal=rageLabel(client.view,state,key);
+    const value = personal || (state.bookNames ? words[state.locale][key] : worldLabel(client.view?.company?.worldTerms,state.locale,key));
     if (value === undefined) throw Error('MISSING_MESSAGE:' + key);
     return value;
   };
@@ -158,6 +160,7 @@ function play(env) {
   const mustDecide = rebukeWindow(client.view);
   add(sheet,'p',t(mustDecide || client.view.battle?.rebukeResult ? 'rebukeNow' : 'active'),'role');
   add(sheet,'h2',hero.character);
+  if(!client.view.battle)rageFacts(sheet,env);
   if (mustDecide) {
     rebukeOffer(sheet,env); battle(sheet,env); characterSheet(sheet,env);
     const detail=rebukeContext(sheet,env);
@@ -176,7 +179,7 @@ function play(env) {
     !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
   const free=openSpeech && !v.pending, clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
   // A speech preview must leave unrelated world commands off the confirmation screen.
-  if((free || clarification) && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
+  if((free || clarification || reviewingBattle(v)) && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
     if (clarification) {
       narration(sheet,v.ruleAnswer ? {...v.answer,reply:v.ruleAnswer[state.locale]} : v.answer,env);
       pending(sheet,env,{reviewing:true});
@@ -189,8 +192,8 @@ function play(env) {
     input?.focus?.({preventScroll:true}); (input??speech)?.scrollIntoView?.({block:'center'});
   };
   if (clarification) env.button(env.actions,'clarifyAction',focusReply);
-  const resultInBattle = v.battle?.rebukeResult && openBattle(v);
-  const nextEvening = !resultInBattle && !free && !clarification && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  const sessionInSheet = openBattle(v) && (v.battle.rebukeResult || (!v.battle.reaction && !v.battle.sneak && !v.parley && !v.parleyMind && !v.tacticalMind));
+  const nextEvening = !sessionInSheet && !free && !clarification && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
     history(sheet,env);
@@ -242,5 +245,5 @@ function play(env) {
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
-  if ((free || clarification || resultInBattle) && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
+  if ((free || clarification || sessionInSheet) && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
 }

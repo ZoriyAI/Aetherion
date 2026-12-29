@@ -28,6 +28,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
             tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)
         }
         state.includeLocalChange(tree)
+        state.includeRage(tree, line.seat)
         if (line.kind == MoveKind.QUESTION) {
             state.addQuestionTopics(tree, engine, line)
             references?.forQuestion(tree, line) { state.publicView(engine) }

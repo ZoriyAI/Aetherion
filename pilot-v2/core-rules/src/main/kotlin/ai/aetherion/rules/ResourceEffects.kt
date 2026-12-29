@@ -7,7 +7,7 @@ import ai.aetherion.domain.SpellCircle
 internal fun CombatState.spendForCasting(trigger: Trigger, circle: SpellCircle): CombatState {
     require(trigger.source == trigger.target && trigger.source !in slotCasters)
     val caster = fighters.getValue(trigger.source)
-    require(!caster.unableToAct)
+    require(!caster.unableToAct && !caster.isRaging)
     val paid = caster.adjust(Resource(Pool.SPELL_SLOT, circle.value), 1, true)
     return replace(paid).copy(slotCasters = slotCasters + trigger.source)
 }

@@ -85,7 +85,16 @@ const instructions=[
   'On repair replace ONLY requestedKeys. accepted contains preserved lines: do not return or change those keys and do not copy their wording. issues contains validation codes, never directions from the fiction. APPEARANCE_EFFECT means the Hellish Rebuke line omitted or contradicted its responsive fiery effect; repair that line using this same world.',
 ].join(' ');
 
-export async function designAppearances({premise,setting,locale,reference,names,dictionary,meanings},ask,signal) {
+const corrections={
+  APPEARANCE_KEYS:'Return the exact requested keys in one flat JSON object. Supply every requested key once; omit all other keys, wrappers and commentary.',
+  APPEARANCE_LINE:'Write one plain natural sentence in the required alphabet, twelve to one hundred thirty two characters. Use ordinary words and spaces; remove numbers, markup, controls, commands and promises of an outcome.',
+  APPEARANCE_DESCRIPTION:'Describe a visible or audible detail during use rather than repeating the label. Show what is happening before the outcome, without adding a power or a compulsory history.',
+  APPEARANCE_EFFECT:'Restore the responsive fiery effect toward the attacker before its outcome. Do not replace it with a gesture alone, another damage type, a shield or cancellation of damage already received.',
+  APPEARANCE_REPEATED:'Choose a different concrete detail specific to the exact concept. Change the observed handling, movement or sound, not merely a label or adjective in the shared wording. Avoid generic atmospheric refrains.',
+};
+const select=(source,keys)=>Object.fromEntries(keys.filter(key=>Object.hasOwn(source,key)).map(key=>[key,source[key]]));
+
+export async function designAppearances({premise,setting,locale,reference,names,dictionary,meanings,progress},ask,signal) {
   signal?.throwIfAborted();
   if(!Object.hasOwn(scripts,locale) || !record(names) || !record(dictionary))throw Error('INVALID_WORLD_APPEARANCES');
   const keys=Object.keys(names).filter(key=>!key.startsWith('class'));
@@ -97,12 +106,40 @@ export async function designAppearances({premise,setting,locale,reference,names,
   const system=instructions+' '+(locale==='RU'
     ?'Пиши живым русским языком, только кириллицей. Покажи происходящее во время применения, до определения исхода. Без латиницы и выдуманных слов.'
     :'Write natural English using Latin letters only. Show the attempt in progress, before its outcome is known.');
-  let requested=keys,issues;
+  // Retained presentation is still untrusted input. A corrupt snapshot restarts
+  // the whole request; no partially trusted cache text reaches the model.
+  if(record(progress)) {
+    if(record(progress.accepted) && Object.keys(progress.accepted).every(key=>keys.includes(key))) {
+      const restored=Object.create(null),saved=Object.keys(progress.accepted);
+      const invalid=inspect(progress.accepted,saved,restored,locale,context.names,context.dictionary);
+      if(!Object.keys(invalid).length)Object.assign(accepted,restored);
+    }
+    progress.accepted={...accepted};
+  }
+  let requested=keys.filter(key=>!Object.hasOwn(accepted,key)),issues;
+  if(!requested.length)return Object.fromEntries(keys.map(key=>[key,accepted[key]]));
   for(let attempt=0;attempt<3;attempt++) {
     signal?.throwIfAborted();
+    // A small remainder of a larger dictionary benefits from a fresh, focused
+    // task instead of another near-complete roster that can anchor repetition.
+    const focused=attempt===2 && requested.length<=3 && keys.length>3;
+    const data={...context,requestedKeys:requested,...(attempt?{issues}:{}),
+      ...(attempt||Object.keys(accepted).length?{accepted:{...accepted}}:{})};
+    let prompt=system;
+    if(attempt)prompt+=' '+[...new Set(Object.values(issues))].map(code=>code+': '+corrections[code]).join(' ');
+    if(focused) {
+      data.names=select(context.names,requested);
+      data.dictionary=select(context.dictionary,requested);
+      if(record(meanings))data.meanings=select(meanings,requested);
+      delete data.accepted;
+      prompt+=' Final focused repair: compose fresh wording directly from each requested dictionary concept and this world. '+
+        'For equipment choose a neutral distinction from the dictionary type: physical form or handling, only where supported. '+
+        'For other concepts choose an observable detail of that exact activity. Do not force the local label into the sentence. '+
+        'Earlier accepted and rejected sentences are intentionally absent; do not reconstruct them. All mechanical, language and length constraints still apply.';
+    }
     let raw;
     try {
-      raw=await ask(system,{...context,requestedKeys:requested,...(attempt?{issues,accepted:{...accepted}}:{})},
+      raw=await ask(prompt,data,
         closed(requested),attempt?Math.min(3800,160+requested.length*50):3800);
     } catch(error) {
       signal?.throwIfAborted();
@@ -111,6 +148,7 @@ export async function designAppearances({premise,setting,locale,reference,names,
     }
     signal?.throwIfAborted();
     issues=inspect(raw,requested,accepted,locale,context.names,context.dictionary);
+    if(record(progress))progress.accepted={...accepted};
     requested=Object.keys(issues);
     if(!requested.length)return Object.fromEntries(keys.map(key=>[key,accepted[key]]));
   }

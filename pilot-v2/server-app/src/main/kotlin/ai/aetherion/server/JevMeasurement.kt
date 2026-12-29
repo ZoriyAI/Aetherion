@@ -47,7 +47,8 @@ internal class JevMeasurement(
 
     private fun noulAnswers(node: JsonNode?): Int? {
         if (node == null || !node.isObject || node.size() > 1024) return null
-        if (node.any { runCatching { noulScore(it) }.isFailure }) return null
-        return node.size()
+        val nouls = node.filterNot { it.path("type").textValue() == "choice" && it.path("choice").isTextual }
+        if (nouls.any { runCatching { noulScore(it) }.isFailure }) return null
+        return nouls.size
     }
 }

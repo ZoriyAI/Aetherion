@@ -21,7 +21,7 @@ internal fun CampaignBattleProfile.initial(
             mapOf(hero.actor.id to hero, opponent.actor.id to opponent),
             metric = DistanceMetric.TACTICAL_GRID_5FT,
             lines = duelPaths(sheet),
-        )
+        ).resumeRageTurns(listOf(actor))
     val entries = listOf(hero.actor.id, npc).map { InitiativeEntry(it, dexterity(sheet, it)) }
     val initiative = TurnOrder.roll(entries, CampaignBattleArmor.apply(state, sheet), source)
     val startingSpeed = if (initiative.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else npcSpeed

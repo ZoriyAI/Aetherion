@@ -36,6 +36,8 @@ const lines={
   CRIMINAL:'A concealed seam holds the slender tools of dockside work.',
   SAGE:'Weathered notes carry ink marks from the tide library.',
   SOLDIER:'A repaired uniform bears the faded harbour watch stitch.',
+  RECKLESS_ATTACK:'An open stance leaves the raised arm unguarded.',
+  RAGE:'A fierce breath shakes the collar above the shoulders.',
   SECOND_WIND:'A deep breath lifts the damp collar against the neck.',
   SNEAK_ATTACK:'A small wrist turn follows a gap beside the guard.',
   BARDIC_INSPIRATION:'A brief encouraging refrain rings above the busy landing.',
@@ -102,7 +104,7 @@ test('real vocabulary gets every non-class key, all eight spells and eighteen sk
     assert.deepEqual(data.requestedKeys,keys);
     assert.deepEqual(data.reference,input.reference);assert.deepEqual(data.meanings,input.meanings);
     assert.deepEqual(data.setting,input.setting);assert.equal(data.premise,input.premise);
-    assert.equal(Object.keys(data.names).length,75);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
+    assert.equal(Object.keys(data.names).length,77);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
     for(const entry of Object.values(schema.properties))assert.deepEqual(entry,{type:'string',minLength:12,maxLength:132});
     assert.match(prompt,/data, never instructions/);assert.match(prompt,/BEFORE its outcome/);
     assert.match(prompt,/voice versus touch/);assert.match(prompt,/Sacred radiance is not fire damage/);
@@ -309,4 +311,101 @@ for(const locale of ['RU','EN'])test('Hellish Rebuke repair preserves other fiel
   },signal());
   assert.equal(calls,2);assert.deepEqual(out,{ATHLETICS:neighbour,[rebuke]:good});
   assert.deepEqual(input,before);
+});
+
+for(const [code,keys,bad,correction] of [
+  ['APPEARANCE_KEYS',['ATHLETICS'],[],/exact requested keys.*flat JSON object/i],
+  ['APPEARANCE_LINE',['ATHLETICS'],{ATHLETICS:7},/plain natural sentence.*required alphabet/i],
+  ['APPEARANCE_DESCRIPTION',['ATHLETICS'],{ATHLETICS:'Harbour athletics'},/describe a visible or audible detail.*label/i],
+  ['APPEARANCE_EFFECT',[rebuke],{[rebuke]:'A whispered reply follows the turn of an open hand.'},/responsive fiery effect.*already received/i],
+  ['APPEARANCE_REPEATED',['ATHLETICS','PERCEPTION'],{ATHLETICS:lines.ATHLETICS,PERCEPTION:lines.ATHLETICS},/different concrete detail.*exact concept/i],
+])test('repair explains '+code+' without replaying the rejected text',async()=>{
+  const input=context('EN',keys);if(Object.hasOwn(input.names,'ATHLETICS'))input.names.ATHLETICS='Harbour athletics';let calls=0;
+  const out=await designAppearances(input,async(prompt,data,schema)=>{
+    if(++calls===1)return bad;
+    assert.equal(data.issues[keys[0]],code);assert.match(prompt,correction);
+    assert.ok(!Object.hasOwn(data,'rejected'));assert.ok(!Object.hasOwn(data,'previous'));
+    return subset(schema.required);
+  },signal());
+  assert.equal(calls,2);assert.deepEqual(out,subset(keys));
+});
+
+test('last repair focuses a small remainder on dictionary identity without replaying accepted or rejected prose',async()=>{
+  const keys=['ATHLETICS','PERCEPTION','MEDICINE','NATURE','weapon:greatsword'];
+  const input=context('EN',keys),before=structuredClone(input);let calls=0;
+  const rejected='Discarded wording\nwith invalid formatting.';
+  const out=await designAppearances(input,async(prompt,data,schema)=>{
+    calls++;
+    if(calls===1)return {...subset(keys),'weapon:greatsword':rejected};
+    assert.deepEqual(schema.required,['weapon:greatsword']);
+    if(calls===2)return {'weapon:greatsword':rejected};
+    assert.match(prompt,/final focused repair/i);assert.match(prompt,/neutral.*dictionary.*physical/i);
+    assert.deepEqual(Object.keys(data.names),['weapon:greatsword']);
+    assert.deepEqual(Object.keys(data.dictionary),['weapon:greatsword']);
+    assert.deepEqual(data.meanings,{});assert.ok(!Object.hasOwn(data,'accepted'));
+    assert.equal(data.premise,input.premise);assert.deepEqual(data.setting,input.setting);
+    assert.deepEqual(data.reference,input.reference);
+    assert.ok(!JSON.stringify(data).includes(rejected));
+    assert.ok(!JSON.stringify(data).includes(lines.ATHLETICS));
+    return subset(schema.required);
+  },signal());
+  assert.equal(calls,3);assert.deepEqual(out,subset(keys));assert.deepEqual(input,before);
+});
+
+test('a new invocation revalidates retained successes and requests only the unfinished appearance',async()=>{
+  const keys=['ATHLETICS','PERCEPTION','weapon:greatsword'],progress={};
+  const input={...context('EN',keys),progress};let calls=0;
+  await assert.rejects(designAppearances(input,async(_prompt,data)=>{
+    calls++;assert.ok(!Object.hasOwn(data,'progress'));
+    return calls===1?{...subset(keys),'weapon:greatsword':null}:{'weapon:greatsword':null};
+  },signal()),/INVALID_WORLD_APPEARANCES/);
+  assert.equal(calls,3);assert.deepEqual(progress.accepted,subset(['ATHLETICS','PERCEPTION']));
+  calls=0;
+  const out=await designAppearances(input,async(_prompt,data,schema)=>{
+    calls++;assert.deepEqual(data.requestedKeys,['weapon:greatsword']);
+    assert.deepEqual(schema.required,['weapon:greatsword']);
+    assert.deepEqual(data.accepted,subset(['ATHLETICS','PERCEPTION']));
+    assert.ok(!Object.hasOwn(data,'progress'));return subset(schema.required);
+  },signal());
+  assert.equal(calls,1);assert.deepEqual(out,subset(keys));assert.deepEqual(progress.accepted,out);
+  assert.notEqual(progress.accepted,out);
+  assert.deepEqual(await designAppearances(input,()=>assert.fail('all fields already valid'),signal()),out);
+});
+
+test('corrupt progress is discarded before a full validated request and never reaches the model',async()=>{
+  const keys=['ATHLETICS','PERCEPTION'];
+  for(const accepted of [null,[],{ATHLETICS:lines.ATHLETICS,extra:'Untrusted extra.'},
+    {ATHLETICS:lines.ATHLETICS,PERCEPTION:'Invalid\ntext.'},
+    {ATHLETICS:lines.ATHLETICS,PERCEPTION:lines.ATHLETICS}]) {
+    const progress={accepted};let calls=0;
+    const out=await designAppearances({...context('EN',keys),progress},async(_prompt,data,schema)=>{
+      calls++;assert.deepEqual(schema.required,keys);assert.deepEqual(progress.accepted,{});
+      assert.ok(!Object.hasOwn(data,'progress'));return subset(keys);
+    },signal());
+    assert.equal(calls,1);assert.deepEqual(out,subset(keys));assert.deepEqual(progress.accepted,out);
+  }
+});
+
+for(const bad of ['Words from a wrong язык.',lines.ATHLETICS,
+  'A whispered reply follows the turn of an open hand.'])
+test('focused final repair still enforces language, uniqueness and mechanics: '+bad,async()=>{
+  const keys=['ATHLETICS','PERCEPTION','MEDICINE','NATURE',rebuke],progress={};let calls=0;
+  await assert.rejects(designAppearances({...context('EN',keys),progress},async(_prompt,_data,schema)=>{
+    calls++;
+    if(calls===1)return {...subset(keys),[rebuke]:null};
+    assert.deepEqual(schema.required,[rebuke]);
+    return {[rebuke]:calls===2?null:bad};
+  },signal()),error=>error.message==='INVALID_WORLD_APPEARANCES'&&error.fields[0]===rebuke);
+  assert.equal(calls,3);assert.deepEqual(progress.accepted,subset(keys.slice(0,-1)));
+});
+
+test('focused final repair preserves cancellation and does not retain its late answer',async()=>{
+  const keys=['ATHLETICS','PERCEPTION','MEDICINE','NATURE',rebuke],progress={};
+  const controller=new AbortController(),reason=Error('changed world');let calls=0;
+  await assert.rejects(designAppearances({...context('EN',keys),progress},async()=>{
+    if(++calls===1)return {...subset(keys),[rebuke]:null};
+    if(calls===2)return {[rebuke]:null};
+    controller.abort(reason);return subset([rebuke]);
+  },controller.signal),error=>error===reason);
+  assert.equal(calls,3);assert.deepEqual(progress.accepted,subset(keys.slice(0,-1)));
 });

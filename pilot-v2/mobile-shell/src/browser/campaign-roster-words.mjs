@@ -1,5 +1,6 @@
 export const rosterWords = {
   RU: {
+    namePlaceholder:'Придумайте имя героя',missingName:'Впишите имя героя.',chooseClass:'Выберите класс героя',
     sourceKind:'Основа мира',showProgress:'Как создаётся мир',sourceHelp:'Для книжного мира приоритет у книги. Выберите игру или экранизацию, если нужна именно эта версия.',
     media:{'':'Определить по описанию',BOOK:'Книга или цикл книг',EPIC:'Былина или эпос',LEGEND:'Сказание или легенда',MYTH:'Мифология',PARABLE:'Притча',FAIRY_TALE:'Сказка',HISTORY:'Историческая эпоха',GAME:'Игра',SCREEN:'Фильм или сериал',ORIGINAL:'Собственный мир',MIXED:'Сочетание по моему описанию'},
     sourceDisabled:'Поиск источников отключён. Чтобы сохранить выбранную основу, включите поиск на сервере. Можно также продолжить со своим миром.',
@@ -22,6 +23,7 @@ export const rosterWords = {
     required:'Сначала опишите мир.', stale:'Замысел мира изменён. Повторите подбор для нового мира.',
   },
   EN: {
+    namePlaceholder:'Choose a name for your hero',missingName:'Enter a hero name.',chooseClass:'Choose a hero class',
     sourceKind:'World source',showProgress:'Show progress',sourceHelp:'Books take priority for literary worlds. Select a game or screen adaptation to use that version.',
     media:{'':'Detect from description',BOOK:'Book or book series',EPIC:'Epic',LEGEND:'Legend',MYTH:'Mythology',PARABLE:'Parable',FAIRY_TALE:'Fairy tale',HISTORY:'Historical period',GAME:'Game',SCREEN:'Film or series',ORIGINAL:'Original world',MIXED:'Blend as described'},
     sourceDisabled:'Research is disabled. Enable it on the server to use the requested source, or continue with your own world.',

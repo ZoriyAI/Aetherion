@@ -22,7 +22,7 @@ internal fun CampaignSessionV2.withParty(result: PartyResult): CampaignSessionV2
         replayGear = null,
         growth = growth?.afterEncounterChange(),
         aftercare = null,
-        actors = actors + result.actors,
+        actors = actors + result.afterRageTurns(actors),
         bardicDice = if (result.outcome != null) result.frame.bardicDice else bardicDice,
         minute = result.completedMinute(minute),
         residents = residents.copy(memories = residents.memories + observed, pending = null),

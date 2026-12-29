@@ -12,6 +12,40 @@ internal class LocalAgencyResolutionRequestTest : LocalStoryRequestFixture() {
     private val modes = listOf(false to false, false to true, true to false, true to true)
 
     @Test
+    fun declinedHistoryAnswersTheDirectQuestionWithoutOfferingAnotherQuest() {
+        val context = json.createObjectNode()
+        context.putObject("current").put("kind", "QUESTION").put("seat", "p1").put("words", "От чего я отказалась?")
+        context.putObject("world").put("side", "Искать ключи")
+        context.putObject("declinedHistory").put("CENTRAL", "Осмотреть улицу")
+        context.putArray("declinedBySpeaker").add("CENTRAL")
+        for (retry in listOf(false, true)) {
+            if (retry) context.put("answerOnly", true)
+            val request = capture(StoryRole.GM, context.toString())
+            val guide = instruction(request)
+            assertTrue("declinedHistory" in guide && "не предлагай" in guide)
+            assertTrue("hero.seat" in guide && "инициативу" in guide)
+            assertEquals(context, json.readTree(request.at("/messages/1/content").asText()))
+        }
+    }
+
+    @Test
+    fun emptyRecentDoesNotEraseThePublicOpeningOrCreateSharedPromises() {
+        val context = json.createObjectNode()
+        context.putObject("current").put("kind", "QUESTION").put("seat", "p1").put("words", "Что мы уже видели и обещали?")
+        context.putObject("world").put("opening", "У окна виден красный флаг.")
+        context.putArray("recent")
+        context.putObject("continuity").put("publicHistorySize", 0)
+        context.putObject("newsTopics")
+        val request = capture(StoryRole.GM, context.toString())
+        val task = instruction(request)
+        assertEquals(context, json.readTree(request.at("/messages/1/content").asText()))
+        assertTrue("world.opening" in task)
+        assertTrue("Пустой recent" in task)
+        assertTrue("localChange" in task)
+        assertTrue("обещани" in task)
+    }
+
+    @Test
     fun `only a rejected free hero action ends with a focused world response correction`() {
         for ((heroAction, repair) in modes) {
             val context = json.createObjectNode()

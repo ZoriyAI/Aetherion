@@ -86,6 +86,6 @@ internal fun CampaignSessionV2.withEncounter(next: CampaignSessionV1, result: Ba
     growth = growth?.afterEncounterChange(),
     aftercare = null,
     activity = null,
-    actors = actors + (base.active to result.actor),
+    actors = actors + (base.active to if (result.ended) result.actor.followingRageTurn() else result.actor),
     residents = residents.observe(result),
 )

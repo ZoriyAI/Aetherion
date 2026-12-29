@@ -42,7 +42,7 @@ internal class HealthEffects(private val damage: DamageRules) {
     private fun status(target: Combatant, op: Effect.Health): Combatant = when (op) {
         is Effect.RemoveCondition -> target.endInstance(op)
         is Effect.StartConcentration -> {
-            require(!target.unableToAct)
+            require(!target.unableToAct && !target.isRaging)
             target.update(concentration = listOf(op.spell))
         }
         Effect.BreakConcentration -> target.update(concentration = emptyList())
@@ -61,7 +61,12 @@ internal class HealthEffects(private val damage: DamageRules) {
         if (half) require(test?.kind == RollKind.SAVING_THROW)
         val (next, impact) = damage.apply(
             target,
-            op,
+            op.copy(
+                bonus = Math.addExact(
+                    op.bonus,
+                    if (attack) state.fighters.getValue(trigger.source).rageDamageBonus(op.attackAbility, op.weaponOrUnarmed) else 0,
+                ),
+            ),
             attack && test?.critical == true,
             half && test?.success == true,
             sneak?.dice ?: 0,

@@ -19,6 +19,7 @@ import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.isRaging
 
 /** Explicit preparation and touch targets; ReviewedHealing owns payment and healing. */
 internal class CampaignBattleCure(private val catalog: CatalogRepository) {
@@ -74,7 +75,8 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
 
     private fun ready(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
         val unit = frame.state.fighters.getValue(sheet.hero)
-        return !unit.unableToAct &&
+        return !unit.isRaging &&
+            !unit.unableToAct &&
             unit.actor.hp.value > 0 &&
             !sheet.armorProfile.untrainedArmor &&
             freeHand(sheet) &&
