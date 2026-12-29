@@ -9,6 +9,7 @@ internal object RemarkQuestion {
         if (line.kind != MoveKind.QUESTION) return null
         val history = state.base.story.history
         val note = state.remarks?.lastOrNull()?.takeIf { it.position == history.lastIndex } ?: return null
+        val index = note.source ?: return null
         val context = mapOf("current" to line.words, "speechQuestion" to true)
         val raw = director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(context))
         val topic = modelOutput {
@@ -18,8 +19,8 @@ internal object RemarkQuestion {
             tree.path("topic").textValue().also { require(it in listOf("OTHER", "CONSENT")) }
         }
         if (topic == "OTHER") return null
-        val source = history[note.source].gm
-        val evidence = RelatedOutcome(note.source + 1, source.reply, source.development)
+        val source = history[index].gm
+        val evidence = RelatedOutcome(index + 1, source.reply, source.development)
         val answer = requireNotNull(AccountSpeech.recall(state, evidence))
         return state.copy(base = state.base.respond(line, director, "", answer))
     }

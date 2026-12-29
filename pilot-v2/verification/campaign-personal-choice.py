@@ -99,14 +99,25 @@ def validate_remarks(state):
     entries = state.get("remarks")
     assert entries is None or isinstance(entries, list), "REMARKS_NOT_OPTIONAL_ARRAY"
     entries = [] if entries is None else entries
-    assert all(isinstance(row, dict) and set(row) == {"position", "source"} for row in entries), "REMARK_FIELDS"
+    fields = ({"position", "source"}, {"position", "addressedTo"})
+    assert all(isinstance(row, dict) and set(row) in fields for row in entries), "REMARK_FIELDS"
     positions = [row["position"] for row in entries]
     assert positions == sorted(set(positions)), "REMARK_POSITIONS_NOT_ORDERED_UNIQUE"
     hidden = private_positions(state)
     for row in entries:
-        assert isinstance(row, dict) and set(row) == {"position", "source"}, "REMARK_FIELDS"
-        position, source = row["position"], row["source"]
-        assert type(position) is int and type(source) is int, "REMARK_INDEX_NOT_INTEGER"
+        position = row["position"]
+        assert type(position) is int and 0 <= position < len(history), "REMARK_POSITION"
+        exchange = history[position]
+        assert position not in hidden and exchange["gm"]["kind"] == "SCENE", "REMARK_REFERENCE_NOT_PUBLIC_SCENE"
+        assert exchange["hero"]["kind"] == "FREE", "REMARK_NOT_FREE"
+        if "addressedTo" in row:
+            members = {hero["seat"] for hero in state["base"]["story"]["group"]["heroes"]}
+            assert row["addressedTo"] in members - {exchange["hero"]["seat"]}, "REMARK_RECIPIENT"
+            growth = state.get("growth") or {}
+            assert position not in growth.get("pending", []) and position != growth.get("evidence"), "REMARK_REWARDED"
+            continue
+        source = row["source"]
+        assert type(source) is int, "REMARK_INDEX_NOT_INTEGER"
         assert 0 <= source < position < len(history), "REMARK_INDEX_RANGE_OR_ORDER"
         assert source not in positions, "REMARK_SOURCE_IS_ANOTHER_REMARK"
         for index in (source, position):

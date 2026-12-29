@@ -141,14 +141,17 @@ function checkResult(parent, env) {
   for (const [label,key] of [['die','roll'],['total','total'],['dc','dc'],['outcome','outcome']]) fact(parent,label,result[key],env);
   env.add(parent,'p',env.t(result.success ? 'success' : 'failure'));
 }
-function pending(parent, env) {
+function pending(parent, env, {reviewing = false, compact = false} = {}) {
   const {client,add,button,t,actions,send} = env;
   const {view} = client;
   if (!view.pending || view.activity) return;
   if (view.tacticalMind) tacticalMindOffer(parent,env);
-  add(parent,'h3',t('pending'));
-  add(parent,'blockquote',view.pending.words);
-  if (!view.tacticalMind) button(actions,'cancel',() => send('CANCEL'));
+  // Keep the reply field in reach on a phone. Never trim the declaration or fold it on confirmation.
+  const fold=compact && view.pending.words.length>120;
+  const original=fold ? add(parent,'details') : parent;
+  add(original,fold ? 'summary' : 'h3',t('pending'));
+  add(original,'blockquote',view.pending.words);
+  if (!reviewing && !view.tacticalMind) button(actions,'cancel',() => send('CANCEL'));
   if (view.answer?.kind !== 'RULE' && !view.plan) return;
   add(parent,'p',t(view.tacticalMind ? 'mindPending' : view.plan ? 'rulePlan' : 'ruleWait')).setAttribute('role','status');
   if (view.plan) {
@@ -169,14 +172,25 @@ function play(env) {
   if (needsSheet) characterSheet(sheet,env);
   if (client.view.bardicOffer) return bardicOffer(sheet,env);
   const v=client.view;
-  const free=!journeyActivity(v) && !openBattle(v) && !v.pending && !v.plan && !v.rest && !v.activity &&
+  const openSpeech=!journeyActivity(v) && !openBattle(v) && !v.plan && !v.rest && !v.activity &&
     !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
-  // A free-turn preview is a confirmation screen. Leave advancement, sheet
-  // changes and other world commands on the play screen until review ends.
-  if(free && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
-    return review(sheet,env);
+  const free=openSpeech && !v.pending;
+  const clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
+  // A speech preview must leave unrelated world commands off the confirmation screen.
+  if((free || clarification) && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
+    if (clarification) {
+      narration(sheet,v.ruleAnswer ? {...v.answer,reply:v.ruleAnswer[state.locale]} : v.answer,env);
+      pending(sheet,env,{reviewing:true});
+    }
+    return review(sheet,env,clarification);
   }
-  const nextEvening = !free && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  let speech,transfer;
+  const focusReply=()=>{
+    const input=sheet.querySelector?.('textarea[name=words]');
+    input?.focus?.({preventScroll:true}); (input??speech)?.scrollIntoView?.({block:'center'});
+  };
+  if (clarification) env.button(env.actions,'clarifyAction',focusReply);
+  const nextEvening = !free && !clarification && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
     history(sheet,env);
@@ -205,7 +219,7 @@ function play(env) {
     factLogRecord(sheet,env);
   }
   checkResult(sheet,env);
-  pending(sheet,env);
+  pending(sheet,env,{compact:clarification});
   activity(sheet,env);
   if (isLongRest(client.view)) longRestControls(sheet,env); else rest(sheet,env);
   battle(sheet,env);
@@ -213,17 +227,13 @@ function play(env) {
     growthRecord(sheet,env);
     if (nextEvening) env.actions.append(nextEvening);
   }
-  let speech,transfer;
   if (!client.view.plan && !client.view.rest && !client.view.activity && (!combat || !combat.reaction && combat.next === client.view.seat)) {
-    if (state.review) review(sheet,env); else speech=speechForm(sheet,env);
+    if (state.review) review(sheet,env,clarification); else speech=speechForm(sheet,env,clarification);
   }
   if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transfer=transferForm(sheet,env);
   if (free && !state.review && !needsSheet && speech && !growthDue) {
     const jump=(label,target)=>env.button(env.actions,label,()=>target.scrollIntoView?.({block:'center'}));
-    env.button(env.actions,'toSpeech',()=>{
-      const input=speech.querySelector?.('textarea[name=words]');
-      input?.focus?.({preventScroll:true}); (input??speech).scrollIntoView?.({block:'center'});
-    });
+    env.button(env.actions,'toSpeech',focusReply);
     if(transfer) jump('toTransfer',transfer);
   }
   if (!combat && !growthDue) growthRecord(sheet,env);
@@ -234,5 +244,5 @@ function play(env) {
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
-  if (free && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
+  if ((free || clarification) && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
 }

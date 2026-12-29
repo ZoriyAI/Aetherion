@@ -14,7 +14,7 @@ internal object CampaignFreeVoice {
     )
     private val direct = Regex("""^\s*:\s*[«"“]""")
 
-    private val statementStart = Regex("""(?:^|[.!?…;])["”»’)]*\s*(?:[—–-]\s*)?$""")
+    private val statementStart = Regex("""(?:^|[.!?…;—–])["”»’)]*\s*(?:[—–-]\s*)?$""")
     private val temporalClause = Regex(
         """(?:^|[,;.!?…—])\s*(?:когда|после того как|как только|when|after|as soon as)\s+$""",
         RegexOption.IGNORE_CASE,
@@ -27,13 +27,10 @@ internal object CampaignFreeVoice {
         val visible = data.path("recent").map { it.path("gm").path("development").asText() }
         val recent = if (context == source) visible else developments(source)
         val previous = recent + listOfNotNull(data.at("/accountFocus/development").textValue())
-        fun invalid(answer: Narration) = PlayerNarrationGuard.authorsAction(answer) ||
-            speaksForHero(answer, group) ||
-            copiedExchange(answer, line, previous)
         val offer = proposal(raw, data)
         if (ready(offer)) {
             val first = Narration(NarrationKind.valueOf(offer.kind), offer.reply, offer.development)
-            if (!invalid(first)) return first
+            if (!authorsHero(first, group) && !copiedExchange(first, line, previous)) return first
         }
         data.put("premise", group.premise)
         data.set<ObjectNode>("consequences", trialJson.valueToTree(visible))
@@ -43,8 +40,12 @@ internal object CampaignFreeVoice {
             val next = proposal(second, data)
             require(ready(next))
             val result = Narration(NarrationKind.valueOf(next.kind), next.reply, next.development)
-            require(!invalid(result))
-            result
+            if (authorsHero(result, group)) {
+                requireNotNull(CompanionSpeech.clarify(group, line))
+            } else {
+                require(!copiedExchange(result, line, previous))
+                result
+            }
         }
     }
 
@@ -96,6 +97,8 @@ internal object CampaignFreeVoice {
         if (reply.substringBefore(' ') !in setOf("я", "i", "мы", "we")) return false
         return words.endsWith(" " + reply.substringAfter(' '))
     }
+
+    private fun authorsHero(answer: Narration, group: Company) = PlayerNarrationGuard.authorsAction(answer) || speaksForHero(answer, group)
 
     private fun speaksForHero(narration: Narration, group: Company): Boolean {
         val fields = listOf(narration.reply, narration.development).map { SceneResidents.normalizeName(it) }

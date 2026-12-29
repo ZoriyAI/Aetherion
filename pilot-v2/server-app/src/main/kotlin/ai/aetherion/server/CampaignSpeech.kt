@@ -82,6 +82,9 @@ internal class CampaignSpeech(
         history: CampaignAccountReview,
         clarification: ObjectNode?,
     ): CampaignSessionV2? {
+        if (clarification == null && state.base.pending == null) {
+            CompanionSpeech.record(state, line, director)?.let { return it }
+        }
         // A reviewed wage table is not a model quote. Never route player prices through this branch.
         references?.exact(line)?.let { answer ->
             return state.copy(base = state.base.respond(line, director, "", answer))

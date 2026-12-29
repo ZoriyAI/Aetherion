@@ -89,6 +89,17 @@ class LocalStoryAdapterActivitySchemaTest {
     }
 
     @Test
+    fun dictationScopeCannotPickAnotherPlayerOrInventConsent() {
+        val data = """{"current":"Мира подожди меня","scopeOnly":true,"companion":"Мира"}"""
+        val request = capture(StoryRole.ACCOUNT_REVIEW, data)
+        val schema = request.at("/response_format/json_schema/schema")
+        assertEquals(listOf("scope"), schema["required"].map { it.asText() })
+        assertEquals(listOf("PLAY", "WORDS"), schema.at("/properties/scope/enum").map { it.asText() })
+        assertFalse(schema["additionalProperties"].asBoolean())
+        assertTrue("companion" in request.at("/messages/0/content").asText())
+    }
+
+    @Test
     fun speechQuestionCanOnlySelectATopic() {
         val request = capture(StoryRole.ACCOUNT_REVIEW, """{"current":"Все согласились?","speechQuestion":true}""")
         assertEquals("""{"current":"Все согласились?"}""", request.at("/messages/1/content").asText())

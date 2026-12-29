@@ -13,6 +13,9 @@ class Element {
   setAttribute(key,value) { this.attributes[key]=value; }
   addEventListener() {}
   querySelectorAll(selector) { return walk(this).filter(node=>selector.split(',').includes(node.tagName)); }
+  querySelector(selector) { return selector==='textarea[name=words]' ? walk(this).find(node=>node.tagName==='textarea'&&node.name==='words') : null; }
+  focus(options) { this.focusOptions=options; }
+  scrollIntoView(options) { this.scrollOptions=options; }
   setCustomValidity(message) { this.validationMessage=message; }
   reportValidity() { return walk(this).every(node=>!node.validationMessage&&(!node.required||node.value)); }
 }
@@ -49,7 +52,7 @@ async function setup(initial=ask(),locale='RU',values=new Map()) {
 }
 const sheet=app=>app.nodes.get('campaign-sheet');
 const actions=app=>app.nodes.get('campaign-actions');
-const click=(app,key)=>button(actions(app),words[app.locale][key]).onclick();
+const click=(app,key)=>(button(actions(app),words[app.locale][key])??button(sheet(app),words[app.locale][key])).onclick();
 function enter(app,text) {
   const input=named(sheet(app),'words'); input.value=text; input.oninput(); return input;
 }
@@ -58,6 +61,60 @@ function review(app,text) {
 }
 
 for(const locale of ['RU','EN']) {
+  for(const kind of ['ASK','RULE']) {
+    test(locale+' '+kind+' puts clarification first and focuses the unsent reply without dispatch',async()=>{
+      const app=await setup(play(4,{pending:intention,answer:{...question,kind}}),locale);
+      const clarify=locale==='RU'?'Уточнить действие':'Clarify action';
+      assert.deepEqual(actions(app).children.map(node=>node.textContent),[clarify,words[locale].cancel]);
+      const input=enter(app,'The ferry.');
+      await button(actions(app),clarify).onclick();
+      assert.deepEqual(input.focusOptions,{preventScroll:true});
+      assert.deepEqual(input.scrollOptions,{block:'center'});
+      assert.equal(named(sheet(app),'words'),input);
+      assert.equal(input.value,'The ferry.');
+      assert.equal(app.state.review,null);
+      assert.equal(app.sent.length,1);
+      assert.ok(sheet(app).textContent.includes(question.reply));
+      assert.ok(sheet(app).textContent.includes(intention.words));
+      assert.ok(button(sheet(app),words[locale].CONTINUE));
+      assert.equal(button(actions(app),words[locale].CONTINUE),undefined);
+    });
+
+    test(locale+' '+kind+' keeps a long intention available and expands it for final review',async()=>{
+      const long={...intention,words:'A long request about the landing by the ferry. '.repeat(6).trim()};
+      const app=await setup(play(4,{pending:long,answer:{...question,kind}}),locale);
+      const label=locale==='RU'?'Уточнение действия':'Clarify this action';
+      assert.ok(sheet(app).textContent.includes(label));
+      assert.ok(!sheet(app).textContent.includes(locale==='RU'?'Требуется правило':'A rule is required'));
+      const original=()=>walk(sheet(app)).find(node=>node.tagName==='blockquote'&&node.textContent===long.words);
+      assert.equal(original().parent.tagName,'details');
+      assert.ok(!original().parent.open);
+      assert.equal(original().parent.children[0].tagName,'summary');
+      assert.ok(original().parent.children[0].textContent);
+      review(app,'I only look at the landing.');
+      assert.equal(original().parent,sheet(app));
+      assert.ok(sheet(app).textContent.includes(label));
+      assert.ok(sheet(app).textContent.includes('I only look at the landing.'));
+      assert.equal(app.sent.length,1);
+    });
+
+    test(locale+' '+kind+' review offers only send and edit, then restores the pending reply',async()=>{
+      const app=await setup(play(4,{pending:intention,answer:{...question,kind}}),locale);
+      review(app,'The ferry.');
+      assert.deepEqual(actions(app).children.map(node=>node.textContent),[words[locale].confirm,words[locale].change]);
+      assert.equal(button(sheet(app),words[locale].CONTINUE),undefined);
+      assert.ok(sheet(app).textContent.includes(question.reply));
+      assert.equal(app.sent.length,1);
+      await click(app,'change');
+      const input=named(sheet(app),'words');
+      assert.equal(input.value,'The ferry.');
+      assert.deepEqual(input.focusOptions,{preventScroll:true});
+      assert.ok(sheet(app).textContent.includes(intention.words));
+      assert.ok(button(sheet(app),words[locale].CONTINUE));
+      assert.equal(app.sent.length,1);
+    });
+  }
+
   test(locale+' ASK reload and CONTINUE retain question, intention and an unsent reply without dispatching speech',async()=>{
     const app=await setup(ask(),locale);
     assert.ok(sheet(app).textContent.includes(question.reply));

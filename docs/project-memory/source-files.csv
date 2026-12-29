@@ -1489,6 +1489,7 @@ pilot-v2/docs/adr/ADR-0112-campaign-timeline.md,Решение по архите
 pilot-v2/docs/adr/ADR-0113-jev-social-advice.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0114-world-appearances.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0115-world-ideas.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0116-companion-speech.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1973,6 +1974,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetSkills.kt,
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ClassPortrait.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CommissionDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CommissionKnowledge.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CompanionSpeech.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/DirectedPaths.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/DirectorRules.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/DirectorTools.kt,Сервер кампаний и обработка игровых команд
@@ -2232,6 +2234,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTacticalMindTest
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignThreadDecisionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTimelineEvidenceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTimelineTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignUnresolvedSpeechTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignVersatileBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignVersatileDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignVersatileReactionTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2253,6 +2256,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ClassPortraitTest.kt,С�
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CombatFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CombatRulesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CombatWorldTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CompanionSpeechTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ConcentrationReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ConditionGapTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ConditionInstancesReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2406,6 +2410,7 @@ pilot-v2/verification/campaign-agency.py,Воспроизводимые сцен
 pilot-v2/verification/campaign-bardic.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-bonus-movement.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-commission.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-companion-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-dialogue-branches.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-dialogue.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-endings.py,Воспроизводимые сценарии и проверки поставки

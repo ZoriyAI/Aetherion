@@ -64,7 +64,11 @@ export function premiseForm(sheet, ctx) {
   rosterForm(sheet,ctx,formKit(ctx.document,t,ctx.state.edits),true);
 }
 
-export function speechForm(sheet, ctx) {
+function speechLabel(kind,clarification) {
+  return clarification && kind==='FREE' ? 'clarification' : kind;
+}
+
+export function speechForm(sheet, ctx, clarification = false) {
   const {state,t,document,draw} = ctx;
   const values = state.speech;
   values.kind ??= 'FREE';
@@ -73,7 +77,7 @@ export function speechForm(sheet, ctx) {
   const battle = ctx.client.view.battle;
   const kinds = ctx.client.view.pending || battle && !battle.ended ? ['FREE','QUESTION'] : ['FREE','QUESTION','FOLLOW','DECLINE'];
   if (!kinds.includes(values.kind)) values.kind = 'FREE';
-  const kind = select(form,'kind','kind',kinds.map(key => [key,t(key)]));
+  const kind = select(form,'kind','kind',kinds.map(key => [key,t(speechLabel(key,clarification))]));
   kind.addEventListener('change',draw);
   if (['FOLLOW','DECLINE'].includes(values.kind)) {
     select(form,'thread','thread',[['',t('choose')],...['CENTRAL','SIDE'].map(key => [key,t(key)])]);
@@ -112,11 +116,11 @@ export function transferForm(sheet, ctx) {
   return form;
 }
 
-export function review(parent, env) {
+export function review(parent, env, clarification = false) {
   const {state,client,add,t,button,draw,send,actions} = env;
-  if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
+  if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env,clarification); }
   const title=add(parent,'h3',t('confirmTitle')); title.id='turn-review'; title.tabIndex=-1;
-  add(parent,'p',t(state.review.kind));
+  add(parent,'p',t(speechLabel(state.review.kind,clarification)));
   if (state.review.thread) add(parent,'p',t(state.review.thread));
   add(parent,'blockquote',state.review.words);
   button(actions,'confirm',() => send('SPEAK',{line:state.review,confirmed:true}));

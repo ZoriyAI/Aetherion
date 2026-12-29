@@ -35,7 +35,7 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
 
     private fun answer(state: CampaignSessionV2): CampaignSessionV2? {
         val notes = state.remarks ?: return null
-        if (notes.none { note -> history.accounts.any { it.position == note.source + 1 } }) return null
+        if (notes.none { note -> note.source != null && history.accounts.any { it.position == note.source + 1 } }) return null
         val check = assess(clarification = true)
         val record = check.latest ?: return null
         if (check.purpose != "QUESTION" || check.labels[record] != Status.SET) return null

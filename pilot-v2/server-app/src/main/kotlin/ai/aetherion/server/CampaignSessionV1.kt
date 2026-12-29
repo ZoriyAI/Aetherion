@@ -54,7 +54,7 @@ internal data class CampaignSessionV1(
         }
         put("decisions", story.progress())
         put("recent", story.history.takeLast(6))
-        put("answer", answer)
+        put("answer", if (pending == null) answer else unresolvedRule(answer, plan))
         ExactRule.translation(answer)?.let { put("ruleAnswer", it) }
         put("pending", pending)
         put("sheet", sheets[active])
@@ -93,7 +93,20 @@ internal data class CampaignSessionV1(
         } else {
             null
         }
-        return copy(answer = narration, pending = line, plan = proposed, lastRoll = null)
+        return copy(answer = unresolvedRule(narration, proposed), pending = line, plan = proposed, lastRoll = null)
+    }
+
+    // RULE only asks the engine to adjudicate. Neither the live proposal nor an older saved one is an outcome.
+    private fun unresolvedRule(proposal: Narration?, check: CampaignCheck?): Narration? {
+        if (proposal?.kind != NarrationKind.RULE) return proposal
+        val english = story.group.worldTerms?.locale == "EN"
+        val reply = when {
+            check != null && english -> "The outcome depends on the roll. Check what is at stake before you roll."
+            check != null -> "Исход решит бросок. Сначала посмотрите, что произойдёт при успехе и при неудаче."
+            english -> "I cannot resolve this yet. What is the first thing your hero tries, and how?"
+            else -> "Пока неясно, как разрешить этот ход. Что ваш герой пробует сделать первым и каким способом?"
+        }
+        return proposal.copy(reply = reply)
     }
 
     companion object {
