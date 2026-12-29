@@ -6,7 +6,7 @@ import ai.aetherion.domain.SpellCircle
 import ai.aetherion.rules.LongRestProfile
 import ai.aetherion.rules.ShortRest
 
-/** Rest policies use explicit runtime pools and pact recovery, never class labels or narration. */
+/** Supplies typed feature rules and pact recovery to the shared rest policy, including interrupted long rests. */
 internal object CampaignRestRecovery {
     fun shortRest(sheet: CharacterSheet, actor: ActorRuntimeState, rest: ShortRest): ActorRuntimeState =
         actor.update(rest.recoverFeatures(actor.toCombatant(sheet), profile(sheet, actor)))
@@ -20,6 +20,7 @@ internal object CampaignRestRecovery {
             actor.availableHitDice.map(::DieSides),
             actor.slots.filter { it.shortRestRecovery > 0 }
                 .associate { SpellCircle(it.circle) to SlotCount(it.shortRestRecovery) },
+            bardicInspiration = sheet.bardic,
         )
     }
 }

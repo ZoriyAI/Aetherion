@@ -38,6 +38,11 @@ internal object LongRestBenefits {
         )
     }
 
+    /**
+     * Restores shared pools and pact slots, then delegates Bard recovery to [BardicInspiration.afterShortRest].
+     * [ShortRest.recoverFeatures] and interrupted [LongRest] use the same profile-supplied eligibility;
+     * absent Bard authority preserves the counter without inferring a class or level from stored resources.
+     */
     fun shortRest(unit: Combatant, profile: LongRestProfile): Combatant {
         val resources = unit.resources.mapValues { (resource, counter) ->
             when (resource.pool) {
@@ -55,7 +60,8 @@ internal object LongRestBenefits {
         }
         require(before.slots.map { it.circle }.containsAll(profile.shortRestSlotRecovery.keys))
         val actor = ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, slots)
-        return unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest(), rage = null)
+        val rested = unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest(), rage = null)
+        return profile.bardicInspiration?.afterShortRest(rested) ?: rested
     }
 
     fun sleep(unit: Combatant): Pair<Combatant, ConditionInstance> {

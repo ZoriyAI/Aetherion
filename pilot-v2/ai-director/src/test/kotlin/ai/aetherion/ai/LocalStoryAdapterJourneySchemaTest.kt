@@ -119,6 +119,10 @@ class LocalStoryDecisionSchemaTest : LocalStoryRequestFixture() {
             val fields = schema(request).path("properties")
             assertEquals(listOf("SCENE"), fields.path("kind").path("enum").map { it.asText() })
             assertTrue(instruction(request).contains("current.thread"))
+            assertTrue(instruction(request).contains("priorObservations"))
+            assertTrue(instruction(request).contains("изменение не обязательно"))
+            assertTrue(instruction(request).contains("world.place или world.opening"))
+            assertTrue(instruction(request).contains("Не вводи новые предметы"))
             assertFalse(instruction(request).contains("RULE"))
         }
     }

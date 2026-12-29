@@ -8,6 +8,17 @@ import org.junit.jupiter.api.Test
 
 internal class LevelGainRestTest {
     @Test
+    fun onlyBardsBringTheirInspirationRuleIntoRest() {
+        ClassBasis.entries.forEach { basis ->
+            val sheet = growthSheet(basis)
+            val profile = CampaignRestRecovery.profile(sheet, ActorRuntimeState.fresh(sheet))
+            assertEquals(basis == ClassBasis.BARD, profile.bardicInspiration != null, basis.name)
+            assertEquals(sheet.bardic?.maximum, profile.bardicInspiration?.maximum)
+            assertEquals(sheet.bardic?.sides, profile.bardicInspiration?.sides)
+        }
+    }
+
+    @Test
     fun completedShortRestRecoversBothSecondLevelPactSlotsButNoOrdinarySlotsOrHitDice() {
         ClassBasis.entries.forEach { basis ->
             val original = growthSheet(basis)

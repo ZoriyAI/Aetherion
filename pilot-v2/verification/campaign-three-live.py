@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Three synthetic players, real loopback Architect and GM, packed JVM and fresh SQLite.
 
-python3 -B campaign-three-live.py DIST NEW_OUTPUT [--own-goal | --jev]
+python3 -B campaign-three-live.py DIST NEW_OUTPUT [--own-goal [PREMISE.txt] | --jev]
+The optional UTF-8 premise replaces the setting for the same six refusals and free play.
+Keep sand for drawing and the weaver Савва for the scripted follow-up. Use synthetic data.
 Set AETHERION_AI_PORT and AETHERION_AI_MODEL. Review the actual prose in review.jsonl.
 --jev explicitly permits sending two synthetic direct addresses to OpenRouter through
 the production adapter. Set AETHERION_JEV_CONFIG to an absolute private resolved profile.
@@ -11,9 +13,11 @@ This checks choices, persistence and votes. It cannot certify narration or devic
 import hashlib
 import json
 import os
+import re
 import runpy
 import sqlite3
 import sys
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -104,6 +108,26 @@ def turn(p, log, decisions, seat, kind, words, thread=None):
     return cmd
 
 
+def refusal_observations(review):
+    """Flag repeated delivery within a streak. Never treat lexical variety as semantic acceptance."""
+    samples = []
+    for row in map(json.loads, review.read_text(encoding="utf-8").splitlines()):
+        if row.get("kind") != "DECLINE":
+            continue
+        answer = row["answer"]
+        assert answer["kind"] == "SCENE"
+        reply, detail = (re.findall(r"\w+", answer[field].casefold()) for field in ("reply", "development"))
+        assert reply and detail
+        samples.append((reply, detail))
+    starts = Counter(reply[0] for reply, _ in samples)
+    phrases = Counter()
+    for reply, detail in samples:
+        phrases.update({tuple(words[i:i + 4]) for words in (reply, detail) for i in range(len(words) - 3)})
+    return dict(observations=len(samples), mostCommonOpenerCount=max(starts.values(), default=0),
+                repeatedFourWordPhrases=sum(count > 1 for count in phrases.values()),
+                maxWords=max((len(reply) + len(detail) for reply, detail in samples), default=0))
+
+
 def pass_vote(p):
     assert p.view == dict(phase="HANDOFF", revision=p.view["revision"], seat=p.view["seat"])
     reopen(p)
@@ -149,12 +173,18 @@ def close(p, memories):
 
 
 def main():
-    if not __debug__ or sys.argv[3:] not in ([], ["--own-goal"], ["--jev"]) or len(sys.argv) < 3:
+    options = sys.argv[3:]
+    custom = len(options) == 2 and options[0] == "--own-goal" and not options[1].startswith("-")
+    if not __debug__ or len(sys.argv) < 3 or (not custom and options not in ([], ["--own-goal"], ["--jev"])):
         raise SystemExit(__doc__)
     home, out = (Path(arg).resolve() for arg in sys.argv[1:3])
-    independent = "--own-goal" in sys.argv[3:]
-    jev = "--jev" in sys.argv[3:]
+    independent = options[:1] == ["--own-goal"]
+    jev = options == ["--jev"]
     premise, turns, pause = (OTHER_WORLD, OWN_GOAL, 8) if independent else (WORLD, TURNS, 3)
+    if custom:
+        premise = Path(options[1]).read_text(encoding="utf-8").strip()
+        if not premise:
+            raise SystemExit("Empty premise")
     memories = ({"p1": "Мы придумали игру.", "p2": "Я запомню ответ Даши.", "p3": "Я выбрала внутреннее кольцо."}
                 if independent else {"p1": "Запомню этот рассвет.", "p2": "Мне запомнились ключи.", "p3": "Я запомню голос колокола."})
     env = {k: os.environ[k] for k in ("JAVA_HOME", "PATH", "AETHERION_AI_PORT", "AETHERION_AI_MODEL",
@@ -187,6 +217,9 @@ def main():
                     reopen(p, p.step("CONTINUE"))
                     assert p.view["decisions"] == decisions
         result["choices"] = decisions
+        if independent:
+            result["refusalDelivery"] = refusal_observations(out / "review.jsonl")
+            assert result["refusalDelivery"]["observations"] == len(HEROES) * 2
         result["scenario"] = "own-goal" if independent else "pier"
         result["declinedBy"] = decline_first_ending(p)
         result["votes"] = close(p, memories)

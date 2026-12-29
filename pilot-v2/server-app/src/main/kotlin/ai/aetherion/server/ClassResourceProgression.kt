@@ -3,8 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.rules.ActionSurge
 import ai.aetherion.rules.BarbarianRage
-import ai.aetherion.rules.BardicInspiration
-import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.LayOnHands
 import ai.aetherion.rules.MonkFocus
 import ai.aetherion.rules.Pool
@@ -37,7 +35,7 @@ internal object ClassResourceProgression {
     private fun maximums(sheet: CharacterSheet, level: CharacterLevel): Map<Pool, Int> = when (sheet.basis) {
         ClassBasis.PALADIN -> mapOf(Pool.LAY_ON_HANDS to LayOnHands(level).maximum)
         ClassBasis.BARBARIAN -> mapOf(Pool.RAGE to BarbarianRage(level).maximum)
-        ClassBasis.BARD -> mapOf(Pool.BARDIC_INSPIRATION to BardicInspiration(level, sheet.abilityModifier(CheckAbility.CHA)).maximum)
+        ClassBasis.BARD -> mapOf(Pool.BARDIC_INSPIRATION to requireNotNull(sheet.bardicAt(level)).maximum)
         ClassBasis.MONK -> positiveMaximum(Pool.FOCUS, MonkFocus(level).maximum)
         ClassBasis.FIGHTER -> fighterMaximums(level)
         else -> emptyMap()

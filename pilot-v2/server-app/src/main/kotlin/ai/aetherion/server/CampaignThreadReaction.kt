@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 
 /** A personal decision can prompt an observation. It never authorizes narration for the roster. */
 internal object CampaignThreadReaction {
+    /** Only the GM's public observations cross seats. A different scene ends the sequence. */
     fun context(state: CampaignSessionV2, line: HeroLine): String {
         val world = state.base.story.world
         val subject = when (requireNotNull(line.thread)) {
@@ -13,6 +14,10 @@ internal object CampaignThreadReaction {
         val scene = trialJson.createObjectNode()
         scene.set<JsonNode>("current", trialJson.valueToTree(line))
         scene.putObject("world").put("place", world.place).put("opening", world.opening).put("subject", subject)
+        val observations = state.withPublicHistory(omitRemarks = true).base.story.history
+            .takeLast(4).takeLastWhile { it.hero.thread != null && it.gm.kind == NarrationKind.SCENE }
+            .map { mapOf("reply" to it.gm.reply, "development" to it.gm.development) }
+        if (observations.isNotEmpty()) scene.set<JsonNode>("priorObservations", trialJson.valueToTree(observations))
         state.base.story.group.worldTerms?.let { scene.put("locale", it.locale) }
         scene.put("restMinutesElapsed", state.minute)
         state.includeLocalChange(scene)

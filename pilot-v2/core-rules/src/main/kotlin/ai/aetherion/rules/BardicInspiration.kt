@@ -46,7 +46,11 @@ class BardicInspiration(private val level: CharacterLevel, charismaModifier: Int
         return stored
     }
 
-    /** Font of Inspiration, level 5. A completed short rest restores all uses. */
+    /**
+     * Owns Font of Inspiration's level-five eligibility and recovery after a completed short rest (SRD 5.2.1 p32).
+     * [LongRestProfile] supplies this rule to [ShortRest.recoverFeatures]; no caller repeats the level gate.
+     * Preserves absent full stocks and every unrelated counter, rejecting a stored maximum inconsistent with [maximum].
+     */
     fun afterShortRest(actor: Combatant): Combatant {
         if (level.value < 5) return actor
         val current = uses(actor)

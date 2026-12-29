@@ -25,13 +25,18 @@ enum class LongRestActivity { SLEEP, LIGHT_ACTIVITY }
 enum class LongRestInterruption { INITIATIVE, NON_CANTRIP, DAMAGE, HOUR_OF_EXERTION }
 enum class LongRestPhase { RESTING, INTERRUPTED, COMPLETED }
 
-/** Sheet authority supplies the unmodified maximum and every Hit Die, including spent dice. */
+/**
+ * Sheet authority supplies the unmodified maximum, every Hit Die and eligible class features.
+ * [bardicInspiration] delegates Font of Inspiration eligibility and recovery to the existing rule;
+ * absence grants no Bard feature and preserves historical callers' short-rest behavior.
+ */
 class LongRestProfile(
     val constitution: AbilityScore,
     val normalMaximumHp: HitPoints,
     allHitDice: List<DieSides>,
     availableHitDice: List<DieSides>,
     shortRestSlotRecovery: Map<SpellCircle, SlotCount> = emptyMap(),
+    val bardicInspiration: BardicInspiration? = null,
 ) {
     val shortRestSlotRecovery = shortRestSlotRecovery.toMap()
     val allHitDice = allHitDice.toList()

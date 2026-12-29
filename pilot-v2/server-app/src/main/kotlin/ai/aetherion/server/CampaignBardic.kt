@@ -1,18 +1,24 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.RollKind
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.BardicDie
 import ai.aetherion.rules.BardicInspiration
+import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.TestResult
 import ai.aetherion.rules.Trigger
 
+/** Play and rest use the current level. Advancement previews the same feature at the next level. */
+internal fun CharacterSheet.bardicAt(at: CharacterLevel): BardicInspiration? =
+    if (basis == ClassBasis.BARD) BardicInspiration(at, abilityModifier(CheckAbility.CHA)) else null
+
 internal val CharacterSheet.bardic: BardicInspiration?
-    get() = if (basis == ClassBasis.BARD) BardicInspiration(level, abilityModifier(ai.aetherion.rules.CheckAbility.CHA)) else null
+    get() = bardicAt(level)
 
 /** The campaign clock has minute resolution. Expirations are stored in world seconds. */
 private fun Long.worldSeconds() = Math.multiplyExact(this, 60L)

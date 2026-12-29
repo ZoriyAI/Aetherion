@@ -1346,6 +1346,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BarbarianRageReactionTest
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BarbarianRageTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BardicInspirationTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BardicRecoveryTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BardicShortRestTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BonusMovementEffectsTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BonusMovementRestTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/BonusMovementTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -2369,6 +2370,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTacticalMindSucc
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTacticalMindTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignThirdGrowthTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignThreadDecisionTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignThreadMemoryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTimelineEvidenceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignTimelineTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignUnresolvedSpeechTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2625,6 +2627,7 @@ pilot-v2/verification/campaign-table-bots.py,Воспроизводимые сц
 pilot-v2/verification/campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-questions-ru.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-three-battle.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-three-live-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-three-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-three-webkit.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-tides-stream.py,Воспроизводимые сценарии и проверки поставки
