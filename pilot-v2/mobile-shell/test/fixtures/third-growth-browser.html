@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Retained level 3 renderer fixture</title>
+<link rel="stylesheet" href="/launch.css">
+<link rel="stylesheet" href="../../src/browser/phone.css"><link rel="stylesheet" href="../../src/browser/campaign.css">
+<link rel="stylesheet" href="../../src/browser/campaign-ornaments.css"><link rel="stylesheet" href="../../src/browser/campaign-creation.css">
+<link rel="stylesheet" href="../../src/browser/campaign-table.css"></head>
+<body data-mode="owner" class="campaign"><main id="app"><header><div class="brand"><h1>Aetherion</h1><span class="book-title">Aetherion</span></div>
+<div class="controls"><button type="button" id="lang">Language</button></div></header><section id="stage" class="item" aria-busy="false">
+<div class="sheet scrolling" id="campaign-sheet"></div><nav class="actions" id="campaign-actions"></nav></section></main>
+<script type="module">
+import {renderCampaign} from '../../src/browser/campaign-view.mjs';
+import {validateCampaignView} from '../../src/browser/campaign-client.mjs';
+const options=new URLSearchParams(location.search),locale=options.get('locale')==='RU'?'RU':'EN',basis=options.get('basis')??'FIGHTER',mode=options.get('mode')??'CHOOSE';
+const subclasses={BARBARIAN:'BERSERKER',BARD:'LORE',CLERIC:'LIFE',DRUID:'LAND',FIGHTER:'CHAMPION',MONK:'OPEN_HAND',PALADIN:'DEVOTION',RANGER:'HUNTER',ROGUE:'THIEF',SORCERER:'DRACONIC',WARLOCK:'FIEND',WIZARD:'EVOKER'};
+const die=['SORCERER','WIZARD'].includes(basis)?6:['FIGHTER','PALADIN','RANGER'].includes(basis)?10:basis==='BARBARIAN'?12:8,fixedGain=die/2+2;
+const slots=['BARBARIAN','FIGHTER','MONK','ROGUE'].includes(basis)?[]:basis==='WARLOCK'?[{circle:2,maximum:2}]:['PALADIN','RANGER'].includes(basis)?[{circle:1,maximum:3}]:[{circle:1,maximum:4},{circle:2,maximum:2}];
+const level=mode==='EARNED'?3:2;
+if(level===2) { slots.splice(0,slots.length,...(['BARBARIAN','FIGHTER','MONK','ROGUE'].includes(basis)?[]:[{circle:1,maximum:['PALADIN','RANGER','WARLOCK'].includes(basis)?2:3}])); }
+const pools=basis==='BARBARIAN'?[{pool:'RAGE',left:1,maximum:level}]:basis==='MONK'?[{pool:'FOCUS',left:1,maximum:level}]:basis==='PALADIN'?[{pool:'LAY_ON_HANDS',left:5,maximum:level*5}]:[];
+window.fixtureView={phase:'PLAY',revision:8,seat:'p1',company:{starter:'p1',premise:locale==='RU'?'Проверка отображения':'Renderer verification',heroes:[{seat:'p1',character:locale==='RU'?'Герой проверки':'Verification hero',basis,skin:null}]},
+world:{place:locale==='RU'?'Место проверки':'Verification place',person:locale==='RU'?'Персонаж проверки':'Verification person',need:locale==='RU'?'Вопрос остаётся открытым':'An open question',opening:'',central:'',side:''},recent:[],decisions:{},
+sheet:{strength:15,dexterity:14,constitution:13,intelligence:12,wisdom:10,charisma:8,classSkills:['ATHLETICS','PERCEPTION'],expertise:[],background:'SOLDIER',armor:null,shield:false,defense:'STANDARD',order:'NONE'},
+runtime:{currentHp:15,maxHp:22,tempHp:0,death:{successes:0,failures:0,stable:false,dead:false},conditions:[],exhaustion:0,concentration:null,resources:pools,
+  slots:slots.map(row=>({...row,used:1,shortRestRecovery:basis==='WARLOCK'?1:0})),movementLeft:30,availableHitDice:[die,die,die],lastLongRest:null},
+growth:{level:mode==='EARNED'?3:2,mode:'EARNED',die,modifier:1,fixedGain,evidence:locale==='RU'?'Первое общее достижение.':'First shared achievement.',face:null,gain:fixedGain,
+ third:{mode,basis,fixedGain:basis==='SORCERER'?8:fixedGain,rollGains:({6:[2,3,4,5,6,7],8:[2,3,4,5,6,7,8,9],10:[2,3,4,5,6,7,8,9,10,11],12:[2,3,4,5,6,7,8,9,10,11,12,13]})[die],subclass:subclasses[basis],evidence:['CHOOSE','EARNED'].includes(mode)?locale==='RU'?'Новое общее достижение.':'New shared achievement.':null,face:null,gain:mode==='EARNED'?fixedGain+(basis==='SORCERER'?3:0):null}}};
+const state={locale,sheets:{p1:{}},speech:{},transfer:{},review:null,activityForm:{}};
+window.sent=[];
+window.ctx={document,state,client:{view:window.fixtureView,loaded:true},send:(verb,input={})=>window.sent.push({verb,input})};
+window.ctx.draw=()=>{validateCampaignView(window.fixtureView);renderCampaign(window.ctx);};
+if(basis==='SORCERER')window.fixtureView.growth.third.rollGains=[5,6,7,8,9,10];
+window.ctx.draw();window.fixtureReady=true;
+</script></body></html>

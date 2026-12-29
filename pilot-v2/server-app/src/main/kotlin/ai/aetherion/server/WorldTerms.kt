@@ -7,7 +7,12 @@ import com.fasterxml.jackson.databind.DeserializationContext
 import com.fasterxml.jackson.databind.JsonDeserializer
 import com.fasterxml.jackson.databind.JsonNode
 
-/** A closed presentation vocabulary. These aliases never select rules, objects, effects or quantities. */
+/**
+ * Closed identity boundary for [WorldTerms], derived from implemented rule families and reviewed weapon identities.
+ *
+ * Entries authorize presentation aliases only. Neither membership nor a localized value selects a rule, grants an
+ * action or changes a quantity. Optional [WorldActionAppearance] keys are separate from personal [featureKeys].
+ */
 internal object WorldTermKeys {
     private val weapons = listOf(
         "battleaxe", "blowgun", "club", "dagger", "dart", "flail", "glaive", "greataxe", "greatclub", "greatsword",
@@ -18,13 +23,23 @@ internal object WorldTermKeys {
     val allowed: Set<String> = (
         ClassBasis.entries.map { "class${it.name}" } + Skill.entries.map { it.name } +
             CampaignSpell.entries.map { it.id } + "spell:cure-wounds" + CharacterSheetBackground.entries.map { it.name } +
-            ClassBasis.entries.flatMap(::featureKeys) + "RECKLESS_ATTACK" + weapons.map { "weapon:$it" } +
+            ClassBasis.entries.flatMap(::featureKeys) + WorldActionAppearance.entries.map { it.name } + weapons.map { "weapon:$it" } +
             HeroArmor.entries.map { if (it == HeroArmor.SHIELD) "shield" else it.name }
         ).toSet()
 }
 
 private val termLabel = Regex("[\\p{L}\\p{M}]+(?:[ '\u2019-][\\p{L}\\p{M}]+)*")
 
+/**
+ * A campaign's selected world vocabulary and optional creative context, persisted with [Company].
+ *
+ * Keys are stable identities from [WorldTermKeys]; values are validated public labels rather than mechanical input.
+ * [WorldLore] references describe inspiration, not rule authority. Class portraits and lore must match the same class
+ * label instead of introducing a competing identity.
+ *
+ * @property appearances Optional descriptions of applied actions. When present, they cover exactly the named non-class
+ * keys under [requireAppearances]. Absence is valid for older worlds and does not request regeneration.
+ */
 @JvmRecord
 @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = WorldTermsReader::class)
 internal data class WorldTerms(
@@ -61,6 +76,10 @@ internal data class WorldTerms(
     }
 }
 
+/**
+ * Reads the same validated [WorldTerms] shape for command input and stored snapshots.
+ * Missing or null vocabulary remains absent; unknown fields and identities are rejected rather than normalized.
+ */
 internal fun readWorldTerms(node: JsonNode?): WorldTerms? {
     if (node == null || node.isNull) return null
     require(
@@ -82,13 +101,16 @@ internal fun readWorldTerms(node: JsonNode?): WorldTerms? {
     )
 }
 
-/** The same strict optional-field boundary applies to CREATE, snapshots and direct DTO reads. */
+/** Routes direct DTO deserialization through [readWorldTerms], preserving the command and snapshot validation boundary. */
 internal class WorldTermsReader : JsonDeserializer<WorldTerms>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): WorldTerms =
         requireNotNull(readWorldTerms(context.readTree(parser)))
 }
 
-/** Read old records without weakening the global missing-creator-property checks. */
+/**
+ * Reads [Company] records that predate optional [WorldTerms] without weakening required creator-property checks.
+ * Legacy records retain their original absence of vocabulary; this reader does not create a replacement world.
+ */
 internal class CompanyReader : JsonDeserializer<Company>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): Company {
         val node = context.readTree(parser)
@@ -106,6 +128,10 @@ internal class CompanyReader : JsonDeserializer<Company>() {
     }
 }
 
+/**
+ * Projects a bounded vocabulary for the current speaker without changing the stored [Company].
+ * Mention matching selects descriptive prompt context only; it must never be reused to select executable mechanics.
+ */
 internal fun Company.narrationGroup(line: HeroLine): Company {
     val terms = worldTerms ?: return this
     val ownClass = heroes.single { it.seat == line.seat }.basis
@@ -117,6 +143,7 @@ internal fun Company.narrationGroup(line: HeroLine): Company {
     return copy(worldTerms = terms.selected(relevant, setOf(ownClass)))
 }
 
+/** Supplies bounded class, spell and skill context for world drafting while leaving the campaign dictionary intact. */
 internal fun Company.architectGroup(): Company {
     val terms = worldTerms ?: return this
     val classes = heroes.map { "class${it.basis.name}" }

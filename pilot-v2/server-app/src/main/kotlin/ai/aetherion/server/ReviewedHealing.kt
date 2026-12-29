@@ -24,6 +24,7 @@ import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.SpellRange
 import ai.aetherion.domain.SpellSchool
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Effect
@@ -35,7 +36,19 @@ import ai.aetherion.rules.TurnOrder
 /** Trusted inputs only. Preparation, components and class scores come from the server. */
 internal sealed interface HealingSource
 
-internal data class PreparedCureWounds(val tradition: SpellClass, val scores: AbilityScores, val circle: SpellCircle) : HealingSource
+internal data class PreparedCureWounds(
+    val tradition: SpellClass,
+    val scores: AbilityScores,
+    val circle: SpellCircle,
+    val subclass: HeroSubclass? = null,
+) : HealingSource {
+    init {
+        require(subclass != HeroSubclass.LIFE || tradition == SpellClass.CLERIC)
+    }
+}
+
+/** SRD 5.2.1 p.40: immediate healing from a spell paid with a slot, including self-healing. */
+internal fun HeroSubclass?.discipleOfLifeBonus(circle: SpellCircle): Int = if (this == HeroSubclass.LIFE) 2 + circle.value else 0
 
 internal data class HeldHealingPotion(val item: EntityId) : HealingSource
 
@@ -95,7 +108,8 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
         require(score.value in 1..30)
         val action = spend(state, payer, Pool.ACTION)
         val paid = engine.apply(action, payer, Effect.CastWithSlot(spell.circle))
-        return Payment(paid, 2 * spell.circle.value, 8, Math.floorDiv(score.value - 10, 2))
+        val bonus = score.modifier() + spell.subclass.discipleOfLifeBonus(spell.circle)
+        return Payment(paid, 2 * spell.circle.value, 8, bonus)
     }
 
     private fun drinkOrAdminister(state: CombatState, payer: Trigger, potion: HeldHealingPotion): Payment {

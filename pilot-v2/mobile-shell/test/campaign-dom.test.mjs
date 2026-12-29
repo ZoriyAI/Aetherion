@@ -668,7 +668,7 @@ for (const locale of ['RU','EN']) test(`${locale} growth shows active hero and s
   assert.ok(content.textContent.includes(words[locale].growthBoundary)); assert.ok(content.textContent.includes('+7'));
   assert.ok(growthButton('fixed')); assert.ok(growthButton('roll')); assert.equal(growthButton('review'),undefined);
   assert.ok(growthButton('fixed').textContent.includes('Hero · +7'));
-  assert.ok(growthButton('roll').textContent.includes(locale === 'RU' ? 'Hero · 1к10 + 1' : 'Hero · 1d10 + 1'));
+  assert.ok(growthButton('roll').textContent.includes(locale === 'RU' ? 'Hero · 1к10' : 'Hero · 1d10'));
   growthButton('fixed').onclick(); growthButton('roll').onclick();
   assert.deepEqual(ctx.sent,[{verb:'GROWTH',input:{decision:'FIXED'}},{verb:'GROWTH',input:{decision:'ROLL'}}]);
   const count=ctx.sent.length; ctx.draw(); assert.equal(ctx.sent.length,count);
@@ -840,7 +840,7 @@ for(const locale of ['RU','EN']) {
   test(locale+' world names cover all displayed items and switch back to the book without replacing rule ids',()=>{
     const names=bylinaNames(locale);
     const basic=vocabulary(locale);
-    assert.deepEqual(Object.keys(basic).filter(key=>!['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK'].includes(key)).sort(),Object.keys(names).sort());
+    assert.deepEqual(Object.keys(basic).filter(key=>!['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(key)).sort(),Object.keys(names).sort());
     for(const key of Object.keys(basic)) {
       assert.ok(basic[key],key);
       assert.equal(worldLabel({locale,names},locale,key),names[key] ?? basic[key]);
@@ -991,3 +991,30 @@ for(const locale of ['RU','EN'])for(const basis of ['FIGHTER','PALADIN','RANGER'
     ctx.client.view={...current,seat:'p2',revision:6,company:{...current.company,heroes:[...current.company.heroes,{seat:'p2',character:'Other',basis:'FIGHTER'}]}};
     ctx.draw();assert.equal(walk(root).find(node=>node.id==='growth-fighting-style-select').value,'');
   });
+
+for(const locale of ['RU','EN'])for(const [basis,subclass,pools]of [
+  ['BARBARIAN','BERSERKER',[{pool:'RAGE',left:2,maximum:3}]],
+  ['MONK','OPEN_HAND',[{pool:'FOCUS',left:2,maximum:3}]],
+  ['PALADIN','DEVOTION',[{pool:'LAY_ON_HANDS',left:9,maximum:15}]],
+])test(locale+' level3 '+basis+' sheet renders actual preserved resource counters',()=>{
+  const current={...base(basis),sheet,runtime:{...runtime,slots:[],resources:pools},growth:{level:3,mode:'EARNED',die:10,modifier:1,
+    fixedGain:7,evidence:locale==='RU'?'Первое общее достижение.':'First shared achievement.',face:null,gain:7,
+    third:{mode:'EARNED',basis,fixedGain:7,rollGains:[2,3,4,5,6,7,8,9,10,11],subclass,evidence:locale==='RU'?'Новое общее достижение.':'New shared achievement.',face:2,gain:3}}};
+  validateCampaignView(current);
+  if(basis==='PALADIN')assert.throws(()=>validateCampaignView({...current,growth:{...current.growth,level:2,third:{...current.growth.third,mode:'WAIT',evidence:null,face:null,gain:null}}}),/INVALID_RESPONSE/);
+  const ctx=context(current,locale);ctx.draw();const content=ctx.nodes.get('campaign-sheet');
+  assert.ok(content.textContent.includes(pools[0].left+' / '+pools[0].maximum));
+  assert.ok(content.textContent.includes(words[locale].growthThirdEARNED));
+  assert.ok(content.textContent.includes(words[locale]['growthSubclass'+subclass]));
+});
+
+for(const locale of ['RU','EN'])test(locale+' level3 Hellish Rebuke clearly shows level2 slot and 3d10',()=>{
+  const current={...base('WARLOCK'),sheet,runtime:{...runtime,currentHp:5,slots:[{circle:2,used:1,maximum:2,shortRestRecovery:1}]},
+    battle:{next:'p1',reaction:true,ended:false,round:1,distance:5,canAct:false,canMove:false,legal:['HELLISH_REBUKE','DECLINE_REBUKE'],
+      hit:null,damage:null,dice:[],heroHp:5,opponentDown:false,rebuke:{attacker:'npc',damage:4,dc:13}}};
+  validateCampaignView(current);
+  const ctx=context(current,locale);ctx.draw();const content=ctx.nodes.get('campaign-sheet');
+  assert.ok(content.textContent.includes(words[locale].rebukeEffectSecond));
+  assert.ok(content.textContent.includes(words[locale].circle+': 2'));
+  assert.ok(content.textContent.includes('1 → 0'));
+});

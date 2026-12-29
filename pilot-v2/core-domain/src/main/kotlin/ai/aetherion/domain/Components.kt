@@ -1,27 +1,42 @@
 package ai.aetherion.domain
 
+/** Closed mechanical facets composed by [Blueprint] and [WorldEntity]; presentation data belongs outside this family. */
 sealed interface Component
 
+/**
+ * Weapon capabilities carried by a particular [WorldEntity], exposed through the shared [WeaponProfile].
+ *
+ * Dice count and sides are either both present or both absent; exactly one dice or fixed-damage representation is valid.
+ * Catalog adapters must reconcile supplied capabilities with reviewed [WeaponFacts] before admitting an item.
+ * The constructor checks local shape, not catalog membership, training or permission to attack.
+ *
+ * [handsRequired] remains the minimum grip. Equipping or changing grip updates [EquippableComponent], not these base facts.
+ * [properties] is defensively copied; [copy] constructs another validated value without changing the source instance.
+ *
+ * @property normalRangeFt Ordinary attack distance, kept separate from [thrownRangeFt] for melee weapons with Thrown.
+ * @property damage A computed dice view; fixed-damage weapons retain a null value here.
+ */
 class WeaponComponent(
     val weaponId: WeaponId,
     val diceCount: DiceCount?,
     val diceSides: DieSides?,
-    val damageType: DamageType,
-    val handsRequired: Hands,
+    override val damageType: DamageType,
+    override val handsRequired: Hands,
     val mastery: WeaponMastery? = null,
-    val ranged: Boolean = false,
+    override val ranged: Boolean = false,
     val finesse: Boolean = false,
     val light: Boolean = false,
     val normalRangeFt: Feet = Feet(5),
     val longRangeFt: Feet = normalRangeFt,
     properties: Set<WeaponProperty> = emptySet(),
-    val versatileDamage: DamageDice? = null,
-    val fixedDamage: Int? = null,
+    override val versatileDamage: DamageDice? = null,
+    override val fixedDamage: Int? = null,
     val thrownRangeFt: Feet? = null,
     val longThrownRangeFt: Feet? = thrownRangeFt,
-) : Component {
-    val properties: Set<WeaponProperty> = buildSet { addAll(properties) }
-    val damage: DamageDice? get() = diceCount?.let { DamageDice(it, requireNotNull(diceSides)) }
+) : Component,
+    WeaponProfile {
+    override val properties: Set<WeaponProperty> = buildSet { addAll(properties) }
+    override val damage: DamageDice? get() = diceCount?.let { DamageDice(it, requireNotNull(diceSides)) }
 
     init {
         require((diceCount == null) == (diceSides == null))
@@ -65,6 +80,10 @@ class WeaponComponent(
     override fun hashCode(): Int = keyFields().hashCode()
 }
 
+/**
+ * Instance-owned placement and current hand occupancy, separate from [WeaponComponent.handsRequired].
+ * A static [Blueprint] has no [equippedBy]. Equipment transitions validate the actor's complete occupied-hand budget.
+ */
 data class EquippableComponent(val slot: EquipSlot, val handsRequired: Hands = Hands(0), val equippedBy: ActorId? = null) : Component
 
 data class LightEmitterComponent(val brightFt: Feet, val dimFt: Feet, val expiresAtRound: Rounds? = null) : Component
@@ -80,6 +99,12 @@ class MaterialPartsComponent(parts: Map<PartId, MaterialId>) : Component {
     override fun hashCode(): Int = parts.hashCode()
 }
 
+/**
+ * Mechanical magic state, not an observer's knowledge of the item.
+ *
+ * [nature], [activeEffect] and [suppressed] represent separate facts. Unknown values must not be inferred as negative;
+ * the component alone does not authorize a spell or turn a catalog reference into executable magic.
+ */
 data class MagicStateComponent(
     val nature: MagicNature,
     val activeEffect: ActiveMagicState = ActiveMagicState.UNKNOWN,

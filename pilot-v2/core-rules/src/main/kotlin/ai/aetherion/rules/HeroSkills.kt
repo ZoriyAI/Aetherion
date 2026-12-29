@@ -7,7 +7,10 @@ import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.RollKind
 import ai.aetherion.domain.TurnId
+import ai.aetherion.domain.modifier
+import ai.aetherion.domain.proficiencyBonus
 
+/** Governing ability selected for a check; a [Skill]'s usual ability does not forbid an adjudicated alternative. */
 enum class CheckAbility {
     STR,
     DEX,
@@ -17,6 +20,7 @@ enum class CheckAbility {
     CHA,
     ;
 
+    /** Selects the typed score without deriving its modifier; [AbilityScore.modifier] owns that arithmetic. */
     internal fun score(values: AbilityScores): AbilityScore = when (this) {
         STR -> values.strength
         DEX -> values.dexterity
@@ -27,6 +31,7 @@ enum class CheckAbility {
     }
 }
 
+/** Stable skill identity and its ordinary ability, independent of translated or world-specific names. */
 enum class Skill(val usual: CheckAbility) {
     ATHLETICS(CheckAbility.STR),
     ACROBATICS(CheckAbility.DEX),
@@ -48,10 +53,16 @@ enum class Skill(val usual: CheckAbility) {
     PERSUASION(CheckAbility.CHA),
 }
 
+/** Number of proficiency bonuses used by a trained check; Jack of All Trades is handled separately by [HeroSkills]. */
 enum class SkillTraining(internal val multiplier: Int) { UNTRAINED(0), PROFICIENT(1), EXPERTISE(2) }
+
+/** Observation prerequisite supplied by the adjudicator; an unspecified sense never grants missing knowledge. */
 enum class RequiredSense { SIGHT, HEARING, UNSPECIFIED }
 
-/** Snapshot from a verified hero sheet. No visibility or knowledge is granted here. */
+/**
+ * Skill snapshot from verified scores and training. Character level supplies proficiency through the domain numeric rule.
+ * This policy computes bonuses and tests; it does not grant visibility, knowledge or action resources.
+ */
 class HeroSkills(
     val hero: ActorId,
     level: CharacterLevel,
@@ -60,16 +71,20 @@ class HeroSkills(
     private val jackOfAllTrades: Boolean = false,
 ) {
     private val ranks = training.toMap()
-    private val proficiency = 2 + (level.value - 1) / 4
+    private val proficiency = level.proficiencyBonus()
 
+    /** Computes a bonus without rolling; applies expertise or half proficiency after the shared domain numeric conversions. */
     fun bonus(skill: Skill, ability: CheckAbility = skill.usual): Int {
-        val score = ability.score(scores).value
-        require(score in 1..30)
+        val score = ability.score(scores)
         val rank = ranks[skill] ?: SkillTraining.UNTRAINED
         val trainingBonus = if (rank == SkillTraining.UNTRAINED && jackOfAllTrades) proficiency / 2 else proficiency * rank.multiplier
-        return Math.floorDiv(score - 10, 2) + trainingBonus
+        return score.modifier() + trainingBonus
     }
 
+    /**
+     * Checks the hero's ability to act and observe before passing a trusted [Effect.AbilityCheck] to [CombatEngine].
+     * The caller owns action costs, target admission and situational modifiers; the injected engine owns sampled dice.
+     */
     fun attempt(
         engine: CombatEngine,
         state: CombatState,
@@ -94,7 +109,10 @@ class HeroSkills(
         return engine.apply(state, Trigger(hero, socialTarget ?: hero, turn), check)
     }
 
-    /** No dice are sampled. Null means the required observation is impossible. */
+    /**
+     * Computes passive Perception without sampling dice; null means the required observation is impossible or automatically fails.
+     * Variable bonus dice must already be resolved, so a passive score cannot silently consume a random face.
+     */
     fun passivePerception(state: CombatState, sense: RequiredSense): Int? {
         val actor = requireNotNull(state.fighters[hero])
         if (actor.cannotObserve(sense)) return null

@@ -220,3 +220,9 @@ body.campaign #app #campaign-actions button[data-turn-end]{
  background:linear-gradient(#833e2d,#562019);border:1px solid #dab578;color:#fff4db;font-weight:700
 }
 body.campaign #app #campaign-actions button[data-turn-end]:focus-visible{outline:2px solid #ffde8b;outline-offset:2px}
+
+/* Advancement stays scrollable above the separate action rail, including its last line. */
+body.campaign #app #campaign-sheet:has(#growth-third){
+ margin-block-end:12px;padding-block-end:max(40px,env(safe-area-inset-bottom,0px));scroll-padding-block-end:40px;
+}
+body.campaign #growth-subclass-step{font-weight:600;line-height:1.4}

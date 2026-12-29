@@ -26,7 +26,7 @@ test('real SHEET response shape accepts dwarf WARLOCK CON13 runtime10 and WAIT f
   assert.equal(validateCampaignView(view),view);
 });
 
-test('dwarf bonus applies after minimum-one for all dice modes and fixed or rolled gains',()=>{
+test('legacy dwarf server projections are accepted across die and gain modes',()=>{
   for(const die of [6,8,10,12])for(const modifier of [-5,0,5]){
     for(const mode of ['REVIEW','WAIT','CHOOSE','LOCKED'])validateGrowthView(gains(response().view,mode,die,modifier));
     for(const face of [null,1,die])validateGrowthView(gains(response().view,'EARNED',die,modifier,face));
@@ -35,7 +35,7 @@ test('dwarf bonus applies after minimum-one for all dice modes and fixed or roll
   assert.equal(minimum.growth.gain,2);validateGrowthView(minimum);
 });
 
-test('every other species and absent legacy choice retain original arithmetic without inferring from names or other seats',()=>{
+test('legacy server projections remain independent of names and other seats',()=>{
   for(const species of [...speciesKeys.filter(id=>id!=='DWARF'),undefined]){
     const view=response().view;view.company.heroes[0].character='Dwarf';
     if(species===undefined)delete view.company.heroes[0].species;else view.company.heroes[0].species=species;
@@ -46,15 +46,16 @@ test('every other species and absent legacy choice retain original arithmetic wi
   assert.equal(second.growth.fixedGain,6);validateGrowthView(second);
 });
 
-test('dwarf response still rejects missing doubled pre-clamp or client supplied bonus arithmetic',()=>{
-  for(const patch of [{fixedGain:6},{fixedGain:8},{hpPerLevel:1},{species:'DWARF'}]){
+test('legacy dwarf response checks structure while Kotlin owns bonus and clamp arithmetic',()=>{
+  for(const patch of [{fixedGain:0},{fixedGain:1.5},{hpPerLevel:1},{species:'DWARF'}]){
     const view=response().view;Object.assign(view.growth,patch);
     assert.throws(()=>validateGrowthView(view),/INVALID_RESPONSE/);
   }
   for(const gain of [1,3]){
     const view=gains(response().view,'EARNED',6,-5,1);view.growth.gain=gain;
-    assert.throws(()=>validateGrowthView(view),/INVALID_RESPONSE/);
+    validateGrowthView(view);
   }
+  for(const fixedGain of [6,8]) { const view=response().view;view.growth.fixedGain=fixedGain;validateGrowthView(view); }
 });
 
 test('read-only client resume adopts the exact valid dwarf response without losing the saved sheet',async()=>{
@@ -72,10 +73,10 @@ class Element {
   set textContent(value){this.text=String(value);}
   get textContent(){return (this.text??'')+' '+this.children.map(node=>node.textContent).join(' ');}
 }
-for(const locale of ['RU','EN'])test(locale+' rolled growth offer shows dwarf per-level bonus independently of world presentation',()=>{
+for(const locale of ['RU','EN'])test(locale+' legacy dwarf offer displays server fixed gain and die without rederiving bonus',()=>{
   const view=gains(response().view,'CHOOSE',8,1),root=new Element(),actions=new Element();
   const add=(parent,tag,text='')=>{const node=new Element();node.textContent=text;parent.append(node);return node;};
   const button=(parent,key)=>add(parent,'button',words[locale][key]??key);
   growthRecord(root,{client:{view},add,button,actions,t:key=>words[locale][key]??key,send(){}});
-  assert.ok(root.textContent.includes('8 + 1 + 1'));assert.ok(root.textContent.includes('+7'));
+  assert.ok(root.textContent.includes(words[locale].oneDie+'8'));assert.equal(root.textContent.includes('8 + 1 + 1'),false);assert.ok(root.textContent.includes('+7'));
 });

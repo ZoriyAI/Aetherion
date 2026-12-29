@@ -16,7 +16,13 @@ import ai.aetherion.domain.WeaponStrike
 sealed interface Effect {
     sealed interface Check : Effect
 
-    /** Null is melee; a non-null set is the trusted, exact opposition for a ranged attack. */
+    /**
+     * An admitted attack test, resolved by [CombatChecks] before any [DealDamage].
+     *
+     * @property rangedEnemies Null for melee; otherwise the trusted exact opposing actors used for ranged penalties.
+     * @property attackAbility The chosen governing ability, independently of whether the attack uses a weapon.
+     * @property weaponOrUnarmed Trusted physical-attack provenance enabling [FighterChampion]; false for spells and unknown attacks.
+     */
     data class AttackRoll(
         val bonus: Int,
         val path: SightLine,
@@ -24,6 +30,7 @@ sealed interface Effect {
         val rageEnemy: Boolean = false,
         val attackAbility: CheckAbility? = null,
         val reckless: Boolean = false,
+        val weaponOrUnarmed: Boolean = false,
     ) : Check
     data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null, val rageEnemy: Boolean = false) :
         Check
@@ -43,6 +50,11 @@ sealed interface Effect {
     data class DeathSave(val bonus: Int) : Check
 
     sealed interface Health : Effect
+
+    /**
+     * Consumes the matching [TestResult] for attack-based damage; misses draw no damage dice.
+     * Critical hits double damage dice, not the flat bonus. Physical provenance here also governs Rage damage eligibility.
+     */
     data class DealDamage(
         val strike: WeaponStrike,
         val bonus: Int = 0,

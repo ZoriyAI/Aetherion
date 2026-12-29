@@ -21,14 +21,16 @@ private fun timelineLevelChanges(before: CampaignSessionV2, after: CampaignSessi
     after.growth?.gains.orEmpty().mapNotNull { (seat, gain) ->
         val old = before.growth?.gains?.get(seat)
         if (old == gain || key != null && key != "hero:$seat") return@mapNotNull null
+        val award = levelFor(old) != levelFor(gain)
+        val evidence = if (award && gain.third != null) after.growth?.thirdWindow?.evidence else after.growth?.evidence
         mapOf(
             "hero" to "hero:$seat",
-            "type" to if (old == null) "LEVEL_GAIN_AWARDED" else "LEVEL_GAIN_UPDATED",
+            "type" to if (award) "LEVEL_GAIN_AWARDED" else "LEVEL_GAIN_UPDATED",
             "levelBefore" to levelFor(old).value,
             "levelAfter" to levelFor(gain).value,
             "receiptBefore" to old,
             "receiptAfter" to gain,
-            "evidencePosition" to after.growth?.evidence?.plus(1),
+            "evidencePosition" to evidence?.plus(1),
             "revision" to after.base.revision,
         )
     }

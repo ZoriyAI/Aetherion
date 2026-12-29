@@ -1,16 +1,17 @@
 package ai.aetherion.server
 
+import ai.aetherion.rules.Pool
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class CampaignSurgeTest : CampaignSurgeFixture() {
+    /** Повышение через [ClassResourceProgression] записывает новый запас до его первого расхода в бою. */
     @Test
     fun explicitSurgeBeforeOrdinaryActionUsesTheExtraFirstAndReplaysWithoutDice() {
         prepare()
-        assertNull(storedStock(), "An unused class stock is projected without rewriting the save")
+        assertEquals(RuntimePool(Pool.ACTION_SURGE, 1, 1), storedStock(), "Advancement records the newly granted stock")
         assertEquals(mapOf("pool" to "ACTION_SURGE", "maximum" to 1, "left" to 1), stock())
         assertTrue("ACTION_SURGE" in legal())
         assertFalse(section(run(), "battle").containsKey("surgeAction"))

@@ -4,9 +4,7 @@ import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
-import ai.aetherion.domain.SpellCastTiming
 import ai.aetherion.domain.SpellClass
-import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellRange
 import ai.aetherion.rules.CheckAbility
@@ -15,9 +13,9 @@ import ai.aetherion.rules.CheckAbility
 internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
     fun admitted(spell: CampaignSpell, basis: ClassBasis): Boolean {
         val tradition = tradition(basis) ?: return false
-        if (tradition !in classes(spell)) return false
+        if (tradition !in spell.classes) return false
         val facts = read(spell) ?: return false
-        return facts.classes == classes(spell) && reviewed(spell, facts)
+        return facts.classes == spell.classes && reviewed(spell, facts)
     }
 
     private fun read(spell: CampaignSpell): SpellFacts? {
@@ -35,20 +33,11 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
             matchesCasting(facts, spell)
     }
 
-    private fun matchesCasting(facts: SpellFacts, spell: CampaignSpell): Boolean {
-        val word = spell == CampaignSpell.HEALING_WORD
-        val components = if (word) setOf(SpellComponent.V) else setOf(SpellComponent.V, SpellComponent.S)
-        val leveled = spell in setOf(CampaignSpell.HEALING_WORD, CampaignSpell.MAGIC_MISSILE, CampaignSpell.HELLISH_REBUKE)
-        return facts.circle == (if (leveled) 1 else 0) &&
-            facts.parsedCastingTime()?.timing == timing(spell) &&
-            facts.components == components
-    }
+    private fun matchesCasting(facts: SpellFacts, spell: CampaignSpell): Boolean = facts.circle == spell.cost.circle &&
+        facts.parsedCastingTime()?.timing == spell.cost.timing &&
+        facts.components == spell.cost.components
 
-    private fun timing(spell: CampaignSpell): SpellCastTiming = when (spell) {
-        CampaignSpell.HEALING_WORD -> SpellCastTiming.BonusAction
-        CampaignSpell.HELLISH_REBUKE -> SpellCastTiming.Reaction(null)
-        else -> SpellCastTiming.Action
-    }
+    fun saveDc(sheet: CharacterSheet): Int = 8 + sheet.proficiencyBonus + modifier(sheet)
 
     fun modifier(sheet: CharacterSheet): Int = sheet.abilityModifier(
         when (sheet.basis) {
@@ -58,16 +47,6 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
             else -> error("Class has no admitted targeted spell")
         },
     )
-
-    private fun classes(spell: CampaignSpell): Set<SpellClass> = when (spell) {
-        CampaignSpell.HEALING_WORD -> setOf(SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID)
-        CampaignSpell.ELDRITCH_BLAST -> setOf(SpellClass.WARLOCK)
-        CampaignSpell.HELLISH_REBUKE -> setOf(SpellClass.WARLOCK)
-        CampaignSpell.POISON_SPRAY -> setOf(SpellClass.DRUID, SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD)
-        CampaignSpell.SACRED_FLAME -> setOf(SpellClass.CLERIC)
-        CampaignSpell.FIRE_BOLT -> setOf(SpellClass.SORCERER, SpellClass.WIZARD)
-        CampaignSpell.MAGIC_MISSILE -> setOf(SpellClass.SORCERER, SpellClass.WIZARD)
-    }
 
     private fun tradition(basis: ClassBasis): SpellClass? = when (basis) {
         ClassBasis.BARD -> SpellClass.BARD

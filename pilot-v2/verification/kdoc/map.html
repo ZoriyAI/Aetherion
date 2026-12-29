@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aetherion · Справочник Kotlin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#1e2e32;font:16px/1.55 system-ui,sans-serif}
+header{background:#14383a;color:#fff;padding:18px 4%;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header a{color:#ffe2a7;margin-left:auto}header b{font: bold 24px Georgia,serif;letter-spacing:.08em}
+main{display:grid;grid-template-columns:minmax(240px,30%) 1fr;max-width:1320px;margin:auto}
+aside{padding:23px 18px;background:#eeeee7;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+article{padding:28px clamp(16px,4vw,56px);min-width:0;overflow-wrap:anywhere}
+h1{font: bold clamp(24px,3vw,39px) Georgia,serif;margin:6px 0 12px}
+h2{font-size:18px;margin:24px 0 10px;padding-top:14px;border-top:1px solid #cdd3ca}
+a{color:#075e63;text-underline-offset:3px}a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cc802d}
+input,select{font:inherit;padding:10px;border:1px solid #9ca99e;border-radius:6px;width:100%;margin:6px 0}
+small,summary{color:#425b5d}summary{cursor:pointer;padding:10px 0}code{font-size:14px}
+#list{overflow:auto;min-height:70px;margin-top:8px}#list a{display:block;padding:9px;text-decoration:none;overflow-wrap:anywhere}
+#list a:hover{background:#fffcf6}#list [aria-current]{background:#d3e5dd;font-weight:bold}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav a{background:white;border:1px solid #bdccc2;border-radius:6px;text-decoration:none;padding:9px}
+nav a:hover{border-color:#126369}#count{margin-top:8px}ul{padding-left:20px}li{padding:3px}
+#desc{border-left:3px solid #be873c;padding:6px 16px;background:#fffdf7}
+@media(max-width:720px){main{display:block}aside{position:static;height:auto;padding:14px}#list{max-height:150px}
+article{padding-top:20px}header a{margin-left:0}header{gap:6px 18px}h1{font-size:27px}}
+</style>
+<header><b>AETHERION</b><span>Карта кода · Pilot 2</span><a href="html/index.html">Полная справка Dokka ↗</a></header>
+<main>
+<aside>
+<label for="q">Поиск по типу, функции, файлу и KDoc</label>
+<input id="q" type="search" placeholder="Например, WeaponProfile">
+<select aria-label="Модуль" id="module"><option value="">Все модули</option></select>
+<label><input id="missing" style="width:auto" type="checkbox"> Без описания KDoc</label>
+<small id="count" aria-live="polite"></small>
+<div id="list"></div>
+</aside>
+<article id="detail" tabindex="-1"></article>
+</main>
+<script>
+const [rows,methods]=/*TYPE_MAP*/;
+const byId=id=>document.getElementById(id);
+const keys=Object.keys(rows);
+const local=k=>k.split('.').slice(3).join('.')||k;
+const counts=new Map();
+for(const k of keys)counts.set(local(k),(counts.get(local(k))||0)+1);
+const label=k=>counts.get(local(k))>1?k:local(k);
+keys.sort((a,b)=>label(a).localeCompare(label(b),'en'));
+const has=k=>Object.hasOwn(rows,k);
+const current=()=>has(location.hash.slice(1))?location.hash.slice(1):'ai.aetherion.domain.WeaponProfile';
+const modules=[...new Set(keys.map(k=>rows[k].module))].sort();
+const add=(target,tag,value='')=>{const el=document.createElement(tag);el.textContent=value;target.append(el);return el};
+for(const m of modules)add(byId('module'),'option',m);
+const link=(nav,k)=>{const a=add(nav,'a',label(k));a.href='#'+k;a.title=k;return a};
+function listing(){
+ const s=byId('q').value.toLowerCase().trim(),m=byId('module').value;
+ const list=byId('list');list.replaceChildren();
+ for(const k of keys){
+  const r=rows[k];
+  if(m&&r.module!==m||byId('missing').checked&&r.doc)continue;
+  if(![k,r.source,r.doc].join(' ').toLowerCase().includes(s))continue;
+  const a=link(list,k);
+  if(k===current())a.setAttribute('aria-current','page');
+ }
+ const found=list.childElementCount;
+ const count=byId('count');
+ count.textContent='Типы · '+found+' из '+keys.length;
+ if(s&&!byId('missing').checked){
+  const matching=methods.filter(([key,name,url,doc])=>
+   (!m||rows[key.slice(0,key.lastIndexOf('.'))]?.module===m||modulePackage.get(key.slice(0,key.lastIndexOf('.')))===m)&&
+   [key,name,doc].join(' ').toLowerCase().includes(s));
+  if(matching.length){
+   add(list,'h2','Функции Dokka · '+matching.length);
+   for(const [key,name,url] of matching){const a=add(list,'a',key+' · '+name);a.href=url}
+  }
+ }
+ if(!list.childElementCount)add(list,'p','Снимите фильтры или измените запрос.');
+}
+function transitive(key,edge){
+ const seen=new Set([key]),queue=[...rows[key][edge]];
+ for(const k of queue){if(!seen.has(k)){seen.add(k);queue.push(...rows[k][edge])}}
+ return [...seen].slice(1).filter(k=>!rows[key][edge].includes(k));
+}
+function show(){
+ const k=current(),r=rows[k],d=byId('detail');
+ d.replaceChildren();
+ add(d,'small',r.module+' · '+r.kind+' · '+k);
+ add(d,'h1',local(k));
+ add(d,'code',r.source);
+ add(d,'p',r.doc||'Описание пока отсутствует. В Dokka доступны сигнатуры и члены типа.').id='desc';
+ add(d,'a','Открыть объявление и члены в Dokka ↗').href=r.url;
+ function group(title,items){
+  if(!items.length)return;
+  add(d,'h2',title+' · '+items.length);
+  const nav=add(d,'nav');
+  for(const key of items)link(nav,key);
+ }
+ group('Родительские типы',r.bases);
+ group('Предки выше первого уровня',transitive(k,'bases'));
+ if(r.external.length)add(d,'p','Контракты JVM и библиотек — '+r.external.join(', '));
+ group('Прямые реализации и наследники',r.children);
+ group('Косвенные наследники',transitive(k,'children'));
+ group('Типы полей',r.fields);
+ group('Содержат поле этого типа',r.holders);
+ add(d,'h2','Прямые ссылки из тестов · '+r.tests.length);
+ add(d,'small','Это отправная точка для проверки. Косвенные вызовы, тесты через HTTP и обобщённые типы полей могут отсутствовать.');
+ const ul=add(d,'ul');
+ for(const t of r.tests)add(ul,'li',t);
+ const info=add(d,'details');
+ add(info,'summary','Как читать карту');
+ add(info,'p','Связи определены по байткоду Kotlin. Поле показывает ссылку на объект, но само по себе не определяет владельца правила. Для изменения сначала откройте контракт, проверьте реализации, затем сверьте KDoc, код и тесты.');
+ document.title=local(k)+' · Aetherion';
+ listing();
+}
+for(const id of ['q','missing','module'])byId(id).addEventListener('input',listing);
+window.addEventListener('hashchange',()=>{show();byId('detail').focus({preventScroll:true});byId('detail').scrollIntoView()});
+const modulePackage=new Map(keys.map(k=>[k.split('.').slice(0,3).join('.'),rows[k].module]));
+show();
+</script></html>

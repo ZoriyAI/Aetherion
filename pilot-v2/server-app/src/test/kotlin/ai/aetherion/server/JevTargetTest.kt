@@ -29,7 +29,7 @@ internal class JevTargetTest {
     @Test
     fun theNearestFoeMayBeDifferentEvenIfOnlyOneMoveHasSurvivedLocalFiltering() {
         val both = mapOf("p1" to false, "p2" to false)
-        val port = JevTactics(gm) { throw AssertionError("ambiguous movement must stay local") }
+        val port = JevAdvisor(gm, JevTactics, true) { throw AssertionError("ambiguous movement must stay local") }
         for ((orders, players) in listOf(
             listOf("RETREAT:p1", "RETREAT:p2") to both,
             listOf("STRIKE:p1", "APPROACH:p2") to both,
@@ -50,7 +50,7 @@ internal class JevTargetTest {
     @Test
     fun aSingleLivingFoeNeedsNoIdentifierOutsideTheServer() {
         var calls = 0
-        val port = JevTactics(gm) { body ->
+        val port = JevAdvisor(gm, JevTactics, true) { body ->
             calls++
             val text = body.decodeToString()
             for (sensitive in listOf("p1", "p2", "private name", "resident", "members")) assertFalse(sensitive in text)

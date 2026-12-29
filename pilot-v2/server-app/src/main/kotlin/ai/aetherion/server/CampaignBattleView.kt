@@ -86,16 +86,9 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     fun baseSpeed(frame: CampaignBattleFrame): Double =
         (if (frame.order.current == sheet.hero) CampaignBattleArmor.speed(sheet, speed) else profile.npcSpeed).toDouble()
 
-    fun standCost(frame: CampaignBattleFrame): Double {
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        val base = baseSpeed(frame).toInt()
-        return ((base - 5 * unit.exhaustionLevel).coerceAtLeast(0) / 2).toDouble()
-    }
+    fun standCost(frame: CampaignBattleFrame): Double = frame.standingCost(baseSpeed(frame))
 
-    private fun canStand(frame: CampaignBattleFrame): Boolean {
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        return Condition.PRONE in unit.conditions && !immobile(frame) && standCost(frame) > 0 && unit.movementLeft >= standCost(frame)
-    }
+    private fun canStand(frame: CampaignBattleFrame): Boolean = frame.canStand(baseSpeed(frame))
 
     private fun mobile(frame: CampaignBattleFrame): Boolean {
         val unit = frame.state.fighters.getValue(frame.order.current)

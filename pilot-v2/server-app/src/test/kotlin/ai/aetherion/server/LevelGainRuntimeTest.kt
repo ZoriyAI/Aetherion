@@ -23,6 +23,12 @@ internal class LevelGainRuntimeTest {
                     maxHp = before.maxHp + gain.gain,
                     availableHitDice = listOf(sheet.hitDie.value),
                     slots = CharacterLevelSlots.forSheet(advanced).map { it.copy(used = before.slots.single().used) },
+                    resources = before.resources + when (basis) {
+                        ClassBasis.FIGHTER -> listOf(RuntimePool(Pool.ACTION_SURGE, 1, 1))
+                        ClassBasis.MONK -> listOf(RuntimePool(Pool.FOCUS, 2, 2))
+                        ClassBasis.PALADIN -> listOf(RuntimePool(Pool.LAY_ON_HANDS, 10, 10))
+                        else -> emptyList()
+                    },
                 ),
                 after,
             )

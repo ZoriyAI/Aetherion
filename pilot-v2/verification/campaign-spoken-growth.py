@@ -21,6 +21,7 @@ import runpy
 from pathlib import Path
 
 stored = runpy.run_path(str(Path(__file__).with_name("campaign-group.py")))["stored"]
+third_projection = runpy.run_path(str(Path(__file__).with_name("campaign-growth.py")))["third_projection"]
 _DICE = {"WARLOCK": 8, "FIGHTER": 10}
 _FIELDS = {"level", "mode", "die", "modifier", "fixedGain", "evidence", "face", "gain"}
 
@@ -46,7 +47,11 @@ def _own(view):
 
 def _growth(view, hero):
     growth = view.get("growth")
-    _require(isinstance(growth, dict) and set(growth) == _FIELDS, "GROWTH_INVALID_PROJECTION")
+    _require(isinstance(growth, dict), "GROWTH_INVALID_PROJECTION")
+    fields = _FIELDS | ({"rollGains"} if "rollGains" in growth else set())
+    if growth.get("mode") == "EARNED" and "third" in growth:
+        fields |= {"third"}
+    _require(set(growth) == fields, "GROWTH_INVALID_PROJECTION")
     mode = growth["mode"]
     _require(mode in ("WAIT", "LOCKED", "REVIEW", "CHOOSE", "EARNED"), "GROWTH_UNKNOWN_MODE")
     _require(type(growth["level"]) is int and growth["level"] == (2 if mode == "EARNED" else 1),
@@ -59,6 +64,20 @@ def _growth(view, hero):
     bonus = int(hero.get("species") == "DWARF")
     fixed = max(1, growth["die"] // 2 + 1 + modifier) + bonus
     _require(type(growth["fixedGain"]) is int and growth["fixedGain"] == fixed, "GROWTH_WRONG_FIXED_GAIN")
+    if "rollGains" in growth:
+        expected = [max(1, face + modifier) + bonus for face in range(1, growth["die"] + 1)]
+        values = growth["rollGains"]
+        _require(type(values) is list and all(type(gain) is int for gain in values) and values == expected,
+                 "GROWTH_WRONG_ROLL_GAINS")
+    if "third" in growth:
+        # The shared verifier uses assert: an optimized interpreter must fail
+        # explicitly rather than silently accept a malformed third projection.
+        _require(__debug__, "GROWTH_THIRD_VALIDATOR_REQUIRES_ASSERTIONS")
+        try:
+            third_projection(growth["third"], hero["basis"], modifier=modifier, bonus=bonus)
+        except (AssertionError, KeyError, TypeError, IndexError) as error:
+            raise RuntimeError("GROWTH_INVALID_THIRD_PROJECTION") from error
+        _require(growth["third"]["mode"] != "EARNED", "GROWTH_UNSUPPORTED_LEVEL")
     evidence = growth["evidence"]
     _require(evidence is None or type(evidence) is str and bool(evidence.strip()), "GROWTH_INVALID_EVIDENCE")
     if mode in ("CHOOSE", "EARNED"):
@@ -112,6 +131,9 @@ def _award(before, after, seat, hero, previous, earned, choice, runtime):
     for field in ("currentHp", "maxHp"):
         actor[field] += earned["gain"]
     actor["availableHitDice"].append(previous["die"])
+    if hero["basis"] == "FIGHTER":
+        # ClassResourceProgression grants exactly one new pool. No existing use is refreshed.
+        actor["resources"].append(dict(pool="ACTION_SURGE", left=1, maximum=1))
     if hero["basis"] == "WARLOCK":
         _require(len(actor["slots"]) == 1 and actor["slots"][0]["circle"] == 1,
                  "GROWTH_INVALID_WARLOCK_SLOTS")

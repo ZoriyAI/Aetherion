@@ -1,20 +1,84 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.DamageType
+import ai.aetherion.domain.DiceCount
+import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellSchool
+import ai.aetherion.rules.SaveAbility
 import com.fasterxml.jackson.databind.JsonNode
 
-internal enum class SpellResolution { HEAL, RANGED_ATTACK, DEX_SAVE, DARTS, REBUKE }
-
-internal enum class CampaignSpell(val id: String, val feet: Int, val school: SpellSchool, val resolution: SpellResolution) {
-    HEALING_WORD("spell:healing-word", 60, SpellSchool.ABJURATION, SpellResolution.HEAL),
-    FIRE_BOLT("spell:fire-bolt", 120, SpellSchool.EVOCATION, SpellResolution.RANGED_ATTACK),
-    ELDRITCH_BLAST("spell:eldritch-blast", 120, SpellSchool.EVOCATION, SpellResolution.RANGED_ATTACK),
-    POISON_SPRAY("spell:poison-spray", 30, SpellSchool.NECROMANCY, SpellResolution.RANGED_ATTACK),
-    SACRED_FLAME("spell:sacred-flame", 60, SpellSchool.EVOCATION, SpellResolution.DEX_SAVE),
-    MAGIC_MISSILE("spell:magic-missile", 120, SpellSchool.EVOCATION, SpellResolution.DARTS),
-    HELLISH_REBUKE("spell:hellish-rebuke", 60, SpellSchool.EVOCATION, SpellResolution.REBUKE),
+/**
+ * Executable campaign spell definitions keyed independently of world names and translations.
+ * [CastingCost] shares payment metadata and [SpellResolution] shares effects with target checks and execution.
+ */
+internal enum class CampaignSpell(
+    val id: String,
+    val feet: Int,
+    val school: SpellSchool,
+    val cost: CastingCost,
+    val classes: Set<SpellClass>,
+    val resolution: SpellResolution,
+) {
+    HEALING_WORD(
+        "spell:healing-word",
+        60,
+        SpellSchool.ABJURATION,
+        CastingCost.VERBAL_BONUS,
+        setOf(SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID),
+        Healing(DiceCount(2), DieSides(4)),
+    ),
+    FIRE_BOLT(
+        "spell:fire-bolt",
+        120,
+        SpellSchool.EVOCATION,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
+        RangedSpellAttack(SpellDamage(DamageType.FIRE, DieSides(10))),
+    ),
+    ELDRITCH_BLAST(
+        "spell:eldritch-blast",
+        120,
+        SpellSchool.EVOCATION,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.WARLOCK),
+        RangedSpellAttack(SpellDamage(DamageType.FORCE, DieSides(10))),
+    ),
+    POISON_SPRAY(
+        "spell:poison-spray",
+        30,
+        SpellSchool.NECROMANCY,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.DRUID, SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD),
+        RangedSpellAttack(SpellDamage(DamageType.POISON, DieSides(12))),
+    ),
+    SACRED_FLAME(
+        "spell:sacred-flame",
+        60,
+        SpellSchool.EVOCATION,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.CLERIC),
+        SaveForNone(SaveAbility.DEX, SpellDamage(DamageType.RADIANT, DieSides(8))),
+    ),
+    MAGIC_MISSILE(
+        "spell:magic-missile",
+        120,
+        SpellSchool.EVOCATION,
+        CastingCost.ACTION,
+        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
+        DartVolley,
+    ),
+    HELLISH_REBUKE(
+        "spell:hellish-rebuke",
+        60,
+        SpellSchool.EVOCATION,
+        CastingCost.REACTION,
+        setOf(SpellClass.WARLOCK),
+        DamageReaction,
+    ),
 }
 
+/** Returns a seat-local selection after [checkChoices]; omitted input preserves the existing selections. */
 internal fun CampaignSessionV2.selectSpells(input: JsonNode?, engine: CampaignBattle): Map<String, List<String>> {
     if (input == null) return spells
     require(input.isArray && !input.isEmpty && input.size() <= CampaignSpell.entries.size)
@@ -23,6 +87,7 @@ internal fun CampaignSessionV2.selectSpells(input: JsonNode?, engine: CampaignBa
     return spells + (base.active to choices)
 }
 
+/** Rejects empty, repeated or unavailable spell IDs using the same casting options offered for the hero's basis. */
 internal fun CampaignSessionV2.checkChoices(choices: List<String>, seat: String, engine: CampaignBattle) {
     val basis = base.story.group.heroes.single { it.seat == seat }.basis
     require(choices.isNotEmpty() && choices.distinct().size == choices.size)

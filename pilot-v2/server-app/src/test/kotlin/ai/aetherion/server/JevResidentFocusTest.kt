@@ -44,7 +44,7 @@ internal class JevResidentFocusTest {
         )) {
             val original = scene(focus == "wound", focus == "help")
             var calls = 0
-            val actor = JevSocial(gm, true) { raw ->
+            val actor = JevAdvisor(gm, JevSocial, true) { raw ->
                 calls++
                 val body = trialJson.readTree(raw)
                 assertEquals(setOf("declaration", "recipient_need", fact), body["state"].fieldNames().asSequence().toSet())
@@ -67,7 +67,7 @@ internal class JevResidentFocusTest {
     @Test
     fun noFactsAboutRecipientKeepsOriginalAssessment() {
         var request = ""
-        JevSocial(gm, true) { raw ->
+        JevAdvisor(gm, JevSocial, true) { raw ->
             request = raw.decodeToString()
             null
         }.propose(StoryRole.GM, scene())
@@ -89,9 +89,9 @@ internal class JevResidentFocusTest {
             "null".toByteArray(),
             null,
         )) {
-            assertEquals(original, JevSocial(gm, true) { bad }.propose(StoryRole.GM, original))
+            assertEquals(original, JevAdvisor(gm, JevSocial, true) { bad }.propose(StoryRole.GM, original))
         }
-        assertEquals(original, JevSocial(gm, false) { reply("help") }.propose(StoryRole.GM, original))
+        assertEquals(original, JevAdvisor(gm, JevSocial, false) { reply("help") }.propose(StoryRole.GM, original))
     }
 
     private fun com.fasterxml.jackson.databind.JsonNode.keys() = fieldNames().asSequence().toSet()

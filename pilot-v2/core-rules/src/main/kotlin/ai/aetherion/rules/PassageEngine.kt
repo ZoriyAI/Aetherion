@@ -54,8 +54,7 @@ class PassageEngine(private val combat: CombatEngine, pauseOnDamage: Set<ActorId
         validateAttackChoice(accept, useAlternative, reckless)
         val option = offered.selected(useAlternative, twoHands, martial)
         require(!accept || option.crosses(progress.state, progress.order.mover, progress.order.steps[progress.cursor].to))
-        val attack = Effect.AttackRoll(option.attackBonus, option.sight, attackAbility = option.attackAbility, reckless = reckless)
-        val chosen = window.copy(effect = attack)
+        val chosen = window.copy(effect = option.attackRoll(reckless))
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         if (!accept) return combat.advancePassage(progress.copy(state = result))
         val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
@@ -154,7 +153,7 @@ private fun CombatEngine.offer(progress: PassageProgress, step: PassageStep): Pa
         if (option.crosses(progress.state, order.mover, step.to) ||
             option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
         ) {
-            val attack = Effect.AttackRoll(option.attackBonus, option.sight, attackAbility = option.attackAbility)
+            val attack = option.attackRoll()
             val trigger = Trigger(order.mover, option.reactor, order.turn)
             val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
             return progress.copy(state = apply(progress.state, trigger, open), nextOption = index + 1)
@@ -162,6 +161,14 @@ private fun CombatEngine.offer(progress: PassageProgress, step: PassageStep): Pa
     }
     return null
 }
+
+private fun MeleeOption.attackRoll(reckless: Boolean = false) = Effect.AttackRoll(
+    attackBonus,
+    sight,
+    attackAbility = attackAbility,
+    reckless = reckless,
+    weaponOrUnarmed = true,
+)
 
 private fun validateAttackChoice(accept: Boolean, useAlternative: Boolean, reckless: Boolean) {
     require(accept || (!useAlternative && !reckless))

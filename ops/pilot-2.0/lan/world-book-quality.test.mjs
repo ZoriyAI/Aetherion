@@ -130,7 +130,7 @@ for(const invalid of [false,true])test('architect integrates the same bounded bo
   draft.origins=[{id:'origin-1',life:'Герой мог учиться у местного наставника.',example:'Можно попробовать применить знания истории.',background:'SAGE'}];
   const proposal={roles:Object.fromEntries(bylinaRoles('RU').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
     names:Object.fromEntries(Object.keys(vocabulary('RU')).filter(k=>!k.startsWith('class')).map(k=>
-      [k,['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK'].includes(k)?vocabulary('RU')[k]:bylinaNames('RU')[k]]))};
+      [k,['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(k)?vocabulary('RU')[k]:bylinaNames('RU')[k]]))};
   const replacement='Жители выращивают растения и обрабатывают стекло.';
   const prepare=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
     fetcher:async(url,init)=>{
@@ -212,7 +212,7 @@ test('a later scoped role repair receives the newly edited world principle',asyn
   draft.origins=[{id:'origin-1',life:'Герой мог учиться у местного наставника.',example:'Можно попробовать применить знания истории.',background:'SAGE'}];
   const proposal={roles:Object.fromEntries(bylinaRoles('RU').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
     names:Object.fromEntries(Object.keys(vocabulary('RU')).filter(k=>!k.startsWith('class')).map(k=>
-      [k,['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK'].includes(k)?vocabulary('RU')[k]:bylinaNames('RU')[k]]))};
+      [k,['spell:hellish-rebuke','RAGE','RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(k)?vocabulary('RU')[k]:bylinaNames('RU')[k]]))};
   proposal.roles.MONK.path='Путь 山';
   const replacement='Жители выращивают растения и обрабатывают стекло.';
   let calls=0,repairSetting;

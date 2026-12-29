@@ -170,6 +170,7 @@ private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
 private fun ObjectNode.levelGainFields() {
     val growth = path("growth") as? ObjectNode ?: return
     if (!growth.has("priorSkills")) growth.putNull("priorSkills")
+    if (!growth.has("thirdWindow")) growth.putNull("thirdWindow")
     for (gains in listOf(growth.path("gains"), growth.path("priorSkills"))) {
         if (!gains.isObject) continue
         gains.forEach { it.completeLevelGain() }

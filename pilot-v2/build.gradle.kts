@@ -1,7 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 
 plugins {
     base
+    id("org.jetbrains.dokka") version "2.1.0"
     alias(libs.plugins.kotlin) apply false
 }
 
@@ -69,3 +71,68 @@ tasks.check { dependsOn(detekt, ktlint, subprojects.map { it.tasks.named("check"
 
 apply(from = "gradle/licenses.gradle.kts")
 tasks.check { dependsOn("licenseGate", "thirdPartyNotices") }
+
+// One offline reference for the entire game. Internal rules must remain discoverable across module boundaries.
+val production = subprojects.filter { it.file("src/main/kotlin").isDirectory }
+dokka {
+    moduleName.set("Pilot")
+    dokkaPublications.html {
+        offlineMode.set(true)
+        outputDirectory.set(layout.buildDirectory.dir("reference/dokka-raw"))
+        suppressInheritedMembers.set(false)
+    }
+    dokkaSourceSets.register("main") {
+        sourceRoots.from(production.map { it.file("src/main/kotlin") })
+        classpath.from(production.map { it.configurations.named("compileClasspath") })
+        documentedVisibilities.set(
+            setOf(VisibilityModifier.Public, VisibilityModifier.Protected, VisibilityModifier.Internal, VisibilityModifier.Private),
+        )
+        jdkVersion.set(21)
+        enableJdkDocumentationLink.set(false)
+        enableKotlinStdLibDocumentationLink.set(false)
+        enableAndroidDocumentationLink.set(false)
+    }
+}
+
+// Use the project's own compiler for source declarations and JVM relationships. No tools ship in the game.
+val docCompiler by configurations.creating {
+    isCanBeConsumed = false
+}
+dependencies {
+    docCompiler("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
+}
+val docInventory = layout.buildDirectory.file("reference/types.tsv")
+val java21 = project(":server-app").extensions.getByType<JavaToolchainService>().launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(21))
+}
+val typeInventory by tasks.registering(Exec::class) {
+    dependsOn(production.map { it.tasks.named("testClasses") })
+    inputs.files(docCompiler, "verification/kdoc/TypeInventory.java")
+    inputs.files(production.map { it.file("src/main/kotlin") })
+    inputs.files(production.map { it.layout.buildDirectory.dir("classes/kotlin") })
+    outputs.file(docInventory)
+    doFirst {
+        commandLine(
+            java21.get().executablePath, "-Xmx768m", "-Dfile.encoding=UTF-8", "-cp", docCompiler.asPath,
+            "verification/kdoc/TypeInventory.java", rootDir.absolutePath, *production.map { it.name }.sorted().toTypedArray(),
+        )
+        standardOutput = docInventory.get().asFile.outputStream()
+    }
+}
+val kdoc by tasks.registering(Exec::class) {
+    group = "documentation"
+    description = "Build offline Kotlin API, type relationships and test navigation."
+    dependsOn(typeInventory, "dokkaGeneratePublicationHtml")
+    val html = layout.buildDirectory.dir("reference/dokka-raw")
+    inputs.files("verification/kdoc/reference.py", "verification/kdoc/map.html", docInventory, html)
+    val target = layout.buildDirectory.dir("dokka")
+    outputs.dir(target)
+    commandLine("python3", "-B", "verification/kdoc/reference.py", docInventory.get().asFile, html.get().asFile, target.get().asFile)
+}
+tasks.named("build") { dependsOn(kdoc) }
+
+val checkReference by tasks.registering(Exec::class) {
+    group = "verification"
+    commandLine("python3", "-B", "verification/kdoc/test_reference.py")
+}
+tasks.check { dependsOn(checkReference) }

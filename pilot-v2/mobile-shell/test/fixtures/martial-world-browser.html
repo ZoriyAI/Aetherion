@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Retained martial world surface fixture</title>
+<link rel="stylesheet" href="/launch.css">
+<link rel="stylesheet" href="../../src/browser/phone.css"><link rel="stylesheet" href="../../src/browser/campaign.css">
+<link rel="stylesheet" href="../../src/browser/campaign-ornaments.css"><link rel="stylesheet" href="../../src/browser/campaign-creation.css">
+<link rel="stylesheet" href="../../src/browser/campaign-table.css"></head>
+<body data-mode="owner" class="campaign"><main id="app"><header><div class="brand"><h1>Aetherion</h1><span class="book-title">Aetherion</span></div>
+<div class="controls"><button type="button" id="lang">Language</button></div></header><section id="stage" class="item" aria-busy="false">
+<div class="sheet scrolling" id="campaign-sheet"></div><nav class="actions" id="campaign-actions"></nav></section></main>
+<script type="module">
+import {renderCampaign} from '../../src/browser/campaign-view.mjs';
+import {validateCampaignView} from '../../src/browser/campaign-client.mjs';
+import {actionSpeech} from '../../src/browser/campaign-appearance.mjs';
+import {martialView} from '../campaign-martial-fixture.mjs';
+import {bylinaNames} from './campaign-bylina-names.mjs';
+const options=new URLSearchParams(location.search),locale=options.get('locale')==='RU'?'RU':'EN',key=options.get('key')??'MARTIAL_ARTS',old=options.get('old')==='1';
+const surface={RU:{MARTIAL_ARTS:['Круг тишины','Спокойный жест направляет точный удар.'],FLURRY_OF_BLOWS:['Двойная волна','Два быстрых движения следуют друг за другом.'],'weapon:longsword':['Стальная дуга','Стальное лезвие рассекает воздух перед вами.']},
+EN:{MARTIAL_ARTS:['Quiet circle','A calm gesture directs a precise strike.'],FLURRY_OF_BLOWS:['Double wave','Two swift movements follow one another.'],'weapon:longsword':['Steel arc','A steel edge cuts through the air before you.']}};
+const view=martialView();
+if(locale==='RU'){view.company.premise='Мир для проверки';view.world={place:'Площадь',person:'Хранитель',need:'Открытый вопрос',opening:'Начало встречи',central:'Общая возможность',side:'Другая возможность'};view.growth.evidence='Общее достижение сохранено.';}
+view.company.heroes[0].character=locale==='RU'?'Герой проверки':'Verification hero';
+view.company.worldTerms=old?{locale,names:bylinaNames(locale)}:{locale,names:Object.fromEntries(Object.entries(surface[locale]).map(([key,value])=>[key,value[0]])),appearances:Object.fromEntries(Object.entries(surface[locale]).map(([key,value])=>[key,value[1]]))};
+if(!old){view.actionTerm=key;Object.assign(view.battle,{hit:true,damage:7,legal:['END_TURN']});}
+window.sent=[];
+window.ctx={document,state:{locale,sheets:{p1:{}},speech:{},transfer:{},review:null,activityForm:{}},client:{view,loaded:true},send:(verb,input={})=>window.sent.push({verb,input})};
+window.ctx.draw=()=>{validateCampaignView(window.ctx.client.view);renderCampaign(window.ctx);};
+window.fixtureSpeech=()=>actionSpeech(window.ctx.client.view,window.ctx.state.locale);
+window.ctx.draw();window.fixtureReady=true;
+</script></body></html>

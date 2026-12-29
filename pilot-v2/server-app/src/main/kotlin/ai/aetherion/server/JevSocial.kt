@@ -1,51 +1,32 @@
 package ai.aetherion.server
 
-import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 
 /** One optional assessment per command. Repaired GM proposals never reassess the declaration. */
-internal class JevSocial(private val gm: StoryPort, private val advise: Boolean, private val evaluate: (ByteArray) -> ByteArray?) :
-    StoryPort {
-    private var attempted = false
+internal object JevSocial : JevScenario {
+    override val role = StoryRole.GM
 
-    override fun propose(role: StoryRole, publicContext: String): String {
-        val context = if (role == StoryRole.GM && !attempted) runCatching { assess(publicContext) }.getOrNull() else null
-        return gm.propose(role, context ?: publicContext)
-    }
-
-    private fun assess(original: String): String? {
-        val scene = trialJson.readTree(original) as ObjectNode
+    override fun prepare(scene: ObjectNode): JevAssessment? {
         val input = JevSocialInput.from(scene) ?: return null
-        attempted = true
-        val body = trialJson.writeValueAsBytes(mapOf("model" to JEV_MODEL) + JevSocialQuestions.batch(input))
-        val raw = evaluate(body) ?: return null
-        val signal = JevSocialQuestions.signal(jevJson.readTree(raw), input.focus)
-        System.err.println("JEV_SOCIAL advisory=$advise signal=$signal")
-        if (!advise || signal == JevSocialSignal.ABSTAIN) return null
-        scene.putObject("socialAdvice").put("person", input.person).put("signal", signal.name)
-        return scene.toString()
+        return JevAssessment(JevSocialQuestions.batch(input)) { answers, advise ->
+            val signal = JevSocialQuestions.signal(answers, input.focus)
+            System.err.println("JEV_SOCIAL advisory=$advise signal=$signal")
+            if (signal == JevSocialSignal.ABSTAIN) null else JevHint.Resident(input.person, signal)
+        }
     }
 }
 
 internal data class JevSocialInput(val person: String, val declaration: String, val need: String, val focus: JevResidentFocus?) {
     companion object {
-        private val credential = Regex(
-            """(?iu)(?:(?<![\p{L}\p{N}])sk-|sk-or-v1-|gh[pousr]_|bearer\s|парол|password|api[_ -]?key|""" +
-                """token(?!\s+of\s+\p{L})|токен|PRIVATE KEY|://)""",
-        )
-        private fun text(value: JsonNode): String? = value.textValue()?.takeIf {
-            it.isNotBlank() && it.length <= 800 && !credential.containsMatchIn(it)
-        }
-
         fun from(scene: JsonNode): JevSocialInput? {
             if (!eligible(scene)) return null
-            val words = text(scene.path("current").path("words")) ?: return null
+            val words = JevSocial.publicText(scene.path("current").path("words")) ?: return null
             val recipient = addressedResident(scene.path("people"), words) ?: return null
-            val person = text(recipient.path("person")) ?: return null
-            val need = text(recipient.path("need")) ?: return null
+            val person = JevSocial.publicText(recipient.path("person")) ?: return null
+            val need = JevSocial.publicText(recipient.path("need")) ?: return null
             // The cloud does not need names, actor IDs, prior choices, cast, history or other seats.
             val declaration = words.trimStart().substring(person.length).trimStart().drop(1).trim()
             return JevSocialInput(person, declaration, need, JevResidentFocus.from(scene, recipient))
@@ -66,7 +47,7 @@ internal data class JevSocialInput(val person: String, val declaration: String, 
             if (!people.isArray || people.size() !in 1..3) return null
             // Only a literal direct address establishes the recipient; mere co-location never proves witnessing.
             val named = people.filter { person ->
-                val name = text(person.path("person")) ?: return@filter false
+                val name = JevSocial.publicText(person.path("person")) ?: return@filter false
                 Regex("^\\s*" + Regex.escape(name) + "\\s*[:,]\\s*\\S", RegexOption.IGNORE_CASE).containsMatchIn(words)
             }
             val recipient = named.singleOrNull() ?: return null
@@ -102,14 +83,9 @@ internal object JevSocialQuestions {
         )
     }
 
-    fun signal(result: JsonNode, focus: JevResidentFocus?): JevSocialSignal {
-        require(result.required("model").textValue() == "typesafe/jev-1.16-20261216")
-        val answers = result.required("answers")
-        return focus?.signal(answers) ?: standardSignal(answers)
-    }
+    fun signal(answers: JsonNode, focus: JevResidentFocus?): JevSocialSignal = focus?.signal(answers) ?: standardSignal(answers)
 
     private fun standardSignal(answers: JsonNode): JevSocialSignal {
-        require(answers.isObject && answers.fieldNames().asSequence().toSet() == predicates.keys)
         val scores = predicates.keys.associateWith { noulScore(answers.required(it)) }
         val low = BigDecimal("0.30")
         val high = BigDecimal("0.80")

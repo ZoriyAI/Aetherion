@@ -76,7 +76,7 @@ for(const accept of [true,false]) test('rebuke duplicate suppression lost respon
 });
 for(const locale of ['RU','EN']) test(locale+' legacy 74, reaction 75, Rage 76 and Reckless 77 world appearance maps remain valid',()=>{
   for(const count of [74,75,76,77]) {
-    const names=count===74?bylinaNames(locale):Object.fromEntries(Object.entries(vocabulary(locale)).filter(([key])=>count===77||key!=='RECKLESS_ATTACK'&&(count===76||key!=='RAGE')));
+    const names=count===74?bylinaNames(locale):Object.fromEntries(Object.entries(vocabulary(locale)).filter(([key])=>!['MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(key)&&(count===77||key!=='RECKLESS_ATTACK'&&(count===76||key!=='RAGE'))));
     const keys=Object.keys(names).filter(key=>!key.startsWith('class'));
     assert.equal(keys.length,count);
     const letters='abcdefghijklmnopqrstuvwxyz';

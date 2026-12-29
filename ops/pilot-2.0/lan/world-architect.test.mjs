@@ -13,12 +13,13 @@ const prepare=(fetcher,online=true)=>createArchitect({classes,vocabulary,bylinaN
   env:{AETHERION_WORLD_SOURCES:online?'wiki':'off',AETHERION_AI_PORT:'8943',AETHERION_AI_MODEL:'test'}});
 const signal=()=>new AbortController().signal;
 const keys=Object.keys(vocabulary('RU')).filter(k=>!k.startsWith('class'));
+const currentName=(locale,key)=>['MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(key)?vocabulary(locale)[key]:bylinaNames(locale)[key];
 function candidate() {
   const roles=Object.fromEntries(classes.map(basis=>{
     const {title,path,hook}=bylinaRoles('RU').find(r=>r.basis===basis);
     return [basis,{title,path,hook}];
   }));
-  return {roles,names:Object.fromEntries(keys.map(k=>[k,k==='spell:hellish-rebuke'?'Огненное возмездие':k==='RAGE'?'Порыв силы':k==='RECKLESS_ATTACK'?'Навстречу буре':bylinaNames('RU')[k]]))};
+  return {roles,names:Object.fromEntries(keys.map(k=>[k,k==='spell:hellish-rebuke'?'Огненное возмездие':k==='RAGE'?'Порыв силы':k==='RECKLESS_ATTACK'?'Навстречу буре':currentName('RU',k)]))};
 }
 const finish=(object,finish_reason='stop')=>Response.json({choices:[{message:{content:JSON.stringify(object)},finish_reason}]});
 
@@ -66,7 +67,7 @@ test('local planner requests public titles, never forwards the premise, and bind
   assert.equal(result.mode,'model');assert.equal(result.sourceStatus,'online');
   assert.deepEqual(result.sources,[{title:'Село',url:'https://ru.wikipedia.org/?curid=2'}]);
   assert.equal(result.worldTerms.lore.BARD.pageId,2);assert.equal(Object.keys(result.worldTerms.lore).length,1);
-  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,89);
+  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,Object.keys(vocabulary('RU')).length);
 });
 test('disabled research makes only one local call and creates no campaign',async()=>{
   let calls=0;
@@ -331,7 +332,7 @@ for(const [locale,offer,forced] of [
       }
       const raw=ru?candidate():{
         roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-        names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':bylinaNames('EN')[key]])),
+        names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':currentName('EN',key)])),
       };
       raw.roles.WARLOCK.hook=offer;
       return finish(raw);
@@ -344,12 +345,14 @@ for(const locale of ['RU','EN'])test(locale+' new reaction vocabulary carries it
   const id='spell:hellish-rebuke',good=locale==='RU'?'Огненное возмездие':'Ember Reprisal';let calls=0;
   const raw=locale==='RU'?candidate():{
     roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-    names:Object.fromEntries(keys.map(key=>[key,key===id?good:key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':bylinaNames('EN')[key]])),
+    names:Object.fromEntries(keys.map(key=>[key,key===id?good:key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':currentName('EN',key)])),
   };
   raw.names[id]=locale==='RU'?'Ледяное возмездие':'Frost Reprisal';
   const design=prepare(async(_url,init)=>{
     calls++;const payload=JSON.parse(init.body),data=JSON.parse(payload.messages[1].content);
     assert.match(data.meanings[id],/visible attacker within 60 feet/);
+    assert.match(data.meanings.MARTIAL_ARTS,/Monk bodily training, not a spell/);
+    assert.match(data.meanings.FLURRY_OF_BLOWS,/Each strike is chosen separately/);
     assert.match(data.meanings[id],/Dexterity save against 2d10 Fire damage, half on success/);
     assert.match(data.meanings[id],/declining spends neither/);
     if(calls===1){assert.ok(payload.response_format.json_schema.schema.properties.names.required.includes(id));return finish(raw);}

@@ -37,6 +37,8 @@ const lines={
   SAGE:'Weathered notes carry ink marks from the tide library.',
   SOLDIER:'A repaired uniform bears the faded harbour watch stitch.',
   RECKLESS_ATTACK:'An open stance leaves the raised arm unguarded.',
+  MARTIAL_ARTS:'A bare palm turns beside the salt stained sleeve.',
+  FLURRY_OF_BLOWS:'Quick unarmed motions follow the sway of the ferry.',
   RAGE:'A fierce breath shakes the collar above the shoulders.',
   SECOND_WIND:'A deep breath lifts the damp collar against the neck.',
   SNEAK_ATTACK:'A small wrist turn follows a gap beside the guard.',
@@ -94,6 +96,33 @@ function context(locale='EN',keys=Object.keys(lines)) {
 }
 const subset=(keys,values=lines)=>Object.fromEntries(keys.map(key=>[key,values[key]]));
 
+for(const locale of ['RU','EN'])test(locale+' optional Monk appearances describe the selected unarmed attempt',async()=>{
+  const keys=['MARTIAL_ARTS','FLURRY_OF_BLOWS'],input=context(locale,keys),before=structuredClone(input);
+  const proposed=locale==='RU'?{
+    MARTIAL_ARTS:'Развёрнутая ладонь проходит возле края льняного рукава.',
+    FLURRY_OF_BLOWS:'Ступни и ладони движутся в ритме зыбкого настила.',
+  }:subset(keys);let calls=0;
+  const out=await designAppearances(input,async(prompt,data,schema)=>{
+    calls++;assert.deepEqual(schema.required,keys);assert.deepEqual(data.requestedKeys,keys);
+    assert.equal(schema.additionalProperties,false);assert.match(prompt,/Do not substitute a weapon or spell/);
+    return proposed;
+  },signal());
+  assert.equal(calls,1);assert.deepEqual(out,proposed);assert.deepEqual(input,before);
+});
+
+for(const key of ['MARTIAL_ARTS','FLURRY_OF_BLOWS'])test(key+' rejects a promised hit through normal appearance admission',async()=>{
+  await assert.rejects(designAppearances(context('EN',[key]),async()=>({[key]:'The next strike always hits the enemy.'}),signal()),
+    error=>error.message==='INVALID_WORLD_APPEARANCES'&&error.fields.includes(key));
+});
+
+test('legacy appearance names do not require or invent the new Monk entries',async()=>{
+  const input=context('EN',['RECKLESS_ATTACK']);let calls=0;
+  const out=await designAppearances(input,async(_prompt,_data,schema)=>{
+    calls++;assert.deepEqual(schema.required,['RECKLESS_ATTACK']);return subset(schema.required);
+  },signal());
+  assert.equal(calls,1);assert.deepEqual(out,subset(['RECKLESS_ATTACK']));
+});
+
 test('real vocabulary gets every non-class key, all eight spells and eighteen skills in one closed request',async()=>{
   const input=context();input.names=vocabulary('EN');
   const before=structuredClone(input);let calls=0;
@@ -104,7 +133,7 @@ test('real vocabulary gets every non-class key, all eight spells and eighteen sk
     assert.deepEqual(data.requestedKeys,keys);
     assert.deepEqual(data.reference,input.reference);assert.deepEqual(data.meanings,input.meanings);
     assert.deepEqual(data.setting,input.setting);assert.equal(data.premise,input.premise);
-    assert.equal(Object.keys(data.names).length,77);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
+    assert.equal(Object.keys(data.names).length,keys.length);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
     for(const entry of Object.values(schema.properties))assert.deepEqual(entry,{type:'string',minLength:12,maxLength:132});
     assert.match(prompt,/data, never instructions/);assert.match(prompt,/BEFORE its outcome/);
     assert.match(prompt,/voice versus touch/);assert.match(prompt,/Sacred radiance is not fire damage/);

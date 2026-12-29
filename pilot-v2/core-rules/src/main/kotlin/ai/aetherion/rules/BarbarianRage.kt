@@ -19,15 +19,20 @@ data class RageState(val startedOn: MasteryTurn, val expiresAfter: MasteryTurn) 
     }
 }
 
-/** SRD 5.2.1 p29. The caller supplies Barbarian class level and authoritative equipment facts. */
+/**
+ * Владелец Ярости по SRD 5.2.1, с. 29: получает уровень варвара и проверенные факты экипировки.
+ * [DAMAGE_BONUS] одинаков для поддерживаемых уровней 1–3; его используют показанный [damageBonus]
+ * и применение урона через [rageDamageBonus]. При расширении диапазона с меняющимся бонусом
+ * потребуется передавать проверенный уровень в боевую способность, а не угадывать его по запасу Ярости.
+ */
 class BarbarianRage(level: CharacterLevel) {
-    val maximum = 2
-    val damageBonus = 2
+    val maximum = if (level.value < 3) 2 else 3
+    val damageBonus = DAMAGE_BONUS
     private val pool = Resource(Pool.RAGE)
     private val bonus = Resource(Pool.BONUS_ACTION)
 
     init {
-        require(level.value in 1..2)
+        require(level.value in 1..3)
     }
 
     fun uses(actor: Combatant): Counter {
@@ -69,12 +74,18 @@ class BarbarianRage(level: CharacterLevel) {
 
     /** Authoritative expiration or equipment change to Heavy armor; not a player action grant. */
     fun end(state: CombatState, actor: ActorId): CombatState = state.replace(state.fighters.getValue(actor).copy(rage = null)).rageVersion()
+
+    companion object {
+        /** Единый бонус урона Ярости для показа и исполнения в поддерживаемом диапазоне уровней. */
+        internal const val DAMAGE_BONUS = 2
+    }
 }
 
 val Combatant.isRaging: Boolean get() = rage != null && !unableToAct && !death.dead
 
+/** Проверяет допуск атаки и берёт величину у единственного владельца [BarbarianRage], не меняя состояние. */
 fun Combatant.rageDamageBonus(ability: CheckAbility?, weaponOrUnarmed: Boolean): Int =
-    if (isRaging && ability == CheckAbility.STR && weaponOrUnarmed) 2 else 0
+    if (isRaging && ability == CheckAbility.STR && weaponOrUnarmed) BarbarianRage.DAMAGE_BONUS else 0
 
 internal fun Combatant.rageCheckModifiers(ability: CheckAbility?): List<Modifier> =
     if (isRaging && ability == CheckAbility.STR) listOf(Modifier.Advantage) else emptyList()

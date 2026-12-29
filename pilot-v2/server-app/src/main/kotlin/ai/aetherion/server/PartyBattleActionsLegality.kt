@@ -2,9 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.Combatant
-import ai.aetherion.rules.Condition
 import ai.aetherion.rules.canTakeNonMagicAction
-import ai.aetherion.rules.walkingSpeed
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
 internal class PartyBattleActionsLegality(
@@ -35,7 +33,7 @@ internal class PartyBattleActionsLegality(
             addAll(cures(frame))
         }
         addAll(spells(frame))
-        if (canStand(frame, unit)) add(BattleOrder.STAND.name)
+        if (frame.canStand(speed(frame))) add(BattleOrder.STAND.name)
     }
 
     private fun monkStrikes(frame: CampaignBattleFrame, sheet: CharacterSheet): List<String> {
@@ -67,7 +65,7 @@ internal class PartyBattleActionsLegality(
     private fun spells(frame: CampaignBattleFrame): List<String> {
         val sheet = sheets[frame.order.current] ?: return emptyList()
         val enemies = frame.state.fighters.keys - sheets.keys
-        val ordinary = sheet.spells.filter { it.resolution != SpellResolution.DARTS }.flatMap { spell ->
+        val ordinary = sheet.spells.filter { it.resolution != DartVolley }.flatMap { spell ->
             frame.state.fighters.keys.filter { profile.casting.available(spell, sheet, frame, it, enemies) }
                 .map { "${spell.name}:${it.raw}" }
         }
@@ -85,14 +83,5 @@ internal class PartyBattleActionsLegality(
         frame.state.window != null ||
         frame.state.awaitingConcentration != null
 
-    fun standCost(frame: CampaignBattleFrame): Double = frame.state.walkingSpeed(frame.order.current, speed(frame)) / 2.0
-
-    private fun canStand(frame: CampaignBattleFrame, unit: Combatant): Boolean {
-        val blocking = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
-        return unit.actor.hp.value > 0 &&
-            Condition.PRONE in unit.conditions &&
-            unit.conditions.none { it in blocking } &&
-            standCost(frame) > 0 &&
-            unit.movementLeft >= standCost(frame)
-    }
+    fun standCost(frame: CampaignBattleFrame): Double = frame.standingCost(speed(frame))
 }

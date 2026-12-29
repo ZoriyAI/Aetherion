@@ -115,3 +115,26 @@ private fun movementRemaining(speed: Double, allowance: TurnMovement): Double {
     require(total.isFinite())
     return (total - allowance.spent).coerceAtLeast(0.0)
 }
+
+/** SRD 5.2.1 p.186: half current Speed, rounded down; zero Speed cannot stand. */
+fun CombatState.standingCost(actor: ActorId, baseSpeed: Double): Double = kotlin.math.floor(walkingSpeed(actor, baseSpeed) / 2.0)
+
+fun CombatState.canStand(actor: ActorId, baseSpeed: Double): Boolean {
+    val unit = fighters.getValue(actor)
+    val speed = walkingSpeed(actor, baseSpeed)
+    return timedMasteries.current == actor &&
+        window == null &&
+        awaitingConcentration == null &&
+        !awaitingResistance &&
+        unit.actor.hp.value > 0 &&
+        Condition.PRONE in unit.conditions &&
+        speed > 0 &&
+        unit.movementLeft >= standingCost(actor, baseSpeed)
+}
+
+/** Standing is movement, not an Action; admission and payment use the same current-Speed rule. */
+fun CombatEngine.stand(state: CombatState, trigger: Trigger, baseSpeed: Double): CombatState {
+    require(trigger.source == trigger.target && state.canStand(trigger.source, baseSpeed))
+    val cost = state.standingCost(trigger.source, baseSpeed)
+    return apply(state, trigger, Effect.RemoveCondition(Condition.PRONE)).payMovement(trigger.source, cost)
+}

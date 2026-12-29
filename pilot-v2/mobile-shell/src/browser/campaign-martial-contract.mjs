@@ -34,7 +34,11 @@ function actor(view) {
 function ordinary(view) { return actor(view) && !view.battle.reaction && view.battle.legal.includes('END_TURN')
   && (!view.battle.members || view.battle.acting===view.seat); }
 function remaining(view) { return ordinary(view) && view.battle.flurryRemaining===1 && stock(view,'BONUS_ACTION',0) && focus(view,true); }
+export function martialFeatureInput(_verb,input) {
+  return ['MARTIAL_ARTS','FLURRY_OF_BLOWS'].every(key=>!Object.hasOwn(input?.featureNames??{},key));
+}
 export function martialDecision(view,verb,input) {
+  if(!martialFeatureInput(verb,input)) return false;
   const order=verb==='REACT' ? input?.martial : input?.order;
   if(verb==='REACT' && Object.hasOwn(input ?? {},'martial')) return exact(input,'accept,martial') && input.accept===true
     && martialReaction(order) && actor(view) && view.battle.reaction && stock(view,'REACTION',1) && view.battle.legal.includes(order);
@@ -48,6 +52,7 @@ export function martialDecision(view,verb,input) {
   return stock(view,'BONUS_ACTION',1) && (key.startsWith('BONUS_') || focus(view));
 }
 export function validateMartialView(view) {
+  if(!martialFeatureInput(null,view) || Array.isArray(view.featureOptions) && view.featureOptions.some(key=>['MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(key)))throw Error('INVALID_RESPONSE');
   const battle=view.battle;
   if(!battle) return;
   if(Object.hasOwn(battle,'flurryRemaining') && !remaining(view)) throw Error('INVALID_RESPONSE');

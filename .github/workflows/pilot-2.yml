@@ -50,7 +50,7 @@ jobs:
       - name: Verify reversible catalog expansion and corrupt inputs
         run: python3 -B verification/catalog-migration-tests.py
       - name: Test Kotlin, architecture, licenses and distribution
-        run: ./gradlew --no-daemon test check :server-app:distZip
+        run: ./gradlew --no-daemon test check :server-app:distZip kdoc
       - name: Test TypeScript adapter and license policy
         working-directory: pilot-v2/client-i18n
         run: |

@@ -1,3 +1,5 @@
+import {martialWords} from './campaign-martial-words.mjs';
+import {classGuide} from './campaign-class-guide.mjs';
 import {recklessWords} from './campaign-reckless-words.mjs';
 import {rageWords} from './campaign-rage-words.mjs';
 import {classes, skills, words} from './campaign-words.mjs';
@@ -8,6 +10,8 @@ import {backgroundSkills} from './campaign-skill-contract.mjs';
 // Original short explanations: SRD 5.2.1 Skills table, spell entries and the
 // executable CampaignCasting, CampaignBattleCure, Bardic, Hands and Sneak owners.
 const explanations = {
+  MARTIAL_ARTS:['RU','EN'].map(locale=>classGuide('MONK',locale).play+' '+martialWords[locale].martialHelp),
+  FLURRY_OF_BLOWS:['RU','EN'].map(locale=>['martialFLURRYCost','martialFirstHelp','martialFlurryHelp'].map(key=>martialWords[locale][key]).join(' ')),
   RECKLESS_ATTACK:['RU','EN'].map(locale=>recklessWords[locale].recklessLevel+' '+recklessWords[locale].recklessHelp),
   RAGE:['RU','EN'].map(locale=>['RAGECost','rageEffects','rageLimits','rageMaintain','rageRecovery'].map(key=>rageWords[locale][key]).join(' ')),
   ATHLETICS:['Карабкаться, плыть и преодолевать препятствия силой.','Climb, swim and overcome physical obstacles with strength.'],

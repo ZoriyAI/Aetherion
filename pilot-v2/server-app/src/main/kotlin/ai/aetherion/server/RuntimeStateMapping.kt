@@ -36,6 +36,7 @@ internal object RuntimeStateMapping {
             conditionInstances = conditionInstances.map { it.instance() }.toSet(), unconsciousFromHp = unconsciousFromHp,
             dangerSense = sheet.basis == ClassBasis.BARBARIAN && sheet.level.value >= 2,
             rage = rageClock?.effect(),
+            champion = sheet.champion,
         )
     }
 

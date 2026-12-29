@@ -3,7 +3,9 @@ package ai.aetherion.rules
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.Feet
+import ai.aetherion.domain.modifier
 
+/** Derived armor consequences for verified equipment and training; this snapshot does not establish item ownership. */
 data class HeroArmorProfile(
     val armorClass: ArmorClass,
     val untrainedArmor: Boolean,
@@ -11,12 +13,18 @@ data class HeroArmorProfile(
     val canCastSpells: Boolean,
     val speedReduction: Feet,
 ) {
+    /** Keeps untrained STR/DEX penalties distinct from the narrower trained-armor Dexterity/Stealth penalty. */
     fun disadvantage(ability: CheckAbility, skill: Skill? = null): Boolean =
         (untrainedArmor && ability in setOf(CheckAbility.STR, CheckAbility.DEX)) ||
             (stealthDisadvantage && ability == CheckAbility.DEX && skill == Skill.STEALTH)
 }
 
+/** Pure armor policy using reviewed [HeroArmorTable] entries and the domain's ability modifiers; no dice are sampled. */
 object HeroArmorRules {
+    /**
+     * Resolves one admitted armor/shield combination; callers supply ownership and training facts.
+     * Rejects incompatible unarmored-defense inputs before producing AC, casting and penalty information.
+     */
     fun resolve(
         scores: AbilityScores,
         armor: HeroArmor?,
@@ -28,7 +36,7 @@ object HeroArmorRules {
         require(armor != HeroArmor.SHIELD)
         require(defense == CharacterSheetDefense.STANDARD || armor == null)
         require(defense != CharacterSheetDefense.MONK || !shield)
-        val dexterity = modifier(scores, CheckAbility.DEX)
+        val dexterity = scores.dexterity.modifier()
         val equipment = armor?.let { table[it] }
         val base = equipment?.let { armored(it, dexterity) } ?: unarmored(scores, dexterity, defense)
         val shieldBonus = if (shield && HeroArmorCategory.SHIELD in training) table[HeroArmor.SHIELD].baseAc.value else 0
@@ -58,13 +66,7 @@ object HeroArmorRules {
 
     private fun unarmored(scores: AbilityScores, dexterity: Int, defense: CharacterSheetDefense): Int = 10 + dexterity + when (defense) {
         CharacterSheetDefense.STANDARD -> 0
-        CharacterSheetDefense.BARBARIAN -> modifier(scores, CheckAbility.CON)
-        CharacterSheetDefense.MONK -> modifier(scores, CheckAbility.WIS)
-    }
-
-    private fun modifier(scores: AbilityScores, ability: CheckAbility): Int {
-        val score = ability.score(scores).value
-        require(score in 1..30)
-        return Math.floorDiv(score - 10, 2)
+        CharacterSheetDefense.BARBARIAN -> scores.constitution.modifier()
+        CharacterSheetDefense.MONK -> scores.wisdom.modifier()
     }
 }

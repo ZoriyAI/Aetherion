@@ -3,7 +3,7 @@ import {rageDecision} from './campaign-rage-contract.mjs';
 import {arcaneDecision,arcaneFinishInput} from './campaign-arcane-contract.mjs';
 import {longRestDecision,longRestStepInput} from './campaign-long-rest.mjs';
 import {bardicDecision,bardicGrantInput,bardicDecisionInput} from './campaign-bardic-contract.mjs';
-import {martialDecision,martialReaction} from './campaign-martial-contract.mjs'; import {mobilityDecision} from './campaign-mobility-contract.mjs';
+import {martialDecision,martialReaction,martialFeatureInput} from './campaign-martial-contract.mjs'; import {mobilityDecision} from './campaign-mobility-contract.mjs';
 import {handsDecision,handsInput} from './campaign-hands-contract.mjs'; import {sneakDecision} from './campaign-sneak.mjs';
 import {windDecision,mindInput} from './campaign-wind-contract.mjs';
 import {growthInput,growthDecision} from './campaign-growth.mjs';
@@ -92,7 +92,7 @@ export function validateRecovery(value) {
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input) || !promptLocaleInput(value.verb,value.input)
     || !heroGenderInput(value.verb,value.input)
     || !worldLoreInput(value.verb,value.input)
-    || !fightingStyleInput(value.verb,value.input) || !recklessFeatureInput(value.verb,value.input)
+    || !fightingStyleInput(value.verb,value.input) || !recklessFeatureInput(value.verb,value.input) || !martialFeatureInput(value.verb,value.input)
     || value.verb === 'BATTLE' && !battleInput(value.input)
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)

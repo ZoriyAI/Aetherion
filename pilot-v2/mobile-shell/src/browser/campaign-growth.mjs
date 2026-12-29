@@ -1,13 +1,20 @@
 import {scholarSkills,scholarOptionsFor} from './campaign-skill-contract.mjs';
 import {checkDevelopment} from './campaign-check-display.mjs';
-import {skills} from './campaign-words.mjs';
+import {skills,classes} from './campaign-words.mjs';
 import {fightingStyleInput,fightingStyleDecision} from './campaign-style-contract.mjs';
 import {growthStyleChoice} from './campaign-style.mjs';
+import {growthWords} from './campaign-growth-words.mjs';
+// ADR-0127: the third award retains the first award fields and requires an explicit subclass.
+const subclassId = value => typeof value === 'string' && ['RU','EN'].every(locale =>
+  Object.hasOwn(growthWords[locale],'growthSubclass' + value) && Object.hasOwn(growthWords[locale],'growthSubclass' + value + 'Help'));
+const positive = value => Number.isSafeInteger(value) && value > 0;
 // ADR-0081: the server evaluates public achievements and owns every HP roll.
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;
 const named = value => typeof value === 'string' && Boolean(value.trim());
 export function growthInput(input) {
+  if (Object.hasOwn(input ?? {},'subclass')) return exact(input,'decision,subclass')
+    && ['FIXED','ROLL'].includes(input.decision) && subclassId(input.subclass);
   if (input?.decision === 'SCHOLAR') return exact(input,'decision,skill') && scholarSkills.includes(input.skill);
   if (input?.decision === 'EXPERTISE') return exact(input,'decision,skills') && skillList(input.skills,2,2);
   return fightingStyleInput('GROWTH',input) && exact(input,Object.hasOwn(input ?? {},'fightingStyle') ? 'decision,fightingStyle' : 'decision')
@@ -30,15 +37,35 @@ export function growthDecision(view, verb, input) {
     && view.growth.scholarOptions?.includes(input.skill) === true && scholarOptionsFor(view.sheet).includes(input.skill);
   if (input.decision === 'EXPERTISE') return view.growth?.mode === 'EARNED'
     && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
-  return input.decision === 'REVIEW' ? view.growth?.mode === 'REVIEW' : view.growth?.mode === 'CHOOSE';
+  const g = view.growth, third = g?.third;
+  if (g?.level === 2 && third) {
+    if (third.basis !== activeBasis(view) || !classes.includes(third.basis) || !subclassId(third.subclass)) return false;
+    return input.decision === 'REVIEW' ? third.mode === 'REVIEW' : third.mode === 'CHOOSE' && input.subclass === third.subclass;
+  }
+  return !Object.hasOwn(input,'subclass') && (input.decision === 'REVIEW' ? g?.mode === 'REVIEW' : g?.mode === 'CHOOSE');
 }
-// Species is a stable rule identity, independent of world names or the other player's sheet.
-function hpPerLevel(view) {
-  return view.company?.heroes?.find(hero=>hero.seat===view.seat)?.species==='DWARF'?1:0;
+const activeBasis = view => view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis;
+function validGain(award,die,fixedGain,rollGains = null) {
+  if (!positive(award.gain)) return false;
+  if (award.face === null) return award.gain === fixedGain;
+  return Number.isSafeInteger(award.face) && award.face >= 1 && award.face <= die
+    && (rollGains === null || award.gain === rollGains[award.face - 1]);
+}
+function validateThird(view,g) {
+  if (!Object.hasOwn(g,'third')) { if (g.level === 3) throw Error('INVALID_RESPONSE'); return; }
+  const third = g.third;
+  if (g.level < 2 || g.mode !== 'EARNED' || !exact(third,'basis,evidence,face,fixedGain,gain,mode,rollGains,subclass')
+    || third.basis !== activeBasis(view) || !classes.includes(third.basis) || !subclassId(third.subclass) || !positive(third.fixedGain)
+    || !Array.isArray(third.rollGains) || third.rollGains.length !== g.die
+    || Array.from(third.rollGains).some(value => !positive(value)) || !['WAIT','LOCKED','REVIEW','CHOOSE','EARNED'].includes(third.mode)
+    || (third.mode === 'EARNED') !== (g.level === 3)
+    || (['CHOOSE','EARNED'].includes(third.mode) ? !named(third.evidence) : third.evidence !== null)
+    || (third.mode === 'EARNED' ? !validGain(third,g.die,third.fixedGain,third.rollGains) : third.face !== null || third.gain !== null)
+    || ['WAIT','REVIEW','CHOOSE'].includes(third.mode) && !idle(view)) throw Error('INVALID_RESPONSE');
 }
 export function validateGrowthView(view) {
   if (!Object.hasOwn(view,'growth')) return;
-  const g = view.growth, speciesHp = hpPerLevel(view);
+  const g = view.growth;
   const options = g?.expertiseOptions, chosen = g?.expertiseChosen;
   const scholarOptions = g?.scholarOptions, scholarChosen = g?.scholarChosen;
   const extras = ['expertiseOptions','expertiseChosen','scholarOptions','scholarChosen'].filter(key => g?.[key] !== undefined);
@@ -50,22 +77,23 @@ export function validateGrowthView(view) {
       || scholarOptions !== undefined && (!Array.isArray(scholarOptions) || scholarOptions.length !== eligible.length
         || new Set(scholarOptions).size !== scholarOptions.length || scholarOptions.some(skill => !eligible.includes(skill)))
       || scholarChosen !== undefined && !eligible.includes(scholarChosen))) throw Error('INVALID_RESPONSE');
-  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra).split(',').sort().join(',');
+  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra + (Object.hasOwn(g ?? {},'third') ? ',third' : '') + (Object.hasOwn(g ?? {},'rollGains') ? ',rollGains' : '')).split(',').sort().join(',');
   if (view.phase !== 'PLAY' || !view.sheet || view.finale
     || !exact(g,keys) || options !== undefined && (g.mode !== 'EARNED' || !skillList(options,2,18))
     || chosen !== undefined && (g.mode !== 'EARNED' || !skillList(chosen,2,2))
-    || ![1,2].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
+    || ![1,2,3].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
     || ![6,8,10,12].includes(g.die) || !Number.isSafeInteger(g.modifier) || g.modifier < -5 || g.modifier > 5
-    || g.fixedGain !== Math.max(1,g.die / 2 + 1 + g.modifier) + speciesHp
+    || Object.hasOwn(g,'rollGains') && (!Array.isArray(g.rollGains) || g.rollGains.length !== g.die
+      || Array.from(g.rollGains).some(value => !positive(value)))
+    || !positive(g.fixedGain)
     || !(g.evidence === null || named(g.evidence))) throw Error('INVALID_RESPONSE');
   if (g.mode === 'EARNED') {
-    if (g.level !== 2 || !named(g.evidence) || !Number.isSafeInteger(g.gain) || g.gain < 1
-      || (g.face === null ? g.gain !== g.fixedGain : !Number.isSafeInteger(g.face) || g.face < 1
-        || g.face > g.die || g.gain !== Math.max(1,g.face + g.modifier) + speciesHp)) throw Error('INVALID_RESPONSE');
+    if (g.level < 2 || !named(g.evidence) || !validGain(g,g.die,g.fixedGain,g.rollGains ?? null)) throw Error('INVALID_RESPONSE');
   } else if (g.level !== 1 || g.face !== null || g.gain !== null
     || ['REVIEW','WAIT'].includes(g.mode) && g.evidence !== null
     || g.mode === 'CHOOSE' && !named(g.evidence)) throw Error('INVALID_RESPONSE');
   if (['REVIEW','WAIT','CHOOSE'].includes(g.mode) && !idle(view)) throw Error('INVALID_RESPONSE');
+  validateThird(view,g);
 }
 export function growthRecord(parent,env) {
   const {client,add,t} = env;
@@ -76,6 +104,7 @@ export function growthRecord(parent,env) {
   const hero = client.view.company.heroes.find(hero => hero.seat === client.view.seat);
   add(record,'p',hero.character).id = 'growth-hero';
   add(record,'p',t('growthLevel') + ': ' + g.level);
+  if (g.third) add(record,'h4',t('growthFirstAward'));
   add(record,'p',t('growth' + g.mode)).setAttribute('role','status');
   if (g.evidence !== null) {
     add(record,'strong',t('growthEvidence'));
@@ -94,7 +123,31 @@ export function growthRecord(parent,env) {
     if (g.scholarChosen) add(result,'p',t('growthScholar') + ': ' + t(g.scholarChosen));
     if (g.scholarOptions?.length && idle(client.view)) expertiseForm(record,env,g.scholarOptions,'SCHOLAR');
   }
+  if (g.third) thirdRecord(record,env,g);
   add(record,'p',t('growthBoundary'),'hint');
+}
+function thirdRecord(parent,env,g) {
+  const {add,t} = env, third = g.third;
+  const record = add(parent,'section'); record.id = 'growth-third'; record.setAttribute('data-mode',third.mode);
+  add(record,'h3',t('growthThirdTitle'));
+  const choiceInput = third.mode === 'CHOOSE' ? subclassChoice(record,env,third) : null;
+  add(record,'p',t('class' + activeBasis(env.client.view)));
+  add(record,'p',t('growthThird' + third.mode)).setAttribute('role','status');
+  if (!choiceInput) add(record,'strong',t('growthSubclass' + third.subclass));
+  add(record,'p',t('growthSubclass' + third.subclass + 'Help'));
+  if (third.evidence !== null) {
+    add(record,'strong',t('growthEvidence'));
+    add(record,'blockquote',checkDevelopment(third.evidence,t)).id = 'growth-third-evidence';
+  }
+  if (third.mode === 'REVIEW') growthButton(env,'third-review','growthReview','REVIEW');
+  if (third.mode === 'CHOOSE') growthChoice(record,env,g,third,choiceInput);
+  if (third.mode === 'EARNED') {
+    const result = add(record,'section'); result.id = 'growth-third-result';
+    add(result,'strong',t(third.face === null ? 'growthFixedResult' : 'growthRollResult'));
+    if (third.face !== null) add(result,'p',t('growthFace') + ': ' + third.face);
+    add(result,'p',t('growthGain') + ': +' + third.gain);
+    add(result,'p',t('growthResultPreserved'));
+  }
 }
 function expertiseForm(parent,env,options,decision) {
   const {add,button,t,send,client} = env;
@@ -117,25 +170,61 @@ function expertiseForm(parent,env,options,decision) {
   update();
   form.onsubmit = event => { event.preventDefault(); update(); if (!submit.disabled) send('GROWTH',input()); };
 }
-function growthChoice(parent,env,g) {
+function growthChoice(parent,env,g,third = null,choiceInput = null) {
   const {add,t} = env;
-  add(parent,'p',t('growthChoiceHelp')).id = 'growth-choice-help';
-  add(parent,'p',t('growthFixedOffer') + ': +' + g.fixedGain);
-  const speciesHp=hpPerLevel(env.client.view);
-  const roll = t('oneDie') + g.die + (g.modifier < 0 ? ' − ' : ' + ') + Math.abs(g.modifier)
-    + (speciesHp?' + '+speciesHp:'');
+  const fixedGain = third ? third.fixedGain : g.fixedGain;
+  add(parent,'p',t(third ? 'growthThirdChoiceHelp' : 'growthChoiceHelp')).id = 'growth-choice-help';
+  add(parent,'p',t('growthFixedOffer') + ': +' + fixedGain);
+  const roll = t('oneDie') + g.die;
   add(parent,'p',t('growthRollOffer') + ': ' + roll);
+  const rollGains = third ? third.rollGains : g.rollGains;
+  if (rollGains) projectedRollTable(parent,env,rollGains);
   add(parent,'p',t('growthPreserved'));
-  add(parent,'p',t('growthDefer'),'hint');
-  const styleInput = growthStyleChoice(parent,env);
+  if (!third) add(parent,'p',t('growthDefer'),'hint');
+  const styleInput = third ? choiceInput : growthStyleChoice(parent,env);
   const hero = env.client.view.company.heroes.find(hero => hero.seat === env.client.view.seat).character;
-  add(growthButton(env,'fixed','growthFixed','FIXED',styleInput),'span',hero + ' · +' + g.fixedGain);
-  add(growthButton(env,'roll','growthRoll','ROLL',styleInput),'span',hero + ' · ' + roll);
+  const prefix = third ? 'third-' : '';
+  const fixed = growthButton(env,prefix + 'fixed',third ? 'growthThirdFixed' : 'growthFixed','FIXED',styleInput);
+  const rolled = growthButton(env,prefix + 'roll',third ? 'growthThirdRoll' : 'growthRoll','ROLL',styleInput);
+  add(fixed,'span',hero + ' · +' + fixedGain); add(rolled,'span',hero + ' · ' + roll);
+  if (third) styleInput.bind([fixed,rolled]);
+}
+function projectedRollTable(parent,{add,t},gains) {
+  const detail = add(parent,'details'); detail.id = 'growth-roll-table';
+  add(detail,'summary',t('growthRollTable'));
+  const table = add(detail,'table'), head = add(table,'tr');
+  add(head,'th',t('growthFace')); add(head,'th',t('growthGain'));
+  for (const [index,gain] of gains.entries()) {
+    const row = add(table,'tr'); add(row,'td',String(index + 1)); add(row,'td','+' + gain);
+  }
+}
+function subclassChoice(parent,{add,button,t},third) {
+  const group = add(parent,'fieldset'); group.id = 'growth-subclass';
+  add(group,'legend',t('growthSubclassChoice'));
+  add(group,'p',t('growthSubclassHelp'));
+  const label = add(group,'label','','check'), radio = add(label,'input');
+  radio.type = 'radio'; radio.name = 'growthSubclass'; radio.value = third.subclass; radio.checked = false;
+  add(label,'span',t('growthSubclass' + third.subclass));
+  const step = add(group,'p'); step.id = 'growth-subclass-step'; step.setAttribute('role','status'); step.setAttribute('aria-live','polite');
+  const clear = button(group,'growthSubclassClear',() => { radio.checked = false; radio.onchange(); });
+  clear.id = 'growth-subclass-clear'; clear.className = 'secondary';
+  const input = () => radio.checked ? {subclass:radio.value} : null;
+  input.bind = controls => {
+    radio.onchange = () => {
+      for (const control of controls) control.disabled = !radio.checked;
+      step.textContent = t(radio.checked ? 'growthSubclassReady' : 'growthSubclassPending');
+      group.setAttribute('data-step',radio.checked ? '2' : '1'); clear.hidden = !radio.checked;
+    }; radio.onchange();
+  };
+  return input;
 }
 function growthButton({button,actions,send}, action, label, decision, styleInput = null) {
-  const control = button(actions,label,() => send('GROWTH',{decision,...(styleInput?.() ?? {})}));
+  const control = button(actions,label,() => {
+    const choice = styleInput ? styleInput() : {};
+    if (choice !== null) send('GROWTH',{decision,...choice});
+  });
   control.setAttribute('data-action','growth-' + action);
   control.setAttribute('aria-describedby',decision === 'REVIEW' ? 'growth-record'
-    : 'growth-hero growth-choice-help' + (styleInput ? ' growth-fighting-style' : ''));
+    : 'growth-hero growth-choice-help' + (styleInput ? action.startsWith('third-') ? ' growth-subclass' : ' growth-fighting-style' : ''));
   return control;
 }

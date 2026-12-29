@@ -28,13 +28,13 @@ internal object RuntimeStateValidation {
     private fun validateRage(state: ActorRuntimeState) = with(state) {
         if (rageClock != null) {
             require(currentHp > 0 && !death.dead && concentration == null && conditions.none { it in incapacitating })
-            require(resources.any { it.pool == Pool.RAGE && it.maximum == 2 && it.left < it.maximum })
+            require(resources.any { it.pool == Pool.RAGE && it.maximum in 2..3 && it.left < it.maximum })
         }
     }
 
     private fun validateRest(state: ActorRuntimeState) = with(state) {
         require(lastLongRest == null || lastLongRest >= 0)
-        require(availableHitDice.size <= 2)
+        require(availableHitDice.size <= CampaignLevels.supported.last)
         availableHitDice.forEach {
             require(it in setOf(6, 8, 10, 12))
             DieSides(it)
@@ -42,8 +42,7 @@ internal object RuntimeStateValidation {
     }
 
     private fun validateSlots(state: ActorRuntimeState) = with(state) {
-        require(slots.size <= 1 && slots.all { it.circle == 1 })
-        require(slots.all { it.copy(used = 0) in permittedSlots })
+        require(slots.map { it.copy(used = 0) } in permittedSlotProfiles)
         require(slots.map { it.circle }.distinct().size == slots.size)
         require(resources.map { it.pool }.distinct().size == resources.size)
         require(resources.filter { it.pool in actionPools }.all { it.maximum == 1 })
@@ -88,12 +87,9 @@ internal object RuntimeStateValidation {
         0
     }
 
-    private val permittedSlots = listOf(
-        RuntimeSlot(1, 0, 2, 0),
-        RuntimeSlot(1, 0, 3, 0),
-        RuntimeSlot(1, 0, 1, 1),
-        RuntimeSlot(1, 0, 2, 2),
-    )
+    private val permittedSlotProfiles = ClassBasis.entries.flatMap { basis ->
+        CampaignLevels.supported.map { level -> CharacterLevelSlots.forLevel(basis, level) }
+    }.toSet()
     private val actionPools = setOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION)
     private val fallen = setOf(Condition.UNCONSCIOUS, Condition.PRONE)
     private val incapacitating = setOf(

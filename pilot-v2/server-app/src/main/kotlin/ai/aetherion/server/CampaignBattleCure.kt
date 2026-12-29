@@ -15,7 +15,6 @@ import ai.aetherion.domain.SpellRange
 import ai.aetherion.domain.SpellSchool
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
-import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
@@ -23,6 +22,7 @@ import ai.aetherion.rules.isRaging
 
 /** Explicit preparation and touch targets; ReviewedHealing owns payment and healing. */
 internal class CampaignBattleCure(private val catalog: CatalogRepository) {
+    private val targets = CampaignCastingTargets(catalog)
     private val key = BlueprintId("spell:cure-wounds")
     private val header by lazy { readHeader() }
 
@@ -56,7 +56,7 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
     fun available(sheet: CharacterSheet, frame: CampaignBattleFrame, target: ActorId): Boolean {
         if (!sheet.preparedCureWounds || !canPrepare(sheet.basis) || frame.order.current != sheet.hero) return false
         if (pending(frame) || !ready(sheet, frame)) return false
-        return targetAvailable(sheet, frame, target) && resources(frame.state.fighters.getValue(sheet.hero))
+        return targetAvailable(sheet, frame, target) && frame.canSpendSlot(sheet.hero, 1)
     }
 
     private fun targetAvailable(sheet: CharacterSheet, frame: CampaignBattleFrame, target: ActorId): Boolean {
@@ -79,20 +79,8 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
             !unit.unableToAct &&
             unit.actor.hp.value > 0 &&
             !sheet.armorProfile.untrainedArmor &&
-            freeHand(sheet) &&
-            sheet.hero !in frame.state.slotCasters
-    }
-
-    private fun resources(unit: Combatant): Boolean = (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0 &&
-        unit.actor.slots.any { it.circle == SpellCircle(1) && it.used.value < it.max.value }
-
-    private fun freeHand(sheet: CharacterSheet): Boolean {
-        val held = sheet.held ?: return true
-        if (held.owner != sheet.hero.raw) return false
-        val row = catalog.findRecord(BlueprintId(held.id)) ?: return false
-        if (row.domain != CatalogDomain.WEAPON || row.admission != CatalogAdmission.ACCEPTED) return false
-        val weapon = row.facts.equipment?.weapon ?: return false
-        return weapon.handsRequired.value + (if (sheet.shield) 1 else 0) < 2
+            targets.freeHand(sheet) &&
+            (unit.resources[Resource(Pool.ACTION)]?.left ?: 0) > 0
     }
 
     fun perform(sheet: CharacterSheet, frame: CampaignBattleFrame, combat: CombatEngine): CampaignBattleFrame =
@@ -102,7 +90,7 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
         require(available(sheet, frame, target))
         val tradition = requireNotNull(campaignCureTradition(sheet.basis))
         val trigger = Trigger(sheet.hero, target, TurnId("battle-${frame.order.round}-${frame.order.index}"))
-        val prepared = PreparedCureWounds(tradition, sheet.scores, SpellCircle(1))
+        val prepared = PreparedCureWounds(tradition, sheet.scores, SpellCircle(1), sheet.subclass)
         val result = ReviewedHealing(catalog, combat).perform(frame.state, frame.order, trigger, frame.state.version, prepared)
         return frame.copy(state = result.state, hit = null, damage = null, healed = result.restored.value)
     }

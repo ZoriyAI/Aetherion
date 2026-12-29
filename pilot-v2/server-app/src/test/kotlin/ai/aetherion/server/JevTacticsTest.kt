@@ -29,7 +29,7 @@ internal class JevTacticsTest {
             assertFalse("injected" in context)
             "TRUCE"
         }
-        val port = JevTactics(local) { body ->
+        val port = JevAdvisor(local, JevTactics, true) { body ->
             calls++
             val request = trialJson.readTree(body)
             assertEquals(JEV_MODEL, request["model"].asText())
@@ -45,7 +45,7 @@ internal class JevTacticsTest {
 
     @Test
     fun noCallForSpeechReactionsForcedChecksOrSingleOption() {
-        val port = JevTactics(gm) { throw AssertionError("unexpected call") }
+        val port = JevAdvisor(gm, JevTactics, true) { throw AssertionError("unexpected call") }
         for (context in listOf(
             duel.replace("null", """{"words":"secret"}"""),
             duel.replace("npc", "p1"),
@@ -63,7 +63,7 @@ internal class JevTacticsTest {
 
     @Test
     fun abstainOnUncertainIncompleteOrInvalidAnswersWithoutLeakingAnyAdvice() {
-        val valid = JevTactics(gm) { answer.toByteArray() }
+        val valid = JevAdvisor(gm, JevTactics, true) { answer.toByteArray() }
         assertTrue("tacticalAdvice" in valid.propose(StoryRole.TACTIC, duel))
         val invalid = listOf(
             "null", "{", answer + answer, answer.replace("20261216", "other"),
@@ -74,7 +74,7 @@ internal class JevTacticsTest {
             answer.replace("0.2", "-1"), answer.replace("\"type\":\"noul\"", "\"type\":\"score\""),
         )
         for (response in invalid) {
-            val port = JevTactics(gm) { response.toByteArray() }
+            val port = JevAdvisor(gm, JevTactics, true) { response.toByteArray() }
             assertEquals(duel, port.propose(StoryRole.TACTIC, duel))
         }
     }
@@ -86,7 +86,7 @@ internal class JevTacticsTest {
             "\"APPROACH:p1\",\"APPROACH:p2\",\"STRIKE:p1\",\"DISENGAGE\"",
         )
         var calls = 0
-        val port = JevTactics(gm) {
+        val port = JevAdvisor(gm, JevTactics, true) {
             calls++
             null
         }
@@ -96,7 +96,7 @@ internal class JevTacticsTest {
 
     @Test
     fun questionsBindScoresToTheSameManeuverEvenWhenTheResponseOrderChanges() {
-        val port = JevTactics(gm) { body ->
+        val port = JevAdvisor(gm, JevTactics, true) { body ->
             val questions = trialJson.readTree(body)["questions"]
             assertEquals("noul", questions["pressure0"]["type"].asText())
             assertTrue(questions["safety1"]["instructions"].asText().startsWith("Does option k1 "))
@@ -117,7 +117,7 @@ internal class JevTacticsTest {
             count++
             error("unavailable")
         }
-        val port = JevTactics(broken) { answer.toByteArray() }
+        val port = JevAdvisor(broken, JevTactics, true) { answer.toByteArray() }
         assertThrows(IllegalStateException::class.java) { port.propose(StoryRole.TACTIC, duel) }
         assertEquals(1, count)
     }

@@ -6,11 +6,8 @@ import ai.aetherion.domain.ActorState
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
-import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.DistanceMetric
-import ai.aetherion.rules.InitiativeEntry
 import ai.aetherion.rules.ReviewedBlueprints
-import ai.aetherion.rules.TurnOrder
 
 /** Bounded open field. The only resident profile admitted here is the pinned commoner baseline. */
 internal class PartyBattle(
@@ -117,123 +114,6 @@ internal class PartyBattle(
     }
 }
 
-private class PartyField(
-    private val sheets: Map<ActorId, CharacterSheet>,
-    private val speeds: Map<ActorId, Int>,
-    private val profile: CampaignBattleProfile,
-    private val initial: CombatState,
-    private val bardic: Map<String, StoredBardicDie>,
-    private val seconds: Long,
-    private val bardicFeatures: Map<ActorId, ai.aetherion.rules.BardicInspiration>,
-    private val engine: (DicePort) -> CombatEngine,
-) {
-    private val lines = initial.fighters.keys.flatMap { a -> initial.fighters.keys.filter { it != a }.map { b -> a to b } }
-        .associateWith { profile.path }
-    private val turns = PartyTurns(sheets, speeds, profile)
-    private val preview = engine(DicePort { error("Preview must not roll") })
-    private val actions = PartyBattleActions(sheets, speeds, profile, preview)
-    private val motion = PartyBattleMovement(sheets, profile, preview)
-
-    fun start(source: DicePort): CampaignBattleFrame {
-        val entries = initial.fighters.keys.map { id ->
-            val sheet = sheets[id]
-            if (sheet != null) {
-                InitiativeEntry(id, profile.dexterity(sheet, id))
-            } else {
-                InitiativeEntry(id, profile.dexterity(sheets.values.first(), profile.npc), group = "commoner")
-            }
-        }
-        val armored = sheets.values.fold(initial, CampaignBattleArmor::apply)
-        val order = TurnOrder.roll(entries, armored, source)
-        val ready = order.startTurn(initial.copy(lines = lines), turns.speed(order.current), source)
-        return CampaignBattleFrame(ready, order, bardicDice = bardic, bardicStartSeconds = seconds)
-    }
-
-    fun outcome(frame: CampaignBattleFrame) = turns.outcome(frame)
-
-    fun legal(frame: CampaignBattleFrame): List<String> = when {
-        outcome(frame) != null -> emptyList()
-        frame.rebuke != null -> rebukeOrders
-        frame.pendingBardic != null -> frame.bardicOrders(sheets)
-        frame.pendingSneak != null -> sneakOrders
-        frame.state.window != null -> partyReactionLegal(frame, sheets, profile, motion)
-        frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
-        frame.deathSaveDue -> listOf("DEATH_SAVE")
-        else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame) + frame.bardicOrders(sheets)
-    }
-
-    fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
-        val combat = engine(dice)
-        require(outcome(frame) == null)
-        frame.requireDamageResponse(key, terms, hands)
-        if (bardicInternal(key)) return playBardic(frame, key, dice, combat, terms, hands, legal(frame), sheets, bardicFeatures, profile)
-        if (hands != null) {
-            require(key == BattleOrder.LAY_ON_HANDS.name && terms == null)
-            return frame.layOnHands(requireNotNull(sheets[frame.next]), combat, ActorId(hands.target), hands)
-        }
-        if (terms != null) {
-            require(frame.pendingSneak == null)
-            if (key == "INFLUENCE_MIND") {
-                return frame.influenceMind(sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance), dice)
-            }
-            require(key == "INFLUENCE")
-            val ready = frame.beforeStrikeDecision(key)
-            return ready.influence(combat, profile, sheets.getValue(frame.next), terms, ActorId(terms.recipient.instance))
-        }
-        if (key == "RATIFY" || key == "VETO") {
-            require(frame.readyForPeace(sheets.keys))
-            return frame.copy(truce = key == "RATIFY", willing = emptySet())
-        }
-        return ordinary(frame.beforeStrikeDecision(key), key, dice, combat)
-    }
-
-    private fun ordinary(frame: CampaignBattleFrame, key: String, dice: DicePort, combat: CombatEngine): CampaignBattleFrame {
-        require(key in legal(frame))
-        val movement = PartyBattleMovement(sheets, profile, combat)
-        val clean = frame.afterOrder(key).copy(hit = null, damage = null, healed = null, spellSave = null)
-        val after = when (val verb = key.substringBefore(':')) {
-            "APPROACH", "RETREAT" -> movement.move(clean, BattleOrder.valueOf(verb), ActorId(key.substringAfter(':')))
-            in reactionOrders -> reactionAnswer(clean, key, movement, combat)
-            in sneakOrders -> finishSneak(clean, combat, movement, verb)
-            "CONCENTRATION_SAVE" -> movement.concentration(clean)
-            "END_TURN" -> turns.advance(clean, dice)
-            "DEATH_SAVE" -> turns.deathSave(clean, combat)
-            "TRUCE" -> clean.copy(truce = true)
-            else -> PartyBattleActions(sheets, speeds, profile, combat).apply(clean, key)
-        }
-        // Relocation invalidates cached sight lines. All paths on this open field remain clear.
-        val open = after.state.copy(lines = lines)
-        val resolved = after.copy(state = open, passage = after.passage?.withState(open))
-        return turns.afterInterrupt(resolved, dice)
-    }
-
-    private fun finishSneak(
-        frame: CampaignBattleFrame,
-        combat: CombatEngine,
-        movement: PartyBattleMovement,
-        key: String,
-    ): CampaignBattleFrame {
-        val use = key == BattleOrder.SNEAK_ATTACK.name
-        if (requireNotNull(frame.pendingSneak).opportunity) return movement.finishSneak(frame, use)
-        return frame.finishStrike(sheets.getValue(frame.next), combat, use)
-    }
-
-    private fun reactionAnswer(
-        frame: CampaignBattleFrame,
-        key: String,
-        movement: PartyBattleMovement,
-        combat: CombatEngine,
-    ): CampaignBattleFrame {
-        if (key in rebukeOrders) return frame.answerRebuke(sheets.getValue(frame.next), key, profile.casting, combat)
-        if (key in martialReactionKeys) return movement.answer(frame, BattleOrder.valueOf(key))
-        if (key in setOf("ACCEPT", "DECLINE", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H")) {
-            return movement.answer(frame, BattleOrder.valueOf(key))
-        }
-        val order = if (key.endsWith("_2H")) BattleOrder.ACCEPT_WEAPON_2H else BattleOrder.ACCEPT_WEAPON
-        return movement.answer(frame, order, requireNotNull(profile.trainedMastery(sheets.getValue(frame.next))))
-    }
-}
-
 /** An enhancement is bound to its immediately preceding committed Influence, not a later surviving test. */
 private fun PartyDecision.requireMindPredecessor(previous: PartyDecision?) {
     if (key != "INFLUENCE_MIND") return
@@ -241,8 +121,3 @@ private fun PartyDecision.requireMindPredecessor(previous: PartyDecision?) {
     require(previous.owner == owner && previous.influence == influence)
     require(previous.rolls.any { it.sides == 20 })
 }
-
-private val reactionOrders = setOf(
-    "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE",
-    "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H",
-) + martialReactionKeys + rebukeOrders

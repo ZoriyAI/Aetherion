@@ -10,7 +10,7 @@ export const termKey = key => Object.hasOwn(spells,key) ? 'spell:'+spells[key] :
 export function vocabulary(locale) {
   const labels=words[locale];
   const keys=[...classes.map(c=>'class'+c),...skills,...Object.values(spells).map(s=>'spell:'+s),
-    'ACOLYTE','CRIMINAL','SAGE','SOLDIER','RAGE','RECKLESS_ATTACK','SECOND_WIND','SNEAK_ATTACK','BARDIC_INSPIRATION','LAY_ON_HANDS',
+    'ACOLYTE','CRIMINAL','SAGE','SOLDIER','RAGE','RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS','SECOND_WIND','SNEAK_ATTACK','BARDIC_INSPIRATION','LAY_ON_HANDS',
     ...Object.keys(equipment[locale])];
   return Object.fromEntries(keys.map(key=>[key,key==='spell:cure-wounds'?labels.CURE:labels[key]]));
 }

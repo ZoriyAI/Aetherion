@@ -69,3 +69,27 @@ test('a place made of ice does not cause a fire spell to deal cold damage',()=>{
   assert.equal(worldTermName('spell:fire-bolt','Искра ледовой пристани','RU'),'Искра ледовой пристани');
   assert.equal(worldTermName('spell:fire-bolt','Ember over Ice','EN'),'Ember over Ice');
 });
+
+for(const locale of ['RU','EN'])test(locale+' optional Monk names use the ordinary closed presentation contract',async()=>{
+  const input=settings(locale),book=vocabulary(locale),keys=['RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS'];
+  input.names=Object.fromEntries(keys.map(key=>[key,book[key]]));input.dictionary={...book};
+  const aliases=locale==='RU'?{RECKLESS_ATTACK:'Шаг навстречу',MARTIAL_ARTS:'Ладонь переправы',FLURRY_OF_BLOWS:'Ритм настила'}:
+    {RECKLESS_ATTACK:'Open approach',MARTIAL_ARTS:'Ferry palm',FLURRY_OF_BLOWS:'Landing rhythm'};
+  const before=structuredClone(input.names);let calls=0;
+  const out=await designLocalNames(input,async(prompt,data,schema)=>{
+    calls++;assert.deepEqual(schema.required,keys);assert.equal(schema.additionalProperties,false);
+    assert.deepEqual(Object.keys(data.dictionary),keys);assert.match(prompt,/Adapt only their presentation/);
+    return aliases;
+  });
+  assert.equal(calls,1);assert.deepEqual(out,aliases);assert.deepEqual(input.names,before);
+  for(const key of keys)assert.throws(()=>worldTermName(key,locale==='RU'?'Приём 99':'Technique 99',locale),/INVALID_NAME/);
+});
+
+test('local name generation never inserts optional Monk keys into a legacy vocabulary',async()=>{
+  const input=settings('EN'),book=vocabulary('EN');input.names={RECKLESS_ATTACK:book.RECKLESS_ATTACK};input.dictionary=book;
+  const out=await designLocalNames(input,async(_prompt,_data,schema)=>{
+    assert.deepEqual(schema.required,['RECKLESS_ATTACK']);return {RECKLESS_ATTACK:'Open approach'};
+  });
+  assert.deepEqual(out,{RECKLESS_ATTACK:'Open approach'});
+  assert.ok(!Object.hasOwn(out,'MARTIAL_ARTS')&&!Object.hasOwn(out,'FLURRY_OF_BLOWS'));
+});

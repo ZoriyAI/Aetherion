@@ -2,11 +2,9 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
-import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
-import ai.aetherion.rules.payMovement
 import ai.aetherion.rules.spendNonMagicAction
 
 internal class CampaignBattleReducer(
@@ -120,10 +118,7 @@ internal class CampaignBattleReducer(
 
     private fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         if (order != BattleOrder.STAND) return motion.move(frame, order)
-        val actor = frame.order.current
-        val cost = view.standCost(frame)
-        val upright = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.RemoveCondition(Condition.PRONE))
-        return frame.copy(state = upright.payMovement(actor, cost), hit = null, damage = null)
+        return frame.stand(combat, view.baseSpeed(frame)).copy(hit = null, damage = null)
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")

@@ -22,4 +22,5 @@ internal fun MeleeOption.meleeRoll(reckless: Boolean, enemy: Boolean = true) = E
     rageEnemy = enemy,
     attackAbility = attackAbility,
     reckless = reckless,
+    weaponOrUnarmed = true,
 )

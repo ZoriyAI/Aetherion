@@ -1,6 +1,5 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.rules.LayOnHands
 import ai.aetherion.rules.Pool
 
@@ -11,13 +10,6 @@ internal fun ActorRuntimeState.withClassCounters(sheet: CharacterSheet): ActorRu
     val feature = sheet.hands ?: return withFighterCounters(sheet).withFocusCounter(sheet).withBardicCounter(sheet).withRageCounter(sheet)
     if (resources.any { it.pool == Pool.LAY_ON_HANDS }) return this
     return copy(resources = resources + RuntimePool(Pool.LAY_ON_HANDS, feature.maximum, feature.maximum))
-}
-
-internal fun ActorRuntimeState.advancedHands(sheet: CharacterSheet): List<RuntimePool> = resources.map {
-    if (it.pool != Pool.LAY_ON_HANDS) return@map it
-    val next = LayOnHands(CharacterLevel(sheet.level.value + 1))
-    val count = next.uses(toCombatant(sheet))
-    RuntimePool(it.pool, count.left, count.maximum)
 }
 
 /** The client supplies the requested allocation only. Never accept dice, hit points or a total from it. */

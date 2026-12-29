@@ -78,6 +78,35 @@ class Provider(bots["Provider"]):
         self.end_headers()
         self.wfile.write(body)
 
+SUBCLASSES = dict(BARBARIAN="BERSERKER", BARD="LORE", CLERIC="LIFE", DRUID="LAND", FIGHTER="CHAMPION",
+                  MONK="OPEN_HAND", PALADIN="DEVOTION", RANGER="HUNTER", ROGUE="THIEF", SORCERER="DRACONIC",
+                  WARLOCK="FIEND", WIZARD="EVOKER")
+
+
+def third_projection(value, basis, modifier=2, bonus=0):
+    """The extended third-level wire contract; old .15 omits third entirely."""
+    fields = {"mode", "subclass", "evidence", "face", "gain", "basis", "fixedGain", "rollGains"}
+    assert type(value) is dict and set(value) == fields, value
+    assert value["basis"] == basis, value
+    assert value["mode"] in {"WAIT", "LOCKED", "REVIEW", "CHOOSE", "EARNED"}, value
+    assert value["subclass"] == SUBCLASSES[basis], value
+    assert value["evidence"] is None or type(value["evidence"]) is str and value["evidence"], value
+    assert (value["evidence"] is not None) == (value["mode"] in {"CHOOSE", "EARNED"}), value
+    resilience = 3 if basis == "SORCERER" else 0
+    die = DICE[basis]
+    assert type(value["fixedGain"]) is int and value["fixedGain"] == max(1, die // 2 + 1 + modifier) + bonus + resilience, value
+    rolls = value["rollGains"]
+    assert type(rolls) is list and all(type(gain) is int for gain in rolls), value
+    assert rolls == [max(1, face + modifier) + bonus + resilience for face in range(1, die + 1)], value
+    face, gain = value["face"], value["gain"]
+    if value["mode"] == "EARNED":
+        assert face is None or type(face) is int and 1 <= face <= die, value
+        assert type(gain) is int and gain == (value["fixedGain"] if face is None else rolls[face - 1]), value
+    else:
+        assert face is None and gain is None, value
+    return value
+
+
 def growth(p, mode, level=1):
     g = p.view.get("growth")
     assert g is not None, "ADR-0081 missing growth projection after sheet creation"
@@ -89,7 +118,16 @@ def growth(p, mode, level=1):
         # The Soldier background adds Athletics and Intimidation to these three class skills.
         choices["expertiseOptions"] = ["ARCANA", "ATHLETICS", "HISTORY", "INTIMIDATION", "PERCEPTION"]
     fields = {"level", "mode", "die", "modifier", "fixedGain", "evidence", "face", "gain"}
-    assert set(g) == fields | set(choices), g
+    # The historical cap probe also runs against the previous packaged server.
+    if "rollGains" in g:
+        fields.add("rollGains")
+        assert g["rollGains"] == list(range(3, DICE[basis] + 3)) and all(type(n) is int for n in g["rollGains"])
+    # The first award remains the top-level contract; L2+ may also expose the
+    # independently earned third-level milestone. Reject every other new field.
+    extra = {"third"} if level >= 2 and "third" in g else set()
+    assert set(g) == fields | set(choices) | extra, g
+    if extra:
+        third_projection(g["third"], basis)
     for key, options in choices.items():
         assert g[key] == options, (basis, key, g[key])
     die = DICE[basis]
@@ -154,6 +192,36 @@ def setup(home, folder, env, model, classes, *, names=("Мира", "Орен", "
     p.seat("p1")
     return p
 
+def advanced_resources(basis, resources, level):
+    """Independent SRD L1-3 counter oracle; preserve spent stock and lazy absence."""
+    assert level in (1, 2)
+    def maxima(at):
+        if basis == "PALADIN":
+            return {"LAY_ON_HANDS": 5 * at}
+        if basis == "BARBARIAN":
+            return {"RAGE": 2 if at < 3 else 3}
+        if basis == "BARD":
+            # These retained SHEET fixtures have CHA 8, hence minimum one use.
+            return {"BARDIC_INSPIRATION": 1}
+        if basis == "MONK":
+            return {"FOCUS": at} if at >= 2 else {}
+        if basis == "FIGHTER":
+            return {"SECOND_WIND": 2, **({"ACTION_SURGE": 1} if at >= 2 else {})}
+        return {}
+    previous, following = maxima(level), maxima(level + 1)
+    result = copy.deepcopy(resources)
+    for stock in result:
+        pool = stock["pool"]
+        if pool in following:
+            assert stock["maximum"] == previous[pool], (basis, stock, previous)
+            maximum = following[pool]
+            stock.update(left=stock["left"] + maximum - stock["maximum"], maximum=maximum)
+    for pool, maximum in following.items():
+        if previous.get(pool) != maximum and not any(stock["pool"] == pool for stock in resources):
+            result.append(dict(pool=pool, left=maximum, maximum=maximum))
+    return result
+
+
 def choose(p, index):
     before = copy.deepcopy(stored(p.folder)[1])
     g = growth(p, "CHOOSE")
@@ -173,7 +241,8 @@ def choose(p, index):
     assert earned["evidence"] == g["evidence"] and p.view["stats"]["hp"] == g["die"] + 2 + gain
     expected = copy.deepcopy(before["actors"][seat])
     expected.update(currentHp=expected["currentHp"] + gain, maxHp=expected["maxHp"] + gain,
-                    availableHitDice=expected["availableHitDice"] + [g["die"]])
+                    availableHitDice=expected["availableHitDice"] + [g["die"]],
+                    resources=advanced_resources(basis, expected["resources"], 1))
     for slot in expected["slots"]:
         slot["maximum"] = 2 if basis in ("PALADIN", "RANGER", "WARLOCK") else 3
         slot["shortRestRecovery"] = 2 if basis == "WARLOCK" else 0
@@ -186,7 +255,7 @@ def choose(p, index):
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally bardicOffer bardicResult bardicGrant actionTerm".split():
+    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare rageReceipt remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally bardicOffer bardicResult bardicGrant actionTerm".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
     for key in ("training", "spells", "bardicDice"):
@@ -220,7 +289,7 @@ def history_snapshot(snapshot):
             purchase.pop("position")
     return tree
 
-def history(p, awards):
+def history(p, awards, thirds=()):
     rows, final = stored(p.folder)
     assert [row[2:6] for row in rows] == p.events
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
@@ -230,7 +299,7 @@ def history(p, awards):
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()
-    rebuilt, previous, old = {}, None, {}
+    rebuilt, previous, old, third_receipts = {}, None, {}, {}
     for revision, encoded in changes:
         delta = json.loads(encoded)
         assert delta["format"] == 1 and delta["from"] == history_hash(rebuilt)
@@ -251,9 +320,23 @@ def history(p, awards):
         for award in awards:
             if award["revision"] == revision:
                 old[award["seat"]] = copy.deepcopy(rebuilt["growth"]["gains"][award["seat"]])
-        assert all(rebuilt["growth"]["gains"][seat] == gain for seat, gain in old.items())
+        for award in thirds:
+            if award["revision"] == revision:
+                receipt = {key: award[key] for key in ("face", "gain", "subclass")}
+                assert award["seat"] not in third_receipts, "Repeated L3 receipt in expected history"
+                assert rebuilt["growth"]["gains"][award["seat"]]["third"] == receipt
+                third_receipts[award["seat"]] = receipt
+        for seat, gain in old.items():
+            actual = copy.deepcopy(rebuilt["growth"]["gains"][seat])
+            if "third" in actual:
+                assert seat in third_receipts, "Unexpected L3 receipt before its award revision"
+                assert actual.pop("third") == third_receipts[seat], "L3 receipt changed during replay"
+            else:
+                assert seat not in third_receipts, "L3 receipt disappeared during replay"
+            assert actual == gain, "The L2 receipt changed during replay"
         previous = delta["to"]
     assert rebuilt == history_snapshot(final) and len(old) == len(p.classes)
+    assert len(third_receipts) == len(thirds), "Expected L3 receipt revision missing from history"
     return len(rows)
 
 def campaign(home, folder, env, model, classes, number):

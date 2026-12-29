@@ -199,6 +199,6 @@ private fun campaignRestValid(
     base: CampaignSessionV1,
     actors: Map<String, ActorRuntimeState>,
     rest: RestWindow?,
-    growth: Map<String, *>,
+    growth: Map<String, LevelGain>,
 ): Boolean = (rest == null || base.phase == CampaignPhase.PLAY && base.pending == null && base.active in actors) &&
-    (rest?.face == null || actors.getValue(base.active).availableHitDice.size < if (base.active in growth) 2 else 1)
+    (rest?.face == null || actors.getValue(base.active).availableHitDice.size < levelFor(growth[base.active]).value)

@@ -1,11 +1,14 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.HitPoints
+import ai.aetherion.domain.modifier
+import ai.aetherion.domain.proficiencyBonus
 import ai.aetherion.rules.CharacterSheetDefense
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.HeroArmor
@@ -15,9 +18,20 @@ import ai.aetherion.rules.HeroSkills
 import ai.aetherion.rules.Skill
 import ai.aetherion.rules.SkillTraining
 
-internal fun levelFor(gain: LevelGain?) = CharacterLevel(if (gain == null) 1 else 2)
+/** Projects level from earned receipt structure; [CharacterSheet] separately validates each receipt against the hero. */
+internal fun levelFor(gain: LevelGain?) = CharacterLevel(
+    when {
+        gain == null -> 1
+        gain.third == null -> 2
+        else -> 3
+    },
+)
 
-/** Base sheet through the first earned level. Class features, feats, species and equipment ownership require their own evidence. */
+/**
+ * Rebuilds validated character choices and earned [LevelGain] receipts into derived statistics and class eligibility.
+ * Current wounds, spent resources and maximum-HP reductions belong to [ActorRuntimeState], not this immutable sheet.
+ * World aliases never replace [basis] or [subclass] as rules identities.
+ */
 internal class CharacterSheet(
     val hero: ActorId,
     val basis: ClassBasis,
@@ -43,8 +57,11 @@ internal class CharacterSheet(
     private val bardExpertise = gain?.bardExpertise.orEmpty().toSet()
     private val scholar = gain?.scholar
     val level = levelFor(gain)
+    val subclass = gain?.third?.subclass
     val hpPerLevel = if (species == HeroSpecies.DWARF) 1 else 0
-    val proficiencyBonus = 2 + (level.value - 1) / 4
+
+    /** Derived by the shared domain [CharacterLevel] rule; saving throws and skills consume this same bonus. */
+    val proficiencyBonus = level.proficiencyBonus()
     private val traits = CharacterSheetClassRules.forClass(basis)
     val classSkills = classSkills.toSet()
     val expertise = expertise.toSet()
@@ -68,17 +85,21 @@ internal class CharacterSheet(
         gain?.validate(this)
     }
 
-    val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON) + hpPerLevel + (gain?.gain ?: 0))
+    /** Unreduced maximum implied by validated choices and receipts; rebuilding does not heal the runtime actor. */
+    val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON) + hpPerLevel + (gain?.gain ?: 0) + (gain?.third?.gain ?: 0))
     val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable).let {
-        it.copy(armorClass = ArmorClass(it.armorClass.value + fightingStyle.defenseBonus(armor)))
+        it.copy(armorClass = ArmorClass(it.armorClass.value + fightingStyle.defenseBonus(armor) + draconicDefense(subclass)))
     }
     val armorClass get() = armorProfile.armorClass
 
-    fun abilityModifier(ability: CheckAbility): Int = Math.floorDiv(score(ability) - 10, 2)
+    /** Selects a saved score and delegates its conversion to the domain [AbilityScore] numeric authority. */
+    fun abilityModifier(ability: CheckAbility): Int = AbilityScore(score(ability)).modifier()
 
+    /** Adds proficiency only for this class's recorded saving-throw training; never samples dice. */
     fun savingThrowBonus(ability: CheckAbility): Int = abilityModifier(ability) +
         if (ability in savingThrowProficiencies) proficiencyBonus else 0
 
+    /** Builds the training snapshot; roll callers must still apply [CharacterSheetSkills.modifiers] to the actual test. */
     fun skills(): CharacterSheetSkills {
         val training = proficientSkills.associateWith {
             if (it in expertise || it in bardExpertise || it == scholar) SkillTraining.EXPERTISE else SkillTraining.PROFICIENT
@@ -103,6 +124,7 @@ internal class CharacterSheet(
     }
 
     companion object {
+        /** Checks the admitted campaign spell tradition only; actual preparation and casting still require their own validation. */
         fun canPrepareCure(basis: ClassBasis): Boolean = campaignCureTradition(basis) != null
     }
 }

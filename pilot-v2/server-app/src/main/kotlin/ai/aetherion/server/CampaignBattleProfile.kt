@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.ArmorClass
@@ -11,6 +12,7 @@ import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.domain.WeaponStrike
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Counter
@@ -88,10 +90,10 @@ internal class CampaignBattleProfile(
     )
 
     fun dexterity(sheet: CharacterSheet, actor: ActorId): Int =
-        if (actor == npc) Math.floorDiv(baseline.dexterity - 10, 2) else sheet.abilityModifier(CheckAbility.DEX)
+        if (actor == npc) AbilityScore(baseline.dexterity).modifier() else sheet.abilityModifier(CheckAbility.DEX)
 
     fun strength(sheet: CharacterSheet, actor: ActorId): Int =
-        if (actor == npc) Math.floorDiv(baseline.strength - 10, 2) else sheet.abilityModifier(CheckAbility.STR)
+        if (actor == npc) AbilityScore(baseline.strength).modifier() else sheet.abilityModifier(CheckAbility.STR)
 
     fun attackBonus(sheet: CharacterSheet, actor: ActorId): Int = strength(sheet, actor) +
         if (actor == npc) npcProficiency() else sheet.proficiencyBonus

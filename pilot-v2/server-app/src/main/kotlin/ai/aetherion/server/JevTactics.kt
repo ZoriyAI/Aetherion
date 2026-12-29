@@ -1,51 +1,34 @@
 package ai.aetherion.server
 
-import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
-import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 
-/** Optional, non-authoritative input to the local GM. Never substitute a decision on its behalf. */
-internal class JevTactics(private val gm: StoryPort, private val evaluate: (ByteArray) -> ByteArray?) : StoryPort {
-    override fun propose(role: StoryRole, publicContext: String): String {
-        val context = if (role == StoryRole.TACTIC) advised(publicContext) else publicContext
-        return gm.propose(role, context)
-    }
+/**
+ * [JevScenario] for NPC choices with multiple supported legal maneuvers and unambiguous distance facts.
+ * [JevAdvisor] validates answers; this scenario supplies preferences while the GM and combat engine retain action authority.
+ */
+internal object JevTactics : JevScenario {
+    override val role = StoryRole.TACTIC
+    override val oncePerCommand = false
 
-    private fun advised(original: String): String {
-        return try {
-            val scene = trialJson.readTree(original) as ObjectNode
-            val options = JevOptions.from(scene) ?: return original
-            val raw = evaluate(options.request()) ?: return original
-            val advice = options.advice(jevJson.readTree(raw))
-            if (advice.isEmpty()) {
+    override fun prepare(scene: ObjectNode): JevAssessment? {
+        val options = JevOptions.from(scene) ?: return null
+        return JevAssessment(options.batch()) { answers, advise ->
+            val advice = options.advice(answers)
+            if (advice.isEmpty() || !advise) {
                 System.err.println("JEV_ADVICE abstained")
-                original
+                null
             } else {
-                scene.set<JsonNode>("tacticalAdvice", trialJson.valueToTree(advice))
                 System.err.println("JEV_ADVICE accepted")
-                scene.toString()
+                JevHint.Tactic(advice)
             }
-        } catch (_: Exception) {
-            System.err.println("JEV_ADVICE unavailable")
-            original
         }
     }
 }
 
-// Keep the exact provider decimal through range checks and the advice threshold.
-internal val jevJson = trialJson.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-
-internal fun noulScore(answer: JsonNode): BigDecimal {
-    require(answer.path("type").textValue() == "noul")
-    val score = answer.path("noul")
-    require(score.isNumber)
-    return score.decimalValue().also { require(it in BigDecimal.ZERO..BigDecimal.ONE) }
-}
-
-// Only closed-vocabulary descriptions cross the provider boundary. Targets are resolved locally.
+/** Closed provider vocabulary; targets remain local, and descriptions expose the action or movement cost without promising safety. */
 private enum class Maneuver(val meaning: String) {
     STRIKE("Make an unarmed attack against an adjacent foe"),
     APPROACH("Step toward a foe, without attacking yet"),
@@ -54,16 +37,18 @@ private enum class Maneuver(val meaning: String) {
     STAND("Stand up from prone"),
 }
 
+/** Parsed legal maneuver with its local target identity, used to verify what the public distance represents. */
 private data class JevMove(val maneuver: Maneuver, val target: String?) {
     val movement get() = maneuver == Maneuver.APPROACH || maneuver == Maneuver.RETREAT
 }
 
+/** Independent pressure and safety predicates used to assess the same legal maneuvers. */
 private enum class TacticalPurpose(val key: String, val predicate: String) {
     PRESSURE("pressure", "immediately attack or close distance to a foe"),
     SAFETY("safety", "prepare a protected withdrawal or safely increase distance from a foe"),
 }
 
-// One binding generates both the outbound question and the exact local interpretation.
+/** Binds one purpose and option index to both the outbound question and its exact local interpretation. */
 private data class TacticalNoul(val purpose: TacticalPurpose, val maneuver: Maneuver, val index: Int) {
     val key = purpose.key + index
 
@@ -74,22 +59,25 @@ private data class TacticalNoul(val purpose: TacticalPurpose, val maneuver: Mane
     )
 }
 
+/**
+ * Builds questions from admitted maneuvers and interprets supported scores through the same [TacticalNoul] bindings.
+ * Admission rejects ambiguous movement targets rather than presenting misleading distance facts to the provider.
+ */
 private class JevOptions(private val feet: Int, private val moves: List<Maneuver>) {
     private val bindings = moves.flatMapIndexed { index, move ->
         TacticalPurpose.entries.map { TacticalNoul(it, move, index) }
     }
     private val questions = bindings.associate { it.key to it.wire() }
 
-    fun request(): ByteArray {
+    /** Exposes only distance and closed maneuver descriptions, excluding local target identities. */
+    fun batch(): Map<String, Any> {
         val options = moves.mapIndexed { i, move -> "k$i " + move.meaning }.joinToString(". ")
         val state = "The nearest foe is $feet feet away. Allowed alternatives: $options."
-        return trialJson.writeValueAsBytes(mapOf("model" to JEV_MODEL, "state" to state, "questions" to questions))
+        return mapOf("state" to state, "questions" to questions)
     }
 
-    fun advice(result: JsonNode): Map<String, Any> {
-        require(result.path("model").textValue() == "typesafe/jev-1.16-20261216")
-        val answers = result.path("answers")
-        require(answers.isObject && answers.fieldNames().asSequence().toSet() == questions.keys)
+    /** Groups sufficiently supported maneuvers by purpose; empty support causes the scenario to abstain. */
+    fun advice(answers: JsonNode): Map<String, Any> {
         val supported = bindings.filter { noulScore(answers.path(it.key)) >= supportThreshold }
         return buildMap {
             putAll(supported.groupBy({ it.purpose.key }, { it.maneuver.name }))
@@ -101,6 +89,7 @@ private class JevOptions(private val feet: Int, private val moves: List<Maneuver
         private val target = Regex("p[1-4]")
         private val supportThreshold = BigDecimal("0.70")
 
+        /** Admits only an ongoing NPC decision outside a reaction, with multiple distinct supported maneuvers. */
         fun from(scene: ObjectNode): JevOptions? {
             val battle = scene.path("battle")
             if (!scene.path("current").isNull || battle.path("next").textValue() != "npc") return null

@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.StorageFailure
+import ai.aetherion.rules.DicePort
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -99,5 +100,22 @@ internal class CampaignGrowthTest : CampaignPartyFixture() {
         assertThrows(IllegalArgumentException::class.java) { choose("REVIEW") }
         assertThrows(IllegalArgumentException::class.java) { choose("ROLL") }
         assertEquals("REVIEW", mode(say("Вернём людям их имущество.")))
+    }
+
+    @Test
+    fun firstDwarfPreviewMatchesEveryAwardIncludingConstitutionAndMinimumBeforeToughness() {
+        val expectations = mapOf(
+            1 to listOf(2, 2, 2, 2, 2, 2),
+            6 to listOf(2, 2, 2, 3, 4, 5),
+            14 to listOf(4, 5, 6, 7, 8, 9),
+        )
+        for ((constitution, expected) in expectations) {
+            val hero = growthSheet(ClassBasis.WIZARD, constitution = constitution, species = HeroSpecies.DWARF)
+            val preview = firstGrowthRollGains(hero)
+            assertEquals(expected, preview)
+            for (face in 1..hero.hitDie.value) {
+                assertEquals(preview[face - 1], LevelGain.award(hero, true, DicePort { face }).gain)
+            }
+        }
     }
 }

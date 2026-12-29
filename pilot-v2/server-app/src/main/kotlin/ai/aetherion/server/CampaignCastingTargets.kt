@@ -1,15 +1,29 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
+import ai.aetherion.domain.SpellComponent
+import ai.aetherion.domain.modifier
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.isRaging
 
+/**
+ * Shared pre-payment target and component checks for campaign casting and [HellishRebuke].
+ * Reads catalog equipment and battle facts; damage, saving throws and resource mutations belong to the engine.
+ */
 internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
+    /** Catalog-derived baseline used when a supported commoner target has no individual creature profile. */
+    val commonerDex by lazy {
+        val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
+        AbilityScore(baseline.dexterity).modifier()
+    }
+
+    /** Requires an existing living target, legal components, recipient, range and the spell's perception facts. */
     fun available(
         spell: CampaignSpell,
         sheet: CharacterSheet,
@@ -19,6 +33,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
     ): Boolean {
         val caster = frame.state.fighters[sheet.hero] ?: return false
         if (caster.isRaging) return false
+        if (SpellComponent.S in spell.cost.components && !freeHand(sheet)) return false
         val recipient = frame.state.fighters[target] ?: return false
         if (recipient.death.dead) return false
         if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false
@@ -34,13 +49,14 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         target: ActorId,
         enemies: Set<ActorId>,
     ): Boolean {
-        if (spell.resolution == SpellResolution.HEAL) return true
+        if (spell.resolution is Healing) return true
         if (caster.instancesOf(Condition.CHARMED).any { it.source == target }) return false
-        if (spell.resolution == SpellResolution.DARTS) return true
+        if (spell.resolution == DartVolley) return true
         if (target !in enemies || !validEnemies(sheet, frame, enemies)) return false
-        return spell.resolution != SpellResolution.REBUKE || commoner(frame, target)
+        return spell.resolution != DamageReaction || commoner(frame, target)
     }
 
+    /** Identifies targets without form or creature profiles, the supported defender shape for [HellishRebuke]. */
     fun commoner(frame: CampaignBattleFrame, target: ActorId): Boolean {
         val recipient = frame.state.fighters.getValue(target)
         return recipient.form == null && recipient.creature == null
@@ -56,7 +72,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         frame: CampaignBattleFrame,
         target: ActorId,
     ): Boolean {
-        val sightRequired = spell.resolution != SpellResolution.RANGED_ATTACK
+        val sightRequired = spell.resolution !is RangedSpellAttack
         if (sightRequired && Condition.BLINDED in caster.conditions) return false
         if (target == caster.actor.id) return true
         val path = frame.state.lines[caster.actor.id to target] ?: return false
@@ -64,6 +80,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         return path.visible && (Condition.INVISIBLE !in recipient.conditions || path.attackerDetectsInvisible)
     }
 
+    /** Resolves accepted held-weapon hand requirements and the shield; unknown or foreign equipment fails closed. */
     fun freeHand(sheet: CharacterSheet): Boolean {
         val held = sheet.held ?: return true
         if (held.owner != sheet.hero.raw) return false

@@ -1,17 +1,11 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.DamageDice
-import ai.aetherion.domain.DamageType
-import ai.aetherion.domain.DiceCount
-import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.TurnId
-import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Impact
-import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 
@@ -28,7 +22,7 @@ internal class CampaignMagicMissile(private val casting: CampaignCasting) {
             val targets = frame.state.fighters.keys.filter {
                 casting.available(CampaignSpell.MAGIC_MISSILE, sheet, frame, it, enemies, circle)
             }.sortedBy { it.raw }
-            allocations(targets, circle + 2).map { encode(circle, it) }
+            allocations(targets, DartVolley.count(SpellCircle(circle))).map { encode(circle, it) }
         }
     }
 
@@ -41,21 +35,21 @@ internal class CampaignMagicMissile(private val casting: CampaignCasting) {
     ): CampaignBattleFrame {
         val (circle, darts) = decode(key)
         require(
-            darts.size == circle + 2 &&
+            darts.size == DartVolley.count(SpellCircle(circle)) &&
                 darts.all {
                     casting.available(CampaignSpell.MAGIC_MISSILE, sheet, frame, it, enemies, circle)
                 },
         )
         val payer = Trigger(sheet.hero, sheet.hero, TurnId("battle-${frame.order.round}-${frame.order.index}"))
-        val action = combat.apply(frame.state, payer, Effect.SpendResource(Resource(Pool.ACTION)))
+        val action = combat.apply(frame.state, payer, Effect.SpendResource(Resource(CampaignSpell.MAGIC_MISSILE.cost.pool)))
         val paid = combat.apply(action, payer, Effect.CastWithSlot(SpellCircle(circle)))
-        val strike = WeaponStrike(DamageType.FORCE, DamageDice(DiceCount(1), DieSides(4)), null)
+        val strike = DartVolley.damage.strike()
         val hits = mutableListOf<MissileHit>()
         val saves = mutableListOf<MissileSave>()
         var state = paid
         for (target in darts) {
             val trigger = payer.copy(target = target)
-            val hit = combat.apply(state, trigger, Effect.DealDamage(strike, bonus = 1))
+            val hit = combat.apply(state, trigger, Effect.DealDamage(strike, bonus = DartVolley.damage.bonus))
             val impact = requireNotNull(hit.impact)
             hits.add(MissileHit(target, impact.rolled, impact.taken))
             if (hit.awaitingConcentration != null) saves.add(MissileSave(trigger, impact))
@@ -114,7 +108,7 @@ internal fun missilePrompt(key: String, name: (String) -> String?, language: Rul
     if (parts.size != 3) return null
     val circle = parts[1].toIntOrNull()?.takeIf { it in 1..9 } ?: return null
     val darts = parts[2].split(',')
-    if (darts.size != circle + 2) return null
+    if (darts.size != DartVolley.count(SpellCircle(circle))) return null
     val allocation = darts.groupingBy { it }.eachCount().map { (id, count) ->
         val label = name(id) ?: return null
         "$label × $count"

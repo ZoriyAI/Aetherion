@@ -1,13 +1,16 @@
 package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
-import ai.aetherion.ai.StoryRole
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonInclude
 
-/** Positions refer to canonical exchanges. They never cross the model or phone boundary. */
+/**
+ * Campaign-owned achievement evidence and per-seat [LevelGain] receipts; a shared milestone does not force simultaneous growth.
+ * Positions index canonical history and never cross the model or phone boundary. [MilestoneWindow] isolates the later award.
+ * [prior] and [priorSkills] preserve the sheets used by existing encounters so replay cannot acquire later abilities.
+ */
 @JvmRecord
 internal data class CampaignGrowth(
     val pending: List<Int> = emptyList(),
@@ -15,12 +18,15 @@ internal data class CampaignGrowth(
     val gains: Map<String, LevelGain> = emptyMap(),
     val prior: Set<String> = emptySet(),
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val priorSkills: Map<String, LevelGain>? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val thirdWindow: MilestoneWindow? = null,
 ) {
     fun validate(game: CampaignSessionV2) {
         require(game.base.phase == CampaignPhase.PLAY || game.base.phase == CampaignPhase.HANDOFF)
         require(pending == pending.distinct().sorted() && (evidence == null || pending.isEmpty()))
         require(gains.isEmpty() || evidence != null)
         require(game.actors.keys.containsAll(gains.keys))
+        require(gains.values.none { it.third != null } || thirdWindow?.evidence != null)
+        thirdWindow?.validate(requireNotNull(evidence))
         require(gains.keys.containsAll(prior) && game.encounterSeats().containsAll(prior))
         validatePriorSkills(game)
         validatePublicPositions(game)
@@ -30,17 +36,13 @@ internal data class CampaignGrowth(
         priorSkills?.forEach { (seat, old) ->
             val current = requireNotNull(gains[seat])
             require(seat in game.encounterSeats() && seat !in prior)
-            require(old.bardExpertise == null && old.scholar == null)
-            require(current.bardExpertise != null || current.scholar != null)
-            require(
-                current.copy(jackOfAllTrades = old.jackOfAllTrades, bardExpertise = old.bardExpertise, scholar = old.scholar) == old,
-            )
+            require(old != current && old.precedes(current))
         }
     }
 
     private fun validatePublicPositions(game: CampaignSessionV2) {
         val hidden = game.privateStoryPositions()
-        for (position in pending + listOfNotNull(evidence)) {
+        for (position in pending + listOfNotNull(evidence) + thirdWindow?.positions().orEmpty()) {
             require(position in game.base.story.history.indices)
             val entry = game.base.story.history[position]
             require(position !in hidden && entry.hero.kind == MoveKind.FREE && entry.gm.kind == NarrationKind.SCENE)
@@ -49,6 +51,7 @@ internal data class CampaignGrowth(
 
     fun afterEncounterChange() = if (prior.isEmpty() && priorSkills == null) this else copy(prior = emptySet(), priorSkills = null)
 
+    /** Records this seat's first award once, preserving any encounter's original sheet before the actor advances. */
     fun apply(game: CampaignSessionV2, sheet: CharacterSheet, gain: LevelGain): CampaignSessionV2 {
         val seat = game.base.active
         require(evidence != null && seat !in gains)
@@ -58,30 +61,15 @@ internal data class CampaignGrowth(
     }
 
     fun review(game: CampaignSessionV2, director: StoryPort): CampaignGrowth {
-        require(evidence == null && pending.isNotEmpty())
-        val window = pending.take(8)
-        val events = window.mapIndexed { index, position ->
-            val public = game.base.story.history[position].gm
-            mapOf("id" to index + 1, "reply" to public.reply, "development" to public.development)
-        }
-        val raw = director.propose(StoryRole.ADVANCEMENT, trialJson.writeValueAsString(mapOf("events" to events)))
-        val selected = modelOutput {
-            require(raw.length in 2..256)
-            val result = trialJson.readTree(raw)
-            require(result.isObject && result.size() == 1)
-            val value = result.path("event")
-            require(value.isIntegralNumber && value.canConvertToInt() && value.intValue() in 0..window.size)
-            value.intValue()
-        }
-        if (selected == 0) return copy(pending = pending.drop(window.size))
-        return copy(pending = emptyList(), evidence = window[selected - 1])
+        val result = MilestoneWindow(pending, evidence).review(game, director)
+        return copy(pending = result.pending, evidence = result.evidence)
     }
 }
 
-private fun CampaignSessionV2.encounterSeats(): Set<String> = party?.challenge?.heroes?.map { it.initial.hero }?.toSet()
+internal fun CampaignSessionV2.encounterSeats(): Set<String> = party?.challenge?.heroes?.map { it.initial.hero }?.toSet()
     ?: setOfNotNull(battle?.initial?.hero)
 
-private enum class GrowthMode { WAIT, LOCKED, REVIEW, CHOOSE, EARNED }
+internal enum class GrowthMode { WAIT, LOCKED, REVIEW, CHOOSE, EARNED }
 
 private fun CampaignSessionV2.growthMode(free: Boolean): GrowthMode = when {
     base.active in growth?.gains.orEmpty() -> GrowthMode.EARNED
@@ -102,11 +90,12 @@ internal fun CampaignSessionV2.growthView(engine: CampaignBattle, free: Boolean)
         "die" to sheet.hitDie.value,
         "modifier" to sheet.abilityModifier(CheckAbility.CON),
         "fixedGain" to LevelGain.fixedGain(sheet),
+        "rollGains" to firstGrowthRollGains(sheet),
         "evidence" to reason,
         "face" to gain?.face,
         "gain" to gain?.gain,
     )
-    return mapOf("growth" to (view + skillChoiceView(sheet, gain)))
+    return mapOf("growth" to (view + skillChoiceView(sheet, gain) + thirdView(sheet, gain, free)))
 }
 
 private fun skillChoiceView(sheet: CharacterSheet, gain: LevelGain?): Map<String, Any> {
@@ -130,6 +119,10 @@ private fun skillChoiceView(sheet: CharacterSheet, gain: LevelGain?): Map<String
     }
 }
 
+/**
+ * Routes first and later awards plus explicit skill choices through the current seat's [CampaignGrowth] ledger.
+ * Preparation checks eligibility before returning an operation that may spend the single HP roll.
+ */
 internal fun CampaignSessionV2.prepareGrowth(
     cmd: CampaignCommand,
     engine: CampaignBattle,
@@ -146,6 +139,7 @@ internal fun CampaignSessionV2.prepareGrowth(
     if (decision == "EXPERTISE") {
         return prepareBardExpertise(cmd, engine, ledger)
     }
+    if (mode == GrowthMode.EARNED) return prepareThird(cmd, engine, director, dice, ledger)
     if (decision == "REVIEW") {
         cmd.fields("decision")
         require(mode == GrowthMode.REVIEW)
@@ -181,7 +175,7 @@ private fun CampaignSessionV2.prepareBardExpertise(
     val next = old.copy(jackOfAllTrades = true, bardExpertise = skills)
     next.validate(sheet)
     val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
-        (ledger.priorSkills.orEmpty() + (base.active to old))
+        ledger.freeze(base.active, old)
     } else {
         ledger.priorSkills
     }
@@ -202,9 +196,15 @@ private fun CampaignSessionV2.prepareScholar(
     val next = old.copy(scholar = skill)
     next.validate(sheet)
     val freeze = if (base.active in encounterSeats() && base.active !in ledger.prior) {
-        ledger.priorSkills.orEmpty() + (base.active to old)
+        ledger.freeze(base.active, old)
     } else {
         ledger.priorSkills
     }
     return { copy(growth = ledger.copy(gains = ledger.gains + (base.active to next), priorSkills = freeze)) }
 }
+
+/**
+ * Проекция первого повышения перечисляет фактические прибавки из [LevelHitPoints], как и [LevelGain.award].
+ * Телефон получает готовые значения с Телосложением, минимумом и бонусом вида, не повторяя правило здоровья.
+ */
+internal fun firstGrowthRollGains(sheet: CharacterSheet): List<Int> = (1..sheet.hitDie.value).map { LevelHitPoints.amount(sheet, it) }

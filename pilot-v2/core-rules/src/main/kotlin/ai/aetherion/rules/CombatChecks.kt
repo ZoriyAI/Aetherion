@@ -2,9 +2,14 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.RollKind
 
+/** Joins trusted [Effect.Check] metadata to current combat conditions; [CombatRolls] owns the actual dice sequence. */
 internal class CombatChecks(private val rolls: CombatRolls) {
     private val saves = CombatSavingThrows(rolls)
 
+    /**
+     * Records a resolved test for actors already present in [state]. Action admission and payment belong to the caller.
+     * Attack damage remains a separate [Effect.DealDamage] with the same [trigger], so defensive reactions can intervene.
+     */
     fun resolve(state: CombatState, trigger: Trigger, check: Effect.Check): CombatState {
         val source = state.fighters.getValue(trigger.source)
         val target = state.fighters.getValue(trigger.target)
@@ -39,7 +44,15 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         val effects = attackModifiers(source, target, op.path, state.metric) + state.dodgeAttackModifiers(trigger, op.path) +
             state.fear(source, trigger.target, op.path) +
             state.rangedAttackModifiers(trigger, op) + prepared.recklessAttackModifiers(trigger, op.attackAbility)
-        val result = rolls.test(trigger, RollKind.ATTACK, op.bonus, against, source, effects + state.masteryAttackModifiers(trigger))
+        val result = rolls.test(
+            trigger,
+            RollKind.ATTACK,
+            op.bonus,
+            against,
+            source,
+            effects + state.masteryAttackModifiers(trigger),
+            FighterChampion.criticalMinimum(source, op.weaponOrUnarmed),
+        )
         val continued = if (op.rageEnemy && trigger.source != trigger.target) prepared.continueRage(trigger.source) else prepared
         return continued.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
     }
@@ -92,15 +105,19 @@ internal class CombatChecks(private val rolls: CombatRolls) {
     }
 }
 
+/** Collects current poison and fear penalties without granting a skill, knowledge or an opportunity to act. */
 internal fun CombatState.abilityConditions(unit: Combatant): List<Modifier> = buildList {
     if (unit.affectedByPoison) add(Modifier.Disadvantage)
     addAll(fear(unit))
 }
 
-/** Rechecks the confirmed roll against current armor after defensive reactions. */
+/**
+ * Rechecks a confirmed hit against current armor without rerolling after a defensive reaction.
+ * [TestResult.automaticHit] survives that recheck; [Modifier.CriticalOnHit] alone does not bypass increased armor.
+ */
 internal fun CombatState.attackHits(result: TestResult): Boolean {
     val target = fighters.getValue(result.trigger.target)
     val path = sight ?: return false
     val ac = Math.addExact(target.armor(), path.defenseBonus)
-    return result.success && (result.natural == 20 || requireNotNull(result.total) >= ac)
+    return result.success && (result.automaticHit || result.natural == 20 || requireNotNull(result.total) >= ac)
 }

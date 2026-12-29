@@ -3,8 +3,10 @@ package ai.aetherion.rules
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.RollKind
 
+/** Trusted initiative input; a shared group key allows matching monster entries to reuse the same sampled score. */
 data class InitiativeEntry(val id: ActorId, val dexterityBonus: Int, val surprised: Boolean = false, val group: String? = null)
 
+/** Selected d20 face and complete initiative total, retained independently of later turn-state changes. */
 data class InitiativeRoll(val actor: ActorId, val face: Int, val total: Int) {
     init {
         require(face in 1..20)
@@ -45,6 +47,11 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
 
     companion object {
         private val renewed = setOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION)
+
+        /**
+         * Rolls exactly the combat roster through [CombatRolls], including [FighterChampion] and condition modifiers.
+         * Grouped entries share a score only when group, bonus and modifiers match; input order breaks equal totals.
+         */
         fun roll(entries: List<InitiativeEntry>, combat: CombatState, dice: DicePort): TurnOrder {
             require(entries.size == combat.fighters.size && entries.map { it.id }.toSet() == combat.fighters.keys)
             val roller = CombatRolls(dice)
@@ -63,7 +70,8 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
         }
 
         private fun initiativeEffects(combat: CombatState, actor: Combatant, surprised: Boolean): List<Modifier> {
-            val active = actor.testModifiers(RollKind.ABILITY_CHECK) + combat.abilityConditions(actor)
+            val active = actor.testModifiers(RollKind.ABILITY_CHECK) + combat.abilityConditions(actor) +
+                FighterChampion.initiativeModifiers(actor)
             return buildList {
                 if (Condition.INVISIBLE in actor.conditions || Modifier.Advantage in active) add(Modifier.Advantage)
                 if (surprised || actor.unableToAct || Modifier.Disadvantage in active) add(Modifier.Disadvantage)

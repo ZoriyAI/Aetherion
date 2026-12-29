@@ -4,6 +4,7 @@ import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.HeroArmor
 import ai.aetherion.rules.HeroArmorTable
+import ai.aetherion.rules.Pool
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -72,7 +73,7 @@ internal class FightingStyleSheetTest {
         val grown = switched.apply(first, actor)
         assertEquals(actor.maxHp - actor.currentHp, grown.maxHp - grown.currentHp)
         assertEquals(second.armorClass.value, grown.armorClass)
-        assertEquals(actor.resources, grown.resources)
+        assertEquals(actor.resources + RuntimePool(Pool.ACTION_SURGE, 1, 1), grown.resources)
         assertEquals(actor.tempHp, grown.tempHp)
         assertEquals(actor.movementLeft, grown.movementLeft)
         assertEquals(actor.lastLongRest, grown.lastLongRest)

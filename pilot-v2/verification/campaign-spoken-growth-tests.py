@@ -7,6 +7,8 @@ it does not establish the correctness of the real GM's advancement judgement.
 import copy
 import json
 import runpy
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,11 +17,11 @@ review_growth = runpy.run_path(str(Path(__file__).with_name("campaign-spoken-gro
 
 
 class GrowthTable:
-    def __init__(self, basis="WARLOCK", mode="REVIEW", review="CHOOSE", seat="p1", species=None):
+    def __init__(self, basis="WARLOCK", mode="REVIEW", review="CHOOSE", seat="p1", species=None, constitution=14):
         self.folder, self.commands, self.rows, self.replayed = Path("unused-unit-fixture"), [], [], []
         self.review, self.calls, self.rolls, self.tamper = review, 0, 0, None
         self.hero = dict(seat=seat, basis=basis, species=species)
-        sheet = dict(constitution=14, armor="CHAIN_MAIL" if basis == "FIGHTER" else None)
+        sheet = dict(constitution=constitution, armor="CHAIN_MAIL" if basis == "FIGHTER" else None)
         if basis == "FIGHTER":
             sheet["fightingStyle"] = "DEFENSE"
         actor = dict(currentHp=7, maxHp=12, availableHitDice=[], death=dict(dead=False),
@@ -33,8 +35,10 @@ class GrowthTable:
         self.view = dict(phase="PLAY", seat=seat, revision=10, sheet=copy.deepcopy(sheet),
                          company=dict(heroes=[self.hero, dict(seat="neighbour", basis="ROGUE")]),
                          stats=dict(hp=12, ac=19, proficiency=2))
-        self.view["growth"] = dict(level=1, mode=mode, die=die, modifier=2,
-                                   fixedGain=die // 2 + 3 + int(species == "DWARF"),
+        modifier, bonus = (constitution - 10) // 2, int(species == "DWARF")
+        self.view["growth"] = dict(level=1, mode=mode, die=die, modifier=modifier,
+                                   fixedGain=max(1, die // 2 + 1 + modifier) + bonus,
+                                   rollGains=[max(1, face + modifier) + bonus for face in range(1, die + 1)],
                                    evidence="Общий проход сохранён." if mode == "CHOOSE" else None,
                                    face=None, gain=None)
         self.refresh()
@@ -58,9 +62,15 @@ class GrowthTable:
             self.rolls += int(face is not None)
             gain = growth["fixedGain"] if face is None else max(1, face + growth["modifier"]) + int(self.hero["species"] == "DWARF")
             growth.update(mode="EARNED", level=2, face=face, gain=gain)
+            growth["third"] = dict(mode="WAIT", basis=self.hero["basis"],
+                                   subclass="CHAMPION" if self.hero["basis"] == "FIGHTER" else "FIEND",
+                                   evidence=None, face=None, gain=None, fixedGain=growth["fixedGain"],
+                                   rollGains=copy.deepcopy(growth["rollGains"]))
             actor = self.state["actors"][seat]
             actor.update(currentHp=actor["currentHp"] + gain, maxHp=actor["maxHp"] + gain)
             actor["availableHitDice"].append(growth["die"])
+            if self.hero["basis"] == "FIGHTER":
+                actor["resources"].append(dict(pool="ACTION_SURGE", left=1, maximum=1))
             for slot in actor["slots"]:
                 slot.update(maximum=2, shortRestRecovery=2)
             self.view["stats"]["hp"] += gain
@@ -122,7 +132,8 @@ class GrowthFlowTest(unittest.TestCase):
                     self.assertEqual(table.state["base"]["sheets"], old["base"]["sheets"])
                     self.assertEqual(rows[-1]["growthStatus"], "EARNED")
                     self.assertEqual(table.view["growth"]["gain"], (7 if basis == "WARLOCK" else 8) if choice == "FIXED" else 3)
-                    self.assertEqual(table.state["actors"]["p2"]["resources"], old["actors"]["p2"]["resources"])
+                    added = [dict(pool="ACTION_SURGE", left=1, maximum=1)] if basis == "FIGHTER" else []
+                    self.assertEqual(table.state["actors"]["p2"]["resources"], old["actors"]["p2"]["resources"] + added)
                     if basis == "WARLOCK":
                         self.assertEqual(table.state["actors"]["p2"]["slots"][0]["used"], 1)
                     self.assertEqual((table.calls, table.rolls), (1, int(choice == "ROLL")))
@@ -146,6 +157,39 @@ class GrowthFlowTest(unittest.TestCase):
         table = GrowthTable(mode="CHOOSE", species="DWARF")
         self.run_growth(table, "ROLL")
         self.assertEqual((table.view["growth"]["face"], table.view["growth"]["gain"]), (1, 4))
+
+    def test_dwarf_roll_table_respects_constitution_and_minimum_before_toughness(self):
+        for constitution, expected in ((1, [2, 2, 2, 2, 2, 2, 3, 4]),
+                                       (6, [2, 2, 2, 3, 4, 5, 6, 7]),
+                                       (14, [4, 5, 6, 7, 8, 9, 10, 11])):
+            with self.subTest(constitution=constitution):
+                table = GrowthTable(mode="CHOOSE", species="DWARF", constitution=constitution)
+                offers, _ = self.run_growth(table, "ROLL")
+                self.assertEqual(offers[0]["growth"]["rollGains"], expected)
+                self.assertEqual(table.view["growth"]["gain"], expected[0])
+                self.run_growth(table)
+
+    def test_legacy_projection_without_roll_table_or_third_still_defers(self):
+        table = GrowthTable(mode="CHOOSE")
+        table.view["growth"].pop("rollGains")
+        self.run_growth(table, "PAUSE")
+        self.assertEqual(table.commands, [])
+        legacy = GrowthTable(mode="CHOOSE")
+        self.run_growth(legacy, "FIXED")
+        legacy.view["growth"].pop("rollGains")
+        legacy.view["growth"].pop("third")
+        self.run_growth(legacy)
+        self.assertEqual(len(legacy.commands), 1)
+
+    def test_earned_third_modes_are_validated_without_asking_or_advancing(self):
+        for basis in ("FIGHTER", "WARLOCK"):
+            table = GrowthTable(basis=basis, mode="CHOOSE", species="DWARF", constitution=6)
+            self.run_growth(table, "FIXED")
+            for mode in ("WAIT", "LOCKED", "REVIEW", "CHOOSE"):
+                with self.subTest(basis=basis, mode=mode):
+                    table.view["growth"]["third"].update(mode=mode, evidence="Новое достижение." if mode == "CHOOSE" else None)
+                    self.run_growth(table)
+                    self.assertEqual(len(table.commands), 1)
 
     def test_wait_locked_and_missing_projection_never_ask(self):
         for mode in ("WAIT", "LOCKED", "MISSING", "HIDDEN"):
@@ -184,6 +228,56 @@ class GrowthRefusalTest(unittest.TestCase):
                 self.invoke(table)
             self.assertEqual(table.commands, [])
 
+    def test_bad_roll_tables_are_rejected_before_choice_or_transport(self):
+        for values in (None, [], [4] * 8, [3, 4, 5, 6, 7, 8, 9],
+                       [3, 4, 5, 6, 7, 8, 9, 10, 11], [True, 4, 5, 6, 7, 8, 9, 10],
+                       [3.0, 4, 5, 6, 7, 8, 9, 10], list(range(3, 11))):
+            with self.subTest(values=values):
+                table = GrowthTable(mode="CHOOSE", species="DWARF")
+                table.view["growth"]["rollGains"] = values
+                with self.assertRaisesRegex(RuntimeError, "WRONG_ROLL_GAINS"):
+                    self.invoke(table)
+                self.assertEqual(table.commands, [])
+
+    def test_third_cannot_leak_before_first_award_or_hide_invalid_earned_fields(self):
+        table = GrowthTable(mode="CHOOSE")
+        table.view["growth"]["third"] = {}
+        with self.assertRaisesRegex(RuntimeError, "INVALID_PROJECTION"):
+            self.invoke(table)
+        self.assertEqual(table.commands, [])
+        for patch_value in (None, {}, {"mode": "BAD"}, {"basis": "FIGHTER"}, {"subclass": "UNKNOWN"},
+                            {"rollGains": [3] * 8}, {"rollGains": [True] * 8}, {"fixedGain": 999},
+                            {"extra": 1}, {"face": 1}, {"gain": 3},
+                            {"mode": "CHOOSE", "evidence": None},
+                            {"mode": "EARNED", "evidence": "Achievement", "face": None, "gain": 7}):
+            table = GrowthTable(mode="CHOOSE")
+            self.invoke(table)
+            if patch_value is None or not patch_value:
+                table.view["growth"]["third"] = patch_value
+            else:
+                table.view["growth"]["third"].update(patch_value)
+            with self.subTest(patch_value=patch_value), self.assertRaises(RuntimeError):
+                self.invoke(table)
+            self.assertEqual(len(table.commands), 1)
+
+    def test_optimized_python_cannot_skip_shared_third_assertions(self):
+        script = """
+import runpy
+fixture = runpy.run_path(%r)
+table = fixture['GrowthTable'](mode='CHOOSE')
+table.step('GROWTH', decision='FIXED')
+table.view['growth']['third']['subclass'] = 'UNKNOWN'
+try:
+    fixture['review_growth'].__globals__['_growth'](table.view, table.hero)
+except RuntimeError as error:
+    if str(error) != 'GROWTH_THIRD_VALIDATOR_REQUIRES_ASSERTIONS':
+        raise
+else:
+    raise RuntimeError('Optimized Python silently accepted third projection')
+""" % str(Path(__file__).resolve())
+        result = subprocess.run([sys.executable, '-O', '-B', '-c', script], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_stale_decision_cannot_send_command_for_new_holder(self):
         table = GrowthTable(mode="CHOOSE")
         def choose(_proposal):
@@ -206,6 +300,14 @@ class GrowthRefusalTest(unittest.TestCase):
             table = GrowthTable(mode="CHOOSE")
             table.tamper = change
             with self.subTest(change=change), self.assertRaises(RuntimeError):
+                self.invoke(table)
+
+    def test_fighter_must_get_exactly_one_full_surge_pool(self):
+        for mutation in (lambda stocks: stocks.pop(), lambda stocks: stocks[-1].update(left=0),
+                         lambda stocks: stocks.append(stocks[-1].copy())):
+            table = GrowthTable(basis="FIGHTER", mode="CHOOSE")
+            table.tamper = lambda t: mutation(t.state["actors"]["p1"]["resources"])
+            with self.assertRaisesRegex(RuntimeError, "GROWTH_CHANGED_OTHER_HERO_OR_RESOURCES"):
                 self.invoke(table)
 
     def test_repeat_that_changes_save_is_detected(self):

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampaignClient,commandFor,validateCampaignView,validateRecovery} from '../src/browser/campaign-client.mjs';
-import {growthInput,growthDecision} from '../src/browser/campaign-growth.mjs';
+import {growthInput,growthDecision,growthRecord} from '../src/browser/campaign-growth.mjs';
+import {words} from '../src/browser/campaign-words.mjs';
 const operation='a'.repeat(32),gameId='b'.repeat(32);
 const base=()=>({phase:'PLAY',revision:4,seat:'p1',company:{starter:'p1',premise:'World',heroes:[{seat:'p1',character:'One',basis:'FIGHTER'},{seat:'p2',character:'Two',basis:'WARLOCK'}]},world:{place:'Place',person:'Keeper',need:'Need',opening:'Opening',central:'Central',side:'Side'},recent:[],decisions:{},sheet:{strength:15}});
 const growth=(mode='CHOOSE')=>({level:mode==='EARNED'?2:1,mode,die:10,modifier:1,fixedGain:7,evidence:['CHOOSE','EARNED'].includes(mode)?'The bridge is open to everyone.':null,face:null,gain:mode==='EARNED'?7:null});
@@ -30,10 +31,10 @@ test('growth validates five exact modes, all class dice, minimum-one gain and ab
   validateCampaignView({...view('LOCKED'),growth:{...growth('LOCKED'),evidence:growth().evidence},activity:{kind:'SHORT'}});
   validateCampaignView({...view('EARNED'),activity:{kind:'SHORT'}});
 });
-test('growth rejects missing fields, extra fields, inconsistent arithmetic, impossible state and hidden seat data',()=>{
-  for(const patch of [{mode:'READY'},{level:3},{level:2},{die:20},{modifier:-6},{modifier:6},{modifier:1.5},{fixedGain:8},{evidence:''},{evidence:null},{face:1},{gain:7},{seat:'p2'},{xp:300}])invalid({...base(),growth:{...growth(),...patch}});
+test('growth rejects missing fields, extra fields, inconsistent fixed receipt, impossible state and hidden seat data',()=>{
+  for(const patch of [{mode:'READY'},{level:3},{level:2},{die:20},{modifier:-6},{modifier:6},{modifier:1.5},{fixedGain:0},{evidence:''},{evidence:null},{face:1},{gain:7},{seat:'p2'},{xp:300}])invalid({...base(),growth:{...growth(),...patch}});
   for(const key of Object.keys(growth())){const g=growth();delete g[key];invalid({...base(),growth:g});}
-  for(const g of [null,[],{...growth('WAIT'),evidence:'not yet'},{...growth('EARNED'),gain:0},{...growth('EARNED'),gain:8},{...growth('EARNED'),face:11},{...growth('EARNED'),face:2,gain:4},{...growth('EARNED'),evidence:null}])invalid({...base(),growth:g});
+  for(const g of [null,[],{...growth('WAIT'),evidence:'not yet'},{...growth('EARNED'),gain:0},{...growth('EARNED'),gain:8},{...growth('EARNED'),face:11},{...growth('EARNED'),evidence:null}])invalid({...base(),growth:g});
   for(const patch of [{sheet:null},{phase:'DRAFT'},{phase:'REJECTED'},{phase:'HANDOFF'},{pending:{seat:'p1',kind:'FREE',words:'Wait'}},{activity:{kind:'LONG'}},{rest:{canSpend:false,healed:0,face:null}},{plan:{}},{rally:{}},{parley:{}},{pack:{offer:{}}}])invalid({...view(),...patch});
 });
 test('GROWTH sends only a concrete personal decision or a review, never client-created gains or XP',()=>{
@@ -88,4 +89,40 @@ test('GROWTH refuses zero HP, death and every busy state before transport and pr
   }
   assert.equal(sends,0);assert.equal(commandFor(view(),'CONTINUE',{},null,operation).verb,'CONTINUE');
   assert.equal(commandFor(view(),'PASS',{next:'p2'},null,operation).verb,'PASS');
+});
+
+test('legacy level2 accepts positive server values without client HP or species formulas',()=>{
+  validateCampaignView({...base(),growth:{...growth(),fixedGain:8}});
+  validateCampaignView({...base(),growth:{...growth('EARNED'),face:2,gain:4}});
+});
+
+
+test('first advancement accepts server dwarf gains and fences rolled receipts by the projected face',()=>{
+  const rollGains=[4,5,6,7,8,9,10,11,12,13];
+  const projected={...growth(),fixedGain:9,rollGains};
+  validateCampaignView({...base(),growth:projected});
+  validateCampaignView({...base(),growth:{...projected,level:2,mode:'EARNED',face:2,gain:5}});
+  invalid({...base(),growth:{...projected,level:2,mode:'EARNED',face:2,gain:3}});
+  for(const values of [null,[],rollGains.slice(1),[...rollGains,14],[0,...rollGains.slice(1)],Array(10),Array(10).fill(1.5)])
+    invalid({...base(),growth:{...projected,rollGains:values}});
+});
+
+
+for(const locale of ['RU','EN'])test(locale+' first advancement renders every actual dwarf gain without awarding or rolling',()=>{
+  const rollGains=[4,5,6,7,8,9],nodes=[],sent=[];
+  const add=(parent,tag,text='')=>{
+    const node={tag,textContent:String(text),children:[],attributes:{},setAttribute(key,value){this.attributes[key]=value;}};
+    nodes.push(node);parent.children.push(node);return node;
+  };
+  const parent={children:[]},actions={children:[]},t=key=>words[locale][key];
+  const button=(parent,key,onclick)=>{const node=add(parent,'button',t(key));node.onclick=onclick;return node;};
+  const current={...base(),company:{...base().company,heroes:[{seat:'p1',character:'Dwarf',basis:'WIZARD'}]},
+    growth:{...growth(),die:6,modifier:2,fixedGain:7,rollGains}};
+  growthRecord(parent,{client:{view:current},add,button,t,actions,send:(...input)=>sent.push(input)});
+  const details=nodes.find(node=>node.id==='growth-roll-table');
+  assert.ok(details);assert.equal(details.children[0].textContent,t('growthRollTable'));
+  const rows=details.children.find(node=>node.tag==='table').children.slice(1);
+  assert.deepEqual(rows.map(row=>row.children.map(cell=>cell.textContent)),
+    [['1','+4'],['2','+5'],['3','+6'],['4','+7'],['5','+8'],['6','+9']]);
+  assert.deepEqual(sent,[]);
 });

@@ -37,7 +37,8 @@ internal class LevelGainRestTest {
     fun runtimeBoundaryRejectsExcessDiceImpossibleSlotsAndOverMaximumButAllowsReductions() {
         val sheet = growthSheet(ClassBasis.WIZARD)
         val fresh = ActorRuntimeState.fresh(sheet)
-        assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = listOf(6, 6, 6)) }
+        assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = listOf(6, 6, 6, 6)) }
+        assertThrows(IllegalArgumentException::class.java) { fresh.copy(availableHitDice = listOf(6, 6, 6)).toCombatant(sheet) }
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(slots = listOf(RuntimeSlot(1, 0, 3, 1))) }
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(slots = listOf(RuntimeSlot(1, 0, 4, 0))) }
         assertThrows(IllegalArgumentException::class.java) { fresh.copy(slots = listOf(RuntimeSlot(1, 0, 3, 0))).toCombatant(sheet) }

@@ -135,3 +135,30 @@ internal class BarbarianRageEffectsTest {
         assertTrue(result.fighters.getValue(f.hero).unableToAct)
     }
 }
+
+internal class RageDamageParityTest {
+    private val f = DefensiveActionFixture
+    private val attack = f.self.copy(target = f.enemy)
+
+    @Test
+    fun `displayed rage bonus matches applied damage at every supported class level`() {
+        for (level in 1..3) {
+            val feature = BarbarianRage(CharacterLevel(level))
+            val active = feature.start(f.state(), f.hero, false)
+            val engine = f.engine(10)
+            val rolled = engine.apply(active, attack, Effect.AttackRoll(20, f.clear))
+            val result = engine.apply(
+                rolled,
+                attack,
+                Effect.DealDamage(
+                    WeaponStrike(DamageType.SLASHING, null, 1),
+                    result = DamageBasis.ATTACK,
+                    attackAbility = CheckAbility.STR,
+                    weaponOrUnarmed = true,
+                ),
+            )
+            assertEquals(2, feature.damageBonus, "SRD bonus at level $level")
+            assertEquals(1 + feature.damageBonus, result.impact?.rolled, "Applied bonus at level $level")
+        }
+    }
+}

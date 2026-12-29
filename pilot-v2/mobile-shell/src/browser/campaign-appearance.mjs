@@ -71,12 +71,12 @@ export function actionSpeech(view,locale) {
     if(!action)return (latest.reply+consequence).trim();
     return (description+' '+(view.lastRoll.success?(ru?'Успех. ':'Success. '):(ru?'Неудача. ':'Failure. '))+latest.reply+consequence).trim();
   }
-  const battle=view.battle;
-  if(!battle || view.actionTerm==='spell:hellish-rebuke' || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)))return description;
+  const battle=view.battle,martial=['MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(view.actionTerm);
+  if(!battle || view.actionTerm==='spell:hellish-rebuke' || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)) && !martial)return description;
   const healing=['spell:healing-word','spell:cure-wounds'].includes(view.actionTerm);
   if(healing && Number.isSafeInteger(battle.healed))return description+(ru?' Восстановлено хитов — ':' Hit points restored — ')+battle.healed+'.';
   if(battle.spellSave?.success===true)return description+(ru?' Цель прошла спасбросок.':' The target made the save.');
   if(!healing && battle.hit===false)return description+(ru?' Промах.':' A miss.');
-  if(!healing && Number.isSafeInteger(battle.damage) && battle.damage>0)return description+(ru?' Урон — ':' Damage — ')+battle.damage+'.';
+  if(!healing && (!martial || battle.hit===true) && Number.isSafeInteger(battle.damage) && battle.damage>0)return description+(ru?' Урон — ':' Damage — ')+battle.damage+'.';
   return description;
 }

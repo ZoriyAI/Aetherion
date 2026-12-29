@@ -24,8 +24,9 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
         if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
         state.growth?.evidence?.let { index ->
-            tree.put("sharedAchievement", state.base.story.history[index].gm.development)
-            tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)
+            val latest = state.growth.thirdWindow?.evidence ?: index
+            tree.put("sharedAchievement", state.base.story.history[latest].gm.development)
+            tree.put("heroLevel", levelFor(state.growth.gains[line.seat]).value)
         }
         state.includeLocalChange(tree)
         state.includeRage(tree, line.seat)

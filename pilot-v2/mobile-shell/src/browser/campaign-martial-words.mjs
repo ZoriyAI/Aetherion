@@ -1,5 +1,5 @@
 export const martialWords={
-  RU:{martialTitle:'Боевые искусства',martialAction:'Действие и стоимость',martialVariant:'Характеристика и урон',
+  RU:{MARTIAL_ARTS:'Боевые искусства',FLURRY_OF_BLOWS:'Шквал ударов',martialTitle:'Боевые искусства',martialAction:'Действие и стоимость',martialVariant:'Характеристика и урон',
     martialTarget:'Цель удара',martialSubmit:'Нанести выбранный удар',martialReactionSubmit:'Ответить выбранным ударом',
     martialART:'Удар действием',martialBONUS:'Бонусный удар',martialFLURRY:'Шквал · первый удар',
     martialFOLLOW:'Шквал · второй удар',martialReaction:'Провоцированная атака',
@@ -19,7 +19,7 @@ export const martialWords={
     martialDie:'1к6',martialGripOne:'1 р.',martialGripTwo:'2 р.',
     martialWeapon:'Оружие',martialWeaponDamage:'обычные кости оружия',martialDieDamage:'кость боевых искусств 1к6',
     martialOneHand:'одна рука',martialTwoHands:'две руки'},
-  EN:{martialTitle:'Martial Arts',martialAction:'Action and cost',martialVariant:'Ability and damage',
+  EN:{MARTIAL_ARTS:'Martial Arts',FLURRY_OF_BLOWS:'Flurry of Blows',martialTitle:'Martial Arts',martialAction:'Action and cost',martialVariant:'Ability and damage',
     martialTarget:'Strike target',martialSubmit:'Make the selected strike',martialReactionSubmit:'React with the selected strike',
     martialART:'Action strike',martialBONUS:'Bonus Action strike',martialFLURRY:'Flurry · first strike',
     martialFOLLOW:'Flurry · second strike',martialReaction:'Opportunity Attack',

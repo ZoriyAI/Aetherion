@@ -48,10 +48,10 @@ internal fun campaignDirector(
 }
 
 private fun jevDirector(gm: StoryPort, verb: CampaignVerb?, mode: String?, evaluate: (ByteArray) -> ByteArray?): StoryPort = when {
-    verb == CampaignVerb.NPC_STEP -> JevTactics(gm, evaluate)
+    verb == CampaignVerb.NPC_STEP -> JevAdvisor(gm, JevTactics, true, evaluate)
     mode !in setOf("advise", "observe") -> gm
-    verb == CampaignVerb.SPEAK -> JevSocial(gm, mode == "advise", evaluate)
-    verb == CampaignVerb.CONFIRM -> JevParley(gm, mode == "advise", evaluate)
+    verb == CampaignVerb.SPEAK -> JevAdvisor(gm, JevSocial, mode == "advise", evaluate)
+    verb == CampaignVerb.CONFIRM -> JevAdvisor(gm, JevParley, mode == "advise", evaluate)
     else -> gm
 }
 

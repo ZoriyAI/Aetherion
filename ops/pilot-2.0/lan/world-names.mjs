@@ -9,6 +9,7 @@ const instructions=[
   'Make each label natural to say aloud. Vary the motifs. Do not just add the same adjective to the whole list. No digits, punctuation, titles of works, invented powers, guaranteed outcomes or bonuses.',
   'For every equipment key include the exact type from dictionary as intact words plus a compact local qualifier. Do not change its material, powers or function.',
   'For skills name an activity, not a person. A background is a possible local occupation. A spell must retain its effect and delivery. For a fire response keep the idea of retaliation.',
+  'MARTIAL_ARTS and FLURRY_OF_BLOWS, when requested, name bodily training and a sequence of unarmed strikes. Adapt only their presentation, never grant a spell, weapon attack, extra strike or guaranteed hit. Do not add missing keys to older vocabularies.',
   'Magic labels should be short everyday expressions from this setting, not the entire book title plus a suffix. Evoke a local image without changing the damage type. Avoid clumsy noun chains and job titles made up for a single item.',
   'Use one to four words. Return only the exact requested keys. During repair change just the unresolved labels and respect the accepted names.',
 ].join(' ');

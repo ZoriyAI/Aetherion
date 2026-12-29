@@ -6,6 +6,7 @@ const targetId = value => typeof value === 'string' && /^(p[1-4]|resident:(openi
 export const handsInput = input => exact(input,'cleanse,points,target') && targetId(input.target)
   && integer(input.points) && typeof input.cleanse === 'boolean' && integer(handsCost(input)) && handsCost(input) > 0;
 export const handsCost = input => input.points + (input.cleanse ? 5 : 0);
+const maximum = (view,value) => [5,10].includes(value) || value === 15 && view.growth?.level === 3;
 const paladin = view => view?.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'PALADIN';
 function available(view) {
   const runtime = view?.runtime, battle = view?.battle;
@@ -26,13 +27,13 @@ export function handsDecision(view,verb,input) {
 export function validateHandsView(view) {
   const pools = view.runtime?.resources?.filter(pool => pool.pool === 'LAY_ON_HANDS') ?? [];
   if (pools.length > 1 || pools.some(pool => view.phase !== 'PLAY' || !paladin(view)
-    || !exact(pool,'left,maximum,pool') || ![5,10].includes(pool.maximum))) throw Error('INVALID_RESPONSE');
+    || !exact(pool,'left,maximum,pool') || !maximum(view,pool.maximum))) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'layOnHands') && !validOffer(view,pools)) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'handsResult')) {
     const result = view.handsResult;
     if (view.phase !== 'PLAY' || !paladin(view) || !view.sheet || !exact(result,'cleansed,healed,spent,target')
       || typeof result.target !== 'string' || !result.target.trim() || !targetNames(view).includes(result.target)
-      || !integer(result.healed) || !integer(result.spent) || result.spent < 1 || result.spent > (pools[0]?.maximum ?? 10)
+      || !integer(result.healed) || !integer(result.spent) || result.spent < 1 || result.spent > (pools[0]?.maximum ?? 15)
       || typeof result.cleansed !== 'boolean' || result.healed > result.spent - (result.cleansed ? 5 : 0)) throw Error('INVALID_RESPONSE');
   }
 }
@@ -44,7 +45,7 @@ function validOffer(view,pools) {
   const names = new Map(view.company?.heroes?.map(hero => [hero.seat,hero.character]) ?? []);
   (view.people ?? (view.world ? [view.world] : [])).forEach((person,index) => names.set(['resident:opening','resident:second','resident:third'][index],person.person));
   return !(!available(view) || !exact(offer,'inCombat,left,maximum,targets') || !integer(offer.left)
-    || ![5,10].includes(offer.maximum) || offer.left > offer.maximum || typeof offer.inCombat !== 'boolean'
+    || !maximum(view,offer.maximum) || offer.left > offer.maximum || typeof offer.inCombat !== 'boolean'
     || offer.inCombat !== Boolean(view.battle && !view.battle.ended) || pools.length !== 1
     || pools[0].left !== offer.left || pools[0].maximum !== offer.maximum
     || !Array.isArray(offer.targets) || offer.targets.length < 1 || offer.targets.some(target => !exact(target,'id,name')

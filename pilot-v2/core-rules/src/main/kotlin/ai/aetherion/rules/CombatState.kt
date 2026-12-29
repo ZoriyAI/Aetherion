@@ -49,6 +49,11 @@ data class DeathTrack(val successes: Int = 0, val failures: Int = 0, val stable:
     }
 }
 
+/**
+ * Immutable combat projection of a domain actor, rebuilt from trusted sheet and runtime facts.
+ * Transient capabilities such as [champion] are inputs to rule policies, not saved class choices or wire permissions.
+ * [actor] owns vitality and slots; condition provenance distinguishes zero-HP unconsciousness from independent effects.
+ */
 data class Combatant(
     val actor: ActorState,
     val ac: ArmorClass,
@@ -64,6 +69,7 @@ data class Combatant(
     internal val unconsciousFromHp: Boolean = actor.hp.value == 0 && !death.dead && Condition.UNCONSCIOUS in conditions,
     val dangerSense: Boolean = false,
     val rage: RageState? = null,
+    val champion: Boolean = false,
 ) {
     init {
         require(movementLeft.isFinite() && movementLeft >= 0)
@@ -76,8 +82,10 @@ data class Combatant(
     /** Exact recorded sources, including independent unconsciousness alongside zero HP. */
     fun recordedConditionInstances(): Set<ConditionInstance> = conditionInstances.toSet()
 
+    /** Identifies unconsciousness caused by zero HP, which healing may remove without ending independent conditions. */
     fun isUnconsciousFromHp(): Boolean = unconsciousFromHp
 
+    /** Returns active sources for a condition, excluding unconsciousness already accounted for by the zero-HP marker. */
     fun instancesOf(type: Condition): Set<ConditionInstance> {
         if (type !in conditions || (type == Condition.UNCONSCIOUS && unconsciousFromHp)) return emptySet()
         return conditionInstances.filter { it.condition == type }.toSet().ifEmpty { setOf(ConditionInstance(type, null, 0)) }
@@ -87,6 +95,7 @@ data class Combatant(
     internal val body get() = form ?: creature?.facts
     val effectiveAc get() = body?.armorClass ?: ac
 
+    /** Replaces vitality atomically and reconciles zero-HP conditions, concentration and incapacitated Rage. */
     internal fun update(
         hp: Int = actor.hp.value,
         maximum: Int = actor.maxHp.value,
@@ -122,6 +131,7 @@ data class Combatant(
         return copy(conditions = if (independent) conditions else conditions - Condition.UNCONSCIOUS, unconsciousFromHp = false)
     }
 
+    /** Applies an already-resolved condition-source set, preserving vitality-derived unconsciousness separately. */
     internal fun changeCondition(condition: Condition, apply: Boolean, active: Set<ConditionInstance>): Combatant {
         val updated = if (apply) conditions + condition else conditions - condition
         val next = copy(
@@ -148,8 +158,16 @@ data class Combatant(
 
 data class TemporaryPart(val entity: EntityId, val component: Component, val expiresAtRound: Int)
 data class Hazard(val placement: Placement, val onEntry: Effect, val source: ActorId)
+
+/** Stable actor and turn identity shared by a test, its reactions and the effect that consumes the result. */
 data class Trigger(val source: ActorId, val target: ActorId, val turn: TurnId)
 data class Reaction(val trigger: Trigger, val nonce: Long, val effect: Effect, val depth: Int, val againstProvoker: Boolean = false)
+
+/**
+ * Complete in-memory rules snapshot for one encounter, including paused reactions and transient test results.
+ * [test] is consumed by health effects; persisted adapters must replay journals rather than retain a spent attack result.
+ * Actor keys and referenced participants are checked here before [CombatEngine] advances the snapshot.
+ */
 data class CombatState(
     val fighters: Map<ActorId, Combatant>,
     val entities: List<WorldEntity> = emptyList(),
@@ -189,8 +207,14 @@ data class CombatState(
             fighters.values.forEach { metric.feet(origin, it.point) }
         }
     }
+
+    /** Projects domain actors and entities only; this is not a complete encounter save or an observer-safe view. */
     fun campaign() = CampaignState(fighters.values.map { it.actor }, entities)
+
+    /** Replaces one actor and reconciles condition-dependent defensive state against the preceding snapshot. */
     internal fun replace(value: Combatant) = copy(fighters = fighters + (value.actor.id to value)).reconcileDefensiveActions(this)
+
+    /** Rebuilds an existing unique entity with components whose expiry is later than the supplied round. */
     fun effectiveItem(entity: EntityId, round: Int) = temporary.filter { it.entity == entity && it.expiresAtRound > round }
         .fold(requireNotNull(entities.singleOrNull { it.id == entity })) { acc, part -> acc.withComponent(part.component) }
 }

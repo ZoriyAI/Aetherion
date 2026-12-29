@@ -41,7 +41,7 @@ internal class CharacterSheetInputReader : JsonDeserializer<CharacterSheetInput>
 internal class LevelGainReader : JsonDeserializer<LevelGain>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): LevelGain = try {
         val node = context.readTree(parser)
-        val optional = setOf("jackOfAllTrades", "bardExpertise", "scholar", "fightingStyle")
+        val optional = setOf("jackOfAllTrades", "bardExpertise", "scholar", "fightingStyle", "third")
         require(node.isObject && node.fieldNames().asSequence().toSet() - optional == setOf("face", "gain"))
         LevelGain(
             node.optionalInt("face"),
@@ -50,6 +50,10 @@ internal class LevelGainReader : JsonDeserializer<LevelGain>() {
             node.get("bardExpertise")?.takeUnless { it.isNull }?.also { require(it.isArray) }?.map { Skill.valueOf(it.text()) },
             node.get("scholar")?.takeUnless { it.isNull }?.let { Skill.valueOf(it.text()) },
             node.get("fightingStyle")?.let { FightingStyle.valueOf(it.text()) },
+            node.get("third")?.let {
+                require(it.isObject)
+                trialJson.treeToValue(it, ThirdLevelGain::class.java)
+            },
         )
     } catch (invalid: IllegalArgumentException) {
         throw JsonMappingException.from(parser, "Invalid advancement choices", invalid)

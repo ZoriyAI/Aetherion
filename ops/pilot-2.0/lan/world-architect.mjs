@@ -221,6 +221,8 @@ function wrongElement(key,name) {
   return false;
 }
 const meanings={
+  MARTIAL_ARTS:'Monk bodily training, not a spell. A Bonus Action Unarmed Strike needs no prior Attack action. Dexterity and Martial Arts die substitutions are separate choices; Martial Arts requires no armor or Shield and being unarmed or wielding only Monk weapons. A local name grants no new attacks, damage type, reach or power.',
+  FLURRY_OF_BLOWS:'Optional two Unarmed Strikes for one Bonus Action and one Focus Point at levels two through nine. No prior Attack action or equipment prerequisite for Flurry payment; Martial Arts substitutions retain their own equipment restrictions. Each strike is chosen separately, never a weapon attack or automatic hit. A local name does not change costs, timing or effects.',
   'spell:fire-bolt':'Ranged fire attack. Keep fire or spark in the name.',
   'spell:eldritch-blast':'Ranged beam of force. A blast, ray or bolt, no new element.',
   'spell:poison-spray':'Ranged poison attack. Retain poison or venom.',

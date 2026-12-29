@@ -3,11 +3,8 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
-import ai.aetherion.rules.Condition
-import ai.aetherion.rules.Effect
 import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Trigger
-import ai.aetherion.rules.payMovement
 import ai.aetherion.rules.spendNonMagicAction
 
 /** ADR-0048: target and resource policy around the existing rules engine. */
@@ -93,12 +90,7 @@ internal class PartyBattleActions(
         Trigger(frame.order.current, frame.order.current, turn(frame)),
     )
 
-    private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame {
-        val actor = frame.order.current
-        val cost = choices.standCost(frame)
-        val state = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.RemoveCondition(Condition.PRONE))
-        return frame.copy(state = state.payMovement(actor, cost))
-    }
+    private fun stand(frame: CampaignBattleFrame): CampaignBattleFrame = frame.stand(combat, choices.speed(frame))
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
 }

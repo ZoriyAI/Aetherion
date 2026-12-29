@@ -30,7 +30,8 @@ internal fun CharacterSheet.rollCheck(
     val faces = mutableListOf<Int>()
     val observed = DicePort { die -> dice.roll(die).also { faces.add(it) } }
     val engine = CombatEngine(catalog, ReviewedBlueprints { error("A character skill check cannot request a world blueprint") }, observed)
-    val modifiers = profile.modifiers(skill, ability).mapIndexed { index, modifier -> ModifierId("sheet-check:$index") to modifier }.toMap()
+    val effects = profile.modifiers(skill, ability) + championCheckModifiers(skill, ability)
+    val modifiers = effects.mapIndexed { index, modifier -> ModifierId("sheet-check:$index") to modifier }.toMap()
     val actor = runtime.toCombatant(this).copy(modifiers = modifiers)
     require(!actor.unableToAct && runtime.currentHp > 0)
     val state = CombatState(mapOf(hero to actor))
