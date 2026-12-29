@@ -66,14 +66,30 @@ internal fun CampaignBattleProfile.martialReactions(sheet: CharacterSheet): List
 internal fun CampaignBattleProfile.martialOptions(sheet: CharacterSheet): Map<BattleOrder, MeleeOption> =
     if (martialArts(sheet)) MonkOptions(this, sheet).forCosts(setOf(MonkCost.ACTION)) else emptyMap()
 
-internal fun CampaignBattleFrame.monkAttacks(sheet: CharacterSheet, profile: CampaignBattleProfile): Map<BattleOrder, MeleeOption> {
-    if (sheet.basis != ClassBasis.MONK || truce || deathSaveDue || passage != null || pendingSneak != null) return emptyMap()
-    val options = MonkOptions(profile, sheet)
-    return options.forCosts(options.rules.legal(state, sheet.hero, flurryOwner == sheet.hero))
-}
+/** Projects the current choices through the same sheet-bound adapter used by [monkStrike] for payment. */
+internal fun CampaignBattleFrame.monkAttacks(sheet: CharacterSheet, profile: CampaignBattleProfile): Map<BattleOrder, MeleeOption> =
+    MonkOptions(profile, sheet).available(this)
 
+/**
+ * Binds one validated sheet and its equipment to [MonkStrikes] by composition.
+ * [available] and [pay] share this rule instance; costs, dice and Attack-action progression remain in core rules.
+ * The adapter is rebuilt for each query or strike and never stores turn authority or changes the journal format.
+ */
 private class MonkOptions(private val profile: CampaignBattleProfile, private val sheet: CharacterSheet) {
-    val rules = MonkStrikes(sheet.level, profile.martialArts(sheet))
+    private val rules = MonkStrikes(sheet.level, profile.martialArts(sheet))
+
+    /** Keeps the campaign's class and pending-decision gates ahead of the core strike-cost calculation. */
+    fun available(frame: CampaignBattleFrame): Map<BattleOrder, MeleeOption> = with(frame) {
+        if (sheet.basis != ClassBasis.MONK || truce || deathSaveDue || passage != null || pendingSneak != null) {
+            emptyMap()
+        } else {
+            forCosts(rules.legal(state, sheet.hero, flurryOwner == sheet.hero))
+        }
+    }
+
+    /** Delegates payment to the rule instance that supplied this strike's available choices. */
+    fun pay(frame: CampaignBattleFrame, cost: MonkCost, combat: CombatEngine, trigger: Trigger) =
+        rules.pay(frame.state, sheet.hero, frame.flurryOwner == sheet.hero, cost, combat, trigger)
 
     fun forCosts(costs: Set<MonkCost>): Map<BattleOrder, MeleeOption> = buildMap {
         for ((order, choice) in monkChoices) {
@@ -109,6 +125,7 @@ private class MonkOptions(private val profile: CampaignBattleProfile, private va
     }
 }
 
+/** Validates the chosen option and pays through one [MonkOptions] binding before rolling and resolving the hit. */
 internal fun CampaignBattleFrame.monkStrike(
     sheet: CharacterSheet,
     profile: CampaignBattleProfile,
@@ -118,11 +135,11 @@ internal fun CampaignBattleFrame.monkStrike(
 ): CampaignBattleFrame {
     val actor = sheet.hero
     require(order.current == actor && next == actor && canReachForStrike(actor, target))
-    val attack = monkAttacks(sheet, profile).getValue(key).copy(sight = state.lines.getValue(actor to target))
+    val options = MonkOptions(profile, sheet)
+    val attack = options.available(this).getValue(key).copy(sight = state.lines.getValue(actor to target))
     val trigger = Trigger(actor, target, TurnId("battle-${order.round}-${order.index}"))
     val cost = monkChoices.getValue(key).cost
-    val rules = MonkStrikes(sheet.level, profile.martialArts(sheet))
-    val paid = rules.pay(state, actor, flurryOwner == actor, cost, combat, trigger)
+    val paid = options.pay(this, cost, combat, trigger)
     val rolled = combat.apply(CampaignBattleArmor.apply(paid, sheet), trigger, Effect.AttackRoll(attack.attackBonus, attack.sight))
     val updated = copy(state = rolled, flurryOwner = actor.takeIf { cost == MonkCost.FLURRY })
     return WeaponHit(trigger, attack).resolve(updated, combat, sheet, null)

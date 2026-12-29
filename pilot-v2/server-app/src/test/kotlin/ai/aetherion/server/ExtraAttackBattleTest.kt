@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 
 /** Exercises shared party/duel entry points with validated earned level-five sheets and deterministic misses. */
@@ -69,16 +70,17 @@ internal class ExtraAttackBattleTest : ExtraAttackBattleFixture() {
         assertTrue(faces.isEmpty())
     }
 
-    @Test
-    fun partyMonkMaySwitchFromMartialArtsToOrdinaryStrikeWithoutAnotherAction() {
+    @ParameterizedTest
+    @CsvSource("ART_DEX_DIE,STRIKE", "STRIKE,ART_STR_DIE")
+    fun partyMonkMaySwitchBetweenMartialArtsAndOrdinaryStrikeWithoutAnotherAction(firstKind: String, secondKind: String) {
         val sheet = fifth(ClassBasis.MONK)
         val actions = actions(sheet)
         faces.addAll(listOf(1, 1))
-        val first = actions.apply(frame(sheet), "ART_DEX_DIE:${firstResident.raw}")
+        val first = actions.apply(frame(sheet), "$firstKind:${firstResident.raw}")
         assertEquals(listOf(20), thrown)
         assertTrue("STRIKE:${secondResident.raw}" in actions.legal(first))
         assertTrue("ART_STR_DIE:${secondResident.raw}" in actions.legal(first))
-        val second = actions.apply(first, "STRIKE:${secondResident.raw}")
+        val second = actions.apply(first, "$secondKind:${secondResident.raw}")
         assertEquals(0, left(second, Pool.ACTION))
         assertFalse(actions.legal(second).any { it.startsWith("ART_") || it.startsWith("STRIKE:") })
         assertEquals(1, left(second, Pool.BONUS_ACTION))
