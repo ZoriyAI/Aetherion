@@ -60,7 +60,10 @@ function finaleConsent(parent,env,f) {
   const {add,field,button} = formKit(document,t,values);
   const form = add(parent,'form'); form.id = 'finale-sign-form'; form.setAttribute('data-form','finale-sign');
   if (f.stage === 'CLOSE') {
-    const input = field(form,'words','finaleWords',{required:false,maxLength:200});
+    // Wrap long memories visually. Newlines still fail the single-line wire contract.
+    const input = field(form,'words','finaleWords',{type:'textarea',required:false,maxLength:200});
+    input.rows=4;
+    input.wrap='soft';
     const counter = add(form,'p',String(input.value.length)+' / 200','hint'); counter.id = 'finale-words-counter';
     counter.setAttribute('data-finale-counter','');
     add(form,'p',t('finaleWordsHelp'),'hint').id = 'finale-words-help';

@@ -118,6 +118,17 @@ function dictationEditor(input,box,words,valid,view,recordAgain) {
   return editor;
 }
 
+// The paper scrolls independently of the bottom actions. Reveal only the newly
+// inserted corrections, without focusing the field or opening the keyboard.
+function revealCorrections({box,undo,retake}) {
+  const sheet=box.closest?.('#campaign-sheet');
+  if (!sheet || undo.hidden || retake.hidden) return;
+  const viewport=sheet.getBoundingClientRect();
+  const first=undo.getBoundingClientRect(),last=retake.getBoundingClientRect();
+  const bottom=Math.max(first.bottom,last.bottom);
+  if (bottom>viewport.bottom) sheet.scrollTop+=Math.ceil(bottom-viewport.bottom)+12;
+}
+
 function microphone(input, audio, headers, words, valid, view) {
   const {box,button,status}=controls(input.form,'record');
   input.parentElement.after(box);
@@ -133,6 +144,7 @@ function microphone(input, audio, headers, words, valid, view) {
     editor.retake.disabled=['micWaiting','micLive','micDecode'].includes(key);
     abort.hidden=!['micWaiting','micLive','micDecode'].includes(key);
     status.textContent=key?words[key]:'';
+    if (key==='micReady' && editor.editable()) revealCorrections(editor);
   };
   update('');
   function record(series=null) {
@@ -205,7 +217,7 @@ export function tableVoice(document,host,client,state) {
       && !client.fault && !state.review && client.view===view && identity()===key;
     const headers={'X-Table-View':[client.gameId??'-',view?.revision??0,view?.seat??'-'].join('/'),
       'X-Speech-Locale':state.locale==='RU'?'ru-RU':'en-US'};
-    for (const field of sheet.querySelectorAll('textarea[name=premise],textarea[name=words],#finale-sign-form input[name=words]')) {
+    for (const field of sheet.querySelectorAll('textarea[name=premise],textarea[name=words]')) {
       if (mode==='local') microphones.push(microphone(field,audio,headers,words,valid,view));
       else {
         const hint=element(field.form,'small',words.dictation);

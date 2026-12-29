@@ -52,7 +52,9 @@ for(const locale of ['RU','EN']){
     for(const name of ['kind','next','classSkills','strength','goldCp'])assert.equal(byName(sheet,name),undefined);
     assert.equal(byText(actions,words[locale].CONTINUE),undefined);assert.equal(byText(actions,words[locale].refresh),undefined);
     const form=byAttr(sheet,'data-form','finale-sign'),input=byName(form,'words');
-    assert.equal(input.required,false);assert.equal(input.maxLength,200);assert.equal(input.tagName,'input');
+    assert.equal(input.required,false);assert.equal(input.maxLength,200);assert.equal(input.tagName,'textarea');
+    assert.equal(input.rows,4);
+    assert.equal(input.wrap,'soft');
     assert.equal(byAttr(actions,'data-action','finale-sign').attributes.form,form.id);
     assert.deepEqual(actions.children.map(n=>n.textContent),[words[locale].finaleSign,words[locale].finaleDecline]);
     assert.equal(byAttr(form,'data-finale-counter','').textContent,'0 / 200');
