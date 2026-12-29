@@ -31,9 +31,10 @@ internal class WorldTermsTest {
 
     @Test
     fun `allowlist is closed and accepts all agreed stable identities`() {
-        assertEquals(96, WorldTermKeys.allowed.size)
+        assertEquals(97, WorldTermKeys.allowed.size)
         assertEquals(38, WorldTermKeys.allowed.count { it.startsWith("weapon:") })
-        assertEquals(7, WorldTermKeys.allowed.count { it.startsWith("spell:") })
+        assertTrue("spell:hellish-rebuke" in WorldTermKeys.allowed)
+        assertEquals(8, WorldTermKeys.allowed.count { it.startsWith("spell:") })
         val names = WorldTermKeys.allowed.associateWith { "Имя мира" }
         val terms = WorldTerms("RU", names)
         assertEquals(terms, readWorldTerms(trialJson.valueToTree(terms)))
@@ -85,7 +86,8 @@ internal class WorldTermsTest {
         val quiet = company.narrationGroup(line.copy(words = "Что видно вокруг?"))
         assertEquals(setOf("classWIZARD"), quiet.worldTerms?.names?.keys)
         assertTrue(requireNotNull(company.architectGroup().worldTerms).names.size <= 16)
-        assertEquals(96, company.worldTerms?.names?.size)
+        assertEquals(terms.names, company.worldTerms?.names)
+        assertEquals(97, company.worldTerms?.names?.size)
         assertEquals(group, group.narrationGroup(line))
     }
 }

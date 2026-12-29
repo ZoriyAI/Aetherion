@@ -113,9 +113,12 @@ data class PassageProgress internal constructor(
     val nextOption: Int = 0,
     val stopped: Boolean = false,
     val pendingSneak: PassageSneak? = null,
+    val pendingDamage: Trigger? = null,
 ) {
     val completed get() = cursor == order.steps.size
-    val waitingFor get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target
+    val waitingFor
+        get() = pendingSneak?.trigger?.source ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target
+            ?: pendingDamage?.target
 
     /** Retain the suspended route while the trusted caller scopes temporary test modifiers. */
     fun withState(next: CombatState): PassageProgress {

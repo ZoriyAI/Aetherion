@@ -143,6 +143,7 @@ export function validateCampaignView(view) {
   if (view.phase !== 'PLAY') validateWindView(view);
   validateSceneAdditions(view);
   validateGroupView(view);
+  validateRebukeView(view);
   validateSneakView(view);
   validateGearView(view);
   validateTrainingView(view);
@@ -314,6 +315,35 @@ function validateSpellSave(battle, grouped) {
     || battle.hit !== null || !Number.isSafeInteger(battle.damage) || battle.damage < 0
     || save.success && battle.damage !== 0) throw Error('INVALID_RESPONSE');
 }
+const rebukeOrders = ['HELLISH_REBUKE','DECLINE_REBUKE'];
+const exactRebuke = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).sort().join(',') === keys;
+function rebukeTarget(view, id) {
+  return view.battle?.members ? residentIds.includes(id) && view.battle.members.some(member => member.id === id)
+    : id === 'npc';
+}
+// Server legal choices own eligibility. The phone checks the complete projected window.
+export function rebukeWindow(view) {
+  const battle = view?.battle, offer = battle?.rebuke;
+  return view?.phase === 'PLAY' && battle && !battle.ended && battle.reaction === true && battle.next === view.seat
+    && !Object.hasOwn(battle,'rebukeResult') && !Object.hasOwn(battle,'spellSave')
+    && exactRebuke(offer,'attacker,damage,dc') && rebukeTarget(view,offer.attacker)
+    && Number.isSafeInteger(offer.damage) && offer.damage > 0 && Number.isSafeInteger(offer.dc) && offer.dc > 0
+    && Array.isArray(battle.legal) && battle.legal.length === 2 && rebukeOrders.every(order => battle.legal.includes(order));
+}
+function validateRebukeView(view) {
+  const battle = view.battle;
+  if (!battle) return;
+  if ((Object.hasOwn(battle,'rebuke') || battle.legal?.some(order => rebukeOrders.includes(order)))
+    && !rebukeWindow(view)) throw Error('INVALID_RESPONSE');
+  if (!Object.hasOwn(battle,'rebukeResult')) return;
+  const result = battle.rebukeResult;
+  if (view.phase !== 'PLAY' || Object.hasOwn(battle,'rebuke') || Object.hasOwn(battle,'spellSave')
+    || !exactRebuke(result,'automaticFailure,damage,dc,success,target')
+    || !rebukeTarget(view,result.target) || !Number.isSafeInteger(result.dc) || result.dc <= 0
+    || !Number.isSafeInteger(result.damage) || result.damage < 0 || typeof result.success !== 'boolean'
+    || typeof result.automaticFailure !== 'boolean' || result.automaticFailure && result.success) throw Error('INVALID_RESPONSE');
+}
 export function spellList(value) {
   return Array.isArray(value) && value.every(id => typeof id === 'string' && /^spell:[a-z]+(?:-[a-z]+)*$/.test(id))
     && new Set(value).size === value.length;
@@ -335,7 +365,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND','ACTION_SURGE','LAY_ON_HANDS','BARDIC_INSPIRATION'];
-const battleOrders = [...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const battleOrders = [...rebukeOrders,...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

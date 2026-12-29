@@ -117,3 +117,26 @@ test('a failed local worker surfaces failure and permits explicit retry without 
   const [,mime]=await send();assert.equal(mime,'audio/wav');assert.equal(sent.length,2);
   assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].text,actionSpeech(view,'EN'));
 });
+
+for (const locale of ['RU','EN']) test(locale+' old worlds speak the actual reaction result and never the stale opening',()=>{
+  const world={opening:'STALE OPENING'};
+  const pending={phase:'PLAY',world,battle:{reaction:true,rebuke:{attacker:'resident:opening',dc:13,damage:1}}};
+  assert.equal(sharedNarration(pending,locale),'');
+  const battle={reaction:false,rebukeResult:{target:'resident:opening',dc:13,success:true,automaticFailure:false,damage:3}};
+  const view={phase:'PLAY',world,battle,company:{heroes:[]}};
+  const spoken=locale==='RU'?'Адское возмездие. Цель прошла спасбросок. Половина урона огнём — 3.':
+    'Hellish Rebuke. The target made the save. Half Fire damage — 3.';
+  assert.equal(sharedNarration(view,locale),spoken);
+  assert.equal(sharedNarration({...view,phase:'HANDOFF'},locale),'');
+  assert.equal(sharedNarration({...view,battle:{...battle,rebukeResult:{damage:-7}}},locale),'');
+  assert.equal(sharedNarration({...view,battle:{...battle,rebukeResult:{...battle.rebukeResult,automaticFailure:true}}},locale),'');
+  assert.equal(sharedNarration({...view,battle:{...battle,rebuke:pending.battle.rebuke}},locale),'');
+  const declined={...view,battle:{reaction:false,ended:false,next:'npc'},answer:null};
+  assert.equal(sharedNarration(declined,locale),'');
+  const stale={...publicView(locale),battle};
+  assert.equal(actionSpeech(stale,locale),'');
+  assert.equal(sharedNarration(stale,locale),'');
+  assert.equal(actionSpeech({...stale,battle:pending.battle},locale),'');
+  const next={kind:'SCENE',reply:'NEW EVENT',development:'NEAR THE WELL'};
+  assert.equal(sharedNarration({...view,answer:next,recent:[{gm:next}]},locale),'NEW EVENT NEAR THE WELL');
+});

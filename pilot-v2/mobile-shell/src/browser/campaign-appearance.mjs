@@ -1,5 +1,6 @@
 // Same public presentation on the phone and on the server-side speech channel.
 // Only the JVM supplies actionTerm, never a selected button or a line of speech.
+import {spellWords} from './campaign-spellwords.mjs';
 const alphabet={RU:/^[А-Яа-яЁё .,;:!?«»„“”'’()—–-]+$/u, EN:/^[A-Za-z .,;:!?“”'’()—–-]+$/u};
 function validLine(value,language) {
   return typeof value==='string' && value.length>=12 && value.length<=132 && value.trim()===value
@@ -34,9 +35,28 @@ export function showAction(parent,env) {
   add(block,'p',appearance.text);
 }
 
+function rebukeSpeech(view,locale,action) {
+  if(view?.phase!=='PLAY' || view.finale || !Object.hasOwn(alphabet,locale) || view.battle?.rebuke)return null;
+  // Older worlds have no presentation entry for this spell. A fresh typed result still has an unambiguous name.
+  const unlabelled=view.actionTerm==null && !view.answer && !view.pending && !view.activity && !view.plan;
+  if(!unlabelled && view.actionTerm!=='spell:hellish-rebuke')return null;
+  const result=view.battle?.rebukeResult;
+  if(!result || typeof result.success!=='boolean' || typeof result.automaticFailure!=='boolean' ||
+    (result.success && result.automaticFailure) || !Number.isSafeInteger(result.damage) || result.damage<0)return null;
+  const ru=locale==='RU',name=action?.name??spellWords[locale]['spell:hellish-rebuke'];
+  const description=name+'.'+(action?' '+action.text:'');
+  const outcome=result.success?(ru?' Цель прошла спасбросок. Половина урона огнём — ':' The target made the save. Half Fire damage — ')
+    :result.automaticFailure?(ru?' Цель автоматически провалила спасбросок. Урон огнём — ':' The target automatically failed the save. Fire damage — ')
+    :(ru?' Цель провалила спасбросок. Урон огнём — ':' The target failed the save. Fire damage — ');
+  return description+outcome+result.damage+'.';
+}
+
 // Read the *resolved* public result only. No private sheet, raw die faces or hidden target stats.
 export function actionSpeech(view,locale) {
+  if(view?.battle?.rebuke || (view?.battle?.rebukeResult && view.actionTerm!=null && view.actionTerm!=='spell:hellish-rebuke'))return '';
   const action=actionDescription(view,locale);
+  const rebuke=rebukeSpeech(view,locale,action);
+  if(rebuke!==null)return rebuke;
   const canDescribeCheck=view?.phase==='PLAY' && !view.finale && view.lastRoll && !view.plan &&
     view.company?.worldTerms?.locale!==locale && Object.hasOwn(alphabet,locale) && typeof view.actionTerm==='string';
   if(!action && !canDescribeCheck)return '';
@@ -52,7 +72,7 @@ export function actionSpeech(view,locale) {
     return (description+' '+(view.lastRoll.success?(ru?'Успех. ':'Success. '):(ru?'Неудача. ':'Failure. '))+latest.reply+consequence).trim();
   }
   const battle=view.battle;
-  if(!battle || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)))return description;
+  if(!battle || view.actionTerm==='spell:hellish-rebuke' || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)))return description;
   const healing=['spell:healing-word','spell:cure-wounds'].includes(view.actionTerm);
   if(healing && Number.isSafeInteger(battle.healed))return description+(ru?' Восстановлено хитов — ':' Hit points restored — ')+battle.healed+'.';
   if(battle.spellSave?.success===true)return description+(ru?' Цель прошла спасбросок.':' The target made the save.');

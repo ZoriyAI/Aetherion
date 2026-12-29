@@ -37,11 +37,17 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
 
     private fun matchesCasting(facts: SpellFacts, spell: CampaignSpell): Boolean {
         val word = spell == CampaignSpell.HEALING_WORD
-        val timing = if (word) SpellCastTiming.BonusAction else SpellCastTiming.Action
         val components = if (word) setOf(SpellComponent.V) else setOf(SpellComponent.V, SpellComponent.S)
-        return facts.circle == (if (word || spell == CampaignSpell.MAGIC_MISSILE) 1 else 0) &&
-            facts.parsedCastingTime()?.timing == timing &&
+        val leveled = spell in setOf(CampaignSpell.HEALING_WORD, CampaignSpell.MAGIC_MISSILE, CampaignSpell.HELLISH_REBUKE)
+        return facts.circle == (if (leveled) 1 else 0) &&
+            facts.parsedCastingTime()?.timing == timing(spell) &&
             facts.components == components
+    }
+
+    private fun timing(spell: CampaignSpell): SpellCastTiming = when (spell) {
+        CampaignSpell.HEALING_WORD -> SpellCastTiming.BonusAction
+        CampaignSpell.HELLISH_REBUKE -> SpellCastTiming.Reaction(null)
+        else -> SpellCastTiming.Action
     }
 
     fun modifier(sheet: CharacterSheet): Int = sheet.abilityModifier(
@@ -56,6 +62,7 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
     private fun classes(spell: CampaignSpell): Set<SpellClass> = when (spell) {
         CampaignSpell.HEALING_WORD -> setOf(SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID)
         CampaignSpell.ELDRITCH_BLAST -> setOf(SpellClass.WARLOCK)
+        CampaignSpell.HELLISH_REBUKE -> setOf(SpellClass.WARLOCK)
         CampaignSpell.POISON_SPRAY -> setOf(SpellClass.DRUID, SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD)
         CampaignSpell.SACRED_FLAME -> setOf(SpellClass.CLERIC)
         CampaignSpell.FIRE_BOLT -> setOf(SpellClass.SORCERER, SpellClass.WIZARD)

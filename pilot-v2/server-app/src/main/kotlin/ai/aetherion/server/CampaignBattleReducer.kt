@@ -45,9 +45,11 @@ internal class CampaignBattleReducer(
     }
 
     private fun resolveOther(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
-        in martialReactionOrders -> motion.answer(frame, order)
+        BattleOrder.HELLISH_REBUKE, BattleOrder.DECLINE_REBUKE -> frame.answerRebuke(sheet, order.name, profile.casting, combat)
         in monkChoices -> frame.monkStrike(sheet, profile, combat, profile.npc, order)
-        BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H, BattleOrder.DECLINE -> motion.answer(frame, order)
+        in martialReactionOrders, BattleOrder.ACCEPT, BattleOrder.ACCEPT_WEAPON, BattleOrder.ACCEPT_WEAPON_2H,
+        BattleOrder.DECLINE,
+        -> motion.answer(frame, order)
         BattleOrder.SNEAK_ATTACK, BattleOrder.SKIP_SNEAK -> {
             val use = order == BattleOrder.SNEAK_ATTACK
             if (requireNotNull(frame.pendingSneak).opportunity) motion.finishSneak(frame, use) else frame.finishStrike(sheet, combat, use)
@@ -73,7 +75,8 @@ internal class CampaignBattleReducer(
             Effect.AttackRoll(option.attackBonus, option.sight),
         )
         val sneak = if (order == BattleOrder.STRIKE) null else frame.sneakCandidate(profile, sheet, emptySet())
-        return WeaponHit(trigger, option).resolve(frame.copy(state = attack), combat, sheet, sneak)
+        val hit = WeaponHit(trigger, option).resolve(frame.copy(state = attack), combat, sheet, sneak)
+        return if (attacker == profile.npc) hit.afterHostileHit(trigger, sheet, profile.casting) else hit
     }
 
     private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(

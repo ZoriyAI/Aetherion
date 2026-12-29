@@ -18,7 +18,7 @@ function candidate() {
     const {title,path,hook}=bylinaRoles('RU').find(r=>r.basis===basis);
     return [basis,{title,path,hook}];
   }));
-  return {roles,names:Object.fromEntries(keys.map(k=>[k,bylinaNames('RU')[k]]))};
+  return {roles,names:Object.fromEntries(keys.map(k=>[k,k==='spell:hellish-rebuke'?'Огненное возмездие':bylinaNames('RU')[k]]))};
 }
 const finish=(object,finish_reason='stop')=>Response.json({choices:[{message:{content:JSON.stringify(object)},finish_reason}]});
 
@@ -66,7 +66,7 @@ test('local planner requests public titles, never forwards the premise, and bind
   assert.equal(result.mode,'model');assert.equal(result.sourceStatus,'online');
   assert.deepEqual(result.sources,[{title:'Село',url:'https://ru.wikipedia.org/?curid=2'}]);
   assert.equal(result.worldTerms.lore.BARD.pageId,2);assert.equal(Object.keys(result.worldTerms.lore).length,1);
-  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,86);
+  assert.equal(result.roles.length,12);assert.equal(Object.keys(result.worldTerms.names).length,87);
 });
 test('disabled research makes only one local call and creates no campaign',async()=>{
   let calls=0;
@@ -320,4 +320,26 @@ test('an optional patron cannot demand service from a player in the role descrip
     }});
   const value=await render(token,req('Наш собственный мир'),signal());
   assert.equal(repaired,1);assert.match(value.roles.find(r=>r.basis==='WARLOCK').hook,/огням/iu);
+});
+
+for(const locale of ['RU','EN'])test(locale+' new reaction vocabulary carries its effect and repairs a changed damage type',async()=>{
+  const id='spell:hellish-rebuke',good=locale==='RU'?'Огненное возмездие':'Ember Reprisal';let calls=0;
+  const raw=locale==='RU'?candidate():{
+    roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
+    names:Object.fromEntries(keys.map(key=>[key,key===id?good:bylinaNames('EN')[key]])),
+  };
+  raw.names[id]=locale==='RU'?'Ледяное возмездие':'Frost Reprisal';
+  const design=prepare(async(_url,init)=>{
+    calls++;const payload=JSON.parse(init.body),data=JSON.parse(payload.messages[1].content);
+    assert.match(data.meanings[id],/visible attacker within 60 feet/);
+    assert.match(data.meanings[id],/Dexterity save against 2d10 Fire damage, half on success/);
+    assert.match(data.meanings[id],/declining spends neither/);
+    if(calls===1){assert.ok(payload.response_format.json_schema.schema.properties.names.required.includes(id));return finish(raw);}
+    assert.deepEqual(payload.response_format.json_schema.schema.properties.names.required,[id]);
+    assert.equal(data.invalidFields.names[id],'PRESERVE_EFFECT');
+    return finish({roles:{},names:{[id]:good}});
+  },false);
+  const result=await design(token,req(locale==='RU'?'Город речных мастерских':'A city of river workshops',locale),signal());
+  assert.equal(calls,2);assert.equal(result.worldTerms.names[id],good);
+  assert.equal(raw.names[id],locale==='RU'?'Ледяное возмездие':'Frost Reprisal');
 });

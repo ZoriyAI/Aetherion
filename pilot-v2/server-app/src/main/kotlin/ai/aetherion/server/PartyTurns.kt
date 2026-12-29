@@ -46,7 +46,7 @@ internal class PartyTurns(
         val mover = frame.order.current
         if (mover in sheets || frame.state.fighters.getValue(mover).actor.hp.value > 0) return frame
         if (frame.waitingForCombatChoice() || outcome(frame) != null) return frame
-        return advance(frame, dice).copy(hit = frame.hit, damage = frame.damage)
+        return advance(frame, dice).copy(hit = frame.hit, damage = frame.damage, rebukeResult = frame.rebukeResult)
     }
 
     fun advance(frame: CampaignBattleFrame, dice: DicePort): CampaignBattleFrame {
@@ -83,4 +83,4 @@ internal class PartyTurns(
 }
 
 internal fun CampaignBattleFrame.waitingForCombatChoice() =
-    pendingBardic != null || pendingSneak != null || state.window != null || state.awaitingConcentration != null
+    pendingBardic != null || pendingSneak != null || reacting || state.awaitingConcentration != null

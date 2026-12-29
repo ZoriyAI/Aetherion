@@ -23,6 +23,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
     val missiles = CampaignMagicMissile(this)
+    val rebuke: HellishRebuke = HellishRebuke(catalog)
     private val commonerDex by lazy {
         val baseline = CampaignCommonerBaselinePolicy.read(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY))
         Math.floorDiv(baseline.dexterity - 10, 2)
@@ -37,7 +38,8 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         target: ActorId,
         enemies: Set<ActorId>,
         circle: Int = 1,
-    ): Boolean = spell in sheet.spells &&
+    ): Boolean = spell.resolution != SpellResolution.REBUKE &&
+        spell in sheet.spells &&
         headers.admitted(spell, sheet.basis) &&
         frameReady(sheet, frame) &&
         casterReady(spell, sheet, frame) &&
@@ -58,7 +60,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         return !caster.unableToAct &&
             !caster.death.dead &&
             !sheet.armorProfile.untrainedArmor &&
-            (caster.resources[Resource(pool(spell))]?.left ?: 0) > 0
+            (caster.resources[Resource(spell.pool())]?.left ?: 0) > 0
     }
 
     private fun paymentReady(
@@ -72,10 +74,8 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         SpellResolution.HEAL -> canSpendSlot(sheet, frame, 1)
         SpellResolution.RANGED_ATTACK -> targets.freeHand(sheet) && targets.opposition(sheet, frame, target, enemies)
         SpellResolution.DARTS -> targets.freeHand(sheet) && canSpendSlot(sheet, frame, circle)
-        SpellResolution.DEX_SAVE -> {
-            val recipient = frame.state.fighters.getValue(target)
-            targets.freeHand(sheet) && recipient.form == null && recipient.creature == null
-        }
+        SpellResolution.DEX_SAVE -> targets.freeHand(sheet) && targets.commoner(frame, target)
+        SpellResolution.REBUKE -> false
     }
 
     private fun canSpendSlot(sheet: CharacterSheet, frame: CampaignBattleFrame, circle: Int): Boolean =
@@ -97,12 +97,13 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         require(available(spell, sheet, frame, target, enemies))
         val trigger = Trigger(sheet.hero, target, TurnId("battle-${frame.order.round}-${frame.order.index}"))
         val payer = trigger.copy(target = sheet.hero)
-        val paid = frame.copy(state = combat.apply(frame.state, payer, Effect.SpendResource(Resource(pool(spell)))))
+        val paid = frame.copy(state = combat.apply(frame.state, payer, Effect.SpendResource(Resource(spell.pool()))))
         return when (spell.resolution) {
             SpellResolution.HEAL -> heal(sheet, paid, trigger, combat)
             SpellResolution.RANGED_ATTACK -> bolt(sheet, paid, trigger, enemies, combat, spell)
             SpellResolution.DEX_SAVE -> flame(sheet, paid, trigger, combat)
             SpellResolution.DARTS -> error("Magic Missile requires a slot and dart allocation")
+            SpellResolution.REBUKE -> error("Hellish Rebuke requires a damage reaction")
         }
     }
 
@@ -142,11 +143,12 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         }
         return frame.copy(state = result, hit = null, damage = result.impact?.taken ?: 0, healed = null, spellSave = save)
     }
+}
 
-    private fun pool(spell: CampaignSpell): Pool = when (spell.resolution) {
-        SpellResolution.HEAL -> Pool.BONUS_ACTION
-        SpellResolution.RANGED_ATTACK, SpellResolution.DEX_SAVE, SpellResolution.DARTS -> Pool.ACTION
-    }
+private fun CampaignSpell.pool(): Pool = when (resolution) {
+    SpellResolution.HEAL -> Pool.BONUS_ACTION
+    SpellResolution.RANGED_ATTACK, SpellResolution.DEX_SAVE, SpellResolution.DARTS -> Pool.ACTION
+    SpellResolution.REBUKE -> Pool.REACTION
 }
 
 private fun CampaignSpell.strike(): WeaponStrike {
@@ -157,6 +159,7 @@ private fun CampaignSpell.strike(): WeaponStrike {
         CampaignSpell.SACRED_FLAME -> DamageType.RADIANT to 8
         CampaignSpell.HEALING_WORD -> error("Healing Word is not a damage effect")
         CampaignSpell.MAGIC_MISSILE -> error("Magic Missile resolves individual darts")
+        CampaignSpell.HELLISH_REBUKE -> error("Hellish Rebuke resolves its damage reaction separately")
     }
     return WeaponStrike(type, DamageDice(DiceCount(1), DieSides(sides)), null)
 }

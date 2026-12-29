@@ -15,7 +15,7 @@ internal class CampaignBattleMovement(
     private val profile: CampaignBattleProfile,
     private val combat: CombatEngine,
 ) {
-    private val passage = PassageEngine(combat)
+    private val passage = PassageEngine(combat, rebukeResponders(listOf(sheet)))
 
     fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val actor = frame.order.current
@@ -66,12 +66,14 @@ internal class CampaignBattleMovement(
     }
 
     fun concentration(frame: CampaignBattleFrame): CampaignBattleFrame {
-        val actor = requireNotNull(frame.state.awaitingConcentration).target
+        val trigger = requireNotNull(frame.state.awaitingConcentration)
+        val actor = trigger.target
         require(actor == sheet.hero)
         val bonus = sheet.savingThrowBonus(CheckAbility.CON)
         val progress = frame.passage
         if (progress != null) return finish(frame, passage.concentration(progress, actor, frame.state.version, bonus))
-        return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus))
+        val saved = frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus))
+        return if (trigger.source == profile.npc) saved.afterHostileHit(trigger, sheet, profile.casting) else saved
     }
 
     fun destination(frame: CampaignBattleFrame, order: BattleOrder): Point3 {
@@ -94,7 +96,7 @@ internal class CampaignBattleMovement(
             hit = null,
             damage = null,
             pendingSneak = progress.sneakDecision(),
-        )
+        ).checkPassageDamage(sheet, profile.casting, passage)
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")

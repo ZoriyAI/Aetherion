@@ -13,7 +13,7 @@ import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
 import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
-import {validateCampaignView,spellList,battleOrder,speechProjection,promptLocaleInput,promptLocaleDecision,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
+import {validateCampaignView,spellList,battleOrder,rebukeWindow,speechProjection,promptLocaleInput,promptLocaleDecision,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
@@ -27,10 +27,11 @@ const rallyInput = value => value && typeof value === 'object' && !Array.isArray
 const validGameId = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 const objectInput = value => value && typeof value === 'object' && !Array.isArray(value);
 const battleInput = value => objectInput(value) && Object.keys(value).join(',') === 'order'
-  && battleOrder(value.order) && !value.order.startsWith('ACCEPT') && value.order !== 'DECLINE';
+  && battleOrder(value.order) && !value.order.startsWith('ACCEPT') && !['DECLINE','HELLISH_REBUKE','DECLINE_REBUKE'].includes(value.order);
 function reactionOrder(value) {
   if (!objectInput(value) || typeof value.accept !== 'boolean') return null;
   const keys = Object.keys(value).sort().join(',');
+  if (keys === 'accept,spell') return value.spell === 'spell:hellish-rebuke' ? (value.accept ? 'HELLISH_REBUKE' : 'DECLINE_REBUKE') : null;
   if (keys === 'accept,martial') return value.accept && martialReaction(value.martial) ? value.martial : null;
   if (keys === 'accept') return value.accept ? 'ACCEPT' : 'DECLINE';
   if (!value.accept || value.weapon !== true) return null;
@@ -47,6 +48,7 @@ function legalBattleCommand(view,verb,input) {
   if (view?.phase !== 'PLAY' || !battle || battle.ended || battle.next !== view.seat) return false;
   if (verb === 'BATTLE') return !battle.reaction && battleInput(input) && battle.legal.includes(input.order);
   const order = reactionOrder(input);
+  if (Object.hasOwn(input ?? {},'spell') && !rebukeWindow(view)) return false;
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {

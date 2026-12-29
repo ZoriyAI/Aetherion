@@ -61,7 +61,7 @@ internal fun CampaignBattleFrame.influence(
 
 internal fun CampaignBattleFrame.afterOrder(key: String): CampaignBattleFrame {
     val nonHostile = setOf(
-        "END_TURN", "STAND", "APPROACH", "RETREAT", "DISENGAGE", "DASH", "DODGE", "DECLINE", "CURE", "HEALING_WORD",
+        "END_TURN", "STAND", "APPROACH", "RETREAT", "DISENGAGE", "DASH", "DODGE", "DECLINE", "DECLINE_REBUKE", "CURE", "HEALING_WORD",
         "SECOND_WIND", "ACTION_SURGE", "LAY_ON_HANDS",
     )
     return if (willing.isEmpty() || key.substringBefore(':') in nonHostile) this else copy(willing = emptySet())

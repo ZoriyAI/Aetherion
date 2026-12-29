@@ -2,6 +2,8 @@ const ruHealingCost = '1 бонусное действие + 1 ячейка за
 const enHealingCost = '1 Bonus Action + 1 level-1 spell slot. Speech is required; no free hand is needed.';
 const ruCantripCost = '1 действие. Ячейка не расходуется. Нужны речь и свободная рука.';
 const enCantripCost = '1 action. No spell slot spent. Speech and a free hand are required.';
+const ruRebukeCost = '1 реакция + 1 ячейка договора 1-го круга. Нужны речь и свободная рука. Отказ не расходует реакцию или ячейку.';
+const enRebukeCost = '1 Reaction + 1 level-1 Pact Magic slot. Speech and a free hand are required. Declining spends neither the Reaction nor the slot.';
 export const spellWords = {
   RU: {
     referenceCards:'Справка по оружию и заклинаниям',
@@ -13,6 +15,9 @@ export const spellWords = {
     'spell:eldritch-blast':'Потусторонний разряд', ELDRITCH_BLAST:'Потусторонний разряд',
     'spell:poison-spray':'Ядовитые брызги', POISON_SPRAY:'Ядовитые брызги',
     'spell:sacred-flame':'Священное пламя', SACRED_FLAME:'Священное пламя',
+    'spell:hellish-rebuke':'Адское возмездие', HELLISH_REBUKE:'Адское возмездие',
+    'spell:hellish-rebukeCost':ruRebukeCost, HELLISH_REBUKECost:ruRebukeCost,
+    HELLISH_REBUKEHelp:'Подготовьте заклинание заранее. Когда видимое существо в пределах 60 футов наносит вам урон, можно ответить реакцией. Цель — именно причинившее урон существо. Оно делает спасбросок Ловкости: при провале получает 2к10 урона огнём, при успехе — половину. Полученный вами урон не отменяется. На 1-м уровне у колдуна 1 ячейка договора, на 2-м — 2; короткий или долгий отдых возвращает их. За один ход можно потратить только одну ячейку заклинания. Нажатие подтверждает расход; отказ сохраняет ресурсы.',
     'spell:healing-wordCost':ruHealingCost, HEALING_WORDCost:ruHealingCost,
     'spell:fire-boltCost':ruCantripCost, FIRE_BOLTCost:ruCantripCost,
     'spell:eldritch-blastCost':ruCantripCost, ELDRITCH_BLASTCost:ruCantripCost,
@@ -36,6 +41,9 @@ export const spellWords = {
     'spell:eldritch-blast':'Eldritch Blast', ELDRITCH_BLAST:'Eldritch Blast',
     'spell:poison-spray':'Poison Spray', POISON_SPRAY:'Poison Spray',
     'spell:sacred-flame':'Sacred Flame', SACRED_FLAME:'Sacred Flame',
+    'spell:hellish-rebuke':'Hellish Rebuke', HELLISH_REBUKE:'Hellish Rebuke',
+    'spell:hellish-rebukeCost':enRebukeCost, HELLISH_REBUKECost:enRebukeCost,
+    HELLISH_REBUKEHelp:'Prepare this spell beforehand. When a visible creature within 60 feet damages you, you may respond with a Reaction. The target is the creature that dealt that damage. It makes a Dexterity saving throw, taking 2d10 Fire damage on a failure or half as much on a success. This does not undo the damage you took. A level-1 Warlock has 1 Pact Magic slot and a level-2 Warlock has 2; a Short or Long Rest restores them. Only one spell slot may be spent on a turn. Confirming spends the resources; declining preserves them.',
     'spell:healing-wordCost':enHealingCost, HEALING_WORDCost:enHealingCost,
     'spell:fire-boltCost':enCantripCost, FIRE_BOLTCost:enCantripCost,
     'spell:eldritch-blastCost':enCantripCost, ELDRITCH_BLASTCost:enCantripCost,

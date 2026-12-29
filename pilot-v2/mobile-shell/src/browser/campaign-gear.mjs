@@ -1,7 +1,7 @@
 import {formKit} from './campaign-forms.mjs';
 
 // These admitted spells need V/S; Healing Word needs V only. Kotlin still owns legality.
-const handSpells = new Set(['spell:fire-bolt','spell:eldritch-blast','spell:poison-spray','spell:sacred-flame','spell:magic-missile']);
+const handSpells = new Set(['spell:fire-bolt','spell:eldritch-blast','spell:poison-spray','spell:sacred-flame','spell:magic-missile','spell:hellish-rebuke']);
 export function spellHandsWarning(parent, {client,add,t}, mode = 'before') {
   const view = client.view;
   if (view.phase !== 'PLAY' || view.sheet?.shield !== true || !view.equippedWeapon?.id) return;

@@ -4,7 +4,9 @@ import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.WeaponMastery
 
 /** Resolve an agreed grid route one step at a time, pausing before crossing each threatened boundary. */
-class PassageEngine(private val combat: CombatEngine) {
+class PassageEngine(private val combat: CombatEngine, pauseOnDamage: Set<ActorId> = emptySet()) {
+    private val responders = pauseOnDamage.toSet()
+
     fun begin(state: CombatState, request: Passage): PassageProgress {
         val order = request.copy(
             steps = request.steps.map { step ->
@@ -23,7 +25,7 @@ class PassageEngine(private val combat: CombatEngine) {
         } else {
             state
         }
-        return advance(PassageProgress(order, started))
+        return combat.advancePassage(PassageProgress(order, started))
     }
 
     /** Select only a weapon and grip bound to this crossing by the trusted resolver. */
@@ -39,7 +41,7 @@ class PassageEngine(private val combat: CombatEngine) {
         sneak: SneakAttack? = null,
         martial: String? = null,
     ): PassageProgress {
-        require(progress.pendingSneak == null)
+        require(progress.pendingSneak == null && progress.pendingDamage == null)
         if (martial != null) {
             validateMartialChoice(accept, useAlternative, twoHands, sneak, weaponMastery, onWeaponHit)
         }
@@ -53,7 +55,7 @@ class PassageEngine(private val combat: CombatEngine) {
         require(!accept || option.crosses(progress.state, progress.order.mover, progress.order.steps[progress.cursor].to))
         val chosen = window.copy(effect = Effect.AttackRoll(option.attackBonus, option.sight))
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
-        if (!accept) return advance(progress.copy(state = result))
+        if (!accept) return combat.advancePassage(progress.copy(state = result))
         val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
         val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
         if (sneak?.eligible(result, trigger) == true) {
@@ -61,7 +63,7 @@ class PassageEngine(private val combat: CombatEngine) {
             return progress.copy(state = result, pendingSneak = pending)
         }
         val after = combat.passageDamage(result, trigger, hit, weaponMastery, onWeaponHit)
-        return advance(progress.copy(state = after))
+        return afterDamage(progress, trigger, after)
     }
 
     fun finishSneak(
@@ -76,58 +78,80 @@ class PassageEngine(private val combat: CombatEngine) {
         require(pending.needsWeaponHit == (onWeaponHit != null))
         val damage = pending.damage.copy(sneak = pending.sneak.takeIf { use })
         val state = combat.passageDamage(progress.state, pending.trigger, damage, pending.mastery, onWeaponHit)
-        return advance(progress.copy(state = state, pendingSneak = null))
+        return afterDamage(progress.copy(pendingSneak = null), pending.trigger, state)
+    }
+
+    private fun afterDamage(progress: PassageProgress, trigger: Trigger, state: CombatState): PassageProgress {
+        val pending = trigger.takeIf { it.target in responders && (state.impact?.taken ?: 0) > 0 }
+        return combat.advancePassage(progress.copy(state = state, pendingDamage = pending))
+    }
+
+    /** The hit is paid. Only the mover may finish its damage response, before another reactor or the step. */
+    fun resumeAfterDamage(
+        progress: PassageProgress,
+        actor: ActorId,
+        version: Long,
+        respond: (CombatState) -> CombatState = { it },
+    ): PassageProgress {
+        val origin = progress.state
+        val hit = requireNotNull(progress.pendingDamage)
+        require(origin.version == version && actor == hit.target && actor == progress.order.mover)
+        require(origin.awaitingConcentration == null && origin.window == null && progress.pendingSneak == null)
+        val next = respond(origin)
+        require(next.version >= version && next.fighters.keys == origin.fighters.keys && next.window == null)
+        require(next.fighters.getValue(actor).point == origin.fighters.getValue(actor).point)
+        return combat.advancePassage(progress.copy(state = next, pendingDamage = null))
     }
 
     fun concentration(progress: PassageProgress, actor: ActorId, version: Long, bonus: Int): PassageProgress {
         val saved = combat.concentrationSave(progress.state, actor, version, bonus)
-        return advance(progress.copy(state = saved))
+        return combat.advancePassage(progress.copy(state = saved))
     }
 
     fun resistance(progress: PassageProgress, actor: ActorId, version: Long, spend: Boolean): PassageProgress {
         val resolved = progress.state.resolveConcentrationResistance(actor, version, spend)
-        return advance(progress.copy(state = resolved))
+        return combat.advancePassage(progress.copy(state = resolved))
     }
+}
 
-    private fun advance(initial: PassageProgress): PassageProgress {
-        var progress = initial
-        while (!progress.completed && progress.waitingFor == null) {
-            val order = progress.order
-            if (order.provokes && progress.state.fighters.getValue(order.mover).immobile) {
-                return progress.copy(stopped = true)
-            }
-            val step = order.steps[progress.cursor]
-            if (!canAffordStep(progress, step)) return progress.copy(stopped = true)
-            val pending = offer(progress, step)
-            if (pending != null) return pending
-            val next = combat.movePassage(progress, step)
-            progress = progress.copy(state = next, cursor = progress.cursor + 1, nextOption = 0)
-        }
-        return progress
-    }
-
-    private fun canAffordStep(progress: PassageProgress, step: PassageStep): Boolean {
-        if (progress.order.travel != Travel.Walk) return true
-        val unit = progress.state.fighters.getValue(progress.order.mover)
-        return unit.gridStepCost(step.difficult).value <= unit.movementLeft
-    }
-
-    private fun offer(progress: PassageProgress, step: PassageStep): PassageProgress? {
+private fun CombatEngine.advancePassage(initial: PassageProgress): PassageProgress {
+    var progress = initial
+    while (!progress.completed && progress.waitingFor == null) {
         val order = progress.order
-        if (!order.provokes) return null
-        for (index in progress.nextOption until step.options.size) {
-            val option = step.options[index]
-            if (option.crosses(progress.state, order.mover, step.to) ||
-                option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
-            ) {
-                val attack = Effect.AttackRoll(option.attackBonus, option.sight)
-                val trigger = Trigger(order.mover, option.reactor, order.turn)
-                val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
-                return progress.copy(state = combat.apply(progress.state, trigger, open), nextOption = index + 1)
-            }
+        if (order.provokes && progress.state.fighters.getValue(order.mover).immobile) {
+            return progress.copy(stopped = true)
         }
-        return null
+        val step = order.steps[progress.cursor]
+        if (!canAffordStep(progress, step)) return progress.copy(stopped = true)
+        val pending = offer(progress, step)
+        if (pending != null) return pending
+        val next = movePassage(progress, step)
+        progress = progress.copy(state = next, cursor = progress.cursor + 1, nextOption = 0)
     }
+    return progress
+}
+
+private fun canAffordStep(progress: PassageProgress, step: PassageStep): Boolean {
+    if (progress.order.travel != Travel.Walk) return true
+    val unit = progress.state.fighters.getValue(progress.order.mover)
+    return unit.gridStepCost(step.difficult).value <= unit.movementLeft
+}
+
+private fun CombatEngine.offer(progress: PassageProgress, step: PassageStep): PassageProgress? {
+    val order = progress.order
+    if (!order.provokes) return null
+    for (index in progress.nextOption until step.options.size) {
+        val option = step.options[index]
+        if (option.crosses(progress.state, order.mover, step.to) ||
+            option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
+        ) {
+            val attack = Effect.AttackRoll(option.attackBonus, option.sight)
+            val trigger = Trigger(order.mover, option.reactor, order.turn)
+            val open = Effect.OpenReactionWindow(attack, againstProvoker = true)
+            return progress.copy(state = apply(progress.state, trigger, open), nextOption = index + 1)
+        }
+    }
+    return null
 }
 
 private fun validateMartialChoice(

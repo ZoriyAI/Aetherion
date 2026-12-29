@@ -129,6 +129,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
 
 internal fun reaction(cmd: CampaignCommand): BattleOrder {
     require(cmd.verb == CampaignVerb.REACT)
+    if (cmd.input.has("spell")) return cmd.rebukeDecision()
     if (cmd.input.has("martial")) {
         cmd.fields("accept", "martial")
         require(cmd.input.path("accept").booleanValue())

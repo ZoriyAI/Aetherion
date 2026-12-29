@@ -129,6 +129,7 @@ class Table(Probe):
     def call(self, payload, expected=200):
         if not self.env.get("TABLE_BOTS_STREAM"):
             return super().call(payload, expected)
+        body = self.request_bytes(payload)
         if getattr(self, "process", None) is None:
             self.process_count = getattr(self, "process_count", 0) + 1
             self.stderr = (self.folder / ("jvm-stream-" + str(self.process_count) + ".stderr")).open("ab")
@@ -138,7 +139,6 @@ class Table(Probe):
                                             stderr=self.stderr, bufsize=0)
             self.sequence = 0
         self.sequence += 1
-        body = json.dumps(payload).encode()
         deadline = time.monotonic() + self.stream_timeout_seconds
         self.process.stdin.write(struct.pack(">II", self.sequence, len(body)) + body)
         self.process.stdin.flush()

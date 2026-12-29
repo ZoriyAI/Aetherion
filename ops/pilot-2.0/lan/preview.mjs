@@ -52,6 +52,7 @@ const clientModule = name => import(pathToFileURL(join(client,name)).href);
 const prepareWorld = campaign && createArchitect({
   includeSpecies:true,
   includeAppearances:true,
+  equipment:(await clientModule('campaign-equipment.mjs')).equipment,
   classes:(await clientModule('campaign-words.mjs')).classes,
   vocabulary:(await clientModule('campaign-world-terms.mjs')).vocabulary,
   classGuide:(await clientModule('campaign-class-guide.mjs')).classGuide,

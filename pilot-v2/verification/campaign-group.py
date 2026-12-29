@@ -82,9 +82,17 @@ class Probe:
     def view(self):
         return self.response["view"]
 
+    @staticmethod
+    def request_bytes(payload):
+        # Match JSON.stringify on the phone; ASCII-escaping Cyrillic can triple the frame size.
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(body) > 65536:
+            raise ValueError(f"campaign request is {len(body)} bytes, maximum 65536")
+        return body
+
     def call(self, payload, expected=200):
         result = subprocess.run([str(self.home / "bin/server-app"), "--campaign", "data/catalog-v2.sqlite", str(self.folder)],
-                                cwd=self.home, env=self.env, input=json.dumps(payload).encode(), capture_output=True,
+                                cwd=self.home, env=self.env, input=self.request_bytes(payload), capture_output=True,
                                 check=True, timeout=50)
         data = json.loads(result.stdout)
         assert data["status"] == expected, (

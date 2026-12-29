@@ -60,7 +60,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         val before = replay(sheet, journal)
         val faces = mutableListOf<ThrownFace>()
         val step = BattleDecision(order, emptyList(), terms, hands = hands)
-        val active = before.copy(offerSneak = true)
+        val active = before.copy(offerSneak = true, rebukeResult = null)
         val after = play(sheet, journal, active, step, recording(faces), journal.decisions.lastOrNull()).copy(offerSneak = false)
         val recorded = step.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
         val appended = journal.copy(decisions = journal.decisions + recorded)
@@ -72,7 +72,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         var frame = replayFaces(journal.initiative) { profile.initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         var previous: BattleDecision? = null
         journal.decisions.forEach { decision ->
-            val active = frame.copy(offerSneak = decision.sneakOffer == true)
+            val active = frame.copy(offerSneak = decision.sneakOffer == true, rebukeResult = null)
             frame = replayFaces(decision.rolls) { play(sheet, journal, active, decision, it, previous) }
                 .replayedOffer(decision.sneakOffer)
             previous = decision
@@ -90,6 +90,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     ): CampaignBattleFrame {
         val view = CampaignBattleView(sheet, profile, journal.speed)
         requireHandsDecision(step.order.name, step.hands, step.influence, step.sneakOffer, step.rolls)
+        before.requireDamageResponse(step.order.name, step.influence, step.hands)
         if (step.hands != null) {
             require(!view.ended(before))
             val combat = CombatEngine(catalog, ReviewedBlueprints { null }, dice)
@@ -117,7 +118,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
             journal.initial.update(frame.state.fighters.getValue(sheet.hero)),
             CampaignResident(journal.opponent.instance, frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
             frame.next.raw,
-            frame.state.window != null,
+            frame.reacting,
             projection.ended(frame),
             projection.view(frame, faces),
             frame,

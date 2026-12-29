@@ -12,6 +12,39 @@ const maxClip=8*1024*1024;
 const line=(...parts)=>parts.filter(v=>typeof v==='string'&&v.trim()).join(' ').trim();
 const scene=m=>line(m?.reply,m?.development);
 
+const units=['','один','два','три','четыре','пять','шесть','семь','восемь','девять'];
+const teens=['десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
+const tens=['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
+const hundreds=['','сто','двести','триста','четыреста','пятьсот','шестьсот','семьсот','восемьсот','девятьсот'];
+const scales=[null,['тысяча','тысячи','тысяч'],['миллион','миллиона','миллионов'],
+  ['миллиард','миллиарда','миллиардов'],['триллион','триллиона','триллионов'],['квадриллион','квадриллиона','квадриллионов']];
+function combatNumberWords(value) {
+  if(value===0)return 'ноль';
+  const groups=[];
+  for(let scale=0;value>0;scale++,value=Math.floor(value/1000)) {
+    const n=value%1000;if(!n)continue;
+    const words=[hundreds[Math.floor(n/100)]],tail=n%100,last=n%10;
+    if(tail>=10 && tail<20)words.push(teens[tail-10]);
+    else words.push(tens[Math.floor(tail/10)],scale===1 && last===1?'одна':scale===1 && last===2?'две':units[last]);
+    if(scale)words.push(scales[scale][tail>=11 && tail<=14?2:last===1?0:last>=2 && last<=4?1:2]);
+    groups.unshift(words.filter(Boolean).join(' '));
+  }
+  return groups.join(' ');
+}
+
+// Pronunciation only, after the shared formatter has authorized the public line.
+// Never parse model/player prose as a result, or expose further battle fields.
+function russianCombatSpeech(view,text) {
+  if(view?.phase!=='PLAY' || view.finale || view.lastRoll || !text || text!==actionSpeech(view,'RU'))return text;
+  const match=/( (?:Урон(?: огнём)?|Половина урона огнём|Восстановлено хитов) — )(\d+)\.$/u.exec(text);
+  if(!match)return text;
+  const value=Number(match[2]);
+  const battle=view.battle;
+  const values=match[1].includes('Восстановлено')?[battle?.healed]:[battle?.damage,battle?.rebukeResult?.damage];
+  if(!Number.isSafeInteger(value) || !values.includes(value))return text;
+  return text.slice(0,match.index)+match[1]+combatNumberWords(value)+'.';
+}
+
 // A finale may contain several long scenes. Never truncate a speaker's last scene.
 export function narrationParts(text) {
   const parts=[];
@@ -32,7 +65,9 @@ export function sharedNarration(view,language) {
   if (!view || !['PLAY','DRAFT'].includes(view.phase)) return '';
   const f=view.finale;
   if (f) return f.stage==='CLOSED' ? f.memories.map(scene).join(' ') : '';
-  if (view.actionTerm) return actionSpeech(view,language);
+  if (view.battle?.rebuke) return '';
+  if (view.actionTerm || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
+  if (view.battle && !view.answer) return '';
   if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
   if (view.ruleAnswer) return line(view.ruleAnswer[language]);
   const last=view.recent?.at(-1)?.gm;
@@ -98,7 +133,7 @@ export class CampaignVoice {
     if (!token || result.status!==200) return;
     const v=result.view, key=identify(token);
     const page={id:[result.gameId??'-',v?.revision??0,v?.seat??'-'].join('/'),
-      disabled:v?.phase==='HANDOFF',RU:sharedNarration(v,'RU'),EN:sharedNarration(v,'EN')};
+      disabled:v?.phase==='HANDOFF',RU:russianCombatSpeech(v,sharedNarration(v,'RU')),EN:sharedNarration(v,'EN')};
     this.#pages.delete(key);
     if (this.#pages.size>=32) this.#pages.delete(this.#pages.keys().next().value);
     this.#pages.set(key,page);

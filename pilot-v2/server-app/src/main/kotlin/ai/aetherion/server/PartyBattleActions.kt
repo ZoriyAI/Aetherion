@@ -82,7 +82,8 @@ internal class PartyBattleActions(
         val sneak = if (weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null
         val strike = WeaponHit(trigger, choice, mastery)
         val rolled = frame.copy(state = attack)
-        return rolled.offerBattleBardic(strike, weapon, sheets) ?: strike.resolve(rolled, combat, sheet, sneak)
+        val result = rolled.offerBattleBardic(strike, weapon, sheets) ?: strike.resolve(rolled, combat, sheet, sneak)
+        return if (sheet == null) result.afterHostileHit(trigger, sheets[target], profile.casting) else result
     }
 
     private fun spendAction(frame: CampaignBattleFrame) = combat.spendNonMagicAction(

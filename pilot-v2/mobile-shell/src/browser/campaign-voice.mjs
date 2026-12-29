@@ -7,7 +7,10 @@ import {actionSpeech} from './campaign-appearance.mjs';
 function canRead(view,locale) {
   if (!view || !['DRAFT','PLAY'].includes(view.phase)) return false;
   if (view.finale) return view.finale.stage==='CLOSED' && view.finale.memories.length>0;
+  if (view.battle?.rebuke) return false;
+  if (view.battle?.rebukeResult) return !!actionSpeech(view,locale);
   if (view.actionTerm) return !!actionSpeech(view,locale);
+  if (view.battle && !view.answer) return false;
   if (view.phase==='DRAFT' || !view.answer) return Boolean(view.world?.opening);
   if (view.ruleAnswer) return true;
   const last = view.recent?.at(-1)?.gm;
@@ -78,7 +81,7 @@ function voiceChoice(box,audio,words,prefs,locale) {
 function speaker(sheet, audio, headers, words, prefs, locale, sample=false) {
   const {box,button,status}=controls(sheet,sample?'sample':'play');
   voiceChoice(box,audio,words,prefs,locale);
-  const anchor=sheet.querySelector('h2');
+  const anchor=sheet.querySelector('#rebuke-result') ?? sheet.querySelector('h2');
   if (anchor) anchor.after(box); else sheet.prepend(box);
   const label=sample?null:element(box,'label');
   const check=label?element(label,'input'):null;
@@ -128,12 +131,13 @@ export function tableVoice(document,host,client,state) {
     }
     if (!view) speaker(sheet,audio,headers,words,prefs,state.locale,true);
     else if (canRead(view,state.locale)) read=speaker(sheet,audio,headers,words,prefs,state.locale);
-    else if (view?.answer && view.phase==='PLAY' && !view.finale) {
+    else if (view?.answer && view.phase==='PLAY' && !view.finale && !view.battle?.rebuke && !view.battle?.rebukeResult) {
       element(sheet,'small',words.voicePublic).className='voice-note';
     }
   }
   return {cancel:audio.cancel,mount,announce(verb) {
     const normal=['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb);
-    if (prefs.auto && !document.hidden && (normal || (client.view?.actionTerm && verb!=='RESUME'))) read?.();
+    const rebuke=client.view?.battle?.rebukeResult;
+    if (prefs.auto && !document.hidden && (rebuke ? verb==='REACT' : normal || (client.view?.actionTerm && verb!=='RESUME'))) read?.();
   }};
 }

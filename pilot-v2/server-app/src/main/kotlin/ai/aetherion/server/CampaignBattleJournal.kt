@@ -64,6 +64,8 @@ internal enum class BattleOrder {
     STEP_OF_WIND,
     STEP_OF_WIND_FOCUS,
     END_TURN,
+    HELLISH_REBUKE,
+    DECLINE_REBUKE,
     ACCEPT,
     DECLINE,
     DEATH_SAVE,
@@ -130,8 +132,11 @@ internal data class CampaignBattleFrame(
     val bardicDice: Map<String, StoredBardicDie> = emptyMap(),
     val bardicStartSeconds: Long = 0,
     val pendingBardic: PendingBattleBardic? = null,
+    val rebuke: RebukeOffer? = null,
+    val rebukeResult: RebukeResult? = null,
 ) {
+    val reacting get() = rebuke != null || state.window != null
     val next
-        get() = pendingBardic?.test?.trigger?.source ?: pendingSneak?.trigger?.source
+        get() = rebuke?.caster ?: pendingBardic?.test?.trigger?.source ?: pendingSneak?.trigger?.source
             ?: state.window?.trigger?.target ?: state.awaitingConcentration?.target ?: order.current
 }

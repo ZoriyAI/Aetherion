@@ -259,3 +259,10 @@ body.campaign #campaign-sheet .class-grid .class-canonical{font-size:13px}
 body.campaign #campaign-sheet .class-instructions{font-size:15px;line-height:1.25;margin-bottom:6px}
 body.campaign #campaign-sheet[data-setup-page=classes] .setup-library{margin-bottom:0}
 body.campaign #campaign-sheet[data-setup-page=classes] .campaign-roster{gap:6px}
+.campaign #campaign-sheet .rebuke-focus{display:grid;gap:9px;margin:4px 0 12px;border-inline-start:3px solid #875629;padding-inline-start:12px;overflow-wrap:anywhere}
+.campaign #campaign-sheet .rebuke-focus :is(h3,p,details){margin:0;line-height:1.4}
+.campaign #campaign-sheet .rebuke-focus h3{font:700 23px/1.18 Hearth,Georgia,serif;color:#73321c}
+.campaign #campaign-sheet .rebuke-focus .rebuke-damage{font-weight:700;font-size:20px}
+.campaign #campaign-sheet .rebuke-focus summary{min-height:44px;box-sizing:border-box;padding-block:10px}
+body.campaign #app #campaign-actions[data-rebuke-actions]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.campaign #app #campaign-actions[data-rebuke-actions] button{min-height:64px;white-space:normal;line-height:1.2;padding:10px;font-size:17px}

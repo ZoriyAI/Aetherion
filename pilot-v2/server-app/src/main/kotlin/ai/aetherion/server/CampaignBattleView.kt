@@ -21,6 +21,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (ended(frame)) return emptyList()
+        if (frame.rebuke != null) return rebukeOrders
         if (frame.pendingSneak != null) return sneakOrders
         if (frame.state.window != null) return reactions(frame)
         if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
@@ -113,7 +114,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     fun view(frame: CampaignBattleFrame, faces: List<ThrownFace>): Map<String, Any?> {
         val choices = legal(frame)
         return mapOf(
-            "next" to frame.next.raw, "reaction" to (frame.state.window != null), "ended" to ended(frame),
+            "next" to frame.next.raw, "reaction" to frame.reacting, "ended" to ended(frame),
             "round" to frame.order.round, "distance" to distance(frame), "canAct" to (BattleOrder.DISENGAGE.name in choices),
             "canMove" to (BattleOrder.RETREAT.name in choices || BattleOrder.APPROACH.name in choices),
             "hit" to frame.hit, "damage" to frame.damage,
@@ -123,6 +124,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
             "legal" to choices, "outcome" to outcome(frame),
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
             (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
-            frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices)
+            frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices) + frame.rebukeView()
     }
 }

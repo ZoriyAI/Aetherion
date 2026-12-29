@@ -142,3 +142,27 @@ test('switching UI language still reads a confirmed roll scene without borrowing
     assert.equal(actionSpeech({...view,lastRoll:{outcome:'OLD'}},other),'');
   }
 });
+
+for(const locale of ['RU','EN'])test(locale+' reaction speech reads only its resolved damage including half, automatic failure and zero',()=>{
+ const key='spell:hellish-rebuke',prefix=language[locale].name+'. '+language[locale].text;
+ for(const [success,automaticFailure,damage,suffix] of [
+  [true,false,6,locale==='RU'?' Цель прошла спасбросок. Половина урона огнём — 6.':' The target made the save. Half Fire damage — 6.'],
+  [false,false,13,locale==='RU'?' Цель провалила спасбросок. Урон огнём — 13.':' The target failed the save. Fire damage — 13.'],
+  [false,true,0,locale==='RU'?' Цель автоматически провалила спасбросок. Урон огнём — 0.':' The target automatically failed the save. Fire damage — 0.'],
+ ]){
+  const view={...viewFor(locale,key),battle:{hit:false,damage:99,spellSave:{success:true},dc:91,dice:[19],
+   rebukeResult:{target:'PRIVATE_ID',dc:87,success,automaticFailure,damage}}};
+  const before=structuredClone(view);
+  assert.equal(actionSpeech(view,locale),prefix+suffix);
+  assert.doesNotMatch(actionSpeech(view,locale),/PRIVATE|\b(?:99|91|87|19)\b/);
+  assert.deepEqual(view,before);
+  const legacy={...view,company:{worldTerms:{locale,names:{},appearances:{}}}};
+  assert.equal(actionSpeech(legacy,locale),words[locale][key]+'.'+suffix);
+  for(const patch of [{phase:'HANDOFF'},{phase:'DRAFT'},{finale:{stage:'CLOSED'}}])assert.equal(actionSpeech({...view,...patch},locale),'');
+ }
+ const base={...viewFor(locale,key),battle:{damage:99,hit:true}};
+ for(const rebukeResult of [undefined,null,{success:true,automaticFailure:false,damage:-1},{success:true,automaticFailure:true,damage:7},
+  {success:true,automaticFailure:false,damage:1.5},{success:'true',automaticFailure:false,damage:7}]){
+  assert.equal(actionSpeech({...base,battle:{...base.battle,rebukeResult}},locale),prefix);
+ }
+});

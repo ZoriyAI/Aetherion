@@ -60,6 +60,18 @@ class CampaignStreamTimeoutTest(unittest.TestCase):
             response = table.call({"verb": "SPEAK"}, expected)
         return response, clock
 
+    def test_russian_world_uses_the_same_compact_utf8_request_as_a_phone(self):
+        payload = {"verb": "CREATE", "input": {"worldTerms": {"appearances": {
+            str(index): "Свет маяка дрожит на лезвии клинка. " * 3 for index in range(120)
+        }}}}
+        self.assertGreater(len(json.dumps(payload).encode()), 65536)
+        body = Table.request_bytes(payload)
+        self.assertLess(len(body), 65536)
+        self.assertIn("Свет маяка".encode(), body)
+        self.assertEqual(json.loads(body), payload)
+        with self.assertRaisesRegex(ValueError, "65536"):
+            Table.request_bytes({"words": "ж" * 32768})
+
     def test_live_119_second_turn_passes_under_500_second_response_budget(self):
         response, clock = self.call_stream(response_events(65, 119), 500)
         self.assertEqual(response["status"], 200)

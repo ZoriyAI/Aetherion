@@ -136,15 +136,15 @@ const guides = {
   WARLOCK: {
     RU: [
       'Договор с таинственной сущностью дарует вам магию. Вы получаете силу от покровителя.',
-      'Можете выбрать Потусторонний разряд и Ядовитые брызги. Эти заговоры не тратят ячейки. Заклинания с ячейкой договора и воззвания пока недоступны.',
+      'Выберите Потусторонний разряд и Ядовитые брызги. Можно подготовить Адское возмездие — ответ огнём после урона за реакцию и ячейку договора. Воззвания пока недоступны.',
       'Харизма усиливает заклинания и общение. Телосложение даёт здоровье. Ловкость помогает защищаться в лёгком доспехе.',
     ],
     EN: [
       'A pact with a mysterious entity grants you magic. You draw power from your patron.',
-      'You can choose Eldritch Blast and Poison Spray. These cantrips spend no spell slots. Pact-slot spells and Eldritch Invocations are not available yet.',
+      'Choose Eldritch Blast and Poison Spray. Prepare Hellish Rebuke to answer damage with fire using a Reaction and Pact Magic slot. Eldritch Invocations are not available yet.',
       'Charisma strengthens spells and conversation. Constitution adds health. Dexterity helps you defend in Light armor.',
     ],
-    terms: ['spell:eldritch-blast','spell:poison-spray','ARCANA','DECEPTION'],
+    terms: ['spell:eldritch-blast','spell:poison-spray','spell:hellish-rebuke','ARCANA','DECEPTION'],
   },
   WIZARD: {
     RU: [

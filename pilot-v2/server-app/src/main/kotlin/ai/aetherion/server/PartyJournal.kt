@@ -63,7 +63,7 @@ internal data class PartyResult(
     val turnFrames: List<CampaignBattleFrame> = listOf(frame),
 ) {
     val npc get() = frame.next.raw !in actors
-    val reaction get() = frame.state.window != null
+    val reaction get() = frame.reacting
 
     fun view(game: CampaignSessionV2): Map<String, Any?> {
         val names = game.base.story.group.heroes.associate { it.seat to it.character } +
@@ -95,7 +95,7 @@ internal data class PartyResult(
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
         ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
-            frame.sneakView { names.getValue(it.raw) }
+            frame.sneakView { names.getValue(it.raw) } + frame.rebukeView()
     }
 
     private fun spellResult(): Map<String, Any> {

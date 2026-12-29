@@ -19,7 +19,7 @@ function setting(locale='RU',count=4) {
 }
 function candidate(locale='RU') {
   return {roles:Object.fromEntries(bylinaRoles(locale).map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
-    names:Object.fromEntries(Object.keys(vocabulary(locale)).filter(k=>!k.startsWith('class')).map(k=>[k,bylinaNames(locale)[k]]))};
+    names:Object.fromEntries(Object.keys(vocabulary(locale)).filter(k=>!k.startsWith('class')).map(k=>[k,k==='spell:hellish-rebuke'?vocabulary(locale)[k]:bylinaNames(locale)[k]]))};
 }
 const finish=value=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]});
 const token='4'.repeat(64),request=locale=>Buffer.from(JSON.stringify({premise:locale==='RU'?'Наш собственный город в облаках':'Our own city among clouds',locale}));

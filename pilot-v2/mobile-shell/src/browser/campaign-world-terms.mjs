@@ -4,7 +4,7 @@ import {equipment} from './campaign-equipment.mjs';
 
 const spells = {CURE_SELF:'cure-wounds',CURE:'cure-wounds',HEALING_WORD:'healing-word',
   MAGIC_MISSILE:'magic-missile',FIRE_BOLT:'fire-bolt',ELDRITCH_BLAST:'eldritch-blast',
-  POISON_SPRAY:'poison-spray',SACRED_FLAME:'sacred-flame'};
+  POISON_SPRAY:'poison-spray',SACRED_FLAME:'sacred-flame',HELLISH_REBUKE:'hellish-rebuke'};
 export const termKey = key => Object.hasOwn(spells,key) ? 'spell:'+spells[key] : key;
 
 export function vocabulary(locale) {

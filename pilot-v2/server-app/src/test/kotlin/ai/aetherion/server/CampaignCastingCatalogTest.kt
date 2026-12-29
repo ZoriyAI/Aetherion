@@ -22,7 +22,7 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
                 ClassBasis.BARD -> listOf("HEALING_WORD")
                 ClassBasis.CLERIC -> listOf("HEALING_WORD", "SACRED_FLAME")
                 ClassBasis.DRUID -> listOf("HEALING_WORD", "POISON_SPRAY")
-                ClassBasis.WARLOCK -> listOf("ELDRITCH_BLAST", "POISON_SPRAY")
+                ClassBasis.WARLOCK -> listOf("ELDRITCH_BLAST", "POISON_SPRAY", "HELLISH_REBUKE")
                 ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf("FIRE_BOLT", "POISON_SPRAY", "MAGIC_MISSILE")
                 else -> emptyList()
             }

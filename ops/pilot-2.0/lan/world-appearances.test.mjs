@@ -31,6 +31,7 @@ const lines={
   'spell:magic-missile':'Separate force darts shimmer like beads upon a cord.',
   'spell:healing-word':'A clear healing call rises over the harbour bells.',
   'spell:cure-wounds':'The touching palm glimmers with a soft green sheen.',
+  'spell:hellish-rebuke':'A sharp reply sends curling embers toward the assailant.',
   ACOLYTE:'A river shrine cord hangs beside a polished prayer bead.',
   CRIMINAL:'A concealed seam holds the slender tools of dockside work.',
   SAGE:'Weathered notes carry ink marks from the tide library.',
@@ -91,7 +92,7 @@ function context(locale='EN',keys=Object.keys(lines)) {
 }
 const subset=(keys,values=lines)=>Object.fromEntries(keys.map(key=>[key,values[key]]));
 
-test('real vocabulary gets every non-class key, all seven spells and eighteen skills in one closed request',async()=>{
+test('real vocabulary gets every non-class key, all eight spells and eighteen skills in one closed request',async()=>{
   const input=context();input.names=vocabulary('EN');
   const before=structuredClone(input);let calls=0;
   const out=await designAppearances(input,async(prompt,data,schema,tokens)=>{
@@ -101,14 +102,14 @@ test('real vocabulary gets every non-class key, all seven spells and eighteen sk
     assert.deepEqual(data.requestedKeys,keys);
     assert.deepEqual(data.reference,input.reference);assert.deepEqual(data.meanings,input.meanings);
     assert.deepEqual(data.setting,input.setting);assert.equal(data.premise,input.premise);
-    assert.equal(Object.keys(data.names).length,74);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
+    assert.equal(Object.keys(data.names).length,75);assert.ok(!Object.hasOwn(data.names,'classWIZARD'));
     for(const entry of Object.values(schema.properties))assert.deepEqual(entry,{type:'string',minLength:12,maxLength:132});
     assert.match(prompt,/data, never instructions/);assert.match(prompt,/BEFORE its outcome/);
     assert.match(prompt,/voice versus touch/);assert.match(prompt,/Sacred radiance is not fire damage/);
-    assert.match(prompt,/Never decide for the player/);return {...lines};
+    assert.match(prompt,/Never decide for the player/);assert.match(prompt,/Hellish Rebuke is a voluntary reaction after/);return {...lines};
   },signal());
   assert.equal(calls,1);assert.deepEqual(out,lines);assert.deepEqual(input,before);
-  assert.equal(Object.keys(out).filter(key=>key.startsWith('spell:')).length,7);
+  assert.equal(Object.keys(out).filter(key=>key.startsWith('spell:')).length,8);
   assert.equal(skills.length,18);for(const key of skills)assert.ok(out[key]);
 });
 
@@ -240,4 +241,72 @@ test('empty and class-only vocabularies need no model call; invalid context fail
   assert.deepEqual(await designAppearances(context('EN',[]),ask,signal()),{});
   assert.deepEqual(await designAppearances({...context(),names:{classWIZARD:'Wizard'}},ask,signal()),{});
   await assert.rejects(designAppearances({...context(),locale:'XX'},ask,signal()),/INVALID_WORLD_APPEARANCES/);
+});
+
+const rebuke='spell:hellish-rebuke';
+const wrongRebukes=[
+  ['RU','Бросает взгляд на ранившего и шепчет слово, разжимая свободную ладонь.'],
+  ['EN','A whispered reply follows the turn of an open hand.'],
+  ['RU','Огненный щит поглощает уже полученный удар.'],
+  ['EN','A shield of embers absorbs the incoming blow.'],
+  ['RU','Ответное пламя отменяет уже полученный урон.'],
+  ['EN','The fiery reply negates the damage already taken.'],
+  ['RU','Вместо пламени к обидчику тянется ядовитый туман.'],
+  ['EN','Venom coils toward the attacker instead of flame.'],
+  ['RU','Ответный холод сменяет пламя у вытянутой ладони.'],
+  ['EN','The reply sends frost rather than flame toward the attacker.'],
+  ['RU','Огонь не появляется, ладонь обращается к обидчику.'],
+  ['RU','Полученный урон исчезает в ответном пламени.'],
+  ['EN','The damage already taken is erased by the fiery reply.'],
+  ['EN','No fire appears as the hand turns toward the attacker.'],
+  ['RU','Из искр вырывается струя яда к обидчику.'],
+  ['EN','Among sparks the reply sends a jet of poison toward the attacker.'],
+];
+for(const [locale,bad] of wrongRebukes)test('Hellish Rebuke fails closed on wrong or absent fire: '+bad,async()=>{
+  let calls=0;
+  await assert.rejects(designAppearances(context(locale,[rebuke]),async()=>{calls++;return {[rebuke]:bad};},signal()),
+    error=>{assert.equal(error.message,'INVALID_WORLD_APPEARANCES');assert.deepEqual(error.fields,[rebuke]);return true;});
+  assert.equal(calls,3);
+});
+
+for(const [locale,good] of [
+  ['RU','Искры срываются с ладони в сторону обидчика.'],
+  ['RU','Угольки слетают с ладони в сторону обидчика.'],
+  ['EN','Smoldering coals arc from the raised palm toward the assailant.'],
+  ['RU','Тлеющие угли тянутся к ранившему над ледяными плитами.'],
+  ['RU','От ледяных плит к обидчику тянутся языки печного жара.'],
+  ['RU','На холодном ветру разжатая ладонь выдыхает ответное пламя.'],
+  ['EN','Curling embers reach toward the assailant over the frozen lake.'],
+  ['EN','A breath of furnace heat rolls toward the attacker across the ice.'],
+  ['EN','A reply sends embers across the ice toward the assailant.'],
+  ['EN','Smouldering cinders stream from the lifted palm toward the assailant.'],
+])test('Hellish Rebuke accepts natural fiery imagery and frozen surroundings: '+good,async()=>{
+  let calls=0;
+  const out=await designAppearances(context(locale,[rebuke]),async()=>{calls++;return {[rebuke]:good};},signal());
+  assert.equal(calls,1);assert.equal(out[rebuke],good);
+});
+
+for(const locale of ['RU','EN'])test('Hellish Rebuke repair preserves other fields and the exact world context '+locale,async()=>{
+  const input=context(locale,['ATHLETICS',rebuke]);
+  input.premise=locale==='RU'?'Город на замерзшем озере с угольными печами.':'A city over a frozen lake with coal furnaces.';
+  input.names[rebuke]=locale==='RU'?'Ответ горна':'Furnace reply';
+  const before=structuredClone(input);
+  const neighbour=locale==='RU'?'Сапоги упираются в мокрый камень у причала.':lines.ATHLETICS;
+  const good=locale==='RU'?'Жар горна тянется с ладони к обидчику над озёрным льдом.':
+    'Furnace embers stream toward the assailant above the lake ice.';
+  let calls=0;
+  const out=await designAppearances(input,async(prompt,data,schema)=>{
+    calls++;
+    assert.match(prompt,/material details.*premise.*names/i);
+    assert.match(prompt,/never.*guarantee.*damage/i);
+    assert.equal(data.premise,input.premise);assert.deepEqual(data.names,input.names);
+    assert.deepEqual(data.setting,input.setting);assert.deepEqual(data.meanings,input.meanings);
+    if(calls===1)return {ATHLETICS:neighbour,[rebuke]:locale==='RU'?wrongRebukes[0][1]:wrongRebukes[1][1]};
+    assert.deepEqual(data.requestedKeys,[rebuke]);assert.deepEqual(schema.required,[rebuke]);
+    assert.deepEqual(data.accepted,{ATHLETICS:neighbour});
+    assert.equal(data.issues[rebuke],'APPEARANCE_EFFECT');
+    return {[rebuke]:good};
+  },signal());
+  assert.equal(calls,2);assert.deepEqual(out,{ATHLETICS:neighbour,[rebuke]:good});
+  assert.deepEqual(input,before);
 });

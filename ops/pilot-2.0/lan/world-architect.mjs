@@ -1,6 +1,7 @@
 // A read-only, pre-campaign design session. The browser can propose no URL,
 // credential, model, action, stat block or rules id. Kotlin validates CREATE again.
 import {designSpecies} from './world-species.mjs';
+import {designLocalNames} from './world-names.mjs';
 import {designAppearances} from './world-appearances.mjs';
 import {createIdeaGenerator} from './world-idea.mjs';
 import {groundWorld,reviewProposal} from './world-setting.mjs';
@@ -34,6 +35,15 @@ function hookText(value,locale) {
   return hook;
 }
 
+export function worldTermName(key,value,locale,checkMeaning=true) {
+  const name=label(value,locale);
+  if((checkMeaning || key==='spell:hellish-rebuke') && spellCues[key] &&
+    (!spellCues[key].test(name) || wrongElement(key,name)))throw Error('PRESERVE_EFFECT');
+  if(checkMeaning && skills.has(key) && /(?:ведец|описец|певец|ец боя|ельница|чародей|крепыш|ловкач|целитель|следопыт|охотник|проводник|знаток|укротитель|летописец|scribe|scholar|tracker|healer|warrior)$/iu.test(name))
+    throw Error('SKILL_NOT_PERSON');
+  return name;
+}
+
 // A closed structure is required before any field can be repaired in isolation.
 function proposalIssues(raw,locale,classes,keys,checkMeaning=false) {
   if(!exact(raw,['roles','names']) || !exact(raw.roles,classes) || !exact(raw.names,keys)) throw Error('WRONG_SHAPE');
@@ -61,13 +71,10 @@ function proposalIssues(raw,locale,classes,keys,checkMeaning=false) {
   }
   for(const key of keys) {
     try {
-      const name=label(raw.names[key],locale);
-      if(checkMeaning && spellCues[key] && !spellCues[key].test(name)) issues.names[key]='PRESERVE_EFFECT';
-      if(checkMeaning && skills.has(key) && /(?:ведец|описец|певец|ец боя|ельница|чародей|крепыш|ловкач|целитель|следопыт|охотник|проводник|знаток|укротитель|летописец|scribe|scholar|tracker|healer|warrior)$/iu.test(name))
-        issues.names[key]='SKILL_NOT_PERSON';
+      worldTermName(key,raw.names[key],locale,checkMeaning);
     }
     catch(error) {
-      if(error.message!=='INVALID_NAME') throw error;
+      if(!['INVALID_NAME','PRESERVE_EFFECT','SKILL_NOT_PERSON'].includes(error.message)) throw error;
       issues.names[key]=error.message;
     }
   }
@@ -187,8 +194,18 @@ const spellCues={
   'spell:sacred-flame':/сия|зар[иея]|свет|блик|луч|плам|огн|огон|искр|radiant|ray|light|glow|flame|fire/iu,
   'spell:magic-missile':/стрел|дротик|залп|снаряд|луч|заряд|игл|дарт|missile|dart|bolt|arrow|volley|shard/iu,
   'spell:healing-word':/слов|глас|ш[её]пот|реч|напев|песн|зов|голос|заговор|клич|word|voice|whisper|call|chant|song/iu,
+  'spell:hellish-rebuke':/^(?!.*(?:мороз|ледян|холод|ядов|исцел|лечен|frost|cold|poison|healing|lightning)).*(?:возмезд|отпор|ответ|кара|rebuke|reprisal|retaliat|retribut)/iu,
   'spell:cure-wounds':/ран|цел[иеяю]|леч|зажив|здоров|ладон|касани|heal|sooth|wound|cure|mend|touch/iu,
 };
+// Check the displayed effect, not the setting. A spark over ice can still deal fire damage.
+const hostileElement=/(?:^|[ -])(?:ледян[а-яё]+|морозн[а-яё]+|холодн[а-яё]+|грозов[а-яё]+|ядовит[а-яё]+|frost|icy|cold|lightning|poison(?:ous)?|venom(?:ous)?)(?=[ -]|$)/iu;
+const openFlame=/(?:^|[ -])(?:огн[а-яё]+|огонь|пожар[а-яё]*|fire|fiery|burning)(?=[ -]|$)/iu;
+function wrongElement(key,name) {
+  if(['spell:fire-bolt','spell:hellish-rebuke'].includes(key))return hostileElement.test(name);
+  if(['spell:eldritch-blast','spell:magic-missile','spell:sacred-flame'].includes(key))
+    return hostileElement.test(name) || openFlame.test(name);
+  return false;
+}
 const meanings={
   'spell:fire-bolt':'Ranged fire attack. Keep fire or spark in the name.',
   'spell:eldritch-blast':'Ranged beam of force. A blast, ray or bolt, no new element.',
@@ -197,6 +214,7 @@ const meanings={
   'spell:magic-missile':'Three separate magical force darts. Keep darts, arrows or volley.',
   'spell:healing-word':'Healing by voice at range. Use word, voice or call.',
   'spell:cure-wounds':'Healing by touch. Keep healing, wounds or touch.',
+  'spell:hellish-rebuke':'Optional prepared Warlock reaction after damage from the visible attacker within 60 feet; that attacker makes a Dexterity save against 2d10 Fire damage, half on success. Costs a reaction and one level-1 Pact Magic slot, with speech and a free hand; declining spends neither. Does not prevent damage or grant an ordinary attack. Keep rebuke, reprisal or fiery retaliation in the name; never change the damage type or add pact obligations.',
 };
 const russianStyle=[
   'Пиши живым, грамотным русским языком. Внутри названия с большой буквы только первое слово и имена собственные.',
@@ -232,7 +250,7 @@ function readNames(value,locale) {
   if(used.size===8)return result;
 }
 
-export function createArchitect({classes,vocabulary,classGuide,includeSpecies=false,includeAppearances=false,env=process.env,fetcher=fetch}) {
+export function createArchitect({classes,vocabulary,classGuide,equipment={},includeSpecies=false,includeAppearances=false,env=process.env,fetcher=fetch}) {
   let busy=0;
   const suggest=createIdeaGenerator();
   return async function prepare(token,bytes,cancel,report=()=>{}) {
@@ -415,6 +433,10 @@ export function createArchitect({classes,vocabulary,classGuide,includeSpecies=fa
           if(includeAppearances && setting) {
             report({stage:'APPEARANCES'});
             try {
+              proposal.worldTerms.names=await designLocalNames({
+                premise,setting,locale,names:proposal.worldTerms.names,dictionary,meanings,equipment:equipment[locale]??{},
+                validate:(key,value)=>worldTermName(key,value,locale),
+              },requestLocal,signal);
               proposal.worldTerms.appearances=await designAppearances({
                 premise,setting,locale,reference,names:proposal.worldTerms.names,dictionary,meanings,
               },requestLocal,signal);

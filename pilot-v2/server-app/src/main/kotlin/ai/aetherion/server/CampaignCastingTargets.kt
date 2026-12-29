@@ -35,7 +35,13 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         if (spell.resolution == SpellResolution.HEAL) return true
         if (caster.instancesOf(Condition.CHARMED).any { it.source == target }) return false
         if (spell.resolution == SpellResolution.DARTS) return true
-        return target in enemies && validEnemies(sheet, frame, enemies)
+        if (target !in enemies || !validEnemies(sheet, frame, enemies)) return false
+        return spell.resolution != SpellResolution.REBUKE || commoner(frame, target)
+    }
+
+    fun commoner(frame: CampaignBattleFrame, target: ActorId): Boolean {
+        val recipient = frame.state.fighters.getValue(target)
+        return recipient.form == null && recipient.creature == null
     }
 
     private fun validEnemies(sheet: CharacterSheet, frame: CampaignBattleFrame, enemies: Set<ActorId>) =

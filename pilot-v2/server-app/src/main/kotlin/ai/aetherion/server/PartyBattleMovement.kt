@@ -23,7 +23,7 @@ internal class PartyBattleMovement(
     private val profile: CampaignBattleProfile,
     private val combat: CombatEngine,
 ) {
-    private val passage = PassageEngine(combat)
+    private val passage = PassageEngine(combat, rebukeResponders(sheets.values))
 
     fun reactionMasteries(frame: CampaignBattleFrame) = PartyWeaponMastery.reactions(frame, sheets[frame.next], profile)
 
@@ -108,12 +108,14 @@ internal class PartyBattleMovement(
     }
 
     fun concentration(frame: CampaignBattleFrame): CampaignBattleFrame {
-        val actor = requireNotNull(frame.state.awaitingConcentration).target
+        val trigger = requireNotNull(frame.state.awaitingConcentration)
+        val actor = trigger.target
         // The only admitted resident baseline has Constitution 10 and no save proficiency.
         val bonus = sheets[actor]?.savingThrowBonus(CheckAbility.CON) ?: 0
         val progress = frame.passage
         if (progress != null) return finish(frame, passage.concentration(progress, actor, frame.state.version, bonus))
-        return frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus)).openNextMissileSave()
+        val saved = frame.copy(state = combat.concentrationSave(frame.state, actor, frame.state.version, bonus)).openNextMissileSave()
+        return if (trigger.source !in sheets) saved.afterHostileHit(trigger, sheets[actor], profile.casting) else saved
     }
 
     private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)
@@ -126,7 +128,7 @@ internal class PartyBattleMovement(
             hit = null,
             damage = null,
             pendingSneak = progress.sneakDecision(),
-        )
+        ).checkPassageDamage(sheets[progress.order.mover], profile.casting, passage)
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")

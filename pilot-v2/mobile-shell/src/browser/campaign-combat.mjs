@@ -6,7 +6,7 @@ import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
 import {spellHandsWarning} from './campaign-gear.mjs';
-import {spellSaveResult} from './campaign-check-display.mjs';
+import {spellSaveResult,rebukePresentation} from './campaign-check-display.mjs';
 const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
@@ -102,6 +102,7 @@ export function battle(parent, env) {
   const combat = client.view.battle;
   if (!combat) return;
   if (combat.sneak) return sneakOffer(parent,env);
+  parent=rebukePresentation(parent,env);
   add(parent,'h3',t('battle'));
   if (!combat.ended) spellHandsWarning(parent,env,'battle');
   actionSurgeFacts(parent,env);
@@ -128,6 +129,7 @@ export function battle(parent, env) {
   masteryEffects(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
+    if (combat.rebuke) return;
     martialControls(parent,env,true);
     versatileHelp(parent,combat,env);
     if (combat.legal.includes('ACCEPT')) button(actions,'acceptReaction',() => send('REACT',{accept:true}));
@@ -147,7 +149,7 @@ export function battle(parent, env) {
           .setAttribute('aria-describedby','versatile-attack-help');
       }
     }
-    button(actions,'declineReaction',() => send('REACT',{accept:false}));
+    if (combat.legal.includes('DECLINE')) button(actions,'declineReaction',() => send('REACT',{accept:false}));
     return;
   }
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));

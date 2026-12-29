@@ -2,7 +2,7 @@ import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
-import {checkDevelopment,combatEntry,combatAnswer} from './campaign-check-display.mjs';
+import {checkDevelopment,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
@@ -18,6 +18,7 @@ import {showAction} from './campaign-appearance.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
+import {rebukeWindow} from './campaign-validation.mjs';
 export function renderCampaign(ctx) {
   const {document,state,client} = ctx;
   const t = key => {
@@ -32,7 +33,7 @@ export function renderCampaign(ctx) {
   actions.inert=false;
   if (waiting(ctx,t,stage,kit.add)) return;
   sheet.replaceChildren(); actions.replaceChildren();
-  sheet.removeAttribute?.('data-setup-page'); actions.removeAttribute?.('data-setup-actions');
+  sheet.removeAttribute?.('data-setup-page'); actions.removeAttribute?.('data-setup-actions'); actions.removeAttribute?.('data-rebuke-actions');
   document.documentElement.lang = state.locale === 'RU' ? 'ru' : 'en';
   document.querySelector('.book-title').textContent = t('title');
   const language = document.getElementById('lang');
@@ -133,14 +134,6 @@ function history(parent, env) {
     }
   }
 }
-function checkResult(parent, env) {
-  const result = env.client.view.lastRoll;
-  if (!result) return;
-  env.add(parent,'h3',env.t('lastRoll'));
-  if (Array.isArray(result.dice)) fact(parent,'dice',result.dice.join(' · '),env);
-  for (const [label,key] of [['die','roll'],['total','total'],['dc','dc'],['outcome','outcome']]) fact(parent,label,result[key],env);
-  env.add(parent,'p',env.t(result.success ? 'success' : 'failure'));
-}
 function pending(parent, env, {reviewing = false, compact = false} = {}) {
   const {client,add,button,t,actions,send} = env;
   const {view} = client;
@@ -161,12 +154,19 @@ function pending(parent, env, {reviewing = false, compact = false} = {}) {
   }
 }
 function play(env) {
-  const {client,sheet,add,t,state} = env;
-  const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
-  add(sheet,'p',t('active'),'role');
+  const {client,sheet,add,t,state} = env, hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
+  const mustDecide = rebukeWindow(client.view);
+  add(sheet,'p',t(mustDecide || client.view.battle?.rebukeResult ? 'rebukeNow' : 'active'),'role');
   add(sheet,'h2',hero.character);
-  if (hero.skin) add(sheet,'p',hero.skin,'hero-identity');
-  showAction(sheet,env);
+  if (mustDecide) {
+    rebukeOffer(sheet,env); battle(sheet,env); characterSheet(sheet,env);
+    const detail=rebukeContext(sheet,env);
+    if (hero.skin) add(detail,'p',hero.skin,'hero-identity'); showAction(detail,env);
+    if (client.view.answer) narration(detail,combatAnswer(client.view,t),env);
+    history(sheet,env); showVocabulary(sheet,env); return;
+  }
+  rebukeResult(sheet,client.view.battle ?? {},env); const context=rebukeContext(sheet,env);
+  if (hero.skin) add(context,'p',hero.skin,'hero-identity'); showAction(context,env);
   const needsSheet=!client.view.sheet && !client.view.pending && !client.view.activity &&
     !client.view.rest && !openBattle(client.view) && !state.review && !client.view.rally && !client.view.bardicOffer;
   if (needsSheet) characterSheet(sheet,env);
@@ -174,8 +174,7 @@ function play(env) {
   const v=client.view;
   const openSpeech=!journeyActivity(v) && !openBattle(v) && !v.plan && !v.rest && !v.activity &&
     !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
-  const free=openSpeech && !v.pending;
-  const clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
+  const free=openSpeech && !v.pending, clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
   // A speech preview must leave unrelated world commands off the confirmation screen.
   if((free || clarification) && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
     if (clarification) {
@@ -190,7 +189,8 @@ function play(env) {
     input?.focus?.({preventScroll:true}); (input??speech)?.scrollIntoView?.({block:'center'});
   };
   if (clarification) env.button(env.actions,'clarifyAction',focusReply);
-  const nextEvening = !free && !clarification && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
+  const resultInBattle = v.battle?.rebukeResult && openBattle(v);
+  const nextEvening = !resultInBattle && !free && !clarification && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
     history(sheet,env);
@@ -199,16 +199,14 @@ function play(env) {
   }
   if (client.view.parleyMind) return tacticalMindOffer(sheet,env);
   if (client.view.tacticalMind) return pending(sheet,env);
-  windResults(sheet,env);
-  handsControls(sheet,env);
-  bardicControls(sheet,env);
+  windResults(sheet,env); handsControls(sheet,env); bardicControls(sheet,env);
   const combat = openBattle(client.view);
   const growthDue=['CHOOSE','EARNED'].includes(client.view.growth?.mode);
   if (!combat && growthDue) growthRecord(sheet,env);
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
-  if (client.view.answer) narration(sheet,client.view.ruleAnswer
+  if (client.view.answer) narration(context,client.view.ruleAnswer
     ? {...client.view.answer,reply:client.view.ruleAnswer[state.locale]} : combatAnswer(client.view,t),env);
   else if (free && v.sheet && !state.review && !v.recent?.length && v.world?.opening) {
     fact(sheet,'opening',v.world.opening,env);
@@ -244,5 +242,5 @@ function play(env) {
   add(detail,'summary',t('world'));
   world(detail,env);
   history(sheet,env);
-  if ((free || clarification) && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
+  if ((free || clarification || resultInBattle) && !state.review) env.button(sheet,'CONTINUE',() => env.send('CONTINUE'));
 }

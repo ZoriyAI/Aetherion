@@ -13,7 +13,7 @@ const spells = {
   DRUID:['poison-spray','healing-word','cure-wounds'], FIGHTER:[], MONK:[],
   PALADIN:['cure-wounds'], RANGER:['cure-wounds'], ROGUE:[],
   SORCERER:['fire-bolt','poison-spray','magic-missile'],
-  WARLOCK:['eldritch-blast','poison-spray'], WIZARD:['fire-bolt','poison-spray','magic-missile'],
+  WARLOCK:['eldritch-blast','poison-spray','hellish-rebuke'], WIZARD:['fire-bolt','poison-spray','magic-missile'],
 };
 const features = {BARD:'BARDIC_INSPIRATION',FIGHTER:'SECOND_WIND',PALADIN:'LAY_ON_HANDS',ROGUE:'SNEAK_ATTACK'};
 

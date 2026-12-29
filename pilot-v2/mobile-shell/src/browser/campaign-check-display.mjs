@@ -1,6 +1,16 @@
+import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
 import {fact} from './campaign-forms.mjs';
+
+export function checkResult(parent, env) {
+  const result = env.client.view.lastRoll;
+  if (!result) return;
+  env.add(parent,'h3',env.t('lastRoll'));
+  if (Array.isArray(result.dice)) fact(parent,'dice',result.dice.join(' · '),env);
+  for (const [label,key] of [['die','roll'],['total','total'],['dc','dc'],['outcome','outcome']]) fact(parent,label,result[key],env);
+  env.add(parent,'p',env.t(result.success ? 'success' : 'failure'));
+}
 
 export function spellSaveResult(parent, combat, env) {
   if (!combat.spellSave) return;
@@ -12,6 +22,50 @@ export function spellSaveResult(parent, combat, env) {
   ].join(' · '),env);
 }
 
+function rebukeName(view, combat, id) {
+  return combat.members?.find(member => member.id === id)?.name
+    ?? (id === 'npc' ? (combat.person ?? view.world.person) : view.company.heroes.find(hero => hero.seat === id)?.character);
+}
+export function rebukeOffer(parent, env) {
+  const {client,add,t,button,actions,send} = env;
+  if (!rebukeWindow(client.view)) return;
+  const combat = client.view.battle;
+  actions.setAttribute('data-rebuke-actions','');
+  const section=add(parent,'section','','rebuke-focus'); section.id='rebuke-offer';
+  section.setAttribute('aria-labelledby','rebuke-title');
+  add(section,'h3',t('spell:hellish-rebuke')).id='rebuke-title';
+  add(section,'p',t('rebukeAttacker')+': '+rebukeName(client.view,combat,combat.rebuke.attacker)+' · '+t('rebukeIncomingDamage')+': '+combat.rebuke.damage);
+  const slots=client.view.runtime?.slots?.find(slot=>slot.circle===1);
+  const left=slots?.maximum-slots?.used;
+  const change=Number.isSafeInteger(left) && left>0 ? ' '+t('rebukeRemaining')+' '+left+' → '+(left-1)+'.' : '';
+  add(section,'p',t('rebukeDecision')+change).id = 'rebuke-decision';
+  add(section,'p',t('rebukeEffect')+' '+combat.rebuke.dc+'.').id = 'rebuke-effect';
+  const details=add(section,'details'); add(details,'summary',t('rebukeMore'));
+  add(details,'p',t('HELLISH_REBUKEHelp')).id = 'rebuke-help';
+  for (const [accept,key] of [[true,'castRebuke'],[false,'declineRebuke']]) {
+    button(actions,key,() => send('REACT',{accept,spell:'spell:hellish-rebuke'}))
+      .setAttribute('aria-describedby','rebuke-title rebuke-decision rebuke-effect');
+  }
+}
+export function rebukeResult(parent, combat, env) {
+  if (!combat.rebukeResult) return;
+  const {client,add,t} = env, result = combat.rebukeResult;
+  const section = add(parent,'section','','rebuke-focus'); section.id = 'rebuke-result'; section.setAttribute('role','status');
+  add(section,'h3',t('rebukeResultTitle'));
+  add(section,'p',t('spell:hellish-rebuke')+' · '+t('target')+': '+rebukeName(client.view,combat,result.target));
+  add(section,'p',t('damage')+': '+result.damage+' · '+t('rebukeFire'),'rebuke-damage');
+  add(section,'p',t(result.automaticFailure ? 'saveAutomaticFailure' : result.success ? 'rebukeHalfDamage' : 'rebukeFullDamage')+' '+t('dc')+' '+result.dc+'.');
+  add(section,'p',combat.ended ? t(combat.outcome) : t('battleNext')+': '+(combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next)));
+}
+export function rebukePresentation(parent, env) {
+  const {client,add,t}=env, combat=client.view.battle;
+  if (!rebukeWindow(client.view) && !combat?.rebukeResult) return parent;
+  const details=add(parent,'details'); add(details,'summary',t('rebukeBattleDetails')); return details;
+}
+export function rebukeContext(parent, {client,add,t}) {
+  if (!rebukeWindow(client.view) && !client.view.battle?.rebukeResult) return parent;
+  const detail=add(parent,'details'); add(detail,'summary',t('rebukeContext')); return detail;
+}
 // The save stores a locale-independent skill key in a resolved check. Match only
 // the complete mechanical line, never user names, quotes or arbitrary narration.
 export function checkDevelopment(text,t) {
