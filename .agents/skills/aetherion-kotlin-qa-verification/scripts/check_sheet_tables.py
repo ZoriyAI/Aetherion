@@ -95,8 +95,10 @@ def check_extra_sheet_invariants() -> None:
         ("Shield training gate", "if (shield && HeroArmorCategory.SHIELD in training)"),
         ("Heavy armor STR speed penalty (-10 ft)", "if (scores.strength.value < requiredStrength) 10 else 0"),
         ("Untrained armor spellcasting lock", "!untrained"),
-        ("Barbarian Unarmored Defense", "CharacterSheetDefense.BARBARIAN -> modifier(scores, CheckAbility.CON)"),
-        ("Monk Unarmored Defense", "CharacterSheetDefense.MONK -> modifier(scores, CheckAbility.WIS)"),
+        ("Shared ability modifier", "import ai.aetherion.domain.modifier"),
+        ("Unarmored Dexterity", "val dexterity = scores.dexterity.modifier()"),
+        ("Barbarian Unarmored Defense", "CharacterSheetDefense.BARBARIAN -> scores.constitution.modifier()"),
+        ("Monk Unarmored Defense", "CharacterSheetDefense.MONK -> scores.wisdom.modifier()"),
     ]
     for label, frag in required_fragments:
         if frag not in rules_kt:

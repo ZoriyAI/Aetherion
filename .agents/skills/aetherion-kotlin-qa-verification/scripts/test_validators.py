@@ -131,6 +131,14 @@ class ValidatorMutationTest(unittest.TestCase):
         self.mutate(CONDITIONS, row, "```markdown\n" + row + "\n```")
         self.rejected(PACK, ".agents/skills")
 
+    def test_barbarian_cannot_use_monk_ability(self):
+        self.mutate(ARMOR_RULES, "BARBARIAN -> scores.constitution.modifier()", "BARBARIAN -> scores.wisdom.modifier()")
+        self.rejected(SHEET)
+
+    def test_monk_cannot_use_barbarian_ability(self):
+        self.mutate(ARMOR_RULES, "MONK -> scores.wisdom.modifier()", "MONK -> scores.constitution.modifier()")
+        self.rejected(SHEET)
+
     def test_pack_rejects_commented_interface_key(self):
         self.mutate(OPENAI, "  display_name:", "  # display_name:")
         self.rejected(PACK, ".agents/skills")
