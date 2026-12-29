@@ -4,7 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
-| v2.0.0-dev.20.18 | Кандидат. Проверяются голос, восстановление и общий запас очков монаха | [Отчёт](../pilot-2.0/STATUS-dev.20.18-RU.md) |
+| v2.0.0-dev.20.18 | Опубликован на `018b6db`. Все десять файлов скачаны и совпали побайтно | [Отчёт и SHA-256](../pilot-2.0/STATUS-dev.20.18-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.18) |
 | v2.0.0-dev.20.17 | Опубликован на `9904b70`. Все восемь файлов скачаны и совпали побайтно | [Отчёт и SHA-256](../pilot-2.0/STATUS-dev.20.17-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.17) |
 | v2.0.0-dev.20.16 | Тег `79fff85`, не опубликован как релиз. Старая проверка формы вызова не прошла CI | [Отчёт](../pilot-2.0/STATUS-dev.20.16-RU.md) |
 | v2.0.0-dev.20.15 | Опубликован на `cfd4fdf`. Оба ZIP и обе контрольные суммы скачаны и совпали побайтно | [Отчёт](../pilot-2.0/STATUS-dev.20.15-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.15), Linux SHA-256 `a9094bcf812247a5fcb74828657e2afab997e76b712f85e2f643b72d893923e6`, снимки SHA-256 `6eae68a5c8bd2934b2859c20fd6c712eab56df7279d6266f0112d570b1f9c6a9` |
