@@ -5,7 +5,23 @@ export const worldMeaningCheck=[
   'If the action fits only part of a list, split the predicates and choose the ordinary precise action for each object.',
   'Preserve every explicit player or premise world law, including unusual physical or magical laws; do not replace them with real-world assumptions.',
   'Use established world facts and actual class capabilities. Never invent a mechanism or explanation, extra power, resource or rule to rescue an unsupported phrase. When the cause is unknown, keep the description at the supported observable level.',
+  'A role hook describes a vocation, never a numeric benefit. Leave amounts, multipliers, odds, and limits to the rule sheet. Use idiomatic names, not invented compounds made by joining a place to an unrelated word.',
+  'Describe what the hero tries, not an automatic result. Never predetermine that other characters obey, believe, surrender, or run away. The GM resolves their responses during play.',
 ].join(' ');
+
+// Detect a claimed scale change near a capability, not numbers in the setting.
+// Keep the original premise intact. Only the proposed hook goes back for repair.
+const factor=/(?<![\p{L}\p{N}])(?:вдвое|втрое|вчетверо|впятеро|вдесятеро|в\s+(?:два|три|четыре|пять|десять|\d+)\s+раза?|у(?:дваива|траива|двои|трои)\p{L}*|(?:двой|трой)н\p{L}*|twice|doubles?|triples?|quadruples?|(?:two|three|four|five|ten|\d+)\s+times|\d+\s*[xх×]|[xх×]\s*\d+)(?![\p{L}\p{N}])/iu;
+const capability=/(?<!\p{L})(?:сил[ауыое]|урон\p{L}*|скорост\p{L}*|защит\p{L}*|дальше|быстрее|сильнее|здоровь\p{L}*|дальност\p{L}*|damage|strength|speed|range|health|defen[cs]e|healing|attacks?|faster|stronger|farther|further)(?!\p{L})/iu;
+const lifting=/(?<!\p{L})(?:поднима|поднят|тащ|перенос|нести|нес[её]т|грузоподъ[её]мност|lift|carr(?:y|ie)|haul)\p{L}*/iu;
+const certain=/(?<!\p{L})(?:всегда|автоматически|гарантированно|одним (?:лишь )?(?:видом|словом|взглядом)|без (?:броска|проверки)|always|automatically|without a roll|at the (?:mere )?sight of you)(?!\p{L})/iu;
+const socialOutcome=/(?<!\p{L})(?:убежда\p{L}*|запугива\p{L}*|обраща\p{L}* в бегство|подчиня\p{L}*|отступа\p{L}*|сда[еюё]т\p{L}*|persuades?|intimidates?|obeys?|flees?|surrenders?|believes?)(?!\p{L})/iu;
+const attempt=/(?<!\p{L})(?:попыта\p{L}*|пыта\p{L}*|пробу\p{L}*|try|tries|attempts?)(?!\p{L})/iu;
+export function claimsRuleOutcome(hook) {
+  return hook.split(/[.!?,;…]+/u).some(clause=>
+    (factor.test(clause) && (capability.test(clause) || lifting.test(clause))) ||
+    (certain.test(clause) && socialOutcome.test(clause) && !attempt.test(clause)));
+}
 
 export const peopleIdentityCheck=[
   'Each title must be a recognizable name of a people, lineage or local community, understandable without its description.',

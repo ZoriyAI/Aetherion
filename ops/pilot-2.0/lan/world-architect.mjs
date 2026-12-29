@@ -1,7 +1,7 @@
 // A read-only, pre-campaign design session. The browser can propose no URL,
 // credential, model, action, stat block or rules id. Kotlin validates CREATE again.
 import {designSpecies} from './world-species.mjs';
-import {worldMeaningCheck} from './world-quality.mjs';
+import {claimsRuleOutcome,worldMeaningCheck} from './world-quality.mjs';
 import {designLocalNames} from './world-names.mjs';
 import {designAppearances} from './world-appearances.mjs';
 import {createIdeaGenerator} from './world-idea.mjs';
@@ -69,6 +69,7 @@ function proposalIssues(raw,locale,classes,keys,checkMeaning=false) {
     for(const field of ['title','path','hook']) {
       try {
         const value=field==='hook'?hookText(choice[field],locale):label(choice[field],locale,field==='title'?36:39);
+        if(field==='hook' && claimsRuleOutcome(value))throw Error('NO_EXTRA_POWER');
         if(checkMeaning && field==='hook' && forcedCost(value))
           throw Error('NO_FORCED_COST');
         if(checkMeaning && field==='hook' && basis!=='DRUID' && /принима.{0,12}облик звер|превраща.{0,12}в звер|turns? into a beast/iu.test(value))
@@ -221,6 +222,7 @@ function wrongElement(key,name) {
   return false;
 }
 const meanings={
+  RAGE:'Barbarian combat fury. Use an idiomatic name for fierce resolve or battle fury. It is not an illness or a multiplier for lifting or carrying.',
   MARTIAL_ARTS:'Monk bodily training, not a spell. A Bonus Action Unarmed Strike needs no prior Attack action. Dexterity and Martial Arts die substitutions are separate choices; Martial Arts requires no armor or Shield and being unarmed or wielding only Monk weapons. A local name grants no new attacks, damage type, reach or power.',
   FLURRY_OF_BLOWS:'Optional two Unarmed Strikes for one Bonus Action and one Focus Point at levels two through nine. No prior Attack action or equipment prerequisite for Flurry payment; Martial Arts substitutions retain their own equipment restrictions. Each strike is chosen separately, never a weapon attack or automatic hit. A local name does not change costs, timing or effects.',
   'spell:fire-bolt':'Ranged fire attack. Keep fire or spark in the name.',
@@ -438,7 +440,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
       const schema=object(design);
       schema.required=schema.required.filter(key=>key!=='suggestedClasses');
       const rules=classGuide?Object.fromEntries(classes.map(basis=>{
-        const {identity,terms}=classGuide(basis,locale);return [basis,{identity,terms}];
+        const {identity,play,terms}=classGuide(basis,locale);return [basis,{identity,play,terms}];
       })):{};
       const input={premise,setting,...(species?{localLineages:Object.values(species).map(s=>s.title)}:{}),sourceKind:plan.kind,mode:status==='unresolved'?'UNCERTAIN':plan.mode,reference,rules,dictionary,meanings};
       const style=(locale==='RU'?russianStyle:'')+' For UNCERTAIN or missing matches do not guess the work, invent canon or borrow another franchise. '+
@@ -483,6 +485,16 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             } catch { signal.throwIfAborted(); /* A failed proofread cannot grant an invalid field or command. */ }
           }
           const issues=proposalIssues(raw,locale,classes,keys,!!classGuide);
+          // If the same field still promises a rule outcome, keep the local title and path.
+          // Only the reviewed class identity may replace this hook, never another model guess.
+          if(repair) for(const [basis,problem] of Object.entries(issues.roles)) {
+            const identity=rules[basis]?.identity;
+            if(problem.hook!=='NO_EXTRA_POWER' || repair.issues.roles[basis]?.hook!=='NO_EXTRA_POWER' ||
+              !claimsRuleOutcome(raw.roles[basis].hook) || !identity)continue;
+            raw.roles[basis].hook=hookText(identity,locale);
+            delete problem.hook;
+            if(!Object.keys(problem).length)delete issues.roles[basis];
+          }
           if(repair) for(const [key,reason] of Object.entries(issues.names)) {
             if(['PRESERVE_EFFECT','SKILL_NOT_PERSON'].includes(reason)) {
               raw.names[key]=dictionary[key]; delete issues.names[key];

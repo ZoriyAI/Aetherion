@@ -304,7 +304,39 @@ test('ambiguity about a requested source cannot turn silently into an original',
   const value=await render(token,req('По книге «Город медных струн», как у автора.'),signal());
   assert.equal(value.mode,'clarify');assert.equal(plans,1);
 });
-for(const [locale,offer,forced] of [
+test('a role cannot promise a multiplier for any class or change its rule identity',()=>{
+  for(const basis of classes) {
+    for(const hook of ['Грузчик с причала, что в ярости тащит ношу втрое тяжёлую и не знает преград.',
+      'Сила удваивается в бою.', 'Наносит в 3 раза больше урона.', 'Скорость вдвое выше.']) {
+      const proposal=candidate();
+      proposal.roles[basis].hook=hook;
+      assert.throws(()=>parseProposal(proposal,'RU',classes,keys),/NO_EXTRA_POWER/,basis);
+    }
+  }
+});
+
+for(const [locale,offer,forced,repeat=false] of [
+  ['RU','Одним видом обращает в бегство толпу на причале.',true,true],
+  ['RU','Всегда убеждает собеседника отступить.',true],
+  ['RU','Может попытаться запугать противника одним взглядом.',false],
+  ['RU','Учит новичков держать строй, когда толпа обращается в бегство.',false],
+  ['EN','Enemies always flee at the sight of you.',true,true],
+  ['EN','You automatically persuade anyone you meet.',true],
+  ['EN','You try to make enemies flee by threatening to call for help.',false],
+  ['RU','В ярости поднимает тройной вес.',true],
+  ['EN','Rage lets you carry twice as much.',true],
+  ['RU','Зимой грузы вдвое тяжелее, поэтому герой обучался вязать надёжные узлы.',false],
+  ['EN','The tide rises twice a day, so you learn to carry a rope.',false],
+  ['RU','В ярости поднимает тройной вес и наносит двойной урон.',true,true],
+  ['EN','Your attacks deal triple damage.',true,true],
+  ['RU','В бою переносит втрое больший груз.',true],
+  ['RU','Видит вдвое дальше во мраке.',true],
+  ['EN','Your training lets you lift three times the weight.',true],
+  ['EN','Your spell deals double damage.',true],
+  ['EN','You carry 3x the normal load.',true],
+  ['RU','Три раза за зиму здесь зажигают огни у причала.',false],
+  ['RU','Удвоенные канаты держат настил моста.',false],
+  ['EN','The double doors open twice a year for the festival.',false],
   ['RU','Покровитель дарует силу в обмен на службу у маяка.',true],
   ['RU','Покровитель дарует силу в обмен на преданность тайне.',true],
   ['RU','Покровитель открывает тайны в обмен на безоговорочную преданность хранителю.',true],
@@ -316,11 +348,12 @@ for(const [locale,offer,forced] of [
   ['RU','Другие требуют от вас силу в обмен на преданность хранителю.',true],
   ['EN','Your pact teaches you to read signals from the reef lights.',false],
   ['RU','В гавани рассказывают о преданности моряков. Здесь можно научиться подавать сигналы огнём.',false],
-])test('the patron can offer powers without imposing a price — '+offer,async()=>{
+])test('a local role may describe customs without inventing powers or costs — '+offer,async()=>{
   const ru=locale==='RU';
   const fix=ru?'По огням на рифах вы учились читать сигналы судов.':'The reef lights help you read ship signals.';
-  let repaired=0;
-  const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
+  let repaired=0,original;
+  const identity=ru?'Силу даёт договор с покровителем.':'A pact with a patron grants magic.';
+  const render=createArchitect({classes,vocabulary,classGuide:()=>({identity,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
     fetcher:async(_url,init)=>{
       const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
       if(schema.properties.setting)return finish({sources:[],setting:!ru?{world:'Sea',era:'Open era',principles:['Residents learn to sail.'],peoples:['Local sailor'],origins:[{life:'A resident could study with a mentor.',example:'Use your training when meeting a traveller.',background:'SAGE'}]}:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
@@ -328,17 +361,24 @@ for(const [locale,offer,forced] of [
       if(schema.properties.roles.required.length===1) {
         assert.deepEqual(schema.properties.roles.required,['WARLOCK']);
         assert.deepEqual(schema.properties.roles.properties.WARLOCK.required,['hook']);
-        repaired++;return finish({roles:{WARLOCK:{hook:fix}},names:{}});
+        repaired++;return finish({roles:{WARLOCK:{hook:repeat?offer:fix}},names:{}});
       }
       const raw=ru?candidate():{
         roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
         names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':key==='RAGE'?'Primal surge':key==='RECKLESS_ATTACK'?'Step into the storm':currentName('EN',key)])),
       };
       raw.roles.WARLOCK.hook=offer;
+      original={...raw.roles.WARLOCK};
       return finish(raw);
     }});
   const value=await render(token,req(ru?'Наш собственный мир':'Our own world',locale),signal());
-  assert.equal(repaired,Number(forced));assert.equal(value.roles.find(r=>r.basis==='WARLOCK').hook,forced?fix:offer);
+  assert.equal(repaired,Number(forced));
+  const shown=value.roles.find(r=>r.basis==='WARLOCK');
+  assert.equal(shown.hook,repeat?identity:forced?fix:offer);
+  if(repeat) {
+    assert.equal(shown.title,original.title);
+    assert.equal(shown.path,original.path);
+  }
 });
 
 for(const locale of ['RU','EN'])test(locale+' new reaction vocabulary carries its effect and repairs a changed damage type',async()=>{
