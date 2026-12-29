@@ -34,3 +34,28 @@ node verification/campaign-fourth-mobile.mjs "$OUT"
 ```
 
 Для игры с телефона нужен комплект Server-Linux на компьютере. [Запуск и смена порта](../../ops/pilot-2.0/release/README-RU.md) · [Модели, Jev и диагностика](../../ops/pilot-2.0/release/CONFIGURATION-RU.md). Вариант Unreal-Linux использует ранее собранный компонент dev.20.17. Изменений в нативном клиенте этой версии нет.
+
+## Выпуск на GitHub
+
+[Предварительный выпуск dev.20.19](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.19) опубликован на `f1f0d99ccd0bca8d80cbbf0ac657d01759952963`.
+[Проверки игры](https://github.com/ZoriyAI/Aetherion/actions/runs/52603921971)
+и [индекс проекта](https://github.com/ZoriyAI/Aetherion/actions/runs/52603922010) прошли на этой ревизии.
+Шесть архивов и шесть файлов SHA-256 повторно скачаны с GitHub и побайтно совпали с исходными.
+Для игры на телефоне установите серверный комплект на компьютере. Публикация не меняет уже запущенные домашние столы.
+
+| Файл | Байт | SHA-256 |
+|---|---:|---|
+| [Aetherion-Pilot2-dev20.19-Kotlin.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Kotlin.zip) | 20425143 | `3cf8bdeb17aa1a661368a8308ffeab11f6bb570c1ba243560f1a42b01d574929` |
+| [Aetherion-Pilot2-dev20.19-Phone-1.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Phone-1.zip) | 9735406 | `bbcd722fdfbf6c54ca1b900976312dbb1d977baa8d8ec0fb4074a097092fa9e0` |
+| [Aetherion-Pilot2-dev20.19-Phone-2.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Phone-2.zip) | 10556126 | `317f73b97fdec099e1f1d414b90d70a64e6044e895f267ab67445c9ea806d301` |
+| [Aetherion-Pilot2-dev20.19-Phone-3.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Phone-3.zip) | 10960424 | `92a322de5408771d98eeebc3976c9c815a4afc06a30e6a80ecacb9beaad9770f` |
+| [Aetherion-Pilot2-dev20.19-Server-Linux.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Server-Linux.zip) | 66432718 | `a9b94b87eef8ec54cc74069e1dbb200beeb799c863c81cefd97ef3953b556cdf` |
+| [Aetherion-Pilot2-dev20.19-Unreal-Linux.zip](https://github.com/ZoriyAI/Aetherion/releases/download/v2.0.0-dev.20.19/Aetherion-Pilot2-dev20.19-Unreal-Linux.zip) | 555845703 | `00cbdca86e8bdecbb82b95eb97905a2c79d220f434244ab5e14f2d0dddeca1b9` |
+
+### Проверка готового комплекта
+
+В WebKit 27.2 при 390 × 844 три программных игрока прошли создание речного города, личные ходы, паузу, завершение и повторное открытие истории на ревизии 21. Архитектор ответил за 95 секунд. Локальный Qwen4 вёл игру. Три записи распознаны без потери слов. Всего 44 нажатия и 45 снимков в Phone-1 и Phone-2.
+
+В отдельном прогоне тестовый адаптер передавал в WebKit представления работающего сервера и возвращал собранные клиентом команды. Для каждого из 12 классов проверены выбор в обратном порядке, подтверждение и повторное открытие после перезапуска JVM. В Phone-3 есть 24 снимка. Ведущий работал по сценарию. В этом прогоне не проверялся сетевой транспорт телефона.
+
+Сценарий «Три прилива» прошёл 25 из 25 шагов, включая лечение раненого союзника и однократную оплату найма. Сценарный провайдер получил 41 вызов. После поправки в двух инструкциях файлы игры в обоих Linux-комплектах сличены побайтно с проверенной сборкой.
