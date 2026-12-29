@@ -1,4 +1,5 @@
 import {creatingWorld,readPreview} from './campaign-creation.mjs';
+import {setupPages,classBrief} from './campaign-roster-navigation.mjs';
 import {classes,words} from './campaign-words.mjs';
 import {heroGuide} from './hero-guide.mjs';
 import {classGuide} from './campaign-class-guide.mjs';
@@ -52,7 +53,7 @@ function clearPreview(values,seats) {
     if (!values[seat+'basisEdited'] && !values[seat+'skinEdited'])values[seat+'basis']='';
     values[seat+'automatic']=undefined;
   }
-  values.rosterRoles=[]; values.rosterNames=undefined; values.rosterSources=[]; values.worldTerms=undefined;
+  values.rosterRoles=[]; values.rosterNames=undefined; values.suggestedClasses=undefined; values.rosterSources=[]; values.worldTerms=undefined;
   values.rosterModelReady=false; values.rosterSourceStatus=undefined; values.rosterResearchMode=undefined;
 }
 function fillHeroes(values,seats,roles,locale) {
@@ -63,7 +64,7 @@ function fillHeroes(values,seats,roles,locale) {
     }
     const chosen=values[seat+'basis'];
     const fixed=values[seat+'basisEdited'] || values[seat+'skinEdited'];
-    const role=fixed ? roles.find(item=>item.basis===chosen) : roles[i%roles.length];
+    const role=fixed ? roles.find(item=>item.basis===chosen) : roles.find(item=>item.basis===values.suggestedClasses?.[i]) ?? roles[i%roles.length];
     if(role)applyRole(values,seat,role);
     else if(!chosen)values[seat+'basis']=['FIGHTER','BARD','ROGUE','CLERIC'][i];
   });
@@ -77,6 +78,7 @@ function article(add,parent,title,url) {
 function classCard(parent,add,basis,locale,terms,custom) {
   const text=rosterWords[locale], base=vocabulary(locale);
   const {identity,play,ability,terms:examples}=classGuide(basis,locale);
+  classBrief(parent,add,basis,locale);
   add(parent,'p',identity,'class-identity');
   const lore=terms?.locale===locale && !custom && terms.lore?.[basis];
   if(lore) {
@@ -85,6 +87,11 @@ function classCard(parent,add,basis,locale,terms,custom) {
   }
   const info=add(parent,'details','','class-guide'); add(info,'summary',text.details);
   add(info,'p',play);add(info,'p',ability);
+  if(['BARD','CLERIC','DRUID','PALADIN','RANGER','SORCERER','WARLOCK','WIZARD'].includes(basis)) {
+    add(info,'p',locale==='RU'
+      ? 'Заговор можно применять снова без отдыха. Ячейка позволяет один раз сотворить заклинание, которое её требует.'
+      : 'You can use a cantrip again without resting. A spell slot pays for one casting of a spell that requires it.','class-terms');
+  }
   add(info,'strong',text.meanings);
   const list=add(info,'ul');
   for(const id of examples) {
@@ -119,21 +126,22 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const seats = editing ? company.heroes.map(hero => hero.seat) : seatsFor(values.count);
   const render=runtime.render=(runtime.render ?? 0)+1;
   const form = add(sheet,'form','','campaign-roster');runtime.form=form;
-  const premise = field(form,'premise','premise',{type:'textarea',maxLength:1000});
-  const origin=select(form,'sourceKind','sourceKind',Object.entries(text.media),true);
-  add(form,'p',text.sourceHelp,'source-help');
+  const world = editing ? form : add(form,'section','','setup-world');
+  const premise = field(world,'premise','premise',{type:'textarea',maxLength:1000});
+  const origin=select(world,'sourceKind','sourceKind',Object.entries(text.media),true);
+  add(world,'p',text.sourceHelp,'source-help');
   origin.addEventListener('change',()=>{
     runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.clarify=null;runtime.failed=false;
     clearPreview(values,seatsFor(4));values.rosterReady=false;values.rosterManual=false;
-    values.rosterPremise=undefined;runtime.reveal=false;draw();
+    values.rosterPremise=undefined;runtime.reveal=false;runtime.player=null;runtime.page='world';draw();
   });
   if (!editing) {
-    const count = select(form,'count','count',[1,2,3,4].map(n => [String(n),String(n)]));
+    const count = select(world,'count','count',[1,2,3,4].map(n => [String(n),String(n)]));
     count.addEventListener('change',() => {
       if (!seatsFor(values.count).includes(values.starter)) values.starter='p1';
       draw();
     });
-    select(form,'starter','starter',seats.map(seat => [seat,ctx.t(seat)]));
+    select(world,'starter','starter',seats.map(seat => [seat,ctx.t(seat)]));
   } else add(form,'p',text.editHelp);
   const redraw = () => {
     if ((editing ? state.edits : state.creation) !== values) return;
@@ -163,7 +171,8 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     runtime.controller?.abort(); const generation = ++runtime.generation;
     const selectedPremise = cleanText(values.premise), selectedLocale = locale;
     const controller = new AbortController(); runtime.controller=controller; runtime.busy=true; runtime.failed=false;runtime.clarify=null;
-    const firstChoice=!editing && !values.rosterReady;
+    const firstChoice=!editing && (!values.rosterReady || runtime.page==='world');
+    if(!editing){runtime.player=null;runtime.page='classes';}
     clearPreview(values,seatsFor(4));
     if (firstChoice) {dismissKeyboard();requestReveal();}
     runtime.resultReveal=firstChoice;
@@ -187,13 +196,14 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
         || (editing ? state.edits : state.creation) !== values) return;
       if(result.mode==='clarify') {
         runtime.alternatives=Array.isArray(result.alternatives)?result.alternatives.slice(0,4):[];
-        runtime.clarify=result.sourceStatus==='offline'?text.verifyOffline:text.verifyTitle;
+        runtime.clarify=result.sourceStatus==='disabled'?text.sourceDisabled:result.sourceStatus==='offline'?text.verifyOffline:text.verifyTitle;
         runtime.reveal=false;return;
       }
       const roles=roleChoices(selectedPremise,locale,Array.isArray(result.roles) ? result.roles : []);
       if(result.mode!=='model' || !roles.length)throw new Error('ROLE_PREVIEW_EMPTY');
       const currentSeats=editing ? seats : seatsFor(values.count);
       values.rosterRoles=roles;values.rosterModelReady=true;values.rosterNames=result.givenNames;
+      values.suggestedClasses=Array.isArray(result.suggestedClasses) && result.suggestedClasses.length<=4 && result.suggestedClasses.every(c=>classes.includes(c)) ? result.suggestedClasses : [];
       values.rosterResearchMode=result.researchMode;
       if (result.worldTerms) values.worldTerms=result.worldTerms;
       values.rosterMode=result.mode === 'model' ? 'model' : 'local';
@@ -211,18 +221,37 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   exploreButton.disabled=runtime.busy;
   let waitingStatus, submitButton;
   runtime.update=null;runtime.inline=null;
-  if(runtime.busy && runtime.minimized) button(form,'showProgress',()=>{runtime.minimized=false;redraw();});
-  if (runtime.busy) { waitingStatus=add(form,'p',text.waiting,'roster-status');waitingStatus.setAttribute('role','status'); button(form,'cancel',cancel);runtime.inline=waitingStatus; }
-  button(form,'manual',() => {
+  const pending=runtime.busy && runtime.minimized && !editing && ctx.actions ? add(form,'section','','preview-tools') : form;
+  if(runtime.busy && runtime.minimized) button(pending,'showProgress',()=>{runtime.minimized=false;redraw();});
+  if (runtime.busy) { waitingStatus=add(pending,'p',text.waiting,'roster-status');waitingStatus.setAttribute('role','status'); button(pending,'cancel',cancel);runtime.inline=waitingStatus; }
+  const manual=button(world,'manual',() => {
+    if(!editing && ctx.actions && !values.premise?.trim()){premise.setCustomValidity(text.required);premise.reportValidity();return;}
+    runtime.page='classes';runtime.player=null;
     const firstChoice=!editing && !values.rosterReady;
     if(values.rosterPremise!==cleanText(values.premise))clearPreview(values,seatsFor(4));
     if(firstChoice){dismissKeyboard();requestReveal();}
-    cancel();runtime.failed=false;runtime.clarify=null;values.rosterLocale=locale;
+    runtime.generation++;runtime.controller?.abort();runtime.busy=false;
+    runtime.failed=false;runtime.clarify=null;values.rosterLocale=locale;
     values.rosterReady=true; values.rosterManual=true; values.rosterPremise=cleanText(values.premise);
     values.rosterRoles ??= []; fillHeroes(values,seats,[],locale); redraw();
   });
   const previousInput = premise.oninput;
-  premise.oninput = () => { previousInput(); premise.setCustomValidity(''); if(runtime.busy) { runtime.generation++;runtime.controller?.abort();runtime.busy=false;exploreButton.disabled=false;if(waitingStatus)waitingStatus.textContent=text.stale; } if(submitButton)submitButton.disabled=submitBlocked(); };
+  premise.oninput = () => {
+    previousInput();premise.setCustomValidity('');
+    if(runtime.busy) {
+      runtime.generation++;runtime.controller?.abort();runtime.busy=false;
+      exploreButton.disabled=false;
+      if(waitingStatus)waitingStatus.textContent=text.stale;
+      if(!editing && ctx.actions && runtime.minimized) {
+        runtime.page='world';runtime.minimized=false;runtime.resultReveal=false;
+        runtime.reveal=false;runtime.inline=null;values.rosterReady=false;
+        clearPreview(values,seatsFor(4));values.rosterPremise=undefined;
+        redraw();return;
+      }
+    }
+    if(submitButton)submitButton.disabled=submitBlocked();
+  };
+  const navigate=(roles,terms)=>!editing && setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButton,manual,submitButton,roles,terms});
   if(runtime.clarify) {
     add(form,'p',runtime.clarify,'roster-status').setAttribute('role','status');
     form.onsubmit=e=>e.preventDefault();
@@ -240,13 +269,15 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
         explore();
       };
     }
-    button(form,'original',()=>explore(true));
+    const own=button(form,'original',()=>explore(true));
+    if(!editing && ctx.actions && own)own.classList.add('original-choice');
     button(form,'editWorld',()=>{premise.scrollIntoView?.({block:'center'});premise.focus?.();});
+    navigate([],null);
     return;
   }
   if (runtime.failed) add(form,'p',text.failed,'roster-status').setAttribute('role','status');
   const ready = editing || values.rosterReady;
-  if (!ready) return;
+  if (!ready) {navigate([],null);return;}
   if (values.rosterPremise && values.rosterPremise !== cleanText(values.premise)) add(form,'p',text.stale);
   if (values.rosterModelReady && !values.rosterManual) {
     const status=values.rosterSourceStatus;
@@ -258,7 +289,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
       for(const source of values.rosterSources)article(add,refs,String(source.title),source.url);
     }
   }
-  if(!runtime.busy)add(form,'p',text.boundary);
+  if(!runtime.busy)add(form,'p',text.boundary,'roster-boundary');
   const roles = values.rosterRoles ?? [];
   const choices=add(form,'section','','roster-choices');
   choices.setAttribute('aria-label',text.role);
@@ -324,7 +355,8 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
       const key=values[seat+'basis'], role=roles.find(item=>item.basis===key);
       const saved=matching?.lore?.[key];
       const custom=!!values[seat+'skinEdited'] && !(!values.rosterReady && saved && values[seat+'skin']?.startsWith(saved.title+' · '));
-      title.textContent=cleanText(values[seat+'skin']) || '';
+      const concept=cleanText(values[seat+'skin']);
+      title.textContent=concept && !editing && ctx.actions ? (locale==='RU'?'Образ в мире · ':'World role · ')+concept : concept||'';
       classLabel.textContent=text.canonicalClass+': '+words[locale]['class'+key];
       hook.textContent=custom?'':role?.hook ?? saved?.hook ?? '';
       card.textContent='';
@@ -361,7 +393,8 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   function submitBlocked() { return !!values.rosterPremise && values.rosterPremise !== cleanText(values.premise) || !!values.rosterReady && !values.rosterManual && (!values.rosterModelReady || runtime.busy || runtime.failed); }
   submitButton.disabled=submitBlocked();
   form.onsubmit=event => {
-    event.preventDefault(); if (submitBlocked() || !form.reportValidity()) return;
+    event.preventDefault(); if (!editing && ctx.actions && runtime.page && runtime.page!=='review')return;
+    if (submitBlocked() || !form.reportValidity()) return;
     const heroes=seats.map(seat => ({seat,character:cleanText(values[seat+'character']),basis:values[seat+'basis'],skin:cleanText(values[seat+'skin']) || null,
       ...(values[seat+'gender']?{gender:values[seat+'gender']}:{}),
       ...(cleanText(values[seat+'heritage'])?{heritage:cleanText(values[seat+'heritage'])}:{})}));
@@ -371,6 +404,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     if (!editing) input.starter=values.starter;
     send(editing ? 'EDIT' : 'CREATE',input,editing ? undefined : values.starter);
   };
+  navigate(roles,matching);
   if(runtime.busy && !runtime.minimized && ctx.document.getElementById?.('campaign-sheet')===sheet) {
     runtime.reveal=false;
     const rail=ctx.document.getElementById('campaign-actions');

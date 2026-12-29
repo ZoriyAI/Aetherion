@@ -109,7 +109,7 @@ export function tableVoice(document,host,client,state) {
     audio.cancel();
     read=null;
     const view=client.view;
-    if (!client.loaded || client.busy || view?.phase==='HANDOFF') return;
+    if (!client.loaded || client.busy || view?.phase==='HANDOFF' || state.review) return;
     if (view && (client.pending || client.fault)) return;
     const words=voiceWords[state.locale], sheet=document.getElementById('campaign-sheet');
     const valid=()=>!document.hidden && !client.busy && client.view===view;

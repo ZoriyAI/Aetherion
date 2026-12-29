@@ -1,4 +1,4 @@
-import {manualRoster,unusedPort} from './verify-character-controls.mjs';
+import {manualRoster,createWorldButton,unusedPort} from './verify-character-controls.mjs';
 // Real Chrome -> isolated LAN HTTP -> packaged JVM -> SQLite, ADR-0079.
 // Players and storyteller are SCRIPTED; no live-AI, physical-phone or human acceptance claim.
 import assert from 'node:assert/strict';
@@ -123,9 +123,9 @@ async function fresh(locale,count) {
   const s={name:(count===1?'solo':'four')+'-'+locale,locale,viewport,context,page,seats,t:words[locale],commands:[],errors:[],handoffs:0,screenshots:[]};
   page.on('pageerror',error=>s.errors.push(error.message));sessions.push(s);
   await command(s,'RESUME',()=>page.goto(origin+'/'));if(locale==='EN') await page.locator('#lang').click();
-  await page.locator('[name=count]').selectOption(String(count));await page.locator('[name=premise]').fill('A fictional table chooses its own ending');
+  await page.locator('[name=premise]').fill('A fictional table chooses its own ending');
   await manualRoster(page,locale,seats.map((seat,index)=>({seat,character:storytellers[locale].names[index],basis:'FIGHTER'})));
-  await click(s,'CREATE','create');await click(s,'ACCEPT','accept');assert.notEqual(s.view.canFinish,true);
+  await command(s,'CREATE',()=>createWorldButton(page,locale).click());await click(s,'ACCEPT','accept');assert.notEqual(s.view.canFinish,true);
   assert.equal(await control(s,'finish').count(),0);
   await page.locator('[name=words]').fill(storytellers[locale].line);await button(s,'review').click();
   await click(s,'SPEAK','confirm');assert.equal(s.view.phase,'PLAY');assert.equal(s.view.canFinish,true);assert.ok(s.view.recent.length);

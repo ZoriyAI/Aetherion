@@ -5,13 +5,15 @@ const media=['BOOK','GAME','SCREEN'];
 function origin(premise,mode,hint) {
   const text=positivePremise(premise);
   if(mode==='ORIGINAL' && /(?:свой мир|авторск|придуман|собственн|our own|original world)/iu.test(text))return 'ORIGINAL';
-  if(/(?:мир[еу]? (?:из )?книг|по книг|книжн|по роман|\b(?:book|novel) version\b)/iu.test(text))return 'BOOK';
-  if(/экранизаци|(?:по |мир[уеа]? )(?:фильм|сериал)|\b(?:tv series|movie version|film version)\b/iu.test(text))return 'SCREEN';
-  if(/видеоигр|компьютерн\p{L}* игр|мир[аеу]? игры|по игре|игров(?:ой|ая) верси|\b(?:video game|game version|game adaptation)\b/iu.test(text))return 'GAME';
-  if(/былин|эпос|\boral epic\b/iu.test(text))return 'EPIC';
-  if(/притч|\bparable\b/iu.test(text))return 'PARABLE';
-  if(/сказк|\bfairy tale\b/iu.test(text))return 'FAIRY_TALE';
-  if(/сказани|легенд|\blegend\b/iu.test(text))return 'LEGEND';
+  // Lexical boundaries matter: class names and trade adjectives can contain
+  // the stem of a medium. A bookshop is not a request for a book adaptation.
+  if(/(?<!\p{L})(?:мир[еу]? (?:из )?книг|по книг|книжн\p{L}* (?:мир|верси|цикл|первоисточ|канон|вселен|основ)|по роман|\b(?:book|novel) version\b)/iu.test(text))return 'BOOK';
+  if(/(?<!\p{L})(?:экранизаци|(?:по |мир[уеа]? )(?:фильм|сериал)|\b(?:tv series|movie version|film version)\b)/iu.test(text))return 'SCREEN';
+  if(/(?<!\p{L})(?:видеоигр|компьютерн\p{L}* игр|мир[аеу]? игры|по игре|игров(?:ой|ая) верси|\b(?:video game|game version|game adaptation)\b)/iu.test(text))return 'GAME';
+  if(/(?<!\p{L})(?:былин(?:а|ы|ой|у|е|ам|ах|ами)?|эпос(?:а|у|е|ом)?|\boral epic\b)(?!\p{L})/iu.test(text))return 'EPIC';
+  if(/(?<!\p{L})притч(?:а|и|у|е|ей|ам|ах|ами)?(?!\p{L})|\bparable\b/iu.test(text))return 'PARABLE';
+  if(/(?<!\p{L})сказ(?:к(?:а|и|у|е|ой|ам|ах|ами)|ок)(?!\p{L})|\bfairy tale\b/iu.test(text))return 'FAIRY_TALE';
+  if(/(?<!\p{L})(?:сказани(?:е|я|й|ю|ем|ях|ями|ям)|легенд(?:а|у|е|ы|ой|ам|ах|ами)?)(?!\p{L})|\blegend\b/iu.test(text))return 'LEGEND';
   if(mode==='ORIGINAL')return 'ORIGINAL';
   if(mode==='WORK' || mode==='UNCERTAIN')return 'BOOK';
   return sourceKinds.includes(hint) && !media.includes(hint)?hint:'LEGEND';
@@ -59,6 +61,7 @@ export const researchPlanPrompt=[
   'For WORK use its real encyclopedia article title as subject. Correct obvious speech inflections only. Do not silently turn an ambiguous title into a different franchise.',
   'For TRADITION choose the most specific named figure, tale or culture for subject. Include related actual tales, roles, beliefs and practices in that tradition.',
   'For ORIGINAL the fiction belongs to the players. Subject must be an analogue such as an ecology, livelihood or technology. Research real analogues only; no franchise, supernatural tradition or named characters.',
+  'A descriptive setting with no identifiable work, author, named mythology or historical tradition is ORIGINAL, even without words like original or invented. A wish to play particular classes, a place, an era, a genre, or a character goal does not imply a published universe.',
   'If an apparent work cannot be identified use UNCERTAIN. Never import other traditions unless explicitly combined in the premise.',
   'Для русского запроса пиши грамотные краткие заголовки энциклопедических статей. Для авторского мира найди реальные технологии, материалы, устройство общества, занятия и устройство среды, которые прямо названы или нужны для такой жизни. Не угадывай похожую книгу, сказку, исторического персонажа или страну.',
   'For a named universe use titles qualified by the work or author, rather than generic articles on the same species. Make the first topic the specific people, place or era requested by the player.',
@@ -78,7 +81,17 @@ export function interpretPlan(answer,premise,locale,selectedKind) {
   const contradicted=mode==='WORK' && answer.mode==='ORIGINAL';
   const subject=mode==='UNCERTAIN' || contradicted?plain(named??answer.subject):plain(answer.subject);
   const privateTerms=premise.matchAll(/(?:меня зовут|имя игрока|игрока? зовут|мой друг|мою жену зовут|my name is|player name|my friend)\s*[:=]?\s*([\p{L}’-]+)/giu);
-  const excluded=[...privateTerms].map(match=>normalized(match[1]));
+  const declared=premise.matchAll(/(?:персонаж[а-я]* зовут|геро[яй] зовут|семья|фамилия|наш(?:а|е)? (?:город|мир|деревня|поселение) называется|(?:character|hero) (?:is named|name is)|family name|our (?:city|world|village) is (?:called|named))\s*[:=]?\s*[«“"]?([\p{Lu}][\p{L}’-]*)/giu);
+  const excluded=[...privateTerms,...declared].map(match=>normalized(match[1]));
+  // Use the same exclusion list for the first plan and every follow-up topic.
+  const declarations=/(?:мир|город|деревня|поселение|государство|край|страна|персонаж|герой|моя героиня|мой герой)\s+(?:называется|по имени|носит имя|зовётся|зовется)|\b(?:world|city|village|country|settlement|realm|character|hero)\s+(?:is\s+)?(?:called|named)/giu;
+  for(const marker of premise.matchAll(declarations)){
+    const rest=premise.slice(marker.index+marker[0].length).trimStart().replace(/^[:=]\s*/u,'');
+    const name=rest.match(/^[«“"]([^»”"]{1,90})[»”"]/u)?.[1]??
+      rest.match(/^[\p{L}’'-]+(?:\s+\p{Lu}[\p{L}’'-]*){0,5}/u)?.[0];
+    if(name)excluded.push(...normalized(name).split(' '));
+  }
+  if(mode==='ORIGINAL')for(const match of premise.matchAll(/(?:мир|город|деревня|персонаж|world|city|village|character)\s+[«“"]([^»"”]{2,65})[»"”]/giu))excluded.push(...normalized(match[1]).split(' '));
   const safe=value=>publicTopic(value) && !excluded.some(term=>normalized(value).split(' ').includes(term)) &&
     !(normalized(value)===normalized(premise) && mode!=='WORK' && mode!=='TRADITION') &&
     !/^(мы |вы |я |он |она |ты |найди |поищи |отправь |нам |нас |мы хотим |my |our |we |find |search |i |send )/iu.test(value);
@@ -221,7 +234,7 @@ export async function fillResearchGaps({plan,premise,locale,first,fetcher,signal
     const answer=await ask(prompt,{premise,mode:plan.mode,sourceKind:plan.kind,readings},followupSchema,300);
     if(!Array.isArray(answer?.topics))return first;
     const seen=new Set([...plan.titles,...readings.map(r=>r.title)].map(normalized));
-    const more=interpretPlan({mode:plan.mode,subject:'',topics:answer.topics},premise,locale);
+    const more=interpretPlan({mode:plan.mode,subject:'',topics:answer.topics},premise,locale,plan.kind);
     const titles=more.titles.filter(t=>!seen.has(normalized(t))).slice(0,6);
     if(!titles.length)return first;
     const base='https://'+(locale==='RU'?'ru':'en')+'.wikipedia.org';
@@ -230,4 +243,56 @@ export async function fillResearchGaps({plan,premise,locale,first,fetcher,signal
     const extra=articles(result,base,titles).filter(p=>allowed(p,plan.kind) && !first.evidence.some(old=>old.pageId===p.pageId));
     return {...first,evidence:[...first.evidence.slice(0,8),...extra].slice(0,13)};
   } catch {return first;}
+}
+
+// TextExtracts: omit exintro/exchars for full plaintext with wiki headings.
+// One confirmed page per request; no player text or inferred titles leave this stage.
+// https://www.mediawiki.org/wiki/Extension:TextExtracts#API
+const excludedSection=/экранизац|адаптаци|видеоигр|компьютерн.*игр|сюжет|развязк|критик|рецензи|библиограф|примечан|ссылк|литератур[аы]|film|adaptation|video game|plot|synopsis|reception|review|reference|bibliograph|external link/iu;
+function themedPassages(extract,plan) {
+  if(typeof extract!=='string' || extract.length>100000)return [];
+  const interests=[plan.subject,...plan.titles].filter(Boolean).flatMap(words).map(root);
+  const wanted=new Set(interests);
+  const sections=extract.split(/(^={2,6}[^\n]*?={2,6}\s*$)/gmu);
+  const ancestry=[];const ranked=[];
+  for(let i=1;i+1<sections.length;i+=2) {
+    const heading=sections[i],level=heading.match(/^=+/u)[0].length;
+    while(ancestry.length && ancestry.at(-1).level>=level)ancestry.pop();
+    const title=heading.replace(/^=+|=+$/gu,'').trim();
+    const blocked=excludedSection.test(title)||ancestry.some(x=>x.blocked);
+    ancestry.push({level,blocked});
+    if(blocked)continue;
+    const headingWords=new Set(words(title).map(root));
+    for(const paragraph of sections[i+1].split(/\n\s*\n/u)) {
+      if(paragraph.length>2200)continue;
+      const note=safeExcerpt(paragraph);
+      if(note.length<48 || /password|api.?key|bearer|secret|парол|секрет|токен/iu.test(note))continue;
+      const bodyWords=new Set(words(note).map(root));
+      const score=[...wanted].reduce((sum,word)=>sum+(headingWords.has(word)?4:0)+(bodyWords.has(word)?1:0),0);
+      if(score>0)ranked.push({text:title+': '+note,score,order:ranked.length});
+    }
+  }
+  return ranked.sort((a,b)=>b.score-a.score||a.order-b.order).slice(0,2).map(x=>x.text);
+}
+export async function deepenResearch({plan,locale,first,fetcher,signal}) {
+  if(!first.evidence.length || first.status!=='online' || plan.mode==='UNCERTAIN' || signal.aborted)return first;
+  const candidates=first.evidence.filter(p=>Number.isSafeInteger(p.pageId) && p.pageId>0 && p.pageId<=2147483647 &&
+    allowed(p,plan.kind) && (plan.mode==='WORK'?medium(p)===plan.kind && (plan.anchors??[plan.subject]).includes(p.requested):
+      plan.titles.some(t=>normalized(t)===normalized(p.requested??p.title)))).slice(0,2);
+  const base='https://'+(locale==='RU'?'ru':'en')+'.wikipedia.org';
+  const updated=new Map();
+  const bounded=AbortSignal.any([signal,AbortSignal.timeout(6500)]);
+  for(const item of candidates) {
+    if(bounded.aborted)break;
+    try {
+      const data=await query(base,{prop:'extracts|pageprops',ppprop:'disambiguation',pageids:String(item.pageId),
+        explaintext:'1',exsectionformat:'wiki',exlimit:'1'},fetcher,bounded);
+      const page=data.pages?.find(p=>p.pageid===item.pageId && p.ns===0 && !p.missing &&
+        p.pageprops?.disambiguation===undefined && p.title===item.title);
+      if(!page)continue;
+      const passages=themedPassages(page.extract,plan);
+      if(passages.length)updated.set(item.pageId,{...item,passages});
+    } catch { /* A bounded deeper reading failure never removes validated introductory evidence. */ }
+  }
+  return updated.size?{...first,evidence:first.evidence.map(item=>updated.get(item.pageId)??item)}:first;
 }

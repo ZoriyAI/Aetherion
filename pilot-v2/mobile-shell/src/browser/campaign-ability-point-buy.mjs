@@ -28,6 +28,6 @@ export function pointBuyFields(parent,{kit,values,t,locale,render,changed,scoreO
       if(!Number.isInteger(score)||!Object.hasOwn(pointBuyCosts,score)||!setPointBuyScore(values,key,score)){select.value=String(draft.base[index]);return;}
       render();changed();
     };
-    scoreOutput(row,key,index);
+    scoreOutput(row,key,index,select);
   }
 }

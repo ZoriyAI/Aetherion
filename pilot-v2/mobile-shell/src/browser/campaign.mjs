@@ -77,8 +77,8 @@ function sameLine(left,right) {
 
 function captureSpeech(state,client) {
   const command = client.pending, draft = state.speech, line = command?.input.line;
-  if (command?.verb !== 'SPEAK' || !sameLine(line,{seat:client.view?.seat,kind:draft.kind ?? 'FREE',
-    words:draft.words?.trim(),thread:['FOLLOW','DECLINE'].includes(draft.kind) ? draft.thread : null})) return null;
+  if (command?.verb !== 'CANCEL' && (command?.verb !== 'SPEAK' || !sameLine(line,{seat:client.view?.seat,kind:draft.kind ?? 'FREE',
+    words:draft.words?.trim(),thread:['FOLLOW','DECLINE'].includes(draft.kind) ? draft.thread : null}))) return null;
   return {command,draft,signature:JSON.stringify(draft)};
 }
 
@@ -90,7 +90,39 @@ function reconcileSpeech(state,client,attempt,acknowledged) {
   return client.pending ? attempt : null;
 }
 
+// iOS can shrink and pan the visual viewport without resizing the layout viewport.
+// Keep the active field inside the scrolling leaf. Native pinch zoom owns the page.
+export function bindTableViewport(document,host) {
+  const viewport=host.visualViewport,style=document.body?.style;
+  if(!viewport?.addEventListener || !style?.setProperty || !host.requestAnimationFrame)return;
+  let scheduled=false;
+  const update=()=>{
+    if(scheduled)return;
+    scheduled=true;
+    host.requestAnimationFrame(()=>{
+      scheduled=false;
+      if(Math.abs(viewport.scale-1)>.01 || host.innerHeight-viewport.height<85) {
+        style.removeProperty('--table-height');style.removeProperty('--table-top');
+        return;
+      }
+      style.setProperty('--table-height',Math.round(viewport.height)+'px');
+      style.setProperty('--table-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
+      const sheet=document.getElementById('campaign-sheet'),field=document.activeElement;
+      if(!sheet?.contains(field)||!['INPUT','TEXTAREA'].includes(field?.tagName))return;
+      const box=sheet.getBoundingClientRect(),rect=field.getBoundingClientRect();
+      if(rect.top<box.top+8 || rect.height>box.bottom-box.top-16)sheet.scrollTop+=rect.top-box.top-8;
+      else if(rect.bottom>box.bottom-8)sheet.scrollTop+=rect.bottom-box.bottom+8;
+    });
+  };
+  viewport.addEventListener('resize',update);
+  viewport.addEventListener('scroll',update);
+  host.addEventListener('resize',update);
+  document.addEventListener('focusin',update);
+  update();
+}
+
 function bindCampaignWindow(document, host, state, client, draw) {
+  bindTableViewport(document,host);
   document.getElementById('lang').onclick = () => {
     state.locale = state.locale === 'RU' ? 'EN' : 'RU';
     try { host.localStorage.setItem('p2locale',state.locale); }

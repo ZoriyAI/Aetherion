@@ -35,7 +35,7 @@ const policy=[
   'If no people are given, offer local communities or leave the array empty. Respect all exclusions silently. Make differences playable without changing D&D rules. Never quote source prose.',
 ].join(' ');
 export async function groundWorld({premise,locale,mode,sourceKind,evidence,status},ask) {
-  const refs=evidence.map(({title,note},i)=>({id:'A'+(i+1),title,note:note.slice(0,620)}));
+  const refs=evidence.map(({title,note,passages},i)=>({id:'A'+(i+1),title,note:note.slice(0,620),...(passages?.length?{passages}:{} )}));
   const schema=object({sources:list(refs.length?{type:'string',enum:refs.map(r=>r.id)}:string,refs.length),setting:object(fields)});
   const language=locale==='RU' ?
     'Пиши естественно по-русски, только кириллицей. Родной край и народ укажи в единственном числе, например в форме «житель побережья». Эпоху бери из замысла. Если она свободна, напиши «Эпоха на выбор». Краткое название мира без пояснений. Род или народ в 1–3 словах, без уточнений после тире. Профессии, титулы и занятия в список народов включать нельзя. Если нет названия народа, укажи жителя местности. Сохрани точные слова игрока о народе и времени. Не подменяй жителя конкретного края перечнем племён. Важнее всего занятия простых людей, ремёсла, доступная магия и особенности местности. Уложись в 80 знаков на наблюдение. Никаких чужих мифов, даже в виде оговорки.' :

@@ -193,6 +193,7 @@ docs/pilot-2.0/STATUS-dev.20-RU.md,"История выпусков, иссле�
 docs/pilot-2.0/STATUS-dev.20.10-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.11-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.12-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.13-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1050,6 +1051,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterJourneySch
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterPlaceHistoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterServiceSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterWorkSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalWitnessStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalWorldLoreStoryTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1468,6 +1470,7 @@ pilot-v2/docs/adr/ADR-0105-campaign-long-rest.md,Решение по архит�
 pilot-v2/docs/adr/ADR-0106-shared-phone-audio.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0107-world-heroes.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0108-hero-identity-and-sources.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0109-first-table.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1649,6 +1652,7 @@ pilot-v2/mobile-shell/src/browser/campaign-bardic-words.mjs,Клиент общ�
 pilot-v2/mobile-shell/src/browser/campaign-bardic.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-boot-locale.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-check-display.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-class-comparison.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-class-guide.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-client.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-combat.mjs,Клиент общего телефона и его проверки
@@ -1689,14 +1693,17 @@ pilot-v2/mobile-shell/src/browser/campaign-personal-pages.mjs,Клиент об�
 pilot-v2/mobile-shell/src/browser/campaign-purchase-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-purchase.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reference.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-roster-navigation.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-scene-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-service-log.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-sheet-help.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-sheet.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-skill-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-sneak.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-spellwords.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-table.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-training.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-validation.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-view.mjs,Клиент общего телефона и его проверки
@@ -1730,12 +1737,15 @@ pilot-v2/mobile-shell/test/campaign-ability-browser-proof.mjs,Клиент об�
 pilot-v2/mobile-shell/test/campaign-ability-point-buy.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-ability-standard.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-arcane.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-ask-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-ask-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-bardic.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-bylina-names.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-bylina.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-class-comparison.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-class-guide.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-combat-history.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-creation.test.mjs,Клиент общего телефона и его проверки · тест
@@ -1745,6 +1755,7 @@ pilot-v2/mobile-shell/test/campaign-fact-log-browser-proof.mjs,Клиент об
 pilot-v2/mobile-shell/test/campaign-fact-log.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-finale-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-finale.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-first-speech-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gear-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gear.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gender.test.mjs,Клиент общего телефона и его проверки · тест
@@ -1786,6 +1797,7 @@ pilot-v2/mobile-shell/test/campaign-scholar.test.mjs,Клиент общего �
 pilot-v2/mobile-shell/test/campaign-service-log-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-service-log.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-setting-protocol.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-sheet-help.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-sneak.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-speech-recovery-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-spells-browser-proof.mjs,Клиент общего телефона и его проверки · тест
@@ -1794,6 +1806,7 @@ pilot-v2/mobile-shell/test/campaign-surge-fixture.mjs,Клиент общего 
 pilot-v2/mobile-shell/test/campaign-surge.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-versatile-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-versatile.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-viewport.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice-controls.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice-level.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2064,6 +2077,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignActivityRepairTe
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignArcaneRecoveryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignArmedTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignArmorCatalogTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignAskContinuationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBardExpertiseTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBardicTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleConcentrationTest.kt,Сервер кампаний и обработка игровых команд · тест

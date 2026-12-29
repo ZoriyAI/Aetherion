@@ -11,7 +11,7 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import {BlockList} from 'node:net';
-import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
+import {manualRoster,createWorldButton,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
@@ -226,10 +226,10 @@ async function fresh(locale) {
     initial:{},earned:{},screenshots:[],outcomes:[],diagnostics:[],trace:observeGrowthNetwork(page,origin),callsStart:modelCalls.length};sessions.push(s);
   page.on('pageerror',error=>s.errors.push(error.message));
   s.recoveryMode='NAVIGATE';await command(s,'RESUME',()=>page.goto(origin+'/'));s.recoveryMode=null;if(locale==='EN') await page.locator('#lang').click();
-  await page.locator('[name=count]').selectOption('2');await page.locator('[name=premise]').fill(stories[locale].premise);
+  await page.locator('[name=premise]').fill(stories[locale].premise);
   await manualRoster(page,locale,Object.entries(heroes).map(([seat,spec])=>({seat,basis:spec.basis,
     character:stories[locale].names[Number(seat.slice(1))-1]})));
-  await click(s,'CREATE','create');await click(s,'ACCEPT','accept');
+  await command(s,'CREATE',()=>createWorldButton(page,locale).click());await click(s,'ACCEPT','accept');
   await sheet(s,'p1');await pass(s,'p2');await sheet(s,'p2');await pass(s,'p1');
   assert.deepEqual(s.view.sheet,s.initial.p1.sheet,'Returning to fighter never opens wizard sheet');
   return s;

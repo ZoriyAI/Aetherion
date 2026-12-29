@@ -85,7 +85,7 @@ internal class TurnDispatcher(
 ) {
     private val format = "campaign-v5"
     private val battle by lazy { CampaignBattle(catalog, dice) }
-    private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit) }
+    private val play by lazy { CampaignPlay(director, catalog, dice, battle, recall, audit, storage) }
 
     fun read(id: CampaignId, page: PersonalPageRequest? = null, speech: CampaignCommand? = null): Map<String, Any?>? {
         val game = storage.load(id)?.let(::checkedSnapshot)

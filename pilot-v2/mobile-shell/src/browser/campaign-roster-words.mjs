@@ -2,7 +2,8 @@ export const rosterWords = {
   RU: {
     sourceKind:'Основа мира',showProgress:'Как создаётся мир',sourceHelp:'Для книжного мира приоритет у книги. Выберите игру или экранизацию, если нужна именно эта версия.',
     media:{'':'Определить по описанию',BOOK:'Книга или цикл книг',EPIC:'Былина или эпос',LEGEND:'Сказание или легенда',MYTH:'Мифология',PARABLE:'Притча',FAIRY_TALE:'Сказка',HISTORY:'Историческая эпоха',GAME:'Игра',SCREEN:'Фильм или сериал',ORIGINAL:'Собственный мир',MIXED:'Сочетание по моему описанию'},
-    original:'Это мой мир. Подобрать по описанию',verifyTitle:'Не удалось подтвердить, какой мир вы имели в виду. Укажите название, автора или эпоху и повторите поиск.',verifyOffline:'Энциклопедия недоступна. Повторите поиск позже или подтвердите свой вариант мира.',
+    sourceDisabled:'Поиск источников отключён. Чтобы сохранить выбранную основу, включите поиск на сервере. Можно также продолжить со своим миром.',
+    original:'Это мой мир. Подобрать по описанию',verifyTitle:'Вы придумали этот мир? Продолжайте по описанию. Для готового произведения уточните название или автора.',verifyOffline:'Энциклопедия недоступна. Повторите поиск позже или подтвердите свой вариант мира.',
     heritage:'Народ или родной край',heritageHelp:'Выберите из предложений или впишите свой вариант.',heritageOptions:'Из этого мира',heritageCustom:'Свой вариант',heritageNone:'Выбрать позже',setting:'Мир, эпоха и уклад',editWorld:'Уточнить замысел',
     gender:'Пол героя',MALE:'Мужской',FEMALE:'Женский',genderUnspecified:'Не указывать',
     explore:'Изучить мир и подобрать героев', manual:'Выбрать самостоятельно', retry:'Повторить подбор',
@@ -23,7 +24,8 @@ export const rosterWords = {
   EN: {
     sourceKind:'World source',showProgress:'Show progress',sourceHelp:'Books take priority for literary worlds. Select a game or screen adaptation to use that version.',
     media:{'':'Detect from description',BOOK:'Book or book series',EPIC:'Epic',LEGEND:'Legend',MYTH:'Mythology',PARABLE:'Parable',FAIRY_TALE:'Fairy tale',HISTORY:'Historical period',GAME:'Game',SCREEN:'Film or series',ORIGINAL:'Original world',MIXED:'Blend as described'},
-    original:'Use my original world',verifyTitle:'Could not identify this world. Add a title, author or era and retry.',verifyOffline:'The encyclopedia is unavailable. Retry later or choose your own interpretation.',
+    sourceDisabled:'Research is disabled. Enable it on the server to use the requested source, or continue with your own world.',
+    original:'Use my original world',verifyTitle:'Invented this world? Continue with your own description. For a published work, add the title or author.',verifyOffline:'The encyclopedia is unavailable. Retry later or choose your own interpretation.',
     heritage:'People or homeland',heritageHelp:'Choose a suggestion or write your own.',heritageOptions:'From this world',heritageCustom:'My own',heritageNone:'Decide later',setting:'World, era and way of life',editWorld:'Refine the premise',
     gender:'Character gender',MALE:'Male',FEMALE:'Female',genderUnspecified:'Prefer not to specify',
     explore:'Explore the world and suggest heroes', manual:'Choose for myself', retry:'Retry suggestions',

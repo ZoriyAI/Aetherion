@@ -4,10 +4,10 @@ const copy={
     title:'Создаётся мир',back:'Перейти к героям',stop:'Отменить подбор',sources:'Статей прочитано',
     steps:['Замысел и эпоха','Среда и народы','Классы и умения','Проверка образов'],
     CONCEPT:'Разбираю ваш замысел и ищу, с чего начать исследование.',
-    LOOKUP:'Сверяю название, автора и версию мира по справочным статьям.',
+    LOOKUP:'Ищу источники. Для вашего мира изучаю, как устроены похожие места и ремёсла.',
     CONNECTIONS:'Ищу недостающие связи между природой, ремёслами и обычаями.',
     SOCIETY:'Сверяю эпоху и народы. Смотрю, как здесь живут, чем торгуют и откуда берётся магия.',
-    HEROES:'Подбираю занятия, историю, снаряжение и названия заклинаний для 12 классов.',
+    HEROES:'Готовлю 12 классов на выбор. Подбираю для вашего мира их историю, снаряжение и заклинания.',
     PROOFREAD:'Сверяю образы с миром и проверяю, что умения сохранили свой смысл.',
     REPAIR:'Исправляю несоответствия в названиях и описаниях героев.',
     DRAFT:'Связываю ваших героев с местом, его жителями и событиями. Первое решение останется за вами.',
@@ -16,10 +16,10 @@ const copy={
     title:'Creating your world',back:'Go to heroes',stop:'Cancel suggestions',sources:'Articles read',
     steps:['Premise and era','Environment and peoples','Classes and skills','Review'],
     CONCEPT:'Reading your premise and deciding which sources to look up.',
-    LOOKUP:'Checking the title, author and version of your world.',
+    LOOKUP:'Looking for sources and real examples of places and crafts like yours.',
     CONNECTIONS:'Tracing links between the landscape, crafts and customs.',
     SOCIETY:'Checking the era and peoples, how they live and trade, and where magic comes from.',
-    HEROES:'Designing vocations, histories, equipment and spell names for all 12 classes.',
+    HEROES:'Preparing 12 classes to choose from, with histories, gear and spells for your world.',
     PROOFREAD:'Checking that the concepts fit the setting and preserve each ability.',
     REPAIR:'Revising inconsistent character names and descriptions.',
     DRAFT:'Connecting your heroes with a place, its people and events. The first choice is yours.',
@@ -90,7 +90,7 @@ export function creatingWorld(sheet,add,locale,{back,cancel}={}) {
 
 export function waiting({document,client,state},t,stage,add) {
   const status = document.getElementById('campaign-status');
-  if (status) status.textContent = client.busy ? t('waiting') : '';
+  if (status) status.textContent = client.busy && client.loaded && !['CREATE','EDIT'].includes(client.pending?.verb) ? t('waiting') : '';
   stage.setAttribute('aria-busy',String(client.busy));
   document.getElementById('lang').disabled = Boolean(client.busy);
   if (client.busy && client.loaded) {

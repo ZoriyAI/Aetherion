@@ -1,3 +1,4 @@
+import {sheetHelpText,abilityPurpose,fieldHint} from './campaign-sheet-help.mjs';
 import {abilityKeys,standardArray,backgroundAbilities,initializeAbilities,applyAbilityScores,swapAbilityScore,resetAbilityScores} from './campaign-ability-standard.mjs';
 import {pointBuyFields} from './campaign-ability-point-buy.mjs';
 export const abilityWords = {
@@ -13,6 +14,7 @@ export function abilityFields(parent,{kit,values,t,basis,locale,changed=()=>{}})
   const text = abilityText(locale);
   const group = kit.add(parent,'fieldset'); group.setAttribute('data-ability-builder','');
   const legend=kit.add(group,'legend',text.title),help=kit.add(group,'p',text.help);
+  kit.add(group,'p',sheetHelpText(locale).ability,'sheet-field-help');
   const body = kit.add(group,'div');
   const render = () => {
     initializeAbilities(values,basis);
@@ -20,11 +22,12 @@ export function abilityFields(parent,{kit,values,t,basis,locale,changed=()=>{}})
     legend.textContent=draft.generation==='POINT_BUY'?text.pointBuyTitle:text.title;
     help.textContent=draft.generation==='POINT_BUY'?text.pointBuyHelp:text.help;
     body.replaceChildren();
-    const scoreOutput=(row,key,index)=>{
+    const scoreOutput=(row,key,index,select)=>{
       const modifier = Math.floor((values[key]-10)/2);
       const output = kit.add(row,'output',text.final + ': ' + draft.base[index] + ' + ' + bonuses[key] + ' = ' + values[key]
         + ' · ' + text.modifier + ' ' + (modifier >= 0 ? '+' : '') + modifier);
       output.setAttribute('aria-live','polite');
+      fieldHint(row,select,kit,abilityPurpose(key,locale),'ability-'+key);
     };
     if(draft.generation!=='POINT_BUY')for (const [index,key] of abilityKeys.entries()) {
       const row = kit.add(body,'div','','ability-row'); row.setAttribute('data-ability-row',key);
@@ -41,7 +44,7 @@ export function abilityFields(parent,{kit,values,t,basis,locale,changed=()=>{}})
         if (!standardArray.includes(score)) { select.value = String(draft.base[index]); return; }
         swapAbilityScore(values,key,score); render(); changed();
       };
-      scoreOutput(row,key,index);
+      scoreOutput(row,key,index,select);
     }
     pointBuyFields(body,{kit,values,t,locale,render,changed,scoreOutput});
     const bonusesGroup = kit.add(body,'fieldset'); kit.add(bonusesGroup,'legend',text.bonus + ' · ' + t(values.background));

@@ -53,8 +53,8 @@ export function creationForm(sheet, ctx) {
   const text = rosterWords[ctx.state.locale === 'EN' ? 'EN' : 'RU'];
   const t = key => text[key] ?? ctx.t(key);
   const kit = formKit(ctx.document,t,ctx.state.creation);
-  kit.add(sheet,'h2',ctx.t('create'));
-  kit.add(sheet,'p',ctx.t('premiseHelp'));
+  kit.add(sheet,'h2',ctx.t('create'),'setup-title');
+  kit.add(sheet,'p',ctx.t('premiseHelp'),'setup-intro');
   rosterForm(sheet,ctx,kit);
 }
 
@@ -69,7 +69,7 @@ export function speechForm(sheet, ctx) {
   const values = state.speech;
   values.kind ??= 'FREE';
   const {add,field,select,button} = formKit(document,t,values);
-  const form = add(sheet,'form');
+  const form = add(sheet,'form','','speech-compose'); form.id='turn-compose';
   const battle = ctx.client.view.battle;
   const kinds = ctx.client.view.pending || battle && !battle.ended ? ['FREE','QUESTION'] : ['FREE','QUESTION','FOLLOW','DECLINE'];
   if (!kinds.includes(values.kind)) values.kind = 'FREE';
@@ -78,7 +78,10 @@ export function speechForm(sheet, ctx) {
   if (['FOLLOW','DECLINE'].includes(values.kind)) {
     select(form,'thread','thread',[['',t('choose')],...['CENTRAL','SIDE'].map(key => [key,t(key)])]);
   }
-  field(form,'words','words',{type:'textarea',maxLength:512});
+  const input=field(form,'words','words',{type:'textarea',maxLength:512});
+  input.id='turn-words'; input.rows=4;
+  const help=add(form,'p',t('speechHelp'),'speech-help'); help.id='speech-help';
+  input.setAttribute('aria-describedby',help.id);
   button(form,'review',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -87,7 +90,8 @@ export function speechForm(sheet, ctx) {
       thread:['FOLLOW','DECLINE'].includes(values.kind) ? values.thread : null,words:values.words.trim()};
     state.reviewRevision = ctx.client.view.revision;
     draw();
-    document.getElementById('turn-review')?.scrollIntoView?.({block:'center'});
+    const title=document.getElementById('turn-review');
+    title?.focus?.({preventScroll:true}); title?.scrollIntoView?.({block:'start'});
   };
   return form;
 }
@@ -106,4 +110,19 @@ export function transferForm(sheet, ctx) {
     if (form.reportValidity()) send('PASS',{next:state.transfer.next});
   };
   return form;
+}
+
+export function review(parent, env) {
+  const {state,client,add,t,button,draw,send,actions} = env;
+  if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
+  const title=add(parent,'h3',t('confirmTitle')); title.id='turn-review'; title.tabIndex=-1;
+  add(parent,'p',t(state.review.kind));
+  if (state.review.thread) add(parent,'p',t(state.review.thread));
+  add(parent,'blockquote',state.review.words);
+  button(actions,'confirm',() => send('SPEAK',{line:state.review,confirmed:true}));
+  button(actions,'change',() => {
+    state.review = null; draw();
+    const input=parent.querySelector?.('textarea[name=words]');
+    input?.focus?.({preventScroll:true}); input?.scrollIntoView?.({block:'center'});
+  });
 }

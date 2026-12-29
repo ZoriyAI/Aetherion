@@ -4,7 +4,13 @@ import ai.aetherion.domain.CampaignId
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal class SpeechScene(private val recall: EpisodeRecall?, private val engine: CampaignBattle, private val references: GmReferences?) {
-    fun context(id: CampaignId, state: CampaignSessionV2, line: HeroLine, history: CampaignAccountReview): String {
+    fun context(
+        id: CampaignId,
+        state: CampaignSessionV2,
+        line: HeroLine,
+        history: CampaignAccountReview,
+        clarification: ObjectNode? = null,
+    ): String {
         if (line.thread != null) return CampaignThreadReaction.context(state, line)
         val visible = state.withPublicHistory(omitRemarks = true)
         val base = visible.base
@@ -16,6 +22,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
+        if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
         state.growth?.evidence?.let { index ->
             tree.put("sharedAchievement", state.base.story.history[index].gm.development)
             tree.put("heroLevel", if (line.seat in state.growth.gains) 2 else 1)

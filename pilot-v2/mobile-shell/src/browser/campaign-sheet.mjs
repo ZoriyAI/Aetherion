@@ -1,4 +1,4 @@
-import {proficientSkillsFor,backgroundSkills} from './campaign-skill-contract.mjs';
+import {backgroundSkills} from './campaign-skill-contract.mjs';
 import {featureNames} from './hero-feature-names.mjs';
 import {concentrationName,spellSlots} from './campaign-check-display.mjs';
 import {secondWindAction} from './campaign-wind.mjs';
@@ -8,10 +8,11 @@ import {trainingSummary,trainingFields} from './campaign-training.mjs';
 import {carriedEquipment} from './campaign-gear.mjs';
 import {skills} from './campaign-words.mjs';
 import {formKit} from './campaign-forms.mjs';
-import {abilityFields,abilityText} from './campaign-ability-fields.mjs';
+import {abilityFields} from './campaign-ability-fields.mjs';
 import {readySheetChoices} from './campaign-ability-defaults.mjs';
 import {standardArrayInput} from './campaign-ability-standard.mjs';
 import {readySheetSummary} from './campaign-ability-summary.mjs';
+import {sheetHelpText,fieldHint,sheetSkillFields,defenseHelp} from './campaign-sheet-help.mjs';
 const abilities = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
 const armor = ['PADDED','LEATHER','STUDDED_LEATHER','HIDE','CHAIN_SHIRT','SCALE_MAIL','BREASTPLATE','HALF_PLATE','RING_MAIL','CHAIN_MAIL','SPLINT','PLATE'];
 const classSkillsByBasis = {
@@ -51,32 +52,6 @@ export function sheetInput(values, spellOptions = []) {
     ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
 }
-function checks(parent, key, list, count, kit, values, t, changed = () => {}) {
-  retainedChoices(values,key,list);
-  const group = kit.add(parent,'fieldset');
-  kit.add(group,'legend',t(key));
-  const status = kit.add(group,'p');
-  status.setAttribute('role','status');
-  const inputs = [];
-  const update = () => {
-    status.textContent = values[key].length + ' / ' + count;
-    for (const input of inputs) input.setCustomValidity(values[key].length === count ? '' : t('chooseSkillCount'));
-  };
-  for (const skill of list) {
-    const label = kit.add(group,'label','','check');
-    const input = kit.add(label,'input');
-    input.type = 'checkbox'; input.name = key; input.value = skill;
-    input.checked = values[key].includes(skill);
-    inputs.push(input);
-    kit.add(label,'span',t(skill));
-    input.onchange = () => {
-      values[key] = inputs.filter(item => item.checked).map(item => item.value);
-      update(); changed();
-    };
-  }
-  update();
-  return group;
-}
 export function characterSheet(parent, ctx) {
   const {client,state,t,document,send} = ctx;
   const basis = client.view.company.heroes.find(hero => hero.seat === client.view.seat).basis;
@@ -114,7 +89,7 @@ export function characterSheet(parent, ctx) {
     return;
   }
   readySheetChoices(values,basis,client.view,classSkillsFor(basis),classSkillCount(basis));
-  kit.add(detail,'p',abilityText(state.locale).ready,'ready-note');
+  kit.add(detail,'p',sheetHelpText(state.locale).intro,'ready-note');
   const {form,readiness} = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? [],state.locale,
     client.view.company.heroes.find(hero=>hero.seat===client.view.seat),client.view.spellOptions??[]);
   startingMoney(form,client.view,values,kit,t);
@@ -174,40 +149,37 @@ function confirmedSheet(detail, sheet, kit, t) {
 
 function sheetFields(detail, kit, values, t, basis, weaponOptions, locale, hero, spellOptions) {
   const form = kit.add(detail,'form');
+  const help=sheetHelpText(locale);
   const readiness=readySheetSummary(form,{kit,values,t,locale,hero,spellOptions});
   kit.add(form,'p',t('sheetHelp'),'sheet-limits');
   const refreshAbilities = abilityFields(form,{kit,values,t,basis,locale,changed:readiness.changed});
   const background = kit.select(form,'background','background',Object.keys(backgroundSkills).map(key => [key,t(key)]));
-  const expertise = kit.add(form,'div');
-  const refreshExpertise = () => {
-    expertise.replaceChildren();
-    if (basis === 'ROGUE') checks(expertise,'expertise',proficientSkillsFor(values),2,kit,values,t);
-    else values.expertise = [];
-  };
-  checks(form,'classSkills',classSkillsFor(basis),classSkillCount(basis),kit,values,t,refreshExpertise);
-  form.append(expertise);
-  background.addEventListener('change',() => { refreshAbilities(); refreshExpertise(); });
-  refreshExpertise();
-  kit.select(form,'armor','armor',[['',t('none')],...armor.map(key => [key,t(key)])],true);
-  weaponFields(form,kit,values,t,weaponOptions);
+  sheetSkillFields(form,{kit,values,t,basis,locale,background,refreshAbilities,allowed:classSkillsFor(basis),count:classSkillCount(basis)});
+  const armorChoice=kit.select(form,'armor','armor',[['',t('none')],...armor.map(key => [key,t(key)])],true);
+  fieldHint(form,armorChoice,kit,help.armor,'armor');
+  weaponFields(form,kit,values,t,weaponOptions,locale);
   const shield = kit.add(form,'label','','check');
   const shieldInput = kit.add(shield,'input');
   shieldInput.type = 'checkbox'; shieldInput.name = 'shield'; shieldInput.checked = values.shield === true;
   shieldInput.onchange = () => { values.shield = shieldInput.checked; };
   kit.add(shield,'span',t('shield'));
+  fieldHint(form,shieldInput,kit,help.shield,'shield');
   const defenses = ['STANDARD',...(['BARBARIAN','MONK'].includes(basis) ? [basis] : [])];
-  kit.select(form,'defense','defense',[['',t('choose')],...defenses.map(key => [key,t(key)])]);
+  const defenseChoice=kit.select(form,'defense','defense',[['',t('choose')],...defenses.map(key => [key,t(key)])]);
+  defenseHelp(form,{kit,values,locale,armorChoice,defenseChoice,shieldInput});
   const orders = basis === 'CLERIC' ? ['PROTECTOR','THAUMATURGE'] : basis === 'DRUID' ? ['WARDEN','MAGICIAN'] : ['NONE'];
-  kit.select(form,'order','order',[['',t('choose')],...orders.map(key => [key,t(key)])]);
+  const order=kit.select(form,'order','order',[['',t('choose')],...orders.map(key => [key,t(key)])]);
+  if(basis==='CLERIC'||basis==='DRUID')fieldHint(form,order,kit,help.order,'order');
   return {form,readiness};
 }
 
-function weaponFields(form, kit, values, t, options) {
+function weaponFields(form, kit, values, t, options,locale) {
   if (values.weapon && !options.some(option => option.id === values.weapon)) {
     values.weapon = ''; values.weaponAbility = '';
   }
   const weapon = kit.select(form,'weapon','weapon',[['',t('unarmed')],...options.map(option => [option.id,t(option.id)])],true);
   kit.add(form,'p',t('weaponHelp'));
+  fieldHint(form,weapon,kit,sheetHelpText(locale).weapon,'weapon');
   const choice = kit.add(form,'div');
   const refresh = () => {
     choice.replaceChildren();

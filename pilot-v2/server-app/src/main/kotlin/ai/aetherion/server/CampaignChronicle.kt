@@ -6,6 +6,7 @@ import ai.aetherion.domain.CampaignSave
 import ai.aetherion.domain.CampaignStoragePort
 import ai.aetherion.domain.CampaignTransaction
 import ai.aetherion.domain.StorageFailure
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** Save and history share the dispatcher transaction. Neither a read nor a retry adds an event. */
@@ -59,6 +60,33 @@ internal object CampaignChronicle {
         }
     }
 
+    /** Only the active unresolved FREE/ASK thread, never raw commands or another seat's questions. */
+    fun clarification(storage: CampaignStoragePort, id: CampaignId, state: CampaignSessionV2): ObjectNode? {
+        if (!state.hasPendingSpeech()) return null
+        val events = storage.history(id, 0L, state.base.revision)
+        if (events.isEmpty()) {
+            return if (state.base.answer?.kind == NarrationKind.ASK) {
+                clarificationContext(requireNotNull(state.base.pending), listOf(askPair(state.base)))
+            } else {
+                null
+            }
+        }
+        val root = trialJson.createObjectNode()
+        var previous: CampaignSessionV2? = null
+        val window = PendingSpeechWindow(state.base.active)
+        for (event in events) {
+            val next = replay(root, event, previous)
+            require(matchesObjects(event, previous, next)) { "Object history does not match event" }
+            previous = next
+            window.observe(event, next)
+        }
+        return window.context().also {
+            if (it == null && state.base.answer?.kind == NarrationKind.ASK) {
+                throw StorageFailure.Integrity("Missing unresolved ASK event")
+            }
+        }
+    }
+
     /** Replay the accepted evidence up to a specific event. No StoryPort and no live DicePort. */
     fun restore(events: List<CampaignEvent>): CampaignSessionV2 {
         require(events.isNotEmpty())
@@ -99,4 +127,48 @@ internal object CampaignChronicle {
         }
         return next
     }
+}
+
+private fun CampaignSessionV2.hasPendingSpeech(): Boolean = base.phase == CampaignPhase.PLAY &&
+    base.pending?.kind == MoveKind.FREE &&
+    base.plan == null &&
+    activity == null
+
+private fun askPair(base: CampaignSessionV1): Map<String, Any> =
+    mapOf("hero" to requireNotNull(base.pending), "gm" to requireNotNull(base.answer))
+
+private fun clarificationContext(original: HeroLine, recent: List<Map<String, Any>>): ObjectNode = trialJson.createObjectNode().also {
+    it.set<JsonNode>("original", trialJson.valueToTree(original))
+    it.set<JsonNode>("recent", trialJson.valueToTree(recent))
+}
+
+private class PendingSpeechWindow(private val seat: String) {
+    private var original: HeroLine? = null
+    private val recent = ArrayDeque<Map<String, Any>>()
+
+    fun observe(event: CampaignEvent, state: CampaignSessionV2) {
+        val base = state.base
+        if (!state.samePendingSpeaker(seat)) {
+            original = null
+            recent.clear()
+            return
+        }
+        if (!state.hasPendingSpeech() || base.answer?.kind != NarrationKind.ASK) return
+        val line = event.clarificationLine(base)
+        if (line?.kind != MoveKind.FREE || line.seat != seat) return
+        if (original == null) original = line
+        recent.addLast(mapOf("hero" to line, "gm" to requireNotNull(base.answer)))
+        if (recent.size > 6) recent.removeFirst()
+    }
+
+    fun context(): ObjectNode? = original?.let { clarificationContext(it, recent.toList()) }
+}
+
+private fun CampaignSessionV2.samePendingSpeaker(seat: String): Boolean =
+    base.active == seat && base.pending?.seat == seat && hasPendingSpeech()
+
+private fun CampaignEvent.clarificationLine(base: CampaignSessionV1): HeroLine? = when (verb) {
+    CampaignVerb.SPEAK.name -> trialJson.treeToValue(trialJson.readTree(input).required("line"), HeroLine::class.java)
+    "IMPORT" -> base.pending
+    else -> null
 }

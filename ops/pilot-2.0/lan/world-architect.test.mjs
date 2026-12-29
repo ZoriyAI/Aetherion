@@ -98,7 +98,7 @@ test('unexpected model fields, invalid keys, made-up powers in stats and markup 
 test('malformed model answer retries once, no manufactured model results',async()=>{
   let attempts=0;
   const render=prepare(async()=>{attempts++;return finish({});},false);
-  await assert.rejects(render(token,req('Мир былин'),signal()),{status:503});
+  await assert.rejects(render(token,req('Город на деревьях'),signal()),{status:503});
   assert.equal(attempts,2);
   await assert.rejects(render(token,req('Город на деревьях'),signal()),{status:503});
   assert.equal(attempts,4);
@@ -141,7 +141,7 @@ test('one mixed-script path repairs only that field and preserves all other role
     assert.deepEqual(Object.keys(input.dictionary),['classMONK']);
     return finish({roles:{MONK:{path:'Путь Тихого Берега'}},names:{}});
   },false);
-  const output=await render(token,req('Мир былин'),signal());
+  const output=await render(token,req('Город на деревьях'),signal());
   before.roles.MONK.path='Путь Тихого Берега';
   assert.equal(attempts,2);
   assert.equal(output.mode,'model');
@@ -208,13 +208,13 @@ test('a second invalid value, duplicate title or expanded repair is rejected wit
     const raw=candidate();raw.roles.MONK.path='Путь 山';
     let attempts=0;
     const render=prepare(async()=>finish(++attempts===1?raw:patch),false);
-    await assert.rejects(render(token,req('Мир былин'),signal()),{status:503});
+    await assert.rejects(render(token,req('Город на деревьях'),signal()),{status:503});
     assert.equal(attempts,2);
   }
   const raw=candidate();raw.roles.MONK.title=raw.roles.BARD.title;
   let attempts=0;
   const render=prepare(async()=>finish(++attempts===1?raw:{roles:{MONK:{title:raw.roles.BARD.title}},names:{}}),false);
-  await assert.rejects(render(token,req('Мир былин'),signal()),{status:503});
+  await assert.rejects(render(token,req('Город на деревьях'),signal()),{status:503});
   assert.equal(attempts,2);
 });
 test('Russian hooks reject every foreign letter including Han and accented Latin',()=>{
@@ -222,4 +222,102 @@ test('Russian hooks reject every foreign letter including Han and accented Latin
     const raw=candidate();raw.roles.MONK.hook=value;
     assert.throws(()=>parseProposal(raw,'RU',classes,keys));
   }
+});
+
+for(const sourceKind of ['BOOK','GAME','SCREEN','EPIC','MIXED'])test('disabled requested source clarifies before generation '+sourceKind,async()=>{
+  let calls=0;const render=prepare(async()=>{calls++;return finish(candidate());},false);
+  const output=await render(token,Buffer.from(JSON.stringify({premise:'Мир у моря',locale:'RU',sourceKind})),signal());
+  assert.equal(output.mode,'clarify');assert.equal(output.sourceStatus,'disabled');assert.equal(calls,0);
+});
+test('a repaired sourced role loses its old evidence attribution',async()=>{
+  let models=0;
+  const render=prepare(async(url,init)=>{
+    if(new URL(url).hostname!=='127.0.0.1')return Response.json({query:{pages:[{ns:0,pageid:3,title:'Село',extract:'Небольшое поселение у реки, жители которого занимаются торговлей и ремеслом.'}]}});
+    models++;
+    if(models===1)return finish({mode:'TRADITION',subject:'Село',topics:[]});
+    if(models===2){const value=candidate();for(const role of Object.values(value.roles))role.reference='S1';value.roles.BARD.path='Путь Brега';return finish(value);}
+    return finish({roles:{BARD:{path:'Речная песня'}},names:{}});
+  });
+  const output=await render(token,req('Поселение у реки'),signal());
+  assert.equal(models,3);assert.ok(!output.worldTerms.lore?.BARD);
+  assert.ok(output.worldTerms.lore?.WIZARD);
+});
+
+test('an explicit unselected book request cannot bypass disabled research',async()=>{
+  let calls=0;const render=prepare(async()=>{calls++;return finish(candidate());},false);
+  const output=await render(token,req('Книжный мир «Три прилива»'),signal());
+  assert.equal(output.mode,'clarify');assert.equal(output.sourceStatus,'disabled');assert.equal(calls,0);
+});
+for(const suggestion of [['WARLOCK','CLERIC'],['WARLOCK','WARLOCK'],[],undefined])test('class wishes preserve ordered optional model suggestions '+JSON.stringify(suggestion),async()=>{
+  let calls=0;
+  const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),
+    env:{AETHERION_WORLD_SOURCES:'off'},fetcher:async(_url,init)=>{
+      calls++;const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Город на реке',era:'Эпоха на выбор',principles:['Жители торгуют по реке.'],peoples:[]}});
+      if(schema.properties.corrections)return finish({corrections:[]});
+      assert.deepEqual(schema.properties.suggestedClasses.items.enum,classes);
+      assert.equal(schema.properties.suggestedClasses.maxItems,4);
+      assert.match(payload.messages[0].content,/explicit.*party order/iu);
+      const value=candidate();if(suggestion!==undefined)value.suggestedClasses=suggestion;return finish(value);
+    }});
+  const result=await render(token,req('Наш собственный мир. Нас двое, первый хочет быть чернокнижником, второй — лекарем.'),signal());
+  assert.deepEqual(result.suggestedClasses,suggestion??undefined);assert.equal(calls,3);
+});
+for(const invalid of [null,['WIZARD','UNKNOWN'],['WARLOCK','WARLOCK','WARLOCK','WARLOCK','WARLOCK'],'WARLOCK'])test('invalid class suggestions are not exposed '+JSON.stringify(invalid),async()=>{
+  const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
+    fetcher:async(_url,init)=>{
+      const schema=JSON.parse(init.body).response_format.json_schema.schema;
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Село',era:'Эпоха на выбор',principles:['Жители выращивают хлеб.'],peoples:[]}});
+      return finish({...candidate(),suggestedClasses:invalid});
+    }});
+  await assert.rejects(render(token,req('Наш собственный мир'),signal()),{status:503});
+});
+
+test('a descriptive world can recover from an uncertain first reading without inventing a book',async()=>{
+  let plans=0,remote=0;
+  const render=prepare(async(url,init)=>{
+    const u=new URL(url);
+    if(u.hostname!=='127.0.0.1'){
+      remote++;
+      assert.doesNotMatch(decodeURIComponent(u.search),/падающих|неизвестной|авторское|Иллан/iu);
+      return new Response('',{status:503});
+    }
+    const payload=JSON.parse(init.body);
+    if(payload.response_format.json_schema.schema.properties.topics) {
+      if(!plans++)return finish({mode:'UNCERTAIN',kind:'BOOK',subject:'',topics:[]});
+      assert.match(payload.messages[0].content,/reconsider/iu);
+      return finish({mode:'ORIGINAL',kind:'ORIGINAL',subject:'Ветер',topics:['Парус','Мельница','Самолёт']});
+    }
+    return finish(candidate());
+  });
+  const value=await render(token,req('Двое друзей ищут дом среди падающих башен в неизвестной стране. Героя зовут Иллан.'),signal());
+  assert.equal(value.mode,'model');assert.equal(plans,2);assert.ok(remote>0);
+  assert.equal(value.sourceStatus,'offline');assert.deepEqual(value.sources,[]);
+});
+test('ambiguity about a requested source cannot turn silently into an original',async()=>{
+  let plans=0;
+  const render=prepare(async(url,init)=>{
+    if(new URL(url).hostname!=='127.0.0.1')return new Response('',{status:503});
+    plans++;return finish({mode:'UNCERTAIN',kind:'BOOK',subject:'',topics:[]});
+  });
+  const value=await render(token,req('По книге «Город медных струн», как у автора.'),signal());
+  assert.equal(value.mode,'clarify');assert.equal(plans,1);
+});
+test('an optional patron cannot demand service from a player in the role description',async()=>{
+  let repaired=0;
+  const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
+    fetcher:async(_url,init)=>{
+      const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:[]}});
+      if(schema.properties.corrections)return finish({corrections:[]});
+      if(schema.properties.roles.required.length===1) {
+        assert.deepEqual(schema.properties.roles.required,['WARLOCK']);
+        assert.deepEqual(schema.properties.roles.properties.WARLOCK.required,['hook']);
+        repaired++;return finish({roles:{WARLOCK:{hook:'По огням на рифах вы учились читать сигналы судов.'}},names:{}});
+      }
+      const raw=candidate();raw.roles.WARLOCK.hook='Покровитель дарует силу в обмен на службу у маяка.';
+      return finish(raw);
+    }});
+  const value=await render(token,req('Наш собственный мир'),signal());
+  assert.equal(repaired,1);assert.match(value.roles.find(r=>r.basis==='WARLOCK').hook,/огням/iu);
 });

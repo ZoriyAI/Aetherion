@@ -10,7 +10,7 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {BlockList} from 'node:net';
-import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
+import {manualRoster,createWorldButton,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
@@ -81,7 +81,7 @@ async function fresh(spec,locale) {
   if(locale==='EN') await page.locator('#lang').click();
   await page.locator('[name=premise]').fill('Фиктивная проверка заговора: город на спине кита');
   await manualRoster(page,locale,[{seat:'p1',character:'Фиктивный испытатель '+spec.id,basis:spec.basis}]);
-  await command(session,'CREATE',()=>button(session,'create').click());
+  await command(session,'CREATE',()=>createWorldButton(page,locale).click());
   await command(session,'ACCEPT',()=>button(session,'accept').click());
   sessions.push(session);return session;
 }

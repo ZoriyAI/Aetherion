@@ -11,7 +11,7 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import {BlockList} from 'node:net';
-import {manualRoster,clearChecks,unusedPort} from './verify-character-controls.mjs';
+import {manualRoster,createWorldButton,clearChecks,unusedPort} from './verify-character-controls.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
@@ -104,10 +104,9 @@ async function fresh(locale) {
   const s={name:'four-'+locale,locale,viewport,context,page,t:words[locale],commands:[],errors:[],handoffs:0,done:new Set(),visited:new Set()};
   page.on('pageerror',error=>s.errors.push(error.message));sessions.push(s);
   await command(s,'RESUME',()=>page.goto(origin+'/'));if(locale==='EN') await page.locator('#lang').click();
-  await page.locator('[name=count]').selectOption('4');
   await page.locator('[name=premise]').fill('SCRIPTED-PRIVATE Four fictional clerics test defensive turns');
   await manualRoster(page,locale,seats.map(seat=>({seat,character:'Fictional-'+seat,basis:'CLERIC'})));
-  await click(s,'CREATE','create');await click(s,'ACCEPT','accept');
+  await command(s,'CREATE',()=>createWorldButton(page,locale).click());await click(s,'ACCEPT','accept');
   for(const seat of seats) {
     if(s.view.seat!==seat) await pass(s,seat);
     await page.locator('[name=background]').selectOption('SAGE');

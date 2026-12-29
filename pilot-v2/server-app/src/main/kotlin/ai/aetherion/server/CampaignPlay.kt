@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.CampaignId
+import ai.aetherion.domain.CampaignStoragePort
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.ReviewedBlueprints
@@ -15,6 +16,7 @@ internal class CampaignPlay(
     private val engine: CampaignBattle,
     recall: EpisodeRecall?,
     private val audit: DraftAudit,
+    private val storage: CampaignStoragePort,
 ) {
     private val speech = CampaignSpeech(director, recall, engine, audit, GmReferences(catalog))
     private val fight = CampaignOrders(engine, director)
@@ -84,7 +86,7 @@ internal class CampaignPlay(
         }
         if (state.activity != null) return { confirm(state, cmd, engine) }
         if (cmd.verb == CampaignVerb.SPEAK) {
-            val next = speech.propose(id, state, cmd)
+            val next = speech.resume(id, state, cmd, storage)
             return { next }
         }
         return { ordinary(state, cmd) }
@@ -151,3 +153,16 @@ private fun CampaignSessionV2.cancelActivity(cmd: CampaignCommand) = copy(
     services = if (activity == ActivityKind.HIRE) services?.cancel(base, cmd) else services,
     commissions = commissions?.clearOffer(),
 )
+
+private fun CampaignSpeech.resume(
+    id: CampaignId,
+    state: CampaignSessionV2,
+    cmd: CampaignCommand,
+    storage: CampaignStoragePort,
+): CampaignSessionV2 {
+    val clarification = CampaignChronicle.clarification(storage, id, state)
+    val next = propose(id, state, cmd, clarification)
+    val original = clarification?.get("original")?.let { trialJson.treeToValue(it, HeroLine::class.java) } ?: return next
+    val asked = next.base.answer?.kind == NarrationKind.ASK && next.base.pending != null && next.base.plan == null
+    return if (asked && next.activity == null) next.copy(base = next.base.copy(pending = original)) else next
+}

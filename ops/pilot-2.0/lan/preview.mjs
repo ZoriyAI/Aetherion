@@ -77,7 +77,7 @@ if (campaign) {
   ];
   for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
     ['campaign.css', 'text/css; charset=utf-8'], ['campaign-ornaments.css', 'text/css; charset=utf-8'],
-    ['campaign-creation.css', 'text/css; charset=utf-8'],
+    ['campaign-creation.css', 'text/css; charset=utf-8'], ['campaign-table.css', 'text/css; charset=utf-8'],
     ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {
     assets.set(name === 'campaign.html' ? '/campaign' : '/client/' + name,
       { mime, bytes: await readFile(join(client, name)) });

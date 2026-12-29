@@ -11,7 +11,8 @@ internal object LocalJourneyStory {
             StoryRole.GM -> narrationTask(data) + chronology(data)
             else -> role.task
         }
-        return role.instruction(fields, LocalWorkStory.task(role, data, LocalPlaceHistoryStory.task(role, data, task)))
+        val focused = task + clarificationGuide(role, data)
+        return role.instruction(fields, LocalWorkStory.task(role, data, LocalPlaceHistoryStory.task(role, data, focused)))
     }
 
     private fun narrationTask(data: JsonNode): String = when {
@@ -130,4 +131,14 @@ internal object LocalJourneyStory {
         Если адресат неоднозначен, верни ANSWER с одним уточнением, development пуст.
         Не выбирай жителя за героя, не выводи личное знание из соседства или recalled.
     """.trimIndent()
+}
+
+private fun clarificationGuide(role: StoryRole, data: JsonNode): String {
+    if (!data.path("clarification").isObject) return ""
+    if (role != StoryRole.ACTIVITY && !LocalJourneyStory.freeScene(role, data)) return ""
+    return "\nclarification.original — исходная заявка, clarification.recent — последние уточнения hero/gm. " +
+        "Каждая такая заявка — не совершённое действие. Свяжи краткий current с последним вопросом gm. " +
+        "При этом игрок вправе отменить прежнюю заявку или сменить намерение: последние current-слова имеют приоритет. " +
+        "Не исполняй старую заявку автоматически и не считай вопрос gm согласием игрока. " +
+        "При недостающем выборе снова ASK; не добавляй цену, кости или последствия уточнения."
 }

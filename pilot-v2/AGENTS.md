@@ -129,6 +129,16 @@ research stages and distinguish evidence from proposed creative details.
 Carry the accepted setting and character identities through save, resume and both
 AI contexts. Keep D&D class identities, labels and executable rules distinct.
 
+## First-time table acceptance
+
+Verify onboarding from a blank screen with only visible player-facing cues.
+Knowing the protocol, field names or a hidden scroll target must not be needed.
+All twelve rules classes must be easy to find in every world, including common
+player synonyms. Show what each option does, its strength, tradeoff and what
+the player's choice affects. Keep the phone frame stable during touch input.
+Record where an uninstructed participant gets stuck separately from an automated
+path that already knows the steps. See ADR-0109.
+
 ## Owner milestone and campaign continuity
 
 Use [the dev.21 criteria](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) throughout dev.18–21.

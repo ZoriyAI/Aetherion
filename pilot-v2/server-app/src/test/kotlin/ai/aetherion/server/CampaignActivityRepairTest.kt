@@ -45,6 +45,26 @@ internal class CampaignActivityRepairTest : CampaignRuntimeFixture() {
     }
 
     @Test
+    fun correctionKeepsTheAcceptedClarificationButNotARejectedModelProposal() {
+        launch()
+        replies += """{"kind":"ASK","reply":"Какую сторону проверяете?"}"""
+        say(words)
+        send(CampaignVerb.CONTINUE)
+        val before = run()
+        replies += """{"kind":"SHORT","reply":"PRIVATE_MODEL_OUTPUT"}"""
+        replies += """{"kind":"ASK","reply":"Верхний или нижний край?"}"""
+        val after = say("Левую.")
+        val retry = requests.last()
+        assertEquals("Левую.", retry.path("current").asText())
+        assertEquals(words, retry.at("/clarification/original/words").asText())
+        assertEquals("Какую сторону проверяете?", retry.at("/clarification/recent/0/gm/reply").asText())
+        assertFalse("PRIVATE_MODEL_OUTPUT" in retry.toString())
+        assertEquals(before["pending"], after["pending"])
+        assertEquals(before["minute"], after["minute"])
+        assertEquals(before["runtime"], after["runtime"])
+    }
+
+    @Test
     fun extraFieldsNeverQualifyForACorrection() {
         launch()
         val before = run()

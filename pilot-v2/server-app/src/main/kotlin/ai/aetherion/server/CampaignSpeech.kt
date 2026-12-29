@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.CampaignId
+import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal fun CampaignCommand.line(inBattle: Boolean = false): HeroLine {
     val localized = inBattle && input.has("promptLocale")
@@ -40,7 +41,7 @@ internal class CampaignSpeech(
     private val hire = ServiceDirector(ArchitectGeneration(director, audit))
     private val walk = LocalWalk(director, audit)
 
-    fun propose(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand): CampaignSessionV2 {
+    fun propose(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand, clarification: ObjectNode? = null): CampaignSessionV2 {
         val line = cmd.line()
         val base = state.base
         require(base.plan == null || line.kind == MoveKind.QUESTION)
@@ -49,8 +50,8 @@ internal class CampaignSpeech(
             require(actor.currentHp > 0 && !actor.toCombatant(state.sheet(engine.armorTable)).unableToAct)
         }
         val history = CampaignAccountReview(state, line, director)
-        localResponse(state, line, cmd, history)?.let { return it }
-        val context = scene.context(id, state, line, history)
+        localResponse(state, line, cmd, history, clarification)?.let { return it }
+        val context = scene.context(id, state, line, history, clarification)
         val prompt = history.focus(context)
         if (line.kind == MoveKind.QUESTION) {
             return modelOutput {
@@ -79,6 +80,7 @@ internal class CampaignSpeech(
         line: HeroLine,
         cmd: CampaignCommand,
         history: CampaignAccountReview,
+        clarification: ObjectNode?,
     ): CampaignSessionV2? {
         // A reviewed wage table is not a model quote. Never route player prices through this branch.
         references?.exact(line)?.let { answer ->
@@ -87,7 +89,7 @@ internal class CampaignSpeech(
         state.handsClarification(line, RuleLanguage.RU)?.let { return it }
         val record = PersonalPromiseQuestion.answer(state, line)
             ?: CampaignDeedQuestion.answer(state, line)
-            ?: return classify(state, line, cmd, history) ?: history.respond(state)
+            ?: return classify(state, line, cmd, history, clarification) ?: history.respond(state)
         return state.copy(base = state.base.respond(line, director, "", record))
     }
 
@@ -96,11 +98,12 @@ internal class CampaignSpeech(
         line: HeroLine,
         cmd: CampaignCommand,
         history: CampaignAccountReview,
+        clarification: ObjectNode?,
     ): CampaignSessionV2? {
         val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return null
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
-        val context = engine.activityContext(state, line, selection.candidates(allowed))
+        val context = engine.activityContext(state, line, selection.candidates(allowed), clarification)
         val offer = director.classifyActivity(context, line.words)
         if (offer.routesToOrdinarySpeech(line, director)) return null
         if (offer.kind == "ASK") {
@@ -152,11 +155,17 @@ private fun targetQuestion(kind: String): Narration {
     return Narration(NarrationKind.ASK, query, "")
 }
 
-private fun CampaignBattle.activityContext(state: CampaignSessionV2, line: HeroLine, allowed: Map<String, ResidentKey?>): String {
+private fun CampaignBattle.activityContext(
+    state: CampaignSessionV2,
+    line: HeroLine,
+    allowed: Map<String, ResidentKey?>,
+    clarification: ObjectNode?,
+): String {
     val world = state.base.story.world
     return trialJson.writeValueAsString(
         buildMap<String, Any> {
             put("current", line.words)
+            if (clarification != null) put("clarification", clarification)
             put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
             put("activities", allowed.keys)
             if ("WORK" in allowed) put("workers", CommissionDirector(state).candidates())

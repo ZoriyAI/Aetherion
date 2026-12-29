@@ -1,15 +1,38 @@
 // Shared scripted-browser controls follow the visible manual roster path.
 import assert from 'node:assert/strict';
-import {rosterWords} from '../../../pilot-v2/mobile-shell/src/browser/campaign-roster-words.mjs';
+const setupCopy={
+  RU:{more:'Источник и первый ход',manual:'Создать героев без подбора',next:'Готово',review:'Проверить группу',create:'Создать мир'},
+  EN:{more:'Source and first turn',manual:'Choose heroes without suggestions',next:'Done',review:'Review party',create:'Create world'},
+};
+export function createWorldButton(page,locale) {
+  return page.getByRole('button',{name:setupCopy[locale].create,exact:true});
+}
+export async function partySize(page,count) {
+  assert.ok(Number.isInteger(count)&&count>=1&&count<=4,'Shared phone supports 1–4 players');
+  const button=page.locator('.seat-buttons').getByRole('button',{name:String(count),exact:true});
+  assert.equal(await button.isVisible(),true,'Party size uses a visible button');
+  await button.click();
+  assert.equal(await page.locator('.seat-buttons').getByRole('button',{name:String(count),exact:true}).getAttribute('aria-pressed'),'true');
+}
 export async function manualRoster(page,locale,heroes) {
-  await page.getByRole('button',{name:rosterWords[locale].manual,exact:true}).click();
-  for(const hero of heroes) {
-    await page.locator(`[name=${hero.seat}character]`).fill(hero.character);
-    const basis=page.locator(`[name=${hero.seat}basis]`);
-    assert.ok(await basis.isVisible(),'The class choice must be visible without expanding details');
-    await basis.selectOption(hero.basis);
-    assert.equal(await basis.inputValue(),hero.basis);
+  const copy=setupCopy[locale];
+  await partySize(page,heroes.length);
+  await page.getByText(copy.more,{exact:true}).click();
+  await page.getByRole('button',{name:copy.manual,exact:true}).click();
+  for(const [index,hero] of heroes.entries()) {
+    assert.equal(await page.locator('.class-grid [data-class-choice]').count(),12,'Every player can choose all twelve classes');
+    const choice=page.locator(`[data-class-choice="${hero.basis}"]`);
+    assert.equal(await choice.isVisible(),true,'Class is chosen from a visible card');
+    await choice.click();
+    const name=page.locator(`[name=${hero.seat}character]`);
+    assert.equal(await name.isVisible(),true,'Only the current hero is edited');
+    await name.fill(hero.character);
+    assert.equal(await page.locator(`[name=${hero.seat}basis]`).inputValue(),hero.basis);
+    const next=index+1<heroes.length?copy.next+' · '+(locale==='RU'?'Игрок ':'Player ')+(index+2):copy.review;
+    await page.getByRole('button',{name:next,exact:true}).click();
   }
+  assert.equal(await createWorldButton(page,locale).isVisible(),true,'CREATE is available on the party review');
+  assert.equal(await page.locator('.party-recap .party-member').count(),heroes.length);
 }
 export async function clearChecks(page,name) {
   const checked=page.locator(`[name=${name}]:checked`);

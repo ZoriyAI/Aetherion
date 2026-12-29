@@ -4,7 +4,7 @@ import {groundWorld,reviewProposal} from './world-setting.mjs';
 import {readFile,stat} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import {RequestError} from './access.mjs';
-import {sourceKinds,sourceLabel,researchPlanPrompt,researchPlanSchema,interpretPlan,research,fillResearchGaps,limitedJson,cleanLine} from './world-research.mjs';
+import {sourceKinds,sourceLabel,researchPlanPrompt,researchPlanSchema,interpretPlan,research,fillResearchGaps,deepenResearch,limitedJson,cleanLine} from './world-research.mjs';
 
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const text={type:'string'};
@@ -42,7 +42,7 @@ function proposalIssues(raw,locale,classes,keys,checkMeaning=false) {
     for(const field of ['title','path','hook']) {
       try {
         const value=field==='hook'?hookText(choice[field],locale):label(choice[field],locale,field==='title'?36:39);
-        if(checkMeaning && field==='hook' && /в обмен на (?:часть|долю|собственн|сво[йюё])|отда[вл].{0,16}(?:памят|голос)|ценой.{0,22}душ|отда(?:л|ть|ёт).{0,16}душ|пожертвова.{0,14}душ|обрета.{0,10}бессмерт|продал.{0,12}душ|s(?:ell|old).{0,16}soul|cost.{0,18}soul|gain.{0,12}immortality/iu.test(value))
+        if(checkMeaning && field==='hook' && /(?:в обмен на|взамен за) (?:часть|долю|собственн|сво[йюё]|(?:вечн|пожизненн|верн)\p{L}+ (?:служ|верност)|служб|служен|клятв|верност|присяг|послушан|обет|обязательств)|in (?:exchange|return) for (?:an? |your |lifelong |eternal )*(?:oath|service|obedience|loyalty|servitude|allegiance)|отда[вл].{0,16}(?:памят|голос)|ценой.{0,22}душ|отда(?:л|ть|ёт).{0,16}душ|пожертвова.{0,14}душ|обрета.{0,10}бессмерт|продал.{0,12}душ|s(?:ell|old).{0,16}soul|cost.{0,18}soul|gain.{0,12}immortality/iu.test(value))
           throw Error('NO_FORCED_COST');
         if(checkMeaning && field==='hook' && basis!=='DRUID' && /принима.{0,12}облик звер|превраща.{0,12}в звер|turns? into a beast/iu.test(value))
           throw Error('NO_EXTRA_POWER');
@@ -244,6 +244,10 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
       const signal=AbortSignal.any([cancel,AbortSignal.timeout(210000)]);
       const local=localEndpoint(env);
       const online=env.AETHERION_WORLD_SOURCES==='wiki';
+      const offlineKind=selected??interpretPlan({mode:'ORIGINAL',subject:'',topics:[]},premise,locale).kind;
+      if(!online && !original && offlineKind!=='ORIGINAL')return {
+        mode:'clarify',sourceStatus:'disabled',researchMode:['BOOK','GAME','SCREEN'].includes(offlineKind)?'WORK':'TRADITION',sources:[],
+      };
       let plan={mode:'ORIGINAL',titles:[],subject:''};
       report({stage:'CONCEPT'});
       if(online) {
@@ -252,6 +256,17 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
           answer=await ask(local,fetcher,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
             researchPlanPrompt+(original?' This is the players’ own original world. Return ORIGINAL with real environmental or social analogues only.':''),{premise,selectedKind:original?'ORIGINAL':selected,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
         } catch { /* Only the bounded public topic dictionary is available without a planner. */ }
+        // A vague scene is not necessarily a misspelled title. Give the local planner
+        // one second reading before transmitting a guessed proper name to Wikipedia.
+        if(!original && !selected && offlineKind==='ORIGINAL' && !/[«“"]/u.test(premise) &&
+          (!answer || answer.mode==='UNCERTAIN' || (answer.mode==='WORK' && !answer.subject))) {
+          try {
+            const second=await ask(local,fetcher,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
+              researchPlanPrompt+' Reconsider only the source of this premise. Do the players explicitly request an external work or culture? If they describe their own situation without a specific external source, use ORIGINAL with real analogues. Keep an ambiguous named title UNCERTAIN.',
+              {premise,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
+            if(second?.mode==='ORIGINAL' && Array.isArray(second.topics))answer=second;
+          } catch { /* An ambiguous title still needs the player’s choice. */ }
+        }
         if(original && answer?.mode!=='ORIGINAL') answer={mode:'ORIGINAL',subject:'',topics:[]};
         plan=interpretPlan(answer,premise,locale,original?'ORIGINAL':selected);
       }
@@ -266,6 +281,7 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
       if(classGuide) {
         if(online && evidence.length)report({stage:'CONNECTIONS',count:evidence.length,titles:evidence.slice(0,2).map(r=>r.title)});
         if(online)({evidence,status}=await fillResearchGaps({plan,premise,locale,first:{evidence,status},fetcher,signal,ask:requestLocal}));
+        if(online)({evidence,status}=await deepenResearch({plan,locale,first:{evidence,status},fetcher,signal}));
         report({stage:'SOCIETY',count:evidence.length});
         for(let attempt=0;attempt<2 && !signal.aborted;attempt++) {
           try {
@@ -285,21 +301,26 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
       if(online) references.researchMode=plan.mode;
       const dictionary=vocabulary(locale);
       const keys=Object.keys(dictionary).filter(k=>!k.startsWith('class'));
-      const reference=evidence.map(({title,note},i)=>({key:'S'+(i+1),title,note}));
+      const reference=evidence.map(({title,note,passages},i)=>({key:'S'+(i+1),title,note,...(passages?.length?{passages}:{} )}));
       const roleSchema=reference.length?object({title:text,path:text,hook:text,
         reference:{type:'string',enum:[...reference.map(item=>item.key),'UNSOURCED']}}):role;
       const design={roles:object(fields(classes,roleSchema)),names:object(fields(keys,text))};
       const nameSet={type:'array',minItems:4,maxItems:4,items:text};
-      if(classGuide) design.givenNames=object({MALE:nameSet,FEMALE:nameSet});
+      if(classGuide) {
+        design.givenNames=object({MALE:nameSet,FEMALE:nameSet});
+        design.suggestedClasses={type:'array',minItems:0,maxItems:4,items:{type:'string',enum:classes}};
+      }
       const schema=object(design);
+      schema.required=schema.required.filter(key=>key!=='suggestedClasses');
       const rules=classGuide?Object.fromEntries(classes.map(basis=>{
         const {identity,terms}=classGuide(basis,locale);return [basis,{identity,terms}];
       })):{};
       const input={premise,setting,sourceKind:plan.kind,mode:status==='unresolved'?'UNCERTAIN':plan.mode,reference,rules,dictionary,meanings};
       const style=(locale==='RU'?russianStyle:'')+' For UNCERTAIN or missing matches do not guess the work, invent canon or borrow another franchise. '+
+        'For suggestedClasses use only explicit character wishes from the premise, in explicit party order, with exact supplied class identity keys; preserve repeated classes. Return [] if no explicit wishes. Never fill seats from default class order, setting motifs or article subjects. WARLOCK is Колдун or Чернокнижник: a patron pact, not WIZARD. For an explicit wish to heal, suggest a supplied class with actual healing, such as CLERIC, BARD or DRUID, matching the stated vocation; do not invent abilities. Suggestions are editable proposals, never choices already made. '+
         'Use only the given premise. Omit incompatible source details and respect the time period. For givenNames provide four distinct original short first names per gender, never named figures of the source.';
       const language=locale==='RU'?'Write every value only in Russian in Cyrillic.':'Write every value in English.';
-      let repair=null,lore,givenNames;
+      let repair=null,lore,givenNames,sourcedRoles,suggestedClasses;
       for(let attempt=0;attempt<2 && !signal.aborted;attempt++) {
         try {
           if(repair)report({stage:'REPAIR'});
@@ -315,12 +336,16 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
           let raw;
           if(repair) raw=applyRepair(repair.raw,answer,repair.issues);
           else {
-            if(classGuide && Object.hasOwn(answer,'givenNames')) {
-              const {givenNames:suggestions,...proposal}=answer;
+            if(classGuide) {
+              const {givenNames:suggestions,suggestedClasses:wishes,...proposal}=answer;
               givenNames=readNames(suggestions,locale);
+              if(wishes!==undefined && (!Array.isArray(wishes) || wishes.length>4 || !wishes.every(id=>classes.includes(id))))
+                throw Error('INVALID_CLASS_SUGGESTIONS');
+              suggestedClasses=wishes;
               ({raw,lore}=storyReferences(proposal,evidence,classes));
             } else ({raw,lore}=storyReferences(answer,evidence,classes));
           }
+          if(!repair)sourcedRoles=structuredClone(raw.roles);
           if(!repair && setting) {
             report({stage:'PROOFREAD'});
             proposalIssues(raw,locale,classes,keys);
@@ -337,9 +362,12 @@ export function createArchitect({classes,vocabulary,classGuide,env=process.env,f
           }
           if(hasIssues(issues)) { repair={raw,issues}; continue; }
           const proposal=parseProposal(raw,locale,classes,keys);
-          attachLore(proposal,lore);
+          // An editorial or repair change invalidates the original claim-to-passage link.
+          const unchangedLore=Object.fromEntries(Object.entries(lore??{}).filter(([basis])=>
+            JSON.stringify(raw.roles[basis])===JSON.stringify(sourcedRoles?.[basis])));
+          attachLore(proposal,unchangedLore);
           if(setting)proposal.worldTerms.setting=setting;
-          return {...proposal,...references,...(givenNames?{givenNames}:{}),mode:'model'};
+          return {...proposal,...references,...(givenNames?{givenNames}:{}),...(suggestedClasses!==undefined?{suggestedClasses}:{}),mode:'model'};
         } catch(error) {
           if(!['WRONG_SHAPE','ROLE_SHAPE','INVALID_NAME','INVALID_ROLE'].includes(error.message) && !(error instanceof SyntaxError)) break;
           repair=null;

@@ -14,7 +14,7 @@ import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
-import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
+import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 export function renderCampaign(ctx) {
@@ -31,13 +31,14 @@ export function renderCampaign(ctx) {
   actions.inert=false;
   if (waiting(ctx,t,stage,kit.add)) return;
   sheet.replaceChildren(); actions.replaceChildren();
+  sheet.removeAttribute?.('data-setup-page'); actions.removeAttribute?.('data-setup-actions');
   document.documentElement.lang = state.locale === 'RU' ? 'ru' : 'en';
   document.querySelector('.book-title').textContent = t('title');
   const language = document.getElementById('lang');
   language.textContent = t('language');
   language.setAttribute('aria-label',t('switchLanguage'));
   const env = {...ctx,t,...kit,sheet,actions};
-  if (client.busy) return notice(env,'waiting');
+  if (client.busy) return notice(env,client.loaded?'waiting':'loading');
   if (client.fault) return failure(env);
   if (client.storageFault) kit.add(sheet,'p',t('storage')).setAttribute('role','alert');
   if (client.pending) {
@@ -155,19 +156,6 @@ function pending(parent, env) {
     if (!view.tacticalMind && view.sheet) button(actions,'roll',() => send('ROLL'));
   }
 }
-function review(parent, env) {
-  const {state,client,add,t,button,draw,send,actions} = env;
-  if (state.reviewRevision !== client.view.revision || state.review.seat !== client.view.seat) { state.review = null; return speechForm(parent,env); }
-  add(parent,'h3',t('confirmTitle')).id='turn-review';
-  add(parent,'p',t(state.review.kind));
-  if (state.review.thread) add(parent,'p',t(state.review.thread));
-  add(parent,'blockquote',state.review.words);
-  button(actions,'confirm',() => send('SPEAK',{line:state.review,confirmed:true}));
-  button(actions,'change',() => {
-    state.review = null; draw();
-    parent.querySelector?.('textarea[name=words]')?.scrollIntoView?.({block:'center'});
-  });
-}
 function play(env) {
   const {client,sheet,add,t,state} = env;
   const hero = client.view.company.heroes.find(value => value.seat === client.view.seat);
@@ -181,6 +169,11 @@ function play(env) {
   const v=client.view;
   const free=!journeyActivity(v) && !openBattle(v) && !v.pending && !v.plan && !v.rest && !v.activity &&
     !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
+  // A free-turn preview is a confirmation screen. Leave advancement, sheet
+  // changes and other world commands on the play screen until review ends.
+  if(free && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
+    return review(sheet,env);
+  }
   const nextEvening = !free && !journeyActivity(v) && env.button(env.actions,'CONTINUE',() => env.send('CONTINUE'));
   if (client.view.battle?.sneak) {
     battle(sheet,env);
@@ -204,6 +197,7 @@ function play(env) {
   else if (free && v.sheet && !state.review && !v.recent?.length && v.world?.opening) {
     fact(sheet,'opening',v.world.opening,env);
   }
+  if (free && v.sheet && !state.review && !v.recent?.length) add(sheet,'p',t('firstTurnHelp'),'first-turn-help');
   if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
     serviceRecord(sheet,env);
     factLogRecord(sheet,env);
@@ -224,7 +218,10 @@ function play(env) {
   if (!client.view.pending && !state.review && !client.view.activity && !client.view.rest && !openBattle(client.view)) transfer=transferForm(sheet,env);
   if (free && !state.review && !needsSheet && speech && !growthDue) {
     const jump=(label,target)=>env.button(env.actions,label,()=>target.scrollIntoView?.({block:'center'}));
-    jump('toSpeech',speech);
+    env.button(env.actions,'toSpeech',()=>{
+      const input=speech.querySelector?.('textarea[name=words]');
+      input?.focus?.({preventScroll:true}); (input??speech).scrollIntoView?.({block:'center'});
+    });
     if(transfer) jump('toTransfer',transfer);
   }
   if (!combat && !growthDue) growthRecord(sheet,env);
