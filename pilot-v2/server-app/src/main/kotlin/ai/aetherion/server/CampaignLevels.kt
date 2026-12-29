@@ -7,7 +7,7 @@ import ai.aetherion.domain.CharacterLevel
  * Slots and resources use [next] together so a valid domain level cannot silently exceed supported campaign mechanics.
  */
 internal object CampaignLevels {
-    val supported = 1..4
+    val supported = 1..5
 
     /** Rejects the terminal supported level before any advancement calculation or state change. */
     fun next(current: CharacterLevel): CharacterLevel {

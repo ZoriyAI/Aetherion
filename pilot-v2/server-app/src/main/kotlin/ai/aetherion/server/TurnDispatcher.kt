@@ -45,6 +45,7 @@ internal enum class CampaignVerb {
     TACTICAL_MIND,
     BARDIC_INSPIRATION,
     BARDIC_DECISION,
+    FONT_OF_INSPIRATION,
 }
 
 @JvmRecord

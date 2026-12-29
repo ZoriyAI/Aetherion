@@ -1,5 +1,6 @@
+import {fifthWords} from './campaign-fifth-words.mjs';
 export const growthWords = {
-  RU: {
+  RU: {...fifthWords.RU,
     growthFourthFirst:'Первая характеристика', growthFourthChangeFirst:'Изменить первую характеристику',
     growthFourthChangeSecond:'Изменить вторую характеристику', growthFourthPreview:'Ваши изменения',
     growthFourthPartner:'Теперь выберите вторую характеристику. Повтор первой даст ей +2.',
@@ -36,7 +37,7 @@ export const growthWords = {
     growthRollTable:'Прирост хитов для каждой грани',
     growthSubclassBERSERKER:'Берсерк', growthSubclassBERSERKERHelp:'На 3-м уровне максимум использований Ярости — 3. Неистовство пока не применяется автоматически.',
     growthSubclassLORE:'Коллегия знаний', growthSubclassLOREHelp:'Ячейки 3-го уровня героя: четыре 1-го круга и две 2-го. Дополнительные навыки и Острое словцо пока недоступны.',
-    growthSubclassLIFE:'Домен жизни', growthSubclassLIFEHelp:'Ячейки: четыре 1-го круга и две 2-го. Поборник жизни: Лечащее слово и Лечение ран из ячейки 1-го круга восстанавливают дополнительно 3 хита. Лечение в игре пока расходует только ячейку 1-го круга; прочие умения домена недоступны.',
+    growthSubclassLIFE:'Домен жизни', growthSubclassLIFEHelp:'Ячейки: четыре 1-го круга и две 2-го. Поборник жизни: Лечащее слово и Лечение ран из ячейки 1-го круга восстанавливают дополнительно 3 хита. При явном выборе ячейки выше 1-го круга добавка равна 2 + круг ячейки. Прочие умения домена недоступны.',
     growthSubclassLAND:'Круг земли', growthSubclassLANDHelp:'Ячейки: четыре 1-го круга и две 2-го. Заклинания круга и Сухопутная помощь пока недоступны.',
     growthSubclassCHAMPION:'Чемпион', growthSubclassCHAMPIONHelp:'Улучшенный критический удар: атаки оружием и безоружные атаки критуют на 19–20. Выдающийся атлет даёт преимущество инициативе и проверкам Силы (Атлетика); остальные особенности пока недоступны.',
     growthSubclassOPEN_HAND:'Путь открытой ладони', growthSubclassOPEN_HANDHelp:'Максимум Очков Фокуса — 3. Приёмы Открытой ладони и Отражение атак пока недоступны.',
@@ -55,7 +56,7 @@ export const growthWords = {
     growthCHOOSE:'Достижение общее. Выберите прибавку хитов для своего героя.',
     growthEARNED:'Вы достигли 2-го уровня. Выбор сохранён.',
     growthLOCKED:'Вернитесь к повышению, когда герой снова сможет действовать свободно. Достижение сохранится.',
-    growthBoundary:'В пилоте доступны уровни 1–4 без подсчёта опыта. Работают пока не все умения класса и подкласса.',
+    growthBoundary:'В пилоте доступны уровни 1–5 без подсчёта опыта. Работают пока не все умения класса и подкласса.',
     growthEvidence:'Общее достижение', growthReview:'Попросить Мастера оценить достижения',
     growthChoiceHelp:'Можно взять готовое значение или один раз бросить Кость Хитов. Мастер рассчитает и сохранит прирост.',
     growthFixedOffer:'Фиксированный прирост хитов', growthRollOffer:'Бросок для прироста хитов',
@@ -65,7 +66,7 @@ export const growthWords = {
     growthResultPreserved:'Раны сохранились. Добавилась одна Кость Хитов. Потраченные ячейки и другие ресурсы не восстановились.',
     growthFixedResult:'Выбран фиксированный прирост', growthRollResult:'Сохранён результат броска', growthFace:'Грань Кости Хитов', growthGain:'Полученный прирост хитов',
   },
-  EN: {
+  EN: {...fifthWords.EN,
     growthFourthFirst:'First ability', growthFourthChangeFirst:'Change first ability',
     growthFourthChangeSecond:'Change second ability', growthFourthPreview:'Your changes',
     growthFourthPartner:'Now choose the second ability. Choosing the first again gives it +2.',
@@ -102,7 +103,7 @@ export const growthWords = {
     growthRollTable:'Hit Point gain for each die face',
     growthSubclassBERSERKER:'Path of the Berserker', growthSubclassBERSERKERHelp:'At level 3, maximum Rage uses are 3. Frenzy is not applied automatically yet.',
     growthSubclassLORE:'College of Lore', growthSubclassLOREHelp:'At character level 3: four level-1 slots and two level-2 slots. Bonus proficiencies and Cutting Words are not available yet.',
-    growthSubclassLIFE:'Life Domain', growthSubclassLIFEHelp:'Four level-1 slots and two level-2 slots. Disciple of Life: Healing Word and Cure Wounds cast with a level-1 slot restore 3 additional Hit Points. Healing in this pilot uses level-1 slots only; other domain features are not available yet.',
+    growthSubclassLIFE:'Life Domain', growthSubclassLIFEHelp:'Four level-1 slots and two level-2 slots. Disciple of Life: Healing Word and Cure Wounds cast with a level-1 slot restore 3 additional Hit Points. When a higher slot is explicitly chosen, the bonus is 2 + slot level. Other domain features are not available yet.',
     growthSubclassLAND:'Circle of the Land', growthSubclassLANDHelp:'Four level-1 slots and two level-2 slots. Circle spells and Land’s Aid are not available yet.',
     growthSubclassCHAMPION:'Champion', growthSubclassCHAMPIONHelp:'Improved Critical: weapon and Unarmed Strike attacks score critical hits on 19–20. Remarkable Athlete grants Advantage on Initiative rolls and Strength (Athletics) checks; other features are not available yet.',
     growthSubclassOPEN_HAND:'Warrior of the Open Hand', growthSubclassOPEN_HANDHelp:'Maximum Focus Points are 3. Open Hand Technique and Deflect Attacks are not available yet.',
@@ -121,7 +122,7 @@ export const growthWords = {
     growthCHOOSE:'The whole party earned this. Choose how your hero gains Hit Points.',
     growthEARNED:'You reached level 2. Your choice is saved.',
     growthLOCKED:'Return when your hero can act freely again. The party’s achievement will be saved.',
-    growthBoundary:'The pilot supports levels 1–4 without XP. Some class and subclass features are still missing.',
+    growthBoundary:'The pilot supports levels 1–5 without XP. Some class and subclass features are still missing.',
     growthEvidence:'What the party achieved', growthReview:'Ask the GM to assess achievements',
     growthChoiceHelp:'Take the fixed amount or roll your Hit Point Die once. The GM calculates and saves the gain.',
     growthFixedOffer:'Fixed Hit Point gain', growthRollOffer:'Roll for Hit Point gain',

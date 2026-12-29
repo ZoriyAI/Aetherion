@@ -55,4 +55,5 @@ internal fun CampaignSessionV2.validateRemarks() {
     require(growth?.pending.orEmpty().none { it in marked })
     require(growth?.thirdWindow?.positions().orEmpty().none { it in marked })
     require(growth?.fourthWindow?.positions().orEmpty().none { it in marked })
+    require(growth?.fifthWindow?.positions().orEmpty().none { it in marked })
 }

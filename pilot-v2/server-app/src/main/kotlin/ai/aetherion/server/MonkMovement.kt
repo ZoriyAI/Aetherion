@@ -15,9 +15,19 @@ internal fun ActorRuntimeState.withFocusCounter(sheet: CharacterSheet): ActorRun
     return copy(resources = resources + RuntimePool(Pool.FOCUS, limit, limit))
 }
 
-/** SRD 5.2.1 p. 51. Resolve only at initiative, before armor penalties. Never add this again on resume. */
-internal fun CharacterSheet.openingSpeed(base: Int): Int =
-    if (basis == ClassBasis.MONK && level.value >= 2 && armor == null && !shield) Math.addExact(base, 10) else base
+/**
+ * SRD 5.2.1 pp29,51: one class speed contribution, resolved only at initiative before armor penalties.
+ * Monk Unarmored Movement excludes any armor or shield. Barbarian Fast Movement starts at five and
+ * excludes Heavy armor alone. Duel and party adapters store this result; replay never adds it again.
+ */
+internal fun CharacterSheet.openingSpeed(base: Int): Int {
+    val entitled = when (basis) {
+        ClassBasis.MONK -> level.value >= 2 && armor == null && !shield
+        ClassBasis.BARBARIAN -> level.value >= 5 && !heavyArmor
+        else -> false
+    }
+    return if (entitled) Math.addExact(base, 10) else base
+}
 
 internal fun PartyChallenge.atInitiative(game: CampaignSessionV2, engine: CampaignBattle): PartyChallenge {
     val sheets = sheets(game, engine)

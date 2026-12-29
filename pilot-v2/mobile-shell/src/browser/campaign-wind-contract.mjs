@@ -16,7 +16,7 @@ export function windDecision(view,verb,input) {
   return verb !== 'SECOND_WIND' || view?.canSecondWind === true && quiet(view) && ready(view) && empty(input);
 }
 function fighter(view) { return view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'FIGHTER'; }
-const windMaximum = (view,pool) => pool?.maximum === (view.growth?.level === 4 ? 3 : 2);
+const windMaximum = (view,pool) => pool?.maximum === (view.growth?.level >= 4 ? 3 : 2);
 function ready(view) {
   const runtime = view.runtime, pool = runtime?.resources?.find(pool => pool.pool === 'SECOND_WIND');
   return fighter(view) && view.sheet && windMaximum(view,pool) && pool.left > 0 && runtime.currentHp > 0

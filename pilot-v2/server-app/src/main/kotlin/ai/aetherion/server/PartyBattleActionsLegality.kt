@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.canAttack
 import ai.aetherion.rules.canTakeNonMagicAction
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
@@ -14,26 +15,33 @@ internal class PartyBattleActionsLegality(
 
     fun speed(frame: CampaignBattleFrame) = turns.speed(frame.order.current)
 
+    /** Attack continuation admits only attacks; spells, cures and defensive actions retain their own admission. */
     fun legal(frame: CampaignBattleFrame): List<String> = buildList {
         if (pending(frame)) return@buildList
-        sheets[frame.order.current]?.let { sheet ->
-            frame.rageOrder(sheet)?.let { add(it.name) }
-            if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
-            if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
-            addAll(frame.bonusMovementOrders(sheet, speed(frame)).map { it.name })
-            addAll(monkStrikes(frame, sheet))
-        }
+        sheets[frame.order.current]?.let { addAll(featureOrders(frame, it)) }
         val unit = frame.state.fighters.getValue(frame.order.current)
-        if (frame.state.canTakeNonMagicAction(frame.order.current)) {
+        if (frame.state.canAttack(frame.order.current)) {
             val attacks = attacks(frame, unit)
             addAll(attacks)
             if (frame.canOfferReckless(sheets[frame.order.current])) addAll(attacks.map { RECKLESS_PREFIX + it })
+        }
+        if (frame.state.canTakeNonMagicAction(frame.order.current)) {
             add(BattleOrder.DISENGAGE.name)
             addAll(frame.defensiveOrders(speed(frame)).map { it.name })
             addAll(cures(frame))
         }
         addAll(spells(frame))
         if (frame.canStand(speed(frame))) add(BattleOrder.STAND.name)
+    }
+
+    /** Feature and Bonus Action choices are independent of the remaining attacks in a paid Attack action. */
+    private fun featureOrders(frame: CampaignBattleFrame, sheet: CharacterSheet): List<String> = buildList {
+        addAll(frame.fontOrders(sheet))
+        frame.rageOrder(sheet)?.let { add(it.name) }
+        if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND.name)
+        if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE.name)
+        addAll(frame.bonusMovementOrders(sheet, speed(frame)).map { it.name })
+        addAll(monkStrikes(frame, sheet))
     }
 
     private fun monkStrikes(frame: CampaignBattleFrame, sheet: CharacterSheet): List<String> {
@@ -65,16 +73,12 @@ internal class PartyBattleActionsLegality(
     private fun spells(frame: CampaignBattleFrame): List<String> {
         val sheet = sheets[frame.order.current] ?: return emptyList()
         val enemies = frame.state.fighters.keys - sheets.keys
-        val ordinary = sheet.spells.filter { it.resolution != DartVolley }.flatMap { spell ->
-            frame.state.fighters.keys.filter { profile.casting.available(spell, sheet, frame, it, enemies) }
-                .map { "${spell.name}:${it.raw}" }
-        }
-        return ordinary + profile.casting.missiles.orders(sheet, frame, enemies)
+        return profile.casting.orders(sheet, frame, enemies)
     }
 
     private fun cures(frame: CampaignBattleFrame): List<String> {
         val sheet = sheets[frame.order.current] ?: return emptyList()
-        return frame.state.fighters.keys.filter { profile.cure.available(sheet, frame, it) }.map { "CURE:${it.raw}" }
+        return profile.cure.orders(sheet, frame)
     }
 
     private fun pending(frame: CampaignBattleFrame): Boolean = frame.truce ||

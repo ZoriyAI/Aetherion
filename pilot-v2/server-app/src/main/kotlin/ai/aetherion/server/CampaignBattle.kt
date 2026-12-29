@@ -102,7 +102,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
             val ready = before.beforeStrikeDecision(step.order.name)
             return ready.duelInfluence(sheet, profile, journal.opponent, step, previous, combat, dice)
         }
-        require(step.order.name in view.legal(before))
+        require(step.order.key in view.legal(before))
         val after = reducer(sheet, journal.speed, dice).apply(before, step.order)
         val state = after.state.copy(lines = profile.duelPaths(sheet))
         return after.copy(state = state, passage = after.passage?.withState(state))

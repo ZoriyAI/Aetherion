@@ -77,7 +77,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
     fun healingWordNeverSubstitutesASecondCircleWhenTheFirstIsSpent() {
         val sheet = thirdCaster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD)
         val before = thirdFrame(sheet)
-        assertFalse(casting.available(CampaignSpell.HEALING_WORD, sheet, before, sheet.hero, enemies, 2))
+        assertTrue(casting.available(CampaignSpell.HEALING_WORD, sheet, before, sheet.hero, enemies, 2))
         val hero = before.state.fighters.getValue(sheet.hero)
         val spentFirst = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = it.max) else it }
         val exhausted = before.withUnit(hero.copy(actor = hero.actor.withMagic(slots = spentFirst)))

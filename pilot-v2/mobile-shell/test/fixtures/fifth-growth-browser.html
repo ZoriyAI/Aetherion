@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Retained fifth growth renderer fixture</title>
+<link rel="stylesheet" href="/launch.css"><link rel="stylesheet" href="../../src/browser/phone.css"><link rel="stylesheet" href="../../src/browser/campaign.css"><link rel="stylesheet" href="../../src/browser/campaign-ornaments.css"><link rel="stylesheet" href="../../src/browser/campaign-creation.css"><link rel="stylesheet" href="../../src/browser/campaign-table.css"></head>
+<body data-mode="owner" class="campaign"><main id="app"><header><div class="brand"><h1>Aetherion</h1><span class="book-title">Aetherion</span></div><div class="controls"><button type="button" id="lang">Language</button></div></header><section id="stage" class="item" aria-busy="false"><div class="sheet scrolling" id="campaign-sheet"></div><nav class="actions" id="campaign-actions"></nav></section></main>
+<script type="module">
+import {renderCampaign} from '../../src/browser/campaign-view.mjs';
+import {validateCampaignView} from '../../src/browser/campaign-client.mjs';
+import {fifthView} from './fifth-growth-view.mjs';
+const query=new URLSearchParams(location.search),locale=query.get('locale')??'EN';
+window.fixtureView=fifthView(query.get('mode')??'CHOOSE',query.get('basis')??'FIGHTER');
+
+const scenario=query.get('scenario'),v=window.fixtureView;
+// Realistic retained rendering samples, separate from hostile contract-test projections.
+const ru=locale==='RU',basis=v.company.heroes[0].basis,earned=v.growth.level===5;
+v.company.heroes[0].character=ru?'Нира':'Nira';v.company.heroes[1].character=ru?'Тален':'Talen';
+v.company.premise=ru?'Путешественники помогают жителям речной долины.':'Travellers help the people of a river valley.';
+v.world={place:ru?'Переправа у старой башни':'Crossing by the old tower',person:ru?'Хранитель переправы':'Crossing keeper',need:ru?'Найти безопасный путь через реку':'Find a safe route across the river',opening:'',central:'',side:''};
+const die={BARBARIAN:12,FIGHTER:10,PALADIN:10,RANGER:10,SORCERER:6,WIZARD:6}[basis]??8;
+const first={6:5,8:6,10:7,12:8}[die],draconic=basis==='SORCERER'?1:0;
+const fourthGain={6:10,8:11,10:12,12:13}[die]+draconic,fifthGain={6:6,8:7,10:8,12:9}[die]+draconic;
+v.sheet.dexterity=15;v.sheet.constitution=14;
+Object.assign(v.growth,{die,fixedGain:first,gain:first,evidence:ru?'Вы восстановили связь с отрезанной рекой деревней.':'You restored contact with the village cut off by the river.'});
+Object.assign(v.growth.third,{fixedGain:first+3*draconic,gain:first+3*draconic,rollGains:Array.from({length:die},(_,i)=>i+2+3*draconic),evidence:ru?'Вы помогли жителям договориться о безопасной переправе.':'You helped the villagers agree on a safe crossing.'});
+Object.assign(v.growth.fourth,{gain:fourthGain,evidence:ru?'Вы нашли пропавших путников и вернули их домой.' :'You found the missing travellers and brought them home.'});
+Object.assign(v.growth.fourth.options[0],{fixedGain:fourthGain,rollGains:Array.from({length:die},(_,i)=>i+7+draconic),armorClass:basis==='BARBARIAN'?14:12});
+Object.assign(v.growth.fifth,{fixedGain:fifthGain,rollGains:Array.from({length:die},(_,i)=>i+3+draconic),gain:earned?fifthGain:null,evidence:['CHOOSE','EARNED'].includes(v.growth.fifth.mode)?ru?'Вы сохранили переправу и помогли двум берегам заключить мир.':'You secured the crossing and helped both banks make peace.':null});
+const level4Hp={6:27,8:32,10:37,12:42}[die]+4*draconic;
+v.runtime.maxHp=level4Hp+(earned?fifthGain:0);v.runtime.currentHp=15+(earned?fifthGain:0);
+v.runtime.availableHitDice=Array.from({length:earned?5:4},()=>die);
+
+if(['font','font-battle'].includes(scenario)) {
+  v.runtime.resources=[{pool:'BARDIC_INSPIRATION',left:0,maximum:3}];
+  v.runtime.slots=[{circle:1,maximum:4,used:1,shortRestRecovery:0},{circle:3,maximum:2,used:0,shortRestRecovery:0}];
+  if(scenario==='font')v.canFontOfInspiration=[1,3];
+  else v.battle={person:v.world.person,next:'p1',reaction:false,ended:false,round:1,distance:5,canAct:false,canMove:true,hit:null,damage:null,dice:[],legal:['FONT_OF_INSPIRATION:1','FONT_OF_INSPIRATION:3','END_TURN']};
+}
+if(['healing','beams','beams-stop'].includes(scenario))v.battle={person:v.world.person,next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:5,canAct:scenario==='healing',canMove:true,hit:null,damage:null,dice:[],
+  legal:scenario==='healing'?['CURE:p1','CURE:2:p1','CURE:3:p2','HEALING_WORD:p1','HEALING_WORD:3:p2','END_TURN']:scenario==='beams'?['ELDRITCH_BLAST:p2','END_ELDRITCH_BLAST']:['END_ELDRITCH_BLAST'],
+  ...(scenario.startsWith('beams')?{spellBeamsRemaining:1}:{}),members:[{id:'p1',name:v.company.heroes[0].character,x:0,y:0,down:false},{id:'p2',name:v.company.heroes[1].character,x:5,y:0,down:false}]};
+if(scenario==='beams-stop'){v.company.heroes=[v.company.heroes[0]];v.battle.members=[v.battle.members[0],{id:'resident:opening',name:v.world.person,x:5,y:0,down:true}];}
+const state={locale,sheets:{p1:{}},speech:{},transfer:{},review:null,activityForm:{}};
+window.sent=[];window.ctx={document,state,client:{view:window.fixtureView,loaded:true},send:(verb,input={})=>window.sent.push({verb,input})};
+window.ctx.draw=()=>{validateCampaignView(window.fixtureView);renderCampaign(window.ctx);};window.ctx.draw();window.fixtureReady=true;
+</script></body></html>

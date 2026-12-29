@@ -37,6 +37,7 @@ private fun timelineLevelChanges(before: CampaignSessionV2, after: CampaignSessi
 
 private fun levelEvidence(growth: CampaignGrowth?, gain: LevelGain, award: Boolean): Int? = when {
     !award -> growth?.evidence
+    gain.fifth != null -> growth?.fifthWindow?.evidence
     gain.fourth != null -> growth?.fourthWindow?.evidence
     gain.third != null -> growth?.thirdWindow?.evidence
     else -> growth?.evidence

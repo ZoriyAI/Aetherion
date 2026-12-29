@@ -108,7 +108,7 @@ class Provider(growth["Provider"]):
 
 
 def first_award(p):
-    return {key: copy.deepcopy(value) for key, value in p.view["growth"].items() if key not in ("third", "fourth", "level")}
+    return {key: copy.deepcopy(value) for key, value in p.view["growth"].items() if key not in ("third", "fourth", "fifth", "level")}
 
 
 def third(p, mode, level=2):

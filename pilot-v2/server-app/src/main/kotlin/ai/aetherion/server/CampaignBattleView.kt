@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.rules.Condition
+import ai.aetherion.rules.canAttack
 import ai.aetherion.rules.canTakeNonMagicAction
 import ai.aetherion.rules.gridStepCost
 
@@ -26,7 +27,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         if (frame.state.window != null) return reactions(frame)
         if (frame.state.awaitingConcentration != null) return listOf(BattleOrder.CONCENTRATION_SAVE.name)
         if (frame.deathSaveDue) return listOf(BattleOrder.DEATH_SAVE.name)
-        return ordinary(frame).map { it.name }
+        return ordinary(frame).map { it.key } + frame.fontOrders(sheet)
     }
 
     private fun reactions(frame: CampaignBattleFrame) = buildList {
@@ -46,6 +47,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         add(BattleOrder.END_TURN)
     }
 
+    /** A remaining attack offers attack keys even after the unrestricted action has been spent. */
     private fun actions(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         if (frame.order.current == sheet.hero && frame.canReachForStrike(sheet.hero, profile.npc)) {
             addAll(frame.monkAttacks(sheet, profile).keys)
@@ -54,8 +56,8 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         if (frame.canSecondWind(sheet)) add(BattleOrder.SECOND_WIND)
         if (frame.canSurge(sheet)) add(BattleOrder.ACTION_SURGE)
         addAll(frame.bonusMovementOrders(sheet, baseSpeed(frame)))
+        if (frame.state.canAttack(frame.order.current)) addAll(attacks(frame))
         if (frame.state.canTakeNonMagicAction(frame.order.current)) {
-            addAll(attacks(frame))
             add(BattleOrder.DISENGAGE)
             addAll(frame.defensiveOrders(baseSpeed(frame)))
             if (profile.cure.available(sheet, frame)) add(BattleOrder.CURE_SELF)

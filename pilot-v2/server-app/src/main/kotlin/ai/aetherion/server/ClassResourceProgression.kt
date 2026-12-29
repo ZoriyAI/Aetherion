@@ -12,6 +12,8 @@ import ai.aetherion.rules.SecondWind
 /**
  * Adapts existing feature-rule capacities to [RuntimePool] advancement; it does not define a second class resource table.
  * [LevelAward.apply] supplies the matching pre-award actor and sheet after validating their runtime state.
+ * The four-to-five transition preserves every spent use: growing [LayOnHands] and [MonkFocus] capacities
+ * grant only their increment, while unchanged Bard, Barbarian and Fighter stocks never refresh here.
  */
 internal object ClassResourceProgression {
     /**

@@ -20,7 +20,8 @@ internal class BarbarianRageProgressionTest {
             val before = actor.copy(resources = actor.resources + (stock to Counter(left, 3)))
             assertEquals(Counter(left, 3), rule.uses(before))
         }
-        assertThrows(IllegalArgumentException::class.java) { BarbarianRage(CharacterLevel(5)) }
+        assertEquals(rule.maximum, BarbarianRage(CharacterLevel(5)).maximum)
+        assertThrows(IllegalArgumentException::class.java) { BarbarianRage(CharacterLevel(6)) }
     }
 
     @Test

@@ -1,3 +1,5 @@
+import {fontBattleOrder} from './campaign-font.mjs';
+import {healingOrder} from './campaign-healing.mjs';
 import {recklessOrder,validateRecklessView} from './campaign-reckless-contract.mjs';
 import {validateRageView,rageOrders} from './campaign-rage-contract.mjs';
 import {missileOrder} from './campaign-missile-contract.mjs';
@@ -247,9 +249,9 @@ function validateRuntimeView(view) {
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
-export function battleOrder(value) { return Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
+export function battleOrder(value) { return fontBattleOrder(value) !== null || Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
 function targetOrder(value) {
-  return typeof value === 'string' && /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
+  return typeof value === 'string' && (Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value));
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -297,11 +299,16 @@ function validateGroupView(view) {
     if (missile && (!grouped || battle.reaction || battle.ended || battle.next !== view.seat
       || missile.targets.some(id => !battle.members.some(member => member.id === id)))) throw Error('INVALID_RESPONSE');
     const targeted=recklessOrder(order)??order;
-    if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === targeted.slice(targeted.indexOf(':') + 1)))) throw Error('INVALID_RESPONSE');
+    if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === (healingOrder(targeted)?.target ?? targeted.slice(targeted.indexOf(':') + 1))))) throw Error('INVALID_RESPONSE');
   }
 }
 function validateDefensiveState(view, grouped) {
   const {battle,company,pending} = view;
+  const beams = Object.hasOwn(battle,'spellBeamsRemaining');
+  if ((beams || battle.legal.includes('END_ELDRITCH_BLAST')) && (!beams || battle.spellBeamsRemaining !== 1
+    || view.growth?.level !== 5 || battle.next !== view.seat || battle.reaction || battle.ended || pending
+    || !battle.legal.includes('END_ELDRITCH_BLAST')
+    || battle.legal.some(order => order !== 'END_ELDRITCH_BLAST' && !/^ELDRITCH_BLAST:(p[1-4]|resident:(opening|second|third))$/.test(order)))) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(battle,'movementLeft') && (!Number.isFinite(battle.movementLeft) || battle.movementLeft < 0
     || battle.ended || battle.reaction || pending || !battle.legal.includes('END_TURN'))) throw Error('INVALID_RESPONSE');
   if (!Object.hasOwn(battle,'dodging')) return;
@@ -373,7 +380,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
 }
 const conditionNames = ['BLINDED','CHARMED','DEAFENED','EXHAUSTION','FRIGHTENED','GRAPPLED','INCAPACITATED','INVISIBLE','PARALYZED','PETRIFIED','POISONED','PRONE','RESTRAINED','STUNNED','UNCONSCIOUS'];
 const poolNames = ['ACTION','BONUS_ACTION','REACTION','SPELL_SLOT','FOCUS','RAGE','CHANNEL_DIVINITY','SECOND_WIND','ACTION_SURGE','LAY_ON_HANDS','BARDIC_INSPIRATION'];
-const battleOrders = [...rageOrders,...rebukeOrders,...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
+const battleOrders = [...rageOrders,...rebukeOrders,...mobilityOrders,'SNEAK_ATTACK','SKIP_SNEAK','ACTION_SURGE','SECOND_WIND','STRIKE','WEAPON','WEAPON_2H','ACCEPT_WEAPON_2H','ACCEPT_SAP_2H','ACCEPT_TOPPLE_2H','ACCEPT_WEAPON','ACCEPT_SAP','ACCEPT_VEX','ACCEPT_SLOW','ACCEPT_TOPPLE','APPROACH','RETREAT','DISENGAGE','DASH','DODGE','END_ELDRITCH_BLAST','END_TURN','ACCEPT','DECLINE','DEATH_SAVE','TRUCE','STAND','CONCENTRATION_SAVE','CURE_SELF'];
 const battleOutcomes = ['NPC_DOWN','TRUCE','HERO_DEAD','HERO_STABLE'];
 function validateNarration(value) {
   if (!value || !['ASK','RULE','ANSWER','SCENE'].includes(value.kind) || typeof value.reply !== 'string'

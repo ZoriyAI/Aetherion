@@ -5,7 +5,6 @@ import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
-import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
@@ -14,10 +13,34 @@ import ai.aetherion.rules.Trigger
 internal class CampaignCasting(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
+    private val effects = CampaignSpellEffects(targets)
     val missiles = CampaignMagicMissile(this)
     val rebuke: HellishRebuke = HellishRebuke(catalog)
     fun options(basis: ClassBasis): List<CampaignSpell> = CampaignSpell.entries.filter { headers.admitted(it, basis) }
 
+    /** Offers every currently legal next target and an explicit way to leave the unrolled beams unused. */
+    fun beamOrders(sheet: CharacterSheet, frame: CampaignBattleFrame, enemies: Set<ActorId>): List<String> {
+        val pending = requireNotNull(frame.pendingBeams)
+        require(pending.caster == sheet.hero)
+        val targets = frame.state.fighters.keys.filter { available(pending.spell, sheet, frame, it, enemies) }
+        return targets.map { "${pending.spell.name}:${it.raw}" } + "END_ELDRITCH_BLAST"
+    }
+
+    /** Produces explicit healing-slot choices while keeping historical first-circle and cantrip journal keys. */
+    fun orders(sheet: CharacterSheet, frame: CampaignBattleFrame, enemies: Set<ActorId>): List<String> =
+        sheet.spells.filter { it.resolution != DartVolley }.flatMap { spell ->
+            val circles = if (spell.resolution is Healing) {
+                frame.state.fighters.getValue(sheet.hero).actor.slots.map { it.circle.value }
+            } else {
+                listOf(1)
+            }
+            circles.flatMap { circle ->
+                frame.state.fighters.keys.filter { available(spell, sheet, frame, it, enemies, circle) }
+                    .map { if (circle == 1) "${spell.name}:${it.raw}" else "${spell.name}:$circle:${it.raw}" }
+            }
+        } + missiles.orders(sheet, frame, enemies)
+
+    /** Checks known preparation, targets, action timing and the exact requested slot without spending or rolling. */
     fun available(
         spell: CampaignSpell,
         sheet: CharacterSheet,
@@ -26,12 +49,17 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         enemies: Set<ActorId>,
         circle: Int = 1,
     ): Boolean = spell.resolution != DamageReaction &&
-        spell in sheet.spells &&
-        headers.admitted(spell, sheet.basis) &&
+        known(spell, sheet) &&
+        continuation(spell, sheet, frame) &&
         frameReady(sheet, frame) &&
         casterReady(spell, sheet, frame) &&
         targets.available(spell, sheet, frame, target, enemies) &&
         paymentReady(spell, sheet, frame, target, enemies, circle)
+
+    private fun known(spell: CampaignSpell, sheet: CharacterSheet): Boolean = spell in sheet.spells && headers.admitted(spell, sheet.basis)
+
+    private fun continuation(spell: CampaignSpell, sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean =
+        frame.pendingBeams?.let { it.caster == sheet.hero && it.spell == spell } ?: true
 
     private fun frameReady(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean = frame.order.current == sheet.hero &&
         !frame.truce &&
@@ -47,7 +75,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         return !caster.unableToAct &&
             !caster.death.dead &&
             !sheet.armorProfile.untrainedArmor &&
-            (caster.resources[Resource(spell.cost.pool)]?.left ?: 0) > 0
+            (frame.pendingBeams != null || (caster.resources[Resource(spell.cost.pool)]?.left ?: 0) > 0)
     }
 
     private fun paymentReady(
@@ -58,13 +86,14 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         enemies: Set<ActorId>,
         circle: Int,
     ): Boolean = when (spell.resolution) {
-        is Healing -> circle == spell.cost.circle && frame.canSpendSlot(sheet.hero, circle)
+        is Healing -> circle >= spell.cost.circle && frame.canSpendSlot(sheet.hero, circle)
         is RangedSpellAttack -> targets.opposition(sheet, frame, target, enemies)
         DartVolley -> frame.canSpendSlot(sheet.hero, circle)
         is SaveForNone -> targets.commoner(frame, target)
         DamageReaction -> false
     }
 
+    /** Pays the initial action once; a retained beam uses its original cast and resolves only its newly selected target. */
     fun perform(
         spell: CampaignSpell,
         sheet: CharacterSheet,
@@ -72,68 +101,16 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         target: ActorId,
         enemies: Set<ActorId>,
         combat: CombatEngine,
+        circle: Int = 1,
     ): CampaignBattleFrame {
-        require(available(spell, sheet, frame, target, enemies))
+        require(available(spell, sheet, frame, target, enemies, circle))
         val trigger = Trigger(sheet.hero, target, TurnId("battle-${frame.order.round}-${frame.order.index}"))
         val payer = trigger.copy(target = sheet.hero)
-        val paid = frame.copy(state = combat.apply(frame.state, payer, Effect.SpendResource(Resource(spell.cost.pool))))
-        return when (val effect = spell.resolution) {
-            is Healing -> heal(sheet, paid, trigger, combat, effect, SpellCircle(spell.cost.circle))
-            is RangedSpellAttack -> bolt(sheet, paid, trigger, enemies, combat, effect)
-            is SaveForNone -> saveForNone(sheet, paid, trigger, combat, effect)
-            DartVolley -> error("Magic Missile requires a slot and dart allocation")
-            DamageReaction -> error("Hellish Rebuke requires a damage reaction")
-        }
-    }
-
-    private fun heal(
-        sheet: CharacterSheet,
-        frame: CampaignBattleFrame,
-        trigger: Trigger,
-        combat: CombatEngine,
-        effect: Healing,
-        circle: SpellCircle,
-    ): CampaignBattleFrame {
-        val paid = combat.apply(frame.state, trigger.copy(target = sheet.hero), Effect.CastWithSlot(circle))
-        val faces = combat.rollHealing(effect.count, effect.sides)
-        val bonus = sheet.subclass.discipleOfLifeBonus(circle)
-        val amount = maxOf(0, faces.sum() + sheet.castingRoll().modifier + bonus)
-        val healed = combat.apply(paid, trigger, Effect.Heal(amount)).copy(test = null, sight = null, impact = null)
-        val delta = healed.fighters.getValue(trigger.target).actor.hp.value - frame.state.fighters.getValue(trigger.target).actor.hp.value
-        return frame.copy(state = healed, hit = null, damage = null, healed = delta)
-    }
-
-    private fun bolt(
-        sheet: CharacterSheet,
-        frame: CampaignBattleFrame,
-        trigger: Trigger,
-        enemies: Set<ActorId>,
-        combat: CombatEngine,
-        effect: RangedSpellAttack,
-    ): CampaignBattleFrame {
-        val path = requireNotNull(frame.state.lines[sheet.hero to trigger.target])
-        val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(sheet.castingRoll().trainedBonus, path, enemies))
-        val hit = requireNotNull(attack.test).success
-        val result = combat.apply(attack, trigger, Effect.DealDamage(effect.damage.strike(), result = DamageBasis.ATTACK))
-        return frame.copy(state = result, hit = hit, damage = result.impact?.taken ?: 0, healed = null)
-    }
-
-    private fun saveForNone(
-        sheet: CharacterSheet,
-        frame: CampaignBattleFrame,
-        trigger: Trigger,
-        combat: CombatEngine,
-        effect: SaveForNone,
-    ): CampaignBattleFrame {
-        val dc = sheet.castingRoll().saveDc
-        val clean = frame.state.copy(impact = null, sight = null)
-        val checked = combat.apply(clean, trigger, Effect.SavingThrow(targets.commonerDex, dc, effect.ability))
-        val save = requireNotNull(checked.test)
-        val result = if (save.success) {
-            checked.copy(test = null)
+        val paid = if (frame.pendingBeams != null) {
+            frame
         } else {
-            combat.apply(checked, trigger, Effect.DealDamage(effect.damage.strike()))
+            frame.copy(state = combat.apply(frame.state, payer, Effect.SpendResource(Resource(spell.cost.pool))))
         }
-        return frame.copy(state = result, hit = null, damage = result.impact?.taken ?: 0, healed = null, spellSave = save)
+        return effects.perform(spell, sheet, paid, trigger, enemies, combat, SpellCircle(circle))
     }
 }

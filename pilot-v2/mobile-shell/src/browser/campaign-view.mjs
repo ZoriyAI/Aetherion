@@ -5,7 +5,7 @@ import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
 import {checkDevelopment,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
-import {growthRecord} from './campaign-growth.mjs';
+import {growthRecord} from './campaign-growth.mjs'; import {battleGrowthRecord} from './campaign-growth-history.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
 import {finale,finishOption} from './campaign-finale.mjs';
 import {serviceRecord} from './campaign-work.mjs';
@@ -225,7 +225,7 @@ function play(env) {
   if (isLongRest(client.view)) longRestControls(sheet,env); else rest(sheet,env);
   battle(sheet,env);
   if (combat) {
-    growthRecord(sheet,env);
+    battleGrowthRecord(sheet,env);
     if (nextEvening) env.actions.append(nextEvening);
   }
   if (!client.view.plan && !client.view.rest && !client.view.activity && (!combat || !combat.reaction && combat.next === client.view.seat)) {

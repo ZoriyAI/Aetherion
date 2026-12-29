@@ -35,8 +35,7 @@ internal class ScoreImprovement(val abilities: List<CheckAbility>) {
     fun hitPoints(sheet: CharacterSheet, face: Int?): Int {
         val before = sheet.initialScores
         val difference = apply(before).constitution.modifier() - before.constitution.modifier()
-        val resilience = if (sheet.subclass == HeroSubclass.DRACONIC) 1 else 0
-        return LevelHitPoints.amount(sheet, face) + resilience + FOURTH_LEVEL * difference
+        return LevelHitPoints.amount(sheet, face) + LevelHitPoints.resilience(sheet) + FOURTH_LEVEL * difference
     }
 
     companion object {

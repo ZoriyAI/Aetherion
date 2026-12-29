@@ -14,6 +14,7 @@ private val selfOrdersEn = mapOf(
     "DODGE" to "take the Dodge action",
     "STAND" to "spend movement to stand up",
     "END_TURN" to "end your turn",
+    "END_ELDRITCH_BLAST" to "leave the remaining Eldritch Blast beams unused",
 ) + bonusPhrasesEn
 
 private val duelOrdersEn = mapOf(
@@ -62,6 +63,7 @@ internal fun partyPromptEn(key: String?, targetName: (String) -> String?): Strin
     val ask = "Please clarify the action and its target."
     if (key == null) return ask
     if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.EN) ?: ask
+    healingSlotPrompt(key, targetName, RuleLanguage.EN)?.let { return it }
     selfOrdersEn[key]?.let { return "Do you want to $it?" }
     return aimedPartyPromptEn(key, targetName, ask)
 }

@@ -6,6 +6,7 @@ import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.spendNonMagicAction
 
+/** Applies duel choices through shared rules; an Attack action pays per strike without granting general actions. */
 internal class CampaignBattleReducer(
     private val sheet: CharacterSheet,
     private val profile: CampaignBattleProfile,
@@ -17,11 +18,12 @@ internal class CampaignBattleReducer(
     private val view = CampaignBattleView(sheet, profile, speed)
 
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
-        val ready = frame.beforeStrikeDecision(order.name).copy(healed = null)
+        val ready = ready(frame, order)
         return when (order) {
             BattleOrder.STRIKE, BattleOrder.WEAPON, BattleOrder.WEAPON_2H,
             BattleOrder.RECKLESS_STRIKE, BattleOrder.RECKLESS_WEAPON, BattleOrder.RECKLESS_WEAPON_2H,
             -> strike(ready, order)
+            in fontBattleOrders,
             BattleOrder.CURE_SELF, BattleOrder.SECOND_WIND, BattleOrder.ACTION_SURGE, BattleOrder.RAGE, BattleOrder.EXTEND_RAGE,
             BattleOrder.CUNNING_DASH, BattleOrder.CUNNING_DISENGAGE,
             BattleOrder.PATIENT_DEFENSE, BattleOrder.PATIENT_DEFENSE_FOCUS,
@@ -36,7 +38,12 @@ internal class CampaignBattleReducer(
         }
     }
 
+    /** A no-time Font exchange preserves suspended strike bookkeeping and the preceding result projection. */
+    private fun ready(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame =
+        if (order.fontCircle != null) frame else frame.beforeStrikeDecision(order.name).copy(healed = null)
+
     private fun useFeature(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame = when (order) {
+        in fontBattleOrders -> frame.recoverBattleFont(sheet, order.key)
         BattleOrder.RAGE, BattleOrder.EXTEND_RAGE -> frame.useRage(sheet, order)
         BattleOrder.ACTION_SURGE -> frame.actionSurge(sheet)
         BattleOrder.SECOND_WIND -> frame.secondWind(sheet, combat)
@@ -59,6 +66,7 @@ internal class CampaignBattleReducer(
         else -> error("Expected a pending reaction or saving throw")
     }
 
+    /** Normal and weapon strikes share [ai.aetherion.rules.ExtraAttack]; NPCs retain the single-attack baseline. */
     private fun strike(frame: CampaignBattleFrame, choice: BattleOrder): CampaignBattleFrame {
         val order = BattleOrder.valueOf(choice.name.removePrefix(RECKLESS_PREFIX))
         val attacker = frame.order.current
@@ -69,7 +77,7 @@ internal class CampaignBattleReducer(
         } else {
             profile.weapon(sheet, order == BattleOrder.WEAPON_2H)
         }
-        val paid = spendAction(frame)
+        val paid = sheet.takeIf { attacker == it.hero }.attackAction().pay(frame.state, trigger, combat)
         val attack = combat.apply(
             CampaignBattleArmor.apply(paid, sheet),
             trigger,

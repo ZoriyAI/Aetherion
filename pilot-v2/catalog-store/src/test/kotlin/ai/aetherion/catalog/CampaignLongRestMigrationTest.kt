@@ -42,7 +42,7 @@ class CampaignLongRestMigrationTest {
                 it.appendEvent(original.campaignId, move)
             }
         }
-        assertEquals("17", queryTestText(path, GROWTH_VERSION_SQL))
+        assertEquals(SAVE_SCHEMA_VERSION.toString(), queryTestText(path, GROWTH_VERSION_SQL))
         assertEquals("16", queryTestText(Files.list(backups).use { it.toList().single() }, GROWTH_VERSION_SQL))
         SqliteCampaignStorageAdapter(path, backups).use { storage ->
             assertEquals(next, storage.load(original.campaignId))
@@ -65,7 +65,7 @@ class CampaignLongRestMigrationTest {
                 it.appendEvent(original.campaignId, step)
             }
         }
-        assertEquals("17", queryTestText(path, GROWTH_VERSION_SQL))
+        assertEquals(SAVE_SCHEMA_VERSION.toString(), queryTestText(path, GROWTH_VERSION_SQL))
         assertEquals("3", queryTestText(path, restVerbs))
         assertEquals(game, queryTestText(path, "SELECT game_id FROM campaign_identity"))
         assertEquals(session, queryTestText(path, "SELECT session_id FROM campaign_sessions"))

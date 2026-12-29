@@ -34,7 +34,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         require(current.frame.pendingSneak == null && current.frame.pendingBardic == null)
         val line = cmd.line(inBattle = true)
         val language = cmd.battleLanguage()
-        game.declaredBattleOrder(line, current.legal)?.let { return execute(game, current, it) }
+        game.declaredBattleOrder(line, current.legal.filterNot { it.isFontOrder() })?.let { return execute(game, current, it) }
         val updated = respond(game, current, line, language)
         return { updated }
     }
@@ -95,7 +95,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
     private fun choose(game: CampaignSessionV2, current: PartyResult, line: HeroLine?, targets: InfluenceTargets = emptyMap()): String? {
         val story = game.withPublicHistory().base.story
         val actor = game.residents.keys().singleOrNull { it.instance == current.frame.next.raw }
-        val candidates = PartyTactics.candidates(current)
+        val candidates = PartyTactics.candidates(current).filterNot { it.isFontOrder() }
         val person = actor?.let { game.residents.person(it, story.world) }
         val scene = mutableMapOf<String, Any?>(
             "person" to person,
@@ -137,6 +137,7 @@ private val selfPrompts = mapOf(
     "DODGE" to "Использовать Уклонение и потратить действие?",
     "STAND" to "Встать, потратив часть перемещения?",
     "END_TURN" to "Завершить ход?",
+    "END_ELDRITCH_BLAST" to "Не использовать оставшиеся лучи Потустороннего разряда?",
 )
 
 private val targetActions = mapOf(
@@ -167,6 +168,7 @@ internal fun partyPrompt(key: String?, targetName: (String) -> String?): String 
     val ask = "Уточните действие и цель."
     if (key == null) return ask
     if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.RU) ?: ask
+    healingSlotPrompt(key, targetName, RuleLanguage.RU)?.let { return it }
     selfPrompts[key]?.let { return it }
     bonusPhrasesRu[key]?.let { return it.replaceFirstChar(Char::uppercase) + "?" }
     return aimedPartyPrompt(key, targetName, ask)

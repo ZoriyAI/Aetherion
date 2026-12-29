@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test an actual V16 → V17 campaign using two distributions and a scripted Architect.
+"""Test an actual V16/V17 → V18 campaign using two distributions and a scripted Architect.
 
 python3 -B verification/campaign-long-rest-upgrade.py OLD_DIST NEW_DIST NEW_OUTPUT
 """
@@ -38,7 +38,8 @@ def migrate(old, new, folder, model):
     p.restart()
     path = folder / "campaign.sqlite"
     with bots["shared"]["database"](folder) as db:
-        assert schema(db) == "16"
+        previous = schema(db)
+        assert previous in ("16", "17")
     events, original = stored(folder)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     game, rev, calls = p.response["gameId"], p.view["revision"], list(model.calls)
@@ -63,17 +64,17 @@ def migrate(old, new, folder, model):
     assert state["actors"] == original["actors"] and state["minute"] == original["minute"]
     assert model.calls == calls and not model.failures
     with bots["shared"]["database"](folder) as db:
-        assert schema(db) == "17"
+        assert schema(db) == "18"
     backup, = (folder / "backups").glob("*.sqlite")
     with sqlite3.connect(backup.as_uri() + "?mode=ro&immutable=1", uri=True) as db:
-        assert schema(db) == "16"
+        assert schema(db) == previous
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         assert json.loads(db.execute("SELECT payload FROM campaign_saves").fetchone()[0]) == original
         assert db.execute("SELECT game_id,session_id,revision,operation,seat,verb,world_minute "
                           "FROM campaign_event_trail ORDER BY revision").fetchall() == events
     return dict(status="PASS", provider="SCRIPTED", seats=2, sessions=2, before=rev, after=len(rows),
-                firstWrite="CONTINUE", retries=2, backupVersion=16, saveVersion=17,
+                firstWrite="CONTINUE", retries=2, backupVersion=int(previous), saveVersion=18,
                 originalSha256=digest, backupSha256=hashlib.sha256(backup.read_bytes()).hexdigest())
 
 
@@ -93,7 +94,7 @@ def main():
                 model.active.restart()
             model.shutdown()
     (folder / "proof.json").write_text(json.dumps(result, indent=2) + "\n")
-    print("V16 -> V17 PASS", result["before"], "->", result["after"])
+    print(f"V{result['backupVersion']} -> V18 PASS", result["before"], "->", result["after"])
 
 
 if __name__ == "__main__":

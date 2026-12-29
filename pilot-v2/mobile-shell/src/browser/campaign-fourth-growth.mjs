@@ -26,13 +26,13 @@ function optionValid(option,die) {
     && Array.from(option.rollGains).every(positive) && positive(option.armorClass);
 }
 export function validateFourth(view,g,idle) {
-  if (!Object.hasOwn(g,'fourth')) { if (g.level === 4) throw Error('INVALID_RESPONSE'); return; }
+  if (!Object.hasOwn(g,'fourth')) { if (g.level >= 4) throw Error('INVALID_RESPONSE'); return; }
   const f = g.fourth;
   if (g.level < 3 || g.mode !== 'EARNED' || !exact(f,'evidence,face,gain,mode,options')
     || !['WAIT','REVIEW','LOCKED','CHOOSE','EARNED'].includes(f.mode)
     || !Array.isArray(f.options) || f.options.some(option => !optionValid(option,g.die))
     || new Set(f.options.map(option => option.abilities.join(','))).size !== f.options.length
-    || (f.mode === 'EARNED') !== (g.level === 4)
+    || (f.mode === 'EARNED') !== (g.level >= 4)
     || (['CHOOSE','EARNED'].includes(f.mode) ? typeof f.evidence !== 'string' || !f.evidence.trim() : f.evidence !== null)
     || ['WAIT','REVIEW','CHOOSE'].includes(f.mode) && !idle) throw Error('INVALID_RESPONSE');
   if (f.mode !== 'EARNED') {

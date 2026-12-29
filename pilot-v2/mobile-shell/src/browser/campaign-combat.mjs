@@ -1,3 +1,5 @@
+import {fontBattleAction} from './campaign-font.mjs';
+import {healingControls,cureHelp} from './campaign-healing.mjs';
 import {recklessControls,battleOrderAction} from './campaign-reckless.mjs'; import {rageAction,rageFacts} from './campaign-rage.mjs';
 import {rageOrders} from './campaign-rage-contract.mjs';
 import {attackCost,battleButtons,markTurnAction,versatileHelp} from './campaign-battle-buttons.mjs';
@@ -158,21 +160,27 @@ export function battle(parent, env) {
   }
   if (combat.next === 'npc') return button(actions,'NPC_STEP',() => send('NPC_STEP'));
   if (combat.next !== client.view.seat) return;
+  if (combat.spellBeamsRemaining && combat.legal.length === 1 && combat.legal[0] === 'END_ELDRITCH_BLAST') add(parent,'p',t('eldritchNoTarget')).id = 'eldritch-no-target';
   versatileHelp(parent,combat,env);
   cureHelp(parent,env);
   spellHelp(parent,env);
   martialControls(parent,env); missileControls(parent,env);
+  const healing = healingControls(parent,env);
   for (const order of battleButtons(combat)) {
-    if (order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
+    if (healing.some(action => order.startsWith(action + ':')) || order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
     if (rageOrders.includes(order)) { rageAction(parent,order,env); continue; }
+    if (fontBattleAction(parent,order,env)) continue;
     if (order === 'SECOND_WIND') { secondWindAction(parent,env,true); continue; }
     const separator = order.indexOf(':');
     const action = separator < 0 ? order : order.slice(0,separator);
     const baseAction = action.replace(/_2H$/,'');
     const mastery = ['SAP','VEX','SLOW','TOPPLE','PUSH5','PUSH10'].includes(baseAction) ? baseAction.replace(/5|10/g,'') : null;
     if (mastery) add(parent,'p',t(mastery + 'Help'));
-    const control = button(actions,action,battleOrderAction(env,order));
+    const continuedBeam = action === 'ELDRITCH_BLAST' && combat.spellBeamsRemaining;
+    const control = button(actions,continuedBeam ? 'eldritchNextBeam' : action,battleOrderAction(env,order));
+    if (continuedBeam) control.setAttribute('data-beam-continuation','true');
     markTurnAction(control,action);
+    if (order === 'END_ELDRITCH_BLAST' && combat.legal.length === 1) control.setAttribute('aria-describedby','eldritch-no-target');
     if (order === 'ACTION_SURGE') control.setAttribute('aria-describedby','action-surge-help'
       + (client.view.runtime?.resources.some(pool => pool.pool === 'ACTION_SURGE') ? ' action-surge-stock' : ''));
     if (action.endsWith('_2H')) control.setAttribute('aria-describedby','versatile-attack-help');
@@ -188,7 +196,7 @@ export function battle(parent, env) {
       if (targetedSpells.includes(action) || action === 'CURE') control.setAttribute('data-spell',action);
       add(control,'span',' · ' + t('target') + ': ' + target.name,'order-target');
       if (targetedSpells.includes(action)) {
-        add(control,'span',t(action + 'Cost'),'order-cost');
+        add(control,'span',t(continuedBeam ? 'eldritchContinuationShort' : action + 'Cost'),'order-cost');
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
           + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
       }
@@ -214,21 +222,13 @@ function defensiveFacts(parent, combat, env) {
 function fullHp(view) { return view.runtime && view.runtime.currentHp === view.runtime.maxHp; }
 function spellHelp(parent,{client,add,t}) {
   for (const action of targetedSpells) {
+    if (action === 'HEALING_WORD' && client.view.battle.legal.some(order => /^HEALING_WORD:[2-9]:/.test(order))) continue;
     if (!client.view.battle.legal.some(order => order.startsWith(action + ':'))) continue;
-    add(parent,'p',t(action + 'Cost')).id = action + '-cost';
-    add(parent,'p',t(action + 'Help')).id = action + '-help';
+    add(parent,'p',t(action === 'ELDRITCH_BLAST' && client.view.battle.spellBeamsRemaining ? 'eldritchContinuationCost' : action === 'HEALING_WORD' && client.view.battle.legal.some(order => /^HEALING_WORD:[2-9]:/.test(order)) ? 'healingWordSlotCost' : action + 'Cost')).id = action + '-cost';
+    add(parent,'p',t(action + (client.view.growth?.level >= 5 && ['FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'].includes(action) ? 'HelpFifth' : 'Help'))).id = action + '-help';
   }
   if (client.view.battle.legal.includes('HEALING_WORD:' + client.view.seat) && fullHp(client.view)) {
     add(parent,'p',t('healingWordFullHp'),'hint').id = 'healing-word-full-hp';
-  }
-}
-function cureHelp(parent,{client,add,t}) {
-  if (client.view.battle.legal.some(order => order === 'CURE_SELF' || order.startsWith('CURE:'))) {
-    add(parent,'p',t('cureCost')).id = 'cure-cost';
-    add(parent,'p',t(client.view.battle.members ? 'cureTargetExplicit' : 'cureExplicit')).id = 'cure-explicit';
-    const runtime = client.view.runtime;
-    const self = client.view.battle.legal.includes('CURE_SELF') || client.view.battle.legal.includes('CURE:' + client.view.seat);
-    if (self && runtime && runtime.currentHp === runtime.maxHp) add(parent,'p',t('cureFullHp'),'hint').id = 'cure-full-hp';
   }
 }
 function masteryEffects(parent, combat, env) {

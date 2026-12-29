@@ -6,7 +6,11 @@ import ai.aetherion.rules.PassageProgress
 import ai.aetherion.rules.TestResult
 import ai.aetherion.rules.TurnOrder
 
-internal enum class BattleOrder {
+/**
+ * Existing journal enum remains stable; Font choices carry only their selected regular slot circle.
+ * [key] is the shared party/duel wire key, while replay continues storing the enum name.
+ */
+internal enum class BattleOrder(val fontCircle: Int? = null) {
     STRIKE,
     RECKLESS_STRIKE,
     RECKLESS_WEAPON,
@@ -46,6 +50,15 @@ internal enum class BattleOrder {
     FOLLOW_DEX_FIXED,
     FOLLOW_DEX_DIE,
     CURE_SELF,
+    FONT_FIRST(1),
+    FONT_SECOND(2),
+    FONT_THIRD(3),
+    FONT_FOURTH(4),
+    FONT_FIFTH(5),
+    FONT_SIXTH(6),
+    FONT_SEVENTH(7),
+    FONT_EIGHTH(8),
+    FONT_NINTH(9),
     RAGE,
     EXTEND_RAGE,
     SECOND_WIND,
@@ -79,6 +92,14 @@ internal enum class BattleOrder {
     TRUCE,
     INFLUENCE,
     INFLUENCE_MIND,
+    ;
+
+    val key get() = fontCircle?.let { "FONT_OF_INSPIRATION:$it" } ?: name
+
+    companion object {
+        /** Accepts only canonical public keys; internal Font enum names are not extra command aliases. */
+        fun fromKey(key: String): BattleOrder = requireNotNull(entries.singleOrNull { it.key == key })
+    }
 }
 
 /** Private replay material. The caller persists this atomically; only outcome.view is public. */
@@ -139,6 +160,7 @@ internal data class CampaignBattleFrame(
     val pendingBardic: PendingBattleBardic? = null,
     val rebuke: RebukeOffer? = null,
     val rebukeResult: RebukeResult? = null,
+    val pendingBeams: PendingSpellBeams? = null,
 ) {
     val reacting get() = rebuke != null || state.window != null
     val next

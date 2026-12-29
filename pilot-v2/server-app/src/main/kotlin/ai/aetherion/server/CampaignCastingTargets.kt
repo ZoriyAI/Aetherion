@@ -35,11 +35,15 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         if (caster.isRaging) return false
         if (SpellComponent.S in spell.cost.components && !freeHand(sheet)) return false
         val recipient = frame.state.fighters[target] ?: return false
-        if (recipient.death.dead) return false
+        if (!recipientReady(frame, recipient)) return false
         if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false
         if (frame.state.metric.feet(caster.point, recipient.point) > spell.feet) return false
         return perception(spell, caster, recipient, frame, target)
     }
+
+    /** A later beam never inherits a fallen target; other spell target policies retain their existing zero-HP semantics. */
+    private fun recipientReady(frame: CampaignBattleFrame, recipient: Combatant): Boolean =
+        !recipient.death.dead && (frame.pendingBeams == null || recipient.actor.hp.value > 0)
 
     private fun allowedRecipient(
         spell: CampaignSpell,

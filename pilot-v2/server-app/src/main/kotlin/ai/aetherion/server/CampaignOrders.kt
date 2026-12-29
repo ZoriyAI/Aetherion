@@ -37,7 +37,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         if (line != null) {
             require(!npc && !current.reaction)
             val language = cmd.battleLanguage()
-            val legal = current.view["legal"] as List<*>
+            val legal = (current.view["legal"] as List<*>).filterNot { it is String && it.isFontOrder() }
             state.declaredBattleOrder(line, legal, current.journal.opponent)?.let {
                 return execute(state, current, BattleOrder.valueOf(it))
             }
@@ -99,7 +99,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         else -> {
             require(cmd.verb == CampaignVerb.BATTLE)
             cmd.fields("order")
-            BattleOrder.valueOf(cmd.text("order"))
+            BattleOrder.fromKey(cmd.text("order"))
         }
     }
 
@@ -112,10 +112,12 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             "current" to line,
             "recent" to story.history.takeLast(3),
         )
+        val legal = (current.view["legal"] as List<*>).filterNot { it is String && it.isFontOrder() }
+        scene["battle"] = current.view + ("legal" to legal)
         if (targets.isNotEmpty()) scene["influenceTargets"] = targets
         val response = director.propose(StoryRole.TACTIC, trialJson.writeValueAsString(scene))
         val raw = modelOutput { decodeStory(response, Tactic::class.java).order.also { it.publicLine(40) } }
-        return raw.takeIf { it in targets || it in (current.view["legal"] as List<*>) }
+        return raw.takeIf { it in targets || it in legal }
     }
 
     private fun apply(state: CampaignSessionV2, next: BattleOutcome): CampaignSessionV2 {

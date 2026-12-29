@@ -174,7 +174,9 @@ internal class FourthLevelEligibilityTest {
         val capped = growthSheet(ClassBasis.FIGHTER, old.copy(fourth = legal), constitution = 19)
         assertEquals(20, capped.scores.constitution.value)
         assertEquals(17, capped.scores.strength.value)
-        assertThrows(IllegalArgumentException::class.java) { CampaignLevels.next(capped.level) }
+        val next = CampaignLevels.next(capped.level)
+        assertEquals(5, next.value)
+        assertThrows(IllegalArgumentException::class.java) { CampaignLevels.next(next) }
         assertThrows(IllegalArgumentException::class.java) {
             FourthLevelGain.award(capped, listOf(CheckAbility.STR, CheckAbility.STR), true, noDice)
         }

@@ -35,12 +35,12 @@ export function rebukeOffer(parent, env) {
   section.setAttribute('aria-labelledby','rebuke-title');
   add(section,'h3',t('spell:hellish-rebuke')).id='rebuke-title';
   add(section,'p',t('rebukeAttacker')+': '+rebukeName(client.view,combat,combat.rebuke.attacker)+' · '+t('rebukeIncomingDamage')+': '+combat.rebuke.damage);
-  const slots=client.view.runtime?.slots?.find(slot=>[1,2].includes(slot.circle) && slot.used < slot.maximum);
+  const slots=client.view.runtime?.slots?.find(slot=>[1,2,3].includes(slot.circle) && slot.used < slot.maximum);
   const left=slots?.maximum-slots?.used;
   const change=Number.isSafeInteger(left) && left>0 ? ' '+t('rebukeRemaining')+' '+left+' → '+(left-1)+'.' : '';
   if (slots) add(section,'p',t('circle') + ': ' + slots.circle).id = 'rebuke-slot-circle';
   add(section,'p',t('rebukeDecision')+change).id = 'rebuke-decision';
-  add(section,'p',t(slots?.circle === 2 ? 'rebukeEffectSecond' : 'rebukeEffect')+' '+combat.rebuke.dc+'.').id = 'rebuke-effect';
+  add(section,'p',t(slots?.circle === 3 ? 'rebukeEffectThird' : slots?.circle === 2 ? 'rebukeEffectSecond' : 'rebukeEffect')+' '+combat.rebuke.dc+'.').id = 'rebuke-effect';
   const details=add(section,'details'); add(details,'summary',t('rebukeMore'));
   add(details,'p',t('HELLISH_REBUKEHelp')).id = 'rebuke-help';
   for (const [accept,key] of [[true,'castRebuke'],[false,'declineRebuke']]) {

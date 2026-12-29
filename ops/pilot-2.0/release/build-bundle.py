@@ -20,12 +20,36 @@ LAN_FILES = (
 )
 
 
+def public_artwork(data):
+    """Omit Blender's File text chunk without decoding or re-encoding the texture."""
+    signature = b"\x89PNG\r\n\x1a\n"
+    if not data.startswith(signature):
+        raise ValueError("Invalid PNG signature")
+    offset = len(signature)
+    result = bytearray(signature)
+    while offset + 12 <= len(data):
+        size = int.from_bytes(data[offset:offset+4], "big")
+        end = offset + 12 + size
+        if end > len(data):
+            break
+        kind = data[offset+4:offset+8]
+        if not (kind in (b"tEXt", b"zTXt", b"iTXt") and data[offset+8:end-4].startswith(b"File\0")):
+            result.extend(data[offset:end])
+        if kind == b"IEND" and end == len(data) and not size:
+            return bytes(result)
+        offset = end
+    raise ValueError("Truncated or invalid PNG")
+
+
 def build(server_zip, output, version, unreal_runtime=None, local_model_key_file=None, local_data_home=None):
     checksum = hashlib.sha256(server_zip.read_bytes()).hexdigest()
     prefix = f'Aetherion-Pilot2-{version}'
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
-            archive.write(source, f'{prefix}/{name}')
+            if name.startswith("unreal/Content/TableArt/") and source.suffix.lower() == ".png":
+                archive.writestr(f"{prefix}/{name}", public_artwork(source.read_bytes()))
+            else:
+                archive.write(source, f'{prefix}/{name}')
         add(HERE / 'prepare-voice-tls.py', 'prepare-voice-tls.py')
         for name in ('speech-start.mjs', 'speech-worker.py', 'speech_profile.py'):
             add(ROOT / 'scripts' / name, 'scripts/' + name)

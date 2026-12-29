@@ -40,7 +40,7 @@ class CampaignSessionMigrationTest {
         assertEquals(originalSession, queryTestText(path, "SELECT session_id FROM campaign_sessions WHERE start_revision=1"))
         assertNotEquals(originalSession, queryTestText(path, "SELECT session_id FROM campaign_sessions WHERE start_revision=2"))
         assertLegacyBackup(backups, "3", save)
-        assertEquals("17", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+        assertEquals(SAVE_SCHEMA_VERSION.toString(), queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     }
 
     @Test

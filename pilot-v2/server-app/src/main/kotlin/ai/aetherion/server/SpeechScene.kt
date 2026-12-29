@@ -40,8 +40,8 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
 
 private fun CampaignSessionV2.includeAchievement(tree: ObjectNode, seat: String) {
     val ledger = growth ?: return
-    val first = ledger.evidence ?: return
-    val latest = ledger.fourthWindow?.evidence ?: ledger.thirdWindow?.evidence ?: first
+    if (ledger.evidence == null) return
+    val latest = ledger.latestEvidence()
     tree.put("sharedAchievement", base.story.history[latest].gm.development)
     tree.put("heroLevel", levelFor(ledger.gains[seat]).value)
 }

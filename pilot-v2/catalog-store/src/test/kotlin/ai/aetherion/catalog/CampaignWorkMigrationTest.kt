@@ -50,7 +50,7 @@ private fun createWorkPredecessor(path: Path): CampaignSave {
 }
 
 private fun assertWorkPredecessorBackup(path: Path, backups: Path) {
-    assertEquals("17", queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
+    assertEquals(SAVE_SCHEMA_VERSION.toString(), queryTestText(path, "SELECT max(CAST(version AS INTEGER)) FROM flyway_schema_history"))
     assertEquals("1", queryTestText(path, "SELECT count(*) FROM campaign_work_orders"))
     assertEquals("0", queryTestText(path, "SELECT count(*) FROM campaign_work_results"))
     assertEquals("7", queryTestText(path, "SELECT count(*) FROM campaign_objects"))

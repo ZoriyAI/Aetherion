@@ -169,9 +169,9 @@ private fun matchesTime(delta: JsonNode, minute: Long): Boolean {
 // changing their recorded skill bonuses or their canonical history hashes.
 private fun ObjectNode.levelGainFields() {
     val growth = path("growth") as? ObjectNode ?: return
-    if (!growth.has("priorSkills")) growth.putNull("priorSkills")
-    if (!growth.has("thirdWindow")) growth.putNull("thirdWindow")
-    if (!growth.has("fourthWindow")) growth.putNull("fourthWindow")
+    for (name in listOf("priorSkills", "thirdWindow", "fourthWindow", "fifthWindow")) {
+        if (!growth.has(name)) growth.putNull(name)
+    }
     for (gains in listOf(growth.path("gains"), growth.path("priorSkills"))) {
         if (!gains.isObject) continue
         gains.forEach { it.completeLevelGain() }

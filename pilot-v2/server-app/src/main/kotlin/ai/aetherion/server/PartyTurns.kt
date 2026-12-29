@@ -72,4 +72,4 @@ internal class PartyTurns(
 }
 
 internal fun CampaignBattleFrame.waitingForCombatChoice() =
-    pendingBardic != null || pendingSneak != null || reacting || state.awaitingConcentration != null
+    pendingBardic != null || pendingSneak != null || pendingBeams != null || reacting || state.awaitingConcentration != null

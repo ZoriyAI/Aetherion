@@ -26,7 +26,7 @@ internal class BarbarianRageTest {
             assertEquals(2, rule.damageBonus)
             assertFalse(stock in unit.resources)
         }
-        assertThrows(IllegalArgumentException::class.java) { BarbarianRage(CharacterLevel(5)) }
+        assertThrows(IllegalArgumentException::class.java) { BarbarianRage(CharacterLevel(6)) }
     }
 
     @Test

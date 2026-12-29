@@ -1,3 +1,4 @@
+import {fontDecision,validateFont} from './campaign-font.mjs';
 // The server supplies eligible recipients and owns the die, expiry and roll.
 const exact = (v,keys) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join(',') === keys;
 const seat = v => typeof v === 'string' && /^p[1-4]$/.test(v);
@@ -6,6 +7,7 @@ export const bardicGrantInput = input => exact(input,'perceivableAndWithin60Feet
   && seat(input.target) && input.perceivableAndWithin60Feet === true;
 export const bardicDecisionInput = input => exact(input,'use') && typeof input.use === 'boolean';
 export function bardicDecision(view,verb,input) {
+  if (!fontDecision(view,verb,input)) return false;
   if (view?.bardicOffer) return validBardicOffer(view)
     && verb === 'BARDIC_DECISION' && bardicDecisionInput(input);
   if (verb === 'BARDIC_DECISION') return false;
@@ -25,6 +27,7 @@ function grantReady(view) {
     && (!view.battle || view.battle.ended || !view.battle.reaction && !view.battle.sneak && view.battle.next === view.seat);
 }
 export function validateBardicView(view) {
+  validateFont(view);
   const has = key => Object.hasOwn(view,key);
   const pools = view.runtime?.resources?.filter(pool => pool.pool === 'BARDIC_INSPIRATION') ?? [];
   const bard = view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'BARD';
@@ -40,7 +43,7 @@ export function validateBardicView(view) {
   }
   const round = view.battle && !view.battle.ended ? view.battle.round : 1;
   const now = view.minute * 60 + (round - 1) * 6;
-  const expiry = value => sides(value.sides) && Number.isSafeInteger(value.expiresAt)
+  const expiry = value => sides(value.sides) && (!view.growth || [6,8].includes(value.sides)) && Number.isSafeInteger(value.expiresAt)
     && Number.isSafeInteger(view.minute) && view.minute >= 0 && Number.isSafeInteger(round) && round >= 1
     && Number.isSafeInteger(now) && value.expiresAt > now && value.expiresAt <= now + 3600;
   if (has('bardicDie') && (view.phase !== 'PLAY' || !view.sheet || !exact(view.bardicDie,'expiresAt,sides')
@@ -48,6 +51,7 @@ export function validateBardicView(view) {
   if (has('bardicGrant')) {
     const grant = view.bardicGrant;
     if (view.phase !== 'PLAY' || !view.sheet || !bard || !exact(grant,'expiresAt,sides,target') || !expiry(grant)
+      || view.growth && grant.sides !== 6 && !(view.growth.level >= 5 && grant.sides === 8)
       || !seat(grant.target) || grant.target === view.seat
       || !view.company.heroes.some(hero => hero.seat === grant.target)) throw Error('INVALID_RESPONSE');
   }

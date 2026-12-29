@@ -8,10 +8,11 @@ internal object CharacterLevelSlots {
     fun forSheet(sheet: CharacterSheet): List<RuntimeSlot> = forLevel(sheet.basis, sheet.level.value)
 
     // SRD 5.2.1 class tables: one progression per casting tradition, indexed by class level.
-    private val fullCaster = listOf(listOf(2), listOf(3), listOf(4, 2), listOf(4, 3))
-    private val halfCaster = listOf(listOf(2), listOf(2), listOf(3), listOf(3))
-    private val pact = listOf(1 to 1, 1 to 2, 2 to 2, 2 to 2)
+    private val fullCaster = listOf(listOf(2), listOf(3), listOf(4, 2), listOf(4, 3), listOf(4, 3, 2))
+    private val halfCaster = listOf(listOf(2), listOf(2), listOf(3), listOf(3), listOf(4, 2))
+    private val pact = listOf(1 to 1, 1 to 2, 2 to 2, 2 to 2, 3 to 2)
 
+    /** Projects the class table through fifth level, with Pact Magic retaining its sole circle and short-rest capacity. */
     fun forLevel(basis: ClassBasis, level: Int): List<RuntimeSlot> {
         require(level in CampaignLevels.supported)
         return when (basis) {

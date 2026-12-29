@@ -45,22 +45,20 @@ internal class PartyField(
 
     fun outcome(frame: CampaignBattleFrame) = turns.outcome(frame)
 
-    fun legal(frame: CampaignBattleFrame): List<String> = when {
-        outcome(frame) != null -> emptyList()
-        frame.rebuke != null -> rebukeOrders
-        frame.pendingBardic != null -> frame.bardicOrders(sheets)
-        frame.pendingSneak != null -> sneakOrders
-        frame.state.window != null -> partyReactionLegal(frame, sheets, profile, motion)
-        frame.state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
-        frame.deathSaveDue -> listOf("DEATH_SAVE")
-        else -> actions.legal(frame) + motion.legal(frame) + turns.allowed(frame) + frame.bardicOrders(sheets)
+    fun legal(frame: CampaignBattleFrame): List<String> = if (outcome(frame) != null) {
+        emptyList()
+    } else {
+        frame.pendingPartyOrders(sheets, profile, motion)
+            ?: (actions.legal(frame) + motion.legal(frame) + turns.allowed(frame) + frame.bardicOrders(sheets))
     }
 
     fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
         val combat = engine(dice)
         require(outcome(frame) == null)
+        if (key == "END_ELDRITCH_BLAST") return frame.finishSpellBeams(terms, hands, legal(frame))
         frame.requireDamageResponse(key, terms, hands)
         if (bardicInternal(key)) return playBardic(frame, key, dice, combat, terms, hands, legal(frame), sheets, bardicFeatures, profile)
+        if (key.isFontOrder()) return fontDecision(frame, key, terms, hands)
         if (hands != null) {
             require(key == BattleOrder.LAY_ON_HANDS.name && terms == null)
             return frame.layOnHands(requireNotNull(sheets[frame.next]), combat, ActorId(hands.target), hands)
@@ -71,6 +69,12 @@ internal class PartyField(
             return frame.copy(truce = key == "RATIFY", willing = emptySet())
         }
         return ordinary(frame.beforeStrikeDecision(key), key, dice, combat)
+    }
+
+    /** A Font exchange cannot carry another choice or erase the preceding frame's non-resource bookkeeping. */
+    private fun fontDecision(frame: CampaignBattleFrame, key: String, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
+        require(terms == null && hands == null && key in legal(frame))
+        return actions.apply(frame, key)
     }
 
     private fun influenceDecision(
@@ -150,3 +154,25 @@ private val reactionOrders = setOf(
     "ACCEPT", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H", "DECLINE",
     "ACCEPT_SAP", "ACCEPT_VEX", "ACCEPT_SLOW", "ACCEPT_TOPPLE", "ACCEPT_SAP_2H", "ACCEPT_TOPPLE_2H",
 ) + martialReactionKeys + rebukeOrders
+
+/** Pending choices precede all ordinary actions; concentration and reactions can suspend the remaining spell beams. */
+private fun CampaignBattleFrame.pendingPartyOrders(
+    sheets: Map<ActorId, CharacterSheet>,
+    profile: CampaignBattleProfile,
+    motion: PartyBattleMovement,
+): List<String>? = when {
+    rebuke != null -> rebukeOrders
+    pendingBardic != null -> bardicOrders(sheets)
+    pendingSneak != null -> sneakOrders
+    state.window != null -> partyReactionLegal(this, sheets, profile, motion)
+    state.awaitingConcentration != null -> listOf("CONCENTRATION_SAVE")
+    pendingBeams != null -> profile.casting.beamOrders(sheets.getValue(order.current), this, state.fighters.keys - sheets.keys)
+    deathSaveDue -> listOf("DEATH_SAVE")
+    else -> null
+}
+
+/** An explicit decline discards only unrolled beams and never ends the turn or pays another action. */
+private fun CampaignBattleFrame.finishSpellBeams(terms: InfluenceTerms?, hands: HandsChoice?, legal: List<String>): CampaignBattleFrame {
+    require("END_ELDRITCH_BLAST" in legal && terms == null && hands == null)
+    return copy(pendingBeams = null)
+}

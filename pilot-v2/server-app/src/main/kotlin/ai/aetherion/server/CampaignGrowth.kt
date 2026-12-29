@@ -20,6 +20,7 @@ internal data class CampaignGrowth(
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val priorSkills: Map<String, LevelGain>? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val thirdWindow: MilestoneWindow? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val fourthWindow: MilestoneWindow? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fifthWindow: MilestoneWindow? = null,
 ) {
     fun validate(game: CampaignSessionV2) {
         require(game.base.phase == CampaignPhase.PLAY || game.base.phase == CampaignPhase.HANDOFF)
@@ -30,6 +31,8 @@ internal data class CampaignGrowth(
         thirdWindow?.validate(requireNotNull(evidence))
         require(gains.values.none { it.fourth != null } || fourthWindow?.evidence != null)
         fourthWindow?.validate(requireNotNull(thirdWindow?.evidence))
+        require(gains.values.none { it.fifth != null } || fifthWindow?.evidence != null)
+        fifthWindow?.validate(requireNotNull(fourthWindow?.evidence))
         require(gains.keys.containsAll(prior) && game.encounterSeats().containsAll(prior))
         validatePriorSkills(game)
         validatePublicPositions(game)
@@ -45,7 +48,7 @@ internal data class CampaignGrowth(
 
     private fun validatePublicPositions(game: CampaignSessionV2) {
         val hidden = game.privateStoryPositions()
-        val later = listOfNotNull(thirdWindow, fourthWindow).flatMap { it.positions() }
+        val later = listOfNotNull(thirdWindow, fourthWindow, fifthWindow).flatMap { it.positions() }
         for (position in pending + listOfNotNull(evidence) + later) {
             require(position in game.base.story.history.indices)
             val entry = game.base.story.history[position]
@@ -99,7 +102,8 @@ internal fun CampaignSessionV2.growthView(engine: CampaignBattle, free: Boolean)
         "face" to gain?.face,
         "gain" to gain?.gain,
     )
-    return mapOf("growth" to (view + skillChoiceView(sheet, gain) + thirdView(sheet, gain, free) + fourthView(sheet, gain, free)))
+    val later = thirdView(sheet, gain, free) + fourthView(sheet, gain, free) + fifthView(sheet, gain, free)
+    return mapOf("growth" to (view + skillChoiceView(sheet, gain) + later))
 }
 
 private fun skillChoiceView(sheet: CharacterSheet, gain: LevelGain?): Map<String, Any> {

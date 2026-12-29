@@ -8,6 +8,8 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 
+internal const val SAVE_SCHEMA_VERSION = 18
+
 /** Only the schema opener knows whether this connection was deliberately opened read-only. */
 internal class SaveConnection(val jdbc: Connection, val migrationDeferred: Boolean) : AutoCloseable {
     override fun close() = jdbc.close()
@@ -66,8 +68,8 @@ private fun canDeferHistoryMigration(flyway: Flyway): Boolean {
     val info = flyway.info()
     val pending = info.pending().map { it.version?.version }
     val current = info.current()?.version?.version?.toIntOrNull() ?: return false
-    if (current !in 1..16) return false
-    return pending == ((current + 1)..17).map(Int::toString)
+    if (current !in 1 until SAVE_SCHEMA_VERSION) return false
+    return pending == ((current + 1)..SAVE_SCHEMA_VERSION).map(Int::toString)
 }
 
 private fun validateDeferredSchema(url: String, flyway: Flyway) {

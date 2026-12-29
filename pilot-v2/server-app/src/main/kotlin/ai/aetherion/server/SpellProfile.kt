@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DamageDice
 import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.DiceCount
@@ -28,8 +29,11 @@ private val verbalSomatic = setOf(SpellComponent.V, SpellComponent.S)
 /** Closed effect family shared by target validation and casting dispatch; [CastingCost] owns payment metadata. */
 internal sealed interface SpellResolution
 
-/** Healing dice consumed by the casting executor, separate from action and slot costs in [CastingCost]. */
-internal class Healing(val count: DiceCount, val sides: DieSides) : SpellResolution
+/** Healing dice per paid slot circle; the executor owns rolling, ability modifiers and [CastingCost] payment. */
+internal class Healing(val count: DiceCount, val sides: DieSides) : SpellResolution {
+    /** Healing Word's SRD 5.2.1 upgrade adds the same two dice for each slot level above first. */
+    fun dice(circle: SpellCircle) = DiceCount(count.value * circle.value)
+}
 
 /** Shared damage profile; [strike] carries dice and type, while callers apply [bonus] separately where required. */
 internal class SpellDamage(val type: DamageType, val sides: DieSides, val bonus: Int = 0) {
@@ -38,7 +42,30 @@ internal class SpellDamage(val type: DamageType, val sides: DieSides, val bonus:
 }
 
 /** Attack-roll resolution using [SpellDamage]; hit checks and damage application remain engine operations. */
-internal class RangedSpellAttack(val damage: SpellDamage) : SpellResolution
+internal class RangedSpellAttack(val damage: SpellDamage, val upgrade: CantripUpgrade = CantripUpgrade.DAMAGE) : SpellResolution {
+    /** Eldritch Blast adds independent attacks; the other admitted cantrips add dice to one damage roll. */
+    fun attacks(level: CharacterLevel): Int = if (upgrade == CantripUpgrade.BEAMS) upgrade.count(level) else 1
+
+    /** Each beam remains one die before the shared combat engine applies a critical hit. */
+    fun dice(level: CharacterLevel): Int = if (upgrade == CantripUpgrade.DAMAGE) upgrade.count(level) else 1
+}
+
+/** SRD 5.2.1 cantrip upgrades depend on character level, independently of slot circle or casting ability. */
+internal enum class CantripUpgrade {
+    DAMAGE,
+    BEAMS,
+    ;
+
+    /** Common published upgrade thresholds; callers decide whether the count means dice or separate attacks. */
+    fun count(level: CharacterLevel): Int = 1 + listOf(5, 11, 17).count { level.value >= it }
+}
+
+/** Unrolled remainder of an already-paid spell; [CampaignCasting] revalidates every freely selected next target. */
+internal data class PendingSpellBeams(val caster: ActorId, val spell: CampaignSpell, val remaining: Int) {
+    init {
+        require((spell.resolution as? RangedSpellAttack)?.upgrade == CantripUpgrade.BEAMS && remaining in 1..3)
+    }
+}
 
 /** Saving-throw resolution whose successful save prevents damage; [ability] identifies the defender's save. */
 internal class SaveForNone(val ability: SaveAbility, val damage: SpellDamage) : SpellResolution

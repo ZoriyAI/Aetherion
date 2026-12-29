@@ -20,7 +20,27 @@ internal class PartyBattleActions(
 
     fun apply(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
         require(key in legal(frame))
+        if (key.isFontOrder()) return frame.recoverBattleFont(sheets.getValue(frame.order.current), key)
         val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null, missileHits = emptyList())
+        val parts = key.split(':', limit = 3)
+        val circle = parts.getOrNull(1)?.toIntOrNull()
+        if (circle != null && parts[0] in setOf("CURE", CampaignSpell.HEALING_WORD.name)) {
+            val sheet = sheets.getValue(ready.order.current)
+            val target = ActorId(parts[2])
+            return if (parts[0] == "CURE") {
+                profile.cure.perform(sheet, ready, combat, target, circle)
+            } else {
+                profile.casting.perform(
+                    CampaignSpell.HEALING_WORD,
+                    sheet,
+                    ready,
+                    target,
+                    ready.state.fighters.keys - sheets.keys,
+                    combat,
+                    circle,
+                )
+            }
+        }
         if (key.startsWith("${CampaignSpell.MAGIC_MISSILE.name}:")) {
             return profile.casting.missiles.perform(
                 sheets.getValue(ready.order.current),
@@ -65,6 +85,7 @@ internal class PartyBattleActions(
         return profile.option(sheets.values.first(), profile.npc).copy(reactor = actor)
     }
 
+    /** Every target/weapon/mastery choice pays through shared Attack authority, preserving unrelated turn resources. */
     private fun strike(frame: CampaignBattleFrame, target: ActorId, kind: String, reckless: Boolean): CampaignBattleFrame {
         val base = kind.removeSuffix("_2H")
         val weapon = base != "STRIKE"
@@ -74,7 +95,7 @@ internal class PartyBattleActions(
         val trigger = Trigger(actor, target, turn(frame))
         val choice = option(actor, weapon, twoHands).copy(sight = frame.state.lines.getValue(actor to target))
         val sheet = sheets[actor]
-        val paid = spendAction(frame)
+        val paid = sheet.attackAction().pay(frame.state, trigger, combat)
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
         val roll = choice.meleeRoll(reckless, enemy = (actor in sheets) != (target in sheets))
         val attack = combat.apply(armored, trigger, roll)

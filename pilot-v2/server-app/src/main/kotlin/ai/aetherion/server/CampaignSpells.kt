@@ -42,7 +42,7 @@ internal enum class CampaignSpell(
         SpellSchool.EVOCATION,
         CastingCost.CANTRIP,
         setOf(SpellClass.WARLOCK),
-        RangedSpellAttack(SpellDamage(DamageType.FORCE, DieSides(10))),
+        RangedSpellAttack(SpellDamage(DamageType.FORCE, DieSides(10)), CantripUpgrade.BEAMS),
     ),
     POISON_SPRAY(
         "spell:poison-spray",

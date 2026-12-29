@@ -1,7 +1,9 @@
+import {fontControls} from './campaign-font.mjs';
 import {bardicDecision} from './campaign-bardic-contract.mjs';
 import {formKit} from './campaign-forms.mjs';
 
 export function bardicControls(parent,env) {
+  fontControls(parent,env);
   const {client,state,add,t,button} = env, view = client.view;
   for (const [kind,value] of [['grant',view.bardicGrant],['held',view.bardicDie]]) {
     if (!value) continue;

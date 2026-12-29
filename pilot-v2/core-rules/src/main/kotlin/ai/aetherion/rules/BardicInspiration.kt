@@ -24,14 +24,7 @@ data class BardicRoll(val test: TestResult, val face: Int)
  */
 class BardicInspiration(private val level: CharacterLevel, charismaModifier: Int) {
     val maximum = maxOf(1, charismaModifier)
-    val sides = DieSides(
-        when (level.value) {
-            in 1..4 -> 6
-            in 5..9 -> 8
-            in 10..14 -> 10
-            else -> 12
-        },
-    )
+    val sides = sidesAt(level)
 
     init {
         require(charismaModifier in -5..10)
@@ -57,12 +50,23 @@ class BardicInspiration(private val level: CharacterLevel, charismaModifier: Int
         return if (current.left == current.maximum) actor else actor.adjust(pool, current.maximum, false)
     }
 
+    /**
+     * A die retains its size at grant time. Only sizes actually granted at an earned class level are valid;
+     * campaign adapters still validate the source Bard, recipient and persisted event history.
+     */
+    fun supportsGrantedDie(sides: DieSides): Boolean = (1..level.value).any { sidesAt(CharacterLevel(it)) == sides }
+
+    /** Font eligibility belongs here, shared by the campaign's read-only offer and the actual slot payment. */
+    fun recoverySlots(actor: Combatant): List<SpellCircle> {
+        if (level.value < 5 || actor.death.dead || actor.unableToAct || uses(actor).left == maximum) return emptyList()
+        return actor.actor.slots.filter { it.used.value < it.max.value }.map { it.circle }
+    }
+
     /** Font of Inspiration spends a slot without casting a spell or using an action. */
     fun recoverWithSlot(state: CombatState, actor: ActorId, circle: SpellCircle): CombatState {
-        require(level.value >= 5 && state.window == null && state.awaitingConcentration == null)
+        require(state.window == null && state.awaitingConcentration == null && !state.awaitingResistance)
         val bard = state.fighters.getValue(actor)
-        val current = uses(bard)
-        require(!bard.death.dead && current.left < current.maximum)
+        require(circle in recoverySlots(bard))
         val paid = bard.adjust(Resource(Pool.SPELL_SLOT, circle.value), 1, true)
         return state.replace(paid.adjust(pool, 1, false))
     }
@@ -145,6 +149,16 @@ class BardicInspiration(private val level: CharacterLevel, charismaModifier: Int
     }
 
     private companion object {
+        /** Single die-progression authority for new grants and validation of a surviving earlier grant. */
+        fun sidesAt(level: CharacterLevel) = DieSides(
+            when (level.value) {
+                in 1..4 -> 6
+                in 5..9 -> 8
+                in 10..14 -> 10
+                else -> 12
+            },
+        )
+
         val eligibleRolls = setOf(
             RollKind.ABILITY_CHECK,
             RollKind.ATTACK,

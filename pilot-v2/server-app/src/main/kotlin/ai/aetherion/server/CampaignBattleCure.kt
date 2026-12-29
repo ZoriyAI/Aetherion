@@ -52,11 +52,20 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
 
     fun available(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean = available(sheet, frame, sheet.hero)
 
-    fun available(sheet: CharacterSheet, frame: CampaignBattleFrame, target: ActorId): Boolean {
+    /** An omitted circle means first level; admission never substitutes a higher remaining slot. */
+    fun available(sheet: CharacterSheet, frame: CampaignBattleFrame, target: ActorId, circle: Int = 1): Boolean {
         if (!sheet.preparedCureWounds || !canPrepare(sheet.basis) || frame.order.current != sheet.hero) return false
         if (pending(frame) || !ready(sheet, frame)) return false
-        return targetAvailable(sheet, frame, target) && frame.canSpendSlot(sheet.hero, 1)
+        return targetAvailable(sheet, frame, target) && circle >= 1 && frame.canSpendSlot(sheet.hero, circle)
     }
+
+    /** Lists each actually held circle separately so the player owns every upcast expenditure. */
+    fun orders(sheet: CharacterSheet, frame: CampaignBattleFrame): List<String> =
+        frame.state.fighters.getValue(sheet.hero).actor.slots.flatMap { slot ->
+            val circle = slot.circle.value
+            frame.state.fighters.keys.filter { available(sheet, frame, it, circle) }
+                .map { if (circle == 1) "CURE:${it.raw}" else "CURE:$circle:${it.raw}" }
+        }
 
     private fun targetAvailable(sheet: CharacterSheet, frame: CampaignBattleFrame, target: ActorId): Boolean {
         val recipient = frame.state.fighters[target] ?: return false
@@ -85,12 +94,43 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
     fun perform(sheet: CharacterSheet, frame: CampaignBattleFrame, combat: CombatEngine): CampaignBattleFrame =
         perform(sheet, frame, combat, sheet.hero)
 
-    fun perform(sheet: CharacterSheet, frame: CampaignBattleFrame, combat: CombatEngine, target: ActorId): CampaignBattleFrame {
-        require(available(sheet, frame, target))
+    /** Revalidates the explicitly selected circle before ReviewedHealing spends it and rolls the matching dice. */
+    fun perform(
+        sheet: CharacterSheet,
+        frame: CampaignBattleFrame,
+        combat: CombatEngine,
+        target: ActorId,
+        circle: Int = 1,
+    ): CampaignBattleFrame {
+        require(available(sheet, frame, target, circle))
         val tradition = requireNotNull(campaignCureTradition(sheet.basis))
         val trigger = Trigger(sheet.hero, target, TurnId("battle-${frame.order.round}-${frame.order.index}"))
-        val prepared = PreparedCureWounds(tradition, sheet.scores, SpellCircle(1), sheet.subclass)
+        val prepared = PreparedCureWounds(tradition, sheet.scores, SpellCircle(circle), sheet.subclass)
         val result = ReviewedHealing(catalog, combat).perform(frame.state, frame.order, trigger, frame.state.version, prepared)
         return frame.copy(state = result.state, hit = null, damage = null, healed = result.restored.value)
+    }
+}
+
+/** Presentation of an already validated explicit healing-slot order; names cannot select a rule or circle. */
+internal fun healingSlotPrompt(key: String, name: (String) -> String?, language: RuleLanguage): String? {
+    val parts = key.split(':', limit = 3)
+    if (parts.size != 3 || parts[0] !in setOf("CURE", "HEALING_WORD")) return null
+    val circle = parts[1].toIntOrNull()?.takeIf { it in 2..9 } ?: return null
+    val target = name(parts[2]) ?: return null
+    return when (language) {
+        RuleLanguage.RU -> {
+            val (action, spell) = mapOf(
+                "HEALING_WORD" to ("бонусное действие" to "Лечащее слово"),
+                "CURE" to ("действие" to "Лечение ран"),
+            ).getValue(parts[0])
+            "Использовать $action и ячейку $circle-го круга для $spell? Цель — $target."
+        }
+        RuleLanguage.EN -> {
+            val (action, spell) = mapOf(
+                "HEALING_WORD" to ("a Bonus Action" to "Healing Word"),
+                "CURE" to ("an action" to "Cure Wounds"),
+            ).getValue(parts[0])
+            "Spend $action and a level $circle slot on $spell? Target: $target."
+        }
     }
 }

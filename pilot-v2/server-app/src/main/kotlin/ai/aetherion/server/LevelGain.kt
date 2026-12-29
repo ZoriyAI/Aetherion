@@ -32,10 +32,12 @@ internal data class LevelGain(
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val fightingStyle: FightingStyle? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val third: ThirdLevelGain? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val fourth: FourthLevelGain? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fifth: FifthLevelGain? = null,
 ) : LevelAward {
     init {
         require(gain > 0)
         require(fourth == null || third != null)
+        require(fifth == null || fourth != null)
         require(face == null || face in 1..12)
     }
 
@@ -43,6 +45,7 @@ internal data class LevelGain(
         require(sheet.level.value in CampaignLevels.supported)
         third?.validate(sheet)
         fourth?.validate(sheet)
+        fifth?.validate(sheet)
         require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
         require(fightingStyle == null || sheet.basis in fightingStyleClasses)
         validateExpertise(sheet)

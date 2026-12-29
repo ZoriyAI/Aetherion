@@ -70,6 +70,7 @@ internal class CampaignPlay(
         if (state.pack?.offer != null || cmd.verb == CampaignVerb.GEAR) return { state.changeGear(cmd, engine) }
         if (state.rally != null) return { state.answerInvitation(cmd, engine) }
         if (cmd.verb == CampaignVerb.LAY_ON_HANDS) return { state.placeHands(cmd, engine, catalog) }
+        if (cmd.verb == CampaignVerb.FONT_OF_INSPIRATION) return { state.recoverFont(cmd, engine) }
         val party = state.groupEncounter(engine)
         if (party != null && party.outcome == null) return partyOrders.prepare(state, party, cmd)
         return outsideParty(id, state, cmd)

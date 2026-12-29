@@ -19,7 +19,7 @@ internal class ThirdLevelSlotsTest {
             }
             assertEquals(expected, CharacterLevelSlots.forLevel(basis, 3), basis.name)
         }
-        assertThrows(IllegalArgumentException::class.java) { CharacterLevelSlots.forLevel(ClassBasis.WIZARD, 5) }
+        assertThrows(IllegalArgumentException::class.java) { CharacterLevelSlots.forLevel(ClassBasis.WIZARD, 6) }
     }
 
     @Test

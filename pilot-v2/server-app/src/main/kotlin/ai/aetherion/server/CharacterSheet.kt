@@ -24,7 +24,8 @@ internal fun levelFor(gain: LevelGain?) = CharacterLevel(
         gain == null -> 1
         gain.third == null -> 2
         gain.fourth == null -> 3
-        else -> 4
+        gain.fifth == null -> 4
+        else -> 5
     },
 )
 
@@ -92,7 +93,7 @@ internal class CharacterSheet(
     /** Unreduced maximum implied by validated choices and receipts; rebuilding does not heal the runtime actor. */
     val maximumHp = HitPoints(
         hitDie.value + initialScores.constitution.modifier() + hpPerLevel +
-            listOfNotNull(gain, gain?.third, gain?.fourth).sumOf { it.gain },
+            listOfNotNull(gain, gain?.third, gain?.fourth, gain?.fifth).sumOf { it.gain },
     )
     val armorProfile = defenseAt(this.scores)
     val armorClass get() = armorProfile.armorClass

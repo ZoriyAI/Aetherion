@@ -40,8 +40,8 @@ class RuleOwnershipTest {
         val classes = ClassFileImporter().importPackages("ai.aetherion.server", "ai.aetherion.rules")
         val requiredCalls = listOf(
             Triple("ai.aetherion.server.CampaignBattleProfile", "attackBonus", "getTrainedBonus"),
-            Triple("ai.aetherion.server.CampaignCasting", "bolt", "getTrainedBonus"),
-            Triple("ai.aetherion.server.CampaignCasting", "saveForNone", "getSaveDc"),
+            Triple("ai.aetherion.server.CampaignSpellEffects", "bolt", "getTrainedBonus"),
+            Triple("ai.aetherion.server.CampaignSpellEffects", "saveForNone", "getSaveDc"),
             Triple("ai.aetherion.server.HellishRebuke", "offer", "getSaveDc"),
             Triple("ai.aetherion.server.CharacterSheet", "savingThrowBonus", "bonus"),
             Triple("ai.aetherion.server.CampaignWeapons", "resolve", "bonus"),
@@ -64,6 +64,7 @@ class RuleOwnershipTest {
                 "fun attackBonus(sheet: CharacterSheet, actor: ActorId) = strength(sheet, actor) + " +
                 "if (actor == npc) npcProficiency() else sheet.proficiencyBonus",
             "$SERVER/CampaignCasting.kt" to "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
+            "$SERVER/CampaignSpellEffects.kt" to "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
             "$SERVER/CampaignCastingCatalog.kt" to "fun saveDc(sheet: CharacterSheet) = 8 + sheet.proficiencyBonus + modifier(sheet)",
             "$SERVER/CampaignWeapons.kt" to "modifier + if (proficient) sheet.proficiencyBonus else 0",
             "$SERVER/PartyWeaponMastery.kt" to "DifficultyClass(8 + sheet.proficiencyBonus + sheet.abilityModifier(ability))",
@@ -132,6 +133,7 @@ private val rules = listOf(
 private val attackAndSaveCopies = mapOf(
     "$SERVER/CampaignBattleProfile.kt" to Regex("""\bstrength\s*\(\s*sheet\s*,\s*actor\s*\)\s*\+\s*if\s*\(\s*actor\s*==\s*npc\s*\)"""),
     "$SERVER/CampaignCasting.kt" to Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
+    "$SERVER/CampaignSpellEffects.kt" to Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
     "$SERVER/CampaignCastingCatalog.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*modifier\s*\(\s*sheet\s*\)"""),
     "$SERVER/CampaignWeapons.kt" to Regex("""\bmodifier\s*\+\s*if\s*\(\s*proficient\s*\)\s*sheet\s*\.\s*proficiencyBonus\s*else\s*0\b"""),
     "$SERVER/PartyWeaponMastery.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*sheet\s*\.\s*abilityModifier\s*\("""),

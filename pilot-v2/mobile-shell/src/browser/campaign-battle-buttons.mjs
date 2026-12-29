@@ -10,7 +10,7 @@ export function battleButtons({legal,members}) {
 export function attackCost(parent,combat,{add,t,client}) {
   if(combat.ended || combat.reaction || combat.next!==client.view.seat)return;
   if(combat.legal.some(order=>/^(STRIKE|WEAPON|WEAPON_2H)(:|$)/.test(order))) {
-    add(parent,'p',t('battleAttackCost')).id='battle-attack-cost';
+    add(parent,'p',t(!combat.canAct && client.view.growth?.level >= 5 ? 'battleAttackContinuation' : 'battleAttackCost')).id='battle-attack-cost';
   }
 }
 

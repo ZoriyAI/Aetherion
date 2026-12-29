@@ -22,6 +22,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
     val current get() = entries[index].actor
     fun advance() = if (index == entries.lastIndex) copy(index = 0, round = Math.incrementExact(round)) else copy(index = index + 1)
 
+    /** Renews the active actor and expires prior-turn attack continuation without touching other actors' resources. */
     fun startTurn(state: CombatState, speed: Double, dice: DicePort? = null): CombatState {
         require(speed.isFinite() && speed >= 0)
         require(state.window == null && state.awaitingConcentration == null)
@@ -30,6 +31,7 @@ data class TurnOrder(val entries: List<InitiativeRoll>, val index: Int = 0, val 
                 slotCasters = emptySet(),
                 resistibleSaveVersion = null,
                 surgeTurn = SurgeTurn(),
+                attackTurn = AttackTurn(),
                 sneakAttackUsed = emptySet(),
                 test = null,
                 impact = null,

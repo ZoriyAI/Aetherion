@@ -166,6 +166,7 @@ data class Reaction(val trigger: Trigger, val nonce: Long, val effect: Effect, v
 /**
  * Complete in-memory rules snapshot for one encounter, including paused reactions and transient test results.
  * [test] is consumed by health effects; persisted adapters must replay journals rather than retain a spent attack result.
+ * [attackTurn] records only unspent attacks of a paid Attack action and is reconstructed by encounter journals.
  * Actor keys and referenced participants are checked here before [CombatEngine] advances the snapshot.
  */
 data class CombatState(
@@ -188,6 +189,7 @@ data class CombatState(
     val timedMasteries: TimedMasteries = TimedMasteries(),
     val defensiveActions: DefensiveActions = DefensiveActions(),
     val surgeTurn: SurgeTurn = SurgeTurn(),
+    val attackTurn: AttackTurn = AttackTurn(),
     val sneakAttackUsed: Set<ActorId> = emptySet(),
     val recklessAttacks: RecklessAttacks = RecklessAttacks(),
 ) {
@@ -200,6 +202,7 @@ data class CombatState(
         require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
         require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
         require(surgeTurn.owner == null || surgeTurn.owner in fighters)
+        require(attackTurn.owner == null || attackTurn.owner in fighters)
         require(fighters.keys.containsAll(sneakAttackUsed))
         require(fighters.keys.containsAll(recklessAttacks.attacksMade))
         if (metric == DistanceMetric.TACTICAL_GRID_5FT) {

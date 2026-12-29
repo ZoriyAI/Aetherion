@@ -171,7 +171,7 @@ def rest(p, spends):
         p.reject("REST_SPEND")
     p.resume(p.step("REST_FINISH"))
 
-def setup(home, folder, env, model, classes, *, names=("Мира", "Орен", "Лада", "Ян"), premise=None):
+def setup(home, folder, env, model, classes, *, names=("Мира", "Орен", "Лада", "Ян"), premise=None, selected_spells=None):
     folder.mkdir(mode=0o700)
     p = model.active = endings["Ending"](home, folder, env, model)
     p.handoffs, p.restarts = 0, 0
@@ -187,7 +187,8 @@ def setup(home, folder, env, model, classes, *, names=("Мира", "Орен", "
                      order={"CLERIC": "PROTECTOR", "DRUID": "WARDEN"}.get(basis, "NONE"),
                      expertise=["PERCEPTION", "INVESTIGATION"] if basis == "ROGUE" else [])
         if p.view["spellOptions"]:
-            sheet["spells"] = [p.view["spellOptions"][0]]
+            sheet["spells"] = list((selected_spells or {}).get(basis, [p.view["spellOptions"][0]]))
+            assert sheet["spells"] and all(spell in p.view["spellOptions"] for spell in sheet["spells"]), sheet["spells"]
         p.step("SHEET", **sheet)
         growth(p, "WAIT")
         p.reject("GROWTH", decision="REVIEW")
@@ -291,7 +292,7 @@ def history_snapshot(snapshot):
             purchase.pop("position")
     return tree
 
-def history(p, awards, thirds=(), fourths=()):
+def history(p, awards, thirds=(), fourths=(), fifths=()):
     rows, final = stored(p.folder)
     assert [row[2:6] for row in rows] == p.events
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
@@ -301,7 +302,7 @@ def history(p, awards, thirds=(), fourths=()):
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()
-    rebuilt, previous, old, third_receipts, fourth_receipts = {}, None, {}, {}, {}
+    rebuilt, previous, old, third_receipts, fourth_receipts, fifth_receipts = {}, None, {}, {}, {}, {}
     for revision, encoded in changes:
         delta = json.loads(encoded)
         assert delta["format"] == 1 and delta["from"] == history_hash(rebuilt)
@@ -334,8 +335,19 @@ def history(p, awards, thirds=(), fourths=()):
                 assert award["seat"] not in fourth_receipts, "Repeated L4 receipt"
                 assert rebuilt["growth"]["gains"][award["seat"]]["fourth"] == receipt
                 fourth_receipts[award["seat"]] = receipt
+        for award in fifths:
+            if award["revision"] == revision:
+                receipt = {key: award[key] for key in ("face", "gain")}
+                assert award["seat"] not in fifth_receipts, "Repeated L5 receipt"
+                assert rebuilt["growth"]["gains"][award["seat"]]["fifth"] == receipt
+                fifth_receipts[award["seat"]] = receipt
         for seat, gain in old.items():
             actual = copy.deepcopy(rebuilt["growth"]["gains"][seat])
+            if "fifth" in actual:
+                assert seat in fifth_receipts, "Unexpected L5 receipt before award"
+                assert actual.pop("fifth") == fifth_receipts[seat], "L5 receipt changed during replay"
+            else:
+                assert seat not in fifth_receipts, "L5 receipt disappeared"
             if "fourth" in actual:
                 assert seat in fourth_receipts, "Unexpected L4 receipt before award"
                 assert actual.pop("fourth") == fourth_receipts[seat], "L4 receipt changed during replay"
@@ -351,6 +363,7 @@ def history(p, awards, thirds=(), fourths=()):
     assert rebuilt == history_snapshot(final) and len(old) == len(p.classes)
     assert len(third_receipts) == len(thirds), "Expected L3 receipt revision missing from history"
     assert len(fourth_receipts) == len(fourths), "Expected L4 receipt missing"
+    assert len(fifth_receipts) == len(fifths), "Expected L5 receipt missing"
     return len(rows)
 
 def campaign(home, folder, env, model, classes, number):

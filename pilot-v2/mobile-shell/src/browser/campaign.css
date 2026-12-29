@@ -226,3 +226,18 @@ body.campaign #app #campaign-sheet:has(#growth-third){
  margin-block-end:12px;padding-block-end:max(40px,env(safe-area-inset-bottom,0px));scroll-padding-block-end:40px;
 }
 body.campaign #growth-subclass-step{font-weight:600;line-height:1.4}
+
+/* The chosen circle is a second line; an icon never occupies continuation text. */
+body.campaign #app #campaign-sheet #font-controls [data-font-circle]{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ width:100%;min-height:64px;white-space:normal;line-height:1.25;
+}
+body.campaign #app #campaign-sheet #font-controls [data-font-circle] span{
+ display:block;font:400 14px/1.3 Reader,sans-serif;color:#ffe1ab;
+}
+body.campaign #app #campaign-actions button.target-order[data-beam-continuation]{padding-inline-start:54px}
+
+body.campaign #app #campaign-actions button[data-font-circle]{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;
+}
+body.campaign #app #campaign-actions button[data-font-circle] span{display:block;font:400 14px/1.3 Reader,sans-serif;color:#ffe1ab}

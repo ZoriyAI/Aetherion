@@ -26,12 +26,12 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
         },
     )
 
-    /** follow is private, verified remaining-strike authority for this actor and this same turn. */
+    /** [follow] is private Flurry authority; ACTION independently admits the shared [ExtraAttack] continuation. */
     fun legal(state: CombatState, actor: ActorId, follow: Boolean): Set<MonkCost> {
         if (!state.hasMonkStrikeTurn(actor)) return emptySet()
         val unit = state.fighters.getValue(actor)
         return buildSet {
-            if (state.canTakeNonMagicAction(actor)) add(MonkCost.ACTION)
+            if (state.canAttack(actor)) add(MonkCost.ACTION)
             addAll(bonusCosts(unit))
             if (maximumFocus > 0 && follow) add(MonkCost.FOLLOW)
         }
@@ -45,9 +45,10 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
         }
     }
 
+    /** ACTION shares [ExtraAttack] payment with weapons; Bonus Action and Flurry never create that authority. */
     fun pay(state: CombatState, actor: ActorId, follow: Boolean, cost: MonkCost, combat: CombatEngine, trigger: Trigger): CombatState {
         require(trigger.source == actor && cost in legal(state, actor, follow))
-        if (cost == MonkCost.ACTION) return combat.spendNonMagicAction(state, trigger)
+        if (cost == MonkCost.ACTION) return ExtraAttack(level).pay(state, trigger, combat)
         if (cost == MonkCost.FOLLOW) return state
         val unit = state.fighters.getValue(actor)
         val funded = if (cost == MonkCost.FLURRY) focus.spendOne(unit) else unit

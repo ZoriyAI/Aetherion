@@ -42,7 +42,7 @@ internal class CharacterSheetInputReader : JsonDeserializer<CharacterSheetInput>
 internal class LevelGainReader : JsonDeserializer<LevelGain>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): LevelGain = try {
         val node = context.readTree(parser)
-        val optional = setOf("jackOfAllTrades", "bardExpertise", "scholar", "fightingStyle", "third", "fourth")
+        val optional = setOf("jackOfAllTrades", "bardExpertise", "scholar", "fightingStyle", "third", "fourth", "fifth")
         require(node.isObject && node.fieldNames().asSequence().toSet() - optional == setOf("face", "gain"))
         LevelGain(
             node.optionalInt("face"),
@@ -56,9 +56,16 @@ internal class LevelGainReader : JsonDeserializer<LevelGain>() {
                 trialJson.treeToValue(it, ThirdLevelGain::class.java)
             },
             fourth(node.get("fourth")),
+            fifth(node.get("fifth")),
         )
     } catch (invalid: IllegalArgumentException) {
         throw JsonMappingException.from(parser, "Invalid advancement choices", invalid)
+    }
+
+    private fun fifth(node: JsonNode?): FifthLevelGain? {
+        if (node == null) return null
+        require(node.isObject && node.fieldNames().asSequence().toSet() == setOf("face", "gain"))
+        return FifthLevelGain(node.optionalInt("face"), node.integer("gain"))
     }
 
     private fun fourth(node: JsonNode?): FourthLevelGain? {

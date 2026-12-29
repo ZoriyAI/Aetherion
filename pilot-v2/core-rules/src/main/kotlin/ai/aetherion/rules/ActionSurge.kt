@@ -54,21 +54,26 @@ fun CombatState.hasSurgeAction(actor: ActorId): Boolean = timedMasteries.current
 fun CombatState.canTakeNonMagicAction(actor: ActorId): Boolean = hasOpenActionTurn(actor) &&
     (hasSurgeAction(actor) || (fighters.getValue(actor).resources[Resource(Pool.ACTION)]?.left ?: 0) > 0)
 
-/** Consume the restricted action first, preserving the ordinary action for Magic or other legal actions. */
+/**
+ * Consume the restricted action first, preserving the ordinary action for Magic or other legal actions.
+ * Starting a different full action forfeits unfinished attacks under SRD One Thing at a Time.
+ * [ExtraAttack.pay] consumes an existing attack continuation before this full-action entry point.
+ */
 fun CombatEngine.spendNonMagicAction(state: CombatState, trigger: Trigger): CombatState {
     require(state.canTakeNonMagicAction(trigger.source))
     if (!state.hasSurgeAction(trigger.source)) {
         return apply(state, trigger.copy(target = trigger.source), Effect.SpendResource(Resource(Pool.ACTION)))
     }
     StateInvariantChecker().check(state.campaign())
-    return state.copy(
+    return state.forfeitAttack(trigger.source).copy(
         surgeTurn = state.surgeTurn.copy(available = false),
         resistibleSaveVersion = null,
         version = Math.incrementExact(state.version),
     )
 }
 
-private fun CombatState.hasOpenActionTurn(actor: ActorId): Boolean {
+/** Common active-turn guard for ordinary actions, Action Surge and Attack-action continuation. */
+internal fun CombatState.hasOpenActionTurn(actor: ActorId): Boolean {
     if (window != null || awaitingConcentration != null || awaitingResistance || timedMasteries.current != actor) return false
     val unit = fighters[actor] ?: return false
     return !unit.death.dead && !unit.unableToAct

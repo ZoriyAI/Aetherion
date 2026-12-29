@@ -19,14 +19,20 @@ for (const [index,table] of proof.tables.entries()) {
     const {request,response} = JSON.parse(line);
     if (response.status !== 200 || !response.view) continue;
     const view = response.view;
+    validateCampaignView(view);
     if (view.phase === 'HANDOFF') {
       assert.equal(Object.hasOwn(view,'growth'),false);
       assert.equal(Object.hasOwn(view,'sheet'),false);
     }
     if (view.growth?.fourth) {
-      validateCampaignView(view);
       views++;
-      if (view.growth.level === 4) earned.add(view.growth.third.basis);
+      if (view.growth.level === 4) {
+        earned.add(view.growth.third.basis);
+        assert.equal(view.growth.fifth.mode,'WAIT');
+        for (const decision of ['REVIEW','FIXED','ROLL']) {
+          assert.throws(() => commandFor(view,'GROWTH',{decision},'p1'), /INVALID_COMMAND/);
+        }
+      }
     }
     if (request?.verb === 'GROWTH' && request.input?.abilities && previous?.growth?.fourth?.mode === 'CHOOSE'
         && previous.revision === request.expected) {
@@ -44,4 +50,5 @@ for (const [index,table] of proof.tables.entries()) {
   assert.equal(chosen.size,table.seats);
 }
 assert.equal(earned.size,12);
-console.log(JSON.stringify({views,committed,classes:earned.size}));
+console.log(JSON.stringify({views,committed,classes:earned.size,pausedBeforeNewMilestone:true,
+  scope:"MOBILE_CONTRACTS_FROM_PACKAGED_JVM",humanAcceptance:false}));

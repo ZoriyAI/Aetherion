@@ -74,6 +74,7 @@ internal fun CampaignSessionV2.bardicView(engine: CampaignBattle, free: Boolean)
     if (base.active !in actors) return@buildMap
     availableBardic()?.let { put("bardicDie", mapOf("sides" to it.sides, "expiresAt" to it.expiresAt)) }
     bardicGrant?.let { put("bardicGrant", mapOf("target" to it.target, "sides" to it.sides, "expiresAt" to it.expiresAt)) }
+    putAll(fontView(engine, free))
     val targets = if (free) bardicTargets(engine) else emptyList()
     if (targets.isNotEmpty()) {
         put(
@@ -175,7 +176,8 @@ private fun CampaignSessionV2.validateBardicDice(engine: CampaignBattle) {
     bardicDice.forEach { (recipient, stored) ->
         require(stored.source in actors && stored.source != recipient)
         val feature = requireNotNull(sheet(engine.armorTable, stored.source).bardic)
-        require(stored.sides == feature.sides.value && stored.expiresAt <= Math.addExact(minute.worldSeconds(), 3600L))
+        require(feature.supportsGrantedDie(DieSides(stored.sides)))
+        require(stored.expiresAt <= Math.addExact(minute.worldSeconds(), 3600L))
         stored.die(recipient)
     }
 }

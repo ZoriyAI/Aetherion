@@ -4,6 +4,7 @@ import {skills,classes} from './campaign-words.mjs';
 import {fightingStyleInput,fightingStyleDecision} from './campaign-style-contract.mjs';
 import {growthStyleChoice} from './campaign-style.mjs';
 import {growthWords} from './campaign-growth-words.mjs';
+import {fifthDecision,validateFifth,fifthRecord} from './campaign-fifth-growth.mjs';
 import {fourthInput,fourthDecision,validateFourth,fourthRecord} from './campaign-fourth-growth.mjs';
 // ADR-0127: the third award retains the first award fields and requires an explicit subclass.
 const subclassId = value => typeof value === 'string' && ['RU','EN'].every(locale =>
@@ -40,7 +41,8 @@ export function growthDecision(view, verb, input) {
   if (input.decision === 'EXPERTISE') return view.growth?.mode === 'EARNED'
     && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
   const g = view.growth, third = g?.third;
-  if (g?.level >= 3) return fourthDecision(g,input);
+  if (g?.level >= 4) return fifthDecision(g,input);
+  if (g?.level === 3) return fourthDecision(g,input);
   if (g?.level === 2 && third) {
     if (third.basis !== activeBasis(view) || !classes.includes(third.basis) || !subclassId(third.subclass)) return false;
     return input.decision === 'REVIEW' ? third.mode === 'REVIEW' : third.mode === 'CHOOSE' && input.subclass === third.subclass;
@@ -80,11 +82,11 @@ export function validateGrowthView(view) {
       || scholarOptions !== undefined && (!Array.isArray(scholarOptions) || scholarOptions.length !== eligible.length
         || new Set(scholarOptions).size !== scholarOptions.length || scholarOptions.some(skill => !eligible.includes(skill)))
       || scholarChosen !== undefined && !eligible.includes(scholarChosen))) throw Error('INVALID_RESPONSE');
-  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra + (Object.hasOwn(g ?? {},'third') ? ',third' : '') + (Object.hasOwn(g ?? {},'fourth') ? ',fourth' : '') + (Object.hasOwn(g ?? {},'rollGains') ? ',rollGains' : '')).split(',').sort().join(',');
+  const keys = ('die,evidence,face,fixedGain,gain,level,mode,modifier' + extra + (Object.hasOwn(g ?? {},'third') ? ',third' : '') + (Object.hasOwn(g ?? {},'fourth') ? ',fourth' : '') + (Object.hasOwn(g ?? {},'fifth') ? ',fifth' : '') + (Object.hasOwn(g ?? {},'rollGains') ? ',rollGains' : '')).split(',').sort().join(',');
   if (view.phase !== 'PLAY' || !view.sheet || view.finale
     || !exact(g,keys) || options !== undefined && (g.mode !== 'EARNED' || !skillList(options,2,18))
     || chosen !== undefined && (g.mode !== 'EARNED' || !skillList(chosen,2,2))
-    || ![1,2,3,4].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
+    || ![1,2,3,4,5].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
     || ![6,8,10,12].includes(g.die) || !Number.isSafeInteger(g.modifier) || g.modifier < -5 || g.modifier > 5
     || Object.hasOwn(g,'rollGains') && (!Array.isArray(g.rollGains) || g.rollGains.length !== g.die
       || Array.from(g.rollGains).some(value => !positive(value)))
@@ -98,6 +100,7 @@ export function validateGrowthView(view) {
   if (['REVIEW','WAIT','CHOOSE'].includes(g.mode) && !idle(view)) throw Error('INVALID_RESPONSE');
   validateThird(view,g);
   validateFourth(view,g,idle(view));
+  validateFifth(g,idle(view));
 }
 export function growthRecord(parent,env) {
   const {client,add,t} = env;
@@ -129,6 +132,7 @@ export function growthRecord(parent,env) {
   }
   if (g.third) thirdRecord(record,env,g);
   if (g.fourth) fourthRecord(record,env,g);
+  if (g.fifth) fifthRecord(record,{...env,growthAllowed:input => growthDecision(client.view,'GROWTH',input)},g);
   add(record,'p',t('growthBoundary'),'hint');
 }
 function thirdRecord(parent,env,g) {

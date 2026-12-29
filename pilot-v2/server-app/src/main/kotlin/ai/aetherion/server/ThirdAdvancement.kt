@@ -19,11 +19,13 @@ internal fun LevelGain.precedes(current: LevelGain): Boolean {
         scholar = scholar,
         third = third,
         fourth = fourth,
+        fifth = fifth,
     ) == this
 }
 
-private fun LevelGain.keepsAwards(current: LevelGain): Boolean =
-    (third == null || third == current.third) && (fourth == null || fourth == current.fourth)
+private fun LevelGain.keepsAwards(current: LevelGain): Boolean = (third == null || third == current.third) &&
+    (fourth == null || fourth == current.fourth) &&
+    (fifth == null || fifth == current.fifth)
 
 private fun LevelGain.keepsBardTraining(current: LevelGain): Boolean =
     jackOfAllTrades == current.jackOfAllTrades || jackOfAllTrades == null && current.bardExpertise != null
@@ -68,26 +70,27 @@ internal fun CampaignSessionV2.prepareLater(
     ledger: CampaignGrowth,
 ): () -> CampaignSessionV2 {
     val old = ledger.gains.getValue(base.active)
-    val fourth = old.third != null
-    val window = if (fourth) ledger.fourthWindow else ledger.thirdWindow
-    val mode = laterMode(old.fourth, window, freeForDecision(engine))
+    val step = LaterMilestone.forSeat(old)
+    val window = step.window(ledger)
+    val mode = laterMode(null, window, freeForDecision(engine))
     val decision = cmd.text("decision")
     if (decision == "REVIEW") {
         cmd.fields("decision")
         require(mode == GrowthMode.REVIEW)
         val next = requireNotNull(window).review(this, director).takeIf { it.positions().isNotEmpty() }
-        val reviewed = if (fourth) ledger.copy(fourthWindow = next) else ledger.copy(thirdWindow = next)
+        val reviewed = step.replace(ledger, next)
         return { copy(growth = reviewed) }
     }
     require(mode == GrowthMode.CHOOSE && decision in setOf("FIXED", "ROLL"))
     val sheet = sheet(engine.armorTable)
-    val choose = cmd.choiceFor(sheet, decision == "ROLL", dice)
+    val choose = cmd.choiceFor(step, sheet, decision == "ROLL", dice)
     val frozen = frozenSkills(ledger, old)
     return {
         val award = choose()
         val updated = when (award) {
             is ThirdLevelGain -> old.copy(third = award)
             is FourthLevelGain -> old.copy(fourth = award)
+            is FifthLevelGain -> old.copy(fifth = award)
             is LevelGain -> error("First award has a separate entry point")
         }
         val next = ledger.copy(gains = ledger.gains + (base.active to updated), priorSkills = frozen)
@@ -95,13 +98,22 @@ internal fun CampaignSessionV2.prepareLater(
     }
 }
 
-private fun CampaignCommand.choiceFor(sheet: CharacterSheet, roll: Boolean, dice: DicePort): () -> LevelAward {
-    if (sheet.subclass == null) {
-        fields("decision", "subclass")
-        val path = HeroSubclass.valueOf(text("subclass"))
-        require(path.basis == sheet.basis)
-        return { ThirdLevelGain.award(sheet, path, roll, dice) }
+private fun CampaignCommand.choiceFor(step: LaterMilestone, sheet: CharacterSheet, roll: Boolean, dice: DicePort): () -> LevelAward =
+    when (step) {
+        LaterMilestone.FIFTH -> {
+            fields("decision")
+            fun() = FifthLevelGain.award(sheet, roll, dice)
+        }
+        LaterMilestone.THIRD -> {
+            fields("decision", "subclass")
+            val path = HeroSubclass.valueOf(text("subclass"))
+            require(path.basis == sheet.basis)
+            fun() = ThirdLevelGain.award(sheet, path, roll, dice)
+        }
+        LaterMilestone.FOURTH -> fourthChoice(sheet, roll, dice)
     }
+
+private fun CampaignCommand.fourthChoice(sheet: CharacterSheet, roll: Boolean, dice: DicePort): () -> FourthLevelGain {
     fields("decision", "abilities")
     val raw = input.path("abilities")
     require(raw.isArray && raw.size() == 2 && raw.all { it.isTextual })

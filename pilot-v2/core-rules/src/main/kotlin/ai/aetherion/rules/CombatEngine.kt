@@ -6,7 +6,11 @@ import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.RollKind
 
-/** Single server adjudicator for an arbitrary roster. Commands are authorized by the caller. */
+/**
+ * Single server adjudicator for an arbitrary roster. Commands are authorized by the caller.
+ * Spending an ordinary ACTION starts a new full action and ends that actor's unfinished [AttackTurn].
+ * Bonus Actions, reactions and movement never consume Attack-action continuation.
+ */
 class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, private val dice: DicePort) {
     val fireBreath = FireBreath(this, dice)
     private val rolls = CombatRolls(dice)
@@ -81,7 +85,10 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
 
     private fun economy(state: CombatState, target: Combatant, trigger: Trigger, op: Effect, chain: Int): CombatState = when (op) {
         is Effect.CastWithSlot -> state.spendForCasting(trigger, op.circle)
-        is Effect.SpendResource -> state.replace(target.adjust(op.resource, op.amount, true))
+        is Effect.SpendResource -> {
+            val paid = state.replace(target.adjust(op.resource, op.amount, true))
+            if (op.resource.pool == Pool.ACTION) paid.forfeitAttack(trigger.target) else paid
+        }
         is Effect.RestoreResource -> state.replace(target.adjust(op.resource, op.amount, false))
         is Effect.RegisterModifier -> {
             val active = if (op.value == null) target.modifiers - op.key else target.modifiers + (op.key to op.value)

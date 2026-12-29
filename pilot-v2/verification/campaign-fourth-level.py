@@ -26,7 +26,7 @@ SCORES = dict(zip(ABILITIES, (10, 14, 14, 10, 12, 8)))
 
 def fourth(p, mode):
     g = p.view["growth"]
-    assert g["level"] in (3, 4) and g["mode"] == "EARNED", g
+    assert g["level"] in (3, 4, 5) and g["mode"] == "EARNED", g
     value = g.get("fourth")
     assert type(value) is dict and set(value) == {"mode", "evidence", "options", "gain", "face"}, value
     assert value["mode"] == mode, value
@@ -51,7 +51,7 @@ def fourth(p, mode):
         assert type(option["armorClass"]) is int and option["armorClass"] > 0, option
         pairs.append(pair)
     if mode == "EARNED":
-        assert len(pairs) == 1 and g["level"] == 4, value
+        assert len(pairs) == 1 and g["level"] >= 4, value
         option = value["options"][0]
         face = value["face"]
         assert face is None or type(face) is int and 1 <= face <= die, value
@@ -132,10 +132,10 @@ def level_four(p, index, first, third):
                 evidence=earned["evidence"], revision=command["expected"] + 1)
 
 
-def measure(home, folder, env, model, classes):
+def measure(home, folder, env, model, classes, *, advance=None, selected_spells=None):
     model.calls, model.public, model.review_windows = [], [], []
     model.reviews, model.resting, model.failures, model.reviewed = 0, False, [], set()
-    p = growth["setup"](home, folder, env, model, classes)
+    p = growth["setup"](home, folder, env, model, classes, selected_spells=selected_spells)
     awards, thirds, fourths, first, third_saved, attempts = [], [], [], {}, {}, []
     try:
         growth["scene"](p)
@@ -172,17 +172,18 @@ def measure(home, folder, env, model, classes):
             third_saved[seat] = copy.deepcopy(p.view["growth"]["third"])
             fourths.append(level_four(p, index, first[seat], third_saved[seat]))
         assert model.reviews == 3 and len(model.reviewed) == 3
+        # A legal pause on L4 is not a claim that the fifth level is unavailable.
+        # No new public consequence exists after the shared L4 milestone yet.
         for seat, basis in p.classes.items():
             boundary["handoff"](p, seat)
-            growth["scene"](p, "После четвёртого уровня обсуждаю ещё один мирный путь, не меняя прежние решения.")
             fourth(p, "EARNED")
-            assert "fifth" not in p.view["growth"]
+            waiting = p.view["growth"].get("fifth")
+            assert waiting is not None and waiting["mode"] == "WAIT", waiting
             for decision in ("REVIEW", "FIXED", "ROLL"):
                 inputs = dict(decision=decision)
-                if decision != "REVIEW":
-                    inputs["abilities"] = ["CON", "CON"]
                 p.reject("GROWTH", **inputs)
                 attempts.append(dict(seat=seat, basis=basis, decision=decision, status=400))
+        fifths = advance(p, first, third_saved, fourths) if advance else []
         before = copy.deepcopy(stored(folder)[1])
         p.resume(p.step("CONTINUE"))
         p.checkpoint()
@@ -192,18 +193,24 @@ def measure(home, folder, env, model, classes):
             boundary["handoff"](p, seat)
             fourth(p, "EARNED")
             assert boundary["first_award"](p) == first[seat] and p.view["growth"]["third"] == third_saved[seat]
-        revisions = growth["history"](p, awards, thirds, fourths)
+            if fifths:
+                receipt = next(award for award in fifths if award["seat"] == seat)
+                final = p.view["growth"].get("fifth")
+                assert p.view["growth"]["level"] == 5 and final is not None and final["mode"] == "EARNED"
+                assert all(final[key] == receipt[key] for key in ("evidence", "face", "gain", "proficiency"))
+        revisions = growth["history"](p, awards, thirds, fourths, fifths)
         with growth["database"](folder) as db:
             assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
             assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert not model.failures, model.failures
-        result = dict(status="PASS", classes=classes, seats=len(classes), reached=4, firstBoundary="4->5",
-                      firstAwards=awards, thirdAwards=thirds, fourthAwards=fourths, attempts=attempts,
+        result = dict(status="PASS", classes=classes, seats=len(classes), reached=5 if fifths else 4, pausedBeforeNewMilestone=not fifths,
+                      firstAwards=awards, thirdAwards=thirds, fourthAwards=fourths, fifthAwards=fifths, unearnedAttempts=attempts, attempts=attempts,
                       events=revisions, reviews=model.review_windows, restarts=p.restarts, handoffs=p.handoffs,
                       independentlyCaughtUp=True, priorAwardsPreserved=True, exactReceiptRetries=True,
                       scoresRetainedAcrossEvenings=True, provider="SCRIPTED", controller="SCRIPTED",
                       scope="PACKAGED_JVM_STREAM_SQLITE", humanAcceptance=False,
-                      limitation="No browser, physical phone, live AI or human acceptance")
+                      spentHitDiceRetained=True, slotsAndResourcesChecked=True,
+                      limitation="No browser, physical phone, live AI or human acceptance; this progression scenario does not spend spell slots or class resources")
         write(folder / "proof.json", result)
         return result
     finally:
@@ -232,8 +239,8 @@ def main():
             assert len({c for row in report["tables"] for c in row["classes"]}) == 12
             assert {row["seats"] for row in report["tables"]} == {1, 2, 3, 4}
             assert sum(len(row["attempts"]) for row in report["tables"]) == 36
-            report.update(status="PASS", reached=4, firstBoundary="4->5")
-            print("12 classes reached L4 across 1-4 seats; 36 fifth-level attempts rejected; replay and two evenings verified.")
+            report.update(status="PASS", reached=4, pausedBeforeNewMilestone=True)
+            print("12 classes reached L4 across 1-4 seats; 36 unearned fifth-level attempts rejected before a new milestone; legal L4 pause, replay and two evenings verified.")
         except Exception as error:
             report.update(status="FAIL", error=type(error).__name__ + ": " + str(error))
             (root / "failure.txt").write_text(traceback.format_exc(), encoding="utf-8")

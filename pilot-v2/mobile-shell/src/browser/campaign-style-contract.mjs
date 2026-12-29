@@ -26,5 +26,5 @@ export function validateFightingStyleView(view) {
   const basis = activeBasis(view);
   if (view.phase !== 'PLAY' || !fightingStyleId(view.sheet.fightingStyle)
     || !['FIGHTER','PALADIN','RANGER'].includes(basis)
-    || basis !== 'FIGHTER' && view.growth && ![2,3,4].includes(view.growth.level)) throw Error('INVALID_RESPONSE');
+    || basis !== 'FIGHTER' && view.growth && ![2,3,4,5].includes(view.growth.level)) throw Error('INVALID_RESPONSE');
 }
