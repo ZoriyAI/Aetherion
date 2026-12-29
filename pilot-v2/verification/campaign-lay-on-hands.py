@@ -26,7 +26,7 @@ sneak = runpy.run_path(str(Path(__file__).with_name("campaign-sneak-attack.py"))
 def text_for(locale):
     text = sneak["text_for"](locale)
     # One opponent permits an honest, independently recorded NPC truce later.
-    text["architect"].update(secondPerson="", secondNeed="")
+    text["architect"].update(secondPerson="", secondNeed="", secondRole="")
     if locale == "RU":
         text.update(discuss="Я не хочу сейчас использовать Возложение рук.",
                     reply="Рада слушает обсуждение.", development="Рада отложила осмотр ворот.",

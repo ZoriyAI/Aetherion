@@ -41,7 +41,8 @@ class Provider(boundary["Provider"]):
         try:
             context = json.loads(request["messages"][1]["content"])
             if role == "ARCHITECT":
-                answer = dict(place="Двор водомера", person="Эрн", need="Сверить отметки воды",
+                answer = dict(personRole='Смотритель водомера', secondRole='Мастер мостков', thirdRole="",
+                              place="Двор водомера", person="Эрн", need="Сверить отметки воды",
                               opening="Мастера сушат канаты после дождя.", central="Исследовать водомер",
                               side="Проверить безопасный проход", secondPerson="Ива", secondNeed="Проверить крепления",
                               thirdPerson="", thirdNeed="", pastWitness="OPENING", pastHours="12",

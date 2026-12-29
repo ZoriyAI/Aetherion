@@ -3,7 +3,8 @@ SCENES = {
     "RU": dict(
         names=("Мира", "Орен"),
         premise="В городе на высоких мостах начинается половодье. Мы хотим помочь тем, кто остался у реки.",
-        architect=dict(place="Двор водомера", person="Эрн", need="Сверить отметки воды",
+        architect=dict(personRole='Смотритель водомера', secondRole="", thirdRole="",
+                       place="Двор водомера", person="Эрн", need="Сверить отметки воды",
                        opening="У водомера лежат мокрые верёвки.", central="Найти лодку", side="Осмотреть мельницу",
                        secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                        pastWitness="OPENING", pastHours="12", pastAccount="Вода поднялась на одну отметку."),
@@ -19,7 +20,8 @@ SCENES = {
     "EN": dict(
         names=("Mira", "Oren"),
         premise="Floodwaters are rising in a city of high bridges. We want to help those trapped by the river.",
-        architect=dict(place="Water gauge yard", person="Ern", need="Check the water marks",
+        architect=dict(personRole='Water gauge keeper', secondRole="", thirdRole="",
+                       place="Water gauge yard", person="Ern", need="Check the water marks",
                        opening="Wet ropes lie beside the water gauge.", central="Find a boat", side="Inspect the mill",
                        secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                        pastWitness="OPENING", pastHours="12", pastAccount="The river rose by one mark."),

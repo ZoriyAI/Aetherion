@@ -23,10 +23,12 @@ class Architect(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert data["response_format"]["json_schema"]["name"] == "ARCHITECT"
         self.server.calls += 1
-        world = dict(place="Солёная пристань", person="Рада", need="Починить шлюз",
+        world = dict(personRole='Смотрительница шлюза', secondRole='Рыбак', thirdRole="",
+                     place="Солёная пристань", person="Рада", need="Починить шлюз",
                      opening="Ветер стих.", central="Найти лодку", side="Починить сети",
                      secondPerson="Ян", secondNeed="Найти товарища",
                      thirdPerson="", thirdNeed="")
+        world = {key: world[key] for key in data["response_format"]["json_schema"]["schema"]["properties"]}
         result = dict(choices=[dict(finish_reason="stop", message=dict(content=json.dumps(world)))])
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

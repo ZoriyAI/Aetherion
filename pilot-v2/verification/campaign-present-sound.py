@@ -81,7 +81,8 @@ class Provider(BaseHTTPRequestHandler):
 
     def seed(self, role, context):
         if role == "ARCHITECT":
-            return dict(place="Станция аэростатной почты Охра", person="Таиса", need="Разобрать входящую почту",
+            return dict(personRole='Почтовая служащая', secondRole="", thirdRole="",
+                        place="Станция аэростатной почты Охра", person="Таиса", need="Разобрать входящую почту",
                         opening=OPENING, central="Осмотреть почтовые приборы", side="Поговорить о доставке",
                         secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                         pastWitness="OPENING", pastHours="12", pastAccount=PAST)

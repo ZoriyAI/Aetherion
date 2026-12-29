@@ -28,7 +28,7 @@ internal data class ActivityOffer(val kind: String, val reply: String) {
 }
 
 @JvmRecord
-internal data class SceneOffer(val kind: String, val reply: String, val development: String)
+internal data class SceneOffer(val kind: String, val reply: String, val development: String) : InquiryReply
 
 internal class CampaignSpeech(
     private val director: StoryPort,
@@ -39,6 +39,7 @@ internal class CampaignSpeech(
 ) {
     private val scene = SpeechScene(recall, engine, references)
     private val hire = ServiceDirector(ArchitectGeneration(director, audit))
+    private val inquiry = CampaignInquiry(director, engine, hire)
     private val walk = LocalWalk(director, audit)
 
     fun propose(id: CampaignId, state: CampaignSessionV2, cmd: CampaignCommand, clarification: ObjectNode? = null): CampaignSessionV2 {
@@ -54,17 +55,7 @@ internal class CampaignSpeech(
         val context = scene.context(id, state, line, history, clarification)
         val prompt = history.focus(context)
         if (line.kind == MoveKind.QUESTION) {
-            return modelOutput {
-                val offer = WitnessInquiry(director, line.words).question(prompt)
-                if (offer.serviceQuestion()) {
-                    hire.resolve(state, line, cmd, offer.kind)
-                } else if (offer.kind.startsWith("NEWS_")) {
-                    PlaceNews(state, line).answer(offer, cmd)
-                } else {
-                    val answer = CampaignMarketAnswers(state, engine).answer(offer, line)
-                    state.copy(base = base.respond(line, director, context, answer))
-                }
-            }
+            return inquiry.answer(state, cmd, line, prompt, context)
         }
         val raw = director.propose(StoryRole.GM, prompt)
         val proposed = modelOutput {
@@ -177,6 +168,7 @@ private fun CampaignBattle.activityContext(
             if ("WALK" in allowed) put("place", world.place)
             if ("RETURN" in allowed) put("paths", requireNotNull(state.journey).exits())
             putAll(localPeople(state, allowed))
+            if (!state.residents.roles?.current.isNullOrEmpty()) put("people", state.residents.publicPeople(world, state.here()))
             if (state.residents.neighbours.isNotEmpty()) {
                 put(
                     "targets",
@@ -226,12 +218,6 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
             put(if (state.residents.neighbours.isEmpty()) "DUEL" else "DUEL_" + key.name, key)
         }
     }
-}
-
-private fun SceneOffer.serviceQuestion(): Boolean {
-    val service = kind.startsWith("HIRE_") || kind in setOf("MY_HIRES", "MY_WORK")
-    if (service) require(reply.isEmpty() && development.isEmpty())
-    return service
 }
 
 private fun CampaignSessionV2.workChoices(): Map<String, ResidentKey?> =

@@ -12,7 +12,7 @@ growth = wind["growth"]
 stored, database, write = (wind[key] for key in ("stored", "database", "write"))
 TEXT = copy.deepcopy(wind["SCENES"]["RU"])
 TEXT.update(names=("Таисия",), premise="У степного города дрожат стеклянные мосты. Хочу помочь обозам пройти без потерь.")
-TEXT["architect"].update(place="Двор стеклодува", person="Дарина", need="Защитить обозы",
+TEXT["architect"].update(personRole="Стеклодув", place="Двор стеклодува", person="Дарина", need="Защитить обозы",
                          opening="Дарина осматривает треснувшую арку у ворот.", central="Осмотреть арку",
                          side="Найти обход", pastAccount="Ночью арка задрожала от сильного ветра.")
 TEXT["scenes"] = (

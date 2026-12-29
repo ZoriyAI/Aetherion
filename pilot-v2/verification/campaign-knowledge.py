@@ -66,7 +66,8 @@ def answer(role, context, schema=None):
         assert context.get("current") in QUESTIONS, "UNEXPECTED_WITNESS_QUESTION"
         return tides.witness_source(context, schema, context["current"])
     if role == "ARCHITECT":
-        return dict(place="Медная пристань", person="Нела", need="Сверить отметки прилива",
+        return dict(personRole='Смотрительница приливных отметок', secondRole="", thirdRole="",
+                    place="Медная пристань", person="Нела", need="Сверить отметки прилива",
                     opening="У медного колокола Нела осматривает пустую мерную рейку.",
                     central="Расспросить о рейке", side="Осмотреть колокол", secondPerson="", secondNeed="",
                     thirdPerson="", thirdNeed="", pastWitness="OPENING", pastHours="2", pastAccount="Я видела пустую рейку.")

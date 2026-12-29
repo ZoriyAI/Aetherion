@@ -203,9 +203,15 @@ function validateContent(view) {
 }
 function validateSceneAdditions(view) {
   const {people,activity,battle,canPrepareCure,preparedCureWounds} = view;
+  const residentIds = ['resident:opening','resident:second','resident:third'];
+  // The extension is atomic across the roster; old saved views keep their exact shape.
+  const identified = Array.isArray(people) && people.some(person => person && (Object.hasOwn(person,'id') || Object.hasOwn(person,'role')));
+  const suffix = identified && typeof people[0]?.id === 'string' ? people[0].id.slice(residentIds[0].length) : '';
   if (people !== undefined && (!['DRAFT','PLAY'].includes(view.phase) || !Array.isArray(people)
-    || people.length < 1 || people.length > 3 || people.some(person => !person
-      || Object.keys(person).sort().join(',') !== 'down,need,person,wounded'
+    || people.length < 1 || people.length > 3 || identified && suffix !== '' && !/^:[a-f0-9]{32}$/.test(suffix)
+    || people.some((person,index) => !person || typeof person !== 'object' || Array.isArray(person)
+      || Object.keys(person).sort().join(',') !== (identified ? 'down,id,need,person,role,wounded' : 'down,need,person,wounded')
+      || identified && (person.id !== residentIds[index] + suffix || typeof person.role !== 'string' || !person.role.trim() || person.role.length > 80)
       || typeof person.person !== 'string' || !person.person.trim() || typeof person.need !== 'string'
       || typeof person.down !== 'boolean' || typeof person.wounded !== 'boolean')
     || people[0].person !== view.world.person || people[0].need !== view.world.need)) throw Error('INVALID_RESPONSE');

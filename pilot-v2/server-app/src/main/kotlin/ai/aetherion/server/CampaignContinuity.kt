@@ -73,7 +73,7 @@ internal object CampaignContinuity {
 
 internal fun CampaignSessionV2.includeResidents(tree: ObjectNode) {
     val world = base.story.world
-    tree.set<ObjectNode>("people", trialJson.valueToTree(residents.publicPeople(world)))
+    tree.set<ObjectNode>("people", trialJson.valueToTree(residents.publicPeople(world, here())))
     val namesakes = residents.namesakes(base.story.group, world)
     if (namesakes.isNotEmpty()) {
         val people = namesakes.map { residents.person(it, world) }

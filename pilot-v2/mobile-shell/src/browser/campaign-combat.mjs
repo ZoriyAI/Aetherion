@@ -9,7 +9,7 @@ import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs'; import {w
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs'; import {hireOffer} from './campaign-hire.mjs';
 import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
-import {formKit,fact} from './campaign-forms.mjs';
+import {formKit,fact,personLabel} from './campaign-forms.mjs';
 import {spellHandsWarning} from './campaign-gear.mjs';
 import {spellSaveResult,rebukePresentation} from './campaign-check-display.mjs';
 const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
@@ -55,7 +55,7 @@ function groupProposal(form, group, values, env) {
   values.opponents ??= [];
   const controls = [];
   for (const option of group.options) {
-    const label = add(choices,'label',option.name);
+    const label = add(choices,'label',personLabel(client.view,option.name,option.id));
     const input = add(label,'input');
     input.type = 'checkbox'; input.name = 'opponents'; input.value = option.id;
     input.checked = values.opponents.includes(option.id);
@@ -194,7 +194,7 @@ export function battle(parent, env) {
       const target = combat.members.find(member => member.id === order.slice(separator + 1));
       control.className = 'target-order';
       if (targetedSpells.includes(action) || action === 'CURE') control.setAttribute('data-spell',action);
-      add(control,'span',' · ' + t('target') + ': ' + target.name,'order-target');
+      add(control,'span',' · ' + t('target') + ': ' + personLabel(client.view,target.name,target.id),'order-target');
       if (targetedSpells.includes(action)) {
         add(control,'span',t(continuedBeam ? 'eldritchContinuationShort' : action + 'Cost'),'order-cost');
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'

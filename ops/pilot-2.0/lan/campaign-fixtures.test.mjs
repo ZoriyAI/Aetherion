@@ -4,6 +4,28 @@ import { fighterSheet, modelFixture, checkFixture, assertCheckResult } from './c
 
 const input = (name, properties, context) => ({response_format:{json_schema:{name,schema:{properties}}},
   messages:[{content:'test system'}, {content:JSON.stringify(context)}]});
+test('architect fixtures return exactly the requested legacy or resident-role schema', () => {
+  const legacy = ['place','person','need','opening','central','side'];
+  const neighbours = ['secondPerson','secondNeed','thirdPerson','thirdNeed'];
+  const roles = ['personRole','secondRole','thirdRole'];
+  const create = (fields, premise) => modelFixture(input('ARCHITECT',
+    Object.fromEntries(fields.map(key => [key,{type:'string'}])), {premise}));
+  for (const premise of ['Тихий маяк','Обсерватория над облаками']) {
+    const old = create(legacy,premise);
+    assert.deepEqual(Object.keys(old),legacy);
+    const fields = [...legacy,...neighbours,...roles];
+    const current = create(fields,premise);
+    assert.deepEqual(Object.keys(current),fields);
+    assert.deepEqual(Object.fromEntries(legacy.map(key => [key,current[key]])),old);
+    for (const [name,role] of [['person','personRole'],['secondPerson','secondRole'],['thirdPerson','thirdRole']]) {
+      assert.equal(Boolean(current[name]),Boolean(current[role]));
+      assert.ok(current[role].length <= 80);
+    }
+    assert.equal(current.personRole,'Смотритель маяка');
+    assert.equal(current.secondRole,premise === 'Тихий маяк' ? '' : 'Мастер мачты');
+    assert.equal(current.thirdRole,premise === 'Тихий маяк' ? '' : 'Часовщица');
+  }
+});
 test('test model uses flat string check proposal, separate from narration', () => {
   const properties = Object.fromEntries(Object.keys(checkFixture).map(field => [field, {type:'string'}]));
   const result = modelFixture(input('CHECK', properties, {}));

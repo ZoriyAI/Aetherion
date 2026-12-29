@@ -17,7 +17,7 @@ def campaign_text(locale):
     assert locale == "EN"
     text = copy.deepcopy(wind["SCENES"]["EN"])
     text.update(names=("Taisia",), premise="Glass bridges tremble outside a steppe city. I want to help the caravans cross safely.")
-    text["architect"].update(place="Glassblower's yard", person="Darina", need="Protect the caravans",
+    text["architect"].update(personRole="Glassblower", place="Glassblower's yard", person="Darina", need="Protect the caravans",
                              opening="Darina examines a cracked arch beside the gates.", central="Inspect the arch",
                              side="Find a way around", pastAccount="The arch trembled in the strong wind last night.")
     text["scenes"] = (

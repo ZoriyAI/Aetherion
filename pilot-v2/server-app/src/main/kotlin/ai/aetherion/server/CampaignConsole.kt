@@ -97,6 +97,9 @@ private fun localStory(): StoryPort {
     return StoryPort { role, context ->
         try {
             port.propose(role, context)
+        } catch (invalid: ai.aetherion.ai.MissingResidentRoles) {
+            // The Architect can regenerate an incomplete cast. A network failure has no draft to correct.
+            throw invalid
         } catch (failure: Exception) {
             throw StorageFailure.Unavailable("Story service unavailable", failure)
         }

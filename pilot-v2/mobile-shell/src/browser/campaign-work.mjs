@@ -1,6 +1,6 @@
 import {serviceLogRecord} from './campaign-service-log.mjs';
 import {hireReceipt} from './campaign-hire.mjs';
-import {fact} from './campaign-forms.mjs';
+import {fact,personLabel} from './campaign-forms.mjs';
 const recipients = ['resident:opening','resident:second','resident:third'];
 const durations = [1,10,30,60];
 const exact = (value,keys) => value && typeof value === 'object' && !Array.isArray(value)
@@ -46,7 +46,7 @@ function validateReceipt(view) {
 export function workOffer(parent,env) {
   const {client,add,t,button,actions,send} = env;
   const {hire,person,work,recipient,beneficiary,words,minutes} = client.view.activity;
-  for (const [key,value] of [['hirePerson',person],['hireWork',work],['workBeneficiary',beneficiary],['workMinutes',minutes]]) fact(parent,key,value,env);
+  for (const [key,value] of [['hirePerson',person],['hireWork',work],['workBeneficiary',personLabel(client.view,beneficiary,recipient)],['workMinutes',minutes]]) fact(parent,key,value,env);
   add(parent,'blockquote',words);
   add(parent,'p',t('workHelp')).id = 'work-help';
   add(parent,'p',t('workPrivate'));

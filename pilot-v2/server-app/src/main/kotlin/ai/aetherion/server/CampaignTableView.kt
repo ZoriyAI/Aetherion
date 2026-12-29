@@ -6,7 +6,7 @@ private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?
     val view = withPublicHistory().base.publicView(table, growth?.gains?.get(base.active))
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
     val world = base.story.world
-    val people = view + ("people" to residents.publicPeople(world))
+    val people = view + ("people" to residents.publicPeople(world, here()))
     val latest = placeHistory?.publicChange(here()) ?: return people
     return people + ("world" to world.copy(opening = latest.account + " " + latest.opportunity))
 }

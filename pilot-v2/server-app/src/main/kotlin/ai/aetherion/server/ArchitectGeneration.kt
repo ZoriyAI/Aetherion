@@ -38,6 +38,8 @@ internal class ArchitectGeneration(private val director: StoryPort, private val 
         audit.record(number, DraftStatus.REQUESTED, null)
         val raw = try {
             director.propose(StoryRole.ARCHITECT, context.toString())
+        } catch (failure: ai.aetherion.ai.MissingResidentRoles) {
+            throw InvalidCampaignDraft("MISSING_RESIDENT_ROLES", failure)
         } catch (failure: StorageFailure.Unavailable) {
             audit.record(number, DraftStatus.UNAVAILABLE, "MODEL_UNAVAILABLE")
             throw failure

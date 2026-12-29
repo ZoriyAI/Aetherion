@@ -45,7 +45,8 @@ class Provider(BaseHTTPRequestHandler):
             self.server.calls[-1] = role
             context = json.loads(request["messages"][1]["content"])
             if role == "ARCHITECT":
-                answer = dict(place="Зал линз", person="Смотритель", need="Осмотреть затвор",
+                answer = dict(personRole='Смотритель обсерватории', secondRole="", thirdRole="",
+                              place="Зал линз", person="Смотритель", need="Осмотреть затвор",
                               opening="Лунный свет ложится на старую линзу.", central="Сверить карту звёзд",
                               side="Узнать историю купола", secondPerson="", secondNeed="",
                               thirdPerson="", thirdNeed="", pastWitness="OPENING", pastHours="12",

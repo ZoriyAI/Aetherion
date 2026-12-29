@@ -32,13 +32,17 @@ class Story(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         seen.append(context := json.loads(request["messages"][1]["content"]))
         if request["response_format"]["json_schema"]["name"] == "ARCHITECT":
-            result = dict(place="Порт", person="Лия", need="Дорога", opening="Туман", central="Маяк", side="Мост")
+            result = dict(personRole='Путешественница', secondRole="", thirdRole="",
+                          place="Порт", person="Лия", need="Дорога", opening="Туман", central="Маяк", side="Мост",
+                          secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
+                          pastWitness="OPENING", pastHours="12", pastAccount="Я видела туман над водой.")
         elif context["current"]["kind"] == "QUESTION":
             result = dict(kind="ANSWER", reply="Смотрим журнал.", development="")
         else:
             # Record a distinct consequence from the world rather than echoing the player's line.
             reply = confirmation if context["current"]["words"] == agreement else "Вокруг тихо."
             result = dict(kind="SCENE", reply=reply, development="Время идёт.")
+        result = {key: result[key] for key in request["response_format"]["json_schema"]["schema"]["properties"]}
         output = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         self.send_response(200)
         self.end_headers()

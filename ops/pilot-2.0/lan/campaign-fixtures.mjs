@@ -16,12 +16,21 @@ export function modelFixture(input) {
     return {...checkFixture};
   }
   const context = JSON.parse(input.messages[1].content);
-  if (schema.name === 'ARCHITECT') return {
-    ...(context.premise === 'Обсерватория над облаками'
-      ? {secondPerson:'Лея',secondNeed:'Укрепить мачту',thirdPerson:'Мира',thirdNeed:'Завести часы'} : {}),
-    place:'Тестовая пристань', person:'Смотритель', need:'Сохранить маяк', opening:context.premise.slice(0, 80),
-    central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
-  };
+  if (schema.name === 'ARCHITECT') {
+    const answer = {
+      secondPerson:'', secondNeed:'', thirdPerson:'', thirdNeed:'',
+      personRole:'Смотритель маяка', secondRole:'', thirdRole:'',
+      ...(context.premise === 'Обсерватория над облаками'
+        ? {secondPerson:'Лея',secondNeed:'Укрепить мачту',secondRole:'Мастер мачты',
+          thirdPerson:'Мира',thirdNeed:'Завести часы',thirdRole:'Часовщица'} : {}),
+      place:'Тестовая пристань', person:'Смотритель', need:'Сохранить маяк', opening:context.premise.slice(0, 80),
+      central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
+    };
+    return Object.fromEntries(Object.keys(schema.schema.properties).map(key => {
+      assert.ok(Object.hasOwn(answer, key), 'Unknown architect fixture field: ' + key);
+      return [key, answer[key]];
+    }));
+  }
   const current = context.current;
   if (schema.name === 'TACTIC') {
     if (context.person === 'Лея') {

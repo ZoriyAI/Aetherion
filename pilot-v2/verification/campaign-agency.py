@@ -80,7 +80,8 @@ class Provider(BaseHTTPRequestHandler):
     def answer(self, role, context):
         if role == 'ARCHITECT':
             assert context['premise'] == PREMISE
-            return dict(place='Галерея паровых садов', person='Сева', need='Сравнить мерки тумана',
+            return dict(personRole='Смотритель паровых садов', secondRole="", thirdRole="",
+                        place='Галерея паровых садов', person='Сева', need='Сравнить мерки тумана',
                         opening='Керамические чаши тихо звенят над облаками.', central='Сравнить мерки тумана',
                         side='Осмотреть подвесы садов', secondPerson='', secondNeed='', thirdPerson='', thirdNeed='',
                         pastWitness='OPENING', pastHours='12', pastAccount='Сева поставил пустые мерки на стол.')

@@ -11,7 +11,8 @@ internal object LocalStorySchema {
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
         val baseFields = baseFields(role, data)
-        return baseFields + if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
+        return baseFields + LocalResidentRolesStory.fields(role, data, baseFields) +
+            if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
     }
 
     private fun baseFields(role: StoryRole, data: JsonNode): List<String> = when {
@@ -42,14 +43,17 @@ internal object LocalStorySchema {
         if (data.has("knowledgeMenu")) {
             return mapOf("type" to "string", "enum" to data.required("knowledgeMenu").map { it.textValue() })
         }
-        // A decoder forced to close a prose field mid-word can return valid but broken JSON prose.
-        // The draft parser checks complete fields against the domain limits and requests regeneration.
-        val schema = if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
+        return LocalSceneLanguage.constrain(role, field, data, draftField(role, field, data))
+    }
+
+    /** The draft parser owns complete prose validation; only explicit protocol bounds constrain decoding. */
+    private fun draftField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        LocalResidentRolesStory.fieldSchema(role, field, data)?.let { return it }
+        return if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
             mapOf("type" to "string", "maxLength" to 40)
         } else {
             sceneField(role, field, data)
         }
-        return LocalSceneLanguage.constrain(role, field, data, schema)
     }
 
     private fun sceneField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
@@ -106,7 +110,8 @@ internal object LocalStorySchema {
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
         val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
-        return listOf("ANSWER") + market + memory + news + LocalServiceStory.topics(data)
+        val quotes = data.path("quoteKeys").map { it.asText() }.filter { it.matches(Regex("(WORDS|REPLY)_[1-9][0-9]?")) }
+        return quotes + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
     }
 
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"

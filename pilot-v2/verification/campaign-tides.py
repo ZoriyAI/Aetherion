@@ -69,11 +69,13 @@ def respond(role, context, schema=None):
                 if context.get("placeMemory") is True else {})
         if context.get("localPassage"):
             assert context["from"] == "Площадь" and "набережную" in context["current"]
-            return dict(place="Рыночная набережная", person="Рада", need="Собрать плату", feet="900",
+            return dict(personRole='Сборщица платы', secondRole='Грузчик', thirdRole='Торговка оружием',
+                        place="Рыночная набережная", person="Рада", need="Собрать плату", feet="900",
                         opening="У проходного двора Ян рассыпал кладь. Рада и Лея стоят поодаль.",
                         secondPerson="Ян", secondNeed="Собрать кладь", thirdPerson="Лея", thirdNeed="Продать кинжал",
                         **past)
-        return dict(place="Площадь", person="Эрн", need="Сверить список лодок",
+        return dict(personRole='Городской учётчик лодок', secondRole="", thirdRole="",
+                    place="Площадь", person="Эрн", need="Сверить список лодок",
                     opening="У городской доски стоит Эрн.", central="Спросить о пароме", side="Послушать мельницу",
                     secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                     **past)

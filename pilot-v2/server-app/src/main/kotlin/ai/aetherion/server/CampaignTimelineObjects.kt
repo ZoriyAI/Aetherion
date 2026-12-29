@@ -41,7 +41,7 @@ private val timelineSafeFields = mapOf(
     "PLACE" to setOf("name", "opening"),
     "CLOCK" to setOf("minute"),
     "THREAD" to setOf("idea", "decisions"),
-    "RESIDENT" to setOf("person", "need", "memory"),
+    "RESIDENT" to setOf("person", "need", "role", "memory"),
     "HERO" to setOf(
         "species",
         "elvenLineage",

@@ -8,7 +8,7 @@ import java.text.Normalizer
 private val inlineLatin = Regex("""(?<=\p{IsCyrillic})\s+([\p{IsLatin}\p{M}]+)\s+(?=\p{IsCyrillic})""")
 private val spellingWord = Regex("""[\p{L}\p{M}]+""")
 private val latinPhrase = Regex("""\p{IsLatin}[\p{IsLatin}\p{M}]*\s+\p{IsLatin}[\p{IsLatin}\p{M}]*""")
-private val draftProse = setOf("need", "opening", "central", "side", "secondNeed", "thirdNeed", "pastAccount")
+private val draftProse = setOf("need", "opening", "central", "side", "secondNeed", "thirdNeed", "pastAccount") + ResidentRoles.fields
 
 /** Only new Architect proposals pass here; accepted saves keep their existing reader. */
 internal fun checkDraftLanguage(group: Company, node: ObjectNode, retainedFields: Set<String>) {

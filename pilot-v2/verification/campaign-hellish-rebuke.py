@@ -24,7 +24,8 @@ write = growth["write"]
 SPELL = "spell:hellish-rebuke"
 WORDS = "Вызываю Раду на дружеский поединок у ворот."
 REST = "После окончания поединка отдыхаю один час, не расходуя кости хитов."
-ARCHITECT = dict(place="Соляной двор", person="Рада", need="Осмотреть ворота",
+ARCHITECT = dict(personRole='Смотрительница двора', secondRole='Плотник', thirdRole="",
+                 place="Соляной двор", person="Рада", need="Осмотреть ворота",
                  opening="Рада и Ян осматривают треснувшие ворота.", central="Осмотреть петли", side="Найти другой проход",
                  secondPerson="Ян", secondNeed="Починить ограду", thirdPerson="", thirdNeed="",
                  pastWitness="OPENING", pastHours="12", pastAccount="Ветер расшатал петли ворот.")

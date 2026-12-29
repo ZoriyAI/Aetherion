@@ -28,6 +28,8 @@ internal data class SceneResidents(
     val previous: List<List<Neighbour>> = emptyList(),
     val memories: Map<ResidentKey, ResidentMemory> = emptyMap(),
     val pending: ResidentKey? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val roles: ResidentRoles? = null,
 ) {
     fun keys() = ResidentKey.entries.take(1 + neighbours.size)
 
@@ -76,6 +78,7 @@ internal data class SceneResidents(
     }
 
     fun validate(base: CampaignSessionV1, maxHp: Int) {
+        roles?.validate(this)
         require(previous.size == base.previous.size)
         previous.zip(base.previous).forEach { (people, draft) -> validateStored(people, draft.world) }
         validateStored(neighbours, base.story.world)
@@ -92,14 +95,18 @@ internal data class SceneResidents(
         group.heroes.any { resident.equals(normalizeName(it.character), ignoreCase = true) }
     }
 
-    fun publicPeople(world: Setting) = keys().map { key ->
+    /** The display label can repeat. The identifier is scoped to its actual district. */
+    fun identity(key: ResidentKey, place: String) =
+        roles?.current?.get(key)?.let { mapOf("id" to residentId(place, key), "role" to it) }.orEmpty()
+
+    fun publicPeople(world: Setting, place: String = FIRST_PLACE) = keys().map { key ->
         val hp = memories[key]?.health
         mapOf(
             "person" to person(key, world),
             "need" to need(key, world),
             "down" to (hp?.hp == 0),
             "wounded" to (hp != null && hp.hp in 1 until hp.maxHp),
-        )
+        ) + identity(key, place)
     }
 
     fun observe(result: BattleOutcome): SceneResidents {

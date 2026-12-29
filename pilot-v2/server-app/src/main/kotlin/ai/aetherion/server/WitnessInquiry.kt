@@ -6,25 +6,38 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** The server alone knows which resident can testify. The model only selects the requested source. */
 internal class WitnessInquiry(private val director: StoryPort, private val words: String) {
-    fun question(context: String): SceneOffer {
+    fun question(context: String): InquiryReply {
         val data = trialJson.readTree(context) as ObjectNode
         val topic = data.path("newsTopics").fieldNames().asSequence().singleOrNull()
         if (topic == null || topic == "NEWS_CLARIFY" || !data.path("continuity").path("relatedOutcomes").isEmpty) {
-            return reviewTestimony(ordinary(context), context, director)
+            return reviewed(context)
         }
         return when (select("SOURCE")) {
             "PAST" -> confirm(topic)
             "PRESENT" -> detail(data)
             "OTHER" -> {
                 data.remove("newsTopics")
-                ordinary(data.toString()).also { require(!it.kind.startsWith("NEWS_")) }
+                withoutNews(data)
             }
             else -> throw IllegalArgumentException("Invalid question source")
         }
     }
 
-    private fun ordinary(context: String): SceneOffer {
-        val first = decodeStory(director.propose(StoryRole.GM, context), SceneOffer::class.java)
+    private fun withoutNews(data: ObjectNode) = ordinary(data.toString()).also {
+        require(it !is SceneOffer || !it.kind.startsWith("NEWS_"))
+    }
+
+    private fun reviewed(context: String) = when (val result = ordinary(context)) {
+        is PublicQuote -> result
+        is SceneOffer -> reviewTestimony(result, context, director)
+    }
+
+    private fun ordinary(context: String): InquiryReply {
+        val scene = trialJson.readTree(context) as ObjectNode
+        val quotes = PublicSceneQuotes.offer(scene)
+        val raw = director.propose(StoryRole.GM, scene.toString())
+        val first = quotes.resolve(decodeStory(raw, SceneOffer::class.java))
+        if (first !is SceneOffer) return first
         if (first.kind != "ANSWER" || first.reply.isNotBlank() || first.development.isNotEmpty()) return first
         // An empty payload is correct for a topic selector, never for an ordinary private answer.
         val request = trialJson.readTree(context) as ObjectNode

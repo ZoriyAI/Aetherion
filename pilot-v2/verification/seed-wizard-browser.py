@@ -35,7 +35,8 @@ class Provider(growth["Provider"]):
             ctx = json.loads(request["messages"][1]["content"])
             text = self.server.text
             if role == "ARCHITECT":
-                answer = dict(place="Двор водомера", person="Рада", need="Сверить отметки воды",
+                answer = dict(personRole='Смотрительница водомера', secondRole='Мостовой мастер', thirdRole="",
+                              place="Двор водомера", person="Рада", need="Сверить отметки воды",
                               opening="У водомера лежат мокрые верёвки.", central="Найти лодку", side="Осмотреть мельницу",
                               secondPerson="Ян", secondNeed="Проверить мост", thirdPerson="", thirdNeed="",
                               pastWitness="OPENING", pastHours="12", pastAccount="Вода поднялась на одну отметку.")

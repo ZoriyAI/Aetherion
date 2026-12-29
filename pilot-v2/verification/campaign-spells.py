@@ -31,7 +31,8 @@ class Model(BaseHTTPRequestHandler):
         context = json.loads(request["messages"][1]["content"])
         self.server.calls.append(schema["name"])
         if schema["name"] == "ARCHITECT":
-            answer = dict(place="Соляной двор", person="Рада", need="Починить ворота", opening="Во дворе тихо.",
+            answer = dict(personRole='Смотрительница двора', secondRole='Посыльный', thirdRole="",
+                          place="Соляной двор", person="Рада", need="Починить ворота", opening="Во дворе тихо.",
                           central="Найти лодку", side="Починить сеть", secondPerson="Ян", secondNeed="Вернуть письмо",
                           thirdPerson="", thirdNeed="",
                           pastWitness="OPENING", pastHours="12", pastAccount="Я видела сломанную петлю ворот.")

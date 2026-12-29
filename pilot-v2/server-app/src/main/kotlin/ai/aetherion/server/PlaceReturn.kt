@@ -46,7 +46,8 @@ internal class PlaceReturn(private val director: StoryPort, private val audit: D
         val world = next.base.story.world
         val prior = next.placeHistory?.publicChange(next.here())
         val witnesses = people.associate { key ->
-            key.name to mapOf("person" to site.resident(key), "need" to site.people.need(key, world))
+            val witness = mapOf("person" to site.resident(key), "need" to site.people.need(key, world))
+            key.name to (witness + site.people.identity(key, next.here()))
         }
         val context = trialJson.createObjectNode().put("placeReturn", true).put("place", site.place)
             .put("opening", site.opening).put("elapsedMinutes", elapsed).put("priorChange", prior?.account.orEmpty())

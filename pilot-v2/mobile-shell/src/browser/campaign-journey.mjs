@@ -1,4 +1,4 @@
-import {fact} from './campaign-forms.mjs';
+import {fact,personLabel} from './campaign-forms.mjs';
 const residentIds = ['resident:opening','resident:second','resident:third'];
 const named = value => typeof value === 'string' && Boolean(value.trim());
 const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
@@ -36,7 +36,7 @@ export function journeyOffer(parent, env) {
     add(parent,'p',t('walkHelp'));
     add(parent,'p',t('walkConsent')).id = 'journey-help';
   } else {
-    fact(parent,'person',proposal.person,env);
+    fact(parent,'person',personLabel(client.view,proposal.person,proposal.recipient),env);
     add(parent,'blockquote',proposal.words);
     add(parent,'p',t('aidHelp'));
     add(parent,'p',t('aidAdvice')).id = 'journey-help';

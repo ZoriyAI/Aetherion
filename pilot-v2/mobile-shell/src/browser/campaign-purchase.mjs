@@ -1,5 +1,5 @@
 import {equipment} from './campaign-equipment.mjs';
-import {fact} from './campaign-forms.mjs';
+import {fact,personLabel} from './campaign-forms.mjs';
 const residentIds = ['resident:opening','resident:second','resident:third'];
 const copper = value => Number.isSafeInteger(value) && value >= 0;
 export const weaponId = value => typeof value === 'string' && value.startsWith('weapon:')
@@ -44,7 +44,7 @@ export function validatePurchaseView(view) {
 export function purchaseOffer(parent, env) {
   const {client,add,t,button,actions,send} = env;
   const {seller,weapon,priceCp,person} = client.view.activity;
-  fact(parent,'seller',person,env); fact(parent,'purchaseWeapon',t(weapon),env);
+  fact(parent,'seller',personLabel(client.view,person,seller),env); fact(parent,'purchaseWeapon',t(weapon),env);
   fact(parent,'priceCp',priceCp,env); fact(parent,'purseCp',client.view.purseCp,env);
   const enough = client.view.purseCp >= priceCp;
   fact(parent,enough ? 'remainingCp' : 'missingCp',Math.abs(client.view.purseCp - priceCp),env);

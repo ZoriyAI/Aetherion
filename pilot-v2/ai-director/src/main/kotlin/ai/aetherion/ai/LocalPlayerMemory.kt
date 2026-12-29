@@ -13,7 +13,17 @@ private const val PRIVATE_QUESTION =
         "Не приписывай инициативу героя жителю или всей группе. Намерение ещё не результат. " +
         "Задача жителя и предложенный путь не означают обещания героев. Не выдавай отсутствие записи за отрицание события."
 
+private const val QUOTED_REPLY =
+    "Для вопроса о конкретном разговоре выбери в kind ключ той записи из quoteKeys. " +
+        "Кто, кому, где или что предлагал, что говорил герой — его wordsKey. " +
+        "Что ответили или на каких условиях согласились — replyKey той же записи. " +
+        "Оставь reply и development пустыми, стол сам процитирует слова полностью. " +
+        "Условие сохраняй, не делай из него отказ или обещание. Для иной темы ключ не выбирай."
+
+private fun quotationGuide(data: JsonNode) = if (data.has("quoteKeys")) "\n" + QUOTED_REPLY + "\n" else ""
+
 internal fun initiativeGuide(data: JsonNode) = buildString {
+    append(quotationGuide(data))
     if (data.at("/current/kind").asText() == "QUESTION" && data.at("/current/words").asText().isNotBlank()) {
         append(PRIVATE_QUESTION)
     }

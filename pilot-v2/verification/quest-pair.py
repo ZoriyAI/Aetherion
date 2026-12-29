@@ -58,7 +58,8 @@ class Provider(BaseHTTPRequestHandler):
 
     def answer(self, role, ctx, schema):
         if role == 'ARCHITECT':
-            return dict(place='Стеклянная оранжерея', person='Тара', need='Разложить рассаду',
+            return dict(personRole='Садовница', secondRole="", thirdRole="",
+                        place='Стеклянная оранжерея', person='Тара', need='Разложить рассаду',
                         opening='Тара сортирует рассаду у стеклянной стены.', central='Поиск пропавшего аэрофона',
                         side='Узнать о цветной тени', secondPerson='', secondNeed='', thirdPerson='', thirdNeed='',
                         pastWitness='OPENING', pastHours='12', pastAccount='Ночью со стекла капала роса.')

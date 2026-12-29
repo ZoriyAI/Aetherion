@@ -1,6 +1,16 @@
 import {rosterForm} from './campaign-roster.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 
+// Presentation only. An explicit target ID never falls back to a namesake.
+export function personLabel(view, name, id) {
+  const people = view.people ?? [];
+  const slot = ['resident:opening','resident:second','resident:third'].indexOf(id);
+  const matches = id !== undefined ? (slot >= 0 ? [people[slot]] : people.filter(person => person.id === id))
+    : view.company?.heroes.some(hero => hero.character === name) ? [] : people.filter(person => person.person === name);
+  const person = matches.length === 1 && matches[0]?.person === name ? matches[0] : null;
+  return person?.role ? name + ' · ' + person.role : name;
+}
+
 export function fact(parent, label, content, {add,t}) {
   const box = add(parent,'section','','fact');
   add(box,'strong',t(label));

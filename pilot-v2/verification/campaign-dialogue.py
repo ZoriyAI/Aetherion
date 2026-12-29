@@ -96,7 +96,8 @@ class Provider(BaseHTTPRequestHandler):
             context = json.loads(request["messages"][1]["content"])
             self.server.calls.append(role)
             if role == "ARCHITECT":
-                answer = dict(place="Дом ремесленных мер", person="Смотритель", need="Сверить приборы",
+                answer = dict(personRole='Смотритель мерной палаты', secondRole="", thirdRole="",
+                              place="Дом ремесленных мер", person="Смотритель", need="Сверить приборы",
                               opening="На столах разложены мерки разных мастерских.", central="Сравнить гири",
                               side="Обсудить устройство свистка", secondPerson="", secondNeed="",
                               thirdPerson="", thirdNeed="", pastWitness="OPENING", pastHours="12",

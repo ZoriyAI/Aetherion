@@ -26,13 +26,15 @@ def text_for(locale):
     if locale == "RU":
         return dict(names=("Тая", "Орен"), premise="В соляном дворе мы хотим разобраться с треснувшими воротами.",
                     words="Вызываю Раду на дружеский поединок у ворот.",
-                    architect=dict(place="Соляной двор", person="Рада", need="Осмотреть ворота",
+                    architect=dict(personRole='Смотрительница двора', secondRole='Плотник', thirdRole="",
+                                   place="Соляной двор", person="Рада", need="Осмотреть ворота",
                                    opening="Рада и Ян осматривают треснувшие ворота.", central="Осмотреть петли", side="Найти другой проход",
                                    secondPerson="Ян", secondNeed="Починить ограду", thirdPerson="", thirdNeed="",
                                    pastWitness="OPENING", pastHours="12", pastAccount="Ветер расшатал петли ворот."))
     return dict(names=("Taya", "Oren"), premise="In a salt yard, we want to investigate the cracked gates.",
                 words="I challenge Rada to a friendly duel beside the gates.",
-                architect=dict(place="Salt yard", person="Rada", need="Inspect the gates",
+                architect=dict(personRole='Yard keeper', secondRole='Carpenter', thirdRole="",
+                               place="Salt yard", person="Rada", need="Inspect the gates",
                                opening="Rada and Jan inspect the cracked gates.", central="Inspect the hinges", side="Find another passage",
                                secondPerson="Jan", secondNeed="Repair the fence", thirdPerson="", thirdNeed="",
                                pastWitness="OPENING", pastHours="12", pastAccount="The wind loosened the gate hinges."))

@@ -1,5 +1,5 @@
 import {handsDecision,handsCost} from './campaign-hands-contract.mjs';
-import {formKit} from './campaign-forms.mjs';
+import {formKit,personLabel} from './campaign-forms.mjs';
 export function handsControls(parent,env) {
   const {client,state,add,t,button} = env, view = client.view, offer = view.layOnHands;
   if (view.handsResult) {
@@ -27,7 +27,7 @@ export function handsControls(parent,env) {
 function handsForm(parent,env,values,offer) {
   const {client,document,t,send} = env, {add,select,field,button} = formKit(document,t,values);
   const form = add(parent,'form'); form.id = 'hands-form';
-  const target = select(form,'target','handsTarget',[['',t('handsChoose')],...offer.targets.map(target => [target.id,targetLabel(target,offer.targets,t)])]);
+  const target = select(form,'target','handsTarget',[['',t('handsChoose')],...offer.targets.map(target => [target.id,targetLabel(target,offer.targets,t,client.view)])]);
   target.id = 'hands-target';
   const points = field(form,'points','handsPoints',{type:'number'}); points.id = 'hands-points'; points.min = '0'; points.max = String(offer.left); points.step = '1';
   const label = add(form,'label',t('handsCleanse')), cleanse = add(label,'input');
@@ -43,10 +43,11 @@ function handsForm(parent,env,values,offer) {
     if (!submit.disabled && form.reportValidity()) send('LAY_ON_HANDS',input()); };
 }
 
-function targetLabel(target,targets,t) {
-  if (targets.filter(item => item.name === target.name).length < 2) return target.name;
+function targetLabel(target,targets,t,view) {
+  const label = personLabel(view,target.name,target.id);
+  if (targets.filter(item => item.name === target.name).length < 2) return label;
   const hero = /^p[1-4]$/.test(target.id);
   if (hero) return target.name + ' · ' + t('handsHero') + ' · ' + t(target.id);
   const order = ['resident:opening','resident:second','resident:third'].indexOf(target.id) + 1;
-  return target.name + ' · ' + t('handsResident') + ' ' + order;
+  return label + ' · ' + t('handsResident') + ' ' + order;
 }

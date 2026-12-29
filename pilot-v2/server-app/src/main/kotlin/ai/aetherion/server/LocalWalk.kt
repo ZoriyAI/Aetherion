@@ -27,6 +27,7 @@ internal class LocalWalk(private val director: StoryPort, private val audit: Dra
         val places = game.journey?.away.orEmpty().values + game.district()
         val group = game.base.story.group
         val context = trialJson.createObjectNode().put("localPassage", true).put("placeMemory", true)
+            .put("residentRoles", true)
             .put("premise", group.premise).put("from", game.base.story.world.place).put("current", line.words)
         val names = places.map { it.place }
         val previous = places.flatMap { place -> place.people.keys().map { place.resident(it) } }

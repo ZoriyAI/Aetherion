@@ -1,4 +1,4 @@
-import {fact} from './campaign-forms.mjs';
+import {fact,personLabel} from './campaign-forms.mjs';
 const rates = {SKILLED:200,UNTRAINED:20,FAVOR:0};
 const copper = value => Number.isSafeInteger(value) && value >= 0;
 const text = (value,maximum,empty=false) => typeof value === 'string' && value.length <= maximum
@@ -45,7 +45,7 @@ export function validateHireView(view) {
 export function hireOffer(parent,env) {
   const {client,add,t,button,actions,send} = env;
   const {contact,witness,person,work,asset,rate,priceCp} = client.view.activity;
-  for (const [key,value] of [['hireWitness',witness],['hirePerson',person],['hireWork',work],['hireRate',t('HIRE_'+rate)]]) fact(parent,key,value,env);
+  for (const [key,value] of [['hireWitness',personLabel(client.view,witness)],['hirePerson',person],['hireWork',work],['hireRate',t('HIRE_'+rate)]]) fact(parent,key,value,env);
   if (asset) fact(parent,'hireAsset',asset,env);
   fact(parent,'hirePriceCp',priceCp,env);
   const input = {contact,priceCp}, enough = legalHire(client.view,input);

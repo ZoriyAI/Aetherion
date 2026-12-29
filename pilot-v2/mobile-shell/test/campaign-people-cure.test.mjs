@@ -4,9 +4,29 @@ import {validateCampaignView} from '../src/browser/campaign-client.mjs';
 import {renderCampaign} from '../src/browser/campaign-view.mjs';
 import {sheetInput} from '../src/browser/campaign-sheet.mjs';
 import {words} from '../src/browser/campaign-words.mjs';
+import {formKit,personLabel} from '../src/browser/campaign-forms.mjs';
+import {handsControls} from '../src/browser/campaign-hands.mjs';
+import {journeyOffer} from '../src/browser/campaign-journey.mjs';
+import {purchaseOffer} from '../src/browser/campaign-purchase.mjs';
+import {hireOffer} from '../src/browser/campaign-hire.mjs';
+import {workOffer} from '../src/browser/campaign-work.mjs';
 const world = {place:'City',person:'Keeper',need:'Storm',opening:'Gate',central:'Help',side:'Explore'};
 const people = [{person:'Keeper',need:'Storm',down:false,wounded:false},{person:'Ferrier',need:'Bridge',down:false,wounded:true},
   {person:'Scout',need:'Map',down:true,wounded:true}];
+const residentIds = ['resident:opening','resident:second','resident:third'];
+const identifiedPeople = (suffix='') => people.map((person,index) => ({...person,id:residentIds[index]+suffix,role:index===2?'Surveyor':'Bridge builder'}));
+test('role labels bind explicit IDs and fail closed for namesakes, mismatches and unknown targets',() => {
+  const view={people:identifiedPeople(':'+ 'a'.repeat(32)),company:{heroes:[{character:'Keeper'}]}};
+  assert.equal(personLabel(view,'Keeper','p1'),'Keeper');
+  assert.equal(personLabel(view,'Keeper','resident:foreign'),'Keeper');
+  assert.equal(personLabel(view,'Keeper','resident:second'),'Keeper');
+  assert.equal(personLabel(view,'Keeper'),'Keeper');
+  assert.equal(personLabel(view,'Keeper','resident:opening'),'Keeper · Bridge builder');
+  assert.equal(personLabel(view,'Keeper',view.people[0].id),'Keeper · Bridge builder');
+  assert.equal(personLabel(view,'Keeper','resident:opening:'+ 'b'.repeat(32)),'Keeper');
+  view.people.push({...view.people[1]});
+  assert.equal(personLabel(view,'Ferrier'),'Ferrier');
+});
 const base = () => ({phase:'PLAY',revision:5,seat:'p1',company:{starter:'p1',premise:'City',heroes:[{seat:'p1',character:'Hero',basis:'CLERIC'}]},
   world,recent:[],decisions:{}});
 const battle = {next:'p1',reaction:false,ended:false,round:1,distance:5,canAct:true,canMove:true,hit:null,damage:null,dice:[],legal:['CURE_SELF','END_TURN']};
@@ -28,6 +48,33 @@ test('malformed resident lists, identity mismatches and ambiguous target omissio
     {activity:{kind:'DUEL',person:'Unknown'}},{battle},{battle:{...battle,person:42}},{battle:{...battle,person:'Unknown'}}]) {
     assert.throws(() => validateCampaignView({...base(),people,...patch}),/INVALID_RESPONSE/);
   }
+});
+test('resident roles extend the whole roster atomically with stable ordered identities and a common district',() => {
+  for (const phase of ['DRAFT','PLAY']) for (const suffix of ['',':'+ 'a'.repeat(32)]) {
+    const residents=identifiedPeople(suffix);
+    const view={...base(),phase,people:residents};
+    assert.equal(validateCampaignView(view),view);
+    assert.equal(view.people[0].role,view.people[1].role,'shared occupations are legal');
+    assert.ok(validateCampaignView({...view,people:[{...residents[0],role:'x'.repeat(80)}]}));
+  }
+  for (const patch of [{id:'resident:second'},{id:'resident:opening:'+ 'A'.repeat(32)},
+    {id:'resident:opening:'+ 'a'.repeat(31)},{id:'resident:opening:other'},
+    {id:null},{role:''},{role:'  '},{role:null},{role:4},{role:'x'.repeat(81)},{secret:true}]) {
+    const residents=identifiedPeople();residents[0]={...residents[0],...patch};
+    assert.throws(()=>validateCampaignView({...base(),people:residents}),/INVALID_RESPONSE/);
+  }
+  for (const key of ['id','role']) for (const index of [0,1,2]) {
+    const residents=identifiedPeople(); delete residents[index][key];
+    assert.throws(()=>validateCampaignView({...base(),people:residents}),/INVALID_RESPONSE/);
+  }
+  for (const change of [residents=>residents[1]=people[1],
+    residents=>residents[1].id+=':'+ 'b'.repeat(32),
+    residents=>residents[1].id=residents[0].id,
+    residents=>residents.reverse()]) {
+    const residents=identifiedPeople();change(residents);
+    assert.throws(()=>validateCampaignView({...base(),people:residents}),/INVALID_RESPONSE/);
+  }
+  assert.throws(()=>validateCampaignView({phase:'HANDOFF',revision:6,seat:'p1',people:identifiedPeople()}),/INVALID_RESPONSE/);
 });
 test('preparation and healing additions require exact public types and cannot leak into HANDOFF',() => {
   assert.ok(validateCampaignView({...base(),canPrepareCure:true}));
@@ -66,7 +113,115 @@ function context(view,locale) {
   ctx.draw=()=>renderCampaign(ctx);
   return ctx;
 }
+function offerContext(view,locale) {
+  const ctx=context(view,locale), t=key=>words[locale][key];
+  return {...ctx,...formKit(ctx.document,t,{}),t,sheet:ctx.nodes.get('campaign-sheet'),actions:ctx.nodes.get('campaign-actions')};
+}
 for (const locale of ['RU','EN']) {
+  test(locale+' hero namesakes never inherit resident occupations in battle targets',() => {
+    const view={...base(),people:identifiedPeople(':'+ 'a'.repeat(32)),sheet,
+      company:{...base().company,heroes:[{seat:'p1',character:'Keeper',basis:'CLERIC'}]},
+      battle:{...battle,person:'Keeper',acting:'p1',members:[{id:'p1',name:'Keeper',x:0,y:0,down:false},
+        {id:'resident:opening',name:'Keeper',x:5,y:0,down:false}],legal:['STRIKE:resident:opening','CURE:p1','END_TURN']}};
+    validateCampaignView(view);
+    const ctx=context(view,locale);ctx.draw();
+    const controls=walk(ctx.nodes.get('campaign-actions')).filter(node=>node.className==='target-order');
+    const resident=controls.find(node=>node.textContent.startsWith(words[locale].STRIKE));
+    const hero=controls.find(node=>node.textContent.startsWith(words[locale].CURE));
+    assert.ok(resident.textContent.includes('Keeper · Bridge builder'));
+    assert.ok(hero.textContent.includes('Keeper'));
+    assert.equal(hero.textContent.includes('Bridge builder'),false);
+    hero.onclick();assert.deepEqual(ctx.sent,[{verb:'BATTLE',input:{order:'CURE:p1'}}]);
+  });
+  test(locale+' group opponent choices show role while preserving checkbox IDs',() => {
+    const view={...base(),people:identifiedPeople(':'+ 'a'.repeat(32)),activity:{kind:'DUEL',person:'Keeper',
+      group:{primary:'resident:opening',options:[{id:'resident:second',name:'Ferrier'},{id:'resident:third',name:'Scout'}],invitees:[]}}};
+    validateCampaignView(view);const ctx=context(view,locale);ctx.draw();
+    const choices=walk(ctx.nodes.get('campaign-sheet')).filter(node=>node.name==='opponents');
+    assert.deepEqual(choices.map(node=>node.value),['resident:second','resident:third']);
+    assert.ok(choices[0].parent.textContent.includes('Ferrier · Bridge builder'));
+    assert.ok(choices[1].parent.textContent.includes('Scout · Surveyor'));
+    assert.deepEqual(ctx.sent,[]);
+  });
+  test(locale+' Lay on Hands identifies a resident separately from a namesake hero',() => {
+    const view={...base(),people:identifiedPeople(':'+ 'a'.repeat(32)),sheet,
+      company:{...base().company,heroes:[{seat:'p1',character:'Keeper',basis:'PALADIN'}]},
+      runtime:{currentHp:1,death:{dead:false},conditions:[],resources:[{pool:'LAY_ON_HANDS',left:5,maximum:5}]},
+      layOnHands:{left:5,maximum:5,inCombat:false,targets:[{id:'p1',name:'Keeper'},{id:'resident:opening',name:'Keeper'}]}};
+    const ctx=offerContext(view,locale);ctx.state.hands={identity:'p1:5',open:true};handsControls(ctx.sheet,ctx);
+    const target=byName(ctx.sheet,'target');
+    assert.deepEqual(target.children.slice(1).map(node=>node.value),['p1','resident:opening']);
+    assert.equal(target.children[1].textContent.includes('Bridge builder'),false);
+    assert.ok(target.children[2].textContent.includes('Keeper · Bridge builder'));
+    target.value='resident:opening';target.onchange();
+    const points=byName(ctx.sheet,'points');points.value='1';points.oninput();
+    target.parent.parent.onsubmit({preventDefault(){}});
+    assert.deepEqual(ctx.sent,[{verb:'LAY_ON_HANDS',input:{target:'resident:opening',points:1,cleanse:false}}]);
+  });
+  test(locale+' AID BUY HIRE WORK confirmations show only the identified current resident roles',() => {
+    const contact='service:'+ 'c'.repeat(32), hire='hire:'+ 'd'.repeat(32);
+    const cases=[
+      [{kind:'AID',person:'Ferrier',recipient:'resident:second',words:'Help'},journeyOffer,'person','confirmAid',{}],
+      [{kind:'BUY',person:'Ferrier',seller:'resident:second',weapon:'weapon:dagger',priceCp:200},purchaseOffer,'seller','confirmBuy',{seller:'resident:second',weapon:'weapon:dagger',priceCp:200}],
+      [{kind:'HIRE',witness:'Ferrier',person:'Keeper',contact,work:'Carry supplies',asset:'',rate:'FAVOR',priceCp:0},hireOffer,'hireWitness','confirmFavor',{contact,priceCp:0}],
+      [{kind:'WORK',beneficiary:'Ferrier',recipient:'resident:second',person:'Keeper',hire,work:'Carry supplies',words:'Help',minutes:10},workOffer,'workBeneficiary','confirmWork',{hire,recipient:'resident:second',minutes:10}],
+    ];
+    for (const [activity,render,label,confirm,input] of cases) {
+      const view={...base(),people:identifiedPeople(':'+ 'a'.repeat(32)),sheet,purseCp:500,activity};
+      const ctx=offerContext(view,locale);render(ctx.sheet,ctx);
+      const facts=walk(ctx.sheet).filter(node=>node.className==='fact');
+      assert.ok(facts.find(node=>node.children[0].textContent===words[locale][label]).textContent.includes('Ferrier · Bridge builder'));
+      if (['HIRE','WORK'].includes(activity.kind)) {
+        assert.equal(facts.find(node=>node.children[0].textContent===words[locale].hirePerson).textContent.includes('Bridge builder'),false);
+      }
+      assert.equal(ctx.sheet.textContent.includes('resident:'),false);
+      button(ctx.actions,words[locale][confirm]).onclick();assert.deepEqual(ctx.sent,[{verb:'CONFIRM',input}]);
+    }
+    const ctx=offerContext({...base(),people:identifiedPeople(),activity:{...cases[2][0],witness:'Unknown recommender'}},locale);
+    hireOffer(ctx.sheet,ctx);assert.equal(ctx.sheet.textContent.includes('Bridge builder'),false);
+  });
+  test(locale+' draft keeps generated roles beside each original name and need',() => {
+    const ctx=context({...base(),phase:'DRAFT',people:identifiedPeople()},locale);
+    ctx.state.edits={};ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet').textContent;
+    for (const person of identifiedPeople()) {
+      assert.ok(content.includes(person.person+' · '+person.role));
+      assert.ok(content.includes(person.need));
+    }
+    assert.equal(content.includes('resident:'),false);
+    assert.deepEqual(ctx.sent,[]);
+  });
+  test(locale+' roles accompany names and needs and parley keeps its original recipient and command',() => {
+    const residents=identifiedPeople(':'+ 'a'.repeat(32));
+    const view={...base(),people:residents,battle:null,pending:null,activity:null,
+      parley:{kind:'INFLUENCE',person:'Ferrier',words:'Please hear my proposal.',ceasefire:false}};
+    validateCampaignView(view);
+    const ctx=context({...base(),people:residents,sheet},locale);ctx.draw();
+    const content=ctx.nodes.get('campaign-sheet');
+    assert.ok(content.textContent.includes('Ferrier · Bridge builder'));
+    assert.ok(content.textContent.includes('Bridge'));
+    assert.ok(content.textContent.includes('Keeper · Bridge builder'));
+    assert.ok(content.textContent.includes('Scout · Surveyor'));
+    assert.equal(content.textContent.includes('resident:'),false);
+    assert.deepEqual(ctx.sent,[]);
+    ctx.client.view=view;ctx.draw();
+    assert.ok(content.textContent.includes('Ferrier · Bridge builder'));
+    button(ctx.nodes.get('campaign-actions'),words[locale].confirmParley).onclick();
+    assert.deepEqual(ctx.sent,[{verb:'CONFIRM',input:{}}]);
+    assert.equal(view.parley.person,'Ferrier');
+  });
+  test(locale+' role labels on targeted battle controls preserve canonical battle orders',() => {
+    const view={...base(),people:identifiedPeople(':'+ 'a'.repeat(32)),sheet,
+      battle:{...battle,person:'Keeper',acting:'p1',members:[{id:'p1',name:'Hero',x:0,y:0,down:false},
+        {id:'resident:opening',name:'Keeper',x:5,y:0,down:false}],legal:['STRIKE:resident:opening','END_TURN']}};
+    validateCampaignView(view);
+    const ctx=context(view,locale);ctx.draw();
+    const action=walk(ctx.nodes.get('campaign-actions')).find(node=>node.className==='target-order');
+    assert.ok(action.textContent.includes('Keeper · Bridge builder'));
+    assert.equal(action.textContent.includes('resident:'),false);
+    action.onclick();
+    assert.deepEqual(ctx.sent,[{verb:'BATTLE',input:{order:'STRIKE:resident:opening'}}]);
+  });
   test(locale+' existing facts show every resident and exact proposed/battle person',() => {
     const ctx=context({...base(),people,activity:{kind:'DUEL',person:'Ferrier'}},locale);
     ctx.draw(); const content=ctx.nodes.get('campaign-sheet');

@@ -20,9 +20,7 @@ internal object CampaignObjects {
         val phase = if (base.phase == CampaignPhase.HANDOFF) CampaignPhase.PLAY else base.phase
         add(image("world", "WORLD", mapOf("stage" to phase, "premise" to story.group.premise), parent = null))
         if (phase != CampaignPhase.PLAY) {
-            if (phase == CampaignPhase.DRAFT) {
-                add(image("draft", "DRAFT", mapOf("setting" to story.world, "neighbours" to state.residents.neighbours)))
-            }
+            if (phase == CampaignPhase.DRAFT) add(draftImage(state))
             return@buildList
         }
         val places = state.journey?.away.orEmpty() + (state.here() to state.district())
@@ -37,6 +35,12 @@ internal object CampaignObjects {
         state.placeHistory?.reports?.forEach {
             add(image(it.key(), "PLACE_REPORT", it.image(), parent = residentId(it.place, it.witness)))
         }
+    }
+
+    private fun draftImage(state: CampaignSessionV2): ObjectVersion {
+        val details = mapOf("setting" to state.base.story.world, "neighbours" to state.residents.neighbours)
+        val roles = state.residents.roles?.current.orEmpty()
+        return image("draft", "DRAFT", if (roles.isEmpty()) details else details + ("roles" to roles))
     }
 
     private fun heroes(state: CampaignSessionV2) = buildList {
@@ -105,7 +109,9 @@ internal object CampaignObjects {
             "need" to if (key == ResidentKey.OPENING) site.need else residents.neighbours[key.ordinal - 1].need,
             "memory" to residents.memories[key],
         )
-        image(residentId(place, key), "RESIDENT", details, "monster:commoner", place)
+        val role = residents.roles?.current?.get(key)
+        val described = if (role == null) details else details + ("role" to role)
+        image(residentId(place, key), "RESIDENT", described, "monster:commoner", place)
     }
 
     private fun threads(story: Evening): List<ObjectVersion> {

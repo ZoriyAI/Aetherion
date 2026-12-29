@@ -16,7 +16,7 @@ import {words} from './campaign-words.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
 import {showAction} from './campaign-appearance.mjs';
-import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review,reviewingBattle} from './campaign-forms.mjs';
+import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review,reviewingBattle,personLabel} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
@@ -100,7 +100,7 @@ function world(parent, env) {
   const {client,add,t} = env;
   fact(parent,'place',client.view.world.place,env);
   for (const person of client.view.people ?? [client.view.world]) {
-    for (const key of ['person','need']) fact(parent,key,person[key],env);
+    fact(parent,'person',personLabel(client.view,person.person,person.id),env); fact(parent,'need',person.need,env);
     for (const [key,label] of [['down','residentDown'],['wounded','residentWounded']]) {
       if (person[key]) add(parent,'p',t(label));
     }

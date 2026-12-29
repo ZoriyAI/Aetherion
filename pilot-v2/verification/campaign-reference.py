@@ -32,7 +32,8 @@ class Provider(history.Provider):
             assert schema["name"] == "ARCHITECT", "Unexpected model call during reference proof"
             context = json.loads(request["messages"][1]["content"])
             assert "referenceCards" not in json.dumps(context)
-            answer = dict(place="Медная пристань", person="Нела", need="Сверить отметки прилива",
+            answer = dict(personRole='Смотрительница приливных отметок', secondRole="", thirdRole="",
+                          place="Медная пристань", person="Нела", need="Сверить отметки прилива",
                           opening="У медного колокола Нела осматривает пустую мерную рейку.",
                           central="Расспросить о рейке", side="Осмотреть колокол",
                           secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",

@@ -30,7 +30,7 @@ private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<Strin
     draftRequirement(node is ObjectNode, "OBJECT_REQUIRED")
     val objectNode = node as ObjectNode
     val fields = objectNode.fieldNames().asSequence().toSet()
-    draftRequirement((fields - draftFields - neighbourFields - pastFields).isEmpty(), "UNKNOWN_FIELD")
+    draftRequirement((fields - draftFields - neighbourFields - pastFields - ResidentRoles.fields).isEmpty(), "UNKNOWN_FIELD")
     draftFields.forEach { draftRequirement(it in fields, "MISSING_FIELD:$it") }
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
@@ -59,7 +59,7 @@ private val mixedWord = Regex("""\p{L}*(?:\p{IsCyrillic}[\p{IsHan}\p{IsLatin}]|[
 
 private fun checkDraftSpelling(group: Company, node: ObjectNode) {
     val supplied = listOf(group.premise) + group.heroes.flatMap { listOfNotNull(it.character, it.skin) }
-    for (field in draftFields + neighbourFields + "pastAccount") {
+    for (field in draftFields + neighbourFields + ResidentRoles.fields + "pastAccount") {
         val mixed = mixedWord.findAll(node.path(field).asText())
         draftRequirement(mixed.all { m -> supplied.any { m.value in it } }, "MIXED_WORD:$field")
     }
@@ -78,7 +78,8 @@ private fun draftCast(objectNode: ObjectNode, world: Setting): SceneResidents {
     val needs = listOf("need", "secondNeed", "thirdNeed").take(people.size + 1)
     val goals = needs.map { comparable(objectNode, it).trimEnd('.', '!', '?', '…').trimEnd() }
     draftRequirement(goals.distinct().size == goals.size, "DUPLICATE_RESIDENT_NEED")
-    return SceneResidents(people)
+    val cast = SceneResidents(people)
+    return cast.copy(roles = ResidentRoles.parse(objectNode, cast.keys()))
 }
 
 private fun draftSetting(node: ObjectNode): Setting {
@@ -149,7 +150,7 @@ internal fun parseDistrict(group: Company, world: Setting, raw: String): Distric
         throw InvalidCampaignDraft("MALFORMED_JSON")
     }
     val required = setOf("place", "person", "need", "opening", "feet") + neighbourFields
-    draftRequirement(node.fieldNames().asSequence().toSet() - pastFields == required, "DISTRICT_FIELDS")
+    draftRequirement(node.fieldNames().asSequence().toSet() - pastFields - ResidentRoles.fields == required, "DISTRICT_FIELDS")
     draftRequirement(node.all { it.isTextual }, "TEXT_REQUIRED")
     val feet = node.remove("feet").textValue()
     draftRequirement(feet in (FEET_PER_MINUTE..3000 step FEET_PER_MINUTE).map(Int::toString), "INVALID_DISTANCE")

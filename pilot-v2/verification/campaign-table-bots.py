@@ -40,7 +40,8 @@ class Provider(BaseHTTPRequestHandler):
         self.server.calls.append(role)
         try:
             if role == "ARCHITECT":
-                answer = dict(place="Двор водомера", person="Эрн", need="Сверить отметки воды",
+                answer = dict(personRole='Смотритель водомера', secondRole="", thirdRole="",
+                              place="Двор водомера", person="Эрн", need="Сверить отметки воды",
                               opening="У водомера лежат мокрые верёвки.", central="Найти лодку", side="Осмотреть мельницу",
                               secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                               pastWitness="OPENING", pastHours="12", pastAccount="Вода поднялась на одну отметку.")

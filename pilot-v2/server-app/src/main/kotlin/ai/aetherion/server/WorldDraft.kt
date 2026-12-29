@@ -13,6 +13,7 @@ internal fun campaignDraft(
     audit: DraftAudit = DraftAudit.NONE,
 ): CampaignSessionV2 {
     val context = trialJson.valueToTree<ObjectNode>(group.architectGroup()).put("sceneResidents", true).put("placeMemory", true)
+        .put("residentRoles", true)
     if (editing != null) {
         require(editing.base.phase == CampaignPhase.DRAFT)
         context.set<ObjectNode>(
@@ -43,14 +44,14 @@ internal fun revise(state: CampaignSessionV2, cmd: CampaignCommand, director: St
         )
         CampaignVerb.ACCEPT -> state.copy(
             base = base.copy(phase = CampaignPhase.PLAY, previous = emptyList()),
-            residents = cast.copy(previous = emptyList()),
+            residents = cast.copy(previous = emptyList(), roles = ResidentRoles.of(cast.roles?.current.orEmpty())),
             placeHistory = state.placeHistory?.let { it.establish(FIRST_PLACE, 0, it.draft, cmd) },
         )
         CampaignVerb.UNDO -> {
             val last = requireNotNull(base.previous.lastOrNull())
             state.copy(
                 base = base.copy(story = Evening(last.group, last.world, emptyList()), previous = base.previous.dropLast(1)),
-                residents = SceneResidents(cast.previous.last(), cast.previous.dropLast(1)),
+                residents = SceneResidents(cast.previous.last(), cast.previous.dropLast(1), roles = cast.roles?.undo()),
                 placeHistory = state.placeHistory?.let { it.copy(draft = it.previous.last(), previous = it.previous.dropLast(1)) },
             )
         }
@@ -69,7 +70,10 @@ private fun editDraft(state: CampaignSessionV2, cmd: CampaignCommand, director: 
     if (base.phase != CampaignPhase.DRAFT) return edited
     return edited.copy(
         base = edited.base.copy(previous = base.previous + WorldDraft(group, base.story.world)),
-        residents = edited.residents.copy(previous = cast.previous + listOf(cast.neighbours)),
+        residents = edited.residents.copy(
+            previous = cast.previous + listOf(cast.neighbours),
+            roles = ResidentRoles.revise(cast, edited.residents),
+        ),
         placeHistory = if (state.placeHistory == null && edited.placeHistory == null) {
             null
         } else {

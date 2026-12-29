@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode
 
 /** Constrain only generated scene prose. Player input, saved names and protocol keys are not rewritten. */
 internal object LocalSceneLanguage {
-    private val DRAFT_PROSE = StoryRole.ARCHITECT.fields + listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
+    private val DRAFT_PROSE = StoryRole.ARCHITECT.fields +
+        listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed", "personRole", "secondRole", "thirdRole")
 
     fun constrain(role: StoryRole, field: String, data: JsonNode, schema: Map<String, Any>): Map<String, Any> {
         if ("enum" in schema || "pattern" in schema) return schema
@@ -18,6 +19,8 @@ internal object LocalSceneLanguage {
     }
 
     private fun locale(role: StoryRole, field: String, data: JsonNode) = when {
+        LocalResidentRolesStory.enabled(role, data) && LocalResidentRolesStory.isRoleField(field) ->
+            data.at("/worldTerms/locale").asText()
         field in DRAFT_PROSE && LocalPlaceHistoryStory.hasPast(role, data) -> data.at("/worldTerms/locale").asText()
         role == StoryRole.GM && field in setOf("reply", "development") -> voiceLocale(data)
         else -> ""

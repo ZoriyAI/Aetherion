@@ -44,6 +44,26 @@ def verify_resume(table, command):
     assert metrics(table.folder) == before, "replay called the model"
 
 
+def answer_addressee(table, number, command, log):
+    """These two scripted speakers can name a visible listener. Never auto-confirm an activity."""
+    view = table.view
+    if (number not in (4, 9) or not view.get("pending") or view.get("activity")
+            or (view.get("answer") or {}).get("kind") != "ASK"):
+        return command
+    names = [p["person"] for p in view["people"] if "садов" in p.get("role", "").casefold() and not p["down"]]
+    if not names:
+        return command
+    verify_resume(table, command)
+    name = names[0] if number == 4 else names[-1]
+    words = f"Обращаюсь к жителю по имени {name}. Хочу услышать только воспоминание, ничего не поручаю."
+    clarified = table.say(words)
+    print(json.dumps(dict(turn=number, clarification=True, seat=view["seat"], words=words,
+                          answer=table.view.get("answer"), revision=table.view["revision"]),
+                     ensure_ascii=False), file=log, flush=True)
+    assert table.view["decisions"] == view["decisions"]
+    return clarified
+
+
 def play(table):
     table.handoffs = 0
     heroes = [dict(seat=seat, character=name, basis="FIGHTER", skin=None)
@@ -64,6 +84,8 @@ def play(table):
             print(json.dumps(record, ensure_ascii=False), file=log, flush=True)
             print(number, seat, view["revision"], (view.get("answer") or {}).get("kind"), flush=True)
             assert view["decisions"] == {"p1": {"CENTRAL": "DECLINE"}}, "a personal refusal changed or spread"
+            command = answer_addressee(table, number, command, log)
+            view = table.view
             if view.get("plan"):
                 verify_resume(table, command)
                 command = table.step("ROLL")

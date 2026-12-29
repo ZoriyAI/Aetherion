@@ -123,7 +123,8 @@ class GardenProvider(d["Provider"]):
             context = json.loads(request["messages"][1]["content"])
             self.server.calls.append(role)
             if role == "ARCHITECT":
-                answer = dict(place="Питомник сухого плато", person="Ивена", need="Вырастить редкие саженцы",
+                answer = dict(personRole='Садовница', secondRole="", thirdRole="",
+                              place="Питомник сухого плато", person="Ивена", need="Вырастить редкие саженцы",
                               opening="Между грядками разложены садовые инструменты.", central="Осмотреть рассаду",
                               side="Поговорить о прививках", secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                               pastWitness="OPENING", pastHours="12", pastAccount="Ивена укрыла молодые побеги от ветра.")

@@ -122,6 +122,8 @@ internal fun CampaignSessionV2.validateWalk(choice: WalkChoice) {
     } else {
         require(choice.path.to == choice.destination && districtKey.matches(choice.destination) && choice.destination !in road.away)
         require(choice.draft.people.memories.isEmpty() && choice.draft.people.pending == null)
+        require(choice.draft.people.previous.isEmpty())
+        choice.draft.people.roles?.validate(choice.draft.people)
         SceneResidents.distinct(choice.draft.people.neighbours, choice.draft.setting(base.story.world))
     }
 }

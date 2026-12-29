@@ -1,4 +1,4 @@
-import {fact} from './campaign-forms.mjs';
+import {fact,personLabel} from './campaign-forms.mjs';
 const named = value => typeof value === 'string' && Boolean(value.trim());
 export const parleyDecision = (verb,input) => ['CONFIRM','CANCEL','CONTINUE'].includes(verb)
   && input && typeof input === 'object' && !Array.isArray(input) && Object.keys(input).length === 0;
@@ -19,7 +19,7 @@ export function parleyOffer(parent,env) {
   const proposal = client.view.parley;
   const vote = proposal.kind === 'TRUCE_VOTE';
   add(parent,'h3',t(vote ? 'parleyVote' : 'parleyInfluence'));
-  fact(parent,'person',proposal.person,env);
+  fact(parent,'person',personLabel(client.view,proposal.person),env);
   add(parent,'blockquote',proposal.words);
   add(parent,'p',t(proposal.ceasefire ? 'parleyCeasefire' : 'parleyRequest'));
   add(parent,'p',t(vote ? 'parleyVoteHelp' : 'parleyInfluenceHelp')).id = 'parley-help';
