@@ -1,6 +1,7 @@
 """Verify a real Pilot distribution, CPU embeddings and sqlite-vec with a local recording story port."""
 import json
 import os
+import runpy
 from pathlib import Path
 import shlex
 import shutil
@@ -12,6 +13,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+witness_source = runpy.run_path(str(Path(__file__).with_name("campaign-group.py")))["witness_source"]
 HOME = Path(sys.argv[1]).resolve(strict=True)
 ROOT = Path(tempfile.mkdtemp(prefix="aetherion-recall-"))
 print("Retained isolated campaigns", ROOT, flush=True)
@@ -31,18 +33,21 @@ class Story(BaseHTTPRequestHandler):
         assert self.path == "/v1/chat/completions"
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         seen.append(context := json.loads(request["messages"][1]["content"]))
-        if request["response_format"]["json_schema"]["name"] == "ARCHITECT":
+        schema = request["response_format"]["json_schema"]
+        if schema["name"] == "ARCHITECT":
             result = dict(personRole='Путешественница', secondRole="", thirdRole="",
                           place="Порт", person="Лия", need="Дорога", opening="Туман", central="Маяк", side="Мост",
                           secondPerson="", secondNeed="", thirdPerson="", thirdNeed="",
                           pastWitness="OPENING", pastHours="12", pastAccount="Я видела туман над водой.")
+        elif schema["name"] == "ACCOUNT_REVIEW":
+            result = witness_source(context, schema, context["current"])
         elif context["current"]["kind"] == "QUESTION":
             result = dict(kind="ANSWER", reply="Смотрим журнал.", development="")
         else:
             # Record a distinct consequence from the world rather than echoing the player's line.
             reply = confirmation if context["current"]["words"] == agreement else "Вокруг тихо."
             result = dict(kind="SCENE", reply=reply, development="Время идёт.")
-        result = {key: result[key] for key in request["response_format"]["json_schema"]["schema"]["properties"]}
+        result = {key: result[key] for key in schema["schema"]["properties"]}
         output = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         self.send_response(200)
         self.end_headers()
