@@ -31,7 +31,7 @@ for(const [value,words] of [[0,'ноль'],[1,'один'],[2,'два'],[9,'де�
     const view=reaction(value),before=structuredClone(view),publicText=sharedNarration(view,'RU');
     assert.ok(publicText.endsWith(`— ${value}.`));
     const sent=await spoken(t,view);
-    assert.deepEqual(sent,{text:publicText.replace(`— ${value}.`,`— ${words}.`),locale:'ru-RU',speaker:'gm'});
+    assert.deepEqual(sent,{text:`Адское возмездие. Бросок на спасение не удался. Урон огнём — ${words}.`,locale:'ru-RU',speaker:'gm'});
     assert.deepEqual(view,before);assert.equal(sharedNarration(view,'RU'),publicText);
   });
 }
@@ -68,9 +68,17 @@ test('only emitted combat totals change; names, private dice and success/miss pr
     assert.deepEqual(view,before);
   }
   const saved=reaction(3);saved.battle.rebukeResult.success=true;
-  assert.ok((await spoken(t,saved)).text.endsWith('Половина урона огнём — три.'));
+  assert.ok((await spoken(t,saved)).text.endsWith('Бросок на спасение удался. Урон от огня снижен вдвое. Итого — три.'));
   const automatic=reaction(9);automatic.battle.rebukeResult.automaticFailure=true;
-  assert.match((await spoken(t,automatic,undefined,{'x-voice-variant':'second'})).text,/автоматически провалила спасбросок\. Урон огнём — девять\.$/);
+  assert.match((await spoken(t,automatic,undefined,{'x-voice-variant':'second'})).text,/Автоматический провал броска на спасение\. Урон огнём — девять\.$/);
+});
+
+test('pronunciation preserves the chosen world and the visible action description',async t=>{
+  const view=actionView('spell:hellish-rebuke',reaction(8).battle);
+  view.battle.rebukeResult.success=true;
+  const result=await spoken(t,view);
+  assert.equal(result.text,'Девятый луч 9. Золотой свет пробивается сквозь туман. Бросок на спасение удался. Урон от огня снижен вдвое. Итого — восемь.');
+  assert.ok(sharedNarration(view,'RU').endsWith('Цель прошла спасбросок. Половина урона огнём — 8.'));
 });
 
 test('malformed, pending and stale combat results still expose no narration',()=>{

@@ -42,7 +42,20 @@ function russianCombatSpeech(view,text) {
   const battle=view.battle;
   const values=match[1].includes('Восстановлено')?[battle?.healed]:[battle?.damage,battle?.rebukeResult?.damage];
   if(!Number.isSafeInteger(value) || !values.includes(value))return text;
-  return text.slice(0,match.index)+match[1]+combatNumberWords(value)+'.';
+  const words=combatNumberWords(value);
+  const prefix=text.slice(0,match.index);
+  // The compact rule term is hard to distinguish in local speech. Expand only
+  // the formatter's final result, retaining the world's own name and description.
+  if(battle?.rebukeResult?.damage===value) {
+    const save=/ Цель (прошла|автоматически провалила|провалила) спасбросок\.$/u.exec(prefix);
+    if(save) {
+      const opening=prefix.slice(0,save.index);
+      if(save[1]==='прошла')return opening+' Бросок на спасение удался. Урон от огня снижен вдвое. Итого — '+words+'.';
+      const failure=save[1]==='провалила'?'Бросок на спасение не удался.':'Автоматический провал броска на спасение.';
+      return opening+' '+failure+' Урон огнём — '+words+'.';
+    }
+  }
+  return prefix+match[1]+words+'.';
 }
 
 // A finale may contain several long scenes. Never truncate a speaker's last scene.

@@ -303,23 +303,41 @@ test('ambiguity about a requested source cannot turn silently into an original',
   const value=await render(token,req('По книге «Город медных струн», как у автора.'),signal());
   assert.equal(value.mode,'clarify');assert.equal(plans,1);
 });
-test('an optional patron cannot demand service from a player in the role description',async()=>{
+for(const [locale,offer,forced] of [
+  ['RU','Покровитель дарует силу в обмен на службу у маяка.',true],
+  ['RU','Покровитель дарует силу в обмен на преданность тайне.',true],
+  ['RU','Покровитель открывает тайны в обмен на безоговорочную преданность хранителю.',true],
+  ['EN','The patron offers magic in return for unquestioning devotion to the keeper.',true],
+  ['RU','Покровитель дарует силу в обмен на вашу безоговорочную вечную преданность.',true],
+  ['EN','A patron gives power in return for your own freely sworn lifelong devotion.',true],
+  ['EN','Some sailors seek magic in return for devotion. Your gift is freely given.',false],
+  ['RU','Другие получают силу в обмен на преданность хранителю. Вы изучаете знаки без сделки.',false],
+  ['RU','Другие требуют от вас силу в обмен на преданность хранителю.',true],
+  ['EN','Your pact teaches you to read signals from the reef lights.',false],
+  ['RU','В гавани рассказывают о преданности моряков. Здесь можно научиться подавать сигналы огнём.',false],
+])test('the patron can offer powers without imposing a price — '+offer,async()=>{
+  const ru=locale==='RU';
+  const fix=ru?'По огням на рифах вы учились читать сигналы судов.':'The reef lights help you read ship signals.';
   let repaired=0;
   const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
     fetcher:async(_url,init)=>{
       const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
-      if(schema.properties.setting)return finish({sources:[],setting:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
+      if(schema.properties.setting)return finish({sources:[],setting:!ru?{world:'Sea',era:'Open era',principles:['Residents learn to sail.'],peoples:['Local sailor'],origins:[{life:'A resident could study with a mentor.',example:'Use your training when meeting a traveller.',background:'SAGE'}]}:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
       if(schema.properties.corrections)return finish({corrections:[]});
       if(schema.properties.roles.required.length===1) {
         assert.deepEqual(schema.properties.roles.required,['WARLOCK']);
         assert.deepEqual(schema.properties.roles.properties.WARLOCK.required,['hook']);
-        repaired++;return finish({roles:{WARLOCK:{hook:'По огням на рифах вы учились читать сигналы судов.'}},names:{}});
+        repaired++;return finish({roles:{WARLOCK:{hook:fix}},names:{}});
       }
-      const raw=candidate();raw.roles.WARLOCK.hook='Покровитель дарует силу в обмен на службу у маяка.';
+      const raw=ru?candidate():{
+        roles:Object.fromEntries(bylinaRoles('EN').map(({basis,title,path,hook})=>[basis,{title,path,hook}])),
+        names:Object.fromEntries(keys.map(key=>[key,key==='spell:hellish-rebuke'?'Ember Reprisal':bylinaNames('EN')[key]])),
+      };
+      raw.roles.WARLOCK.hook=offer;
       return finish(raw);
     }});
-  const value=await render(token,req('Наш собственный мир'),signal());
-  assert.equal(repaired,1);assert.match(value.roles.find(r=>r.basis==='WARLOCK').hook,/огням/iu);
+  const value=await render(token,req(ru?'Наш собственный мир':'Our own world',locale),signal());
+  assert.equal(repaired,Number(forced));assert.equal(value.roles.find(r=>r.basis==='WARLOCK').hook,forced?fix:offer);
 });
 
 for(const locale of ['RU','EN'])test(locale+' new reaction vocabulary carries its effect and repairs a changed damage type',async()=>{

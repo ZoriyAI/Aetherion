@@ -81,7 +81,7 @@ internal class CampaignFreeVoiceTest : CampaignPartyFixture() {
     )
 
     @Test
-    fun repairRetainsProjectedVocabularyAndLatestPublicExchangeWithoutPrivateQuestion() {
+    fun repairRetainsProjectedVocabularyAndPublicRepliesWithoutPrivateQuestion() {
         val company = companyForRepair()
         send(CampaignVerb.CREATE, company)
         send(CampaignVerb.ACCEPT)
@@ -107,7 +107,7 @@ internal class CampaignFreeVoiceTest : CampaignPartyFixture() {
         assertFalse(repair.at("/group/worldTerms/names").has("ARCANA"))
         assertEquals("origin-1", repair.at("/group/heroes/0/originId").asText())
         assertEquals(trialJson.valueToTree<JsonNode>(company.worldTerms?.setting), repair.at("/group/worldTerms/setting"))
-        assertEquals(original.path("recent").last(), repair.path("recent").single())
+        assertEquals(original.path("recent"), repair.path("recent"))
         assertEquals(public.development, repair.at("/recent/0/gm/development").asText())
         assertEquals(original.path("playerIntentions"), repair.path("playerIntentions"))
         assertEquals("Я хочу сделать место доступным всем.", repair.at("/playerIntentions/0/words").asText())

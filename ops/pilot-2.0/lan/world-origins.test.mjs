@@ -238,3 +238,33 @@ test('a foreign fragment anywhere in generated setting text must be rewritten be
     });
   }
 });
+
+for(const stop of ['player','final deadline'])test('only validated worlds get final illustration time, stopped by '+stop,async t=>{
+  const clocks=new Map();
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const controller=new AbortController();clocks.set(ms,controller);
+    return controller.signal;
+  });
+  const user=new AbortController();
+  let late=false,visited=false,lastSignal;
+  const run=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),
+    includeAppearances:true,env:{AETHERION_WORLD_SOURCES:'off'},
+    fetcher:async(_url,init)=>{
+      if(late) {
+        visited=true;lastSignal=init.signal;
+        (stop==='player'?user:clocks.get(330000)).abort();
+        init.signal.throwIfAborted();
+        throw Error('CANCEL_IGNORED');
+      }
+      const properties=JSON.parse(init.body).response_format.json_schema.schema.properties;
+      return finish(properties.setting?{sources:[],setting:setting()}:properties.corrections?{corrections:[]}:candidate());
+    }});
+  await assert.rejects(run(token,request('RU'),user.signal,event=>{
+    if(event.stage==='APPEARANCES') {
+      late=true;
+      clocks.get(210000).abort();
+    }
+  }),{name:'AbortError'});
+  assert.ok(visited,'the first deadline cannot discard an accepted setting during final wording');
+  assert.ok(lastSignal.aborted);
+});

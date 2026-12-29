@@ -170,6 +170,7 @@ private fun orderedContext(role: StoryRole, data: JsonNode, original: String): S
     if (!currentLast(role, data)) return original
     if (role == StoryRole.GM) {
         data.moveToEnd("continuity")
+        data.moveToEnd("reportedSpeech")
         data.moveToEnd("accountFocus")
     }
     data.moveToEnd("current")

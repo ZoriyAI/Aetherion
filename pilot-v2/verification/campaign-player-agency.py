@@ -62,6 +62,8 @@ class Provider(BaseHTTPRequestHandler):
                 else:
                     first = self.server.context
                     expected = {key: value for key, value in first.items() if key not in ("group", "recent")}
+                    if first["recent"]:
+                        expected["recent"] = first["recent"]
                     expected["premise"] = first["group"]["premise"]
                     expected["consequences"] = [row["gm"]["development"] for row in first["recent"]]
                     expected["worldResponseOnly"] = True

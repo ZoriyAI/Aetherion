@@ -70,6 +70,11 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
         val focus = data.putObject("accountFocus")
         if (latest == null) {
             focus.put("status", "REPORT")
+            // The report can be untrue. That it was said is still part of the public scene.
+            val speech = data.putArray("reportedSpeech")
+            for (entry in labels.filterValues { it == Status.REPORT }.keys) {
+                speech.addObject().put("position", entry.position).put("reply", entry.reply)
+            }
         } else {
             if (check.purpose == "RESUME") data.put("resumeAccount", true)
             focus.put("status", labels.getValue(latest).name)

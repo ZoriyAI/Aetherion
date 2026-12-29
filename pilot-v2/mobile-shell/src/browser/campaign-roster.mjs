@@ -206,12 +206,15 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     values.rosterManual=false; values.rosterModelReady=false;
     values.rosterReady=true;values.rosterPremise=selectedPremise;values.rosterLocale=locale;
     fillHeroes(values,seats,[],locale);redraw();
-    const timer = setTimeout(() => { controller.abort(); },225000);
+    // Both timers start together. Only the final wording pass may use the extra time.
+    const openingTimer=setTimeout(()=>controller.abort(),225000);
+    const overallTimer=setTimeout(()=>controller.abort(),345000);
     try {
       const response = await client.fetcher('/api/architect/roles',{method:'POST',headers:{'Content-Type':'application/json','X-Preview':'1','Accept':'application/x-ndjson'},
         body:JSON.stringify({premise:selectedPremise,locale:selectedLocale,...(original===true?{original:true}:values.sourceKind?{sourceKind:values.sourceKind}:{})}),signal:controller.signal});
       const result = await readPreview(response,event=>{
         if(generation===runtime.generation) {
+          if(event.stage==='APPEARANCES')clearTimeout(openingTimer);
           runtime.latest=event;runtime.update?.(event);
           if(runtime.inline)runtime.inline.textContent=text.waiting+(event.count?' · '+event.count:'');
         }
@@ -238,7 +241,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     } catch (error) {
       if (generation === runtime.generation) {runtime.failed=true;runtime.failureCode=error.message;values.rosterSourceStatus='offline';}
     } finally {
-      clearTimeout(timer);
+      clearTimeout(openingTimer);clearTimeout(overallTimer);
       if (generation === runtime.generation) { runtime.busy=false; redraw(); }
     }
   }

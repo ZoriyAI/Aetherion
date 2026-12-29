@@ -281,3 +281,31 @@ test('unresolved source is not a confirmed campaign and explicit original is a f
   assert.equal(named(ctx.root,'p1basis'),undefined);await click(ctx,'original');
   assert.equal(calls[1].original,true);assert.equal(named(ctx.root,'p1basis').value,'WIZARD');
 });
+
+for(const finalStage of [false,true])test('phone deadline after '+(finalStage?'description work':'a stalled opening'),async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let signal,body;
+  const ctx=context('EN',false,async(_url,options)=>{
+    signal=options.signal;
+    return new Response(new ReadableStream({start(out){body=out;}}),{headers:{'Content-Type':'application/x-ndjson'}});
+  });
+  change(named(ctx.root,'premise'),'The clouds carry a city');
+  const pending=click(ctx,'explore');
+  const frame=stage=>body.enqueue(new TextEncoder().encode(JSON.stringify({stage})+'\n'));
+  frame('HEROES');
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(200000);
+  if(finalStage)frame('APPEARANCES');
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(25000);
+  assert.equal(signal.aborted,!finalStage);
+  if(finalStage) {
+    frame('APPEARANCES');
+    await new Promise(resolve=>setImmediate(resolve));
+    t.mock.timers.tick(120000);
+    assert.ok(signal.aborted,'a repeated progress frame must never extend the total budget');
+  }
+  body.close();
+  await pending;
+  assert.equal(ctx.state.creation.worldTerms,undefined);
+});
