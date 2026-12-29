@@ -2768,6 +2768,8 @@ pilot-v2/verification/spell-concentration.py,Воспроизводимые сц
 pilot-v2/verification/srd521_facts.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/stage2-graph.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/surge-support.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/test_campaign_fingerprint.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/test_campaign_translation.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/tests/test_campaign_history_snapshot.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/ue-locale/README-RU.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/ue-locale/prepare.py,Воспроизводимые сценарии и проверки поставки

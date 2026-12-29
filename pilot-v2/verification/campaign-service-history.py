@@ -22,8 +22,17 @@ spec.loader.exec_module(tides)
 NAMES = ("Мира", "Дара", "Ина", "Тала", "Сава", "Лада")
 
 def fingerprint(folder):
-    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("campaign.sqlite*")
-            if p.is_file() and not p.name.endswith("-shm")}
+    """SQLite may create or retire a frame-less WAL when the last reader closes."""
+    result = {}
+    for path in folder.glob("campaign.sqlite*"):
+        if not path.is_file() or path.name == "campaign.sqlite-shm":
+            continue
+        data = path.read_bytes()
+        if path.name == "campaign.sqlite-wal" and not data:
+            continue
+        result[path.name] = hashlib.sha256(data).hexdigest()
+    return result
+
 
 def respond(model, role, context, schema=None):
     if role == "ACTIVITY" and context["current"] == model.words:
@@ -77,12 +86,13 @@ class History(tides.Tides):
         return data
 
     def read_only(self, payload, status=200):
-        # The first read-only SQLite connection can itself create a zero-byte WAL.
-        # Open the observer before hashing, then check both the main file and WAL across the JVM call.
         state = tides.stored(self.folder)
         before, calls = fingerprint(self.folder), list(self.model.calls)
         data = self.call(payload, status)
-        assert fingerprint(self.folder) == before and tides.stored(self.folder) == state, "Read changed SQLite"
+        after = fingerprint(self.folder)
+        changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+        assert not changed, f"Read changed SQLite files: {changed}"
+        assert tides.stored(self.folder) == state, "Read changed the event trail or campaign snapshot"
         assert self.model.calls == calls, "Read called a model"
         self.reads.append(dict(request=payload, status=status, databaseSha256=before, modelCalls=0))
         return data

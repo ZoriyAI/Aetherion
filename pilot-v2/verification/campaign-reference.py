@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import sqlite3
 import sys
 import threading
@@ -76,6 +77,13 @@ def bare(reply):
     return dict(reply, view=view)
 
 
+def rendered_translation(language, name, description):
+    """The RU card localizes only standalone dice notation. Compare every other character exactly."""
+    if language == "ru":
+        description = re.sub(r"\b([0-9]*)d([0-9]+)\b", r"\g<1>к\g<2>", description)
+    return name, description
+
+
 def cards(p, reply):
     view = reply["view"]
     rows = view.get("referenceCards")
@@ -99,7 +107,9 @@ def cards(p, reply):
                                     "JOIN language l ON l.id=t.language_id "
                                     "WHERE p.revision_id=(SELECT id FROM source_revision) "
                                     "AND p.catalog_key=? AND l.code=?", (row["id"], language.upper())).fetchall()
-                assert actual == [(text["name"], text["description"])], "Text differs from pinned translation"
+                assert len(actual) == 1, (row["id"], language, "Missing or ambiguous translation")
+                expected = rendered_translation(language, *actual[0])
+                assert expected == (text["name"], text["description"]), (row["id"], language, "Text differs from pinned translation")
 
 
 def setup(p):
