@@ -28,7 +28,6 @@ internal data class SceneResidents(
     val previous: List<List<Neighbour>> = emptyList(),
     val memories: Map<ResidentKey, ResidentMemory> = emptyMap(),
     val pending: ResidentKey? = null,
-    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     val roles: ResidentRoles? = null,
 ) {
     fun keys() = ResidentKey.entries.take(1 + neighbours.size)

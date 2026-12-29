@@ -31,7 +31,7 @@ def respond(model, role, context):
         return dict(kind=kind, reply=reply)
     if role == "ARCHITECT" and context.get("placeReturn"):
         assert context["place"] == "Площадь"
-        assert context["returnResidents"] == {"OPENING": dict(person="Эрн", need="Сверить список лодок")}
+        assert context["returnResidents"] == tides.RETURN_RESIDENTS
         return dict(witness="OPENING", change="Эрн повесил новый лист у доски.", opportunity="Можно прочесть новый лист.")
     return history.respond(model, role, context)
 

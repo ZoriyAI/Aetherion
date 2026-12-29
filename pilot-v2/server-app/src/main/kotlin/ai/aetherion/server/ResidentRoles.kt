@@ -54,10 +54,12 @@ internal data class ResidentRoles(val current: Map<ResidentKey, String>, val pre
     }
 }
 
-/** Only the known scene slots of old snapshots receive a null constructor argument. Never modify event bytes. */
-internal fun ObjectNode.completeResidentRoles() {
+/** Keep strict records round-trippable. Only persisted snapshots omit null roles for historical hashes. */
+internal fun ObjectNode.residentRoleFields(encode: Boolean) {
     fun complete(node: com.fasterxml.jackson.databind.JsonNode) {
-        if (node is ObjectNode && !node.has("roles")) node.putNull("roles")
+        if (node !is ObjectNode) return
+        if (encode && node.path("roles").isNull) node.remove("roles")
+        if (!encode && !node.has("roles")) node.putNull("roles")
     }
     complete(path("residents"))
     path("journey").path("away").forEach { complete(it.path("people")) }

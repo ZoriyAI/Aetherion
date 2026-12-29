@@ -32,6 +32,10 @@ HIRE_PERSON, HIRE_WORK, HIRE_ASSET = "Мира", "Перевозить пасс�
 ORDINARY_WITNESS_QUESTIONS = (HIRE_QUESTION, "Ян, что ты знаешь о помощи у двора?", "Эрн, что ты знаешь о помощи у двора?")
 
 
+RETURN_RESIDENTS = {"OPENING": dict(person="Эрн", need="Сверить список лодок", id="resident:opening",
+                                    role="Городской учётчик лодок")}
+
+
 def respond(role, context, schema=None):
     encoded = json.dumps(context, ensure_ascii=False)
     assert all(account not in encoded for account in (OPENING_ACCOUNT, MARKET_ACCOUNT)), "Private witness account leaked to model"
@@ -62,7 +66,7 @@ def respond(role, context, schema=None):
             assert set(context) == {"placeReturn", "place", "opening", "elapsedMinutes", "returnResidents", "priorChange"}
             assert context["place"] == "Площадь" and context["opening"] == "У городской доски стоит Эрн."
             assert type(context["elapsedMinutes"]) is int and context["elapsedMinutes"] >= 66
-            assert context["returnResidents"] == {"OPENING": {"person": "Эрн", "need": "Сверить список лодок"}}
+            assert context["returnResidents"] == RETURN_RESIDENTS
             assert context["priorChange"] == ""
             return dict(witness="OPENING", change=RETURN_CHANGE, opportunity=RETURN_OPPORTUNITY)
         past = (dict(pastWitness="OPENING", pastHours="12", pastAccount=MARKET_ACCOUNT if context.get("localPassage") else OPENING_ACCOUNT)

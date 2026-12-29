@@ -51,7 +51,7 @@ internal object CampaignDelta {
         if (!tree.has("spells")) tree.putObject("spells")
         tree.completeRestWindow()
         tree.levelGainFields()
-        tree.completeResidentRoles()
+        tree.residentRoleFields(encode = false)
         tree.influenceFields(encode = false)
         tree.purchasePositions(encode = false)
         tree.sheetNames(encode = false)
@@ -69,7 +69,7 @@ internal object CampaignDelta {
         if (!complete.has("training")) complete.putObject("training")
         complete.completeRestWindow()
         complete.levelGainFields()
-        complete.completeResidentRoles()
+        complete.residentRoleFields(encode = false)
         complete.influenceFields(encode = false)
         complete.purchasePositions(encode = false)
         complete.sheetNames(encode = false)
@@ -143,8 +143,10 @@ internal object CampaignDelta {
     }
 }
 
-private fun snapshotTree(state: CampaignSessionV2): ObjectNode =
-    trialJson.valueToTree<ObjectNode>(state).apply { rageClocks(encode = true) }
+private fun snapshotTree(state: CampaignSessionV2): ObjectNode = trialJson.valueToTree<ObjectNode>(state).apply {
+    rageClocks(encode = true)
+    residentRoleFields(encode = true)
+}
 
 // Optional fields added in v5 are absent from v4 history hashes. Keep the strict snapshot codec.
 private fun campaignTree(state: CampaignSessionV2?): ObjectNode {
