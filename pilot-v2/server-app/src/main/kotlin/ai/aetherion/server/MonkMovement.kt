@@ -1,10 +1,12 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.rules.MonkFocus
 import ai.aetherion.rules.Pool
 
+/** Read the class entitlement from [MonkFocus] independently of any movement or strike options. */
 internal val CharacterSheet.focusLimit: Int?
-    get() = bonusMovement?.maximumFocus?.takeIf { it > 0 }
+    get() = if (basis == ClassBasis.MONK) MonkFocus(level).maximum.takeIf { it > 0 } else null
 
 /** Old journals have no unspent counter. Display the entitlement without rewriting the actor at read time. */
 internal fun ActorRuntimeState.withFocusCounter(sheet: CharacterSheet): ActorRuntimeState {

@@ -1311,6 +1311,7 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/LightAdditionalAttackRule
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/LongRest.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/LongRestBenefits.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/LongRestTypes.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/MonkFocus.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/MonkStrikes.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/Passage.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/PassageEngine.kt,Детерминированные игровые правила и расчёты
@@ -1374,6 +1375,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/LongRestFixture.kt,Дет
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/LongRestInterruptionTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/LongRestResourcesTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/LongRestTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/MonkFocusContinuityTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/MonkStrikesCostTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/MonkStrikesDamageTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/MonkStrikesValidationTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1743,6 +1745,7 @@ pilot-v2/mobile-shell/src/browser/campaign-fact-words.mjs,Клиент обще�
 pilot-v2/mobile-shell/src/browser/campaign-finale-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-finale-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-finale.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-focus-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-forms.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-gear-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-gear-words.mjs,Клиент общего телефона и его проверки
@@ -1854,6 +1857,7 @@ pilot-v2/mobile-shell/test/campaign-fact-log.test.mjs,Клиент общего 
 pilot-v2/mobile-shell/test/campaign-finale-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-finale.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-first-speech-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-focus.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gear-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gear.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gender.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2291,6 +2295,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMagicMissileTest
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMartialOpportunityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMasteryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignModelFaultBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMonkFocusContinuityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMonkMovementTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMonkStrikeFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMonkStrikeTest.kt,Сервер кампаний и обработка игровых команд · тест

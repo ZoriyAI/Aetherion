@@ -13,8 +13,8 @@ enum class MonkCost { ACTION, BONUS, FLURRY, FOLLOW }
 
 /** SRD 5.2.1 pp50–51. Supply Monk level and the server-verified Martial Arts equipment eligibility. */
 class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
-    val maximumFocus = if (level.value >= 2) level.value else 0
-    private val focus = Resource(Pool.FOCUS)
+    private val focus = MonkFocus(level)
+    val maximumFocus get() = focus.maximum
     private val bonus = Resource(Pool.BONUS_ACTION)
     private val martialDie = DieSides(
         when (level.value) {
@@ -40,7 +40,7 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
         if ((unit.resources[bonus]?.left ?: 0) == 0) return emptySet()
         return buildSet {
             if (martialArts) add(MonkCost.BONUS)
-            if (maximumFocus > 0 && focusUses(unit).left > 0) add(MonkCost.FLURRY)
+            if (focus.canSpend(unit)) add(MonkCost.FLURRY)
         }
     }
 
@@ -49,11 +49,7 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
         if (cost == MonkCost.ACTION) return combat.spendNonMagicAction(state, trigger)
         if (cost == MonkCost.FOLLOW) return state
         val unit = state.fighters.getValue(actor)
-        val funded = if (cost == MonkCost.FLURRY) {
-            unit.copy(resources = unit.resources + (focus to focusUses(unit))).adjust(focus, 1, true)
-        } else {
-            unit
-        }
+        val funded = if (cost == MonkCost.FLURRY) focus.spendOne(unit) else unit
         return combat.apply(state.replace(funded), trigger.copy(target = actor), Effect.SpendResource(bonus))
     }
 
@@ -75,12 +71,6 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
             twoHandedStrike = null,
             attackAbility = if (useDexterity) CheckAbility.DEX else CheckAbility.STR,
         )
-    }
-
-    private fun focusUses(unit: Combatant): Counter {
-        val stored = unit.resources[focus] ?: return Counter(maximumFocus, maximumFocus)
-        require(stored.maximum == maximumFocus)
-        return stored
     }
 }
 

@@ -10,7 +10,8 @@ permissions:
 jobs:
   application:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Cold JVM checks alone took 18 minutes before both distribution tests.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: pilot-v2

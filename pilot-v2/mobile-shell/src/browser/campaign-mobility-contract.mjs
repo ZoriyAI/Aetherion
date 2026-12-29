@@ -1,15 +1,10 @@
 // ADR-0096: validate server-owned Bonus Action movement and optional Focus stock.
+import {focusStock} from './campaign-focus-contract.mjs';
 export const mobilityOrders=['CUNNING_DASH','CUNNING_DISENGAGE','PATIENT_DEFENSE','PATIENT_DEFENSE_FOCUS','STEP_OF_WIND','STEP_OF_WIND_FOCUS'];
 const exact=(value,keys)=>value && typeof value==='object' && !Array.isArray(value) && Object.keys(value).sort().join(',')===keys;
-const stock=view=>Array.isArray(view.runtime?.resources)?view.runtime.resources.filter(pool=>pool.pool==='FOCUS'):[];
 const basis=view=>view.company?.heroes?.find(hero=>hero.seat===view.seat)?.basis;
 function eligible(view,kind) {
   return view?.phase==='PLAY' && view.sheet && basis(view)===kind && Number.isSafeInteger(view.growth?.level) && view.growth.level>=2;
-}
-function focusStock(view) {
-  const pools=stock(view);
-  return pools.length<=1 && pools.every(pool=>eligible(view,'MONK') && exact(pool,'left,maximum,pool')
-    && pool.maximum===view.growth.level && Number.isSafeInteger(pool.left) && pool.left>=0 && pool.left<=pool.maximum);
 }
 function bonusStock(view,left) {
   const pools=Array.isArray(view.runtime?.resources)?view.runtime.resources.filter(pool=>pool.pool==='BONUS_ACTION'):[];
@@ -31,7 +26,7 @@ export function mobilityDecision(view,verb,input) {
   if(!exact(input,'order') || !Array.isArray(view?.runtime?.resources) || !ordinaryTurn(view) || !focusStock(view) || !view.battle.legal.includes(input.order)
     || !eligible(view,input.order.startsWith('CUNNING_')?'ROGUE':'MONK')) return false;
   return bonusStock(view,1)
-    && (!input.order.endsWith('_FOCUS') || stock(view).length===1 && stock(view)[0].left>0);
+    && (!input.order.endsWith('_FOCUS') || focusStock(view,'available'));
 }
 export function validateMobilityView(view) {
   if(!focusStock(view)) throw Error('INVALID_RESPONSE');
@@ -39,7 +34,7 @@ export function validateMobilityView(view) {
     if(mobilityOrders.includes(order) && !mobilityDecision(view,'BATTLE',{order})) throw Error('INVALID_RESPONSE');
   }
   if(view.battle?.jumpDoubled===true && (!eligible(view,'MONK') || view.battle.disengaged!==true
-    || stock(view).length!==1 || stock(view)[0].left>=stock(view)[0].maximum || !bonusStock(view,0))) throw Error('INVALID_RESPONSE');
+    || !focusStock(view,'spent') || !bonusStock(view,0))) throw Error('INVALID_RESPONSE');
   for(const key of ['jumpDoubled','disengaged']) {
     const battle=view.battle;
     if(battle && Object.hasOwn(battle,key) && (battle[key]!==true || !ordinaryTurn(view)

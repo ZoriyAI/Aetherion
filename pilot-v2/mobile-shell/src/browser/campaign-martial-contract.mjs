@@ -1,4 +1,5 @@
 // ADR-0097: exact choices; equipment and weapon eligibility remain server-owned.
+import {focusStock} from './campaign-focus-contract.mjs';
 const keyPattern=/^(ART_(?:STR_DIE|DEX_(?:FIXED|DIE)|WEAPON_(?:STR|DEX)(?:_DIE)?(?:_2H)?)|(?:BONUS|FLURRY|FOLLOW)_(?:STR|DEX)_(?:FIXED|DIE))$/;
 export function martialKey(key) { return typeof key==='string' && keyPattern.test(key); }
 export function martialOrder(order) {
@@ -11,13 +12,6 @@ const exact=(value,keys)=>value && typeof value==='object' && !Array.isArray(val
 function stock(view,pool,left) {
   const values=view.runtime?.resources?.filter(item=>item.pool===pool) ?? [];
   return values.length===1 && exact(values[0],'left,maximum,pool') && values[0].maximum===1 && values[0].left===left;
-}
-function focus(view,spent=false) {
-  const values=view.runtime?.resources?.filter(item=>item.pool==='FOCUS') ?? [];
-  return view.growth.level>=2 && values.length===1 && exact(values[0],'left,maximum,pool')
-    && values[0].maximum===view.growth.level && Number.isSafeInteger(values[0].left)
-    && values[0].left>=0 && values[0].left<=values[0].maximum
-    && (spent ? values[0].left<values[0].maximum : values[0].left>0);
 }
 function actor(view) {
   const runtime=view?.runtime,battle=view?.battle;
@@ -33,7 +27,7 @@ function actor(view) {
 }
 function ordinary(view) { return actor(view) && !view.battle.reaction && view.battle.legal.includes('END_TURN')
   && (!view.battle.members || view.battle.acting===view.seat); }
-function remaining(view) { return ordinary(view) && view.battle.flurryRemaining===1 && stock(view,'BONUS_ACTION',0) && focus(view,true); }
+function remaining(view) { return ordinary(view) && view.battle.flurryRemaining===1 && stock(view,'BONUS_ACTION',0) && focusStock(view,'spent'); }
 export function martialFeatureInput(_verb,input) {
   return ['MARTIAL_ARTS','FLURRY_OF_BLOWS'].every(key=>!Object.hasOwn(input?.featureNames??{},key));
 }
@@ -49,7 +43,7 @@ export function martialDecision(view,verb,input) {
   if(split>=0 && !view.battle.members.some(member=>member.id===order.slice(split+1) && !member.down && member.id!==view.seat)) return false;
   if(key.startsWith('ART_')) return stock(view,'ACTION',1);
   if(key.startsWith('FOLLOW_')) return remaining(view);
-  return stock(view,'BONUS_ACTION',1) && (key.startsWith('BONUS_') || focus(view));
+  return stock(view,'BONUS_ACTION',1) && (key.startsWith('BONUS_') || focusStock(view,'available'));
 }
 export function validateMartialView(view) {
   if(!martialFeatureInput(null,view) || Array.isArray(view.featureOptions) && view.featureOptions.some(key=>['MARTIAL_ARTS','FLURRY_OF_BLOWS'].includes(key)))throw Error('INVALID_RESPONSE');

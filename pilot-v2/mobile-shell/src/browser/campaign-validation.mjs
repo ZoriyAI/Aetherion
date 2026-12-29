@@ -130,6 +130,8 @@ export function validateCampaignView(view) {
     throw Error('INVALID_RESPONSE');
   }
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
+  // Validate arrays and counter entries before class features inspect or filter them.
+  if (view.phase === 'PLAY') validateRuntimeView(view);
   validateRageView(view); validateRecklessView(view);
   validateBardicView(view);
   validateArcaneView(view);
@@ -188,7 +190,6 @@ function validateContent(view) {
   if (['place','person','need','opening','central','side'].some(key => typeof world[key] !== 'string')) throw Error('INVALID_RESPONSE');
   if (view.phase === 'DRAFT') return;
   if (!Array.isArray(view.recent) || !view.decisions || typeof view.decisions !== 'object') throw Error('INVALID_RESPONSE');
-  validateRuntimeView(view);
   validateWindView(view);
   validateWeaponView(view);
   if (view.answer) validateNarration(view.answer);

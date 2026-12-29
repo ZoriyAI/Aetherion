@@ -14,8 +14,8 @@ enum class BonusMotion(val disengages: Boolean) {
 }
 
 /** Supply the feature's class level; ordinary Action expenditure does not limit Bonus Actions. */
-class BonusMovement private constructor(private val options: List<BonusMotion>, val maximumFocus: Int) {
-    private val focus = Resource(Pool.FOCUS)
+class BonusMovement private constructor(private val options: List<BonusMotion>, private val focus: MonkFocus?) {
+    val maximumFocus get() = focus?.maximum ?: 0
     private val bonus = Resource(Pool.BONUS_ACTION)
 
     fun legal(state: CombatState, actor: ActorId, baseSpeed: Double): List<BonusMotion> {
@@ -23,17 +23,13 @@ class BonusMovement private constructor(private val options: List<BonusMotion>, 
         if (!state.hasBonusTurn(actor)) return emptyList()
         val unit = state.fighters[actor] ?: return emptyList()
         if (unit.death.dead || unit.unableToAct || (unit.resources[bonus]?.left ?: 0) == 0) return emptyList()
-        return options.filter { !it.spendsFocus || focusUses(unit).left > 0 }
+        return options.filter { !it.spendsFocus || focus?.canSpend(unit) == true }
     }
 
     fun use(state: CombatState, actor: ActorId, baseSpeed: Double, option: BonusMotion): CombatState {
         require(option in legal(state, actor, baseSpeed))
         val unit = state.fighters.getValue(actor)
-        val funded = if (option.spendsFocus) {
-            unit.copy(resources = unit.resources + (focus to focusUses(unit))).adjust(focus, 1, true)
-        } else {
-            unit
-        }
+        val funded = if (option.spendsFocus) requireNotNull(focus).spendOne(unit) else unit
         val paid = state.replace(funded.adjust(bonus, 1, true))
         val moved = if (option.dashes) paid.grantDash(actor, baseSpeed) else paid
         val defended = if (option == BonusMotion.PATIENT_DEFENSE_FOCUS) moved.grantDodge(actor, baseSpeed) else moved
@@ -42,30 +38,24 @@ class BonusMovement private constructor(private val options: List<BonusMotion>, 
         return result.copy(resistibleSaveVersion = null, version = Math.incrementExact(state.version))
     }
 
-    private fun focusUses(unit: Combatant): Counter {
-        val stored = unit.resources[focus] ?: return Counter(maximumFocus, maximumFocus)
-        require(stored.maximum == maximumFocus)
-        return stored
-    }
-
     companion object {
         fun rogue(level: CharacterLevel): BonusMovement = BonusMovement(
             if (level.value < 2) emptyList() else listOf(BonusMotion.CUNNING_DASH, BonusMotion.CUNNING_DISENGAGE),
-            0,
+            null,
         )
 
-        fun monk(level: CharacterLevel): BonusMovement = BonusMovement(
-            if (level.value < 2) {
-                emptyList()
-            } else {
-                listOf(
-                    BonusMotion.PATIENT_DEFENSE,
-                    BonusMotion.PATIENT_DEFENSE_FOCUS,
-                    BonusMotion.STEP_OF_WIND,
-                    BonusMotion.STEP_OF_WIND_FOCUS,
-                )
-            },
-            if (level.value < 2) 0 else level.value,
+        /** The Monk gains these moves with [MonkFocus]. Free variants remain legal at zero balance. */
+        fun monk(level: CharacterLevel): BonusMovement {
+            val focus = MonkFocus(level)
+            val options = if (focus.maximum == 0) emptyList() else monkMotions
+            return BonusMovement(options, focus)
+        }
+
+        private val monkMotions = listOf(
+            BonusMotion.PATIENT_DEFENSE,
+            BonusMotion.PATIENT_DEFENSE_FOCUS,
+            BonusMotion.STEP_OF_WIND,
+            BonusMotion.STEP_OF_WIND_FOCUS,
         )
     }
 }

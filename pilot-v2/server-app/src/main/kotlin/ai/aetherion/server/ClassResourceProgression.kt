@@ -4,9 +4,9 @@ import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.rules.ActionSurge
 import ai.aetherion.rules.BarbarianRage
 import ai.aetherion.rules.BardicInspiration
-import ai.aetherion.rules.BonusMovement
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.LayOnHands
+import ai.aetherion.rules.MonkFocus
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.SecondWind
 
@@ -38,7 +38,7 @@ internal object ClassResourceProgression {
         ClassBasis.PALADIN -> mapOf(Pool.LAY_ON_HANDS to LayOnHands(level).maximum)
         ClassBasis.BARBARIAN -> mapOf(Pool.RAGE to BarbarianRage(level).maximum)
         ClassBasis.BARD -> mapOf(Pool.BARDIC_INSPIRATION to BardicInspiration(level, sheet.abilityModifier(CheckAbility.CHA)).maximum)
-        ClassBasis.MONK -> positiveMaximum(Pool.FOCUS, BonusMovement.monk(level).maximumFocus)
+        ClassBasis.MONK -> positiveMaximum(Pool.FOCUS, MonkFocus(level).maximum)
         ClassBasis.FIGHTER -> fighterMaximums(level)
         else -> emptyMap()
     }
