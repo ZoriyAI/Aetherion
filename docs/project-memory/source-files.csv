@@ -2513,6 +2513,7 @@ pilot-v2/verification/ue-locale/probe.inl,Воспроизводимые сце�
 pilot-v2/verification/ue-locale/verify.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/ui-strings.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-bardic-browser.mjs,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/verify-table-replays.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-wizard-browser.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/world-skin/build.gradle.kts,Оформление мира и языковые представления
 pilot-v2/world-skin/src/main/kotlin/ai/aetherion/skin/Icu4jMessageFormatterAdapter.kt,Оформление мира и языковые представления

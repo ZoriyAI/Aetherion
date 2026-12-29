@@ -71,7 +71,7 @@ def history(p):
     rows, snapshot = stored(p.folder)
     assert [row[2:6] for row in rows] == p.events, "Event log differs from accepted commands"
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("15",), "Unexpected schema migration"
+        growth["verify_current_schema"](db)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='TACTICAL_MIND'").fetchone() == (1,), "External TACTICAL_MIND command missing"
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='INFLUENCE_MIND'").fetchone() == (0,), "Internal order exposed as external command"
     return wind["verify_deltas"](p.folder, rows, snapshot)

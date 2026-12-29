@@ -17,6 +17,8 @@ from http.server import HTTPServer
 from pathlib import Path
 
 endings = runpy.run_path(str(Path(__file__).with_name("campaign-endings.py")))
+verify_current_schema = endings["verify_current_schema"]
+history_hash = endings["history_hash"]
 bots, stored, database, write = (endings[key] for key in ("bots", "stored", "database", "write"))
 TABLES = (("BARBARIAN",), ("WIZARD", "CLERIC"), ("WARLOCK", "FIGHTER", "ROGUE"),
           ("BARD", "DRUID", "PALADIN", "RANGER"), ("SORCERER", "MONK"))
@@ -79,8 +81,18 @@ class Provider(bots["Provider"]):
 def growth(p, mode, level=1):
     g = p.view.get("growth")
     assert g is not None, "ADR-0081 missing growth projection after sheet creation"
-    assert set(g) == {"level", "mode", "die", "modifier", "fixedGain", "evidence", "face", "gain"}, g
-    die = DICE[p.classes[p.view["seat"]]]
+    basis = p.classes[p.view["seat"]]
+    choices = {}
+    if level == 2 and basis == "WIZARD":
+        choices["scholarOptions"] = ["ARCANA", "HISTORY"]
+    if level == 2 and basis == "BARD":
+        # The Soldier background adds Athletics and Intimidation to these three class skills.
+        choices["expertiseOptions"] = ["ARCANA", "ATHLETICS", "HISTORY", "INTIMIDATION", "PERCEPTION"]
+    fields = {"level", "mode", "die", "modifier", "fixedGain", "evidence", "face", "gain"}
+    assert set(g) == fields | set(choices), g
+    for key, options in choices.items():
+        assert g[key] == options, (basis, key, g[key])
+    die = DICE[basis]
     assert (g["level"], g["mode"], g["die"], g["modifier"], g["fixedGain"]) == (level, mode, die, 2, die // 2 + 3), g
     assert g["evidence"] is None or isinstance(g["evidence"], str) and g["evidence"]
     if level == 1:
@@ -171,18 +183,10 @@ def choose(p, index):
     p.reject("GROWTH", decision="FIXED")
     return dict(seat=seat, basis=basis, decision=command["input"]["decision"], face=face, gain=gain, revision=p.view["revision"])
 
-def history_hash(tree):
-    # CampaignDelta.hash preserves embedded order and orders optional root sections.
-    ordered = dict(tree)
-    for key in "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory services commissions finale growth remarks tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare".split():
-        if key in ordered:
-            ordered[key] = ordered.pop(key)
-    return hashlib.sha256(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
-
 def history_snapshot(snapshot):
     # CampaignDelta.tree omits exactly these defaults for historic hash compatibility.
     tree = copy.deepcopy(snapshot)
-    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally bardicOffer bardicResult bardicGrant".split():
+    for key in "tacticalMind windResult mindResult parleyMind parleyMindRevision handsResult aftercare remarks growth finale services commissions placeHistory parleys journey market tacticalPlan pack replayGear party rally bardicOffer bardicResult bardicGrant actionTerm".split():
         if key in tree and tree[key] is None:
             tree.pop(key)
     for key in ("training", "spells", "bardicDice"):
@@ -222,7 +226,7 @@ def history(p, awards):
     assert len({r[0] for r in rows}) == 1 and len({r[1] for r in rows}) == 2
     assert [r[2] for r in rows] == list(range(1, len(rows) + 1))
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("15",)
+        verify_current_schema(db)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='GROWTH'").fetchone() == (1,)
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
         changes = db.execute("SELECT revision,delta FROM campaign_event_trail ORDER BY revision").fetchall()

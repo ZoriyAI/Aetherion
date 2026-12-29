@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import runpy
 import sys
 import threading
@@ -15,6 +16,52 @@ from http.server import HTTPServer
 from pathlib import Path
 bots = runpy.run_path(str(Path(__file__).with_name("campaign-table-bots.py")))
 stored, database = bots["stored"], bots["shared"]["database"]
+
+
+def verify_current_schema(db):
+    # This check is for fresh campaigns. Upgrade tests pin their two historical versions separately.
+    migrations = Path(__file__).resolve().parents[1] / "catalog-store/src/main/resources/db/migration"
+    scripts = sorted(migrations.glob("V*__*.sql"), key=lambda p: int(p.name[1:].split("__")[0]))
+    expected = [(n, str(n), path.name, 1) for n, path in enumerate(scripts, 1)]
+    assert expected and all(s.startswith(f"V{n}__") for n, _, s, _ in expected), "Missing or out-of-order migrations"
+    actual = db.execute(
+        "SELECT installed_rank, version, script, success FROM flyway_schema_history ORDER BY installed_rank"
+    ).fetchall()
+    assert actual == expected, ("MIGRATION_HISTORY_DIFFERS", actual, expected)
+
+
+def _canonical_objects(value):
+    if isinstance(value, dict):
+        # Kotlin String comparison orders UTF-16 code units. Array suffixes in
+        # the event log are already ordered by the server, including real dice.
+        return {key: _canonical_objects(value[key]) for key in sorted(value, key=lambda k: k.encode("utf-16-be"))}
+    if isinstance(value, list):
+        return [_canonical_objects(item) for item in value]
+    return value
+
+
+def _jackson_pair(match):
+    pair = match.group().encode("utf-16-be").hex().upper()
+    return "\\u" + pair[:4] + "\\u" + pair[4:]
+
+
+def history_hash(tree):
+    # Mirrors CampaignCanonicalJson.hash after applying edits to a new campaign.
+    ordered = _canonical_objects(tree)
+    sections = (
+        "rally party pack training replayGear spells tacticalPlan market journey parleys placeHistory "
+        "services commissions finale growth remarks tacticalMind windResult mindResult parleyMind "
+        "parleyMindRevision handsResult aftercare bardicDice bardicOffer bardicResult bardicGrant actionTerm"
+    )
+    for key in sections.split():
+        if key in ordered:
+            ordered[key] = ordered.pop(key)
+    encoded = json.dumps(ordered, ensure_ascii=False, separators=(",", ":"))
+    # Jackson writeValueAsBytes escapes supplementary characters as two UTF-16 units.
+    encoded = re.sub(r"[\U00010000-\U0010ffff]", _jackson_pair, encoded)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
 def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -125,14 +172,14 @@ def history(p, closed):
     assert len({row[0] for row in rows}) == 1 and len({row[1] for row in rows}) == 2
     assert [row[2] for row in rows] == list(range(1, len(rows) + 1))
     with database(p.folder) as db:
-        assert db.execute("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1").fetchone() == ("15",)
+        verify_current_schema(db)
         assert db.execute("SELECT COUNT(*) FROM campaign_verbs WHERE verb='FINALE'").fetchone() == (1,)
         commands = db.execute("SELECT revision,seat,verb,input,delta FROM campaign_event_trail ORDER BY revision").fetchall()
         assert len(db.execute("PRAGMA foreign_key_list(campaign_events)").fetchall()) == 3
-    state, old, previous = {}, None, None
+    state, old = {}, None
     for revision, seat, verb, inputs, encoded in commands:
         delta = json.loads(encoded)
-        assert delta["format"] == 1 and (previous is None or delta["from"] == previous)
+        assert delta["format"] == 1 and delta["from"] == history_hash(state)
         for edit in delta["edits"]:
             parent = state
             for key in edit["path"][:-1]:
@@ -149,7 +196,7 @@ def history(p, closed):
             old = copy.deepcopy(state["finale"])
         if verb == "FINALE":
             assert json.loads(inputs)["decision"] in {"PROPOSE", "SIGN", "DECLINE", "REOPEN"}
-        previous = delta["to"]
+        assert delta["to"] == history_hash(state)
     assert old == closed[1], "The closed chapter cannot be reconstructed after reopening"
     assert state.get("finale") is None and final.get("finale") is None
     assert state["actors"] == final["actors"] and state["base"]["story"] == final["base"]["story"]
