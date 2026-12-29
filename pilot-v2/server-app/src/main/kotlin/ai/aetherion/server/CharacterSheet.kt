@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.AbilityRoll
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
@@ -105,9 +106,11 @@ internal class CharacterSheet(
     /** Selects a saved score and delegates its conversion to the domain [ai.aetherion.domain.AbilityScore] numeric authority. */
     fun abilityModifier(ability: CheckAbility): Int = ability.score(scores).modifier()
 
+    /** Bind the current ability and level once. Each action still decides whether to apply proficiency. */
+    fun roll(ability: CheckAbility) = AbilityRoll(abilityModifier(ability), proficiencyBonus)
+
     /** Adds proficiency only for this class's recorded saving-throw training; never samples dice. */
-    fun savingThrowBonus(ability: CheckAbility): Int = abilityModifier(ability) +
-        if (ability in savingThrowProficiencies) proficiencyBonus else 0
+    fun savingThrowBonus(ability: CheckAbility): Int = roll(ability).bonus(ability in savingThrowProficiencies)
 
     /** Builds the training snapshot; roll callers must still apply [CharacterSheetSkills.modifiers] to the actual test. */
     fun skills(): CharacterSheetSkills {

@@ -38,3 +38,31 @@ internal class CharacterNumbersTest {
         }
     }
 }
+
+/** Independent examples cover training, level boundaries and DC versus damage/healing. */
+internal class AbilityRollTest {
+    @Test
+    fun trainingAppliesOnceAndLeavesTheRawAbilityIntact() {
+        for ((level, total) in listOf(1 to -1, 4 to -1, 5 to 0, 9 to 1, 13 to 2, 17 to 3, 20 to 3)) {
+            val roll = AbilityRoll(AbilityScore(5).modifier(), CharacterLevel(level).proficiencyBonus())
+            assertEquals(-3, roll.modifier)
+            assertEquals(-3, roll.bonus(proficient = false))
+            assertEquals(total, roll.bonus(proficient = true))
+            assertEquals(total, roll.trainedBonus)
+            assertEquals(DifficultyClass(8 + total), roll.saveDc)
+        }
+    }
+
+    @Test
+    fun actorLimitsIncludeTheHighestReviewedMonsterBonusWithoutRaisingHeroLimits() {
+        assertEquals(DifficultyClass(5), AbilityRoll(-5, 2).saveDc)
+        assertEquals(DifficultyClass(27), AbilityRoll(10, 9).saveDc)
+        assertEquals(6, CharacterLevel(20).proficiencyBonus())
+    }
+
+    @Test
+    fun rejectsUnreviewedBonusesAndImpossibleAbilityModifiers() {
+        listOf(-6, 11, Int.MAX_VALUE).forEach { assertThrows(IllegalArgumentException::class.java) { AbilityRoll(it, 2) } }
+        listOf(0, 1, 10, Int.MAX_VALUE).forEach { assertThrows(IllegalArgumentException::class.java) { AbilityRoll(0, it) } }
+    }
+}

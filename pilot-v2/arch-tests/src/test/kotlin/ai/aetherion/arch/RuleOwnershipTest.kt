@@ -36,6 +36,50 @@ class RuleOwnershipTest {
     }
 
     @Test
+    fun affectedAttackAndSaveCallersUseAbilityRollArithmetic() {
+        val classes = ClassFileImporter().importPackages("ai.aetherion.server", "ai.aetherion.rules")
+        val requiredCalls = listOf(
+            Triple("ai.aetherion.server.CampaignBattleProfile", "attackBonus", "getTrainedBonus"),
+            Triple("ai.aetherion.server.CampaignCasting", "bolt", "getTrainedBonus"),
+            Triple("ai.aetherion.server.CampaignCasting", "saveForNone", "getSaveDc"),
+            Triple("ai.aetherion.server.HellishRebuke", "offer", "getSaveDc"),
+            Triple("ai.aetherion.server.CharacterSheet", "savingThrowBonus", "bonus"),
+            Triple("ai.aetherion.server.CampaignWeapons", "resolve", "bonus"),
+            Triple("ai.aetherion.server.PartyWeaponMastery", "topple", "getSaveDc"),
+            Triple("ai.aetherion.rules.MonkStrikes", "strike", "getTrainedBonus"),
+        )
+        for ((owner, method, operation) in requiredCalls) {
+            val calls = classes.get(owner).methodCallsFromSelf.filter { it.origin.name.substringBefore('-') == method }
+            assertTrue(
+                calls.any { it.target.owner.name == "ai.aetherion.domain.AbilityRoll" && it.target.name.substringBefore('-') == operation },
+                "$owner.$method must delegate to AbilityRoll.$operation; observed: ${calls.joinToString()}",
+            )
+        }
+    }
+
+    @Test
+    fun oldAttackAndSaveArithmeticCopiesAreDetectedInEachAffectedCaller() {
+        val mutants = listOf(
+            "$SERVER/CampaignBattleProfile.kt" to
+                "fun attackBonus(sheet: CharacterSheet, actor: ActorId) = strength(sheet, actor) + " +
+                "if (actor == npc) npcProficiency() else sheet.proficiencyBonus",
+            "$SERVER/CampaignCasting.kt" to "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
+            "$SERVER/CampaignCastingCatalog.kt" to "fun saveDc(sheet: CharacterSheet) = 8 + sheet.proficiencyBonus + modifier(sheet)",
+            "$SERVER/CampaignWeapons.kt" to "modifier + if (proficient) sheet.proficiencyBonus else 0",
+            "$SERVER/PartyWeaponMastery.kt" to "DifficultyClass(8 + sheet.proficiencyBonus + sheet.abilityModifier(ability))",
+            "$RULES/MonkStrikes.kt" to "attackBonus = Math.addExact(modifier, proficiency)",
+        )
+        for ((path, mutant) in mutants) {
+            assertEquals(1, ownershipViolations(path, mutant).size, "Missed arithmetic copy: $path: $mutant")
+            assertTrue(ownershipViolations(path, "// $mutant\nval damage = base + modifier").isEmpty(), path)
+        }
+        assertTrue(
+            ownershipViolations("$SERVER/CampaignCasting.kt", "val healing = faces.sum() + sheet.castingRoll().modifier + bonus").isEmpty(),
+        )
+        assertTrue(ownershipViolations("$RULES/MonkStrikes.kt", "val damage = Math.addExact(modifier, extraDamage)").isEmpty())
+    }
+
+    @Test
     fun onlyCommonAwardOperationMayAdvanceResourcesAndSpellSlots() {
         val classes = ClassFileImporter().importPackages("ai.aetherion.server")
         for (target in setOf("CharacterLevelSlots", "ClassResourceProgression")) {
@@ -74,6 +118,7 @@ private fun duplicatesGrowth(source: String): Boolean = Regex(
 ).containsMatchIn(ArchitecturePolicy.withoutComments(source))
 
 private const val DOMAIN = "core-domain/src/main/kotlin/ai/aetherion/domain"
+private const val RULES = "core-rules/src/main/kotlin/ai/aetherion/rules"
 private const val SERVER = "server-app/src/main/kotlin/ai/aetherion/server"
 
 private val rules = listOf(
@@ -83,8 +128,24 @@ private val rules = listOf(
     Regex("""openrouter\.ai/api/v1/decisions""") to "$SERVER/JevServer.kt",
 )
 
+/** Narrow guards for the actual pre-AbilityRoll formulas; other arithmetic keeps its own owner. */
+private val attackAndSaveCopies = mapOf(
+    "$SERVER/CampaignBattleProfile.kt" to Regex("""\bstrength\s*\(\s*sheet\s*,\s*actor\s*\)\s*\+\s*if\s*\(\s*actor\s*==\s*npc\s*\)"""),
+    "$SERVER/CampaignCasting.kt" to Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
+    "$SERVER/CampaignCastingCatalog.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*modifier\s*\(\s*sheet\s*\)"""),
+    "$SERVER/CampaignWeapons.kt" to Regex("""\bmodifier\s*\+\s*if\s*\(\s*proficient\s*\)\s*sheet\s*\.\s*proficiencyBonus\s*else\s*0\b"""),
+    "$SERVER/PartyWeaponMastery.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*sheet\s*\.\s*abilityModifier\s*\("""),
+    "$RULES/MonkStrikes.kt" to Regex("""\bMath\s*\.\s*addExact\s*\(\s*modifier\s*,\s*proficiency\s*\)"""),
+)
+
 private fun ownershipViolations(path: String, source: String): List<String> {
     val text = ArchitecturePolicy.withoutComments(source)
-    return rules.filter { (expression, owner) -> owner != path && expression.containsMatchIn(text) }
+    val existing = rules.filter { (expression, owner) -> owner != path && expression.containsMatchIn(text) }
         .map { (_, owner) -> "$path duplicates a rule owned by $owner" }
+    val attackOrSave = if (attackAndSaveCopies[path]?.containsMatchIn(text) == true) {
+        listOf("$path duplicates arithmetic owned by $DOMAIN/CharacterNumbers.kt AbilityRoll")
+    } else {
+        emptyList()
+    }
+    return existing + attackOrSave
 }

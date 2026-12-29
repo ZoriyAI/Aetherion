@@ -2,7 +2,6 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CatalogRepository
-import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
@@ -98,7 +97,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         val paid = combat.apply(frame.state, trigger.copy(target = sheet.hero), Effect.CastWithSlot(circle))
         val faces = combat.rollHealing(effect.count, effect.sides)
         val bonus = sheet.subclass.discipleOfLifeBonus(circle)
-        val amount = maxOf(0, faces.sum() + headers.modifier(sheet) + bonus)
+        val amount = maxOf(0, faces.sum() + sheet.castingRoll().modifier + bonus)
         val healed = combat.apply(paid, trigger, Effect.Heal(amount)).copy(test = null, sight = null, impact = null)
         val delta = healed.fighters.getValue(trigger.target).actor.hp.value - frame.state.fighters.getValue(trigger.target).actor.hp.value
         return frame.copy(state = healed, hit = null, damage = null, healed = delta)
@@ -113,7 +112,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         effect: RangedSpellAttack,
     ): CampaignBattleFrame {
         val path = requireNotNull(frame.state.lines[sheet.hero to trigger.target])
-        val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies))
+        val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(sheet.castingRoll().trainedBonus, path, enemies))
         val hit = requireNotNull(attack.test).success
         val result = combat.apply(attack, trigger, Effect.DealDamage(effect.damage.strike(), result = DamageBasis.ATTACK))
         return frame.copy(state = result, hit = hit, damage = result.impact?.taken ?: 0, healed = null)
@@ -126,7 +125,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         combat: CombatEngine,
         effect: SaveForNone,
     ): CampaignBattleFrame {
-        val dc = DifficultyClass(headers.saveDc(sheet))
+        val dc = sheet.castingRoll().saveDc
         val clean = frame.state.copy(impact = null, sight = null)
         val checked = combat.apply(clean, trigger, Effect.SavingThrow(targets.commonerDex, dc, effect.ability))
         val save = requireNotNull(checked.test)

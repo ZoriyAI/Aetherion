@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.AbilityRoll
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DamageDice
@@ -64,7 +65,7 @@ class MonkStrikes(val level: CharacterLevel, val martialArts: Boolean) {
             else -> WeaponStrike(type, null, 1)
         }
         return base.copy(
-            attackBonus = Math.addExact(modifier, proficiency),
+            attackBonus = AbilityRoll(modifier, proficiency).trainedBonus,
             strike = damage,
             damageBonus = modifier,
             alternative = null,

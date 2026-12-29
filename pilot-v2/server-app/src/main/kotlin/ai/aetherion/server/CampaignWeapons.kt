@@ -83,7 +83,7 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
             "DEX" -> CheckAbility.DEX.also { require(WeaponProperty.FINESSE in entry.facts.properties) }
             else -> throw IllegalArgumentException("Weapon ability must be STR or DEX")
         }
-        val modifier = sheet.abilityModifier(selected)
+        val roll = sheet.roll(selected)
         val facts = entry.facts
         val proficient = sheet.weaponTraining.proficient(
             entry.simple,
@@ -93,9 +93,9 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
         return CampaignWeapon(
             id,
             ability,
-            modifier + if (proficient) sheet.proficiencyBonus else 0,
+            roll.bonus(proficient),
             WeaponGrip.melee(facts, GripMode.ONE_HANDED),
-            if (facts.damage == null) 0 else modifier,
+            if (facts.damage == null) 0 else roll.modifier,
             if (!sheet.shield && WeaponGrip.versatile(facts)) WeaponGrip.melee(facts, GripMode.TWO_HANDED) else null,
         )
     }

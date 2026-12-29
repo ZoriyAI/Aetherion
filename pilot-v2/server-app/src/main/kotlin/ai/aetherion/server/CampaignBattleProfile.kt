@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
+import ai.aetherion.domain.AbilityRoll
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
@@ -95,8 +96,11 @@ internal class CampaignBattleProfile(
     fun strength(sheet: CharacterSheet, actor: ActorId): Int =
         if (actor == npc) AbilityScore(baseline.strength).modifier() else sheet.abilityModifier(CheckAbility.STR)
 
-    fun attackBonus(sheet: CharacterSheet, actor: ActorId): Int = strength(sheet, actor) +
-        if (actor == npc) npcProficiency() else sheet.proficiencyBonus
+    fun attackBonus(sheet: CharacterSheet, actor: ActorId): Int = if (actor == npc) {
+        AbilityRoll(strength(sheet, actor), npcProficiency()).trainedBonus
+    } else {
+        sheet.roll(CheckAbility.STR).trainedBonus
+    }
 
     /** Monster proficiency follows the CR table; only the reviewed CR 0 baseline is admitted. */
     private fun npcProficiency(): Int = when (baseline.challengeRating) {

@@ -1,7 +1,6 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.DifficultyClass
 import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
@@ -83,7 +82,7 @@ internal object PartyWeaponMastery {
 
     private fun topple(state: CombatState, trigger: Trigger, sheet: CharacterSheet, combat: CombatEngine): CombatState {
         val ability = CheckAbility.valueOf(requireNotNull(sheet.held).ability)
-        val dc = DifficultyClass(8 + sheet.proficiencyBonus + sheet.abilityModifier(ability))
+        val dc = sheet.roll(ability).saveDc
         // Only the reviewed commoner is admitted: Constitution 10, save +0, no Legendary Resistance (SRD p275).
         val saved = combat.apply(state, trigger, Effect.SavingThrow(0, dc, SaveAbility.CON))
         return if (requireNotNull(saved.test).success) saved else combat.apply(saved, trigger, Effect.ApplyCondition(Condition.PRONE))

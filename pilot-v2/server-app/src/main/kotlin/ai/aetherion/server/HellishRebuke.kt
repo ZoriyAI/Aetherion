@@ -31,7 +31,7 @@ internal class HellishRebuke(catalog: CatalogRepository) {
         if (damage <= 0 || attacker == sheet.hero || spell !in sheet.spells || !headers.admitted(spell, sheet.basis)) return null
         if (!frameReady(frame) || !casterReady(sheet, frame)) return null
         if (!targets.available(spell, sheet, frame, attacker, setOf(attacker))) return null
-        return RebukeOffer(sheet.hero, attacker, damage, headers.saveDc(sheet))
+        return RebukeOffer(sheet.hero, attacker, damage, sheet.castingRoll().saveDc.value)
     }
 
     private fun frameReady(frame: CampaignBattleFrame): Boolean = !frame.truce &&

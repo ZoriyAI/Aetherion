@@ -100,11 +100,8 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
         require(facts.circle == 1 && facts.range == SpellRange.Touch && !facts.concentration)
         require(facts.school == SpellSchool.ABJURATION && facts.components == setOf(SpellComponent.V, SpellComponent.S))
         require(spell.tradition in requireNotNull(facts.classes))
-        val score = when (spell.tradition) {
-            SpellClass.BARD, SpellClass.PALADIN -> spell.scores.charisma
-            SpellClass.CLERIC, SpellClass.DRUID, SpellClass.RANGER -> spell.scores.wisdom
-            else -> error("Unexpected class for Cure Wounds")
-        }
+        check(spell.tradition.canCastCure()) { "Unexpected class for Cure Wounds" }
+        val score = spell.tradition.castingAbility().score(spell.scores)
         require(score.value in 1..30)
         val action = spend(state, payer, Pool.ACTION)
         val paid = engine.apply(action, payer, Effect.CastWithSlot(spell.circle))

@@ -8,24 +8,25 @@ import ai.aetherion.domain.ProcessId
 import ai.aetherion.domain.ProcessKind
 import ai.aetherion.domain.ProcessMilestone
 import ai.aetherion.domain.SituationEvidence
+import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.ProcessChange
 import ai.aetherion.rules.ProcessPlan
 
-/** Internal storage DTOs for an isolated paper trial. Never use them as a client projection. */
-internal enum class ClassBasis {
-    BARBARIAN,
-    BARD,
-    CLERIC,
-    DRUID,
-    FIGHTER,
-    MONK,
-    PALADIN,
-    RANGER,
-    ROGUE,
-    SORCERER,
-    WARLOCK,
-    WIZARD,
+/** Stable hero identity. The rules list does not itself grant preparation, spell slots or a casting action. */
+internal enum class ClassBasis(val spellList: SpellClass?) {
+    BARBARIAN(null),
+    BARD(SpellClass.BARD),
+    CLERIC(SpellClass.CLERIC),
+    DRUID(SpellClass.DRUID),
+    FIGHTER(null),
+    MONK(null),
+    PALADIN(SpellClass.PALADIN),
+    RANGER(SpellClass.RANGER),
+    ROGUE(null),
+    SORCERER(SpellClass.SORCERER),
+    WARLOCK(SpellClass.WARLOCK),
+    WIZARD(SpellClass.WIZARD),
 }
 
 @JvmRecord

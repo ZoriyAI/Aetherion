@@ -2074,6 +2074,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CatalogSearchConsole.kt,
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ChampionFeature.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterLevelSlots.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheet.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetCasting.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetCheck.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetChoices.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetClassRules.kt,Сервер кампаний и обработка игровых команд
@@ -2394,6 +2395,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignWindAccessTest.k
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignWindIntegrityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignWizardScholarTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CastingArithmeticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CatalogEnumBindingTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CatalogMcpFrameTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CatalogMcpServerTest.kt,Сервер кампаний и обработка игровых команд · тест

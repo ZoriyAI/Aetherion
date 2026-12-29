@@ -4,15 +4,13 @@ import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
-import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellRange
-import ai.aetherion.rules.CheckAbility
 
 /** ADR-0053 and ADR-0075 admit reviewed level-one character options; catalog labels never select mechanics. */
 internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
     fun admitted(spell: CampaignSpell, basis: ClassBasis): Boolean {
-        val tradition = tradition(basis) ?: return false
+        val tradition = basis.targetedTradition() ?: return false
         if (tradition !in spell.classes) return false
         val facts = read(spell) ?: return false
         return facts.classes == spell.classes && reviewed(spell, facts)
@@ -36,25 +34,4 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
     private fun matchesCasting(facts: SpellFacts, spell: CampaignSpell): Boolean = facts.circle == spell.cost.circle &&
         facts.parsedCastingTime()?.timing == spell.cost.timing &&
         facts.components == spell.cost.components
-
-    fun saveDc(sheet: CharacterSheet): Int = 8 + sheet.proficiencyBonus + modifier(sheet)
-
-    fun modifier(sheet: CharacterSheet): Int = sheet.abilityModifier(
-        when (sheet.basis) {
-            ClassBasis.BARD, ClassBasis.SORCERER, ClassBasis.WARLOCK -> CheckAbility.CHA
-            ClassBasis.CLERIC, ClassBasis.DRUID -> CheckAbility.WIS
-            ClassBasis.WIZARD -> CheckAbility.INT
-            else -> error("Class has no admitted targeted spell")
-        },
-    )
-
-    private fun tradition(basis: ClassBasis): SpellClass? = when (basis) {
-        ClassBasis.BARD -> SpellClass.BARD
-        ClassBasis.CLERIC -> SpellClass.CLERIC
-        ClassBasis.DRUID -> SpellClass.DRUID
-        ClassBasis.SORCERER -> SpellClass.SORCERER
-        ClassBasis.WARLOCK -> SpellClass.WARLOCK
-        ClassBasis.WIZARD -> SpellClass.WIZARD
-        else -> null
-    }
 }

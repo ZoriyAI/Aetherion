@@ -8,7 +8,6 @@ import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.SpellCastTiming
 import ai.aetherion.domain.SpellCircle
-import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellRange
@@ -94,13 +93,4 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
         val result = ReviewedHealing(catalog, combat).perform(frame.state, frame.order, trigger, frame.state.version, prepared)
         return frame.copy(state = result.state, hit = null, damage = null, healed = result.restored.value)
     }
-}
-
-internal fun campaignCureTradition(basis: ClassBasis): SpellClass? = when (basis) {
-    ClassBasis.BARD -> SpellClass.BARD
-    ClassBasis.CLERIC -> SpellClass.CLERIC
-    ClassBasis.DRUID -> SpellClass.DRUID
-    ClassBasis.PALADIN -> SpellClass.PALADIN
-    ClassBasis.RANGER -> SpellClass.RANGER
-    else -> null
 }
