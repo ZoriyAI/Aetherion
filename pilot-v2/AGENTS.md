@@ -116,6 +116,19 @@ Model selection and credentials belong to the server. An explicitly configured
 cluster gateway can replace local inference. Retrieve episodes only from the
 current observer's journal projection. Similarity cannot establish facts.
 
+## Owner decision · creation from the table's premise
+
+Treat named settings and characters in examples as test inputs only. Never route a
+campaign through a list of prepared worlds, classes, scenes or outcomes. Identify
+the requested source tradition and medium, with literary originals taking
+precedence over adaptations unless the table chooses a different version.
+Check the specific era, locality, peoples and exclusions. For an original setting
+seek practical analogues and preserve the players' own laws. If a named work is
+unresolved, ask for clarification before using a different source. Show actual
+research stages and distinguish evidence from proposed creative details.
+Carry the accepted setting and character identities through save, resume and both
+AI contexts. Keep D&D class identities, labels and executable rules distinct.
+
 ## Owner milestone and campaign continuity
 
 Use [the dev.21 criteria](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) throughout dev.18–21.

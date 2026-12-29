@@ -4,6 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
+| v2.0.0-dev.20.12 | Кандидат | [Источники мира, герои и общий голосовой финал](../pilot-2.0/STATUS-dev.20.12-RU.md) |
 | v2.0.0-dev.20.11 | Опубликован на `faaf8ca` | [Отчёт](../pilot-2.0/STATUS-dev.20.11-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.11), ZIP SHA-256 `30e5bcf93609f8f2a83f119fb4215b227eeac587a9a146dc094b0b2feb41a4fc` |
 | v2.0.0-dev.20.10 | Опубликован на `0e0344a` | [Отчёт](../pilot-2.0/STATUS-dev.20.10-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.10), ZIP SHA-256 `dc7b306af5e0005a46228c179bf596ea9acec1d41fdd59f9fce84ef1dcb82a2e` |
 | v2.0.0-dev.20.9 | Опубликован на `37f406fa123097f1a5a02c348f09d829161989bf` | [Отчёт](../pilot-2.0/STATUS-dev.20.9-RU.md), [GitHub](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.9), ZIP SHA-256 `b4380487be3e752273e89d5286d8fa80ab64ffee91634dece636c619afce41bb` |

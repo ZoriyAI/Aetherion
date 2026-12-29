@@ -1,0 +1,161 @@
+/* Hearth & Ink · the Architect's worktable. Original CSS ornament, no assets.
+ * Insert .world-creation directly in #campaign-sheet; its existing grid cell
+ * keeps the brand and bottom rail reachable. Load after campaign-ornaments.css.
+ * The controller owns real progress text, focus and the inert background.
+ */
+body.campaign #campaign-sheet:has(> .world-creation) {
+ position:relative;isolation:isolate;min-height:0;overflow:hidden;
+ padding:0;scrollbar-gutter:auto;
+}
+body.campaign #campaign-sheet:has(> .world-creation)::before {display:none}
+body.campaign .world-creation {
+ --world-ink:#40291b;--world-russet:#783b26;--world-brass:#ad8045;
+ position:absolute;inset:0;z-index:5;box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;gap:8px;
+ min-width:0;min-height:0;padding:18px clamp(14px,4vw,30px) 20px;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ color:var(--world-ink);text-align:center;
+ background-color:#efdfbb;
+ background-image:radial-gradient(ellipse at 50% 8%,#fff3d999,transparent 60%),repeating-linear-gradient(3deg,#94744005 0 1px,transparent 1px 5px),linear-gradient(105deg,#c6a36a26,#fff4d02e 45%,#b98d5220);
+ box-shadow:inset 0 0 0 1px #96704477,inset 0 0 0 4px #fff0cd66,inset 0 0 24px #87582e1f;
+ -webkit-overflow-scrolling:touch;
+}
+body.campaign .world-creation[hidden] {display:none}
+body.campaign .world-creation > * {flex-shrink:0;max-width:100%;box-sizing:border-box}
+body.campaign #campaign-sheet .world-creation h2 {
+ margin:0;padding:0 0 13px;width:100%;color:var(--world-russet);
+ font:600 clamp(25px,6.4vw,36px)/1.16 Hearth,Georgia,serif;
+ letter-spacing:.015em;text-wrap:balance;
+}
+body.campaign #campaign-sheet .world-creation .world-stage {
+ margin:4px 0 0;max-width:30em;min-height:2.6em;
+ color:var(--world-ink);font:500 16px/1.45 Hearth,Georgia,serif;
+ white-space:normal;text-wrap:pretty;overflow-wrap:anywhere;
+}
+body.campaign #campaign-sheet .world-creation .world-count {
+ margin:0;max-width:32em;color:#6c4b32;font:400 13px/1.45 Reader,system-ui,sans-serif;
+ white-space:normal;overflow-wrap:anywhere;
+}
+.world-creation .world-count:empty {display:none}
+/* A stationary engraved limb surrounds a moving armillary ring and compass.
+ * All four decorative nodes retain a complete static composition without motion.
+ */
+.world-creation .world-astrolabe {
+ position:relative;flex:none;inline-size:clamp(116px,32vw,172px);aspect-ratio:1;
+ margin:2px auto 8px;border:1px solid #6e4b2c;border-radius:50%;
+ background:radial-gradient(circle,#eed5a322 0 53%,#543722 54% 55%,#b99559 56% 57%,#352317 58% 59%,transparent 60%),repeating-conic-gradient(from -1deg,#f7e3b3 0deg 1deg,#6b482a 1deg 2deg,#bb9558 2deg 5deg);
+ box-shadow:0 4px 9px #603d2c33,0 1px 0 #fff4d7,inset 0 0 0 3px #caa565,inset 0 0 0 5px #51331f,inset 0 0 0 6px #d8b877;
+ pointer-events:none;
+}
+.world-creation .world-astrolabe::before {
+ content:'';position:absolute;inset:11%;border:1px solid #a47a43;border-radius:50%;
+ background:radial-gradient(circle,#fff0bf1a,transparent 65%),repeating-conic-gradient(from 0deg,#c498532f 0deg 1deg,transparent 1deg 30deg),radial-gradient(circle,#403023 0 58%,#30231a 80%);
+ box-shadow:inset 0 0 0 2px #322218,inset 0 0 0 3px #c49c5866,inset 0 0 16px #100b08b3;
+}
+.world-creation .world-astrolabe::after {
+ content:'';position:absolute;inset:21%;border:1px solid #d8b77899;border-radius:50%;
+ background:linear-gradient(90deg,transparent calc(50% - .5px),#cfa66666 50%,transparent calc(50% + .5px)),linear-gradient(transparent calc(50% - .5px),#cfa66666 50%,transparent calc(50% + .5px));
+ box-shadow:0 0 0 8px #cfa66612,inset 0 0 0 5px #b9955b12;
+}
+.world-creation .world-astrolabe i {
+ position:absolute;z-index:1;inset:17%;display:block;border:2px solid #b88f50;border-radius:50%;
+ transform:rotate(-32deg) scaleX(.52);
+ box-shadow:inset 1px 0 #f8deb1,2px 0 #261b13,-2px 0 #76532e,0 0 0 2px #a1784122;
+ animation:world-armillary 18s ease-in-out infinite;
+}
+.world-creation .world-astrolabe i::before,
+.world-creation .world-astrolabe i::after {
+ content:'';position:absolute;inset:-7%;border:1px solid #c49a5c;border-radius:50%;
+ transform:rotate(58deg) scaleX(.65);
+}
+.world-creation .world-astrolabe i::after {inset:16%;transform:rotate(-48deg) scaleX(.8);border-color:#e6c48a88}
+.world-creation .world-astrolabe b {
+ position:absolute;z-index:2;inset:17%;display:block;
+ background:conic-gradient(from 0deg,#f1d09a,#9c672e 45deg,#332218 46deg 90deg,#e0b56d 91deg 135deg,#77502e 136deg 180deg,#ebc68b 181deg 225deg,#48301e 226deg 270deg,#d4a45d 271deg 315deg,#f1d09a);
+ clip-path:polygon(50% 0,58% 35%,84% 16%,65% 42%,100% 50%,65% 58%,84% 84%,58% 65%,50% 100%,42% 65%,16% 84%,35% 58%,0 50%,35% 42%,16% 16%,42% 35%);
+ transform:rotate(12deg);animation:world-compass 24s ease-in-out infinite;
+}
+.world-creation .world-astrolabe b::after {
+ content:'';position:absolute;inset:42%;border:1px solid #4f301b;border-radius:50%;
+ background:radial-gradient(circle at 35% 27%,#fff1c6,#c29a59 40%,#77502d 72%,#d2aa68);
+ box-shadow:0 1px 3px #160d08,inset 0 0 0 1px #e6c489;
+}
+body.campaign .world-process {
+ display:grid;gap:0;width:min(100%,30em);margin:5px 0 3px;padding:0;
+ list-style:none;text-align:start;counter-reset:world-step;
+}
+.world-creation .world-process li {
+ position:relative;min-width:0;min-height:40px;padding:9px 0 9px 36px;
+ color:#745a44;font:400 14px/1.4 Reader,system-ui,sans-serif;
+ overflow-wrap:anywhere;counter-increment:world-step;
+}
+.world-creation .world-process li::before {
+ content:counter(world-step,decimal-leading-zero);position:absolute;left:0;top:8px;
+ display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;
+ border:1px solid #a38a64;border-radius:50%;color:#795c3e;
+ font:600 11px/1 Reader,system-ui,sans-serif;background:#ead9b5;
+}
+.world-creation .world-process li:not(:last-child)::after {
+ content:'';position:absolute;left:11px;top:34px;bottom:0;border-left:1px solid #a58a6255;
+}
+.world-creation .world-process li[data-state=done] {color:#40533a}
+.world-creation .world-process li[data-state=done]::before {
+ content:'✓';border-color:#6b7952;color:#354a2d;background:#d7d6ad;font-size:14px;
+}
+.world-creation .world-process li[data-state=now] {color:#76371f;font-weight:600}
+.world-creation .world-process li[data-state=now]::before {
+ color:#fff0cb;border-color:#7a4426;background:#8d502d;box-shadow:0 0 0 3px #af7d3c22;
+}
+body.campaign .world-actions {
+ display:grid;gap:9px;width:min(100%,30em);margin:8px 0 0;padding:3px;
+}
+body.campaign .world-actions button {
+ width:100%;min-height:48px;padding:11px 15px;font-size:16px;
+ line-height:1.35;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;
+}
+body.campaign .world-actions button + button {
+ color:#67422d;text-shadow:0 1px #fff2d3;border-color:#9b7950;
+ background:linear-gradient(#ecdbb7,#dfc79b);box-shadow:inset 0 0 0 2px #fae8bf77;
+}
+body.campaign .world-actions button:focus-visible {
+ outline:3px solid #7b351c;outline-offset:3px;
+}
+body.campaign .world-creation[data-mode=draft] {gap:10px}
+@keyframes world-armillary {
+ 0%,100% {transform:rotate(-32deg) scaleX(.52)}
+ 50% {transform:rotate(32deg) scaleX(.72)}
+}
+@keyframes world-compass {
+ 0%,100% {transform:rotate(12deg)}
+ 40% {transform:rotate(32deg)}
+ 70% {transform:rotate(-8deg)}
+}
+@media (min-width:700px) and (min-height:650px) {
+ body.campaign .world-creation {padding-block:28px;gap:12px;justify-content:safe center}
+ .world-creation .world-astrolabe {inline-size:184px}
+ body.campaign .world-actions {grid-template-columns:1fr 1fr}
+}
+@media (max-width:699px) {
+ body.campaign .world-creation[data-mode=research] {padding-block:10px;gap:4px}
+ .world-creation[data-mode=research] .world-astrolabe {inline-size:clamp(68px,10vh,112px);margin-block:0 3px}
+ body.campaign .world-actions {margin-top:1px;gap:6px}
+ body.campaign .world-creation .world-process li {min-height:34px}
+ body.campaign .world-creation:has(.world-count:not(:empty)) .world-astrolabe {inline-size:56px}
+}
+@media (max-height:640px) {
+ body.campaign .world-creation {padding-block:12px;gap:5px}
+ .world-creation .world-astrolabe {inline-size:104px;margin-block:0 5px}
+}
+@media (prefers-reduced-motion:reduce) {
+ .world-creation .world-astrolabe :is(i,b) {animation:none}
+ body.campaign .world-actions button {transition:none}
+}
+@media (forced-colors:active) {
+ body.campaign .world-creation {background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+ .world-creation .world-astrolabe {display:none}
+ body.campaign #campaign-sheet .world-creation :is(h2,p),
+ .world-creation .world-process li {color:CanvasText}
+ .world-creation .world-process li::before {border-color:CanvasText;background:Canvas;color:CanvasText;box-shadow:none}
+ .world-creation .world-process li[data-state=now] {font-weight:700;text-decoration:underline}
+ body.campaign .world-actions button:focus-visible {outline-color:Highlight}
+}

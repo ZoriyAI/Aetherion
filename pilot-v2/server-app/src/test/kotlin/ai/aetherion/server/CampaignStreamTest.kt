@@ -25,7 +25,7 @@ internal class CampaignStreamTest {
     @Test
     fun framesKeepRawBytesIncludingMultilineJsonAndUtf8() {
         val start = frame(1, "{\n  \"слово\": \"ночь\"\n}".toByteArray())
-        val boundary = frame(2, ByteArray(16384) { 32 })
+        val boundary = frame(2, ByteArray(65536) { 32 })
         val result = exchange(start + boundary) { it.decodeToString() }
         assertArrayEquals(start + boundary, result)
     }
@@ -34,7 +34,7 @@ internal class CampaignStreamTest {
     fun truncatedOrInvalidFramesDoNotExecuteEvenIfFollowedByValidData() {
         val good = frame(1, "{}".toByteArray())
         val next = frame(2, "{}".toByteArray())
-        val bad = listOf(0, -1, 16385, Int.MAX_VALUE).map { frame(2, byteArrayOf(), it) + next }
+        val bad = listOf(0, -1, 65537, Int.MAX_VALUE).map { frame(2, byteArrayOf(), it) + next }
         for (tail in bad + listOf(good, frame(3, byteArrayOf(1))) + next.indices.map { next.copyOf(it) }) {
             var calls = 0
             assertArrayEquals(

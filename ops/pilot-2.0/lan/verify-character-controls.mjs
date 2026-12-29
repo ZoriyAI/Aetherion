@@ -6,7 +6,7 @@ export async function manualRoster(page,locale,heroes) {
   for(const hero of heroes) {
     await page.locator(`[name=${hero.seat}character]`).fill(hero.character);
     const basis=page.locator(`[name=${hero.seat}basis]`);
-    await basis.locator('xpath=ancestor::details[1]').locator(':scope > summary').click();
+    assert.ok(await basis.isVisible(),'The class choice must be visible without expanding details');
     await basis.selectOption(hero.basis);
     assert.equal(await basis.inputValue(),hero.basis);
   }

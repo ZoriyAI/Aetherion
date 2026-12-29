@@ -27,7 +27,7 @@ test('browser digest directories are private, stable after restart and separate 
   assert.equal(calls[0].bytes, read);
   await assert.rejects(first.request(null, read), {status:403});
   await assert.rejects(first.request('../escape', read), {status:403});
-  await assert.rejects(first.request(owner, Buffer.alloc(16385)), {status:400});
+  await assert.rejects(first.request(owner, Buffer.alloc(65537)), {status:400});
 });
 
 test('never follow a replaced campaigns root or browser directory', async () => {
@@ -66,8 +66,11 @@ test('framing is bounded and exact malformed/duplicate JSON reaches strict Kotli
     'content-type':'application/json', 'content-length':String(bytes.length), ...headers,
   }});
   assert.deepEqual(await campaignBody(request(raw)), raw);
+  const full=Buffer.alloc(65536,32);
+  assert.deepEqual(await campaignBody(request(full)),full);
+  await assert.rejects(campaignBody(request(Buffer.alloc(65537,32))),{status:400});
   for (const headers of [
-    {'content-type':'text/plain'}, {'content-length':'16385'}, {'content-length':'0'},
+    {'content-type':'text/plain'}, {'content-length':'65537'}, {'content-length':'0'},
     {'content-length':undefined}, {'content-length':'1'}, {'content-length':'100'},
     {'transfer-encoding':'chunked'}, {'content-encoding':'gzip'},
   ]) await assert.rejects(campaignBody(request(raw, headers)), {status:400});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bylinaRoles} from '../src/browser/campaign-bylina.mjs';
+import {bylinaRoles} from './fixtures/campaign-bylina.mjs';
 import {classes} from '../src/browser/campaign-words.mjs';
 
 test('bylina choices cover all existing classes in contiguous stable RU/EN order', () => {

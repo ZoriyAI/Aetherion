@@ -185,7 +185,7 @@ test('one in-flight request and bounded input; only fixed-vocabulary stderr is e
     const pending = run(f.a,bytes({mode:'slow'}));
     await assert.rejects(run(f.b,bytes({})),{status:503});
     await pending;
-    await assert.rejects(run(f.a,Buffer.alloc(16385)),{status:503});
+    await assert.rejects(run(f.a,Buffer.alloc(65537)),{status:503});
     await assert.rejects(run(f.a,Buffer.alloc(0)),{status:503});
     await run(f.a,bytes({mode:'stderr'}));
     await pause(20);

@@ -88,15 +88,7 @@ private fun editedCompany(group: Company, cmd: CampaignCommand): Company {
     if (!cmd.input.has("heroes")) return next
     val heroes = cmd.input.path("heroes")
     require(heroes.isArray && heroes.size() == group.heroes.size)
-    val revised = heroes.map { node ->
-        require(node.isObject && node.fieldNames().asSequence().toSet() == setOf("seat", "character", "basis", "skin"))
-        val seat = requireNotNull(node.path("seat").textValue())
-        val character = requireNotNull(node.path("character").textValue())
-        val basis = ClassBasis.valueOf(requireNotNull(node.path("basis").textValue()))
-        val skin = node.path("skin")
-        require(skin.isNull || skin.isTextual)
-        TrialHero(seat, character, basis, skin.textValue())
-    }
+    val revised = heroes.map { trialJson.treeToValue(it, TrialHero::class.java) }
     require(revised.map { it.seat } == group.heroes.map { it.seat })
     return next.copy(heroes = revised)
 }

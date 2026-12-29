@@ -4,7 +4,7 @@ import {characterSheet,classSkillsFor,classSkillCount} from '../src/browser/camp
 import {renderCampaign} from '../src/browser/campaign-view.mjs';
 import {validateCampaignView,commandFor} from '../src/browser/campaign-client.mjs';
 import {words,skills} from '../src/browser/campaign-words.mjs';
-import {bylinaNames} from '../src/browser/campaign-bylina-names.mjs';
+import {bylinaNames} from './fixtures/campaign-bylina-names.mjs';
 import {vocabulary,worldLabel} from '../src/browser/campaign-world-terms.mjs';
 
 // Minimal DOM port for exercising the production renderers and their event handlers under Node.

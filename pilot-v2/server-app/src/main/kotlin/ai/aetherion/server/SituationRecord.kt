@@ -29,10 +29,21 @@ internal enum class ClassBasis {
 }
 
 @JvmRecord
-internal data class TrialHero(val seat: String, val character: String, val basis: ClassBasis, val skin: String?) {
+@com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = TrialHeroReader::class)
+internal data class TrialHero(
+    val seat: String,
+    val character: String,
+    val basis: ClassBasis,
+    val skin: String?,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val gender: HeroGender? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val heritage: String? = null,
+) {
     init {
         ActorId(seat)
         require(character.isNotBlank() && skin?.isBlank() != true)
+        heritage?.loreLine(60)
     }
 }
 

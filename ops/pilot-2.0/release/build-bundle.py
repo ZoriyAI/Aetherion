@@ -14,7 +14,7 @@ CLIENT = ROOT / 'pilot-v2/mobile-shell/src/browser'
 LAN_FILES = (
     'run.sh', 'preview.mjs', 'distribution.py', 'access.mjs', 'boundary.mjs',
     'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'table-access.mjs',
-    'world-architect.mjs', 'world-research.mjs', 'campaign.webmanifest',
+    'world-architect.mjs', 'world-research.mjs', 'world-setting.mjs', 'campaign.webmanifest',
     'index.html', 'app.js', 'view.js', 'launch.css', 'messages.json', 'art/NOTICE.md',
 )
 

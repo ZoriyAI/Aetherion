@@ -1,0 +1,106 @@
+// Same codes are sent by the LAN Architect. Only public task states are projected here.
+const copy={
+  RU:{
+    title:'Создаётся мир',back:'Перейти к героям',stop:'Отменить подбор',sources:'Статей прочитано',
+    steps:['Замысел и эпоха','Среда и народы','Классы и умения','Проверка образов'],
+    CONCEPT:'Разбираю ваш замысел и ищу, с чего начать исследование.',
+    LOOKUP:'Сверяю название, автора и версию мира по справочным статьям.',
+    CONNECTIONS:'Ищу недостающие связи между природой, ремёслами и обычаями.',
+    SOCIETY:'Сверяю эпоху и народы. Смотрю, как здесь живут, чем торгуют и откуда берётся магия.',
+    HEROES:'Подбираю занятия, историю, снаряжение и названия заклинаний для 12 классов.',
+    PROOFREAD:'Сверяю образы с миром и проверяю, что умения сохранили свой смысл.',
+    REPAIR:'Исправляю несоответствия в названиях и описаниях героев.',
+    DRAFT:'Связываю ваших героев с местом, его жителями и событиями. Первое решение останется за вами.',
+  },
+  EN:{
+    title:'Creating your world',back:'Go to heroes',stop:'Cancel suggestions',sources:'Articles read',
+    steps:['Premise and era','Environment and peoples','Classes and skills','Review'],
+    CONCEPT:'Reading your premise and deciding which sources to look up.',
+    LOOKUP:'Checking the title, author and version of your world.',
+    CONNECTIONS:'Tracing links between the landscape, crafts and customs.',
+    SOCIETY:'Checking the era and peoples, how they live and trade, and where magic comes from.',
+    HEROES:'Designing vocations, histories, equipment and spell names for all 12 classes.',
+    PROOFREAD:'Checking that the concepts fit the setting and preserve each ability.',
+    REPAIR:'Revising inconsistent character names and descriptions.',
+    DRAFT:'Connecting your heroes with a place, its people and events. The first choice is yours.',
+  },
+};
+const index={CONCEPT:0,LOOKUP:0,CONNECTIONS:1,SOCIETY:1,HEROES:2,PROOFREAD:3,REPAIR:3};
+export async function readPreview(response,progress) {
+  if(!response.ok)throw Error('ROLE_PREVIEW_FAILED');
+  if(!response.headers?.get?.('content-type')?.startsWith('application/x-ndjson'))return response.json();
+  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+  let cache='',bytes=0,terminal;
+  try {
+    for(;;) {
+      const {done,value}=await reader.read();
+      if(done)break;
+      bytes+=value.length;
+      if(bytes>196608)throw Error('PREVIEW_TOO_LARGE');
+      const lines=(cache+decoder.decode(value,{stream:true})).split('\n');
+      cache=lines.pop();
+      for(const line of lines) {
+        if(terminal || !line)throw Error('BAD_PREVIEW_STREAM');
+        const frame=JSON.parse(line);
+        if(Object.hasOwn(frame,'result')) {
+          if(!frame.result || typeof frame.result!=='object' || Array.isArray(frame.result) || Object.keys(frame).length!==1)throw Error('BAD_PREVIEW_STREAM');
+          terminal=frame.result;
+        }
+        else if(Object.hasOwn(index,frame.stage) && !Object.hasOwn(frame,'error'))progress(frame);
+        else throw Error('BAD_PREVIEW_STREAM');
+      }
+    }
+    if(cache+decoder.decode()!=='' || !terminal)throw Error('PREVIEW_TRUNCATED');
+    return terminal;
+  } finally {reader.releaseLock();}
+}
+export function creatingWorld(sheet,add,locale,{back,cancel}={}) {
+  const text=copy[locale],draft=!back;
+  for(const node of [...(sheet.children??[])])node.inert=true;
+  const panel=add(sheet,'section','','world-creation');
+  panel.setAttribute('data-mode',draft?'draft':'research');
+  panel.setAttribute('aria-label',text.title);panel.setAttribute('tabindex','-1');
+  const dial=add(panel,'div','','world-astrolabe');dial.setAttribute('aria-hidden','true');
+  add(dial,'i');add(dial,'b');
+  add(panel,'h2',text.title);
+  const status=add(panel,'p','','world-stage');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const count=add(panel,'p','','world-count');
+  const steps=draft?null:add(panel,'ol','','world-process');
+  const rows=steps?text.steps.map(label=>add(steps,'li',label)):[];
+  if(back) {
+    const actions=add(panel,'div','','world-actions');
+    for(const [label,fn] of [[text.back,back],[text.stop,cancel]]) {
+      const button=add(actions,'button',label);button.type='button';button.onclick=fn;
+    }
+  }
+  sheet.scrollTop=0;
+  panel.focus?.({preventScroll:true});
+  function update(event) {
+    const stage=event.stage;
+    status.textContent=text[stage];
+    if(Number.isSafeInteger(event.count) && event.count>0) {
+      const titles=Array.isArray(event.titles)?event.titles.filter(t=>typeof t==='string' && t.length<=85).slice(0,2):[];
+      count.textContent=text.sources+' · '+event.count+(titles.length?' — '+titles.join(', '):'');
+    }
+    rows.forEach((row,i)=>row.setAttribute('data-state',i===index[stage]?'now':i<index[stage]?'done':'later'));
+  }
+  update({stage:draft?'DRAFT':'CONCEPT'});
+  return update;
+}
+
+export function waiting({document,client,state},t,stage,add) {
+  const status = document.getElementById('campaign-status');
+  if (status) status.textContent = client.busy ? t('waiting') : '';
+  stage.setAttribute('aria-busy',String(client.busy));
+  document.getElementById('lang').disabled = Boolean(client.busy);
+  if (client.busy && client.loaded) {
+    if(['CREATE','EDIT'].includes(client.pending?.verb)) {
+      const sheet=document.getElementById('campaign-sheet');
+      sheet.replaceChildren();document.getElementById('campaign-actions').replaceChildren();
+      creatingWorld(sheet,add,state.locale);
+      return true;
+    }
+    for (const control of stage.querySelectorAll?.('button,input,select,textarea') ?? []) control.disabled = true;
+    return true;
+  }
+}

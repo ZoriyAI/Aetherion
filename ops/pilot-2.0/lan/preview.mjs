@@ -52,8 +52,7 @@ const clientModule = name => import(pathToFileURL(join(client,name)).href);
 const prepareWorld = campaign && createArchitect({
   classes:(await clientModule('campaign-words.mjs')).classes,
   vocabulary:(await clientModule('campaign-world-terms.mjs')).vocabulary,
-  bylinaNames:(await clientModule('campaign-bylina-names.mjs')).bylinaNames,
-  bylinaRoles:(await clientModule('campaign-bylina.mjs')).bylinaRoles,
+  classGuide:(await clientModule('campaign-class-guide.mjs')).classGuide,
 });
 const audio=campaign && voiceMode(process.env, Boolean(tls));
 const voice=audio ? new CampaignVoice(audio.port,audio.mode) : null;
@@ -78,6 +77,7 @@ if (campaign) {
   ];
   for (const [name, mime] of [['campaign.html', 'text/html; charset=utf-8'],
     ['campaign.css', 'text/css; charset=utf-8'], ['campaign-ornaments.css', 'text/css; charset=utf-8'],
+    ['campaign-creation.css', 'text/css; charset=utf-8'],
     ...modules.map(name => [name, 'text/javascript; charset=utf-8'])]) {
     assets.set(name === 'campaign.html' ? '/campaign' : '/client/' + name,
       { mime, bytes: await readFile(join(client, name)) });
@@ -180,11 +180,22 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
     if (req.url === '/api/architect/roles') {
       const controller=new AbortController();
       res.once('close',()=>controller.abort());
+      const stream=req.headers.accept==='application/x-ndjson';
+      const report=event=>{
+        if(!stream || res.destroyed)return;
+        if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+        res.write(JSON.stringify(event)+'\n');
+      };
       try {
-        const result=await prepareWorld(tokenFor(req),await campaignBody(req),controller.signal);
-        if (!res.destroyed) reply(200,JSON.stringify(result),'application/json; charset=utf-8');
+        const result=await prepareWorld(tokenFor(req),await campaignBody(req),controller.signal,report);
+        if (!res.destroyed) {
+          if(stream){report({result});res.end();}
+          else reply(200,JSON.stringify(result),'application/json; charset=utf-8');
+        }
       } catch (error) {
-        if (!res.destroyed) reply(error instanceof RequestError?error.status:503);
+        const code=error instanceof RequestError?error.status:503;
+        if(!res.destroyed && res.headersSent){report({error:code});res.end();}
+        else if(!res.destroyed)reply(code);
       }
       return;
     }

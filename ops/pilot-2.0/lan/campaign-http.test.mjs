@@ -92,7 +92,7 @@ test('actual preview enforces campaign opt-in, HTTP boundary, exact stdin and re
     for (const extra of [{'Content-Type':'text/plain'}, {'Content-Encoding':'gzip'}]) {
       assert.equal((await send('{}', extra)).status, 400);
     }
-    assert.equal((await send('x'.repeat(16385))).status, 400);
+    assert.equal((await send('x'.repeat(65537))).status, 400);
     const second = await http(origin + '/campaign');
     await send('{}', {Cookie:second.headers['set-cookie'][0].split(';')[0]});
     assert.equal((await readdir(join(samples, 'campaigns'))).length, 2);

@@ -26,7 +26,15 @@ internal object WorldTermKeys {
 private val termLabel = Regex("[\\p{L}\\p{M}]+(?:[ '\u2019-][\\p{L}\\p{M}]+)*")
 
 @JvmRecord
-internal data class WorldTerms(val locale: String, val names: Map<String, String>) {
+@com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = WorldTermsReader::class)
+internal data class WorldTerms(
+    val locale: String,
+    val names: Map<String, String>,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val lore: Map<ClassBasis, WorldLore>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val setting: WorldSetting? = null,
+) {
     init {
         require(locale in setOf("RU", "EN") && names.size <= 144)
         names.forEach { (key, value) ->
@@ -34,16 +42,31 @@ internal data class WorldTerms(val locale: String, val names: Map<String, String
             value.publicLine(60)
             require(value.any { it.isLetter() } && termLabel.matches(value))
         }
+        lore?.let { entries ->
+            require(entries.size in 1..ClassBasis.entries.size)
+            entries.forEach { (basis, entry) -> require(entry.title == names["class${basis.name}"]) }
+        }
     }
 }
 
 internal fun readWorldTerms(node: JsonNode?): WorldTerms? {
     if (node == null || node.isNull) return null
-    require(node.isObject && node.fieldNames().asSequence().toSet() == setOf("locale", "names"))
+    require(node.isObject && node.fieldNames().asSequence().toSet() - setOf("lore", "setting") == setOf("locale", "names"))
     val locale = requireNotNull(node.path("locale").textValue())
     val names = node.path("names")
     require(names.isObject && names.size() <= 144)
-    return WorldTerms(locale, names.fields().asSequence().associate { (key, value) -> key to requireNotNull(value.textValue()) })
+    return WorldTerms(
+        locale,
+        names.fields().asSequence().associate { (key, value) -> key to requireNotNull(value.textValue()) },
+        node.get("lore")?.let(::readWorldLore),
+        node.get("setting")?.let(::readWorldSetting),
+    )
+}
+
+/** The same strict optional-field boundary applies to CREATE, snapshots and direct DTO reads. */
+internal class WorldTermsReader : JsonDeserializer<WorldTerms>() {
+    override fun deserialize(parser: JsonParser, context: DeserializationContext): WorldTerms =
+        requireNotNull(readWorldTerms(context.readTree(parser)))
 }
 
 /** Read old records without weakening the global missing-creator-property checks. */
@@ -67,12 +90,12 @@ internal class CompanyReader : JsonDeserializer<Company>() {
 internal fun Company.narrationGroup(line: HeroLine): Company {
     val terms = worldTerms ?: return this
     val ownClass = heroes.single { it.seat == line.seat }.basis
-    val relevant = terms.names.keys.filter { key ->
-        key == "class${ownClass.name}" ||
-            line.words.contains(key, ignoreCase = true) ||
-            line.words.contains(terms.names.getValue(key), ignoreCase = true)
-    }.take(8).toSet()
-    return copy(worldTerms = terms.copy(names = terms.names.filterKeys { it in relevant }).takeIf { it.names.isNotEmpty() })
+    val ownKey = "class${ownClass.name}"
+    val mentions = terms.names.keys.filterNot { it.startsWith("class") }.filter { key ->
+        line.words.contains(key, ignoreCase = true) || line.words.contains(terms.names.getValue(key), ignoreCase = true)
+    }
+    val relevant = (listOf(ownKey) + mentions).take(8).toSet()
+    return copy(worldTerms = terms.selected(relevant, setOf(ownClass)))
 }
 
 internal fun Company.architectGroup(): Company {
@@ -81,5 +104,12 @@ internal fun Company.architectGroup(): Company {
     val spells = terms.names.keys.filter { it.startsWith("spell:") }.take(4)
     val skills = Skill.entries.map { it.name }.filter { it in terms.names }.take(4)
     val selected = (classes + spells + skills).distinct().take(16).toSet()
-    return copy(worldTerms = terms.copy(names = terms.names.filterKeys { it in selected }).takeIf { it.names.isNotEmpty() })
+    return copy(worldTerms = terms.selected(selected, heroes.map { it.basis }.toSet()))
+}
+
+private fun WorldTerms.selected(keys: Set<String>, classes: Set<ClassBasis>): WorldTerms? {
+    val selectedNames = names.filterKeys { it in keys }
+    if (selectedNames.isEmpty() && setting == null) return null
+    val selectedLore = lore?.filterKeys { it in classes && "class${it.name}" in selectedNames }?.takeIf { it.isNotEmpty() }
+    return copy(names = selectedNames, lore = selectedLore)
 }

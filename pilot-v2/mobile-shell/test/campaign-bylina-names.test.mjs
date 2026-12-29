@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bylinaNames} from '../src/browser/campaign-bylina-names.mjs';
+import {bylinaNames} from './fixtures/campaign-bylina-names.mjs';
 import {classes, skills, words} from '../src/browser/campaign-words.mjs';
 import {equipment} from '../src/browser/campaign-equipment.mjs';
 

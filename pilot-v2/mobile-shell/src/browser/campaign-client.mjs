@@ -13,7 +13,7 @@ import {parleyDecision} from './campaign-parley.mjs';
 import {journeyActivity,journeyDecision} from './campaign-journey.mjs';
 import {purchaseInput,purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {gearShape,legalGear} from './campaign-gear-contract.mjs';
-import {validateCampaignView,spellList,battleOrder,speechProjection,promptLocaleInput,promptLocaleDecision} from './campaign-validation.mjs';
+import {validateCampaignView,spellList,battleOrder,speechProjection,promptLocaleInput,promptLocaleDecision,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION'];
@@ -50,6 +50,7 @@ function legalBattleCommand(view,verb,input) {
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
+  if (!heroGenderInput(verb,input) || !worldLoreInput(verb,input)) throw Error('INVALID_COMMAND');
   if (!longRestDecision(view,verb,input) || !arcaneDecision(view,verb,input) || !bardicDecision(view,verb,input) || !campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
@@ -84,6 +85,8 @@ export function validateRecovery(value) {
     || !/^p[1-4]$/.test(value.seat) || !campaignVerbs.includes(value.verb)
     || Object.hasOwn(value,'gameId') && !validGameId(value.gameId)
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input) || !promptLocaleInput(value.verb,value.input)
+    || !heroGenderInput(value.verb,value.input)
+    || !worldLoreInput(value.verb,value.input)
     || value.verb === 'BATTLE' && !battleInput(value.input)
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)

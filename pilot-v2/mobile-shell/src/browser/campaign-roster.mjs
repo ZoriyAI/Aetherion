@@ -1,19 +1,17 @@
-import {classes} from './campaign-words.mjs';
+import {creatingWorld,readPreview} from './campaign-creation.mjs';
+import {classes,words} from './campaign-words.mjs';
 import {heroGuide} from './hero-guide.mjs';
-import {bylinaRoles} from './campaign-bylina.mjs';
-import {bylinaNames} from './campaign-bylina-names.mjs';
+import {classGuide} from './campaign-class-guide.mjs';
+import {vocabulary} from './campaign-world-terms.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 
 const requests = new WeakMap();
-export const isBylinaWorld = premise => !/(?:без|не|no|without)\s+(?:русских?\s+)?(?:былин|богатыр|bylin|russian (?:epic|folk))/iu.test(premise) && /былин|богатыр|кощ[её]й|\bbylin|\bbogatyr|\bkos[hc]chei|\brussian (?:epic|folk)/iu.test(premise);
 const cleanText = value => String(value ?? '').replace(/[\p{Cc}]/gu,' ').trim();
 export function roleChoices(premise, locale, generated = []) {
-  const local = isBylinaWorld(premise) ? bylinaRoles(locale) : [];
-  if (!local.length && /некромант|necroman/iu.test(premise)) local.push(bylinaRoles(locale).find(role => role.title === (locale === 'EN' ? 'Necromancer' : 'Некромант')));
   const seen = new Set();
-  return [...generated,...local].filter(role => {
+  return generated.filter(role => {
     if (!role || !classes.includes(role.basis) || !['title','path','hook'].every(key => typeof role[key] === 'string' && role[key].trim())) return false;
-    const key = [role.basis,role.title.trim().toLocaleLowerCase(),role.path.trim().toLocaleLowerCase()].join('|');
+    const key = role.basis;
     if (seen.has(key)) return false;
     seen.add(key); return true;
   }).map(role => ({basis:role.basis,title:role.title.trim(),path:role.path.trim(),hook:role.hook.trim()}));
@@ -28,36 +26,71 @@ export function sourceLink(value) {
   } catch { return null; }
 }
 const seatsFor = count => Array.from({length:Number(count)},(_,i) => 'p' + (i+1));
-const defaultName = (seat,locale) => (locale === 'EN' ? ['Ari','Mira','Rowan','Tessa'] : ['Иван','Марья','Данила','Алёна'])[Number(seat.slice(1))-1];
-const skinFor = role => (role.title + ' · ' + role.path).slice(0,80);
-function applyRole(values,seat,role,preserveCustom = false) {
-  values[seat+'basis'] = role.basis;
-  if (!preserveCustom || !values[seat+'skinEdited']) values[seat+'skin'] = skinFor(role);
-  values[seat+'automatic']={basis:role.basis,skin:skinFor(role),premise:values.rosterPremise};
+function defaultName(values,seat,locale) {
+  const index=Number(seat.slice(1))-1;
+  const gender=values[seat+'gender'] || (index%2?'FEMALE':'MALE');
+  const suggestion=values.rosterNames?.[gender]?.[index];
+  if(typeof suggestion==='string' && /^[\p{L}][\p{L} ’'-]{0,27}$/u.test(suggestion))return suggestion;
+  const pools=locale==='RU'
+    ? {MALE:['Иван','Илья','Данила','Матвей'],FEMALE:['Дарья','Марья','Вера','Алёна']}
+    : {MALE:['Ari','Finn','Rowan','Kai'],FEMALE:['Ada','Mira','Nora','Tessa']};
+  return pools[gender][index];
 }
-function resetWorldDefaults(values,seats,nextPremise) {
-  if (!values.rosterPremise || values.rosterPremise === nextPremise) return;
+const skinFor = role => (role.title + ' · ' + role.path).slice(0,80);
+function applyRole(values,seat,role) {
+  values[seat+'basis']=role.basis;
+  if(!values[seat+'skinEdited'])values[seat+'skin']=skinFor(role);
+  values[seat+'automatic']={basis:role.basis,skin:skinFor(role)};
+}
+function clearPreview(values,seats) {
   for (const seat of seats) {
     const previous=values[seat+'automatic'];
-    if (previous) {
-      if (!values[seat+'basisEdited'] && values[seat+'basis'] === previous.basis) values[seat+'basis']='';
-      if (!values[seat+'skinEdited'] && values[seat+'skin'] === previous.skin) values[seat+'skin']='';
+    if(values[seat+'fromSetting']) {
+      values[seat+'heritage']='';values[seat+'fromSetting']=false;
     }
-    values[seat+'role']='';values[seat+'autofill']=!values[seat+'basis'];
+    if (previous && !values[seat+'skinEdited'] && values[seat+'skin']===previous.skin) values[seat+'skin']='';
+    if (!values[seat+'basisEdited'] && !values[seat+'skinEdited'])values[seat+'basis']='';
+    values[seat+'automatic']=undefined;
   }
+  values.rosterRoles=[]; values.rosterNames=undefined; values.rosterSources=[]; values.worldTerms=undefined;
+  values.rosterModelReady=false; values.rosterSourceStatus=undefined; values.rosterResearchMode=undefined;
 }
-
 function fillHeroes(values,seats,roles,locale) {
-  const defaults=values.rosterModelReady ? roles.slice(0,values.rosterGeneratedCount) : roles;
-  const preferred=defaults.filter((role,index)=>defaults.findIndex(other=>other.basis===role.basis)===index);
   seats.forEach((seat,i) => {
-    values[seat+'character'] ??= defaultName(seat,locale);
-    if (!values[seat+'basis']) {
-      const role = preferred[i % preferred.length];
-      if (role) { values[seat+'autofill']=true; values[seat+'role'] = String(roles.indexOf(role)); applyRole(values,seat,role,true); }
-      else { values[seat+'basis']='FIGHTER'; values[seat+'skin'] ??= ''; values[seat+'autofill']=true; }
+    const name=seat+'character', auto=seat+'suggested';
+    if(values[name]===undefined || (!values[seat+'nameEdited'] && values[name]===values[auto])) {
+      values[auto]=defaultName(values,seat,locale); values[name]=values[auto];
     }
+    const chosen=values[seat+'basis'];
+    const fixed=values[seat+'basisEdited'] || values[seat+'skinEdited'];
+    const role=fixed ? roles.find(item=>item.basis===chosen) : roles[i%roles.length];
+    if(role)applyRole(values,seat,role);
+    else if(!chosen)values[seat+'basis']=['FIGHTER','BARD','ROGUE','CLERIC'][i];
   });
+}
+function article(add,parent,title,url) {
+  const safe=sourceLink(url);
+  if(!safe)return;
+  const link=add(parent,'a',title);
+  link.href=safe;link.target='_blank';link.rel='noopener noreferrer';
+}
+function classCard(parent,add,basis,locale,terms,custom) {
+  const text=rosterWords[locale], base=vocabulary(locale);
+  const {identity,play,ability,terms:examples}=classGuide(basis,locale);
+  add(parent,'p',identity,'class-identity');
+  const lore=terms?.locale===locale && !custom && terms.lore?.[basis];
+  if(lore) {
+    const source=add(parent,'p',text.origin+' · ','class-inspiration');
+    article(add,source,lore.sourceTitle,'https://'+locale.toLowerCase()+'.wikipedia.org/?curid='+lore.pageId);
+  }
+  const info=add(parent,'details','','class-guide'); add(info,'summary',text.details);
+  add(info,'p',play);add(info,'p',ability);
+  add(info,'strong',text.meanings);
+  const list=add(info,'ul');
+  for(const id of examples) {
+    const label=terms?.locale===locale && terms.names[id];
+    if(base[id])add(list,'li',label && label!==base[id]?label+' — '+base[id]:base[id]);
+  }
 }
 
 /** Shared pregame/group editor. Requests are previews, never campaign commands. */
@@ -71,29 +104,29 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const company = client.view?.company;
   if (editing && !values.rosterInitialized) {
     values.premise ??= company.premise; values.count = String(company.heroes.length); values.starter = company.starter;
-    for (const hero of company.heroes) for (const key of ['character','basis','skin']) values[hero.seat+key] ??= hero[key] ?? '';
+    for (const hero of company.heroes) {
+      for(const key of ['character','basis','skin','gender','heritage'])values[hero.seat+key] ??= hero[key] ?? '';
+      values[hero.seat+'nameEdited']=true;values[hero.seat+'basisEdited']=true;values[hero.seat+'skinEdited']=!!hero.skin;
+    }
     values.rosterInitialized = true;
     values.rosterBaseline = {...values};
   }
   if (values.rosterLocale && values.rosterLocale !== locale) {
-    const previousLocal=bylinaRoles(values.rosterLocale), currentLocal=bylinaRoles(locale);
-    const oldRoles=values.rosterRoles ?? [];
-    values.rosterRoles=oldRoles.map(role => {
-      const index=previousLocal.findIndex(local => local.basis===role.basis && local.title===role.title && local.path===role.path);
-      return index < 0 ? role : currentLocal[index];
-    });
-    for (const seat of editing ? company.heroes.map(hero=>hero.seat) : seatsFor(values.count ?? '1')) {
-      const index=values[seat+'role'] === '' ? -1 : Number(values[seat+'role']);
-      if (oldRoles[index] && values[seat+'skin'] === skinFor(oldRoles[index])) values[seat+'skin']=skinFor(values.rosterRoles[index]);
-    }
-    if (isBylinaWorld(values.rosterPremise ?? '')) values.worldTerms={locale,names:bylinaNames(locale)};
-    values.rosterLocale=locale;
+    runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.failed=false;runtime.clarify=null;
+    clearPreview(values,seatsFor(4));values.rosterLocale=locale;
   }
   values.count ??= '1'; values.starter ??= 'p1';
   const seats = editing ? company.heroes.map(hero => hero.seat) : seatsFor(values.count);
   const render=runtime.render=(runtime.render ?? 0)+1;
   const form = add(sheet,'form','','campaign-roster');runtime.form=form;
   const premise = field(form,'premise','premise',{type:'textarea',maxLength:1000});
+  const origin=select(form,'sourceKind','sourceKind',Object.entries(text.media),true);
+  add(form,'p',text.sourceHelp,'source-help');
+  origin.addEventListener('change',()=>{
+    runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.clarify=null;runtime.failed=false;
+    clearPreview(values,seatsFor(4));values.rosterReady=false;values.rosterManual=false;
+    values.rosterPremise=undefined;runtime.reveal=false;draw();
+  });
   if (!editing) {
     const count = select(form,'count','count',[1,2,3,4].map(n => [String(n),String(n)]));
     count.addEventListener('change',() => {
@@ -124,49 +157,44 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const requestReveal = () => { runtime.reveal=true; };
 
   function cancel() { runtime.generation++; runtime.controller?.abort(); runtime.busy=false; redraw(); }
-  async function explore() {
+  async function explore(original=false) {
     if (!values.premise?.trim()) { premise.setCustomValidity(text.required); premise.reportValidity(); return; }
     premise.setCustomValidity('');
     runtime.controller?.abort(); const generation = ++runtime.generation;
     const selectedPremise = cleanText(values.premise), selectedLocale = locale;
-    const controller = new AbortController(); runtime.controller=controller; runtime.busy=true; runtime.failed=false;
+    const controller = new AbortController(); runtime.controller=controller; runtime.busy=true; runtime.failed=false;runtime.clarify=null;
     const firstChoice=!editing && !values.rosterReady;
-    resetWorldDefaults(values,seats,selectedPremise);
+    clearPreview(values,seatsFor(4));
     if (firstChoice) {dismissKeyboard();requestReveal();}
-    runtime.resultReveal=firstChoice && !roleChoices(selectedPremise,locale).length;
+    runtime.resultReveal=firstChoice;
+    runtime.minimized=false;runtime.latest={stage:'CONCEPT'};runtime.alternatives=[];
+    if(original===true)values.sourceKind='ORIGINAL';
     const editVersion=runtime.editVersion ?? 0;
     values.rosterManual=false; values.rosterModelReady=false;
-    runtime.chosen = Object.fromEntries(seats.map(seat=>[seat,values[seat+'role'] !== '' ? values.rosterRoles?.[Number(values[seat+'role'])] : null]));
-    values.rosterReady=true; values.rosterPremise=selectedPremise; values.rosterLocale=locale;
-    values.rosterRoles=roleChoices(selectedPremise,locale);
-    for (const seat of seats) { const chosen=runtime.chosen[seat]; values[seat+'role']=chosen ? String(values.rosterRoles.findIndex(role=>role.basis===chosen.basis && role.title===chosen.title && role.path===chosen.path)) : ''; }
-    values.rosterMode='local'; values.rosterSourceStatus='disabled'; values.rosterSources=[];
-    values.worldTerms = isBylinaWorld(selectedPremise) ? {locale,names:bylinaNames(locale)} : undefined;
-    fillHeroes(values,seats,values.rosterRoles,locale); redraw();
-    const timer = setTimeout(() => { controller.abort(); },90000);
+    values.rosterReady=true;values.rosterPremise=selectedPremise;values.rosterLocale=locale;
+    fillHeroes(values,seats,[],locale);redraw();
+    const timer = setTimeout(() => { controller.abort(); },225000);
     try {
-      const response = await client.fetcher('/api/architect/roles',{method:'POST',headers:{'Content-Type':'application/json','X-Preview':'1'},
-        body:JSON.stringify({premise:selectedPremise,locale:selectedLocale}),signal:controller.signal});
-      if (!response.ok) throw new Error('ROLE_PREVIEW_FAILED');
-      const result = await response.json();
+      const response = await client.fetcher('/api/architect/roles',{method:'POST',headers:{'Content-Type':'application/json','X-Preview':'1','Accept':'application/x-ndjson'},
+        body:JSON.stringify({premise:selectedPremise,locale:selectedLocale,...(original===true?{original:true}:values.sourceKind?{sourceKind:values.sourceKind}:{})}),signal:controller.signal});
+      const result = await readPreview(response,event=>{
+        if(generation===runtime.generation) {
+          runtime.latest=event;runtime.update?.(event);
+          if(runtime.inline)runtime.inline.textContent=text.waiting+(event.count?' · '+event.count:'');
+        }
+      });
       if (generation !== runtime.generation || cleanText(values.premise) !== selectedPremise || state.locale !== selectedLocale
         || (editing ? state.edits : state.creation) !== values) return;
-      const generatedRoles = roleChoices('',locale,Array.isArray(result.roles) ? result.roles : []);
-      const roles = roleChoices(selectedPremise,locale,generatedRoles);
-      if (result.mode !== 'model' || !generatedRoles.length) throw new Error('ROLE_PREVIEW_EMPTY');
-      // Keep current concepts by identity when the asynchronous list expands.
-      const previous = values.rosterRoles;
-      const currentSeats=editing ? seats : seatsFor(values.count);
-      for (const [index,seat] of currentSeats.entries()) {
-        if (!editing && values[seat+'autofill'] && !values[seat+'roleEdited'] && !values[seat+'basisEdited'] && !values[seat+'skinEdited']) {
-          const preferred=roles.slice(0,generatedRoles.length).filter((role,i,list)=>list.findIndex(other=>other.basis===role.basis)===i);
-          const generated = preferred[index % preferred.length];
-          values[seat+'role']=String(roles.indexOf(generated)); applyRole(values,seat,generated,true); values[seat+'autofill']=true; continue;
-        }
-        const chosen = values[seat+'roleEdited'] && runtime.chosen[seat] === null ? null : runtime.chosen[seat] ?? (values[seat+'role'] !== '' ? previous[Number(values[seat+'role'])] : null);
-        if (chosen) { const index=roles.findIndex(role => role.basis === chosen.basis && role.title === chosen.title && role.path === chosen.path); values[seat+'role']=index < 0 ? '' : String(index); }
+      if(result.mode==='clarify') {
+        runtime.alternatives=Array.isArray(result.alternatives)?result.alternatives.slice(0,4):[];
+        runtime.clarify=result.sourceStatus==='offline'?text.verifyOffline:text.verifyTitle;
+        runtime.reveal=false;return;
       }
-      values.rosterRoles=roles; values.rosterGeneratedCount=generatedRoles.length; values.rosterModelReady=true;
+      const roles=roleChoices(selectedPremise,locale,Array.isArray(result.roles) ? result.roles : []);
+      if(result.mode!=='model' || !roles.length)throw new Error('ROLE_PREVIEW_EMPTY');
+      const currentSeats=editing ? seats : seatsFor(values.count);
+      values.rosterRoles=roles;values.rosterModelReady=true;values.rosterNames=result.givenNames;
+      values.rosterResearchMode=result.researchMode;
       if (result.worldTerms) values.worldTerms=result.worldTerms;
       values.rosterMode=result.mode === 'model' ? 'model' : 'local';
       values.rosterSourceStatus=result.sourceStatus; values.rosterSources=Array.isArray(result.sources) ? result.sources : [];
@@ -182,30 +210,55 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const exploreButton = button(form,values.rosterReady ? 'retry' : 'explore',explore);
   exploreButton.disabled=runtime.busy;
   let waitingStatus, submitButton;
-  if (runtime.busy) { waitingStatus=add(form,'p',text.waiting,'roster-status');waitingStatus.setAttribute('role','status'); button(form,'cancel',cancel); }
+  runtime.update=null;runtime.inline=null;
+  if(runtime.busy && runtime.minimized) button(form,'showProgress',()=>{runtime.minimized=false;redraw();});
+  if (runtime.busy) { waitingStatus=add(form,'p',text.waiting,'roster-status');waitingStatus.setAttribute('role','status'); button(form,'cancel',cancel);runtime.inline=waitingStatus; }
   button(form,'manual',() => {
     const firstChoice=!editing && !values.rosterReady;
-    resetWorldDefaults(values,seats,cleanText(values.premise));
+    if(values.rosterPremise!==cleanText(values.premise))clearPreview(values,seatsFor(4));
     if(firstChoice){dismissKeyboard();requestReveal();}
-    cancel(); if (values.rosterPremise !== cleanText(values.premise)) {values.worldTerms=undefined;values.rosterRoles=[];for(const seat of seats)values[seat+'role']='';}
+    cancel();runtime.failed=false;runtime.clarify=null;values.rosterLocale=locale;
     values.rosterReady=true; values.rosterManual=true; values.rosterPremise=cleanText(values.premise);
     values.rosterRoles ??= []; fillHeroes(values,seats,[],locale); redraw();
   });
   const previousInput = premise.oninput;
   premise.oninput = () => { previousInput(); premise.setCustomValidity(''); if(runtime.busy) { runtime.generation++;runtime.controller?.abort();runtime.busy=false;exploreButton.disabled=false;if(waitingStatus)waitingStatus.textContent=text.stale; } if(submitButton)submitButton.disabled=submitBlocked(); };
+  if(runtime.clarify) {
+    add(form,'p',runtime.clarify,'roster-status').setAttribute('role','status');
+    form.onsubmit=e=>e.preventDefault();
+    for (const item of runtime.alternatives??[]) {
+      if(!item || !Object.hasOwn(text.media,item.kind) || !item.kind || typeof item.title!=='string' || item.title.length>85)continue;
+      const choose=add(form,'button',text.media[item.kind]+' · '+item.title);
+      choose.type='button';
+      choose.onclick=()=>{
+        values.sourceKind=item.kind;
+        const title='«'+item.title+'»';
+        const updated=/[«“"]([^»"”]{2,85})[»"”]/u.test(values.premise)
+          ?values.premise.replace(/[«“"]([^»"”]{2,85})[»"”]/u,()=>title)
+          :title+'. '+values.premise;
+        if(updated.length<=1000)values.premise=updated;
+        explore();
+      };
+    }
+    button(form,'original',()=>explore(true));
+    button(form,'editWorld',()=>{premise.scrollIntoView?.({block:'center'});premise.focus?.();});
+    return;
+  }
   if (runtime.failed) add(form,'p',text.failed,'roster-status').setAttribute('role','status');
   const ready = editing || values.rosterReady;
   if (!ready) return;
   if (values.rosterPremise && values.rosterPremise !== cleanText(values.premise)) add(form,'p',text.stale);
-  if (values.rosterReady && !values.rosterManual) {
-    add(form,'p',values.rosterMode === 'model' ? text.generated : text.local);
-    if (!runtime.busy) add(form,'p',text[values.rosterSourceStatus] ?? text.offline);
-    for (const source of values.rosterSources ?? []) {
-      const url = sourceLink(source.url); if (!url) continue;
-      const link = add(form,'a',String(source.title)); link.href=url; link.target='_blank'; link.rel='noopener noreferrer';
+  if (values.rosterModelReady && !values.rosterManual) {
+    const status=values.rosterSourceStatus;
+    const copy=values.rosterResearchMode==='UNCERTAIN' ? text.uncertain :
+      values.rosterResearchMode==='ORIGINAL' && status==='online' ? text.analogues : text[status] ?? text.offline;
+    add(form,'p',copy,'roster-status');
+    if(values.rosterSources?.length){
+      const refs=add(form,'details','','roster-sources');add(refs,'summary',text.sources+' · '+values.rosterSources.length);
+      for(const source of values.rosterSources)article(add,refs,String(source.title),source.url);
     }
   }
-  add(form,'p',text.boundary);
+  if(!runtime.busy)add(form,'p',text.boundary);
   const roles = values.rosterRoles ?? [];
   const choices=add(form,'section','','roster-choices');
   choices.setAttribute('aria-label',text.role);
@@ -222,51 +275,109 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     if(ctx.document.defaultView?.requestAnimationFrame)ctx.document.defaultView.requestAnimationFrame(reveal);else queueMicrotask(reveal);
   }
   fillHeroes(values,seats,roles,locale);
+  const terms=values.worldTerms ?? (editing && !values.rosterReady && values.premise===company.premise ? company.worldTerms : null);
+  const matching=terms?.locale===locale ? terms : null;
+  if(matching?.setting) {
+    const setting=matching.setting, overview=add(choices,'details','','world-setting');
+    add(overview,'summary',setting.world+' · '+setting.era);
+    add(overview,'strong',text.setting);
+    const list=add(overview,'ul');
+    for(const principle of setting.principles)add(list,'li',principle);
+    button(overview,'editWorld',()=>{premise.scrollIntoView?.({block:'center'});premise.focus?.();});
+  }
   for (const seat of seats) {
     const group=add(choices,'fieldset','','roster-hero'); add(group,'legend',ctx.t(seat));
-    const role = select(group,seat+'role','role',[['',text.own],...roles.map((role,i) => [String(i),role.title+' · '+role.path])],true);
+    const character=field(group,seat+'character','character',{maxLength:60});
+    const gender=select(group,seat+'gender','gender',[['',text.genderUnspecified],['FEMALE',text.FEMALE],['MALE',text.MALE]],true);
+    const peoples=matching?.setting?.peoples ?? [];
+    const origin=seat+'heritage', pickKey=seat+'originChoice';
+    if(peoples.length) {
+      values[pickKey]=!values[origin]?'':peoples.includes(values[origin])?values[origin]:'*';
+      const pick=select(group,pickKey,'heritage',[['',text.heritageNone],...peoples.map(value=>[value,value]),['*',text.heritageCustom]],true);
+      const ownBox=add(group,'div','','heritage-own');
+      const own=field(ownBox,origin,'heritageCustom',{maxLength:60,required:false});
+      ownBox.hidden=pick.value!=='*';
+      pick.addEventListener('change',()=>{
+        edited();values[seat+'fromSetting']=peoples.includes(pick.value);
+        values[origin]=values[seat+'fromSetting']?pick.value:'';
+        own.value=values[origin]; ownBox.hidden=pick.value!=='*';
+        if(!ownBox.hidden)own.focus?.();
+      });
+      own.addEventListener('input',()=>{edited();values[seat+'fromSetting']=false;});
+    } else {
+      const own=field(group,origin,'heritage',{maxLength:60,required:false});
+      own.addEventListener('input',()=>{edited();values[seat+'fromSetting']=false;});
+    }
+    const basis=select(group,seat+'basis','classChoice',classes.map(key=>{
+      const book=words[locale]['class'+key], local=roles.find(option=>option.basis===key)?.title ?? matching?.names['class'+key];
+      return [key,local && local!==book ? book+' — '+local : book];
+    }));
     const title=add(group,'h3','','roster-role-title');
     const classLabel=add(group,'p','','roster-role-class');
-    const hook=add(group,'p',values[seat+'role'] !== '' ? roles[Number(values[seat+'role'])]?.hook ?? '' : '','roster-hook');
-    const character=field(group,seat+'character','character',{maxLength:60});
-    const edited=()=>{runtime.editVersion=(runtime.editVersion ?? 0)+1;runtime.reveal=false;};
-    character.addEventListener('input',edited);
-    const details=add(group,'details'); add(details,'summary',text.customize);
-    heroGuide(details,kit,values,seat,ctx.t);
-    const basis=select(details,seat+'basis','basis',classes.map(key => [key,ctx.t('class'+key)]));
+    const hook=add(group,'p','','roster-hook');
+    const card=add(group,'section','','roster-class-card');
     const skin=field(group,seat+'skin','skin',{type:'textarea',maxLength:80,required:false});
-    const selectedRole=()=>role.value === '' ? null : roles[Number(role.value)];
+    const details=add(group,'details'); add(details,'summary',text.customize);
+    heroGuide(details,kit,values,seat,key=>words[locale][key] ?? ctx.t(key));
+    const edited=()=>{runtime.editVersion=(runtime.editVersion ?? 0)+1;runtime.reveal=false;};
     const refreshHeading=()=>{
-      const chosen=selectedRole();
-      title.textContent=values[seat+'skinEdited'] ? cleanText(values[seat+'skin']) || text.own : chosen ? chosen.title+' · '+chosen.path : text.own;
-      classLabel.textContent=text.canonicalClass+': '+ctx.t('class'+values[seat+'basis']);
+      const key=values[seat+'basis'], role=roles.find(item=>item.basis===key);
+      const saved=matching?.lore?.[key];
+      const custom=!!values[seat+'skinEdited'] && !(!values.rosterReady && saved && values[seat+'skin']?.startsWith(saved.title+' · '));
+      title.textContent=cleanText(values[seat+'skin']) || '';
+      classLabel.textContent=text.canonicalClass+': '+words[locale]['class'+key];
+      hook.textContent=custom?'':role?.hook ?? saved?.hook ?? '';
+      card.textContent='';
+      classCard(card,add,key,locale,matching,custom);
     };
     refreshHeading();
-    basis.addEventListener('change',() => { edited();values[seat+'basisEdited']=true; const chosen=selectedRole();if(chosen && values[seat+'skin']===skinFor(chosen)){values[seat+'skin']='';skin.value='';}values[seat+'autofill']=false;if(runtime.busy)runtime.chosen[seat]=null;values[seat+'role']='';role.value='';hook.textContent='';refreshHeading(); });
-    skin.addEventListener('input',() => { edited();values[seat+'skinEdited']=true;values[seat+'autofill']=false;refreshHeading(); });
-    role.onchange=() => {
-      edited();values[seat+'roleEdited']=true;values[seat+'basisEdited']=false;
-      if(role.value !== '') values[seat+'skinEdited']=false;
-      values[seat+'role']=role.value; values[seat+'autofill']=false;
-      const chosen=role.value === '' ? null : roles[Number(role.value)];
-      if (runtime.busy) runtime.chosen[seat]=chosen;
-      hook.textContent=chosen?.hook ?? '';
-      if (chosen) { applyRole(values,seat,chosen); basis.value=chosen.basis;skin.value=values[seat+'skin']; }
-      refreshHeading();
-    };
+    character.addEventListener('input',()=>{edited();values[seat+'nameEdited']=true;});
+    gender.addEventListener('change',()=>{
+      edited();
+      if(!values[seat+'nameEdited'] && values[seat+'character']===values[seat+'suggested']) {
+        const name=defaultName(values,seat,locale);
+        values[seat+'character']=name;values[seat+'suggested']=name;character.value=name;
+      }
+    });
+    basis.addEventListener('change',()=>{
+      edited();values[seat+'basisEdited']=true;
+      const chosen=roles.find(item=>item.basis===basis.value);
+      if(chosen)applyRole(values,seat,chosen);
+      else if(!values[seat+'skinEdited'])values[seat+'skin']='';
+      skin.value=values[seat+'skin'] ?? '';refreshHeading();
+    });
+    skin.addEventListener('input',()=>{edited();values[seat+'skinEdited']=true;refreshHeading();});
+  }
+  if(matching) {
+    const dictionary=add(form,'details','','world-terms');add(dictionary,'summary',text.dictionary);
+    const base=vocabulary(locale),list=add(dictionary,'dl');
+    for(const [key,alias] of Object.entries(matching.names))if(base[key]){
+      add(list,'dt',alias);add(list,'dd',base[key]);
+    }
   }
   if (editing) button(form,'undo',() => { cancel(); runtime.failed=false; const baseline=values.rosterBaseline; Object.assign(values,baseline);
-    values.rosterReady=false;values.rosterRoles=[];values.worldTerms=undefined;redraw(); });
+    values.rosterReady=false;values.rosterModelReady=false;values.rosterPremise=undefined;values.rosterRoles=[];values.worldTerms=undefined;redraw(); });
   submitButton=button(form,editing ? 'edit' : 'create',null,true);
   function submitBlocked() { return !!values.rosterPremise && values.rosterPremise !== cleanText(values.premise) || !!values.rosterReady && !values.rosterManual && (!values.rosterModelReady || runtime.busy || runtime.failed); }
   submitButton.disabled=submitBlocked();
   form.onsubmit=event => {
     event.preventDefault(); if (submitBlocked() || !form.reportValidity()) return;
-    const heroes=seats.map(seat => ({seat,character:cleanText(values[seat+'character']),basis:values[seat+'basis'],skin:cleanText(values[seat+'skin']) || null}));
+    const heroes=seats.map(seat => ({seat,character:cleanText(values[seat+'character']),basis:values[seat+'basis'],skin:cleanText(values[seat+'skin']) || null,
+      ...(values[seat+'gender']?{gender:values[seat+'gender']}:{}),
+      ...(cleanText(values[seat+'heritage'])?{heritage:cleanText(values[seat+'heritage'])}:{})}));
     const input={premise:cleanText(values.premise),heroes};
     if (values.worldTerms && values.rosterPremise === input.premise) input.worldTerms=values.worldTerms;
     else if (editing && company.worldTerms && input.premise !== company.premise) input.worldTerms=null;
     if (!editing) input.starter=values.starter;
     send(editing ? 'EDIT' : 'CREATE',input,editing ? undefined : values.starter);
   };
+  if(runtime.busy && !runtime.minimized && ctx.document.getElementById?.('campaign-sheet')===sheet) {
+    runtime.reveal=false;
+    const rail=ctx.document.getElementById('campaign-actions');
+    if(rail)rail.inert=true;
+    runtime.update=creatingWorld(sheet,add,locale,{back:()=>{
+      runtime.minimized=true;runtime.reveal=true;runtime.resultReveal=false;redraw();
+    },cancel});
+    runtime.update(runtime.latest);
+  }
 }

@@ -1,3 +1,4 @@
+import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
@@ -11,6 +12,7 @@ import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
+import {rosterWords} from './campaign-roster-words.mjs';
 import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
@@ -26,7 +28,8 @@ export function renderCampaign(ctx) {
   const sheet = document.getElementById('campaign-sheet');
   const actions = document.getElementById('campaign-actions');
   const stage = document.getElementById('stage');
-  if (waiting(ctx,t,stage)) return;
+  actions.inert=false;
+  if (waiting(ctx,t,stage,kit.add)) return;
   sheet.replaceChildren(); actions.replaceChildren();
   document.documentElement.lang = state.locale === 'RU' ? 'ru' : 'en';
   document.querySelector('.book-title').textContent = t('title');
@@ -50,16 +53,6 @@ export function renderCampaign(ctx) {
   if (view.phase === 'PLAY') return play(env);
   draft(env);
 }
-function waiting({document,client},t,stage) {
-  const status = document.getElementById('campaign-status');
-  if (status) status.textContent = client.busy ? t('waiting') : '';
-  stage.setAttribute('aria-busy',String(client.busy));
-  document.getElementById('lang').disabled = Boolean(client.busy);
-  if (client.busy && client.loaded) {
-    for (const control of stage.querySelectorAll?.('button,input,select,textarea') ?? []) control.disabled = true;
-    return true;
-  }
-}
 function draft(env) {
   const {client,sheet,add,button,t,actions,send} = env;
   const {view} = client;
@@ -67,6 +60,13 @@ function draft(env) {
   if (view.phase === 'DRAFT') {
     world(sheet,env);
     showVocabulary(sheet,env);
+    for (const hero of view.company.heroes) {
+      const labels = rosterWords[env.state.locale];
+      const identity = add(sheet,'section','','hero-identity');
+      add(identity,'h3',hero.character);
+      fact(identity,'gender',labels[hero.gender ?? 'genderUnspecified'],{add,t:key=>labels[key]});
+      if (Object.hasOwn(hero,'heritage')) fact(identity,'heritage',hero.heritage,{add,t:key=>labels[key]});
+    }
     button(actions,'accept',() => send('ACCEPT'));
     button(actions,'reject',() => send('REJECT'));
     if (view.canUndo) button(actions,'undo',() => send('UNDO'));

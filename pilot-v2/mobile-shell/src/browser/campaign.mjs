@@ -52,7 +52,7 @@ export function startCampaign(document, host = globalThis) {
   const draw = () => {
     voice?.cancel();
     renderCampaign({document,state,client,draw,send});
-    voice?.mount();
+    if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
     if (verb === 'SPEAK' && state.locale === 'EN' && input.line?.kind === 'FREE'

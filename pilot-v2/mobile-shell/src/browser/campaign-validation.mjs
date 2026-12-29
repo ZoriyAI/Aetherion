@@ -18,6 +18,50 @@ import {validateParleyView} from './campaign-parley.mjs';
 import {validateJourneyView} from './campaign-journey.mjs';
 import {validatePurchaseView} from './campaign-purchase.mjs';
 import {validateGearView,validateTrainingView} from './campaign-gear-contract.mjs';
+import {classes} from './campaign-words.mjs';
+// ADR-0108: unspecified identity fields stay absent, including restored operations.
+const heroIdentity = hero => (!Object.hasOwn(hero ?? {},'gender') || ['MALE','FEMALE'].includes(hero.gender))
+  && (!Object.hasOwn(hero ?? {},'heritage') || loreText(hero.heritage,60)
+    && Object.keys(hero).every(key=>['seat','character','basis','skin','gender','heritage'].includes(key)));
+export function heroGenderInput(verb,input) {
+  return !['CREATE','EDIT'].includes(verb) || !Array.isArray(input?.heroes) || input.heroes.every(heroIdentity);
+}
+// Only the new optional evidence is checked here; legacy dictionaries retain their wire shape.
+export function worldLoreInput(verb,input) {
+  return !['CREATE','EDIT'].includes(verb) || validWorldLore(input?.worldTerms) && validWorldSetting(input?.worldTerms);
+}
+function validWorldSetting(terms) {
+  if (!Object.hasOwn(terms ?? {},'setting')) return true;
+  const setting = terms.setting;
+  return ['RU','EN'].includes(terms.locale) && setting && typeof setting === 'object' && !Array.isArray(setting)
+    && Object.keys(terms).filter(key=>!['lore','setting'].includes(key)).sort().join(',') === 'locale,names'
+    && terms.names && typeof terms.names === 'object' && !Array.isArray(terms.names)
+    && Object.keys(setting).sort().join(',') === 'era,peoples,principles,world'
+    && loreText(setting.world,90) && loreText(setting.era,90)
+    && settingList(setting.principles,1,4,160) && settingList(setting.peoples,0,6,60);
+}
+function settingList(value,min,max,limit) {
+  return Array.isArray(value) && value.length >= min && value.length <= max
+    && [...value].every(item=>loreText(item,limit)) && new Set(value).size === value.length;
+}
+function validWorldLore(terms) {
+  if (!Object.hasOwn(terms ?? {},'lore')) return true;
+  const lore = terms.lore;
+  if (!['RU','EN'].includes(terms.locale) || !lore || typeof lore !== 'object' || Array.isArray(lore)) return false;
+  const entries = Object.entries(lore);
+  return entries.length >= 1 && entries.length <= 12 && entries.every(([basis,entry]) => classes.includes(basis)
+    && entry && typeof entry === 'object' && !Array.isArray(entry)
+    && Object.keys(entry).sort().join(',') === 'hook,pageId,sourceTitle,title'
+    && loreText(entry.title,36) && /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u.test(entry.title)
+    && entry.title === terms.names?.['class'+basis]
+    && loreText(entry.hook,180) && loreText(entry.sourceTitle,85)
+    && Number.isSafeInteger(entry.pageId) && entry.pageId >= 1 && entry.pageId <= 2147483647);
+}
+function loreText(value,limit) {
+  return typeof value === 'string' && value.length >= 1 && value.length <= limit
+    && /\p{L}/u.test(value) && !/[\u0000-\u001f\u007f-\u009f\p{Cf}\p{Zl}\p{Zp}<>\[\]{}\\`]/u.test(value)
+    && !/(?:[a-z][a-z0-9+.-]*:\/\/|www\.|(?:https?|ftp|mailto|javascript|data):|(?<![\p{L}\p{N}_])[\p{L}\p{N}-]+\.(?:org|com|net|ru|io|wiki)(?![\p{L}\p{N}_]))/iu.test(value);
+}
 // ADR-0092: the optional locale belongs to the saved FREE battle speech input.
 export function promptLocaleInput(verb,input) {
   if (!Object.hasOwn(input ?? {},'promptLocale')) return true;
@@ -89,7 +133,8 @@ function validateContent(view) {
   const {company,world} = view;
   if (company.heroes.length < 1 || company.heroes.length > 4 || typeof company.premise !== 'string'
     || !company.heroes.some(hero => hero.seat === company.starter)
-    || company.heroes.some((hero,i) => hero.seat !== 'p' + (i + 1) || typeof hero.character !== 'string')) throw Error('INVALID_RESPONSE');
+    || company.heroes.some((hero,i) => hero.seat !== 'p' + (i + 1) || typeof hero.character !== 'string'
+      || !heroIdentity(hero)) || !validWorldLore(company.worldTerms) || !validWorldSetting(company.worldTerms)) throw Error('INVALID_RESPONSE');
   if (view.phase === 'REJECTED') return;
   if (['place','person','need','opening','central','side'].some(key => typeof world[key] !== 'string')) throw Error('INVALID_RESPONSE');
   if (view.phase === 'DRAFT') return;

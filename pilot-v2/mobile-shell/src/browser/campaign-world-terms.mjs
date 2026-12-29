@@ -37,11 +37,23 @@ export function showVocabulary(parent,{client,state,add,draw}) {
     ?(ru?'Вернуть названия мира':'Use world names'):(ru?'Показывать названия D&D':'Use D&D names'));
   toggle.type='button';
   toggle.onclick=()=>{state.bookNames=!state.bookNames;draw();};
+  if(terms.setting) {
+    add(box,'h3',terms.setting.world+' · '+terms.setting.era);
+    const principles=add(box,'ul');
+    for(const value of terms.setting.principles)add(principles,'li',value);
+  }
   const base=vocabulary(state.locale);
   const list=add(box,'dl');
   for(const [key,name] of Object.entries(terms.names)) {
     if(!base[key]) continue;
     add(list,'dt',name);
-    add(list,'dd',base[key]);
+    const entry=add(list,'dd',base[key]);
+    const lore=key.startsWith('class') && terms.lore?.[key.slice(5)];
+    if(lore && Number.isSafeInteger(lore.pageId) && lore.pageId>0) {
+      add(entry,'p',lore.hook);
+      const link=add(entry,'a',(ru?'Мотив образа · ':'Inspiration · ')+lore.sourceTitle);
+      link.href='https://'+(ru?'ru':'en')+'.wikipedia.org/?curid='+lore.pageId;
+      link.target='_blank';link.rel='noopener noreferrer';
+    }
   }
 }

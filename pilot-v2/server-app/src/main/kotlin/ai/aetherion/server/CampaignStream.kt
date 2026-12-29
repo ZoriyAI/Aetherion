@@ -6,7 +6,7 @@ import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
 
-internal const val REQUEST_LIMIT = 16384
+internal const val REQUEST_LIMIT = 65536
 private const val REPLY_LIMIT = 262144
 
 /** The parent selects the save directory at launch. Never carry a view or connection into the next request. */

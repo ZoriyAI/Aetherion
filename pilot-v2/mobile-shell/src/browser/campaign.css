@@ -172,3 +172,16 @@ body.campaign #campaign-actions button[data-action^=growth-]:is(:active,:focus-v
  background-image:linear-gradient(45deg,transparent 50%,#65361a 50%),linear-gradient(135deg,#65361a 50%,transparent 50%);
  background-position:calc(100% - 17px) 50%,calc(100% - 11px) 50%;background-size:6px 6px;background-repeat:no-repeat}
 @media (forced-colors:active){.campaign #campaign-sheet select{appearance:auto;background-image:none}}
+
+.campaign .roster-sources a,.campaign .class-inspiration a,.campaign .world-terms a{
+  display:block;color:#653216;text-decoration:underline;text-underline-offset:3px;
+  overflow-wrap:anywhere;line-height:1.35;min-height:44px;box-sizing:border-box;padding-block:10px;
+}
+.campaign .roster-class-card,.campaign .world-setting,.campaign .roster-sources,.campaign .world-terms{min-width:0;overflow-wrap:anywhere}
+.campaign .roster-class-card .class-identity{font-size:1em;margin:8px 0}
+.campaign .roster-class-card .class-inspiration{margin:0;font-size:.95em}
+.campaign .class-inspiration a{display:inline-block;vertical-align:middle}
+.campaign .world-setting ul,.campaign .roster-class-card ul{padding-inline-start:1.2em;line-height:1.45}
+.campaign .world-setting li + li,.campaign .roster-class-card li + li{margin-top:.5em}
+.campaign .roster-hero .heritage-own[hidden]{display:none}
+.campaign .roster-hero select{max-width:100%;text-overflow:ellipsis}
