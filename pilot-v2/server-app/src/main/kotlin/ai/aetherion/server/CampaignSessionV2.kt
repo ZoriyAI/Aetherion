@@ -56,6 +56,7 @@ internal data class CampaignSessionV2(
     val bardicOffer: BardicOffer? = null,
     val bardicResult: BardicResult? = null,
     val bardicGrant: BardicGrantReceipt? = null,
+    val actionTerm: String? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -86,6 +87,7 @@ internal data class CampaignSessionV2(
     )
 
     fun validate(engine: CampaignBattle) {
+        actionTerm?.let { require(base.story.group.worldTerms?.appearances?.containsKey(it) == true) }
         rest?.long?.let { window ->
             val sheet = sheet(engine.armorTable)
             val replay = window.replay(sheet)
@@ -126,7 +128,7 @@ internal data class CampaignSessionV2(
     }
 
     fun encounter(engine: CampaignBattle): BattleOutcome? = battle?.let {
-        val result = engine.resume(replayContext().sheet(engine.armorTable, it.initial.hero), it)
+        val result = resumeSpeciesEncounter(engine, it)
         val memory = requireNotNull(residents.memories[it.opponent])
         require(afterTreatment(it.opponent, result.resident, result.ended) == memory.health && it.initial.hero in memory.fought)
         if (!result.ended) {
@@ -134,12 +136,6 @@ internal data class CampaignSessionV2(
             require(result.actor == actor() && base.phase == CampaignPhase.PLAY && rest == null && base.pending == null)
         }
         result
-    }
-
-    fun record(line: HeroLine, reply: String, result: String): CampaignSessionV1 {
-        val scene = Narration(NarrationKind.SCENE, reply, result)
-        val history = base.story.history + Exchange(line, scene)
-        return base.copy(story = base.story.copy(history = history), pending = null, lastRoll = null, answer = scene)
     }
 
     companion object {
@@ -162,6 +158,12 @@ internal data class CampaignSessionV2(
             )
         }
     }
+}
+
+internal fun CampaignSessionV2.record(line: HeroLine, reply: String, result: String): CampaignSessionV1 {
+    val scene = Narration(NarrationKind.SCENE, reply, result)
+    val history = base.story.history + Exchange(line, scene)
+    return base.copy(story = base.story.copy(history = history), pending = null, lastRoll = null, answer = scene)
 }
 
 internal fun CampaignSessionV2.actor() = actors.getValue(base.active)

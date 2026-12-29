@@ -2,8 +2,11 @@ import {missileControls} from './campaign-missile.mjs'; import {arcaneControls} 
 import {mobilityAction,mobilityFacts} from './campaign-mobility.mjs'; import {sneakOffer} from './campaign-sneak.mjs';
 import {secondWindAction,actionSurgeFacts} from './campaign-wind.mjs'; import {workOffer} from './campaign-work.mjs';
 import {journeyActivity,journeyOffer} from './campaign-journey.mjs'; import {hireOffer} from './campaign-hire.mjs';
+import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact} from './campaign-forms.mjs';
+import {spellHandsWarning} from './campaign-gear.mjs';
+import {spellSaveResult} from './campaign-check-display.mjs';
 const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
@@ -24,14 +27,13 @@ export function activity(parent, env) {
   if (client.view.pending) add(parent,'blockquote',client.view.pending.words);
   if (['BUY','HIRE'].includes(proposal.kind)) return;
   if (proposal.kind !== 'DUEL') return button(actions,'confirmActivity',() => send('CONFIRM'));
+  spellHandsWarning(parent,env);
   fact(parent,'person',encounterPerson(client.view,proposal),env);
   add(parent,'p',t('duelFacts'));
   const values = env.state.activityForm ??= {};
   const kit = formKit(document,t,values);
   const form = kit.add(parent,'form');
-  const speed = kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]);
-  speed.inputMode = 'numeric';
-  kit.add(form,'p',t('speedHelp'));
+  speedChoice(form,values,env,kit);
   kit.button(form,'confirmActivity',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -73,11 +75,11 @@ export function rally(parent, env) {
   fact(parent,'invitedBy',client.view.company.heroes.find(hero => hero.seat === client.view.rally.starter).character,env);
   fact(parent,'opponents',client.view.rally.opponents.join(' · '),env);
   add(parent,'p',t('rallyHelp'));
+  spellHandsWarning(parent,env);
   const values = state.activityForm ??= {};
   const kit = formKit(document,t,values);
   const form = add(parent,'form');
-  kit.select(form,'speed','speed',[['',t('choose')],['30','30'],['35','35']]).inputMode = 'numeric';
-  add(form,'p',t('speedHelp'));
+  speedChoice(form,values,env,kit);
   kit.button(form,'joinCombat',null,true);
   form.onsubmit = event => {
     event.preventDefault();
@@ -101,6 +103,7 @@ export function battle(parent, env) {
   if (!combat) return;
   if (combat.sneak) return sneakOffer(parent,env);
   add(parent,'h3',t('battle'));
+  if (!combat.ended) spellHandsWarning(parent,env,'battle');
   actionSurgeFacts(parent,env);
   defensiveFacts(parent,combat,env);
   fact(parent,'person',encounterPerson(client.view,combat),env);
@@ -206,15 +209,6 @@ function defensiveFacts(parent, combat, env) {
   fact(parent,'dodging',combat.dodging.map(name).join(' · '),env);
 }
 function fullHp(view) { return view.runtime && view.runtime.currentHp === view.runtime.maxHp; }
-function spellSaveResult(parent, combat, env) {
-  if (!combat.spellSave) return;
-  const {target,ability,dc,success,automaticFailure} = combat.spellSave;
-  const {t} = env;
-  fact(parent,'spellSave',[
-    combat.members.find(member => member.id === target).name,t(ability),t('dc') + ' ' + dc,
-    t(automaticFailure ? 'saveAutomaticFailure' : success ? 'saveSuccess' : 'saveFailure'),
-  ].join(' · '),env);
-}
 function spellHelp(parent,{client,add,t}) {
   for (const action of targetedSpells) {
     if (!client.view.battle.legal.some(order => order.startsWith(action + ':'))) continue;

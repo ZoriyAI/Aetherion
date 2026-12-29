@@ -21,9 +21,16 @@ internal object LocalPlaceHistoryStory {
         return when (field) {
             "pastWitness" -> mapOf("type" to "string", "enum" to pastWitnesses(data))
             "pastHours" -> mapOf("type" to "string", "enum" to ((1..72).map(Int::toString) + ""))
-            "pastAccount" -> mapOf("type" to "string", "maxLength" to 220)
+            "pastAccount" -> witnessText(data)
             else -> null
         }
+    }
+
+    // Witness codes use Latin letters even when the narrative must be written in Cyrillic.
+    private fun witnessText(data: JsonNode): Map<String, Any> {
+        val field = mapOf("type" to "string", "maxLength" to 220)
+        val alphabet = LocalSceneLanguage.alphabet(data.at("/worldTerms/locale").asText()) ?: return field
+        return field + ("pattern" to "^([$alphabet«“0-9][$alphabet 0-9.,!?«»“”’'():…–—-]{0,219})?$")
     }
 
     // On a failed address, only the primary resident is guaranteed to exist in the next proposal.
@@ -55,7 +62,11 @@ internal object LocalPlaceHistoryStory {
         При validationError=PAST_WITNESS используй только "OPENING" для рассказа person.
         pastWitness — OPENING, SECOND или THIRD; pastHours — целое число часов от 1 до 72 в строке,
         прошедших до появления места; pastAccount — его доступное личное свидетельство до 220 символов,
-        для него допустимо превысить общий предел 100 символов.
+        напиши одно короткое законченное предложение из 8–16 слов.
+        При INVALID_TEXT:pastAccount сократи свидетельство до одной фразы без пояснений.
+        Если указаны свидетель и время, начни текст с буквы и заполни его обязательно.
+        Пиши свидетельство на языке worldTerms.locale. Код свидетеля в текст не вставляй.
+        При MIXED_WORD заново сформулируй фразу без смешения алфавитов внутри слова.
         Это история места до прихода героев, без их действий и без чужих тайн, наград, цен или новых маршрутов.
         Не дублируй opening и другие поля. При REPEATED_PAST опиши другое наблюдение этого жителя.
         Не заменяй свидетельство заглушкой. Только если свидетельства нет, все три поля — пустые строки.

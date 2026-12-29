@@ -9,5 +9,13 @@ private val growthArmorTable by lazy {
     SqliteCatalogAdapter(path, expectedCatalogHash()).use { HeroArmorTable.load(it) }
 }
 
-internal fun growthSheet(basis: ClassBasis, gain: LevelGain? = null, constitution: Int = 14): CharacterSheet =
-    characterInput(basis).copy(constitution = constitution).build(hero(basis), growthArmorTable, gain = gain)
+internal fun growthSheet(
+    basis: ClassBasis,
+    gain: LevelGain? = null,
+    constitution: Int = 14,
+    species: HeroSpecies? = null,
+): CharacterSheet = characterInput(basis).copy(constitution = constitution).build(
+    hero(basis).copy(species = species),
+    growthArmorTable,
+    gain = gain,
+)

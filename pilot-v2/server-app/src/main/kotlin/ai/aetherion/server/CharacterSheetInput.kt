@@ -50,7 +50,7 @@ internal data class CharacterSheetInput(
                 hero.seat,
             ),
             hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table, held,
-            preparedCureWounds, trainedWeapons, spells, gain,
+            preparedCureWounds, trainedWeapons, spells, gain, hero.species,
         )
     }
 }

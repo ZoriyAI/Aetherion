@@ -3,6 +3,11 @@ export const gearWords = {
   RU: {
     pack:'Вещи героя', packHelp:'Заменить оружие и предложить предмет другому герою можно вне схватки и незавершённого действия. Получатель решает сам.',
     held:'В руке', stowed:'В вещах', stowWeapon:'Убрать оружие', equipWeapon:'Взять в руку', offerWeapon:'Предложить предмет', recipient:'Кому предложить',
+    spellHandsBlocked:'Оружие и щит занимают обе руки. Из-за этого нельзя применить заклинания со свободной рукой:',
+    spellHandsStow:'До боя освободить руку можно кнопкой «Убрать оружие» в «Вещах героя».',
+    spellHandsBefore:'Убрать оружие в «Вещах героя» можно только вне боя и незавершённого действия.',
+    spellHandsBattle:'Убрать оружие во время этой схватки пока нельзя.',
+    spellHandsHealingWord:'Лечащему слову свободная рука не нужна; остальные условия применения сохраняются.',
     gearOffer:'Вам предлагают оружие', offeredBy:'Кто предлагает', offeredWeapon:'Предмет', acceptGear:'Принять в вещи', declineGear:'Отказаться от предмета',
     gearOfferHelp:'Принятый предмет останется в вещах. Затем вы сами выберете оружие в руке. До ответа остальные действия недоступны.',
     masteries:'Оружейное мастерство (необязательно)', masteryHelp:'Выберите любые доступные виды оружия в пределах лимита. Обучение не выдаёт предмет и не передаётся вместе с ним.',
@@ -21,6 +26,11 @@ export const gearWords = {
   EN: {
     pack:'Hero belongings', packHelp:'Change held weapons and offer an item to another hero outside combat and unfinished actions. The recipient decides.',
     held:'Held', stowed:'Stowed', stowWeapon:'Stow weapon', equipWeapon:'Hold weapon', offerWeapon:'Offer item', recipient:'Offer to',
+    spellHandsBlocked:'Your weapon and Shield occupy both hands. This blocks spells that need a free hand:',
+    spellHandsStow:'Before combat, free a hand with “Stow weapon” in “Hero belongings”.',
+    spellHandsBefore:'You can stow your weapon in “Hero belongings” only outside combat and unfinished actions.',
+    spellHandsBattle:'Stowing your weapon during this combat is not available yet.',
+    spellHandsHealingWord:'Healing Word needs no free hand; its other casting requirements still apply.',
     gearOffer:'An offered weapon', offeredBy:'Offered by', offeredWeapon:'Item', acceptGear:'Accept into belongings', declineGear:'Decline item',
     gearOfferHelp:'An accepted item is stowed. You then choose which weapon to hold. Other actions are unavailable until you decide.',
     masteries:'Weapon Mastery (optional)', masteryHelp:'Choose any available weapon kinds up to the limit. Training grants no item and does not transfer with a weapon.',

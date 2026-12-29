@@ -124,7 +124,7 @@ private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand, engine: Camp
     if (kind == ActivityKind.DUEL) {
         if (cmd.input.has("opponents")) return PartyInvitation(state).open(cmd, engine)
         cmd.fields("speed")
-        val speed = cmd.walkingSpeed()
+        val speed = cmd.walkingSpeed(state)
         val key = requireNotNull(state.residents.pending)
         require(!state.residents.ambiguous(state.base.story.world, key))
         if (state.base.active in state.training || state.base.active in state.spells) return state.trainedDuel(engine, key, speed)

@@ -1,31 +1,35 @@
 // Same codes are sent by the LAN Architect. Only public task states are projected here.
 const copy={
   RU:{
-    title:'Создаётся мир',back:'Перейти к героям',stop:'Отменить подбор',sources:'Статей прочитано',
+    title:'Создаётся мир',back:'Вернуться к описанию',stop:'Отменить подбор',sources:'Статей прочитано',
     steps:['Замысел и эпоха','Среда и народы','Классы и умения','Проверка образов'],
     CONCEPT:'Разбираю ваш замысел и ищу, с чего начать исследование.',
     LOOKUP:'Ищу источники. Для вашего мира изучаю, как устроены похожие места и ремёсла.',
     CONNECTIONS:'Ищу недостающие связи между природой, ремёслами и обычаями.',
     SOCIETY:'Сверяю эпоху и народы. Смотрю, как здесь живут, чем торгуют и откуда берётся магия.',
+    SPECIES:'Подбираю для вашего мира названия и истории десяти видов героев.',
+    APPEARANCES:'Описываю, как здесь звучат заклинания, выглядят вещи и действуют герои.',
     HEROES:'Готовлю 12 классов на выбор. Подбираю для вашего мира их историю, снаряжение и заклинания.',
     PROOFREAD:'Сверяю образы с миром и проверяю, что умения сохранили свой смысл.',
     REPAIR:'Исправляю несоответствия в названиях и описаниях героев.',
     DRAFT:'Связываю ваших героев с местом, его жителями и событиями. Первое решение останется за вами.',
   },
   EN:{
-    title:'Creating your world',back:'Go to heroes',stop:'Cancel suggestions',sources:'Articles read',
+    title:'Creating your world',back:'Back to description',stop:'Cancel suggestions',sources:'Articles read',
     steps:['Premise and era','Environment and peoples','Classes and skills','Review'],
     CONCEPT:'Reading your premise and deciding which sources to look up.',
     LOOKUP:'Looking for sources and real examples of places and crafts like yours.',
     CONNECTIONS:'Tracing links between the landscape, crafts and customs.',
     SOCIETY:'Checking the era and peoples, how they live and trade, and where magic comes from.',
+    SPECIES:'Finding names and histories for ten playable peoples in your world.',
+    APPEARANCES:'Describing what spells sound like, how gear looks and how people act here.',
     HEROES:'Preparing 12 classes to choose from, with histories, gear and spells for your world.',
     PROOFREAD:'Checking that the concepts fit the setting and preserve each ability.',
     REPAIR:'Revising inconsistent character names and descriptions.',
     DRAFT:'Connecting your heroes with a place, its people and events. The first choice is yours.',
   },
 };
-const index={CONCEPT:0,LOOKUP:0,CONNECTIONS:1,SOCIETY:1,HEROES:2,PROOFREAD:3,REPAIR:3};
+const index={CONCEPT:0,LOOKUP:0,CONNECTIONS:1,SOCIETY:1,SPECIES:1,HEROES:2,PROOFREAD:3,REPAIR:3,APPEARANCES:3};
 export async function readPreview(response,progress) {
   if(!response.ok)throw Error('ROLE_PREVIEW_FAILED');
   if(!response.headers?.get?.('content-type')?.startsWith('application/x-ndjson'))return response.json();
@@ -46,6 +50,7 @@ export async function readPreview(response,progress) {
           if(!frame.result || typeof frame.result!=='object' || Array.isArray(frame.result) || Object.keys(frame).length!==1)throw Error('BAD_PREVIEW_STREAM');
           terminal=frame.result;
         }
+        else if(frame.error===503 && ['INVALID_WORLD_ORIGINS','INVALID_WORLD_SPECIES'].includes(frame.reason))throw Error('INVALID_WORLD_ORIGINS');
         else if(Object.hasOwn(index,frame.stage) && !Object.hasOwn(frame,'error'))progress(frame);
         else throw Error('BAD_PREVIEW_STREAM');
       }
@@ -54,7 +59,7 @@ export async function readPreview(response,progress) {
     return terminal;
   } finally {reader.releaseLock();}
 }
-export function creatingWorld(sheet,add,locale,{back,cancel}={}) {
+export function creatingWorld(sheet,add,locale,{back,cancel,idea,reroll}={}) {
   const text=copy[locale],draft=!back;
   for(const node of [...(sheet.children??[])])node.inert=true;
   const panel=add(sheet,'section','','world-creation');
@@ -67,9 +72,16 @@ export function creatingWorld(sheet,add,locale,{back,cancel}={}) {
   const count=add(panel,'p','','world-count');
   const steps=draft?null:add(panel,'ol','','world-process');
   const rows=steps?text.steps.map(label=>add(steps,'li',label)):[];
+  if(idea && back) {
+    const preview=add(panel,'section','','world-idea-preview');
+    add(preview,'h3',locale==='RU'?'Начало истории':'Opening scene');
+    add(preview,'p',idea);
+  }
   if(back) {
     const actions=add(panel,'div','','world-actions');
-    for(const [label,fn] of [[text.back,back],[text.stop,cancel]]) {
+    const controls=[[text.back,back],[text.stop,cancel]];
+    if(idea && reroll)controls.unshift([locale==='RU'?'Другой вариант':'Another version',reroll]);
+    for(const [label,fn] of controls) {
       const button=add(actions,'button',label);button.type='button';button.onclick=fn;
     }
   }

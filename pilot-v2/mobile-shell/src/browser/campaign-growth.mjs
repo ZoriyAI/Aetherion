@@ -29,9 +29,13 @@ export function growthDecision(view, verb, input) {
     && input.skills.every(skill => view.growth.expertiseOptions?.includes(skill));
   return input.decision === 'REVIEW' ? view.growth?.mode === 'REVIEW' : view.growth?.mode === 'CHOOSE';
 }
+// Species is a stable rule identity, independent of world names or the other player's sheet.
+function hpPerLevel(view) {
+  return view.company?.heroes?.find(hero=>hero.seat===view.seat)?.species==='DWARF'?1:0;
+}
 export function validateGrowthView(view) {
   if (!Object.hasOwn(view,'growth')) return;
-  const g = view.growth;
+  const g = view.growth, speciesHp = hpPerLevel(view);
   const options = g?.expertiseOptions, chosen = g?.expertiseChosen;
   const scholarOptions = g?.scholarOptions, scholarChosen = g?.scholarChosen;
   const extras = ['expertiseOptions','expertiseChosen','scholarOptions','scholarChosen'].filter(key => g?.[key] !== undefined);
@@ -49,12 +53,12 @@ export function validateGrowthView(view) {
     || chosen !== undefined && (g.mode !== 'EARNED' || !skillList(chosen,2,2))
     || ![1,2].includes(g.level) || !['REVIEW','WAIT','CHOOSE','EARNED','LOCKED'].includes(g.mode)
     || ![6,8,10,12].includes(g.die) || !Number.isSafeInteger(g.modifier) || g.modifier < -5 || g.modifier > 5
-    || g.fixedGain !== Math.max(1,g.die / 2 + 1 + g.modifier)
+    || g.fixedGain !== Math.max(1,g.die / 2 + 1 + g.modifier) + speciesHp
     || !(g.evidence === null || named(g.evidence))) throw Error('INVALID_RESPONSE');
   if (g.mode === 'EARNED') {
     if (g.level !== 2 || !named(g.evidence) || !Number.isSafeInteger(g.gain) || g.gain < 1
       || (g.face === null ? g.gain !== g.fixedGain : !Number.isSafeInteger(g.face) || g.face < 1
-        || g.face > g.die || g.gain !== Math.max(1,g.face + g.modifier))) throw Error('INVALID_RESPONSE');
+        || g.face > g.die || g.gain !== Math.max(1,g.face + g.modifier) + speciesHp)) throw Error('INVALID_RESPONSE');
   } else if (g.level !== 1 || g.face !== null || g.gain !== null
     || ['REVIEW','WAIT'].includes(g.mode) && g.evidence !== null
     || g.mode === 'CHOOSE' && !named(g.evidence)) throw Error('INVALID_RESPONSE');
@@ -114,7 +118,9 @@ function growthChoice(parent,env,g) {
   const {add,t} = env;
   add(parent,'p',t('growthChoiceHelp')).id = 'growth-choice-help';
   add(parent,'p',t('growthFixedOffer') + ': +' + g.fixedGain);
-  const roll = t('oneDie') + g.die + (g.modifier < 0 ? ' − ' : ' + ') + Math.abs(g.modifier);
+  const speciesHp=hpPerLevel(env.client.view);
+  const roll = t('oneDie') + g.die + (g.modifier < 0 ? ' − ' : ' + ') + Math.abs(g.modifier)
+    + (speciesHp?' + '+speciesHp:'');
   add(parent,'p',t('growthRollOffer') + ': ' + roll);
   add(parent,'p',t('growthPreserved'));
   add(parent,'p',t('growthDefer'),'hint');

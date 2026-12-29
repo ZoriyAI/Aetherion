@@ -39,11 +39,19 @@ internal data class TrialHero(
     val gender: HeroGender? = null,
     @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     val heritage: String? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val originId: String? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val species: HeroSpecies? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val elvenLineage: ElvenLineage? = null,
 ) {
     init {
         ActorId(seat)
         require(character.isNotBlank() && skin?.isBlank() != true)
+        require((species == HeroSpecies.ELF) == (elvenLineage != null))
         heritage?.loreLine(60)
+        originId?.let { require(it.matches(Regex("origin-[1-6]"))) }
     }
 }
 

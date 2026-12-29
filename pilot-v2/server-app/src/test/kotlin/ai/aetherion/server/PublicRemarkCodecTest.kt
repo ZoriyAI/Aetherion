@@ -20,6 +20,10 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         assertNull(decoded.remarks)
         val delta = CampaignDelta.encode(null, decoded)
         assertFalse(delta.contains("\"remarks\""))
+        assertFalse(delta.contains("\"actionTerm\""))
+        val older = absent.deepCopy().also { it.remove("actionTerm") }
+        assertEquals(game, CampaignDelta.decodeCurrent(older.toString()))
+        assertEquals(delta, CampaignDelta.encode(null, CampaignDelta.decodeHistory(older)))
         CampaignDelta.verifyHead(delta, CampaignDelta.decodeCurrent(trialJson.writeValueAsString(game)))
         assertEquals(delta, CampaignDelta.encode(null, CampaignDelta.decodeHistory(absent)))
         assertEquals(original, absent.toString())
@@ -44,9 +48,9 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         assertEquals(
             listOf(
                 "remarks", "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant",
+                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm",
             ),
-            tree.fieldNames().asSequence().toList().takeLast(12),
+            tree.fieldNames().asSequence().toList().takeLast(13),
         )
     }
 
@@ -70,13 +74,13 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
                 "pack", "replayGear", "training", "spells", "market", "journey", "parleys", "placeHistory",
                 "services", "commissions", "finale", "growth", "remarks", "tacticalPlan",
                 "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant",
+                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm",
             ),
         )
         assertEquals(game, CampaignDelta.decodeCurrent(legacy.toString()))
         val newer = listOf(
             "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-            "bardicDice", "bardicOffer", "bardicResult", "bardicGrant",
+            "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm",
         )
         for (key in newer) {
             val explicitNull = legacy.deepCopy().apply { putNull(key) }

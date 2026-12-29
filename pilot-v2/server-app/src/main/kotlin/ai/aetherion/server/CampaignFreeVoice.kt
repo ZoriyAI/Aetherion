@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** A free declaration authorizes a response from the world, never a new move by another player. */
@@ -21,35 +22,57 @@ internal object CampaignFreeVoice {
     private val predicate = Regex("""^\s+\p{L}""")
 
     fun checked(line: HeroLine, context: String, group: Company, raw: String, director: StoryPort, source: String): Narration {
-        if (line.kind != MoveKind.FREE) return decodeStory(raw, Narration::class.java)
+        if (line.kind != MoveKind.FREE) return confirmedOrQuestion(line, context, raw, director)
         val data = trialJson.readTree(context) as ObjectNode
         val visible = data.path("recent").map { it.path("gm").path("development").asText() }
         val recent = if (context == source) visible else developments(source)
         val previous = recent + listOfNotNull(data.at("/accountFocus/development").textValue())
-        fun invalid(answer: Narration) = speaksForHero(answer, group) || copiedExchange(answer, line, previous)
+        fun invalid(answer: Narration) = PlayerNarrationGuard.authorsAction(answer) ||
+            speaksForHero(answer, group) ||
+            copiedExchange(answer, line, previous)
         val offer = proposal(raw, data)
-        if (ready(offer, data)) {
+        if (ready(offer)) {
             val first = Narration(NarrationKind.valueOf(offer.kind), offer.reply, offer.development)
             if (!invalid(first)) return first
         }
         data.put("premise", group.premise)
         data.set<ObjectNode>("consequences", trialJson.valueToTree(visible))
-        data.remove(listOf("group", "recent"))
-        data.put("worldResponseOnly", true)
-        if (data.has("accountFocus")) data.remove(listOf("consequences", "continuity"))
+        keepProjectedContext(data)
         val second = director.propose(StoryRole.GM, data.toString())
         return modelOutput {
             val next = proposal(second, data)
+            require(ready(next))
             val result = Narration(NarrationKind.valueOf(next.kind), next.reply, next.development)
             require(!invalid(result))
             result
         }
     }
 
+    // Thread choices have a deliberately narrower context and never enter the FREE planner.
+    private fun confirmedOrQuestion(line: HeroLine, context: String, raw: String, director: StoryPort): Narration {
+        val first = decodeStory(raw, Narration::class.java)
+        if (line.thread == null || !PlayerNarrationGuard.authorsAction(first)) return first
+        return decodeStory(director.propose(StoryRole.GM, context), Narration::class.java)
+    }
+
+    private fun keepProjectedContext(data: ObjectNode) {
+        // Keep the already projected identities, vocabulary and latest public causal exchange.
+        // Do not rebuild from group: it may contain terms withheld by narrationGroup.
+        if (!data.at("/group/worldTerms").isObject) data.remove("group")
+        if (data.has("group") && data.path("recent").isArray && !data.path("recent").isEmpty && !data.has("accountFocus")) {
+            data.set<JsonNode>("recent", trialJson.valueToTree(data.path("recent").toList().takeLast(1)))
+        } else {
+            data.remove("recent")
+        }
+        data.put("worldResponseOnly", true)
+        if (data.has("accountFocus")) data.remove(listOf("consequences", "continuity"))
+    }
+
     // A mixed outcome (e.g. RULE plus an agreement) must be resolved before the check planner sees it.
-    private fun ready(offer: SceneOffer, data: ObjectNode): Boolean {
+    private fun ready(offer: SceneOffer): Boolean {
         if (offer.kind == "SCENE") return offer.development.isNotBlank()
-        return !data.has("accountFocus") || offer.development.isEmpty()
+        // ANSWER belongs to QUESTION. Suspending a FREE observation on it strands the next player's turn.
+        return offer.kind in setOf("ASK", "RULE") && offer.development.isEmpty()
     }
 
     // A reminder may vary the resident's voice, but its recorded terms come from the public source verbatim.

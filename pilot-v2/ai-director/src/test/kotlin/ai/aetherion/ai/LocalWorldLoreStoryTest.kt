@@ -110,4 +110,21 @@ internal class LocalWorldSettingStoryTest : LocalStoryRequestFixture() {
             assertEquals("", LocalWorldLoreStory.instruction(role, json.readTree("{}")))
         }
     }
+
+    @Test
+    fun `origins describe personal training without innate ethnic bonuses or automatic success`() {
+        val origins = """{"setting":{"peoples":["Жители рек"],"origins":[{"id":"origin-1",
+            "life":"Переписчик речных записей","example":"Узнать знак мастера","background":"SAGE"}]}}"""
+        val group = """{"worldTerms":$origins,"heroes":[{"seat":"p1","heritage":"Жители рек","originId":"origin-1"}]}"""
+        for ((role, data) in listOf(StoryRole.ARCHITECT to group, StoryRole.GM to """{"group":$group}""")) {
+            val request = capture(role, data)
+            assertEquals(json.readTree(data), json.readTree(request.at("/messages/1/content").asText()))
+            val task = instruction(request)
+            for (phrase in listOf("setting.origins", "life", "example", "background", "не врождённая", "SHEET", "автоматического успеха")) {
+                assertTrue(phrase in task, phrase)
+            }
+            assertFalse("Переписчик речных записей" in task)
+        }
+        assertFalse("setting.origins" in LocalWorldLoreStory.instruction(StoryRole.ARCHITECT, json.readTree("""{"worldTerms":$terms}""")))
+    }
 }

@@ -1,4 +1,6 @@
 import {backgroundSkills,proficientSkillsFor} from './campaign-skill-contract.mjs';
+import {selectedOrigin} from './campaign-origin-rules.mjs';
+import {abilityKeys,abilityBonuses} from './campaign-ability-standard.mjs';
 // Player-facing explanations belong to the sheet, not to the rules engine.
 const words = {
   RU: {
@@ -7,6 +9,10 @@ const words = {
     expertise:'Компетентность удваивает бонус владения: +4 вместо +2 к двум выбранным навыкам. Выберите из уже освоенных.',
     selected:'Выбрано',of:'из',bonus:'Бонус +2 к проверкам',expertBonus:'Бонус +4 к проверкам',
     background:'Предыстория даёт два владения навыками и определяет, какие характеристики можно повысить. Смена предыстории пересчитает её бонусы.',
+    origin:'Выбранное происхождение',training:'Подготовка в выбранной истории',currentBackground:'Предыстория этого листа',
+    originIndependent:'Эти преимущества даёт выбранная подготовка, а не народ. Можно сменить предысторию: изменятся два навыка и доступные повышения характеристик; происхождение героя сохранится.',
+    originChanged:'Вы выбрали другую подготовку для листа. Исходная история героя сохранена.',
+    increases:'Повышения от текущей предыстории',example:'Пример применения',
     granted:'Навыки от предыстории',overlap:'Повтор с предысторией не добавляет второй бонус. Можно выбрать другой навык класса',
     ability:'В проверках используется модификатор, а не всё число: например, 14 даёт +2. Повышение характеристики влияет на связанные проверки; итог уже учитывает предысторию.',
     armor:'Доспех влияет на класс защиты (КЗ): чем он выше, тем труднее попасть по герою. Без обучения доспеху страдают проверки Силы и Ловкости и нельзя колдовать; некоторые доспехи мешают скрытности или замедляют.',
@@ -23,6 +29,10 @@ const words = {
     expertise:'Expertise doubles proficiency: +4 instead of +2 for two selected skills. Choose skills you already have proficiency in.',
     selected:'Selected',of:'of',bonus:'+2 to checks',expertBonus:'+4 to checks',
     background:'Your background grants two skill proficiencies and determines which abilities can be increased. Changing it recalculates its increases.',
+    origin:'Chosen origin',training:'Training in the chosen story',currentBackground:'This sheet’s background',
+    originIndependent:'These benefits come from the chosen training, not the people. Changing the background changes its two skills and eligible ability increases; your hero’s origin remains.',
+    originChanged:'You chose different training for the sheet. Your hero’s original story is preserved.',
+    increases:'Increases from the current background',example:'Example of use',
     granted:'Skills from your background',overlap:'Repeating a background skill adds no second bonus. You can choose a different class skill',
     ability:'Checks use the modifier, not the whole score: for example, 14 gives +2. Increasing a score affects related checks; the total already includes background increases.',
     armor:'Armor affects Armor Class (AC): higher AC makes the hero harder to hit. Wearing armor without training hinders Strength and Dexterity checks and prevents spellcasting; some armor hinders Stealth or slows you down.',
@@ -132,4 +142,25 @@ export function defenseHelp(form,{kit,values,locale,armorChoice,defenseChoice,sh
   };
   for(const control of [armorChoice,defenseChoice,shieldInput])control.addEventListener('change',validate);
   validate();
+}
+
+export function originSheetHelp(parent,{kit,view,values,basis,locale,t}) {
+  const origin=selectedOrigin(view,basis);
+  if (!origin) return null;
+  const help=sheetHelpText(locale),box=kit.add(parent,'details','','sheet-field-help');
+  box.setAttribute('data-sheet-origin',origin.id);
+  kit.add(box,'summary',help.origin+': '+origin.people+' · '+t(origin.background));
+  kit.add(box,'p',origin.life);
+  kit.add(box,'p',help.example+': '+origin.example);
+  kit.add(box,'p',help.training+': '+t(origin.background));
+  kit.add(box,'p',help.originIndependent);
+  const status=kit.add(box,'p');status.setAttribute('role','status');
+  const update=()=>{
+    const bonuses=values.abilityDraft?abilityBonuses(values.abilityDraft,values.background):null;
+    status.textContent=help.currentBackground+': '+t(values.background)+'. '
+      +(values.background!==origin.background?help.originChanged+' ':'')
+      +help.granted+': '+backgroundSkills[values.background].map(t).join(', ')+'. '
+      +(bonuses?help.increases+': '+abilityKeys.filter(key=>bonuses[key]).map(key=>t(key)+' +'+bonuses[key]).join(', ')+'. ':'');
+  };
+  update();return update;
 }

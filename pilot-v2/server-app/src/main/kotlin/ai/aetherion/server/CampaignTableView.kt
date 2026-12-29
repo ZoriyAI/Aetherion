@@ -15,7 +15,8 @@ internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: Personal
     if (base.phase == CampaignPhase.PLAY && finale != null) return finaleView(finale)
     val view = tableView(engine.armorTable)
     if (base.phase != CampaignPhase.PLAY) return view
-    return view + playView(engine, page)
+    val action = actionTerm?.let { mapOf("actionTerm" to it) }.orEmpty()
+    return view + action + playView(engine, page)
 }
 
 private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPageRequest?): Map<String, Any?> {

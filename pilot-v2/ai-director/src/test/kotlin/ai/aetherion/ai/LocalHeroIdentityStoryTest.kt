@@ -69,4 +69,31 @@ internal class LocalHeroIdentityStoryTest : LocalStoryRequestFixture() {
         }
         assertFalse("heroes.heritage" in LocalHeroIdentityStory.instruction(StoryRole.ARCHITECT, json.readTree("""{"heroes":$heroes}""")))
     }
+
+    @Test
+    fun `origin choice belongs to its seat while sheet remains sole mechanical authority`() {
+        val group = """{"heroes":[{"seat":"p1","heritage":"Жители рек","originId":"origin-1"},{"seat":"p2"}]}"""
+        for ((role, data) in listOf(StoryRole.ARCHITECT to group, StoryRole.GM to """{"group":$group}""")) {
+            val request = capture(role, data)
+            assertEquals(json.readTree(data), json.readTree(request.at("/messages/1/content").asText()))
+            for (phrase in listOf(
+                "heroes.originId",
+                "seat",
+                "life",
+                "example",
+                "SHEET",
+                "вправе заменить",
+                "не даёт бонуса",
+                "Отсутствие originId",
+            )) {
+                assertTrue(phrase in instruction(request), phrase)
+            }
+        }
+        val both = json.readTree("""$group""") as ObjectNode
+        both.set<ObjectNode>("group", json.readTree(group) as ObjectNode)
+        for (role in StoryRole.entries - setOf(StoryRole.ARCHITECT, StoryRole.GM)) {
+            assertEquals("", LocalHeroIdentityStory.instruction(role, both))
+        }
+        assertFalse("heroes.originId" in LocalHeroIdentityStory.instruction(StoryRole.ARCHITECT, json.readTree("""{"heroes":$heroes}""")))
+    }
 }

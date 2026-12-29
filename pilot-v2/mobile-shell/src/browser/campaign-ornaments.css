@@ -136,3 +136,28 @@ body.campaign #lang::after {border-radius:10px}
  body.campaign :is(input[type=checkbox],input[type=radio]) {appearance:auto}
  body.campaign :is(input[type=checkbox],input[type=radio])::before {display:none}
 }
+
+/* World book: one searchable reference, with native disclosure and touch targets. */
+.campaign .world-book {margin-block:14px;border:1px solid #a17d49;border-radius:8px;background:#eddab5;color:#342218}
+.campaign .world-book>summary {min-height:48px;padding:12px 16px;font-weight:700;font-size:1.1rem;cursor:pointer}
+.campaign .world-book-body {padding:0 14px 14px;min-width:0}
+.campaign .world-book-intro,.campaign .world-book-boundary {font-size:.9rem;line-height:1.5;color:#62442c}
+.campaign .world-book-search {display:grid;gap:6px;margin-block:14px;font-weight:600}
+.campaign .world-book-search input {box-sizing:border-box;min-width:0;width:100%;min-height:48px;padding:10px 12px;font:inherit;background:#fff7e7;color:#342218;border:1px solid #947147;border-radius:5px}
+.campaign .world-book-categories {display:flex;flex-wrap:wrap;gap:7px}
+.campaign .world-book-categories button {flex:0 1 auto;padding:8px 12px;min-height:44px}
+.campaign .world-book-categories button[aria-pressed=true] {outline:3px solid #9e6e28;outline-offset:2px}
+.campaign .world-book-status {margin-block:12px 8px;font-size:.9rem}
+.campaign .world-book-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px;align-items:start}
+.campaign .world-book-entry {min-width:0;border:1px solid #b7986b;border-radius:6px;background:#fff5de}
+.campaign .world-book-entry>summary {padding:12px;min-height:48px;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.campaign .world-book-entry summary strong {font-size:1.02rem}
+.campaign .world-book-canonical,.campaign .world-book-preview {display:block;font-size:.88rem;margin-top:4px;color:#61482f}
+.campaign .world-book-preview {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.campaign .world-book-entry-body {padding:0 12px 12px;line-height:1.5;overflow-wrap:anywhere}
+.campaign .world-book-entry-body p {margin:4px 0 13px}
+.campaign .world-book-label {display:block;margin-top:12px;font-size:.85rem;color:#785329}
+.campaign .world-book-setting {margin-top:16px;padding:10px;border-top:1px solid #b7986b}
+.campaign .world-book-setting>summary {min-height:44px;cursor:pointer}
+.campaign .world-book :is(summary,input,button,a):focus-visible {outline:3px solid #365e78;outline-offset:3px}
+@media(max-width:440px) {.campaign .world-book-body {padding-inline:9px}.campaign .world-book-categories {gap:6px}.campaign .world-book-categories button {font-size:.85rem;padding-inline:9px}}

@@ -253,7 +253,7 @@ for(const suggestion of [['WARLOCK','CLERIC'],['WARLOCK','WARLOCK'],[],undefined
   const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),
     env:{AETHERION_WORLD_SOURCES:'off'},fetcher:async(_url,init)=>{
       calls++;const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
-      if(schema.properties.setting)return finish({sources:[],setting:{world:'Город на реке',era:'Эпоха на выбор',principles:['Жители торгуют по реке.'],peoples:[]}});
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Город на реке',era:'Эпоха на выбор',principles:['Жители торгуют по реке.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
       if(schema.properties.corrections)return finish({corrections:[]});
       assert.deepEqual(schema.properties.suggestedClasses.items.enum,classes);
       assert.equal(schema.properties.suggestedClasses.maxItems,4);
@@ -267,7 +267,7 @@ for(const invalid of [null,['WIZARD','UNKNOWN'],['WARLOCK','WARLOCK','WARLOCK','
   const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
     fetcher:async(_url,init)=>{
       const schema=JSON.parse(init.body).response_format.json_schema.schema;
-      if(schema.properties.setting)return finish({sources:[],setting:{world:'Село',era:'Эпоха на выбор',principles:['Жители выращивают хлеб.'],peoples:[]}});
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Село',era:'Эпоха на выбор',principles:['Жители выращивают хлеб.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
       return finish({...candidate(),suggestedClasses:invalid});
     }});
   await assert.rejects(render(token,req('Наш собственный мир'),signal()),{status:503});
@@ -308,7 +308,7 @@ test('an optional patron cannot demand service from a player in the role descrip
   const render=createArchitect({classes,vocabulary,classGuide:basis=>({identity:basis,terms:[]}),env:{AETHERION_WORLD_SOURCES:'off'},
     fetcher:async(_url,init)=>{
       const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
-      if(schema.properties.setting)return finish({sources:[],setting:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:[]}});
+      if(schema.properties.setting)return finish({sources:[],setting:{world:'Море',era:'Открытая эпоха',principles:['Жители учатся ходить под парусом.'],peoples:['Местный житель'],origins:[{life:'Житель мог учиться у наставника.',example:'Применить подготовку при встрече с путником.',background:'SAGE'}]}});
       if(schema.properties.corrections)return finish({corrections:[]});
       if(schema.properties.roles.required.length===1) {
         assert.deepEqual(schema.properties.roles.required,['WARLOCK']);

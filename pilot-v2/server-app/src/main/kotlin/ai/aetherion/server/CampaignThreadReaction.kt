@@ -13,6 +13,7 @@ internal object CampaignThreadReaction {
         val scene = trialJson.createObjectNode()
         scene.set<JsonNode>("current", trialJson.valueToTree(line))
         scene.putObject("world").put("place", world.place).put("opening", world.opening).put("subject", subject)
+        state.base.story.group.worldTerms?.let { scene.put("locale", it.locale) }
         scene.put("restMinutesElapsed", state.minute)
         state.includeLocalChange(scene)
         return scene.toString()
@@ -21,6 +22,7 @@ internal object CampaignThreadReaction {
     fun validate(line: HeroLine, group: Company, proposal: Narration) {
         if (line.thread == null) return
         require(proposal.kind == NarrationKind.SCENE)
+        require(!PlayerNarrationGuard.authorsAction(proposal))
         val text = SceneResidents.normalizeName(proposal.reply + " " + proposal.development)
         for (hero in group.heroes) {
             val literal = Regex.escape(SceneResidents.normalizeName(hero.character))

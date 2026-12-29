@@ -159,3 +159,9 @@ body.campaign .world-creation[data-mode=draft] {gap:10px}
  .world-creation .world-process li[data-state=now] {font-weight:700;text-decoration:underline}
  body.campaign .world-actions button:focus-visible {outline-color:Highlight}
 }
+
+body.campaign #campaign-sheet .world-idea-preview {max-width:37em;text-align:start;padding:2px 3px 6px}
+body.campaign #campaign-sheet .world-idea-preview h3 {margin:2px 0 6px;color:#702b1a;text-align:center}
+body.campaign #campaign-sheet .world-idea-preview p {font:16px/1.4 Reader,sans-serif;margin:0;overflow-wrap:anywhere}
+body.campaign #campaign-sheet .world-creation:has(.world-idea-preview) .world-astrolabe {display:none}
+body.campaign .world-creation .world-actions {flex-shrink:0}

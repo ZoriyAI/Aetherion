@@ -1,4 +1,5 @@
 import {missileOrder} from './campaign-missile-contract.mjs';
+import {actionDescription,validAppearances} from './campaign-appearance.mjs';
 import {validateArcaneView} from './campaign-arcane-contract.mjs';
 import {isLongRest,validateLongRest} from './campaign-long-rest.mjs';
 import {validateBardicView} from './campaign-bardic-contract.mjs';
@@ -22,23 +23,64 @@ import {classes} from './campaign-words.mjs';
 // ADR-0108: unspecified identity fields stay absent, including restored operations.
 const heroIdentity = hero => (!Object.hasOwn(hero ?? {},'gender') || ['MALE','FEMALE'].includes(hero.gender))
   && (!Object.hasOwn(hero ?? {},'heritage') || loreText(hero.heritage,60)
-    && Object.keys(hero).every(key=>['seat','character','basis','skin','gender','heritage'].includes(key)));
+    && Object.keys(hero).every(key=>['seat','character','basis','skin','gender','heritage','originId','species','elvenLineage'].includes(key)))
+  && (!Object.hasOwn(hero ?? {},'originId') || typeof hero.originId==='string' && /^origin-[1-6]$/.test(hero.originId) && loreText(hero.heritage,60))
+  && validSpeciesChoice(hero);
+function linkedIdentity(hero,terms) {
+  if (!hero.originId) return true;
+  const index=Number(hero.originId.at(-1))-1;
+  return terms?.setting?.origins?.[index]?.id===hero.originId && terms.setting.peoples?.[index]===hero.heritage;
+}
+const speciesKeys=['AASIMAR','DRAGONBORN','DWARF','ELF','GNOME','GOLIATH','HALFLING','HUMAN','ORC','TIEFLING'];
+function validSpeciesChoice(hero) {
+  if (Object.hasOwn(hero ?? {},'species') && !speciesKeys.includes(hero.species)) return false;
+  return hero?.species==='ELF' ? ['DROW','HIGH','WOOD'].includes(hero.elvenLineage) : !Object.hasOwn(hero ?? {},'elvenLineage');
+}
+function validPortraits(terms) {
+  if (!Object.hasOwn(terms ?? {},'portraits')) return true;
+  const entries=terms.portraits;
+  return !!entries && typeof entries==='object' && !Array.isArray(entries) && Object.keys(entries).length>0
+    && Object.entries(entries).every(([basis,p])=>classes.includes(basis) && !!p && Object.keys(p).sort().join(',')==='hook,path'
+      && loreText(terms.names?.['class'+basis],60) && loreText(p.path,39) && loreText(p.hook,180)
+      && (!terms.lore?.[basis] || terms.lore[basis].hook===p.hook));
+}
+function validSpecies(terms) {
+  if (!Object.hasOwn(terms ?? {},'species')) return true;
+  const map=terms.species;
+  return !!map && typeof map==='object' && !Array.isArray(map) && Object.keys(map).length===speciesKeys.length
+    && speciesKeys.every(key=>map[key] && Object.keys(map[key]).sort().join(',')==='description,title'
+      && loreText(map[key].title,45) && loreText(map[key].description,180))
+    && new Set(Object.values(map).map(it=>it.title.trim().toLowerCase())).size===speciesKeys.length;
+}
 export function heroGenderInput(verb,input) {
-  return !['CREATE','EDIT'].includes(verb) || !Array.isArray(input?.heroes) || input.heroes.every(heroIdentity);
+  return !['CREATE','EDIT'].includes(verb) || !Array.isArray(input?.heroes) || input.heroes.every(hero=>heroIdentity(hero)
+    && (verb==='EDIT' && !Object.hasOwn(input,'worldTerms') || linkedIdentity(hero,input.worldTerms)));
 }
 // Only the new optional evidence is checked here; legacy dictionaries retain their wire shape.
 export function worldLoreInput(verb,input) {
   return !['CREATE','EDIT'].includes(verb) || validWorldLore(input?.worldTerms) && validWorldSetting(input?.worldTerms);
 }
-function validWorldSetting(terms) {
-  if (!Object.hasOwn(terms ?? {},'setting')) return true;
+export function validWorldSetting(terms) {
+  if (!validSpecies(terms) || !validPortraits(terms) || !validAppearances(terms)) return false;
+  const hasSetting=Object.hasOwn(terms ?? {},'setting');
+  if (!hasSetting && !terms?.species && !terms?.portraits && !terms?.appearances) return true;
   const setting = terms.setting;
-  return ['RU','EN'].includes(terms.locale) && setting && typeof setting === 'object' && !Array.isArray(setting)
-    && Object.keys(terms).filter(key=>!['lore','setting'].includes(key)).sort().join(',') === 'locale,names'
+  return ['RU','EN'].includes(terms.locale)
+    && Object.keys(terms).filter(key=>!['lore','setting','species','portraits','appearances'].includes(key)).sort().join(',') === 'locale,names'
     && terms.names && typeof terms.names === 'object' && !Array.isArray(terms.names)
-    && Object.keys(setting).sort().join(',') === 'era,peoples,principles,world'
+    && (!hasSetting || !!setting && typeof setting==='object' && !Array.isArray(setting)
+    && Object.keys(setting).filter(key=>key!=='origins').sort().join(',') === 'era,peoples,principles,world'
     && loreText(setting.world,90) && loreText(setting.era,90)
-    && settingList(setting.principles,1,4,160) && settingList(setting.peoples,0,6,60);
+    && settingList(setting.principles,1,4,160) && settingList(setting.peoples,0,6,60) && validOrigins(setting));
+}
+function validOrigins(setting) {
+  if (!Object.hasOwn(setting,'origins')) return true;
+  const {origins,peoples}=setting;
+  return Array.isArray(origins) && origins.length>0 && origins.length===peoples.length
+    && [...origins].every((entry,index)=>entry && Object.keys(entry).sort().join(',')==='background,example,id,life'
+      && entry.id==='origin-'+(index+1) && ['ACOLYTE','CRIMINAL','SAGE','SOLDIER'].includes(entry.background)
+      && loreText(entry.life,140) && loreText(entry.example,140));
+
 }
 function settingList(value,min,max,limit) {
   return Array.isArray(value) && value.length >= min && value.length <= max
@@ -129,12 +171,13 @@ export function speechProjection(input,result) {
   return {view:projection,received:true};
 }
 function validateContent(view) {
+  if (Object.hasOwn(view,'actionTerm') && !actionDescription(view,view.company?.worldTerms?.locale))throw Error('INVALID_RESPONSE');
   if (view.phase === 'HANDOFF') return;
   const {company,world} = view;
   if (company.heroes.length < 1 || company.heroes.length > 4 || typeof company.premise !== 'string'
     || !company.heroes.some(hero => hero.seat === company.starter)
     || company.heroes.some((hero,i) => hero.seat !== 'p' + (i + 1) || typeof hero.character !== 'string'
-      || !heroIdentity(hero)) || !validWorldLore(company.worldTerms) || !validWorldSetting(company.worldTerms)) throw Error('INVALID_RESPONSE');
+      || !heroIdentity(hero) || !linkedIdentity(hero,company.worldTerms)) || !validWorldLore(company.worldTerms) || !validWorldSetting(company.worldTerms)) throw Error('INVALID_RESPONSE');
   if (view.phase === 'REJECTED') return;
   if (['place','person','need','opening','central','side'].some(key => typeof world[key] !== 'string')) throw Error('INVALID_RESPONSE');
   if (view.phase === 'DRAFT') return;

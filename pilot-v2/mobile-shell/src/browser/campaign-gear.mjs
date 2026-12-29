@@ -1,5 +1,20 @@
 import {formKit} from './campaign-forms.mjs';
 
+// These admitted spells need V/S; Healing Word needs V only. Kotlin still owns legality.
+const handSpells = new Set(['spell:fire-bolt','spell:eldritch-blast','spell:poison-spray','spell:sacred-flame','spell:magic-missile']);
+export function spellHandsWarning(parent, {client,add,t}, mode = 'before') {
+  const view = client.view;
+  if (view.phase !== 'PLAY' || view.sheet?.shield !== true || !view.equippedWeapon?.id) return;
+  const blocked = (view.selectedSpells ?? []).filter(id => handSpells.has(id));
+  if (view.preparedCureWounds === true) blocked.push('CURE');
+  if (!blocked.length) return;
+  const copy = [t('spellHandsBlocked') + ' ' + blocked.map(id => t(id)).join(', ') + '.',
+    t(mode === 'battle' ? 'spellHandsBattle' : mode === 'pack' ? 'spellHandsStow' : 'spellHandsBefore')];
+  if (view.selectedSpells?.includes('spell:healing-word')) copy.push(t('spellHandsHealingWord'));
+  const note = add(parent,'p',copy.join(' '),'hint');
+  note.setAttribute('data-spell-hands-warning',mode);
+}
+
 export function carriedEquipment(parent, ctx, kit) {
   const {client,state,t} = ctx;
   const pack = client.view.pack;
@@ -10,6 +25,7 @@ export function carriedEquipment(parent, ctx, kit) {
   if (!pack.items.length) kit.add(detail,'p',t('none'));
   const view = client.view;
   const available = !view.pending && !view.activity && !view.rest && !view.rally && (!view.battle || view.battle.ended) && !state.review;
+  if (available) spellHandsWarning(detail,{...ctx,add:kit.add},'pack');
   for (const item of pack.items) {
     const row = kit.add(detail,'fieldset');
     kit.add(row,'legend',t(item.id));

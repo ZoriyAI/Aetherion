@@ -88,13 +88,20 @@ internal object CampaignChronicle {
     }
 
     /** Replay the accepted evidence up to a specific event. No StoryPort and no live DicePort. */
-    fun restore(events: List<CampaignEvent>): CampaignSessionV2 {
+    fun restore(events: List<CampaignEvent>): CampaignSessionV2 = replayVerified(events) { _, _, _ -> }
+
+    /** Observer runs only after the same command, state-hash and object-chain checks as restore. */
+    fun replayVerified(
+        events: List<CampaignEvent>,
+        observe: (CampaignEvent, CampaignSessionV2?, CampaignSessionV2) -> Unit,
+    ): CampaignSessionV2 {
         require(events.isNotEmpty())
         val root = trialJson.createObjectNode()
         var previous: CampaignSessionV2? = null
         for (event in events) {
             val current = replay(root, event, previous)
             require(matchesObjects(event, previous, current)) { "Object history does not match event" }
+            observe(event, previous, current)
             previous = current
         }
         return requireNotNull(previous)

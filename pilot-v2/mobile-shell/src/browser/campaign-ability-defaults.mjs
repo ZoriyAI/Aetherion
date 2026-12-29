@@ -1,4 +1,5 @@
 import {initializeAbilities} from './campaign-ability-standard.mjs';
+import {selectedOrigin} from './campaign-origin-rules.mjs';
 import {backgroundSkills,proficientSkillsFor} from './campaign-skill-contract.mjs';
 const suggestedSkills = {
   BARBARIAN:['PERCEPTION','SURVIVAL'], BARD:['PERFORMANCE','PERSUASION','PERCEPTION'], CLERIC:['MEDICINE','PERSUASION'],
@@ -12,6 +13,10 @@ const suggestedArmor = {BARBARIAN:'HIDE',BARD:'LEATHER',CLERIC:'CHAIN_MAIL',DRUI
   PALADIN:'CHAIN_MAIL',RANGER:'STUDDED_LEATHER',ROGUE:'LEATHER',SORCERER:null,WARLOCK:'LEATHER',WIZARD:null};
 export function readySheetChoices(values,basis,view,allowed,count) {
   const fresh = !Object.hasOwn(values,'classSkills') && !Object.hasOwn(values,'background');
+  if (!view.sheet && !Object.hasOwn(values,'background')) {
+    const origin=selectedOrigin(view,basis);
+    if (origin) values.background=origin.background;
+  }
   initializeAbilities(values,basis);
   const background = backgroundSkills[values.background];
   values.classSkills ??= [...suggestedSkills[basis],...allowed].filter((skill,index,list) => allowed.includes(skill)

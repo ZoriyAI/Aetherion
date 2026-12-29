@@ -22,6 +22,7 @@ internal fun PartyChallenge.atInitiative(game: CampaignSessionV2, engine: Campai
     return copy(
         heroes = heroes.map { entry ->
             require(entry.speed == 30 || entry.speed == 35)
+            game.requireSpeciesSpeed(entry.initial.hero, entry.speed)
             entry.copy(speed = sheets.getValue(ActorId(entry.initial.hero)).openingSpeed(entry.speed))
         },
     )

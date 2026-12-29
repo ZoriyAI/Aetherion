@@ -28,6 +28,12 @@ internal data class Company(
         heroes.forEach {
             it.character.publicLine(60)
             it.skin?.publicLine(80)
+            it.originId?.let { id ->
+                val setting = requireNotNull(worldTerms?.setting)
+                val origins = requireNotNull(setting.origins)
+                val index = origins.indexOfFirst { origin -> origin.id == id }
+                require(index >= 0 && it.heritage == setting.peoples[index])
+            }
         }
     }
 }

@@ -93,7 +93,8 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
     if (role.evidenceOnly) return evidenceTask(role, data)
     if (data.has("knowledgeMenu")) return LocalToolGuide.instructions(role)
     val resultGuide = LocalToolGuide.interpretation(role, data) + worldVocabulary(role, data) +
-        LocalHeroIdentityStory.instruction(role, data) + LocalWorldLoreStory.instruction(role, data) + sceneLengthGuide(role, data)
+        LocalHeroIdentityStory.instruction(role, data) + LocalWorldLoreStory.instruction(role, data) +
+        LocalAgencyStory.instruction(role, data) + sceneLengthGuide(role, data)
     specificNarration(role, data, resultGuide)?.let { return it }
     val normal = LocalWorkStory.instruction(role, data) ?: LocalServiceStory.instruction(role, fields, data)
         ?: LocalInfluenceStory.instruction(role, data) ?: LocalJourneyStory.instruction(role, fields, data)

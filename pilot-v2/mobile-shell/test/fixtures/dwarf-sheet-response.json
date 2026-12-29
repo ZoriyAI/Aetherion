@@ -1,0 +1,410 @@
+{
+  "status": 200,
+  "view": {
+    "revision": 3,
+    "phase": "PLAY",
+    "seat": "p1",
+    "company": {
+      "starter": "p1",
+      "premise": "Synthetic open coastal world",
+      "heroes": [
+        {
+          "seat": "p1",
+          "character": "Synthetic hero p1",
+          "basis": "WARLOCK",
+          "skin": "Synthetic traveller",
+          "gender": "FEMALE",
+          "heritage": "Synthetic people 2",
+          "originId": "origin-3",
+          "species": "DWARF"
+        },
+        {
+          "seat": "p2",
+          "character": "Synthetic hero p2",
+          "basis": "CLERIC",
+          "skin": "Synthetic traveller",
+          "gender": "MALE",
+          "heritage": "Synthetic people 0",
+          "originId": "origin-1",
+          "species": "ELF",
+          "elvenLineage": "WOOD"
+        }
+      ],
+      "worldTerms": {
+        "locale": "RU",
+        "names": {
+          "ACOLYTE": "Synthetic name",
+          "ACROBATICS": "Synthetic name",
+          "ANIMAL_HANDLING": "Synthetic name",
+          "ARCANA": "Synthetic name",
+          "ATHLETICS": "Synthetic name",
+          "BARDIC_INSPIRATION": "Synthetic name",
+          "BREASTPLATE": "Synthetic name",
+          "CHAIN_MAIL": "Synthetic name",
+          "CHAIN_SHIRT": "Synthetic name",
+          "CRIMINAL": "Synthetic name",
+          "DECEPTION": "Synthetic name",
+          "HALF_PLATE": "Synthetic name",
+          "HIDE": "Synthetic name",
+          "HISTORY": "Synthetic name",
+          "INSIGHT": "Synthetic name",
+          "INTIMIDATION": "Synthetic name",
+          "INVESTIGATION": "Synthetic name",
+          "LAY_ON_HANDS": "Synthetic name",
+          "LEATHER": "Synthetic name",
+          "MEDICINE": "Synthetic name",
+          "NATURE": "Synthetic name",
+          "PADDED": "Synthetic name",
+          "PERCEPTION": "Synthetic name",
+          "PERFORMANCE": "Synthetic name",
+          "PERSUASION": "Synthetic name",
+          "PLATE": "Synthetic name",
+          "RELIGION": "Synthetic name",
+          "RING_MAIL": "Synthetic name",
+          "SAGE": "Synthetic name",
+          "SCALE_MAIL": "Synthetic name",
+          "SECOND_WIND": "Synthetic name",
+          "SLEIGHT_OF_HAND": "Synthetic name",
+          "SNEAK_ATTACK": "Synthetic name",
+          "SOLDIER": "Synthetic name",
+          "SPLINT": "Synthetic name",
+          "STEALTH": "Synthetic name",
+          "STUDDED_LEATHER": "Synthetic name",
+          "SURVIVAL": "Synthetic name",
+          "classBARBARIAN": "Synthetic name",
+          "classBARD": "Synthetic name",
+          "classCLERIC": "Synthetic name",
+          "classDRUID": "Synthetic name",
+          "classFIGHTER": "Synthetic name",
+          "classMONK": "Synthetic name",
+          "classPALADIN": "Synthetic name",
+          "classRANGER": "Synthetic name",
+          "classROGUE": "Synthetic name",
+          "classSORCERER": "Synthetic name",
+          "classWARLOCK": "Synthetic name",
+          "classWIZARD": "Synthetic name",
+          "shield": "Synthetic name",
+          "spell:cure-wounds": "Synthetic name",
+          "spell:eldritch-blast": "Synthetic name",
+          "spell:fire-bolt": "Synthetic name",
+          "spell:healing-word": "Synthetic name",
+          "spell:magic-missile": "Synthetic name",
+          "spell:poison-spray": "Synthetic name",
+          "spell:sacred-flame": "Synthetic name",
+          "weapon:battleaxe": "Synthetic name",
+          "weapon:club": "Synthetic name",
+          "weapon:dagger": "Synthetic name",
+          "weapon:flail": "Synthetic name",
+          "weapon:glaive": "Synthetic name",
+          "weapon:greataxe": "Synthetic name",
+          "weapon:greatclub": "Synthetic name",
+          "weapon:greatsword": "Synthetic name",
+          "weapon:halberd": "Synthetic name",
+          "weapon:handaxe": "Synthetic name",
+          "weapon:javelin": "Synthetic name",
+          "weapon:lance": "Synthetic name",
+          "weapon:light-hammer": "Synthetic name",
+          "weapon:longsword": "Synthetic name",
+          "weapon:mace": "Synthetic name",
+          "weapon:maul": "Synthetic name",
+          "weapon:morningstar": "Synthetic name",
+          "weapon:pike": "Synthetic name",
+          "weapon:quarterstaff": "Synthetic name",
+          "weapon:rapier": "Synthetic name",
+          "weapon:scimitar": "Synthetic name",
+          "weapon:shortsword": "Synthetic name",
+          "weapon:sickle": "Synthetic name",
+          "weapon:spear": "Synthetic name",
+          "weapon:trident": "Synthetic name",
+          "weapon:war-pick": "Synthetic name",
+          "weapon:warhammer": "Synthetic name",
+          "weapon:whip": "Synthetic name"
+        },
+        "setting": {
+          "world": "Synthetic world",
+          "era": "Synthetic era",
+          "principles": [
+            "Synthetic principle 0",
+            "Synthetic principle 1",
+            "Synthetic principle 2",
+            "Synthetic principle 3"
+          ],
+          "peoples": [
+            "Synthetic people 0",
+            "Synthetic people 1",
+            "Synthetic people 2",
+            "Synthetic people 3"
+          ],
+          "origins": [
+            {
+              "id": "origin-1",
+              "life": "Synthetic life",
+              "example": "Synthetic character",
+              "background": "SAGE"
+            },
+            {
+              "id": "origin-2",
+              "life": "Synthetic life",
+              "example": "Synthetic character",
+              "background": "CRIMINAL"
+            },
+            {
+              "id": "origin-3",
+              "life": "Synthetic life",
+              "example": "Synthetic character",
+              "background": "ACOLYTE"
+            },
+            {
+              "id": "origin-4",
+              "life": "Synthetic life",
+              "example": "Synthetic character",
+              "background": "SOLDIER"
+            }
+          ]
+        },
+        "species": {
+          "AASIMAR": {
+            "title": "Synthetic AASIMAR",
+            "description": "Synthetic people of a shared world"
+          },
+          "DRAGONBORN": {
+            "title": "Synthetic DRAGONBORN",
+            "description": "Synthetic people of a shared world"
+          },
+          "DWARF": {
+            "title": "Synthetic DWARF",
+            "description": "Synthetic people of a shared world"
+          },
+          "ELF": {
+            "title": "Synthetic ELF",
+            "description": "Synthetic people of a shared world"
+          },
+          "GNOME": {
+            "title": "Synthetic GNOME",
+            "description": "Synthetic people of a shared world"
+          },
+          "GOLIATH": {
+            "title": "Synthetic GOLIATH",
+            "description": "Synthetic people of a shared world"
+          },
+          "HALFLING": {
+            "title": "Synthetic HALFLING",
+            "description": "Synthetic people of a shared world"
+          },
+          "HUMAN": {
+            "title": "Synthetic HUMAN",
+            "description": "Synthetic people of a shared world"
+          },
+          "ORC": {
+            "title": "Synthetic ORC",
+            "description": "Synthetic people of a shared world"
+          },
+          "TIEFLING": {
+            "title": "Synthetic TIEFLING",
+            "description": "Synthetic people of a shared world"
+          }
+        },
+        "portraits": {
+          "BARBARIAN": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "BARD": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "CLERIC": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "DRUID": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "FIGHTER": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "MONK": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "PALADIN": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "RANGER": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "ROGUE": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "SORCERER": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "WARLOCK": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          },
+          "WIZARD": {
+            "path": "Synthetic path",
+            "hook": "Synthetic class description"
+          }
+        }
+      }
+    },
+    "world": {
+      "place": "Synthetic place",
+      "person": "Synthetic person",
+      "need": "Synthetic need",
+      "opening": "Synthetic opening",
+      "central": "Synthetic central",
+      "side": "Synthetic side"
+    },
+    "decisions": {},
+    "recent": [],
+    "answer": null,
+    "pending": null,
+    "sheet": {
+      "strength": 8,
+      "dexterity": 14,
+      "constitution": 13,
+      "intelligence": 13,
+      "wisdom": 10,
+      "charisma": 17,
+      "classSkills": [
+        "ARCANA",
+        "DECEPTION"
+      ],
+      "background": "ACOLYTE",
+      "expertise": [],
+      "armor": "LEATHER",
+      "shield": false,
+      "defense": "STANDARD",
+      "order": "NONE",
+      "featureNames": null
+    },
+    "stats": {
+      "hp": 10,
+      "ac": 13,
+      "proficiency": 2
+    },
+    "plan": null,
+    "lastRoll": null,
+    "people": [
+      {
+        "person": "Synthetic person",
+        "need": "Synthetic need",
+        "down": false,
+        "wounded": false
+      },
+      {
+        "person": "Synthetic keeper 1",
+        "need": "Synthetic need 1",
+        "down": false,
+        "wounded": false
+      }
+    ],
+    "featureOptions": [],
+    "featureNames": {},
+    "growth": {
+      "level": 1,
+      "mode": "WAIT",
+      "die": 8,
+      "modifier": 1,
+      "fixedGain": 7,
+      "evidence": null,
+      "face": null,
+      "gain": null
+    },
+    "pack": {
+      "items": [
+        {
+          "instanceId": "synthetic-item-0",
+          "id": "weapon:dagger",
+          "ability": "DEX",
+          "finesse": true,
+          "held": true
+        }
+      ],
+      "recipients": [],
+      "offer": null
+    },
+    "training": null,
+    "runtime": {
+      "currentHp": 10,
+      "maxHp": 10,
+      "tempHp": 0,
+      "death": {
+        "successes": 0,
+        "failures": 0,
+        "stable": false,
+        "dead": false
+      },
+      "conditions": [],
+      "exhaustion": 0,
+      "slots": [
+        {
+          "circle": 1,
+          "used": 0,
+          "maximum": 1,
+          "shortRestRecovery": 1
+        }
+      ],
+      "concentration": null,
+      "resources": [
+        {
+          "pool": "ACTION",
+          "left": 1,
+          "maximum": 1
+        },
+        {
+          "pool": "BONUS_ACTION",
+          "left": 1,
+          "maximum": 1
+        },
+        {
+          "pool": "REACTION",
+          "left": 1,
+          "maximum": 1
+        }
+      ],
+      "point": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "movementLeft": 0.0,
+      "availableHitDice": [
+        8
+      ],
+      "lastLongRest": null
+    },
+    "spellOptions": [],
+    "selectedSpells": [
+      "spell:eldritch-blast",
+      "spell:poison-spray"
+    ],
+    "canPrepareCure": false,
+    "preparedCureWounds": false,
+    "weaponOptions": [
+      {
+        "id": "weapon:dagger",
+        "finesse": true
+      }
+    ],
+    "equippedWeapon": {
+      "instanceId": "synthetic-item-0",
+      "id": "weapon:dagger",
+      "ability": "DEX"
+    },
+    "activity": null,
+    "rest": null,
+    "battle": null,
+    "minute": 0
+  },
+  "gameId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

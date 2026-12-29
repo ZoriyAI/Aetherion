@@ -1,0 +1,62 @@
+// Same public presentation on the phone and on the server-side speech channel.
+// Only the JVM supplies actionTerm, never a selected button or a line of speech.
+const alphabet={RU:/^[А-Яа-яЁё .,;:!?«»„“”'’()—–-]+$/u, EN:/^[A-Za-z .,;:!?“”'’()—–-]+$/u};
+function validLine(value,language) {
+  return typeof value==='string' && value.length>=12 && value.length<=132 && value.trim()===value
+    && alphabet[language]?.test(value) && value.split(' ').filter(word=>/\p{L}/u.test(word)).length>=2;
+}
+export function validAppearances(terms) {
+  if(!Object.hasOwn(terms??{},'appearances'))return true;
+  const {names,appearances,locale}=terms;
+  if(!Object.hasOwn(alphabet,locale) || !appearances || typeof appearances!=='object' || Array.isArray(appearances))return false;
+  const keys=Object.keys(names??{}).filter(id=>!id.startsWith('class'));
+  return keys.length>0 && keys.length<=144 && keys.length===Object.keys(appearances).length
+    && keys.every(key=>Object.hasOwn(appearances,key) && validLine(appearances[key],locale))
+    && new Set(Object.values(appearances).map(value=>value.toLowerCase())).size===keys.length;
+}
+
+export function actionDescription(view,locale) {
+  if(view?.phase!=='PLAY' || view.finale || !Object.hasOwn(alphabet,locale))return null;
+  const key=view.actionTerm,terms=view.company?.worldTerms;
+  if(typeof key!=='string' || key.startsWith('class') || terms?.locale!==locale
+    || !Object.hasOwn(terms.names??{},key) || !Object.hasOwn(terms.appearances??{},key))return null;
+  const name=terms.names[key],text=terms.appearances[key];
+  if(!validLine(text,locale) || typeof name!=='string' || !name.trim() || name.length>60)return null;
+  return {name,text};
+}
+
+export function showAction(parent,env) {
+  const {state,client,add}=env;
+  const appearance=actionDescription(client.view,state.locale);
+  if(!appearance)return;
+  const block=add(parent,'div','','action-description');
+  add(block,'h3',state.bookNames?env.t(client.view.actionTerm==='spell:cure-wounds'?'CURE':client.view.actionTerm):appearance.name);
+  add(block,'p',appearance.text);
+}
+
+// Read the *resolved* public result only. No private sheet, raw die faces or hidden target stats.
+export function actionSpeech(view,locale) {
+  const action=actionDescription(view,locale);
+  const canDescribeCheck=view?.phase==='PLAY' && !view.finale && view.lastRoll && !view.plan &&
+    view.company?.worldTerms?.locale!==locale && Object.hasOwn(alphabet,locale) && typeof view.actionTerm==='string';
+  if(!action && !canDescribeCheck)return '';
+  const description=action?action.name+'. '+action.text:'';
+  const ru=locale==='RU';
+  if(view.lastRoll && !view.plan) {
+    const latest=view.recent?.at(-1)?.gm;
+    if(latest?.kind!=='SCENE' || typeof latest.reply!=='string' || latest.reply!==view.lastRoll.outcome || latest.reply!==view.answer?.reply ||
+       latest.development!==view.answer?.development || view.answer?.kind!=='SCENE')return '';
+    const consequence=typeof latest.development==='string' && latest.development.trim()!==latest.reply.trim()
+      ?' '+latest.development.trim():'';
+    if(!action)return (latest.reply+consequence).trim();
+    return (description+' '+(view.lastRoll.success?(ru?'Успех. ':'Success. '):(ru?'Неудача. ':'Failure. '))+latest.reply+consequence).trim();
+  }
+  const battle=view.battle;
+  if(!battle || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)))return description;
+  const healing=['spell:healing-word','spell:cure-wounds'].includes(view.actionTerm);
+  if(healing && Number.isSafeInteger(battle.healed))return description+(ru?' Восстановлено хитов — ':' Hit points restored — ')+battle.healed+'.';
+  if(battle.spellSave?.success===true)return description+(ru?' Цель прошла спасбросок.':' The target made the save.');
+  if(!healing && battle.hit===false)return description+(ru?' Промах.':' A miss.');
+  if(!healing && Number.isSafeInteger(battle.damage) && battle.damage>0)return description+(ru?' Урон — ':' Damage — ')+battle.damage+'.';
+  return description;
+}

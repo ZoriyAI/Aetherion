@@ -25,7 +25,7 @@ internal class PartyInvitation(private val game: CampaignSessionV2) {
         val opponents =
             listOf(primary) + nodes.drop(1).map { node -> requireNotNull(optional.singleOrNull { it.instance == node.textValue() }) }
         require(invitees.isNotEmpty() || opponents.size > 1)
-        val challenge = PartyChallenge(listOf(PartyHero(game.actor(), cmd.walkingSpeed())), opponents)
+        val challenge = PartyChallenge(listOf(PartyHero(game.actor(), cmd.walkingSpeed(game))), opponents)
         val names = opponents.joinToString(", ") { residents.person(it, world) }
         val next = game.record(requireNotNull(base.pending), "Вызов брошен.", "Противники — $names.")
         val ready = game.copy(base = next, activity = null, residents = residents.copy(pending = null))
@@ -44,7 +44,7 @@ internal fun CampaignSessionV2.answerInvitation(cmd: CampaignCommand, engine: Ca
     require(cmd.verb == CampaignVerb.CONFIRM && cmd.seat == call.waiting.first() && cmd.input.path("join").isBoolean)
     val challenge = if (cmd.input.path("join").booleanValue()) {
         cmd.fields("join", "speed")
-        call.challenge.copy(heroes = call.challenge.heroes + PartyHero(actor(), cmd.walkingSpeed()))
+        call.challenge.copy(heroes = call.challenge.heroes + PartyHero(actor(), cmd.walkingSpeed(this)))
     } else {
         cmd.fields("join")
         call.challenge

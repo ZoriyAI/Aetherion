@@ -34,6 +34,12 @@ internal data class WorldTerms(
     val lore: Map<ClassBasis, WorldLore>? = null,
     @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     val setting: WorldSetting? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val species: Map<HeroSpecies, SpeciesPrototype>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val portraits: Map<ClassBasis, ClassPortrait>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val appearances: Map<String, String>? = null,
 ) {
     init {
         require(locale in setOf("RU", "EN") && names.size <= 144)
@@ -41,6 +47,12 @@ internal data class WorldTerms(
             require(key in WorldTermKeys.allowed)
             value.publicLine(60)
             require(value.any { it.isLetter() } && termLabel.matches(value))
+        }
+        species?.let(::requireSpeciesPrototypes)
+        appearances?.let { requireAppearances(locale, names, it) }
+        portraits?.let { entries ->
+            require(entries.isNotEmpty() && entries.keys.all { "class${it.name}" in names })
+            entries.forEach { (basis, portrait) -> lore?.get(basis)?.let { require(it.hook == portrait.hook) } }
         }
         lore?.let { entries ->
             require(entries.size in 1..ClassBasis.entries.size)
@@ -51,7 +63,11 @@ internal data class WorldTerms(
 
 internal fun readWorldTerms(node: JsonNode?): WorldTerms? {
     if (node == null || node.isNull) return null
-    require(node.isObject && node.fieldNames().asSequence().toSet() - setOf("lore", "setting") == setOf("locale", "names"))
+    require(
+        node.isObject &&
+            node.fieldNames().asSequence().toSet() - setOf("lore", "setting", "species", "portraits", "appearances") ==
+            setOf("locale", "names"),
+    )
     val locale = requireNotNull(node.path("locale").textValue())
     val names = node.path("names")
     require(names.isObject && names.size() <= 144)
@@ -60,6 +76,9 @@ internal fun readWorldTerms(node: JsonNode?): WorldTerms? {
         names.fields().asSequence().associate { (key, value) -> key to requireNotNull(value.textValue()) },
         node.get("lore")?.let(::readWorldLore),
         node.get("setting")?.let(::readWorldSetting),
+        node.get("species")?.let(::readSpeciesPrototypes),
+        node.get("portraits")?.let(::readClassPortraits),
+        node.get("appearances")?.let(::readAppearances),
     )
 }
 
@@ -107,9 +126,11 @@ internal fun Company.architectGroup(): Company {
     return copy(worldTerms = terms.selected(selected, heroes.map { it.basis }.toSet()))
 }
 
-private fun WorldTerms.selected(keys: Set<String>, classes: Set<ClassBasis>): WorldTerms? {
+private fun WorldTerms.selected(keys: Set<String>, classes: Set<ClassBasis>): WorldTerms {
     val selectedNames = names.filterKeys { it in keys }
-    if (selectedNames.isEmpty() && setting == null) return null
+    // An empty selection still carries the table language. Do not restore any out-of-scope term.
     val selectedLore = lore?.filterKeys { it in classes && "class${it.name}" in selectedNames }?.takeIf { it.isNotEmpty() }
-    return copy(names = selectedNames, lore = selectedLore)
+    val descriptions = portraits?.filterKeys { it in classes && "class${it.name}" in selectedNames }?.takeIf { it.isNotEmpty() }
+    val selectedLines = appearances?.filterKeys { it in selectedNames }?.takeIf { it.isNotEmpty() }
+    return copy(names = selectedNames, lore = selectedLore, portraits = descriptions, appearances = selectedLines)
 }

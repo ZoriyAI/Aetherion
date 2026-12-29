@@ -130,7 +130,8 @@ await run(${JSON.stringify(f.a)},Buffer.from('{}')); process.exit(0);
   let terminated = false;
   for (let attempt = 0; attempt < 100 && !terminated; attempt++) {
     const info = await readFile('/proc/'+events[0].pid+'/stat','utf8').catch(error => {
-      if (error.code !== 'ENOENT') throw error;
+      // Linux can reap the task between opening its proc entry and reading it.
+      if (error.code !== 'ENOENT' && error.code !== 'ESRCH') throw error;
       return null;
     });
     terminated = info === null || /^[ZX] /u.test(info.slice(info.lastIndexOf(')')+2));

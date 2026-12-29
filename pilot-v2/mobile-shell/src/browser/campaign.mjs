@@ -55,6 +55,11 @@ export function startCampaign(document, host = globalThis) {
     if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
+    if (verb === 'RETRY') {
+      const repeated = client.pending?.verb;
+      if (await client.retry() && repeated) voice?.announce(repeated);
+      return;
+    }
     if (verb === 'SPEAK' && state.locale === 'EN' && input.line?.kind === 'FREE'
       && client.view?.battle && !client.view.battle.ended) input = {...input,promptLocale:'EN'};
     if (await client.command(verb,input,starter)) {

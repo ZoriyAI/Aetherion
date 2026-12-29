@@ -11,7 +11,64 @@ import java.net.InetSocketAddress
 
 private val json = ObjectMapper()
 
+internal class LocalSceneLanguageTest {
+    @Test
+    fun `scene prose stays in the selected language without changing identifiers or legacy worlds`() {
+        val context = """{"sceneResidents":true,"placeMemory":true,"worldTerms":{"locale":"RU"}}"""
+        val draft = schema(capture(StoryRole.ARCHITECT, context))["properties"]
+        for (key in listOf("place", "opening", "need", "person", "secondPerson", "thirdNeed", "central", "side")) {
+            val pattern = Regex(draft.required(key).required("pattern").asText())
+            assertTrue(pattern.matches("Старый причал"))
+            assertFalse(pattern.matches("Старый port"))
+        }
+        assertFalse(draft["opening"].has("maxLength"))
+        assertEquals(40, draft["person"]["maxLength"].asInt())
+        val scene = """{"current":{"kind":"FREE","words":"Hello"},"group":{"worldTerms":{"locale":"EN"}}}"""
+        val gm = schema(capture(StoryRole.GM, scene))["properties"]
+        for (key in listOf("reply", "development")) {
+            val pattern = Regex(gm[key].required("pattern").asText())
+            assertTrue(pattern.matches("The quay’s empty."))
+            assertTrue(pattern.matches(""))
+            assertFalse(pattern.matches("The quay пуст."))
+        }
+        assertFalse(gm["kind"].has("pattern"))
+        val legacy = schema(capture(StoryRole.GM, """{"current":{"kind":"FREE","words":"Hi"}}"""))
+        assertFalse(legacy.at("/properties/reply").has("pattern"))
+    }
+
+    @Test
+    fun `plain answers and a personal refusal use the table language without constraining topic codes`() {
+        val question = """{"group":{"worldTerms":{"locale":"RU"}},"current":{"kind":"QUESTION"},"memoryTopics":{"MY_AID":"Помощь"}}"""
+        val request = capture(StoryRole.GM, question)
+        assertEquals(listOf("ANSWER", "MY_AID"), choices(request, "kind"))
+        val refusal = """{"locale":"RU","current":{"kind":"DECLINE","thread":"CENTRAL"}}"""
+        for (gm in listOf(request, capture(StoryRole.GM, refusal))) {
+            val letters = Regex(schema(gm).at("/properties/reply/pattern").asText())
+            assertTrue(letters.matches("Житель остался у входа."))
+            assertFalse(letters.matches("Житель remained у входа."))
+        }
+    }
+}
+
 class LocalStoryAdapterPlaceHistoryTest {
+    @Test
+    fun `witness prose follows the world alphabet while typed witness codes stay unchanged`() {
+        val context = """{"sceneResidents":true,"placeMemory":true,"worldTerms":{"locale":"RU"}}"""
+        val ru = capture(StoryRole.ARCHITECT, context)
+        val en = capture(StoryRole.ARCHITECT, context.replace("RU", "EN"))
+        val russian = Regex(schema(ru)["properties"]["pastAccount"]["pattern"].textValue())
+        val english = Regex(schema(en)["properties"]["pastAccount"]["pattern"].textValue())
+        assertTrue(russian.matches("За рекой затихла мельница."))
+        assertFalse(russian.matches("За рекой затихла мельницa."))
+        assertTrue(english.matches("The mill fell silent."))
+        assertFalse(english.matches("The mill fell silеnt."))
+        assertTrue(russian.matches("") && english.matches(""))
+        assertTrue(russian.matches("Я".repeat(220)) && english.matches("I".repeat(220)))
+        assertFalse(russian.matches("Я".repeat(221)) || english.matches("I".repeat(221)))
+        assertFalse(russian.matches(" ") || english.matches(" "))
+        assertEquals(choices(ru, "pastWitness"), choices(en, "pastWitness"))
+    }
+
     @Test
     fun aMissingWitnessCannotBeProposedAgainForAnAbsentResident() {
         for (flag in listOf("sceneResidents", "localPassage")) {

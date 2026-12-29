@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 private val recentOptional = listOf(
     "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-    "bardicOffer", "bardicResult", "bardicGrant", "remarks", "growth", "finale", "services",
+    "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "remarks", "growth", "finale", "services",
     "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
 )
 private val nullableSections = recentOptional + listOf("pack", "replayGear", "party", "rally")

@@ -19,7 +19,9 @@ class LocalProfileTest(unittest.TestCase):
         profile = json.loads((ROOT / "jev-template.json").read_text(encoding="utf-8"))
         self.assertTrue(profile["enabled"])
         self.assertEqual("jev.key", profile["keyFile"])
-        self.assertEqual({"enabled", "model", "keyFile", "parleyMode"}, set(profile))
+        self.assertEqual("advise", profile["parleyMode"])
+        self.assertEqual("off", profile["socialMode"])
+        self.assertEqual({"enabled", "model", "keyFile", "parleyMode", "socialMode"}, set(profile))
 
     def test_alternate_architect_profile_is_documented_and_forwarded(self):
         docs = (ROOT / "CONFIGURATION-RU.md").read_text(encoding="utf-8")

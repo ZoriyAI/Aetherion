@@ -14,6 +14,7 @@ import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
 import {words} from './campaign-words.mjs';
 import {rosterWords} from './campaign-roster-words.mjs';
 import {showVocabulary,worldLabel} from './campaign-world-terms.mjs';
+import {showAction} from './campaign-appearance.mjs';
 import {formKit,creationForm,premiseForm,speechForm,transferForm,fact,review} from './campaign-forms.mjs';
 import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
@@ -43,7 +44,7 @@ export function renderCampaign(ctx) {
   if (client.storageFault) kit.add(sheet,'p',t('storage')).setAttribute('role','alert');
   if (client.pending) {
     notice(env,'recovery');
-    kit.button(actions,'retry',() => client.retry());
+    kit.button(actions,'retry',() => ctx.send('RETRY'));
     return;
   }
   if (!client.loaded) return notice(env,'loading');
@@ -84,7 +85,7 @@ function failure(env) {
   const text = add(sheet,'p',t(messages[client.fault] ?? 'fault'));
   text.setAttribute('role','alert');
   if (client.pending) add(sheet,'p',t('recovery'));
-  button(actions,'retry',() => client.retry());
+  button(actions,'retry',() => env.send('RETRY'));
   if (!client.pending) button(actions,'refresh',() => client.resume());
 }
 function handoff({sheet,actions,add,button,t,client,send}) {
@@ -162,6 +163,7 @@ function play(env) {
   add(sheet,'p',t('active'),'role');
   add(sheet,'h2',hero.character);
   if (hero.skin) add(sheet,'p',hero.skin,'hero-identity');
+  showAction(sheet,env);
   const needsSheet=!client.view.sheet && !client.view.pending && !client.view.activity &&
     !client.view.rest && !openBattle(client.view) && !state.review && !client.view.rally && !client.view.bardicOffer;
   if (needsSheet) characterSheet(sheet,env);

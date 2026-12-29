@@ -10,7 +10,8 @@ import re
 root = Path(__file__).resolve().parent
 config = root / "config"
 parser = argparse.ArgumentParser()
-parser.add_argument("--mode", choices=("advise", "observe", "off"))
+parser.add_argument("--mode", choices=("advise", "observe", "off"), help="Parley advice mode")
+parser.add_argument("--social-mode", choices=("advise", "observe", "off"), help="Independent direct social advice mode")
 args = parser.parse_args()
 target = config / "jev.json"
 if not target.is_file():
@@ -29,5 +30,8 @@ with os.fdopen(fd, "w", encoding="utf-8") as stream:
     stream.write(key + "\n")
 if args.mode:
     profile["parleyMode"] = args.mode
+if args.social_mode:
+    profile["socialMode"] = args.social_mode
+if args.mode or args.social_mode:
     target.write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
 print("Jev key configured locally:", key_path)

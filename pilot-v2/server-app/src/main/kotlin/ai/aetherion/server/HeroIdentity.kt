@@ -12,13 +12,17 @@ internal class TrialHeroReader : JsonDeserializer<TrialHero>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): TrialHero {
         val node = context.readTree(parser)
         require(node.isObject)
-        require(node.fieldNames().asSequence().toSet() - setOf("gender", "heritage") == setOf("seat", "character", "basis", "skin"))
+        require(
+            node.fieldNames().asSequence().toSet() - setOf("gender", "heritage", "originId", "species", "elvenLineage") ==
+                setOf("seat", "character", "basis", "skin"),
+        )
         val skin = node.path("skin")
         require(skin.isNull || skin.isTextual)
         val gender = node.get("gender")?.let {
             HeroGender.valueOf(requireNotNull(it.textValue()))
         }
         val heritage = node.get("heritage")?.let { requireNotNull(it.textValue()) }
+        val originId = node.get("originId")?.let { requireNotNull(it.textValue()) }
         return TrialHero(
             requireNotNull(node.path("seat").textValue()),
             requireNotNull(node.path("character").textValue()),
@@ -26,6 +30,9 @@ internal class TrialHeroReader : JsonDeserializer<TrialHero>() {
             skin.textValue(),
             gender,
             heritage,
+            originId,
+            node.get("species")?.let { HeroSpecies.valueOf(requireNotNull(it.textValue())) },
+            node.get("elvenLineage")?.let { ElvenLineage.valueOf(requireNotNull(it.textValue())) },
         )
     }
 }

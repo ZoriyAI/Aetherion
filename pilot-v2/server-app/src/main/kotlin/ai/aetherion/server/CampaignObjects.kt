@@ -44,13 +44,18 @@ internal object CampaignObjects {
             val seat = hero.seat
             val identity = "hero:$seat"
             val fields = mapOf("name" to hero.character, "skin" to hero.skin, "sheet" to base.sheets[seat], "actor" to state.actors[seat])
+            val identityFields = listOfNotNull(
+                hero.species?.let { "species" to it.name },
+                hero.elvenLineage?.let { "elvenLineage" to it.name },
+                hero.originId?.let { "originId" to it },
+            ).toMap()
             val training = state.training[seat]?.let { mapOf("masteries" to it) }.orEmpty()
             val money = state.market?.funds?.get(seat)?.let {
                 mapOf("funds" to it, "balanceCp" to state.balance(seat))
             }.orEmpty()
             val location = state.journey?.let { mapOf("place" to it.current) }.orEmpty()
             val gain = state.growth?.gains?.get(seat)?.let { mapOf("levelGain" to it) }.orEmpty()
-            add(image(identity, "HERO", fields + training + money + location + gain, "class:" + hero.basis.name))
+            add(image(identity, "HERO", fields + identityFields + training + money + location + gain, "class:" + hero.basis.name))
             addAll(equipment(state, seat))
         }
     }

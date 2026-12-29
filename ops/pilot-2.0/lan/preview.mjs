@@ -50,6 +50,8 @@ if (campaignMode && tableFile) throw Error('Campaign and table-passage modes can
 const campaign = campaignMode ? new CampaignAccess(sampleRoot, await campaignRuntime(home, sampleRoot)) : null;
 const clientModule = name => import(pathToFileURL(join(client,name)).href);
 const prepareWorld = campaign && createArchitect({
+  includeSpecies:true,
+  includeAppearances:true,
   classes:(await clientModule('campaign-words.mjs')).classes,
   vocabulary:(await clientModule('campaign-world-terms.mjs')).vocabulary,
   classGuide:(await clientModule('campaign-class-guide.mjs')).classGuide,
@@ -194,7 +196,7 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
         }
       } catch (error) {
         const code=error instanceof RequestError?error.status:503;
-        if(!res.destroyed && res.headersSent){report({error:code});res.end();}
+        if(!res.destroyed && res.headersSent){report(['INVALID_WORLD_ORIGINS','INVALID_WORLD_SPECIES','INVALID_WORLD_APPEARANCES'].includes(error.code)?{error:code,reason:error.code}:{error:code});res.end();}
         else if(!res.destroyed)reply(code);
       }
       return;

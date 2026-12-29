@@ -1,6 +1,10 @@
 // A projection of the current public scene only. No command, body text or credentials go to the speaker.
 import {createHash} from 'node:crypto';
 import {RequestError} from './access.mjs';
+import {existsSync} from 'node:fs';
+const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
+const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
+const {actionSpeech}=await import(actionPath.href);
 
 const check=(ok,status=400)=>{if (!ok) throw new RequestError(status);};
 const identify=token=>createHash('sha256').update(token).digest('hex');
@@ -28,6 +32,7 @@ export function sharedNarration(view,language) {
   if (!view || !['PLAY','DRAFT'].includes(view.phase)) return '';
   const f=view.finale;
   if (f) return f.stage==='CLOSED' ? f.memories.map(scene).join(' ') : '';
+  if (view.actionTerm) return actionSpeech(view,language);
   if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
   if (view.ruleAnswer) return line(view.ruleAnswer[language]);
   const last=view.recent?.at(-1)?.gm;

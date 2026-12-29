@@ -87,11 +87,11 @@ const comparisons = {
   },
   WARLOCK: {
     RU: ['Магия покровителя',
-      'Атакует магией на расстоянии. Потусторонний разряд можно повторять без расхода ячеек.',
-      'Заклинания с ячейкой договора и воззвания пока недоступны.', 'Харизма'],
+      'Бьёт издалека. Потусторонний разряд можно повторять каждый ход без расхода ячеек.',
+      'Вблизи врага попасть труднее. Заклинания договора и воззвания пока недоступны.', 'Харизма'],
     EN: ['Patron magic',
       'Attacks at range with magic. Cast Eldritch Blast repeatedly without spending spell slots.',
-      'Pact-slot spells and Eldritch Invocations are not available yet.', 'Charisma'],
+      'Harder to hit near a foe. Pact-slot spells and Eldritch Invocations are not available yet.', 'Charisma'],
     aliases: {RU: ['Чернокнижник'], EN: []},
   },
   WIZARD: {

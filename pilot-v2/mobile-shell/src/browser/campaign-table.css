@@ -179,3 +179,83 @@ body.campaign #campaign-sheet #turn-review:focus{outline:none}
  .campaign .class-pick .class-world-name{font-size:12px}
  body.campaign #app #campaign-sheet .class-pick{padding:6px 3px}
 }
+
+/* ADR-0110: class-first origin decisions stay on the current hero's parchment. */
+.campaign #campaign-sheet .origin-picker{display:grid;gap:10px;min-width:0;margin-block:12px;padding-block:12px;border-block:1px solid #88573172;overflow-wrap:anywhere}
+.campaign #campaign-sheet .origin-picker :is(h3,h4,p){margin:0}
+.campaign #campaign-sheet .origin-picker h3{font:700 23px/1.2 Hearth,Georgia,serif;color:#63331f}
+.campaign #campaign-sheet .origin-picker h4{font:700 20px/1.25 Hearth,Georgia,serif}
+.campaign #campaign-sheet .origin-picker :is(.origin-help,.origin-boundary){font:400 14px/1.45 Reader,sans-serif;color:#55371f}
+.campaign #campaign-sheet .origin-options{display:grid;grid-template-columns:1fr;gap:8px}
+body.campaign #app #campaign-sheet .origin-picker :is(.origin-option,.origin-auto){min-height:48px;min-width:0;width:100%;padding:12px 14px;text-align:left;white-space:normal;text-wrap:pretty;line-height:1.3;font-size:17px;color:#4c2b14;text-shadow:none;border:1px solid #875f2e;border-radius:7px;background:linear-gradient(#f6e3bcab,#c8a46c9e);box-shadow:inset 0 0 0 2px #fff0d255}
+body.campaign #app #campaign-sheet .origin-picker .origin-option[aria-pressed=true]{border:2px solid #6a3413;background:linear-gradient(#f8e3b8,#d9b273);box-shadow:inset 0 0 0 2px #fff0d2,0 1px 3px #52351640}
+body.campaign #app #campaign-sheet .origin-picker button:focus-visible{outline:3px solid #6f361c;outline-offset:3px}
+.campaign #campaign-sheet .origin-option small{display:block;margin-top:3px;font:600 13px/1.3 Reader,sans-serif;color:#75341d}
+.campaign #campaign-sheet :is(.origin-selected,.origin-benefits){display:grid;gap:8px;min-width:0}
+.campaign #campaign-sheet .origin-benefits{border-inline-start:3px solid #795222;padding-inline-start:12px;font:400 15px/1.45 Reader,sans-serif}
+.campaign #campaign-sheet .origin-reason{font:400 15px/1.45 Reader,sans-serif}
+.campaign #campaign-sheet .party-recap .party-member{gap:8px}
+.campaign #campaign-sheet .party-recap .party-member>span{font:400 15px/1.4 Reader,sans-serif;text-wrap:pretty}
+@media(min-width:700px){.campaign #campaign-sheet .origin-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.campaign #app #campaign-sheet .origin-picker .origin-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+/* A lineage is a separate reversible choice from training and vocation. */
+.campaign #campaign-sheet .species-picker{min-width:0;display:grid;gap:10px;border-top:1px solid #996f44;padding-block:16px 10px;overflow-wrap:anywhere}
+.campaign #campaign-sheet .species-current{display:grid;min-width:0;gap:6px;border-left:3px solid #805328;padding:0 12px}
+.campaign #campaign-sheet .species-current h4{margin:0;color:#632a18;font-size:21px;line-height:1.22;font-weight:600}
+.campaign #campaign-sheet .species-picker p{margin:0;line-height:1.43}
+.campaign #campaign-sheet .species-picker :is(.species-impact,.species-canonical){font-weight:600;color:#512909}
+.campaign #campaign-sheet .species-picker .species-boundary{font-size:14px;color:#5f452e}
+.campaign #campaign-sheet .species-picker fieldset{padding:5px 0;border:0;display:grid;gap:8px;min-inline-size:0}
+.campaign #campaign-sheet .species-picker summary{min-height:46px;padding:12px 8px;color:#67341f;font-weight:650}
+body.campaign #app #campaign-sheet .species-option{display:grid;grid-template-columns:24px 1fr;align-items:start;gap:8px;padding:12px 9px;min-height:46px;border:1px solid #987752;border-radius:6px;background:#ffe9bd55;cursor:pointer}
+body.campaign #app #campaign-sheet .species-option:has(:checked){border-color:#6b3412;box-shadow:inset 0 0 0 1px #79401d;background:#e5bd7e77}
+body.campaign #app #campaign-sheet .species-option input[type=radio]{inline-size:22px;block-size:22px;min-height:0;padding:0;margin:0;accent-color:#73301c}
+.campaign #campaign-sheet .species-option-copy{display:grid;gap:5px;min-width:0;line-height:1.36}
+.campaign #campaign-sheet .species-option-description{font:400 15px/1.43 Reader,sans-serif}
+/* World-first navigation uses the same parchment and controls as the table. */
+.campaign #campaign-sheet .world-introduction{display:grid;gap:13px;padding:8px 1px 18px;overflow-wrap:anywhere}
+.campaign #campaign-sheet .world-introduction :is(h2,h3,p){margin:0}
+.campaign #campaign-sheet .world-kicker{font:700 12px/1.4 Reader,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#794321}
+.campaign #campaign-sheet .world-name{font:700 clamp(28px,8vw,38px)/1.08 Hearth,Georgia,serif;text-align:center;text-wrap:balance;color:#7a2d1f}
+.campaign #campaign-sheet .world-era{text-align:center;font-style:italic;color:#65401f}
+.campaign #campaign-sheet .world-introduction section{display:grid;gap:8px}
+.campaign #campaign-sheet .world-introduction h3{font:700 22px/1.2 Hearth,Georgia,serif;color:#73321c}
+.campaign #campaign-sheet .world-around p{font:500 20px/1.35 Hearth,Georgia,serif}
+.campaign #campaign-sheet .world-lives{border-block:1px solid #88573172;padding-block:14px;font:400 15px/1.45 Reader,sans-serif}
+.campaign #campaign-sheet .world-your-place{font:500 18px/1.4 Hearth,Georgia,serif}
+.campaign #campaign-sheet .setup-library{display:grid;gap:6px;margin-block:0 12px}
+.campaign #campaign-sheet .world-book-invitation{margin:0;font:400 13px/1.35 Reader,sans-serif;color:#633b20}
+.campaign #campaign-sheet .setup-library .world-return{font-size:16px;min-height:44px}
+body.campaign #campaign-sheet .class-pick .class-world-name{font:700 18px/1.06 Hearth,Georgia,serif}
+.campaign #campaign-sheet .class-pick .class-canonical{font:600 12px/1.22 Reader,sans-serif}
+.campaign #campaign-sheet .class-pick .class-specialty{font-size:12px}
+.campaign #campaign-sheet .roster-hero .roster-role-title{font:700 25px/1.1 Hearth,Georgia,serif;text-wrap:balance;color:#73321c}
+.campaign #campaign-sheet .roster-hero .roster-role-class{font-size:13px;font-weight:400}
+.campaign #campaign-sheet :is(.origin-disclosure,.species-disclosure)>summary{font:600 15px/1.4 Reader,sans-serif;min-height:48px;padding-block:10px;overflow-wrap:anywhere;color:#63331f}
+.campaign #campaign-sheet :is(.origin-disclosure,.species-disclosure){border-block-start:1px solid #88573172}
+.campaign #campaign-sheet .hero-action-example{border-inline-start:3px solid #875629;padding-inline-start:10px;font:500 16px/1.4 Hearth,Georgia,serif}
+.campaign #campaign-sheet .origin-disclosure .origin-picker{border:0;margin-top:0}
+.campaign #campaign-sheet .species-disclosure .species-picker{border:0;padding-top:4px}
+
+.campaign .world-idea-tools{display:grid;gap:6px;min-width:0}
+.campaign #app .world-idea-tools button{width:100%;min-height:46px;white-space:normal;margin:0}
+.campaign #app .world-idea-tools .idea-undo{background:none;color:#652716;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:4px}
+.campaign #campaign-sheet .idea-status{margin:0;font-size:16px;line-height:1.35;color:#542614}
+.campaign .idea-status:empty{display:none}
+.campaign #app .world-idea-tools[aria-busy=true] button{color:#fff2d5}
+
+.campaign #campaign-sheet .setup-library:has(.world-terms:not([open])){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+.campaign #campaign-sheet .setup-library .world-return{margin:0}
+.campaign #campaign-sheet .setup-library:has(.world-terms:not([open])) summary{font-size:16px;min-height:46px}
+.campaign #campaign-sheet .recap-world summary{padding-block:12px}
+.campaign #campaign-sheet .world-idea-tools:has(>.idea-undo[hidden]:first-child):has(.idea-status:empty){display:none}
+
+.campaign #campaign-sheet .recap-origin>summary{padding:11px 4px;font-size:15px;line-height:1.25}
+.campaign #campaign-sheet .recap-origin>span{display:block;margin:6px 0;font-size:16px;line-height:1.36}
+body.campaign #campaign-sheet .party-recap{gap:5px}
+body.campaign #app #campaign-sheet .party-recap .party-member{padding:12px 15px;gap:4px}
+body.campaign #app #campaign-sheet .class-grid .class-pick{padding:6px 5px;gap:2px}
+body.campaign #campaign-sheet .class-grid .class-canonical{font-size:13px}
+body.campaign #campaign-sheet .class-instructions{font-size:15px;line-height:1.25;margin-bottom:6px}
+body.campaign #campaign-sheet[data-setup-page=classes] .setup-library{margin-bottom:0}
+body.campaign #campaign-sheet[data-setup-page=classes] .campaign-roster{gap:6px}

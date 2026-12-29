@@ -44,10 +44,12 @@ internal object LocalStorySchema {
         }
         // A decoder forced to close a prose field mid-word can return valid but broken JSON prose.
         // The draft parser checks complete fields against the domain limits and requests regeneration.
-        if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
-            return mapOf("type" to "string", "maxLength" to 40)
+        val schema = if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
+            mapOf("type" to "string", "maxLength" to 40)
+        } else {
+            sceneField(role, field, data)
         }
-        return sceneField(role, field, data)
+        return LocalSceneLanguage.constrain(role, field, data, schema)
     }
 
     private fun sceneField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
@@ -80,6 +82,7 @@ internal object LocalStorySchema {
         isQuestion(data) -> questionChoices(field, data)
         field == "kind" && LocalAccountStory.restating(StoryRole.GM, data) -> listOf("SCENE", "ASK")
         field == "kind" && threadDecision(data) -> listOf("SCENE")
+        field == "kind" && LocalJourneyStory.freeScene(StoryRole.GM, data) -> listOf("SCENE", "ASK", "RULE")
         else -> NARRATOR_ENUMS[field]
     }
 

@@ -95,6 +95,7 @@ internal class PartyBattle(
             val id = ActorId(entry.initial.hero)
             val sheet = sheets.getValue(id)
             sheet.requireRecordedSpeed(entry.speed)
+            game.requireSpeciesRecordedSpeed(sheet, entry.speed)
             val hero = entry.initial.toCombatant(sheet)
             fighters[id] = hero.copy(point = anchor.copy(y = anchor.y + offsets[i]))
         }

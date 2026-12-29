@@ -28,9 +28,14 @@ internal fun campaignDirector(
     send: (String, ByteArray) -> ByteArray = ::postDecisions,
 ): StoryPort {
     if (path.isNullOrBlank()) return gm
-    val mode = if (verb == CampaignVerb.CONFIRM) runCatching { parleyMode(path) }.getOrNull() else null
+    val field = if (verb == CampaignVerb.SPEAK) "socialMode" else "parleyMode"
+    val mode = if (verb in setOf(CampaignVerb.CONFIRM, CampaignVerb.SPEAK)) {
+        runCatching { adviceMode(path, field) }.getOrNull()
+    } else {
+        null
+    }
     val evaluate = { request: ByteArray ->
-        readGameKey(path, mode)?.let { secret ->
+        readGameKey(path, mode, field)?.let { secret ->
             measurement.transport { started ->
                 boundedDecision {
                     started()
@@ -39,29 +44,33 @@ internal fun campaignDirector(
             }
         }
     }
-    return when (verb) {
-        CampaignVerb.NPC_STEP -> JevTactics(gm, evaluate)
-        CampaignVerb.CONFIRM -> when (mode) {
-            "advise", "observe" -> JevParley(gm, mode == "advise", evaluate)
-            else -> gm
-        }
-        else -> gm
-    }
+    return jevDirector(gm, verb, mode, evaluate)
 }
 
-private fun parleyMode(path: String): String? {
+private fun jevDirector(gm: StoryPort, verb: CampaignVerb?, mode: String?, evaluate: (ByteArray) -> ByteArray?): StoryPort = when {
+    verb == CampaignVerb.NPC_STEP -> JevTactics(gm, evaluate)
+    mode !in setOf("advise", "observe") -> gm
+    verb == CampaignVerb.SPEAK -> JevSocial(gm, mode == "advise", evaluate)
+    verb == CampaignVerb.CONFIRM -> JevParley(gm, mode == "advise", evaluate)
+    else -> gm
+}
+
+private fun adviceMode(path: String, field: String): String? {
     val data = trialJson.readTree(privateFile(path))
-    return if (data.path("enabled").booleanValue()) data.path("parleyMode").textValue() else null
+    return if (data.path("enabled").booleanValue()) data.path(field).textValue() else null
 }
 
-private fun readGameKey(path: String, expectedMode: String?): String? {
+private fun readGameKey(path: String, expectedMode: String?, field: String): String? {
     val config = trialJson.readTree(privateFile(path))
     require(config.path("enabled").isBoolean)
     if (!config.path("enabled").booleanValue()) return null
     require(config.path("model").textValue() == JEV_MODEL)
-    val mode = if (config.has("parleyMode")) config.required("parleyMode").textValue() else "off"
-    require(config.size() == (if (config.has("parleyMode")) 4 else 3) && mode in setOf("off", "advise", "observe"))
-    if (expectedMode != null && mode != expectedMode) return null
+    val modes = listOf("parleyMode", "socialMode")
+    for (name in modes) {
+        if (config.has(name)) require(config.required(name).textValue() in setOf("off", "advise", "observe"))
+    }
+    require(config.size() == 3 + modes.count { config.has(it) })
+    if (expectedMode != null && config.path(field).textValue() != expectedMode) return null
     val key = privateFile(requireNotNull(config.path("keyFile").textValue())).trim()
     require(key.matches(Regex("sk-or-v1-[A-Za-z0-9_-]{45,}")))
     return key

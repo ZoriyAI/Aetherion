@@ -39,7 +39,7 @@ internal data class LevelGain(
         }
         require(face == null || face in 1..sheet.hitDie.value)
         val base = face ?: (sheet.hitDie.value / 2 + 1)
-        require(gain == maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)))
+        require(gain == gainFor(sheet, base))
     }
 
     private fun validateExpertise(sheet: CharacterSheet) {
@@ -67,10 +67,13 @@ internal data class LevelGain(
         fun award(sheet: CharacterSheet, roll: Boolean, dice: DicePort): LevelGain {
             require(sheet.level.value == 1)
             val face = if (roll) dice.roll(sheet.hitDie).also { require(it in 1..sheet.hitDie.value) } else null
-            val gain = if (face == null) fixedGain(sheet) else maxOf(1, face + sheet.abilityModifier(CheckAbility.CON))
+            val gain = if (face == null) fixedGain(sheet) else gainFor(sheet, face)
             return LevelGain(face, gain, true.takeIf { sheet.basis == ClassBasis.BARD }).also { it.validate(sheet) }
         }
 
-        fun fixedGain(sheet: CharacterSheet): Int = maxOf(1, sheet.hitDie.value / 2 + 1 + sheet.abilityModifier(CheckAbility.CON))
+        fun fixedGain(sheet: CharacterSheet): Int = gainFor(sheet, sheet.hitDie.value / 2 + 1)
+
+        private fun gainFor(sheet: CharacterSheet, base: Int): Int =
+            maxOf(1, base + sheet.abilityModifier(CheckAbility.CON)) + sheet.hpPerLevel
     }
 }

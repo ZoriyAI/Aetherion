@@ -37,7 +37,7 @@ internal object CampaignCanonicalJson {
             "rally", "party", "pack", "training", "replayGear", "spells", "tacticalPlan", "market",
             "journey", "parleys", "placeHistory", "services", "commissions", "finale", "growth", "remarks",
             "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "bardicDice",
-            "bardicOffer", "bardicResult", "bardicGrant",
+            "bardicOffer", "bardicResult", "bardicGrant", "actionTerm",
         )
         for (name in sections) {
             ordered.remove(name)?.let { ordered.set<JsonNode>(name, it) }

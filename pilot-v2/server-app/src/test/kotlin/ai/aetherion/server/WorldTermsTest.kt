@@ -64,6 +64,18 @@ internal class WorldTermsTest {
     }
 
     @Test
+    fun `a localized table retains its language even without matching aliases`() {
+        val line = HeroLine("p1", MoveKind.FREE, null, "Слушаю плеск воды.")
+        for (names in listOf(emptyMap(), mapOf("classDRUID" to "Чужое имя"))) {
+            val company = group.copy(worldTerms = WorldTerms("RU", names))
+            for (projected in listOf(company.narrationGroup(line), company.architectGroup())) {
+                assertEquals(WorldTerms("RU", emptyMap()), projected.worldTerms)
+            }
+        }
+        assertNull(group.narrationGroup(line).worldTerms)
+    }
+
+    @Test
     fun `narration and architect receive bounded relevant labels without mutating the dictionary`() {
         val terms = WorldTerms("RU", WorldTermKeys.allowed.associateWith { "Иное имя" })
         val company = group.copy(worldTerms = terms)

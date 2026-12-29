@@ -2,5 +2,6 @@
   "enabled": true,
   "model": "typesafe/jev-1.16",
   "keyFile": "jev.key",
-  "parleyMode": "advise"
+  "parleyMode": "advise",
+  "socialMode": "off"
 }

@@ -1,3 +1,4 @@
+import {buildWorldBookEntries,renderWorldBook} from './campaign-world-book.mjs';
 import {words,classes,skills} from './campaign-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
 
@@ -27,33 +28,8 @@ export function worldLabel(terms,locale,key) {
   return Object.hasOwn(terms.names,id)?terms.names[id]:labels[key];
 }
 
-export function showVocabulary(parent,{client,state,add,draw}) {
-  const terms=client.view.company?.worldTerms;
-  if(!terms || terms.locale!==state.locale || !Object.keys(terms.names).length) return;
-  const ru=state.locale==='RU';
-  const box=add(parent,'details','','world-terms');
-  add(box,'summary',ru?'Словарь мира и правила D&D':'World terms and D&D rules');
-  const toggle=add(box,'button',state.bookNames
-    ?(ru?'Вернуть названия мира':'Use world names'):(ru?'Показывать названия D&D':'Use D&D names'));
-  toggle.type='button';
-  toggle.onclick=()=>{state.bookNames=!state.bookNames;draw();};
-  if(terms.setting) {
-    add(box,'h3',terms.setting.world+' · '+terms.setting.era);
-    const principles=add(box,'ul');
-    for(const value of terms.setting.principles)add(principles,'li',value);
-  }
-  const base=vocabulary(state.locale);
-  const list=add(box,'dl');
-  for(const [key,name] of Object.entries(terms.names)) {
-    if(!base[key]) continue;
-    add(list,'dt',name);
-    const entry=add(list,'dd',base[key]);
-    const lore=key.startsWith('class') && terms.lore?.[key.slice(5)];
-    if(lore && Number.isSafeInteger(lore.pageId) && lore.pageId>0) {
-      add(entry,'p',lore.hook);
-      const link=add(entry,'a',(ru?'Мотив образа · ':'Inspiration · ')+lore.sourceTitle);
-      link.href='https://'+(ru?'ru':'en')+'.wikipedia.org/?curid='+lore.pageId;
-      link.target='_blank';link.rel='noopener noreferrer';
-    }
-  }
+/** World terms are read-only; state owns the local book/name display preferences. */
+export function worldBookEntries(terms,locale){return buildWorldBookEntries(terms,locale,vocabulary(locale));}
+export function showVocabulary(parent,{terms,client,state,add,draw}) {
+  return renderWorldBook(parent,{terms:terms??client?.view?.company?.worldTerms,state,add,draw,base:vocabulary(state.locale)});
 }

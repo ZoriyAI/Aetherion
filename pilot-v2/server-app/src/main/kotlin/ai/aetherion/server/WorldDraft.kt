@@ -19,7 +19,7 @@ internal fun campaignDraft(
             "editingDraft",
             trialJson.valueToTree(
                 mapOf(
-                    "group" to editing.base.story.group.copy(worldTerms = null),
+                    "group" to trialJson.valueToTree<ObjectNode>(editing.base.story.group).also { it.remove("worldTerms") },
                     "world" to editing.base.story.world,
                     "people" to editing.residents.publicPeople(editing.base.story.world),
                 ),
@@ -84,11 +84,15 @@ private fun editedCompany(group: Company, cmd: CampaignCommand): Company {
     val names = listOf("premise") + listOf("heroes", "worldTerms").filter { cmd.input.has(it) }
     cmd.fields(*names.toTypedArray())
     val terms = if (cmd.input.has("worldTerms")) readWorldTerms(cmd.input.get("worldTerms")) else group.worldTerms
-    val next = group.copy(premise = cmd.text("premise"), worldTerms = terms)
-    if (!cmd.input.has("heroes")) return next
-    val heroes = cmd.input.path("heroes")
-    require(heroes.isArray && heroes.size() == group.heroes.size)
-    val revised = heroes.map { trialJson.treeToValue(it, TrialHero::class.java) }
-    require(revised.map { it.seat } == group.heroes.map { it.seat })
-    return next.copy(heroes = revised)
+    val revised = if (cmd.input.has("heroes")) {
+        val heroes = cmd.input.path("heroes")
+        require(heroes.isArray && heroes.size() == group.heroes.size)
+        heroes.map { trialJson.treeToValue(it, TrialHero::class.java) }.also {
+            require(it.map { hero -> hero.seat } == group.heroes.map { hero -> hero.seat })
+        }
+    } else {
+        group.heroes
+    }
+    // Validate the replacement setting and roster together, never against an intermediate old roster.
+    return group.copy(premise = cmd.text("premise"), worldTerms = terms, heroes = revised)
 }

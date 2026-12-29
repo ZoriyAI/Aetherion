@@ -1,5 +1,16 @@
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
+import {fact} from './campaign-forms.mjs';
+
+export function spellSaveResult(parent, combat, env) {
+  if (!combat.spellSave) return;
+  const {target,ability,dc,success,automaticFailure} = combat.spellSave;
+  const {t} = env;
+  fact(parent,'spellSave',[
+    combat.members.find(member => member.id === target).name,t(ability),t('dc') + ' ' + dc,
+    t(automaticFailure ? 'saveAutomaticFailure' : success ? 'saveSuccess' : 'saveFailure'),
+  ].join(' · '),env);
+}
 
 // The save stores a locale-independent skill key in a resolved check. Match only
 // the complete mechanical line, never user names, quotes or arbitrary narration.

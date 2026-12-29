@@ -1,3 +1,4 @@
+import {speciesSummary,speciesImpact,speciesWords} from './campaign-species.mjs';
 import {backgroundSkills} from './campaign-skill-contract.mjs';
 import {featureNames} from './hero-feature-names.mjs';
 import {concentrationName,spellSlots} from './campaign-check-display.mjs';
@@ -12,7 +13,7 @@ import {abilityFields} from './campaign-ability-fields.mjs';
 import {readySheetChoices} from './campaign-ability-defaults.mjs';
 import {standardArrayInput} from './campaign-ability-standard.mjs';
 import {readySheetSummary} from './campaign-ability-summary.mjs';
-import {sheetHelpText,fieldHint,sheetSkillFields,defenseHelp} from './campaign-sheet-help.mjs';
+import {sheetHelpText,fieldHint,sheetSkillFields,defenseHelp,originSheetHelp} from './campaign-sheet-help.mjs';
 const abilities = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
 const armor = ['PADDED','LEATHER','STUDDED_LEATHER','HIDE','CHAIN_SHIRT','SCALE_MAIL','BREASTPLATE','HALF_PLATE','RING_MAIL','CHAIN_MAIL','SPLINT','PLATE'];
 const classSkillsByBasis = {
@@ -61,6 +62,14 @@ export function characterSheet(parent, ctx) {
   detail.open = !client.view.sheet;
   kit.add(detail,'summary',t('sheet'));
   if (client.view.sheet) kit.add(detail,'p',t('sheetHelp'));
+  const hero=client.view.company.heroes.find(hero=>hero.seat===client.view.seat);
+  const species=speciesSummary(hero,client.view.company.worldTerms,state.locale);
+  if(species) {
+    const copy=speciesWords[state.locale==='EN'?'EN':'RU'];
+    kit.add(detail,'strong',copy.species);kit.add(detail,'p',species,'sheet-species');
+    kit.add(detail,'p',speciesImpact(hero,state.locale),'species-impact');
+    kit.add(detail,'p',copy.boundary,'species-boundary');
+  }
   featureNames(detail, {client, values, kit, t});
   if (!Object.hasOwn(classSkillsByBasis,basis)) {
     kit.add(detail,'p',t('unknownClass')).setAttribute('role','alert');
@@ -82,6 +91,7 @@ export function characterSheet(parent, ctx) {
     for (const id of client.view.selectedSpells) kit.add(detail,'p',t(id));
   }
   if (client.view.sheet) {
+    originSheetHelp(detail,{kit,view:client.view,values:client.view.sheet,basis,locale:state.locale,t});
     referenceSheet(detail,client.view,state.locale,kit,t);
     confirmedSheet(detail,client.view.sheet,kit,t);
     trainingSummary(detail,client.view.training,kit,t);
@@ -90,8 +100,10 @@ export function characterSheet(parent, ctx) {
   }
   readySheetChoices(values,basis,client.view,classSkillsFor(basis),classSkillCount(basis));
   kit.add(detail,'p',sheetHelpText(state.locale).intro,'ready-note');
+  const refreshOrigin=originSheetHelp(detail,{kit,view:client.view,values,basis,locale:state.locale,t});
   const {form,readiness} = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? [],state.locale,
     client.view.company.heroes.find(hero=>hero.seat===client.view.seat),client.view.spellOptions??[]);
+  if (refreshOrigin) for (const event of ['input','change','click']) form.addEventListener(event,refreshOrigin);
   startingMoney(form,client.view,values,kit,t);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
   spellFields(form,kit,values,t,client.view.spellOptions ?? []);

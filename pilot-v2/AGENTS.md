@@ -139,6 +139,13 @@ the player's choice affects. Keep the phone frame stable during touch input.
 Record where an uninstructed participant gets stuck separately from an automated
 path that already knows the steps. See ADR-0109.
 
+Treat a player-authored premise, an empty one-touch proposal and a co-authored
+expansion as equal routes into the same world-first Architect. Preserve the
+player's text and source selections, let the group change or reject any
+proposal before committing, and test variation beyond names. Explain local
+identities, the actual effect and limits before every consequential choice.
+See [ADR-0115](docs/adr/ADR-0115-world-ideas.md).
+
 ## Owner milestone and campaign continuity
 
 Use [the dev.21 criteria](docs/TABLETOP-DND-AND-PILOT-2-RU.md#dev21) throughout dev.18–21.

@@ -2,9 +2,12 @@ import {audioOperations} from './campaign-voice-audio.mjs';
 import {voiceWords} from './campaign-voice-words.mjs';
 import {voicePreferences} from './campaign-voice-preferences.mjs';
 
-function canRead(view) {
+import {actionSpeech} from './campaign-appearance.mjs';
+
+function canRead(view,locale) {
   if (!view || !['DRAFT','PLAY'].includes(view.phase)) return false;
   if (view.finale) return view.finale.stage==='CLOSED' && view.finale.memories.length>0;
+  if (view.actionTerm) return !!actionSpeech(view,locale);
   if (view.phase==='DRAFT' || !view.answer) return Boolean(view.world?.opening);
   if (view.ruleAnswer) return true;
   const last = view.recent?.at(-1)?.gm;
@@ -124,12 +127,13 @@ export function tableVoice(document,host,client,state) {
       }
     }
     if (!view) speaker(sheet,audio,headers,words,prefs,state.locale,true);
-    else if (canRead(view)) read=speaker(sheet,audio,headers,words,prefs,state.locale);
+    else if (canRead(view,state.locale)) read=speaker(sheet,audio,headers,words,prefs,state.locale);
     else if (view?.answer && view.phase==='PLAY' && !view.finale) {
       element(sheet,'small',words.voicePublic).className='voice-note';
     }
   }
   return {cancel:audio.cancel,mount,announce(verb) {
-    if (prefs.auto && !document.hidden && ['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb)) read?.();
+    const normal=['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb);
+    if (prefs.auto && !document.hidden && (normal || (client.view?.actionTerm && verb!=='RESUME'))) read?.();
   }};
 }
