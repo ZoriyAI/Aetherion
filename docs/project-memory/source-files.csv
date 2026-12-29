@@ -1055,7 +1055,9 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/StoryMeasurement.kt,Инт�
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/StoryPort.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/AiRecipePortContractTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/IntentAdapterTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalAgencyResolutionRequestTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalAgencyStoryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalArchitectPremiseTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalFighterTacticTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalFreeSceneTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalHeroIdentityStoryTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1507,6 +1509,7 @@ pilot-v2/docs/adr/ADR-0119-fighting-styles.md,Решение по архитек
 pilot-v2/docs/adr/ADR-0120-narration-review.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0121-public-speech-names.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0122-private-answer-repair.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0123-local-speech-profiles.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1872,6 +1875,7 @@ pilot-v2/mobile-shell/test/campaign-viewport.test.mjs,Клиент общего 
 pilot-v2/mobile-shell/test/campaign-voice-controls.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice-level.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice-retry.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-voice-undo.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-voice.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-wind.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-work-browser-proof.mjs,Клиент общего телефона и его проверки · тест
@@ -2489,8 +2493,15 @@ pilot-v2/verification/campaign-second-wind.py,Воспроизводимые с�
 pilot-v2/verification/campaign-service-history.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-sneak-attack.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-spells.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-close.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-finale.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-growth-jvm.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-growth-tests.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-growth.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-spoken-rest-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-spoken-rest.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-review-tests.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-spoken-review.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-spoken-table.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-spoken-table.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-stream-timeout-tests.py,Воспроизводимые сценарии и проверки поставки
@@ -2563,6 +2574,7 @@ pilot-v2/verification/reference-compare.py,Воспроизводимые сце
 pilot-v2/verification/reference-probe-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reference-probe.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/seed-wizard-browser.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/speech-profile-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/spell-concentration.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/srd521_facts.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/stage2-graph.py,Воспроизводимые сценарии и проверки поставки
@@ -2634,6 +2646,7 @@ scripts/solo-fireball-proof.mjs,Инструменты разработки и �
 scripts/speech-proof.mjs,Инструменты разработки и проверки
 scripts/speech-start.mjs,Инструменты разработки и проверки
 scripts/speech-worker.py,Инструменты разработки и проверки
+scripts/speech_profile.py,Инструменты разработки и проверки
 scripts/srd-book-transition.mjs,Инструменты разработки и проверки
 scripts/srd-native-projection.mjs,Инструменты разработки и проверки
 scripts/srd-readiness.mjs,Инструменты разработки и проверки

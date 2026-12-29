@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { CampaignVoice, sharedNarration } from '../../ops/pilot-2.0/lan/campaign-voice.mjs';
 import { createArchitect } from '../../ops/pilot-2.0/lan/world-architect.mjs';
@@ -10,7 +11,7 @@ import { classGuide } from '../mobile-shell/src/browser/campaign-class-guide.mjs
 import { vocabulary } from '../mobile-shell/src/browser/campaign-world-terms.mjs';
 import { equipment } from '../mobile-shell/src/browser/campaign-equipment.mjs';
 
-const { operation, response, words, premise } = JSON.parse(readFileSync(0, 'utf8'));
+const { operation, response, words, premise, attempt = 1, slow = false } = JSON.parse(readFileSync(0, 'utf8'));
 const token = randomBytes(32).toString('hex');
 const save = (path, data) => writeFileSync(path, data, { flag:'wx', mode:0o600 });
 const port = process.env.AETHERION_SPEECH_PORT;
@@ -36,9 +37,14 @@ async function player() {
     body:JSON.stringify({text:words, locale:'ru-RU', speaker:response.view.seat === 'p1' ? 'npc' : 'gm'})
   });
   assert.equal(clip.status, 200);
-  const wav = Buffer.from(await clip.arrayBuffer());
+  const synthetic = Buffer.from(await clip.arrayBuffer());
+  // Only the synthetic speaker varies its pace. Keep the real service and player audio unchanged.
+  const wav = slow ? execFileSync('ffmpeg', ['-nostdin','-v','error','-i','pipe:0',
+    '-af','atempo=0.86','-f','wav','pipe:1'], {input:synthetic,maxBuffer:8*1024*1024}) : synthetic;
   assert.equal(wav.toString('ascii',0,4),'RIFF');
-  save('mic-' + response.view.revision + '.wav', wav);
+  assert.ok(Number.isInteger(attempt) && attempt >= 1 && attempt <= 6);
+  const suffix = attempt === 1 ? '' : '-try' + attempt;
+  save('mic-' + response.view.revision + suffix + '.wav', wav);
   const [body] = await request('stt', wav);
   const text = JSON.parse(body).text;
   assert.equal(typeof text, 'string');

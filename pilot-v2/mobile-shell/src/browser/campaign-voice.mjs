@@ -65,12 +65,63 @@ function reviewNames(box,input,words,valid,view,start) {
     };
     return button;
   });
-  if (buttons.length) input.addEventListener('input',()=>{for(const button of buttons)button.hidden=true;},{once:true});
+  return ()=>{for(const button of buttons){button.hidden=true;button.remove?.();}};
+}
+
+// A retake shares the series seed; a normal recording starts a new series.
+function receiveDictation(editor,attempt,text) {
+  const {input}=editor;
+  if (!editor.editable() || input.value!==attempt.original || editor.version!==attempt.stamp
+    || attempt.series && editor.receipt!==attempt.series) return 'micChanged';
+  const original=attempt.series?.original??attempt.original,prefix=attempt.series?.prefix??original.trim();
+  const next=[prefix,text].filter(Boolean).join(' ');
+  if (input.maxLength>0 && next.length>input.maxLength) return 'micLong';
+  input.value=next;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  if (!editor.editable() || input.value!==next) return 'micChanged';
+  const current=editor.receipt={original,prefix,next};
+  dictationActions(editor,current);
+  return 'micReady';
+}
+
+function dictationActions(editor,current) {
+  const {input,box,words,view,undo,retake}=editor;
+  const owned=()=>editor.receipt===current;
+  const valid=()=>owned() && editor.editable() && input.value===current.next;
+  undo.hidden=retake.hidden=false;
+  undo.onclick=()=>{
+    if (!owned()) return;
+    if (undo.hidden || undo.disabled || !valid()) return editor.clear();
+    editor.clear();input.value=current.original;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  retake.onclick=()=>{
+    if (!owned() || retake.hidden || retake.disabled) return;
+    if (!valid()) return editor.clear();
+    editor.recordAgain(current);
+  };
+  editor.clearNames=reviewNames(box,input,words,valid,view,current.prefix.length+(current.prefix?1:0))??(()=>{});
+}
+
+function dictationEditor(input,box,words,valid,view,recordAgain) {
+  const undo=element(box,'button',words.micUndo),retake=element(box,'button',words.micRetake),form=input.form;
+  undo.type=retake.type='button';undo.dataset.voiceAction='undo';retake.dataset.voiceAction='retake';
+  const editor={input,box,words,view,undo,retake,recordAgain,receipt:null,version:0,clearNames:()=>{}};
+  editor.clear=()=>{editor.version++;editor.receipt=null;undo.hidden=retake.hidden=true;editor.clearNames();editor.clearNames=()=>{};};
+  editor.editable=()=>valid() && input.isConnected && input.form===form && !input.disabled
+    && !input.readOnly && !input.hidden && !input.matches?.(':disabled')
+    && !input.closest?.('[hidden],[inert],[aria-busy="true"]');
+  editor.begin=series=>({original:input.value,stamp:++editor.version,series});
+  editor.receive=(attempt,text)=>receiveDictation(editor,attempt,text);
+  editor.dispose=()=>{editor.clear();input.removeEventListener?.('input',editor.clear);};
+  editor.clear();input.addEventListener('input',editor.clear);
+  return editor;
 }
 
 function microphone(input, audio, headers, words, valid, view) {
   const {box,button,status}=controls(input.form,'record');
   input.parentElement.after(box);
+  const editor=dictationEditor(input,box,words,valid,view,series=>record(series));
   const abort=element(box,'button',words.micCancel);
   abort.type='button';
   abort.onclick=audio.cancel;
@@ -79,23 +130,19 @@ function microphone(input, audio, headers, words, valid, view) {
     phase=key;
     button.textContent=key==='micLive'?words.micEnd:words.micStart;
     button.disabled=key==='micWaiting'||key==='micDecode';
+    editor.retake.disabled=['micWaiting','micLive','micDecode'].includes(key);
     abort.hidden=!['micWaiting','micLive','micDecode'].includes(key);
     status.textContent=key?words[key]:'';
   };
   update('');
-  button.onclick=()=>{
-    if (phase==='micLive') return audio.stop();
-    const original=input.value;
-    audio.record(headers,update,text=>{
-      if (!valid() || !input.isConnected || input.value!==original) return 'micChanged';
-      const next=[original.trim(),text].filter(Boolean).join(' ');
-      if (input.maxLength>0 && next.length>input.maxLength) return 'micLong';
-      input.value=next;
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-      reviewNames(box,input,words,valid,view,next.length-text.length);
-      return 'micReady';
-    });
-  };
+  function record(series=null) {
+    if (!editor.editable() || ['micWaiting','micDecode'].includes(phase)) return;
+    if (phase==='micLive') return series?undefined:audio.stop();
+    const attempt=editor.begin(series);
+    audio.record(headers,update,text=>editor.receive(attempt,text));
+  }
+  button.onclick=()=>record();
+  return {box,clear:editor.clear,dispose:editor.dispose};
 }
 
 function voiceChoice(box,audio,words,prefs,locale) {
@@ -140,21 +187,26 @@ export function tableVoice(document,host,client,state) {
   if (!['local','dictation'].includes(mode)) return null;
   const audio=audioOperations(host);
   const prefs=voicePreferences(host);
-  let read=null;
-  host.addEventListener('pagehide',audio.cancel);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) audio.cancel(); });
+  let read=null,generation=0,microphones=[];
+  const cancel=()=>{generation++;audio.cancel();for(const mic of microphones)mic.clear();};
+  host.addEventListener('pagehide',cancel);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) cancel(); });
   function mount() {
-    audio.cancel();
-    read=null;
+    cancel();
+    for(const mic of microphones){mic.dispose();mic.box.hidden=true;mic.box.remove?.();}
+    microphones=[];read=null;
     const view=client.view;
-    if (!client.loaded || client.busy || view?.phase==='HANDOFF' || state.review) return;
+    if (document.hidden || !client.loaded || client.busy || view?.phase==='HANDOFF' || state.review) return;
     if (view && (client.pending || client.fault)) return;
     const words=voiceWords[state.locale], sheet=document.getElementById('campaign-sheet');
-    const valid=()=>!document.hidden && !client.busy && client.view===view;
+    const identity=()=>[client.gameId,client.view?.phase,client.view?.revision,client.view?.seat,state.locale].join('/');
+    const stamp=generation,key=identity();
+    const valid=()=>stamp===generation && !document.hidden && client.loaded && !client.busy && !client.pending
+      && !client.fault && !state.review && client.view===view && identity()===key;
     const headers={'X-Table-View':[client.gameId??'-',view?.revision??0,view?.seat??'-'].join('/'),
       'X-Speech-Locale':state.locale==='RU'?'ru-RU':'en-US'};
     for (const field of sheet.querySelectorAll('textarea[name=premise],textarea[name=words],#finale-sign-form input[name=words]')) {
-      if (mode==='local') microphone(field,audio,headers,words,valid,view);
+      if (mode==='local') microphones.push(microphone(field,audio,headers,words,valid,view));
       else {
         const hint=element(field.form,'small',words.dictation);
         hint.className='voice-note';
@@ -167,7 +219,7 @@ export function tableVoice(document,host,client,state) {
       element(sheet,'small',words.voicePublic).className='voice-note';
     }
   }
-  return {cancel:audio.cancel,mount,announce(verb) {
+  return {cancel,mount,announce(verb) {
     const normal=['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb);
     const rebuke=client.view?.battle?.rebukeResult;
     if (prefs.auto && !document.hidden && (rebuke ? verb==='REACT' : normal || (client.view?.actionTerm && verb!=='RESUME'))) read?.();

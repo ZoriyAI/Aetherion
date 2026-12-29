@@ -26,7 +26,7 @@ def build(server_zip, output, version, unreal_runtime=None, local_model_key_file
         def add(source, name):
             archive.write(source, f'{prefix}/{name}')
         add(HERE / 'prepare-voice-tls.py', 'prepare-voice-tls.py')
-        for name in ('speech-start.mjs', 'speech-worker.py'):
+        for name in ('speech-start.mjs', 'speech-worker.py', 'speech_profile.py'):
             add(ROOT / 'scripts' / name, 'scripts/' + name)
         add(HERE / 'voice.example.json', 'config/voice.example.json')
         for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py', 'prepare-jev.py'):

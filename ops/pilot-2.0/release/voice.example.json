@@ -5,6 +5,7 @@
   "stt": "/opt/aetherion/models/small.pt",
   "port": 18388,
   "threads": 4,
+  "sttProfile": "standard",
   "sttDevice": "cpu",
   "cudaMemoryMiB": 1400,
   "sttWarmup": true

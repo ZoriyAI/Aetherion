@@ -15,6 +15,8 @@ import numpy as np
 import torch
 import whisper
 
+from speech_profile import require_streaming_profile, stage_encoder
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--tts-ru', required=True)
 parser.add_argument('--tts-en')
@@ -23,8 +25,12 @@ parser.add_argument('--port', type=int, default=18388)
 parser.add_argument('--threads', type=int, default=4)
 parser.add_argument('--stt-device', default='cpu', choices=['cpu', 'cuda', 'cuda:0', 'cuda:1'])
 parser.add_argument('--cuda-memory-mib', type=int, default=1400)
+parser.add_argument('--stt-profile', default='standard', choices=['standard', 'turbo-stream'])
 parser.add_argument('--stt-warmup', action='store_true')
 args = parser.parse_args()
+streaming = args.stt_profile == 'turbo-stream'
+if streaming:
+    require_streaming_profile(torch.device(args.stt_device), args.cuda_memory_mib)
 torch.set_num_threads(args.threads)
 for file in [args.tts_ru, args.stt] + ([args.tts_en] if args.tts_en else []):
     if not Path(file).is_file():
@@ -54,15 +60,19 @@ if stt_device.type == 'cuda':
     for module in stt.modules():
         if isinstance(module, torch.nn.LayerNorm):
             module.float()
-    stt.to(stt_device)
+    if streaming:
+        stage_encoder(stt, stt_device)
+    else:
+        stt.to(stt_device)
 else:
     stt = whisper.load_model(args.stt, device='cpu')
-if args.stt_warmup:
+decode_options = {'beam_size': 3} if streaming else {}
+if args.stt_warmup or streaming:
     # Initialize kernels before publishing readiness, using generated silence only.
     with torch.inference_mode():
         stt.transcribe(np.zeros(16000, dtype=np.float32), language='ru',
                        fp16=stt_device.type == 'cuda', temperature=0,
-                       condition_on_previous_text=False, verbose=None)
+                       condition_on_previous_text=False, verbose=None, **decode_options)
 lock = threading.Lock()
 
 
@@ -114,7 +124,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {'error': 'not_found'})
         return self.send(200, {'local': True, 'stt': True, 'tts': True,
                                'ttsLocales': ['ru-RU'] + (['en-US'] if tts_en else []),
-                               'engine': f'Whisper {stt_device.type.upper()} + Silero CPU', 'sttDevice': str(stt_device),
+                               'engine': ('Whisper Turbo CUDA + Silero CPU' if streaming else
+                                          f'Whisper {stt_device.type.upper()} + Silero CPU'),
+                               'sttDevice': str(stt_device),
                                'cudaAllocatorLimitMiB': args.cuda_memory_mib if stt_device.type == 'cuda' else None,
                                'audioLeavesMachine': False,
                                'interim': False, 'sampleRate': 48000})
@@ -183,7 +195,8 @@ class Handler(BaseHTTPRequestHandler):
                     with torch.inference_mode():
                         result = stt.transcribe(samples, language=locale[:2], fp16=stt_device.type == 'cuda',
                                                 temperature=0, condition_on_previous_text=False, verbose=None,
-                                                initial_prompt=', '.join(names) + '.' if names else None)
+                                                initial_prompt=', '.join(names) + '.' if names else None,
+                                                **decode_options)
                     return self.send(200, {'text': reviewed_text(result['text'], names), 'locale': locale,
                                            'local': True, 'duration': len(samples) / 16000})
                 return self.send(404, {'error': 'not_found'})

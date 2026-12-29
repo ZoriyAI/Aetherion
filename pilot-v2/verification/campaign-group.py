@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -63,7 +64,7 @@ def database(folder):
 
 
 def stored(folder):
-    with database(folder) as db:
+    with closing(database(folder)) as db:
         assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         rows = db.execute("SELECT game_id, session_id, revision, operation, seat, verb, world_minute "

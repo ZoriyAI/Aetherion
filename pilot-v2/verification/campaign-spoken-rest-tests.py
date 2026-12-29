@@ -127,8 +127,6 @@ class PackagedRestTest(unittest.TestCase):
                     before = copy.deepcopy(spoken["stored"](folder)[1])
                     words = rest["SHORT_WORDS" if kind == "SHORT" else "LONG_WORDS"]
                     def decide(_env, _seat, task, state):
-                        if task == "turn":
-                            return dict(kind="FREE", words=words)
                         self.assertEqual(task, "proposal")
                         proposal = state["proposal"]
                         if "decisionMeaning" in proposal:
@@ -144,7 +142,7 @@ class PackagedRestTest(unittest.TestCase):
                             self.assertFalse(table.view["rest"]["canFinish"])
                         return {"parts": 1}
                     with patch.dict(spoken["spoken_turn"].__globals__, decide=decide, bridge=bridge):
-                        command, _, _ = spoken["spoken_turn"](table, seat, {})
+                        command = spoken["spoken_turn"](table, seat, dict(kind="FREE", words=words))
                     after = spoken["stored"](folder)[1]
                     self.assertIsNone(table.view["rest"])
                     self.assertIsNone(table.view["activity"])
