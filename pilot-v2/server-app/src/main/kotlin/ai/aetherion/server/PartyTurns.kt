@@ -1,12 +1,8 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
-import ai.aetherion.rules.Effect
-import ai.aetherion.rules.Trigger
-import ai.aetherion.rules.masteryAdjustedSpeed
 
 internal class PartyTurns(
     private val sheets: Map<ActorId, CharacterSheet>,
@@ -71,15 +67,8 @@ internal class PartyTurns(
         error("No remaining participant in a live encounter")
     }
 
-    fun deathSave(frame: CampaignBattleFrame, combat: CombatEngine): CampaignBattleFrame {
-        val id = frame.order.current
-        val trigger = Trigger(id, id, TurnId("battle-${frame.order.round}-${frame.order.index}"))
-        val result = combat.apply(frame.state, trigger, Effect.DeathSave(0))
-        val unit = result.fighters.getValue(id)
-        val walking = (result.masteryAdjustedSpeed(id, speed(id)) - 5 * unit.exhaustionLevel).coerceAtLeast(0.0)
-        val actor = if (unit.actor.hp.value > 0) unit.copy(movementLeft = walking) else unit
-        return frame.copy(state = result.copy(fighters = result.fighters + (id to actor)), deathSaveDue = false)
-    }
+    /** Delegates the save and tracked movement reconciliation to the shared [resolveDeathSave] adapter. */
+    fun deathSave(frame: CampaignBattleFrame, combat: CombatEngine): CampaignBattleFrame = frame.resolveDeathSave(combat)
 }
 
 internal fun CampaignBattleFrame.waitingForCombatChoice() =

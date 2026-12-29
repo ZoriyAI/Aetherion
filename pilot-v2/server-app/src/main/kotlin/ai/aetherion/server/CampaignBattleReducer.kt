@@ -3,7 +3,6 @@ package ai.aetherion.server
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
-import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.spendNonMagicAction
 
@@ -56,7 +55,7 @@ internal class CampaignBattleReducer(
             if (requireNotNull(frame.pendingSneak).opportunity) motion.finishSneak(frame, use) else frame.finishStrike(sheet, combat, use)
         }
         BattleOrder.CONCENTRATION_SAVE -> motion.concentration(frame)
-        BattleOrder.DEATH_SAVE -> deathSave(frame)
+        BattleOrder.DEATH_SAVE -> frame.resolveDeathSave(combat)
         else -> error("Expected a pending reaction or saving throw")
     }
 
@@ -100,20 +99,6 @@ internal class CampaignBattleReducer(
             hit = null,
             damage = null,
         )
-    }
-
-    private fun deathSave(frame: CampaignBattleFrame): CampaignBattleFrame {
-        val actor = frame.order.current
-        val after = combat.apply(frame.state, Trigger(actor, actor, turn(frame)), Effect.DeathSave(0))
-        val unit = after.fighters.getValue(actor)
-        val walking = (CampaignBattleArmor.speed(sheet, speed) - 5 * unit.exhaustionLevel).coerceAtLeast(0)
-        val recovered = unit.actor.hp.value > 0
-        val ready = if (recovered) {
-            after.copy(fighters = after.fighters + (actor to unit.copy(movementLeft = walking.toDouble())))
-        } else {
-            after
-        }
-        return frame.copy(state = ready, deathSaveDue = false, hit = null, damage = null)
     }
 
     private fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
