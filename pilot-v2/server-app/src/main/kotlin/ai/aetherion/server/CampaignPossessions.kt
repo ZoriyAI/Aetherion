@@ -1,8 +1,9 @@
 package ai.aetherion.server
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-private val sheetFields = CharacterSheetInput::class.java.recordComponents.map { it.name }.toSet() - "featureNames"
+private val sheetFields = CharacterSheetInput::class.java.recordComponents.map { it.name }.toSet() - setOf("featureNames", "fightingStyle")
 
 /** A campaign-local instance, not the catalog blueprint. The client cannot set the owner or instance. */
 @JvmRecord
@@ -32,6 +33,8 @@ private fun CampaignSessionV2.selectCure(fields: ObjectNode, engine: CampaignBat
 internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(base.active !in base.sheets && base.plan == null && cmd.seat == base.active)
     val fields = cmd.input.deepCopy<ObjectNode>()
+    val style = fields.remove("fightingStyle")?.let { FightingStyle.valueOf(it.text()) }
+    require(style == null || basisOf(base.active) == ClassBasis.FIGHTER)
     StandardArray.validateAndRemove(fields)
     val chosen = selectTraining(fields.remove("masteries"))
     val cures = selectCure(fields, engine)
@@ -41,7 +44,7 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
     val ledger = withFunds(fields, selection)
     require(fields.fieldNames().asSequence().toSet() == sheetFields)
     fields.putNull("featureNames")
-    val input = trialJson.treeToValue(fields, CharacterSheetInput::class.java).copy(featureNames = names)
+    val input = fields.playerSheetInput(names, style)
     val next = base.copy(sheets = base.sheets + (base.active to input))
     val sheet = requireNotNull(next.activeSheet(engine.armorTable))
     val items = if (selection == null) {
@@ -59,6 +62,13 @@ internal fun CampaignSessionV2.addSheet(cmd: CampaignCommand, engine: CampaignBa
         training = chosen,
         market = ledger,
     )
+}
+
+// Only player input translates JSON failures. Persisted snapshot failures keep their integrity boundary.
+private fun ObjectNode.playerSheetInput(names: Map<String, String>?, style: FightingStyle?): CharacterSheetInput = try {
+    trialJson.treeToValue(this, CharacterSheetInput::class.java).copy(featureNames = names, fightingStyle = style)
+} catch (invalid: JsonProcessingException) {
+    throw IllegalArgumentException("Invalid character sheet choices", invalid)
 }
 
 @JvmRecord

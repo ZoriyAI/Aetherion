@@ -4,7 +4,8 @@ import {abilityKeys,abilityBonuses} from './campaign-ability-standard.mjs';
 // Player-facing explanations belong to the sheet, not to the rules engine.
 const words = {
   RU: {
-    intro:'Это настройки героя первого уровня. Готовый вариант уже выбран: можно сразу принять лист или изменить отдельные поля. Изменения вступят в силу после принятия.',
+    intro:'Готовый вариант уже выбран. Примите лист или измените его ниже.',
+    rename:'Переименовать умения для этого мира',
     skills:'Владение даёт +2 к проверке навыка на первом уровне. Без владения тоже можно пробовать; успех решают ситуация и бросок.',
     expertise:'Компетентность удваивает бонус владения: +4 вместо +2 к двум выбранным навыкам. Выберите из уже освоенных.',
     selected:'Выбрано',of:'из',bonus:'Бонус +2 к проверкам',expertBonus:'Бонус +4 к проверкам',
@@ -24,7 +25,8 @@ const words = {
     order:'Орден меняет обучение и возможности класса. Защитник / Страж дают обучение воинскому оружию и тяжёлым / средним доспехам соответственно; Чудотворец / Маг усиливают проверки тайных и религиозных / природных знаний.',
   },
   EN: {
-    intro:'These are your level-one hero’s settings. A ready choice is selected: accept it now or adjust individual fields. Changes take effect when you accept the sheet.',
+    intro:'A ready choice is selected. Accept the sheet or adjust it below.',
+    rename:'Rename features for this world',
     skills:'Proficiency adds +2 to a skill check at level one. You can also try without proficiency; the situation and roll decide success.',
     expertise:'Expertise doubles proficiency: +4 instead of +2 for two selected skills. Choose skills you already have proficiency in.',
     selected:'Selected',of:'of',bonus:'+2 to checks',expertBonus:'+4 to checks',

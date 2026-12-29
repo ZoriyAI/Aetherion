@@ -1,5 +1,6 @@
 """Private loopback audio worker. CPU default, explicitly bounded optional Whisper CUDA."""
 import argparse
+import base64
 import io
 import json
 import re
@@ -63,6 +64,33 @@ if args.stt_warmup:
                        fp16=stt_device.type == 'cuda', temperature=0,
                        condition_on_previous_text=False, verbose=None)
 lock = threading.Lock()
+
+
+def speech_names(headers):
+    values = headers.get_all('X-Speech-Names')
+    if values is None:
+        return []
+    if len(values) != 1 or not 1 <= len(values[0]) <= 1024:
+        raise ValueError('invalid_names')
+    names = json.loads(base64.b64decode(values[0], validate=True).decode('utf-8'))
+    if not isinstance(names, list) or not 1 <= len(names) <= 8:
+        raise ValueError('invalid_names')
+    for name in names:
+        if not isinstance(name, str) or not 1 <= len(name) <= 32 or not re.fullmatch(
+                r"[a-zA-Zа-яА-ЯёЁ]+(?:[ ’'-][a-zA-Zа-яА-ЯёЁ]+)*", name):
+            raise ValueError('invalid_names')
+    if sum(map(len, names)) > 128 or len(set(map(str.casefold, names))) != len(names):
+        raise ValueError('invalid_names')
+    return names
+
+
+def reviewed_text(text, names):
+    # Noise can make a decoder echo the entire vocabulary instead of the recording.
+    def words(value):
+        return re.findall(r"\w+", value.casefold())
+    if len(names) > 1 and words(text) == words(' '.join(names)):
+        return ''
+    return text.strip()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -139,6 +167,10 @@ class Handler(BaseHTTPRequestHandler):
                         stream.writeframes(pcm)
                     return self.send(200, output.getvalue(), 'audio/wav')
                 if self.path == '/stt':
+                    try:
+                        names = speech_names(self.headers)
+                    except (ValueError, RecursionError):
+                        return self.send(400, {'error': 'invalid_names'})
                     locale = self.headers.get('X-Speech-Locale', 'ru-RU')
                     if locale not in ['ru-RU', 'en-US']:
                         return self.send(400, {'error': 'invalid_locale'})
@@ -149,8 +181,11 @@ class Handler(BaseHTTPRequestHandler):
                     if len(samples) < 1600 or np.sqrt(np.mean(samples ** 2)) < .001:
                         return self.send(200, {'text': '', 'local': True, 'duration': len(samples) / 16000})
                     with torch.inference_mode():
-                        result = stt.transcribe(samples, language=locale[:2], fp16=stt_device.type == 'cuda', temperature=0, condition_on_previous_text=False, verbose=None)
-                    return self.send(200, {'text': result['text'].strip(), 'locale': locale, 'local': True, 'duration': len(samples) / 16000})
+                        result = stt.transcribe(samples, language=locale[:2], fp16=stt_device.type == 'cuda',
+                                                temperature=0, condition_on_previous_text=False, verbose=None,
+                                                initial_prompt=', '.join(names) + '.' if names else None)
+                    return self.send(200, {'text': reviewed_text(result['text'], names), 'locale': locale,
+                                           'local': True, 'duration': len(samples) / 16000})
                 return self.send(404, {'error': 'not_found'})
             finally:
                 lock.release()

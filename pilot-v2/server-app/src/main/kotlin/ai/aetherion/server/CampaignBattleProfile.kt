@@ -14,6 +14,7 @@ import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.Counter
+import ai.aetherion.rules.DamageDiceRule
 import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
@@ -59,6 +60,11 @@ internal class CampaignBattleProfile(
         require(held.owner == sheet.hero.raw)
         val weapon = weapons.resolve(sheet, held.id, held.ability)
         val strike = if (twoHands) requireNotNull(weapon.twoHandedStrike) else weapon.strike
+        val diceRule = if (sheet.fightingStyle == FightingStyle.GREAT_WEAPON_FIGHTING && weapon.twoHandedStrike != null) {
+            DamageDiceRule.GREAT_WEAPON_FIGHTING
+        } else {
+            DamageDiceRule.AS_ROLLED
+        }
         return MeleeOption(
             sheet.hero,
             Feet(5),
@@ -67,6 +73,8 @@ internal class CampaignBattleProfile(
             strike,
             weapon.damageModifier,
             twoHandedStrike = weapon.twoHandedStrike,
+            damageDiceRule = if (twoHands) diceRule else DamageDiceRule.AS_ROLLED,
+            twoHandedDamageDiceRule = diceRule,
         )
     }
 

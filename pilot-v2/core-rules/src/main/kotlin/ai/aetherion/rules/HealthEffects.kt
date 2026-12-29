@@ -61,8 +61,7 @@ internal class HealthEffects(private val damage: DamageRules) {
         if (half) require(test?.kind == RollKind.SAVING_THROW)
         val (next, impact) = damage.apply(
             target,
-            op.strike,
-            op.bonus,
+            op,
             attack && test?.critical == true,
             half && test?.success == true,
             sneak?.dice ?: 0,

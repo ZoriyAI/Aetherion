@@ -183,6 +183,7 @@ internal class CampaignAccountTermsTest : AccountReviewFixture() {
         val second = requests.last().second
         assertTrue(second.path("worldResponseOnly").asBoolean())
         assertEquals(old, second.at("/accountFocus/development").textValue())
+        assertEquals("REPEATED_EXCHANGE", second.path("narrationIssue").asText())
         assertEquals(words, second.at("/current/words").textValue())
         assertFalse(second.has("recent") || second.has("consequences"))
         assertEquals(answer, saved().base.story.history.last().gm)

@@ -68,6 +68,19 @@ internal class KnowledgeDirectorTest : CombatFixture() {
     }
 
     @Test
+    fun privateTextRepairDoesNotReopenRuleOrSourceSelection() {
+        val inputs = mutableListOf<String>()
+        val model = StoryPort { _, body ->
+            inputs += body
+            "answer"
+        }
+        val director = KnowledgeDirector(model, catalog, file, RoleKnowledgeConfig(gm = true))
+        val repair = question.replaceFirst("{", """{"answerOnly":true,""")
+        assertEquals("answer", director.propose(StoryRole.GM, repair))
+        assertEquals(listOf(repair), inputs)
+    }
+
+    @Test
     fun contextualQuestionsAndStatementsRetainTheirNormalRouting() {
         val model = StoryPort { _, body ->
             val scene = trialJson.readTree(body)

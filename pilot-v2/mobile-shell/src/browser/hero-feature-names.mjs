@@ -8,6 +8,7 @@ export function featureNames(detail, {client, values, kit, t}) {
       const wrap = kit.add(detail,'label',t('featureAlias') + ' · ' + label);
       const input = kit.add(wrap,'input');
       input.maxLength = 60;
+      input.placeholder = label;
       input.value = values.featureNames?.[key] ?? '';
       input.oninput = () => {
         values.featureNames ??= {};

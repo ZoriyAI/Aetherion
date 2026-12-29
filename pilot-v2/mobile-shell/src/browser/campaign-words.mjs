@@ -5,6 +5,7 @@ import {orderWords} from './campaign-order-words.mjs';
 import {handsWords} from './campaign-hands-words.mjs';
 import {windWords} from './campaign-wind-words.mjs';
 import {growthWords} from './campaign-growth-words.mjs';
+import {styleWords} from './campaign-style-words.mjs';
 import {factWords} from './campaign-fact-words.mjs'; import {finaleWords} from './campaign-finale-words.mjs';
 import {sceneWords} from './campaign-scene-words.mjs';
 import {workWords} from './campaign-work-words.mjs';
@@ -40,7 +41,7 @@ export const words = {
     arcaneRecovery:'Магическое восстановление', arcaneHelp:'Выберите число восстанавливаемых ячеек каждого круга. Сумма кругов не должна превышать бюджет. Подтвердите выбор, чтобы закончить отдых.',
     arcaneBudget:'Бюджет кругов',arcaneUsed:'Потрачено ячеек',arcaneCost:'Выбрано кругов',arcaneApply:'Восстановить и закончить отдых',arcaneSkip:'Закончить без восстановления',
     language:'Язык', switchLanguage:'Язык — перейти на английский',
-    ...growthWords.RU,
+    ...growthWords.RU, ...styleWords.RU,
     ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
     ...equipment.RU,
     ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU, ...hireWords.RU, ...workWords.RU,
@@ -153,7 +154,7 @@ export const words = {
     ruleWait:'Броска ещё не было. Можно уточнить действие или отменить его.',
     rulePlan:'Ведущий предложил проверку. Бросок выполняет движок по подтверждённому листу героя.',roll:'Выполнить проверку', lastRoll:'Проверка движка',
     die:'Кость',dice:'Все кости проверки',total:'Итог',dc:'Сложность',success:'Успех',failure:'Неудача',outcome:'Последствие',onSuccess:'При успехе',onFailure:'При неудаче',skill:'Навык',ability:'Характеристика',
-    sheet:'Лист героя',saveSheet:'Подтвердить лист героя',sheetHelp:'Пока доступны часть заклинаний и умений. Выбор вида и черт появится позже.',
+    sheet:'Лист героя',saveSheet:'Подтвердить лист героя',sheetHelp:'В листе доступна часть заклинаний и умений. Вид героя здесь не меняется.',
     strength:'Сила',dexterity:'Ловкость',constitution:'Телосложение',intelligence:'Интеллект',wisdom:'Мудрость',charisma:'Харизма',
     classSkills:'Навыки класса',expertise:'Компетентность',background:'Предыстория',armor:'Доспех',defense:'Формула защиты',order:'Божественный или первобытный порядок',
     hp:'Хиты',ac:'Класс Доспеха',proficiency:'Бонус мастерства',none:'Нет',STANDARD:'Обычная защита',BARBARIAN:'Защита варвара',MONK:'Защита монаха',
@@ -189,7 +190,7 @@ export const words = {
     sneakOpportunity:'You already spent your Reaction on this Opportunity Attack.',
 
     language:'Language', switchLanguage:'Language — switch to Russian',
-    ...growthWords.EN,
+    ...growthWords.EN, ...styleWords.EN,
     ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,
     ...equipment.EN,
     ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN, ...hireWords.EN, ...workWords.EN,
@@ -302,7 +303,7 @@ export const words = {
     ruleWait:'No dice have been rolled. You can clarify your action or cancel it.',
     rulePlan:'The GM proposes a check. The engine rolls using your confirmed character sheet.',roll:'Make the check',lastRoll:'Engine check',
     die:'Die',dice:'All check dice',total:'Total',dc:'Difficulty Class',success:'Success',failure:'Failure',outcome:'Consequence',onSuccess:'On success',onFailure:'On failure',skill:'Skill',ability:'Ability',
-    sheet:'Character sheet',saveSheet:'Confirm character sheet',sheetHelp:'This sheet covers some spells and features. Species and feat selection are unavailable.',
+    sheet:'Character sheet',saveSheet:'Confirm character sheet',sheetHelp:'This sheet covers some spells and features. You can’t change your species here.',
     strength:'Strength',dexterity:'Dexterity',constitution:'Constitution',intelligence:'Intelligence',wisdom:'Wisdom',charisma:'Charisma',
     classSkills:'Class skills',expertise:'Expertise',background:'Background',armor:'Armor',defense:'Defense formula',order:'Divine or primal order',
     hp:'Hit Points',ac:'Armor Class',proficiency:'Proficiency Bonus',none:'None',STANDARD:'Standard defense',BARBARIAN:'Barbarian defense',MONK:'Monk defense',

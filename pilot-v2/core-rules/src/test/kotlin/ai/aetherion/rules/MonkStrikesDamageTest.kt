@@ -73,14 +73,17 @@ internal class MonkStrikesDamageTest {
     fun canonicalDamagePipelineAddsModifierOnceAndDoublesOnlyMartialDiceOnCritical() {
         val fixed = monk.strike(base, 3, 2, false, false, false)
         val fixedRules = DamageRules(DicePort { error("Fixed unarmed strike must not roll damage dice") })
-        assertEquals(4, fixedRules.apply(f.state().fighters.getValue(f.enemy), fixed.strike, fixed.damageBonus, true, false).second.rolled)
+        val fixedDamage = Effect.DealDamage(fixed.strike, fixed.damageBonus)
+        assertEquals(4, fixedRules.apply(f.state().fighters.getValue(f.enemy), fixedDamage, true, false).second.rolled)
         val selected = monk.strike(base, 3, 2, true, false, false)
         val faces = listOf(6, 2).iterator()
         val dieRules = DamageRules(DicePort { faces.next() })
-        val critical = dieRules.apply(f.state().fighters.getValue(f.enemy), selected.strike, selected.damageBonus, true, false)
+        val selectedDamage = Effect.DealDamage(selected.strike, selected.damageBonus)
+        val critical = dieRules.apply(f.state().fighters.getValue(f.enemy), selectedDamage, true, false)
         assertEquals(11, critical.second.rolled)
         val negative = monk.strike(base, -3, 2, false, false, false)
-        val clamped = fixedRules.apply(f.state().fighters.getValue(f.enemy), negative.strike, negative.damageBonus, false, false)
+        val negativeDamage = Effect.DealDamage(negative.strike, negative.damageBonus)
+        val clamped = fixedRules.apply(f.state().fighters.getValue(f.enemy), negativeDamage, false, false)
         assertEquals(0, clamped.second.rolled)
     }
 }

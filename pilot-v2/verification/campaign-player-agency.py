@@ -67,6 +67,7 @@ class Provider(BaseHTTPRequestHandler):
                     expected["premise"] = first["group"]["premise"]
                     expected["consequences"] = [row["gm"]["development"] for row in first["recent"]]
                     expected["worldResponseOnly"] = True
+                    expected["narrationIssue"] = "HERO_ACTION"
                     assert context == expected, "CORRECTION_CONTEXT_CHANGED"
                     self.server.corrections += 1
                 answer = self.server.queue.popleft()

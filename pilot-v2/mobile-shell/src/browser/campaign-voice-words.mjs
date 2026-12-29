@@ -1,5 +1,6 @@
 export const voiceWords = {
   RU: {
+    checkName:'Проверить имя',
     dictation:'Коснитесь поля и нажмите микрофон на клавиатуре телефона. Проверьте текст перед отправкой.',
     micStart:'Говорить', micEnd:'Закончить запись', micCancel:'Отменить запись', micWaiting:'Разрешите микрофон на телефоне.',
     micLive:'Идёт запись. До 28 секунд.', micDecode:'Распознаю речь…', micReady:'Проверьте текст перед отправкой.',
@@ -15,6 +16,7 @@ export const voiceWords = {
     voicePublic:'Вслух звучат только общие сцены. Личные ответы остаются на экране.',
   },
   EN: {
+    checkName:'Check name',
     dictation:'Tap the field, then tap the microphone on your phone keyboard. Review the text before sending.',
     micStart:'Speak', micEnd:'Finish recording', micCancel:'Cancel recording', micWaiting:'Allow microphone access on your phone.',
     micLive:'Recording for up to 28 seconds.', micDecode:'Transcribing…', micReady:'Check the text before submitting.',

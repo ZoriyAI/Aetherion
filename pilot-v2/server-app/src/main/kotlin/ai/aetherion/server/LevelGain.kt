@@ -4,6 +4,7 @@ import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Skill
 import com.fasterxml.jackson.annotation.JsonInclude
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 
 internal val scholarSkills = setOf(
     Skill.ARCANA,
@@ -18,12 +19,14 @@ internal fun scholarOptions(sheet: CharacterSheet): Set<Skill> = sheet.proficien
 
 /** One immutable server-awarded first level increase; null face records the fixed choice. */
 @JvmRecord
+@JsonDeserialize(using = LevelGainReader::class)
 internal data class LevelGain(
     val face: Int?,
     val gain: Int,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val jackOfAllTrades: Boolean? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val bardExpertise: List<Skill>? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val scholar: Skill? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fightingStyle: FightingStyle? = null,
 ) {
     init {
         require(gain > 0)
@@ -33,6 +36,7 @@ internal data class LevelGain(
     fun validate(sheet: CharacterSheet) {
         require(sheet.level.value in 1..2)
         require(jackOfAllTrades == null || jackOfAllTrades && sheet.basis == ClassBasis.BARD)
+        require(fightingStyle == null || sheet.basis in fightingStyleClasses)
         validateExpertise(sheet)
         scholar?.let {
             require(sheet.basis == ClassBasis.WIZARD && it in scholarOptions(sheet))
@@ -55,6 +59,8 @@ internal data class LevelGain(
         actor.toCombatant(sheet)
         require(actor.currentHp > 0 && !actor.death.dead)
         return actor.copy(
+            armorClass = actor.armorClass +
+                (fightingStyle ?: sheet.fightingStyle).defenseBonus(sheet.armor) - sheet.fightingStyle.defenseBonus(sheet.armor),
             currentHp = Math.addExact(actor.currentHp, gain),
             maxHp = Math.addExact(actor.maxHp, gain),
             availableHitDice = actor.availableHitDice + sheet.hitDie.value,

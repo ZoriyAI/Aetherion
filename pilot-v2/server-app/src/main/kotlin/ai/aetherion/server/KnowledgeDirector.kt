@@ -37,7 +37,7 @@ internal class KnowledgeDirector(
     }
 
     private fun focusedReview(role: StoryRole, scene: ObjectNode): Boolean = when (role) {
-        StoryRole.GM -> scene.has("reviewAccounts")
+        StoryRole.GM -> scene.has("reviewAccounts") || scene.path("answerOnly").asBoolean()
         StoryRole.TACTIC -> scene.has("parleyVoice")
         else -> false
     }

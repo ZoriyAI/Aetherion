@@ -9,6 +9,7 @@ import {validateHandsView} from './campaign-hands-contract.mjs';
 import {validateSneakView} from './campaign-sneak.mjs';
 import {validateWindView} from './campaign-wind-contract.mjs';
 import {validateGrowthView} from './campaign-growth.mjs';
+import {validateFightingStyleView} from './campaign-style-contract.mjs';
 import {validateFactLog} from './campaign-fact-log.mjs';
 import {validateFinaleView} from './campaign-finale-contract.mjs';
 import {validateReferenceCards} from './campaign-reference.mjs';
@@ -119,6 +120,7 @@ export function validateCampaignView(view) {
   if (view === null) return null;
   if (!view || Object.hasOwn(view,'speechReceived') || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
     || !['DRAFT','REJECTED','PLAY','HANDOFF'].includes(view.phase)) throw Error('INVALID_RESPONSE');
+  validateFightingStyleView(view);
   if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {
     if (Object.keys(view).sort().join(',') !== 'phase,revision,seat') throw Error('INVALID_RESPONSE');
@@ -357,6 +359,7 @@ function validateWeaponView({weaponOptions, equippedWeapon}) {
   const identity = value => typeof value === 'string' && /^weapon:[a-z]+(?:-[a-z]+)*$/.test(value);
   if (weaponOptions !== undefined && (!Array.isArray(weaponOptions)
     || weaponOptions.some(option => !option || !identity(option.id) || typeof option.finesse !== 'boolean')
+    || weaponOptions.some(option => Object.hasOwn(option,'versatile') && typeof option.versatile !== 'boolean')
     || new Set(weaponOptions.map(option => option.id)).size !== weaponOptions.length)) throw Error('INVALID_RESPONSE');
   if (equippedWeapon == null) return;
   const option = weaponOptions?.find(option => option.id === equippedWeapon.id);

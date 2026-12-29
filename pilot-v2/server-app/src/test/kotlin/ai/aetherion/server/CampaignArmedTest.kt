@@ -58,7 +58,7 @@ internal class CampaignArmedTest : CampaignRuntimeFixture() {
         val first = send(CampaignVerb.SHEET, input)
         val instance = first["equippedWeapon"] as Map<*, *>
         assertEquals("weapon:dagger", instance["id"])
-        assertEquals(listOf(mapOf("id" to "weapon:dagger", "finesse" to true)), first["weaponOptions"])
+        assertEquals(listOf(mapOf("id" to "weapon:dagger", "finesse" to true, "versatile" to false)), first["weaponOptions"])
         assertEquals(first, run())
         val hidden = send(CampaignVerb.PASS, mapOf("next" to "p2"))
         assertEquals(setOf("phase", "revision", "seat"), hidden.keys)

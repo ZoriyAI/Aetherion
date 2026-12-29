@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkedSetting,groundWorld} from './world-setting.mjs';
+import {checkedSetting,groundWorld,reviewProposal} from './world-setting.mjs';
 import {createArchitect} from './world-architect.mjs';
 import {classes} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 import {vocabulary} from '../../../pilot-v2/mobile-shell/src/browser/campaign-world-terms.mjs';
@@ -68,13 +68,57 @@ test('new model generations require origins for every proposed people but allow 
   const empty={...legacy,peoples:[]};
   assert.equal((await groundWorld({...input,premise:'No communities or peoples'},async()=>({sources:[],setting:empty}))).setting,empty);
 });
+test('a partial or expanded Russian menu cannot silently reassign a different class or patch another field',async()=>{
+  const raw=candidate(),before=structuredClone(raw);
+  for(const bad of [{},{'OTHER.title':'Чужак'},{'WIZARD.title':null}]) {
+    await assert.rejects(reviewProposal({raw,premise:'Посёлок у скал',locale:'RU'},async(_prompt,{headings})=>({
+      menu:Object.keys(bad).length?{...headings,...bad}:{'WIZARD.title':'Знаток'},
+      corrections:[{key:'BARD.hook',value:'Подмена описания'}],
+    })),/INVALID_EDIT/);
+    assert.deepEqual(raw,before);
+  }
+});
+test('RU class titles are standalone nouns in draft, editorial review and scoped repair',async()=>{
+  const prompts=[],raw=candidate();
+  raw.roles.FIGHTER.title='Каменщиком';
+  raw.roles.BARD.title='Местный певец';
+  const prepare=make(async(_url,init)=>{
+    const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
+    if(schema.properties.setting)return finish({sources:[],setting:setting()});
+    prompts.push(payload.messages[0].content);
+    if(schema.properties.corrections){
+      const {headings}=JSON.parse(payload.messages[1].content);
+      assert.deepEqual(Object.keys(headings),classes.map(id=>id+'.title'));
+      assert.equal(headings['FIGHTER.title'],'Каменщиком');
+      assert.deepEqual(schema.properties.menu.required,Object.keys(headings));
+      assert.equal(schema.properties.menu.additionalProperties,false);
+      return finish({menu:{...headings,'FIGHTER.title':'Каменщик'},corrections:[{key:'FIGHTER.title',value:'Подмена'}]});
+    }
+    if(schema.properties.roles.required.length===1)return finish({roles:{WIZARD:{title:'Мастер сводов'}},names:{}});
+    raw.roles.WIZARD.title=raw.roles.BARD.title;
+    return finish(raw);
+  });
+  const out=await prepare(token,request('RU'),new AbortController().signal);
+  assert.equal(prompts.length,3);
+  for(const text of prompts)assert.match(text,/title.{0,100}именительн/iu);
+  assert.equal(out.worldTerms.names.classFIGHTER,'Каменщик');
+  assert.equal(out.worldTerms.names.classBARD,'Местный певец');
+  assert.equal(out.worldTerms.names.classWIZARD,'Мастер сводов');
+  assert.equal(out.roles.length,12);
+});
 for(const locale of ['RU','EN'])test('architect '+locale+' carries origins through all twelve roles and proofreading',async()=>{
   const draft=setting(locale);let calls=0;
   const prepare=make(async(_url,init)=>{
     calls++;const payload=JSON.parse(init.body),schema=payload.response_format.json_schema.schema;
     if(schema.properties.setting)return finish({sources:[],setting:draft});
+    if(locale==='EN'){
+      assert.doesNotMatch(payload.messages[0].content,/именительн/iu);
+      assert.equal(JSON.parse(payload.messages[1].content).headings,undefined);
+    }
     if(schema.properties.corrections) {
-      assert.deepEqual(JSON.parse(payload.messages[1].content).setting,draft);return finish({corrections:[]});
+      const data=JSON.parse(payload.messages[1].content);
+      assert.deepEqual(data.setting,draft);
+      return finish({menu:data.headings,corrections:[]});
     }
     assert.deepEqual(schema.properties.roles.required,classes);assert.equal(payload.max_tokens,4500);
     assert.match(payload.messages[0].content,/who.*source of.*what.*play/i);

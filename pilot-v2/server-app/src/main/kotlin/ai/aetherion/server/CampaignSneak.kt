@@ -66,7 +66,13 @@ internal data class WeaponHit(val trigger: Trigger, val option: MeleeOption, val
         hit: Boolean,
         extra: SneakAttack?,
     ): CampaignBattleFrame {
-        val damage = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK, sneak = extra)
+        val damage = Effect.DealDamage(
+            option.strike,
+            option.damageBonus,
+            DamageBasis.ATTACK,
+            sneak = extra,
+            damageDiceRule = option.damageDiceRule,
+        )
         val after = combat.apply(frame.state, trigger, damage)
         val affected = if (mastery == null) {
             after

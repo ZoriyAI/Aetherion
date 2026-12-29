@@ -7,7 +7,7 @@ import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignSave
 import ai.aetherion.domain.CampaignStoragePort
 
-private const val PUBLIC_LINE_LIMIT = 600
+internal const val PUBLIC_LINE_LIMIT = 600
 
 internal fun String.isPublicLine(limit: Int = PUBLIC_LINE_LIMIT) =
     isNotBlank() && length <= limit && none { it.isISOControl() || it.category == CharCategory.FORMAT }

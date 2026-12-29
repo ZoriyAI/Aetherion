@@ -2,6 +2,15 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { campaignEnvironment, campaignMetrics, recallDiagnostics } from './campaign-access.mjs';
 
+test('narration feedback allows only fixed review codes and two attempt numbers', () => {
+  const allowed = ['REPLY_LIMIT','DEVELOPMENT_LIMIT','REPLY_FORMAT','DEVELOPMENT_FORMAT',
+    'MIXED_OFFER','HERO_ACTION','REPEATED_EXCHANGE','INVALID_PROPOSAL']
+    .map((reason, n) => 'NARRATION_REJECT attempt=' + (1 + n % 2) + ' reason=' + reason);
+  const foreign = [allowed[0] + ' private', 'x' + allowed[0], allowed[0].replace('1', '3'),
+    allowed[1].replace('2', '0'), allowed[0].replace('REPLY_LIMIT', 'private'), allowed[0] + '\u0000'];
+  assert.deepEqual(campaignMetrics([...foreign, ...allowed].join('\r\n')), allowed);
+});
+
 test('only an operator profile path, no individual provider overrides or untrusted logs', () => {
   const profile = '/operator/table.json';
   const env = campaignEnvironment({ AETHERION_KNOWLEDGE_CONFIG: profile, AETHERION_KNOWLEDGE_URL: 'ignored',

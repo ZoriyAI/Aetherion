@@ -7,10 +7,13 @@ import ai.aetherion.rules.CharacterSheetDefense
 import ai.aetherion.rules.HeroArmor
 import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.Skill
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 
 /** Explicit final scores and player choices. No generated or preferred character is supplied. */
 @JvmRecord
+@JsonDeserialize(using = CharacterSheetInputReader::class)
 internal data class CharacterSheetInput(
     @param:JsonProperty(required = true) val strength: Int,
     @param:JsonProperty(required = true) val dexterity: Int,
@@ -26,6 +29,7 @@ internal data class CharacterSheetInput(
     @param:JsonProperty(required = true) val defense: CharacterSheetDefense,
     @param:JsonProperty(required = true) val order: CharacterSheetOrder,
     val featureNames: Map<String, String>? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val fightingStyle: FightingStyle? = null,
 ) {
     fun build(
         hero: TrialHero,
@@ -50,7 +54,7 @@ internal data class CharacterSheetInput(
                 hero.seat,
             ),
             hero.basis, scores, background, classSkills.toSet(), expertise.toSet(), armor, shield, defense, order, table, held,
-            preparedCureWounds, trainedWeapons, spells, gain, hero.species,
+            preparedCureWounds, trainedWeapons, spells, gain, hero.species, fightingStyle,
         )
     }
 }

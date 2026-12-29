@@ -23,7 +23,17 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         }
     }
 
-    private fun ordinary(context: String) = decodeStory(director.propose(StoryRole.GM, context), SceneOffer::class.java)
+    private fun ordinary(context: String): SceneOffer {
+        val first = decodeStory(director.propose(StoryRole.GM, context), SceneOffer::class.java)
+        if (first.kind != "ANSWER" || first.reply.isNotBlank() || first.development.isNotEmpty()) return first
+        // An empty payload is correct for a topic selector, never for an ordinary private answer.
+        val request = trialJson.readTree(context) as ObjectNode
+        request.remove(listOf("marketTopics", "memoryTopics", "serviceTopics", "newsTopics"))
+        request.put("answerOnly", true)
+        val repair = decodeStory(director.propose(StoryRole.GM, request.toString()), SceneOffer::class.java)
+        require(repair.kind == "ANSWER" && repair.development.isEmpty() && repair.reply.isPublicLine())
+        return repair
+    }
 
     private fun confirm(topic: String) = when (select("CONFIRM")) {
         "PAST" -> SceneOffer(topic, "", "")

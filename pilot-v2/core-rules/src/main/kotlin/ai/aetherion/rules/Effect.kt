@@ -34,7 +34,12 @@ sealed interface Effect {
         val bonus: Int = 0,
         val result: DamageBasis = DamageBasis.DIRECT,
         val sneak: SneakAttack? = null,
-    ) : Health
+        val damageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
+    ) : Health {
+        init {
+            require(damageDiceRule == DamageDiceRule.AS_ROLLED || result == DamageBasis.ATTACK)
+        }
+    }
     data class Heal(val amount: Int) : Health
     data class GrantTempHp(val amount: Int, val replace: Boolean) : Health
     data class ModifyMaxHp(val delta: Int) : Health

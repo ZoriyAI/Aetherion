@@ -5,6 +5,7 @@ import {martialDecision,martialReaction} from './campaign-martial-contract.mjs';
 import {handsDecision,handsInput} from './campaign-hands-contract.mjs'; import {sneakDecision} from './campaign-sneak.mjs';
 import {windDecision,mindInput} from './campaign-wind-contract.mjs';
 import {growthInput,growthDecision} from './campaign-growth.mjs';
+import {fightingStyleInput,fightingStyleDecision} from './campaign-style-contract.mjs';
 import {readPersonalPage,resetPersonalPages,validatePersonalPages} from './campaign-personal-pages.mjs';
 import {finaleInput,finaleDecision} from './campaign-finale-contract.mjs';
 import {workInput,workFields,legalWork,workDecision} from './campaign-work.mjs';
@@ -52,7 +53,7 @@ function legalBattleCommand(view,verb,input) {
   return battle.reaction && order !== null && battle.legal.includes(order);
 }
 export function commandFor(view, verb, input, starter, operation = operationId(), gameId = null) {
-  if (!heroGenderInput(verb,input) || !worldLoreInput(verb,input)) throw Error('INVALID_COMMAND');
+  if (!heroGenderInput(verb,input) || !worldLoreInput(verb,input) || !fightingStyleDecision(view,verb,input)) throw Error('INVALID_COMMAND');
   if (!longRestDecision(view,verb,input) || !arcaneDecision(view,verb,input) || !bardicDecision(view,verb,input) || !campaignVerbs.includes(verb) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)
     || journeyActivity(view) && !journeyDecision(verb,input)) throw Error('INVALID_COMMAND');
   if (view?.activity?.kind === 'WORK' && !workDecision(view,verb,input)) throw Error('INVALID_COMMAND');
@@ -89,6 +90,7 @@ export function validateRecovery(value) {
     || !value.input || typeof value.input !== 'object' || Array.isArray(value.input) || !promptLocaleInput(value.verb,value.input)
     || !heroGenderInput(value.verb,value.input)
     || !worldLoreInput(value.verb,value.input)
+    || !fightingStyleInput(value.verb,value.input)
     || value.verb === 'BATTLE' && !battleInput(value.input)
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
@@ -160,6 +162,7 @@ export class CampaignClient {
   }
   async command(verb, input = {}, starter) {
     if (this.busy || this.pending || !this.loaded || this.fault) return false;
+    if (!fightingStyleDecision(this.view,verb,input)) return false;
     if (!arcaneDecision(this.view,verb,input) || !bardicDecision(this.view,verb,input) || !promptLocaleDecision(this.view,verb,input) || !handsDecision(this.view,verb,input) || !windDecision(this.view,verb,input) || !legalBattleCommand(this.view,verb,input) || !growthDecision(this.view,verb,input) || !finaleDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'WORK' && !workDecision(this.view,verb,input)) return false;
     if (this.view?.activity?.kind === 'HIRE' && !hireDecision(this.view,verb,input)) return false;
@@ -232,6 +235,7 @@ export class CampaignClient {
     const {expected,seat,verb,input} = this.pending;
     if (!view) return verb !== 'CREATE' || expected !== 0;
     if (view.seat !== seat || view.revision !== expected) return true;
+    if (!fightingStyleDecision(view,verb,input)) return true;
     if (!arcaneDecision(view,verb,input) || !bardicDecision(view,verb,input) || !promptLocaleDecision(view,verb,input) || !handsDecision(view,verb,input) || !windDecision(view,verb,input) || !legalBattleCommand(view,verb,input) || !growthDecision(view,verb,input) || !finaleDecision(view,verb,input)) return true;
     if (view.activity?.kind === 'WORK' && !workDecision(view,verb,input)) return true;
     if (verb === 'CONFIRM' && workFields(input) && !legalWork(view,input)) return true;

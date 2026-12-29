@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.rules.CharacterSheetDefense
@@ -35,7 +36,9 @@ internal class CharacterSheet(
     val spells: Set<CampaignSpell> = emptySet(),
     gain: LevelGain? = null,
     val species: HeroSpecies? = null,
+    selectedFightingStyle: FightingStyle? = null,
 ) {
+    val fightingStyle: FightingStyle? = gain?.fightingStyle ?: selectedFightingStyle
     private val jackOfAllTrades = gain?.jackOfAllTrades == true
     private val bardExpertise = gain?.bardExpertise.orEmpty().toSet()
     private val scholar = gain?.scholar
@@ -61,11 +64,14 @@ internal class CharacterSheet(
         require(defense != CharacterSheetDefense.BARBARIAN || basis == ClassBasis.BARBARIAN)
         require(defense != CharacterSheetDefense.MONK || basis == ClassBasis.MONK)
         require(!preparedCureWounds || canPrepareCure(basis))
+        require(selectedFightingStyle == null || basis == ClassBasis.FIGHTER)
         gain?.validate(this)
     }
 
     val maximumHp = HitPoints(hitDie.value + abilityModifier(CheckAbility.CON) + hpPerLevel + (gain?.gain ?: 0))
-    val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable)
+    val armorProfile = HeroArmorRules.resolve(scores, armor, shield, armorTraining, defense, armorTable).let {
+        it.copy(armorClass = ArmorClass(it.armorClass.value + fightingStyle.defenseBonus(armor)))
+    }
     val armorClass get() = armorProfile.armorClass
 
     fun abilityModifier(ability: CheckAbility): Int = Math.floorDiv(score(ability) - 10, 2)

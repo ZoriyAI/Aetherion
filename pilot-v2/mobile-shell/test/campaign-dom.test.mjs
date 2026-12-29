@@ -251,6 +251,7 @@ test('startCampaign clears all private drafts and DOM on HANDOFF and seat change
   state.reviewRevision = 2;
   state.edits = {premise:'Secret edit'};
   state.activityForm = {speed:'35'};
+  state.growthStyle = {seat:'p1',revision:2,fightingStyle:'GREAT_WEAPON_FIGHTING'};
   nextView = {phase: 'HANDOFF', revision: 3, seat: 'p2'};
   await client.resume();
   assert.deepEqual(state.speech, {});
@@ -260,6 +261,7 @@ test('startCampaign clears all private drafts and DOM on HANDOFF and seat change
   assert.equal(state.reviewRevision,null);
   assert.deepEqual(state.edits,{});
   assert.deepEqual(state.activityForm,{});
+  assert.equal(state.growthStyle,null);
   assert.equal(nodes.get('campaign-sheet').textContent.includes('Secret'),false);
   assert.deepEqual(buttons(nodes.get('campaign-actions')).map(node => node.textContent),[words.RU.reveal]);
   state.speech = {words:'Secret curtain draft'};
@@ -767,6 +769,23 @@ for(const locale of ['RU','EN'])test(`${locale} ability swaps, bonus modes, back
   submit(readyForm);assert.equal(ctx.sent.length,1);
 });
 
+for(const locale of ['RU','EN'])test(locale+' the ready fighter asks for no custom names and keeps optional renames editable',()=>{
+  const ctx=context({...base('FIGHTER'),featureOptions:['SECOND_WIND']},locale);
+  ctx.draw();
+  const fields=walk(ctx.nodes.get('campaign-sheet'));
+  const top=fields.find(node=>Object.hasOwn(node.attributes,'data-accept-ready-sheet'));
+  const names=fields.find(node=>node.id==='sheet-feature-names');
+  assert.ok(names && fields.indexOf(top)>=0 && fields.indexOf(top)<fields.indexOf(names));
+  assert.equal(names.tagName,'details');
+  assert.ok(!names.open);
+  const alias=walk(names).find(node=>node.tagName==='input');
+  assert.equal(alias.placeholder,words[locale].SECOND_WIND);
+  assert.ok(!alias.required);
+  change(alias,locale==='RU'?'Лесная сила':'Forest strength');
+  submit(fields.find(node=>node.tagName==='form' && byName(node,'strength')));
+  assert.equal(ctx.sent[0].input.featureNames.SECOND_WIND,alias.value);
+});
+
 for(const locale of ['RU','EN'])test(`${locale} top ready acceptance previews actual choices, updates from form changes and stays customized across locale redraw`,()=>{
   const ctx=context({...base('WIZARD'),weaponOptions:[{id:'weapon:dagger',finesse:true}],spellOptions:['spell:fire-bolt']},locale);
   ctx.draw();const parent=ctx.nodes.get('campaign-sheet');
@@ -859,3 +878,113 @@ for(const locale of ['RU','EN']) {
     for(const id of view.spellOptions) assert.ok(parent.textContent.includes(words[locale][id]));
   });
 }
+
+for(const locale of ['RU','EN'])test(locale+' Fighter style choice and both limits precede ready acceptance and submit exact optional rule ids',()=>{
+  const ctx=context(base('FIGHTER'),locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  const select=byName(root,'fightingStyle'),ready=walk(root).find(node=>Object.hasOwn(node.attributes,'data-accept-ready-sheet'));
+  const panel=ready.parent,choice=walk(root).find(node=>node.id==='sheet-fighting-style');
+  assert.equal(select.id,'sheet-fighting-style-select');assert.equal(select.value,'DEFENSE');
+  assert.equal(panel.children.indexOf(choice)<panel.children.indexOf(ready),true);
+  for(const key of ['fightingStyleDEFENSEHelp','fightingStyleGREAT_WEAPON_FIGHTINGHelp','fightingStyleWeaponLimits'])
+    assert.ok(choice.textContent.includes(words[locale][key]),key);
+  assert.ok(select.children.some(option=>option.value==='DEFENSE'&&option.textContent===words[locale].fightingStyleDEFENSE));
+  assert.equal(select.attributes['aria-describedby'],'sheet-fighting-style-help');
+  assert.equal(walk(choice).find(node=>node.id==='sheet-fighting-style-details').open,false);
+  const form=panel.parent;submit(form);assert.equal(ctx.sent[0].input.fightingStyle,'DEFENSE');
+  assert.deepEqual(commandFor(ctx.client.view,'SHEET',ctx.sent[0].input,null,'a'.repeat(32)).input,ctx.sent[0].input);
+  change(select,'GREAT_WEAPON_FIGHTING');
+  assert.ok(walk(root).find(node=>Object.hasOwn(node.attributes,'data-ready-summary')).textContent.includes(words[locale].fightingStyleGREAT_WEAPON_FIGHTING));
+  ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.equal(byName(root,'fightingStyle').value,'GREAT_WEAPON_FIGHTING');
+  const currentForm=walk(root).find(node=>node.tagName==='form'&&byName(node,'strength'));
+  submit(currentForm);assert.equal(ctx.sent[1].input.fightingStyle,'GREAT_WEAPON_FIGHTING');
+  change(byName(root,'fightingStyle'),'');submit(currentForm);assert.equal(Object.hasOwn(ctx.sent[2].input,'fightingStyle'),false);
+});
+for(const locale of ['RU','EN'])for(const basis of Object.keys(expected).filter(key=>key!=='FIGHTER'))
+  test(locale+' '+basis+' ready creation never imposes a Fighter style',()=>{
+    const ctx=context(base(basis),locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+    assert.equal(byName(root,'fightingStyle'),undefined);assert.equal(Object.hasOwn(ctx.state.sheets.p1,'fightingStyle'),false);
+    submit(walk(root).find(node=>node.tagName==='form'&&byName(node,'strength')));
+    assert.equal(ctx.sent.length,1);assert.equal(Object.hasOwn(ctx.sent[0].input,'fightingStyle'),false);
+  });
+for(const locale of ['RU','EN'])test(locale+' current style stays visible outside the collapsed sheet and uses effective response over a stale draft',()=>{
+  const current={...base('FIGHTER'),sheet:{...sheet,fightingStyle:'GREAT_WEAPON_FIGHTING'}};
+  const ctx=context(current,locale,{...sheet,fightingStyle:'DEFENSE'});ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  const record=walk(root).find(node=>node.id==='current-fighting-style');
+  assert.equal(record.parent,root);assert.equal(record.attributes['data-style'],'GREAT_WEAPON_FIGHTING');
+  assert.equal(record.tagName,'details');assert.equal(record.open,false);
+  assert.ok(record.textContent.includes(words[locale].fightingStyleGREAT_WEAPON_FIGHTING));
+  assert.ok(record.textContent.includes(words[locale].fightingStyleWeaponLimits));
+  assert.equal(walk(root).find(node=>node.tagName==='details'&&node.children[0]?.textContent===words[locale].sheet).open,false);
+  assert.equal(byName(root,'fightingStyle'),undefined);assert.equal(ctx.sent.length,0);
+  ctx.client.view.sheet={...sheet};ctx.draw();
+  assert.ok(walk(root).find(node=>node.id==='current-fighting-style').textContent.includes(words[locale].fightingStyleAbsent));
+  assert.equal(Object.hasOwn(ctx.client.view.sheet,'fightingStyle'),false);
+  ctx.client.view={phase:'HANDOFF',revision:5,seat:'p2'};ctx.draw();
+  assert.equal(walk(root).find(node=>node.id==='current-fighting-style'),undefined);assert.equal(byName(root,'fightingStyle'),undefined);
+});
+for(const locale of ['RU','EN'])test(locale+' restored legacy unconfirmed Fighter draft receives no style on redraw or submission',()=>{
+  const ctx=context(base('FIGHTER'),locale,{...sheet});ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  assert.equal(byName(root,'fightingStyle').value,'');assert.equal(Object.hasOwn(ctx.state.sheets.p1,'fightingStyle'),false);
+  submit(walk(root).find(node=>node.tagName==='form'&&byName(node,'strength')));
+  assert.equal(Object.hasOwn(ctx.sent[0].input,'fightingStyle'),false);
+  ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.equal(byName(root,'fightingStyle').value,'');
+});
+for(const locale of ['RU','EN'])test(locale+' style presents one live equipment hint and keeps comparison closed until requested',()=>{
+  const current={...base('FIGHTER'),weaponOptions:[{id:'weapon:dagger',finesse:true,versatile:false},
+    {id:'weapon:longsword',finesse:false,versatile:true},{id:'weapon:quarterstaff',finesse:false}]};
+  const ctx=context(current,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  const hint=()=>walk(root).find(node=>node.id==='sheet-fighting-style-help');
+  const choice=walk(root).find(node=>node.id==='sheet-fighting-style');
+  const details=walk(root).find(node=>node.id==='sheet-fighting-style-details');
+  assert.equal(details.open,false);assert.equal(choice.children.filter(node=>node.tagName==='p').length,1);
+  assert.equal(hint().textContent,words[locale].fightingStyleArmor);assert.equal(hint().attributes['aria-live'],'polite');
+  change(byName(root,'armor'),'');assert.equal(hint().textContent,words[locale].fightingStyleNoArmor);
+  change(byName(root,'shield'),true);assert.equal(hint().textContent,words[locale].fightingStyleShieldOnly);
+  change(byName(root,'fightingStyle'),'GREAT_WEAPON_FIGHTING');assert.equal(hint().textContent,words[locale].fightingStyleShieldHand);
+  change(byName(root,'shield'),false);change(byName(root,'weapon'),'');assert.equal(hint().textContent,words[locale].fightingStyleNoWeapon);
+  change(byName(root,'weapon'),'weapon:dagger');assert.equal(hint().textContent,words[locale].fightingStyleOtherWeapon);
+  change(byName(root,'weapon'),'weapon:longsword');assert.equal(hint().textContent,words[locale].fightingStyleTwoHands);
+  change(byName(root,'weapon'),'weapon:quarterstaff');assert.equal(hint().textContent,words[locale].fightingStyleUnknownWeapon);
+  assert.equal(details.open,false);assert.deepEqual(ctx.sent,[]);
+  details.open=true;assert.ok(details.textContent.includes(words[locale].fightingStyleWeaponLimits));
+});
+for(const locale of ['RU','EN'])test(locale+' current and growth feedback follow projected equipped weapon shield armor and new style',()=>{
+  const current={...base('FIGHTER'),sheet:{...sheet,fightingStyle:'DEFENSE'},
+    equippedWeapon:{id:'weapon:longsword',ability:'STR',instanceId:'test-long'},weaponOptions:[
+      {id:'weapon:dagger',finesse:true,versatile:false},{id:'weapon:longsword',finesse:false,versatile:true}],
+    growth:{level:1,mode:'CHOOSE',die:10,modifier:1,fixedGain:7,evidence:'The bridge opened.',face:null,gain:null}};
+  const ctx=context(current,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  const find=id=>walk(root).find(node=>node.id===id);
+  const record=()=>find('current-fighting-style');
+  assert.equal(record().open,false);assert.ok(record().children[0].textContent.includes(words[locale].fightingStyleInactiveStatus));
+  assert.equal(find('growth-fighting-style-help').textContent,words[locale].fightingStyleNoArmor);
+  change(byName(root,'fightingStyle'),'GREAT_WEAPON_FIGHTING');
+  assert.equal(find('growth-fighting-style-help').textContent,words[locale].fightingStyleTwoHands);
+  current.sheet.armor='CHAIN_MAIL';current.sheet.fightingStyle='GREAT_WEAPON_FIGHTING';ctx.draw();
+  assert.ok(record().children[0].textContent.includes(words[locale].fightingStyleTwoHandsStatus));
+  current.equippedWeapon={id:'weapon:dagger',ability:'DEX',instanceId:'test-dagger'};ctx.draw();
+  assert.equal(find('current-style-help').textContent,words[locale].fightingStyleOtherWeapon);
+  assert.equal(find('growth-fighting-style-help').textContent,words[locale].fightingStyleOtherWeapon);
+  current.sheet.shield=true;ctx.draw();assert.equal(find('current-style-help').textContent,words[locale].fightingStyleShieldHand);
+  assert.equal(find('growth-fighting-style-details').open,false);assert.deepEqual(ctx.sent,[]);
+});
+for(const locale of ['RU','EN'])for(const basis of ['FIGHTER','PALADIN','RANGER'])
+  test(locale+' '+basis+' style growth preserves omits or replaces with the actual FIXED ROLL command and keeps locale redraw local',()=>{
+    const current={...base(basis),sheet:{...sheet,...(basis==='FIGHTER'?{fightingStyle:'DEFENSE'}:{})},
+      growth:{level:1,mode:'CHOOSE',die:10,modifier:1,fixedGain:7,evidence:'The bridge opened.',face:null,gain:null}};
+    const ctx=context(current,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+    const select=walk(root).find(node=>node.id==='growth-fighting-style-select');assert.ok(select);assert.equal(select.value,'');
+    for(const key of ['fightingStyleDEFENSEHelp','fightingStyleGREAT_WEAPON_FIGHTINGHelp','fightingStyleWeaponLimits'])
+      assert.ok(root.textContent.includes(words[locale][key]));
+    const action=name=>buttons(actions).find(node=>node.attributes['data-action']==='growth-'+name);
+    action('fixed').onclick();assert.deepEqual(ctx.sent[0],{verb:'GROWTH',input:{decision:'FIXED'}});
+    change(select,'GREAT_WEAPON_FIGHTING');assert.equal(ctx.sent.length,1);
+    ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();
+    assert.equal(walk(root).find(node=>node.id==='growth-fighting-style-select').value,'GREAT_WEAPON_FIGHTING');
+    action('roll').onclick();assert.deepEqual(ctx.sent[1],{verb:'GROWTH',input:{decision:'ROLL',fightingStyle:'GREAT_WEAPON_FIGHTING'}});
+    assert.deepEqual(commandFor(current,'GROWTH',ctx.sent[1].input,null,'a'.repeat(32)).input,ctx.sent[1].input);
+    assert.equal(current.sheet.fightingStyle,basis==='FIGHTER'?'DEFENSE':undefined);
+    ctx.client.view={phase:'HANDOFF',revision:5,seat:'p2'};ctx.draw();assert.equal(byName(root,'fightingStyle'),undefined);
+    ctx.client.view={...current,seat:'p2',revision:6,company:{...current.company,heroes:[...current.company.heroes,{seat:'p2',character:'Other',basis:'FIGHTER'}]}};
+    ctx.draw();assert.equal(walk(root).find(node=>node.id==='growth-fighting-style-select').value,'');
+  });

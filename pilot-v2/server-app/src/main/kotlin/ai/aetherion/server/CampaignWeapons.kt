@@ -49,7 +49,11 @@ internal class CampaignWeapons(catalog: CatalogRepository) {
     fun price(id: String) = requireNotNull(entries[BlueprintId(id)]).priceCp
 
     fun options(): List<Map<String, Any>> = entries.map { (id, entry) ->
-        mapOf("id" to id.raw, "finesse" to (WeaponProperty.FINESSE in entry.facts.properties))
+        mapOf(
+            "id" to id.raw,
+            "finesse" to (WeaponProperty.FINESSE in entry.facts.properties),
+            "versatile" to WeaponGrip.versatile(entry.facts),
+        )
     }
 
     fun trainingOptions(basis: ClassBasis): List<Map<String, String>> = entries

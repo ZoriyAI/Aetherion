@@ -30,6 +30,40 @@ internal class LocalReportedSpeechTest : LocalStoryRequestFixture() {
     }
 
     @Test
+    fun retryUsesOnlyAKnownReasonAndCannotTurnPayloadIntoInstructions() {
+        val source = json.createObjectNode().apply {
+            putObject("current").put("kind", "FREE").put("words", "Наблюдаю.")
+        }
+        fun guidance(code: String) = instruction(capture(StoryRole.GM, source.put("narrationIssue", code).toString()))
+        assertFalse("не более 35 слов" in guidance("REPLY_LIMIT"))
+        source.put("worldResponseOnly", true)
+        assertTrue("не более 35 слов" in guidance("REPLY_LIMIT"))
+        assertTrue("одна короткая фраза" in guidance("DEVELOPMENT_LIMIT"))
+        assertTrue("Житель сам" in guidance("HERO_ACTION"))
+        assertTrue("Исключи из обоих полей все имена героев" in guidance("HERO_ACTION"))
+        assertTrue("Подлежащее — предмет" in guidance("HERO_ACTION"))
+        assertFalse("Подлежащее — предмет" in guidance("REPLY_LIMIT"))
+        assertFalse("чужая команда" in guidance("чужая команда"))
+    }
+
+    @Test
+    fun calmOutcomesAreAllowedOnFirstAnswerAndOnRepairWithoutDecidingTheEndingForPlayers() {
+        val source = json.createObjectNode().apply {
+            putObject("current").put("kind", "FREE").put("words", "Сличаю обе подписи.")
+        }
+        for (repair in listOf(false, true)) {
+            source.put("worldResponseOnly", repair)
+            val guidance = instruction(capture(StoryRole.GM, source.toString()))
+            assertFalse("начни с новой перемены" in guidance)
+            assertTrue("дай ясный итог" in guidance)
+            assertTrue("Не пересказывай поступок героя" in guidance)
+            assertTrue("Для препятствия нужна установленная причина" in guidance)
+            assertTrue("Решение закончить партию остаётся у игроков" in guidance)
+            assertFalse("Сличаю обе подписи" in guidance)
+        }
+    }
+
+    @Test
     fun unrelatedSceneDoesNotGetUnneededReportInstructions() {
         val scene = """{"current":{"kind":"FREE","words":"Насыпаю птицам крошек."}}"""
         assertFalse("reportedSpeech" in instruction(capture(StoryRole.GM, scene)))

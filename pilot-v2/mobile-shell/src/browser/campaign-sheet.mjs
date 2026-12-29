@@ -14,6 +14,8 @@ import {readySheetChoices} from './campaign-ability-defaults.mjs';
 import {standardArrayInput} from './campaign-ability-standard.mjs';
 import {readySheetSummary} from './campaign-ability-summary.mjs';
 import {sheetHelpText,fieldHint,sheetSkillFields,defenseHelp,originSheetHelp} from './campaign-sheet-help.mjs';
+import {fightingStyleId} from './campaign-style-contract.mjs';
+import {currentFightingStyle} from './campaign-style.mjs';
 const abilities = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
 const armor = ['PADDED','LEATHER','STUDDED_LEATHER','HIDE','CHAIN_SHIRT','SCALE_MAIL','BREASTPLATE','HALF_PLATE','RING_MAIL','CHAIN_MAIL','SPLINT','PLATE'];
 const classSkillsByBasis = {
@@ -41,6 +43,7 @@ function retainedChoices(values,key,allowed) {
 }
 export function sheetInput(values, spellOptions = []) {
   if (!goldInput(values)) throw Error('INVALID_STARTING_GOLD');
+  if (Object.hasOwn(values,'fightingStyle') && values.fightingStyle !== '' && !fightingStyleId(values.fightingStyle)) throw Error('INVALID_FIGHTING_STYLE');
   const spells = [...new Set(values.spells ?? [])].filter(id => spellOptions.includes(id));
   if (values.weapon && !['STR','DEX'].includes(values.weaponAbility)) throw Error('INVALID_WEAPON_ABILITY');
   return {...Object.fromEntries(abilities.map(key => [key,Number(values[key])])),...standardArrayInput(values),
@@ -49,6 +52,7 @@ export function sheetInput(values, spellOptions = []) {
     ...(Object.keys(values.featureNames ?? {}).length ? {featureNames:values.featureNames} : {}),
     ...(values.classGold === true ? {classGold:true} : {}), ...(values.backgroundGold === true ? {backgroundGold:true} : {}),
     ...(spells.length ? {spells} : {}),
+    ...(values.fightingStyle ? {fightingStyle:values.fightingStyle} : {}),
     ...(values.preparedCureWounds === true ? {preparedCureWounds:true} : {}),
     ...(values.masteries?.length ? {masteries:[...new Set(values.masteries)]} : {}),
     ...(values.weapon ? {weapon:values.weapon,weaponAbility:values.weaponAbility} : {})};
@@ -58,6 +62,7 @@ export function characterSheet(parent, ctx) {
   const basis = client.view.company.heroes.find(hero => hero.seat === client.view.seat).basis;
   const values = state.sheets[client.view.seat] ??= {...client.view.sheet};
   const kit = formKit(document,t,values);
+  currentFightingStyle(parent,{...kit,t},client.view,basis);
   const detail = kit.add(parent,'details');
   detail.open = !client.view.sheet;
   kit.add(detail,'summary',t('sheet'));
@@ -70,7 +75,7 @@ export function characterSheet(parent, ctx) {
     kit.add(detail,'p',speciesImpact(hero,state.locale),'species-impact');
     kit.add(detail,'p',copy.boundary,'species-boundary');
   }
-  featureNames(detail, {client, values, kit, t});
+  if (client.view.sheet) featureNames(detail, {client, values, kit, t});
   if (!Object.hasOwn(classSkillsByBasis,basis)) {
     kit.add(detail,'p',t('unknownClass')).setAttribute('role','alert');
     return;
@@ -104,6 +109,12 @@ export function characterSheet(parent, ctx) {
   const {form,readiness} = sheetFields(detail,kit,values,t,basis,client.view.weaponOptions ?? [],state.locale,
     client.view.company.heroes.find(hero=>hero.seat===client.view.seat),client.view.spellOptions??[]);
   if (refreshOrigin) for (const event of ['input','change','click']) form.addEventListener(event,refreshOrigin);
+  if (client.view.featureOptions?.length) {
+    const optional=kit.add(form,'details');
+    optional.id='sheet-feature-names';
+    kit.add(optional,'summary',sheetHelpText(state.locale).rename);
+    featureNames(optional,{client,values,kit,t});
+  }
   startingMoney(form,client.view,values,kit,t);
   preparationField(form,kit,values,t,client.view.canPrepareCure === true);
   spellFields(form,kit,values,t,client.view.spellOptions ?? []);
@@ -162,7 +173,7 @@ function confirmedSheet(detail, sheet, kit, t) {
 function sheetFields(detail, kit, values, t, basis, weaponOptions, locale, hero, spellOptions) {
   const form = kit.add(detail,'form');
   const help=sheetHelpText(locale);
-  const readiness=readySheetSummary(form,{kit,values,t,locale,hero,spellOptions});
+  const readiness=readySheetSummary(form,{kit,values,t,locale,hero,spellOptions,weaponOptions});
   kit.add(form,'p',t('sheetHelp'),'sheet-limits');
   const refreshAbilities = abilityFields(form,{kit,values,t,basis,locale,changed:readiness.changed});
   const background = kit.select(form,'background','background',Object.keys(backgroundSkills).map(key => [key,t(key)]));

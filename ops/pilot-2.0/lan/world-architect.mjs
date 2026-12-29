@@ -4,7 +4,7 @@ import {designSpecies} from './world-species.mjs';
 import {designLocalNames} from './world-names.mjs';
 import {designAppearances} from './world-appearances.mjs';
 import {createIdeaGenerator} from './world-idea.mjs';
-import {groundWorld,reviewProposal} from './world-setting.mjs';
+import {groundWorld,reviewProposal,russianRoleHeading} from './world-setting.mjs';
 import {readFile,stat} from 'node:fs/promises';
 import {isAbsolute} from 'node:path';
 import {RequestError} from './access.mjs';
@@ -230,9 +230,10 @@ const meanings={
 };
 const russianStyle=[
   'Пиши живым, грамотным русским языком. Внутри названия с большой буквы только первое слово и имена собственные.',
+  russianRoleHeading,
   'Выбери несколько опор из описания игроков. Свяжи ими быт, историю мест, материалы оружия, ремёсла, колдовство и обычаи. Соблюдай одну эпоху и запреты игроков.',
   'В авторском мире объясни, как его особые законы влияют на профессии и магию. Из статей бери только полезные аналогии. Не добавляй чужие народы, божества и чужие имена.',
-  'Выбирай общие названия занятий, которые подходят героям разного пола. Для класса дай занятие, для пути — приём или школу. В hook объясни, кем здесь можно играть, откуда берётся сила или подготовка и что герой делает в игре. Конкретные действия вместо эпитетов. Не решай за человека судьбу, родство, долги и жертвы.',
+  'Выбирай общие названия занятий, которые подходят героям разного пола. Для класса дай занятие, для пути — приём или школу. В hook объясни, кто этот герой, откуда берётся сила или подготовка и что герой делает в игре. Конкретные действия вместо эпитетов. Не решай за человека судьбу, родство, долги и жертвы.',
   'Навык — действие или искусство, а не человек. Механический смысл слов важнее новизны. Не заменяй тип оружия или доспеха другим. Сохрани способ применения и стихию каждого заклинания.',
   'Не придумывай несуществующие слова. Имена героев должны быть оригинальными, подходить этому миру и отличаться друг от друга.',
 ].join(' ');
@@ -404,7 +405,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             'Write ONLY the replacement fields in the schema, no new keys. The preserve fields give the rest of each role. Do not repeat usedTitles.',
             'For NO_EXTRA_POWER or NO_FORCED_COST replace the hook with a short, concrete training or work custom from this place. Explain a possible local vocation, its lawful class source of training or power and an actual class activity. No extra power, forced obligation or compulsory bargain.',
             'For PRESERVE_EFFECT use the original rule name. A skill is an activity. Give names of one to three words using letters and spaces only.',
-            language,locale==='RU'?'Если описание недопустимо, кратко свяжи местное занятие, источник силы класса и доступное действие. Не добавляй способностей, обязательств и обещаний успеха.':'',
+            language,locale==='RU'?russianRoleHeading+' Если описание недопустимо, кратко свяжи местное занятие, источник силы класса и доступное действие. Не добавляй способностей, обязательств и обещаний успеха.':'',
           ].join(' '):guide+language+' '+style+(attempt?' Use very short names. No repeated titles.':'');
           const answer=await ask(local,fetcher,signal,instructions,plan.input,plan.schema,repair?1400:4500);
           let raw;

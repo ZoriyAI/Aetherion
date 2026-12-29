@@ -26,6 +26,7 @@ export function readySheetChoices(values,basis,view,allowed,count) {
   values.order ??= basis === 'CLERIC' ? 'PROTECTOR' : basis === 'DRUID' ? 'WARDEN' : 'NONE';
   if (!Object.hasOwn(values,'armor')) values.armor = values.classGold ? null : suggestedArmor[basis];
   values.shield ??= false;
+  if (fresh && !view.sheet && basis === 'FIGHTER' && !Object.hasOwn(values,'fightingStyle')) values.fightingStyle = 'DEFENSE';
   if (fresh && !Object.hasOwn(values,'weapon') && !values.classGold) {
     const options = view.weaponOptions ?? [];
     const option = values.dexterity > values.strength ? options.find(option => option.finesse) ?? options[0] : options[0];

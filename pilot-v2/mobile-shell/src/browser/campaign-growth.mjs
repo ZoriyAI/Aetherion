@@ -1,6 +1,8 @@
 import {scholarSkills,scholarOptionsFor} from './campaign-skill-contract.mjs';
 import {checkDevelopment} from './campaign-check-display.mjs';
 import {skills} from './campaign-words.mjs';
+import {fightingStyleInput,fightingStyleDecision} from './campaign-style-contract.mjs';
+import {growthStyleChoice} from './campaign-style.mjs';
 // ADR-0081: the server evaluates public achievements and owns every HP roll.
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join(',') === keys;
@@ -8,7 +10,8 @@ const named = value => typeof value === 'string' && Boolean(value.trim());
 export function growthInput(input) {
   if (input?.decision === 'SCHOLAR') return exact(input,'decision,skill') && scholarSkills.includes(input.skill);
   if (input?.decision === 'EXPERTISE') return exact(input,'decision,skills') && skillList(input.skills,2,2);
-  return exact(input,'decision') && ['REVIEW','FIXED','ROLL'].includes(input.decision);
+  return fightingStyleInput('GROWTH',input) && exact(input,Object.hasOwn(input ?? {},'fightingStyle') ? 'decision,fightingStyle' : 'decision')
+    && ['REVIEW','FIXED','ROLL'].includes(input.decision);
 }
 function skillList(values,min,max) {
   return Array.isArray(values) && values.length >= min && values.length <= max
@@ -21,7 +24,7 @@ function idle(view) {
 }
 export function growthDecision(view, verb, input) {
   if (verb !== 'GROWTH') return true;
-  if (!growthInput(input) || !idle(view)) return false;
+  if (!growthInput(input) || !idle(view) || !fightingStyleDecision(view,verb,input)) return false;
   if (input.decision === 'SCHOLAR') return view.growth?.mode === 'EARNED'
     && view.company?.heroes?.find(hero => hero.seat === view.seat)?.basis === 'WIZARD'
     && view.growth.scholarOptions?.includes(input.skill) === true && scholarOptionsFor(view.sheet).includes(input.skill);
@@ -124,13 +127,15 @@ function growthChoice(parent,env,g) {
   add(parent,'p',t('growthRollOffer') + ': ' + roll);
   add(parent,'p',t('growthPreserved'));
   add(parent,'p',t('growthDefer'),'hint');
+  const styleInput = growthStyleChoice(parent,env);
   const hero = env.client.view.company.heroes.find(hero => hero.seat === env.client.view.seat).character;
-  add(growthButton(env,'fixed','growthFixed','FIXED'),'span',hero + ' · +' + g.fixedGain);
-  add(growthButton(env,'roll','growthRoll','ROLL'),'span',hero + ' · ' + roll);
+  add(growthButton(env,'fixed','growthFixed','FIXED',styleInput),'span',hero + ' · +' + g.fixedGain);
+  add(growthButton(env,'roll','growthRoll','ROLL',styleInput),'span',hero + ' · ' + roll);
 }
-function growthButton({button,actions,send}, action, label, decision) {
-  const control = button(actions,label,() => send('GROWTH',{decision}));
+function growthButton({button,actions,send}, action, label, decision, styleInput = null) {
+  const control = button(actions,label,() => send('GROWTH',{decision,...(styleInput?.() ?? {})}));
   control.setAttribute('data-action','growth-' + action);
-  control.setAttribute('aria-describedby',decision === 'REVIEW' ? 'growth-record' : 'growth-hero growth-choice-help');
+  control.setAttribute('aria-describedby',decision === 'REVIEW' ? 'growth-record'
+    : 'growth-hero growth-choice-help' + (styleInput ? ' growth-fighting-style' : ''));
   return control;
 }

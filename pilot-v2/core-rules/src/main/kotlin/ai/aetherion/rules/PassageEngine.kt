@@ -57,7 +57,7 @@ class PassageEngine(private val combat: CombatEngine, pauseOnDamage: Set<ActorId
         val result = combat.respond(progress.state.copy(window = chosen), actor, version, accept)
         if (!accept) return combat.advancePassage(progress.copy(state = result))
         val trigger = Trigger(actor, progress.order.mover, progress.order.turn)
-        val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK)
+        val hit = Effect.DealDamage(option.strike, option.damageBonus, DamageBasis.ATTACK, damageDiceRule = option.damageDiceRule)
         if (sneak?.eligible(result, trigger) == true) {
             val pending = PassageSneak(trigger, sneak, hit, weaponMastery, onWeaponHit != null)
             return progress.copy(state = result, pendingSneak = pending)

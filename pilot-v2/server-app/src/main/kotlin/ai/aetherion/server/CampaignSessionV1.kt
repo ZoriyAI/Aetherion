@@ -57,7 +57,9 @@ internal data class CampaignSessionV1(
         put("answer", if (pending == null) answer else unresolvedRule(answer, plan))
         ExactRule.translation(answer)?.let { put("ruleAnswer", it) }
         put("pending", pending)
-        put("sheet", sheets[active])
+        val input = sheets[active]
+        val style = activeSheet(table, gain)?.fightingStyle
+        put("sheet", input?.let { if (style == it.fightingStyle) it else it.copy(fightingStyle = style) })
         put(
             "stats",
             activeSheet(table, gain)?.let {

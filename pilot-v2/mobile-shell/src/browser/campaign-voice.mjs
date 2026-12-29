@@ -37,7 +37,38 @@ function controls(parent, name) {
   return {box,button,status};
 }
 
-function microphone(input, audio, headers, words, valid) {
+// A similar sounding word can be mistaken for a character name. Only the player edits it.
+function reviewNames(box,input,words,valid,view,start) {
+  if (view?.phase!=='PLAY' || input.name!=='words') return;
+  const names=[...(view.company?.heroes??[]).map(hero=>hero.character),
+    ...(view.people??[view.world]).map(person=>person?.person)];
+  const text=input.value, spoken=text.slice(start).toLowerCase();
+  const choices=[];
+  for (const name of new Set(names)) {
+    if (!name || name.length>32) continue;
+    const key=name.toLowerCase();
+    let at=spoken.indexOf(key);
+    while (at>=0) {
+      const end=at+key.length;
+      if (!/[\p{L}\p{N}_’-]/u.test((spoken[at-1]??'')+(spoken[end]??''))) choices.push({name,at,end});
+      at=spoken.indexOf(key,end);
+    }
+  }
+  const buttons=choices.sort((a,b)=>a.at-b.at||b.end-a.end).slice(0,3).map(({name,at,end})=>{
+    const button=element(box,'button',words.checkName+' · '+name);
+    button.type='button';
+    button.dataset.voiceAction='check-name';
+    button.onclick=()=>{
+      if (!valid() || !input.isConnected || input.value!==text || button.hidden) return;
+      input.focus();
+      input.setSelectionRange(start+at,start+end);
+    };
+    return button;
+  });
+  if (buttons.length) input.addEventListener('input',()=>{for(const button of buttons)button.hidden=true;},{once:true});
+}
+
+function microphone(input, audio, headers, words, valid, view) {
   const {box,button,status}=controls(input.form,'record');
   input.parentElement.after(box);
   const abort=element(box,'button',words.micCancel);
@@ -61,6 +92,7 @@ function microphone(input, audio, headers, words, valid) {
       if (input.maxLength>0 && next.length>input.maxLength) return 'micLong';
       input.value=next;
       input.dispatchEvent(new Event('input',{bubbles:true}));
+      reviewNames(box,input,words,valid,view,next.length-text.length);
       return 'micReady';
     });
   };
@@ -122,7 +154,7 @@ export function tableVoice(document,host,client,state) {
     const headers={'X-Table-View':[client.gameId??'-',view?.revision??0,view?.seat??'-'].join('/'),
       'X-Speech-Locale':state.locale==='RU'?'ru-RU':'en-US'};
     for (const field of sheet.querySelectorAll('textarea[name=premise],textarea[name=words],#finale-sign-form input[name=words]')) {
-      if (mode==='local') microphone(field,audio,headers,words,valid);
+      if (mode==='local') microphone(field,audio,headers,words,valid,view);
       else {
         const hint=element(field.form,'small',words.dictation);
         hint.className='voice-note';

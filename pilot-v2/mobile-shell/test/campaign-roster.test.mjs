@@ -58,6 +58,18 @@ function canonicalSelect(ctx,seat='p1',roles=[]){
 }
 function enterNames(ctx,count=1){for(let i=1;i<=count;i++)change(named(ctx.root,'p'+i+'character'),'Player Hero '+i);}
 
+for(const locale of ['RU','EN'])test(locale+' CREATE keeps a Fighter identity separate from later sheet-style confirmation',()=>{
+  const ctx=context(locale);change(named(ctx.root,'premise'),'A world of patient craftspeople');
+  change(named(ctx.root,'count'),'3');click(ctx,'manual');enterNames(ctx,3);
+  for(const [seat,basis]of [['p1','FIGHTER'],['p2','PALADIN'],['p3','RANGER']])change(named(ctx.root,seat+'basis'),basis);
+  ctx.state.creation.p1fightingStyle='DEFENSE';
+  assert.equal(named(ctx.root,'fightingStyle'),undefined);submit(ctx);
+  assert.equal(ctx.sent.length,1);assert.equal(ctx.sent[0].verb,'CREATE');
+  assert.deepEqual(ctx.sent[0].input.heroes.map(hero=>hero.basis),['FIGHTER','PALADIN','RANGER']);
+  assert.equal(Object.hasOwn(ctx.sent[0].input,'fightingStyle'),false);
+  assert.ok(ctx.sent[0].input.heroes.every(hero=>!Object.hasOwn(hero,'fightingStyle')));
+});
+
 for(const locale of ['RU','EN'])test(`${locale} manual path exposes one canonical class select and editable default names for 1–4 seats`,()=>{
   for(const count of [1,2,3,4]){
     const ctx=context(locale);assert.equal(named(ctx.root,'p1character'),undefined);

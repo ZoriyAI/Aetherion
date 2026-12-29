@@ -103,9 +103,31 @@ async function readClip(req,limit) {
   return Buffer.concat(chunks);
 }
 
-async function forward(port,kind,locale,body,signal) {
+// These hints belong to this projection only. Never forward browser-supplied headers.
+function speechNames(view) {
+  if (view?.phase!=='PLAY') return;
+  const names=[], keys=new Set();
+  const people=view.people??[view.world];
+  const candidates=[...(view.company?.heroes??[]).map(hero=>hero.character),...people.map(row=>row?.person)];
+  let total=0;
+  for (const value of candidates) {
+    if (typeof value!=='string') continue;
+    const name=value.normalize('NFC').trim();
+    if (name.length>32 || total+name.length>128 || !/^[a-zA-Zа-яА-ЯёЁ]+(?:[ ’'-][a-zA-Zа-яА-ЯёЁ]+)*$/u.test(name)) continue;
+    const key=name.toLowerCase();
+    if (keys.has(key)) continue;
+    names.push(name);
+    keys.add(key);
+    total+=name.length;
+    if (names.length===8) break;
+  }
+  if (names.length) return Buffer.from(JSON.stringify(names)).toString('base64');
+}
+
+async function forward(port,kind,locale,body,signal,names) {
   const tts=kind==='tts';
   const headers={'Content-Type':tts?'application/json':'application/octet-stream','X-Speech-Locale':locale};
+  if (!tts && names) headers['X-Speech-Names']=names;
   const result=await fetch('http://127.0.0.1:'+port+'/'+kind,{
     method:'POST',headers,body,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(45000)]),
   });
@@ -146,7 +168,7 @@ export class CampaignVoice {
     if (!token || result.status!==200) return;
     const v=result.view, key=identify(token);
     const page={id:[result.gameId??'-',v?.revision??0,v?.seat??'-'].join('/'),
-      disabled:v?.phase==='HANDOFF',RU:russianCombatSpeech(v,sharedNarration(v,'RU')),EN:sharedNarration(v,'EN')};
+      disabled:v?.phase==='HANDOFF',names:speechNames(v),RU:russianCombatSpeech(v,sharedNarration(v,'RU')),EN:sharedNarration(v,'EN')};
     this.#pages.delete(key);
     if (this.#pages.size>=32) this.#pages.delete(this.#pages.keys().next().value);
     this.#pages.set(key,page);
@@ -180,7 +202,7 @@ export class CampaignVoice {
     this.#busy=true;
     try {
       const body=tts?JSON.stringify({text:parts[Number(index)],locale,speaker:variant==='second'?'npc':'gm'}):clip;
-      const response=await forward(this.port,tts?'tts':'stt',locale,body,signal);
+      const response=await forward(this.port,tts?'tts':'stt',locale,body,signal,page.names);
       check(this.#pages.get(key)===page,409);
       return tts?[...response,parts.length]:response;
     } finally {this.#busy=false;}

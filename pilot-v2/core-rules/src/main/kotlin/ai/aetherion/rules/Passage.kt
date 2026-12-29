@@ -17,6 +17,8 @@ data class MeleeOption(
     val alternative: MeleeOption? = null,
     val twoHandedStrike: WeaponStrike? = null,
     val martialOptions: Map<String, MeleeOption> = emptyMap(),
+    val damageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
+    val twoHandedDamageDiceRule: DamageDiceRule = DamageDiceRule.AS_ROLLED,
 ) {
     init {
         require(reach.value > 0)
@@ -42,7 +44,11 @@ data class MeleeOption(
             return this
         }
         val weapon = requireNotNull(alternative)
-        return if (twoHands) weapon.copy(strike = requireNotNull(weapon.twoHandedStrike)) else weapon
+        return if (twoHands) {
+            weapon.copy(strike = requireNotNull(weapon.twoHandedStrike), damageDiceRule = weapon.twoHandedDamageDiceRule)
+        } else {
+            weapon
+        }
     }
 
     internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {

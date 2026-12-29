@@ -35,24 +35,25 @@ internal object CampaignFreeVoice {
         val visible = data.path("recent").map { it.path("gm").path("development").asText() }
         val recent = if (context == source) visible else developments(source)
         val previous = recent + listOfNotNull(data.at("/accountFocus/development").textValue())
-        val offer = proposal(raw, data)
-        if (ready(offer)) {
-            val first = Narration(NarrationKind.valueOf(offer.kind), offer.reply, offer.development)
-            if (!authorsHero(first, group) && !copiedExchange(first, line, previous)) return first
+        val review = NarrationReview()
+        fun validate(answer: Narration) = when {
+            authorsHero(answer, group) -> NarrationIssue.HERO_ACTION
+            copiedExchange(answer, line, previous) -> NarrationIssue.REPEATED_EXCHANGE
+            else -> null
         }
+        val (first, issue) = review.inspect(raw, data, 1, ::validate)
+        if (first != null) return first
         data.put("premise", group.premise)
         data.set<ObjectNode>("consequences", trialJson.valueToTree(visible))
         keepProjectedContext(data)
+        data.put("narrationIssue", requireNotNull(issue).name)
         val second = director.propose(StoryRole.GM, data.toString())
         return modelOutput {
-            val next = proposal(second, data)
-            require(ready(next))
-            val result = Narration(NarrationKind.valueOf(next.kind), next.reply, next.development)
-            if (authorsHero(result, group)) {
+            val (result, rejected) = review.inspect(second, data, 2, ::validate)
+            if (rejected == NarrationIssue.HERO_ACTION) {
                 requireNotNull(CompanionSpeech.clarify(group, line))
             } else {
-                require(!copiedExchange(result, line, previous))
-                result
+                requireNotNull(result)
             }
         }
     }
@@ -72,24 +73,6 @@ internal object CampaignFreeVoice {
         if (settled || data.path("recent").isEmpty) data.remove("recent")
         data.put("worldResponseOnly", true)
         if (data.has("accountFocus")) data.remove(listOf("consequences", "continuity"))
-    }
-
-    // A mixed outcome (e.g. RULE plus an agreement) must be resolved before the check planner sees it.
-    private fun ready(offer: SceneOffer): Boolean {
-        if (!offer.reply.isPublicLine()) return false
-        if (offer.kind == "SCENE") return offer.development.isPublicLine()
-        // ANSWER belongs to QUESTION. Suspending a FREE observation on it strands the next player's turn.
-        return offer.kind in setOf("ASK", "RULE") && offer.development.isEmpty()
-    }
-
-    // A reminder may vary the resident's voice, but its recorded terms come from the public source verbatim.
-    private fun proposal(raw: String, data: ObjectNode): SceneOffer {
-        val offer = decodeStory(raw, SceneOffer::class.java)
-        if (!data.path("resumeAccount").asBoolean()) return offer
-        require(offer.development.isEmpty())
-        if (offer.kind == "ASK") return offer
-        require(offer.kind == "SCENE")
-        return offer.copy(development = data.required("accountFocus").required("development").textValue())
     }
 
     private fun developments(source: String) = trialJson.readTree(source).path("recent").map { it.at("/gm/development").asText() }

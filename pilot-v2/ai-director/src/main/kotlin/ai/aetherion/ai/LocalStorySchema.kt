@@ -93,6 +93,7 @@ internal object LocalStorySchema {
     }
 
     private fun questionChoices(field: String, data: JsonNode): List<String>? {
+        if (data.path("answerOnly").asBoolean()) return if (field == "kind") listOf("ANSWER") else QUESTION_ENUMS[field]
         if (data.has("articleKeys")) {
             return when (field) {
                 "kind" -> listOf("ANSWER")

@@ -42,6 +42,42 @@ function fixture({locale='RU',mode='dictation',stored=new Map()}={}) {
   return {voice,client,state,document,sheet,host,requests,sources,events,stored,reset,find,button,timers};
 }
 
+for(const locale of ['RU','EN'])test(locale+' a player can select a recognized public name for correction without resending or touching prior text',async()=>{
+  const f=fixture({mode:'local',locale});
+  const hero=locale==='RU'?'Ольха':'Iris',known=locale==='RU'?'Мая':'Robin';
+  const before='🗺 '+hero;
+  const phrase=(locale==='RU'?'Если позовёт ':'If called by ')+hero.toLowerCase()+', '+known+'! '+known+'a Private';
+  const input=f.find('textarea'),changes=[],selections=[];
+  Object.assign(input,{isConnected:true,name:'words',value:before,maxLength:400,dispatchEvent:e=>changes.push(e.type),
+    addEventListener:(event,fn)=>{input[event]=fn;},focus(){this.active=true;},setSelectionRange:(a,b)=>selections.push([a,b])});
+  f.client.view={phase:'PLAY',seat:'p1',revision:3,company:{heroes:[{character:hero,player:'Private'}]},people:[{person:known}]};
+  class Recorder {
+    start(){this.state='recording';}
+    stop(){this.state='inactive';this.ondataavailable({data:new Blob(['clip'])});this.onstop();}
+  }
+  Object.assign(f.host,{MediaRecorder:Recorder,isSecureContext:true,Blob,navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[]})}},
+    fetch:async(url)=>{f.requests.push(url);return Response.json({text:phrase});}});
+  f.voice.mount();
+  const record=walk(f.sheet).find(x=>x.dataset?.voiceAction==='record');
+  record.onclick();await new Promise(setImmediate);record.onclick();await new Promise(setImmediate);
+  const buttons=walk(f.sheet).filter(x=>x.dataset?.voiceAction==='check-name');
+  assert.equal(buttons.length,2);
+  assert.equal(buttons[0].type,'button');
+  assert.equal(input.value,before+' '+phrase);
+  assert.ok(buttons[0].textContent.includes(hero));
+  buttons[0].onclick();
+  const at=input.value.indexOf(hero.toLowerCase());
+  assert.ok(input.active);
+  assert.deepEqual(selections,[[at,at+hero.length]]);
+  f.client.view={phase:'HANDOFF'};
+  buttons[1].onclick();
+  assert.equal(selections.length,1);
+  input.value=before;input.input();
+  assert.ok(buttons.every(x=>x.hidden));
+  assert.deepEqual(changes,['input']);
+  assert.deepEqual(f.requests,['/api/voice/stt']);
+});
+
 for (const locale of ['RU','EN']) test(`${locale} entry sample preserves keyboard dictation and selected voice in ordinary scenes`,async()=>{
   const f=fixture({locale}),words=voiceWords[locale];f.voice.mount();
   assert.equal(f.sheet.children[1].className,'voice-controls');

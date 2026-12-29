@@ -63,6 +63,7 @@ internal class CampaignNarrationBoundaryTest : AccountReviewFixture() {
         firstOffer = SceneOffer("SCENE", rejected, "Пропущенное событие.")
         val answer = say(cue)["answer"] as Narration
         assertEquals("Кивок.", answer.reply)
+        assertEquals("REPLY_LIMIT", requests.last().second.path("narrationIssue").asText())
         assertEquals(2, requests.count { it.first == "GM" })
         assertFalse(requests.last().second.toString().contains(rejected))
         assertEquals(answer, saved().base.story.history.single().gm)
@@ -84,6 +85,7 @@ internal class CampaignNarrationBoundaryTest : AccountReviewFixture() {
         scene = "я".repeat(601)
         firstOffer = SceneOffer("SCENE", "Кивок.", scene)
         assertThrows(StorageFailure.Unavailable::class.java) { say(cue) }
+        assertEquals("DEVELOPMENT_LIMIT", requests.last().second.path("narrationIssue").asText())
         assertEquals(2, requests.count { it.first == "GM" })
         assertEquals(before, saved())
     }
@@ -94,6 +96,7 @@ internal class CampaignNarrationBoundaryTest : AccountReviewFixture() {
         assertEquals(scene, (say("Жду его ответа.")["answer"] as Narration).development)
         assertEquals(2, requests.count { it.first == "GM" })
         assertTrue(requests.last().second.path("worldResponseOnly").asBoolean())
+        assertEquals("HERO_ACTION", requests.last().second.path("narrationIssue").asText())
         assertFalse(saved().base.story.history.toString().contains("Свидетель заперт"))
     }
 }

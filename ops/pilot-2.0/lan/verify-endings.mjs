@@ -1,5 +1,6 @@
-import {manualRoster,createWorldButton,unusedPort} from './verify-character-controls.mjs';
-// Real Chrome -> isolated LAN HTTP -> packaged JVM -> SQLite, ADR-0079.
+import {unusedPort} from './verify-character-controls.mjs';
+import {chooseEndingHeroes,endingWorldResponse} from './verify-ending-world.mjs';
+// Chromium or WebKit -> isolated LAN HTTP -> packaged JVM -> SQLite, ADR-0079.
 // Players and storyteller are SCRIPTED; no live-AI, physical-phone or human acceptance claim.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -16,6 +17,11 @@ import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview} from './campaign-probe.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 const [distribution,output,nic,checksum]=process.argv.slice(2);
+const engine=process.env.PILOT_BROWSER_ENGINE??'chromium';
+const locales=process.env.PILOT_ENDING_LOCALE?[process.env.PILOT_ENDING_LOCALE]:['RU','EN'];
+const tableSizes=process.env.PILOT_ENDING_SEATS?[Number(process.env.PILOT_ENDING_SEATS)]:[2,1,3,4];
+assert.ok(locales.every(locale=>['RU','EN'].includes(locale))&&tableSizes.every(count=>[1,2,3,4].includes(count)),'Invalid isolated ending case');
+assert.ok(['chromium','webkit'].includes(engine),'Choose chromium or webkit');
 assert.ok(distribution&&output&&nic&&/^[a-f0-9]{64}$/.test(checksum??''),
   'Usage: node verify-endings.mjs <distribution> <NEW evidence directory> <private NIC> <JAR SHA256>');
 assert.ok(process.env.PLAYWRIGHT_MODULE,'Set PLAYWRIGHT_MODULE');
@@ -51,8 +57,10 @@ const model=createServer(async(req,res)=>{
   try {
     assert.equal(req.url,'/v1/chat/completions');const chunks=[];for await(const chunk of req) chunks.push(chunk);
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));calls++;
-    const response=modelFixture(input),story=storytellers[language];
+    const world=input.response_format.json_schema.name==='world_ideas';
+    const response=world?endingWorldResponse(input,language):modelFixture(input),story=storytellers[language];
     if (response.place) response.place=story.place;
+    if(input.response_format.json_schema.name==='ARCHITECT'&&language==='EN')Object.assign(response,{person:'Keeper',need:'Keep the lighthouse open',central:'Check harbour signals',side:'Deliver a letter to the keeper'});
     if (response.kind==='SCENE') Object.assign(response,{reply:story.reply,development:story.change});
     res.writeHead(200,{'Content-Type':'application/json'});
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(response)}}]}));
@@ -62,14 +70,14 @@ model.listen(await unusedPort('127.0.0.1'),'127.0.0.1');await once(model,'listen
 const port=await unusedPort(address),origin=`http://${address}:${port}`;
 const env={PATH:process.env.PATH,HOME:process.env.HOME,...(process.env.JAVA_HOME?{JAVA_HOME:process.env.JAVA_HOME}:{}),
   AETHERION_CAMPAIGN:'1',AETHERION_PREVIEW_PORT:String(port),AETHERION_AI_PORT:String(model.address().port),
-  AETHERION_AI_MODEL:'campaign-http-contract',AETHERION_RECALL:'0'};
+  AETHERION_AI_MODEL:'campaign-http-contract',AETHERION_RECALL:'0',AETHERION_WORLD_SOURCES:'off'};
 const start=async()=>{server=await startPreview(process.execPath,[launcher,home,join(root,'samples'),nic,checksum],env,origin,join(root,'server.log'));};
 const button=(s,key)=>s.page.getByRole('button',{name:s.t[key],exact:true});
 const control=(s,name)=>s.page.locator(`[data-action="${name}"]`);
 async function command(s,verb,action) {
   current=s.name+':'+verb;
   const waiting=s.page.waitForResponse(r=>r.url()===origin+'/api/campaign'&&(r.request().postDataJSON().verb??'RESUME')===verb);
-  await action();const response=await waiting,body=await response.json();
+  const [,response]=await Promise.all([action(),waiting]),body=await response.json();
   assert.equal(response.status(),200,JSON.stringify(body));assert.equal(body.status,200,JSON.stringify(body));
   assert.equal(response.headers()['cache-control'],'no-store');await s.page.locator('#stage[aria-busy="false"]').waitFor();
   s.reply=body;s.view=body.view;s.gameId=body.gameId;s.lastCommand=response.request().postDataJSON();
@@ -120,12 +128,12 @@ async function fresh(locale,count) {
   const viewport=locale==='RU'?{width:390,height:844}:{width:412,height:915};
   const context=await browser.newContext({viewport,isMobile:true,hasTouch:true}),page=await context.newPage();page.setDefaultTimeout(30000);track(page);
   const seats=Array.from({length:count},(_,i)=>'p'+(i+1));
-  const s={name:(count===1?'solo':'four')+'-'+locale,locale,viewport,context,page,seats,t:words[locale],commands:[],errors:[],handoffs:0,screenshots:[]};
+  const s={name:['solo','two','three','four'][count-1]+'-'+locale,locale,viewport,context,page,seats,t:words[locale],commands:[],errors:[],handoffs:0,screenshots:[]};
   page.on('pageerror',error=>s.errors.push(error.message));sessions.push(s);
   await command(s,'RESUME',()=>page.goto(origin+'/'));if(locale==='EN') await page.locator('#lang').click();
-  await page.locator('[name=premise]').fill('A fictional table chooses its own ending');
-  await manualRoster(page,locale,seats.map((seat,index)=>({seat,character:storytellers[locale].names[index],basis:'FIGHTER'})));
-  await command(s,'CREATE',()=>createWorldButton(page,locale).click());await click(s,'ACCEPT','accept');assert.notEqual(s.view.canFinish,true);
+  const world=await chooseEndingHeroes(page,locale,seats,storytellers[locale].names,label=>snapshot(s,label));
+  await save(s.name+'-architect.json',world.events.at(-1).result);s.architectStages=world.events.flatMap(event=>event.stage?[event.stage]:[]);
+  await command(s,'CREATE',()=>world.submit.click());await click(s,'ACCEPT','accept');assert.notEqual(s.view.canFinish,true);
   assert.equal(await control(s,'finish').count(),0);
   await page.locator('[name=words]').fill(storytellers[locale].line);await button(s,'review').click();
   await click(s,'SPEAK','confirm');assert.equal(s.view.phase,'PLAY');assert.equal(s.view.canFinish,true);assert.ok(s.view.recent.length);
@@ -177,7 +185,7 @@ async function round(s,stage) {
 }
 async function play(s) {
   const count=calls;
-  if(s.seats.length===4) await decline(s);
+  if(s.seats.length>1) await decline(s);
   await vote(s,'finish');await finale(s,'CLOSE',[]);assert.deepEqual(s.lastCommand.input,{decision:'PROPOSE'});
   await snapshot(s,'proposed');await round(s,'CLOSE');
   const closed=structuredClone(s.reply),payload=structuredClone(s.lastCommand);
@@ -213,20 +221,23 @@ async function artifactIdentity() {
 }
 try {
   const artifacts=await artifactIdentity();await save('artifacts.json',artifacts);await start();
-  const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE);
-  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});
-  for(const locale of ['RU','EN']) for(const count of [4,1]) {
+  const launcherType=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)[engine];
+  const executablePath=process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  browser=await launcherType.launch(engine==='webkit'?{headless:true,executablePath}:
+    {headless:true,executablePath:executablePath||'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});
+  for(const locale of locales) for(const count of tableSizes) {
     const s=await fresh(locale,count);await play(s);assert.deepEqual(s.errors,[]);
-    results.push({locale,viewport:s.viewport,seats:count,gameId:s.gameId,commands:s.commands,handoffs:s.handoffs,screenshots:s.screenshots,errors:s.errors});
+    results.push({locale,viewport:s.viewport,seats:count,gameId:s.gameId,commands:s.commands,handoffs:s.handoffs,screenshots:s.screenshots,errors:s.errors,architectStages:s.architectStages});
     await save(s.name+'-result.json',results.at(-1));await s.context.close();console.log('PASS '+s.name);
   }
   assert.deepEqual(providerErrors,[]);assert.deepEqual(await artifactIdentity(),artifacts);
   const stored=sqliteReadback();assert.equal(stored.length,results.length);
   for(const game of stored) assert.ok(game.events.some(event=>event[3]==='FINALE'));
   await save('sqlite-final.json',stored);
-  await save('result.json',{status:'PASS',boundary:'Real Chrome LAN HTTP JVM SQLite; SCRIPTED players and storyteller',results,modelCalls:calls,
-    restart:true,decline:true,unanimousClose:true,unanimousReopen:true,soloSeparateConsent:true,opaqueHandoff:true,liveAi:false,physicalPhone:false,humanAcceptance:false});
+  await save('result.json',{status:'PASS',engine,boundary:'LAN HTTP JVM SQLite with SCRIPTED players and storyteller',results,modelCalls:calls,
+    visibleArchitectBeforeHeroes:true,provider:'complete scripted world and storyteller',restart:true,decline:true,unanimousClose:true,unanimousReopen:true,soloSeparateConsent:true,opaqueHandoff:true,liveAi:false,physicalPhone:false,humanAcceptance:false});
 } catch(error) {
+  const active=sessions.at(-1);if(active&&!active.page.isClosed())await active.page.screenshot({path:join(root,'failure.png'),fullPage:true});
   await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors,network,pageErrors:sessions.at(-1)?.errors,lastView:sessions.at(-1)?.view});
   console.error(current,error);process.exitCode=1;
 } finally {await browser?.close();await stopPreview(server);await new Promise(resolve=>model.close(resolve));}

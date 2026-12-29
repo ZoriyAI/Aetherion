@@ -102,6 +102,48 @@ test('voice is bound to a known browser, seat and revision before processing any
   await reject(request('sample','stt'),409);
 });
 
+test('Whisper only receives bounded current public character names from the server, never from a browser',async t=>{
+  const seen=[];
+  const worker=createServer(async(req,res)=>{
+    for await (const _ of req) { /* read the test audio */ }
+    const names=req.headers['x-speech-names'];
+    seen.push(names ? JSON.parse(Buffer.from(names,'base64').toString('utf8')) : null);
+    if(req.url==='/tts') {
+      const clip=Buffer.alloc(68);
+      clip.write('RIFF');clip.write('WAVE',8);
+      res.setHeader('content-type','audio/wav');
+      res.end(clip);
+    } else res.end(JSON.stringify({text:'Альха',local:true}));
+  });
+  worker.listen(0,'127.0.0.1');
+  await once(worker,'listening');
+  t.after(()=>{worker.close();worker.closeAllConnections();});
+  const bridge=new CampaignVoice(worker.address().port);
+  const stt=()=>bridge.request(token,request('sound','stt',{'x-speech-names':'invalid'}),new AbortController().signal);
+  const company={heroes:[{character:'Ольха',player:'Private'},{character:'Ерофей'}]};
+  const people=[{person:'Злата',need:'Secret'},{person:'ольха'},{person:'Плохой\nввод'},{person:"De-La O'Neil"}];
+  const current={...view,company,people,world:{person:'Старое'},lastHire:{provider:'Secret'}};
+  bridge.observe(token,{...envelope,view:current});
+  assert.equal(JSON.parse((await stt())[0]).text,'Альха');
+  assert.deepEqual(seen.pop(),['Ольха','Ерофей','Злата',"De-La O'Neil"]);
+  await bridge.request(token,request(),new AbortController().signal);
+  assert.equal(seen.pop(),null);
+  for(const phase of ['DRAFT','SETUP']) {
+    bridge.observe(token,{...envelope,view:{...current,phase}});
+    await stt();assert.equal(seen.pop(),null);
+  }
+  bridge.observe(token,{...envelope,view:{...view,world:{person:'Лия'}}});
+  await stt();assert.deepEqual(seen.pop(),['Лия']);
+  bridge.observe(token,{...envelope,view:{...current,company:null,people:[]}});
+  await stt();assert.equal(seen.pop(),null);
+  for(const length of [5,31]) {
+    const people=Array.from('ABCDEFGHIJKL',ch=>({person:ch.repeat(length)}));
+    bridge.observe(token,{...envelope,view:{...view,people}});
+    await stt();const hints=seen.pop();
+    assert.deepEqual(hints,people.slice(0,length===5?8:4).map(row=>row.person));
+  }
+});
+
 test('the loopback worker receives only public words, and a late transcript dies at handoff',async t=>{
   let release,requested;
   const wait=new Promise(resolve=>{release=resolve;});

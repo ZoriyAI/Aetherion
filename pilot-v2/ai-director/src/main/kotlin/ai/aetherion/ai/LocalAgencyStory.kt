@@ -4,7 +4,22 @@ import com.fasterxml.jackson.databind.JsonNode
 
 /** Narration policy for an unforeseen proposal; mechanical interpretation keeps its own authority. */
 internal object LocalAgencyStory {
-    fun task(data: JsonNode): String = if (data.path("worldResponseOnly").asBoolean()) REPAIR + FREE else FREE
+    fun task(data: JsonNode): String {
+        if (!data.path("worldResponseOnly").asBoolean()) return FREE
+        val correction = when (data.path("narrationIssue").asText()) {
+            "REPLY_LIMIT", "REPLY_FORMAT" -> "Дай в reply не более 35 слов, одной строкой. "
+            "DEVELOPMENT_LIMIT", "DEVELOPMENT_FORMAT" ->
+                "Для новой сцены в development нужна одна короткая фраза, без переноса строки. "
+            "HERO_ACTION" ->
+                "Житель сам отвечает за себя. Исключи из обоих полей все имена героев. Напиши результат с точки зрения " +
+                    "наблюдаемого объекта. В development ровно одно простое предложение до 12 слов. Подлежащее — предмет, " +
+                    "явление или житель, сказуемое — его реакция. Не используй обороты «когда», «после того как» и пересказ причины. "
+            "REPEATED_EXCHANGE" -> "Отреагируй на последнее действие. Не копируй реплику игрока и прежнее следствие. "
+            "MIXED_OFFER" -> "Оставь только один исход. При ASK и RULE поле development пусто. "
+            else -> ""
+        }
+        return correction + REPAIR + FREE
+    }
 
     fun instruction(role: StoryRole, data: JsonNode): String {
         if (!LocalJourneyStory.freeScene(role, data)) return ""
@@ -18,6 +33,7 @@ internal object LocalAgencyStory {
 
     private val FREE = """
         Ты ведущий настольной игры. Только current.words происходит сейчас. Играй за мир и его жителей.
+        Напиши в reply до 65 слов, одной строкой. Выбери одну живую деталь, на которую игрок сможет отреагировать.
         Когда герой что-то осматривает, опиши наблюдаемое. Не повторяй его заявку от первого лица.
         Отвечай прямой речью только за присутствующего жителя, к которому обратились в current.words.
         При смене занятия покажи, что происходит с предметом внимания. Связывай его с прежним делом лишь по известной причине.
@@ -42,7 +58,11 @@ internal object LocalAgencyStory {
     private val GUIDE = """
 
         Пиши на языке group.worldTerms.locale. Не повторяй слова и имя героя. Начни reply с наблюдаемой детали места или реакции жителя.
-        Для SCENE заполни оба поля, development начни с новой перемены вокруг. Для RULE и ASK оставь development пустым.
+        Для SCENE заполни оба поля. В development дай одно короткое предложение о результате. Начни его с предмета, явления или жителя, который реагирует.
+        Не пересказывай поступок героя даже как причину. Его заявка уже записана.
+        Если известные условия уже выполнены, дай ясный итог. Не продлевай дело новой тайной, уликой или посыльным без причины.
+        Уважай отказ и смену занятия. Для препятствия нужна установленная причина. Решение закончить партию остаётся у игроков.
+        Для RULE и ASK оставь development пустым.
         Мирное наблюдение, тихий жест или вопрос персонажу — тоже SCENE. Не вводи опасность ради перемены.
         Имена из group.heroes принадлежат игрокам. Не приписывай герою действие или согласие.
         Обращение к спутнику оставь без ответа за него. Отдельно разбери заявленное самим игроком действие.

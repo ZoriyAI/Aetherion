@@ -28,8 +28,9 @@ internal class CampaignWeaponsCatalogTest {
         assertEquals(19, options.size)
         assertEquals(19, options.map { it["id"] }.distinct().size)
         val fighter = sheet(ClassBasis.FIGHTER)
+        val freeHand = characterInput(ClassBasis.FIGHTER).copy(shield = false).build(hero(ClassBasis.FIGHTER))
         options.forEach { option ->
-            assertEquals(setOf("id", "finesse"), option.keys)
+            assertEquals(setOf("id", "finesse", "versatile"), option.keys)
             val id = option.getValue("id") as String
             val facts = requireNotNull(catalog.findRecord(BlueprintId(id))?.facts?.equipment?.weapon)
             val resolved = weapons.resolve(fighter, id, "STR")
@@ -39,6 +40,9 @@ internal class CampaignWeaponsCatalogTest {
             assertEquals(facts.fixedDamage, resolved.strike.fixed)
             assertEquals(facts.damageType, resolved.strike.type)
             assertEquals(WeaponProperty.FINESSE in facts.properties, option["finesse"])
+            assertEquals(WeaponProperty.VERSATILE in facts.properties, option["versatile"])
+            assertEquals(weapons.resolve(freeHand, id, "STR").twoHandedStrike != null, option["versatile"])
+            assertEquals(null, resolved.twoHandedStrike)
             assertFalse(facts.ranged)
             assertFalse(WeaponProperty.REACH in facts.properties)
             assertEquals(1, facts.handsRequired.value)

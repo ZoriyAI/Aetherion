@@ -146,15 +146,23 @@ internal fun CampaignSessionV2.prepareGrowth(
     if (decision == "EXPERTISE") {
         return prepareBardExpertise(cmd, engine, ledger)
     }
-    cmd.fields("decision")
     if (decision == "REVIEW") {
+        cmd.fields("decision")
         require(mode == GrowthMode.REVIEW)
         val next = ledger.review(this, director)
         return { copy(growth = next) }
     }
     require(mode == GrowthMode.CHOOSE && decision in setOf("FIXED", "ROLL"))
     val sheet = sheet(engine.armorTable)
-    return { ledger.apply(this, sheet, LevelGain.award(sheet, decision == "ROLL", dice)) }
+    val style = cmd.growthStyle(sheet.basis)
+    return { ledger.apply(this, sheet, LevelGain.award(sheet, decision == "ROLL", dice).copy(fightingStyle = style)) }
+}
+
+private fun CampaignCommand.growthStyle(basis: ClassBasis): FightingStyle? {
+    if (input.has("fightingStyle")) fields("decision", "fightingStyle") else fields("decision")
+    val style = input.get("fightingStyle")?.let { FightingStyle.valueOf(it.text()) }
+    require(style == null || basis in fightingStyleClasses)
+    return style
 }
 
 private fun CampaignSessionV2.prepareBardExpertise(
