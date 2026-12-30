@@ -138,6 +138,12 @@ internal data class BattleOutcome(
     val frame: CampaignBattleFrame,
 )
 
+/** A recorded order must consume only the dice admitted when it was committed. */
+internal enum class BattleResolutionRules(val allowsPotentCantrip: Boolean) {
+    PREVIOUS(false),
+    CURRENT(true),
+}
+
 internal data class CampaignBattleFrame(
     val state: CombatState,
     val order: TurnOrder,
@@ -161,6 +167,8 @@ internal data class CampaignBattleFrame(
     val rebuke: RebukeOffer? = null,
     val rebukeResult: RebukeResult? = null,
     val pendingBeams: PendingSpellBeams? = null,
+    val resolutionRules: BattleResolutionRules = BattleResolutionRules.CURRENT,
+    val potentCantrip: Boolean = false,
 ) {
     val reacting get() = rebuke != null || state.window != null
     val next

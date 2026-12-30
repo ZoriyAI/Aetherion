@@ -151,6 +151,7 @@ docs/pilot-2.0/ARCHITECT-REVIEW-v2.0.0-dev.4-RU.md,"История выпуск�
 docs/pilot-2.0/ARCHITECT-REVIEW-v2.0.0-dev.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/ARCHITECT-TABLETOP-READINESS-9df4f13-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-2-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/GEMINI-DEV20-28-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-4-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-5-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-6-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -165,6 +166,7 @@ docs/pilot-2.0/GROK-REVIEW-dev.6-RU.md,"История выпусков, исс�
 docs/pilot-2.0/GROK-REVIEW-dev.7-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GROK-REVIEW-dev.8-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GROK-REVIEW-dev.9-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/KIMI-DEV20-29-PACKAGES-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/LAUNCH-dev.10-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/LAUNCH-dev.11-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/LAUNCH-dev.12-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -210,6 +212,7 @@ docs/pilot-2.0/STATUS-dev.20.25-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.26-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.27-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.28-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.29-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -951,6 +954,7 @@ ops/pilot-2.0/lan/launch.css,Запуск и проверка доступа п�
 ops/pilot-2.0/lan/local-model-recovery.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/local-model-recovery.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/messages.json,Запуск и проверка доступа по домашней сети · данные
+ops/pilot-2.0/lan/model-recovery-log.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/operator-log.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/operator-log.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/preview-security.test.mjs,Запуск и проверка доступа по домашней сети · тест
@@ -1012,6 +1016,7 @@ ops/pilot-2.0/lan/world-quality.mjs,Запуск и проверка досту�
 ops/pilot-2.0/lan/world-research.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/world-research.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/world-setting.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/world-society-repair.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/world-species.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/world-variety.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/world-variety.test.mjs,Запуск и проверка доступа по домашней сети · тест
@@ -1666,6 +1671,8 @@ pilot-v2/docs/adr/ADR-0144-gm-commission-planning.md,Решение по арх�
 pilot-v2/docs/adr/ADR-0145-local-model-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0146-advisory-optimization.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0147-vitality-ownership.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0148-campaign-damage-history.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0149-society-and-private-drafts.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2020,6 +2027,7 @@ pilot-v2/mobile-shell/test/campaign-parley-mind.test.mjs,Клиент общег
 pilot-v2/mobile-shell/test/campaign-parley.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-people-cure-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-people-cure.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-potent-voice.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-prompt-locale.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-purchase-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-purchase.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2208,6 +2216,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/Characte
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/CharacterSheetSkills.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/StandardArray.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/ChampionFeature.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/EvokerFeature.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/FightingStyle.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/FightingStyleJson.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/HeroIdentity.kt,Сервер кампаний и обработка игровых команд
@@ -2656,9 +2665,12 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCu
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureHeaderAdmissionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureRuntimeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureSpeechGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignDamageHistoryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignElementalCantripReplayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignMagicMissileSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignMagicMissileTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignPotentCantripSaveTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignPotentCantripTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignSpellAdmissionDiagnosticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignSpellSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CastingArithmeticTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2668,6 +2680,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/FifthLevel
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/HealingCastingTimeGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/HellishRebukeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/LifeHealingSourceTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/MissedAttackDamageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/PartyBattleActionsCureTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/ReviewedHealingHeaderAdmissionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/SkippedCantripTurnTest.kt,Сервер кампаний и обработка игровых команд · тест

@@ -32,7 +32,9 @@ function statusCause(status) {
   if (status >= 400 && status < 500) return 'INVALID_INPUT';
   return status >= 500 ? 'UNKNOWN' : 'NONE';
 }
-export function operatorLog(level, component, stage, cause, outcome, status, attempt) {
+const societyField=/^(?:setting|world|era|sources|principles(?:\.[0-3])?|peoples(?:\.[0-5])?|(?:origins|communities)(?:\.[0-5](?:\.(?:people|life|example|background|id))?)?)$/u;
+const societyReasons=new Set(['TEXT','LANGUAGE','COUNT','DUPLICATE','SHAPE','REFERENCE','BACKGROUND']);
+export function operatorLog(level, component, stage, cause, outcome, status, attempt, issue) {
   // A broken console must not change a committed result or interrupt cleanup.
   try {
     if (!['INFO','WARN','ERROR'].includes(level) || !components.has(component) || !stages.has(stage) ||
@@ -40,6 +42,11 @@ export function operatorLog(level, component, stage, cause, outcome, status, att
     const row = {time:new Date().toISOString(),component,stage,cause,outcome};
     if (Number.isInteger(status) && status >= 100 && status <= 599) row.status = status;
     if (Number.isInteger(attempt) && attempt >= 1 && attempt <= 2) row.attempt = attempt;
+    if(component==='ARCHITECT' && stage==='SOCIETY' && typeof issue?.field==='string' &&
+        societyField.test(issue.field) && societyReasons.has(issue.reason)) {
+      row.field=issue.field;
+      row.reason=issue.reason;
+    }
     console.error(level+' OPERATOR '+JSON.stringify(row));
   } catch { /* Observability is best effort; the operation's result remains authoritative. */ }
 }
@@ -141,7 +148,13 @@ export function reportCampaign(stderr, env) {
   const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
   for (const issue of recallDiagnostics(stderr)) operatorDiagnostic('WARN',issue);
   for (const line of stderr.split(/\r?\n/u)) {
-    if (failure.test(line)) operatorDiagnostic('ERROR',line);
+    // ADR-0145: rebuild only the JVM's closed recovery event, never logger context or suffixes.
+    const recovery = /^(?:(?:INFO|WARNING|SEVERE): )?component=model_transport stage=recovery reason=(WAITING|RETRYING|RECOVERED|UNAVAILABLE|CANCELLED)$/u.exec(line);
+    if (recovery) {
+      const reason = recovery[1];
+      operatorDiagnostic(reason === 'WAITING' ? 'WARN' : reason === 'UNAVAILABLE' ? 'ERROR' : 'INFO',
+        'component=model_transport stage=recovery reason=' + reason);
+    } else if (failure.test(line)) operatorDiagnostic('ERROR',line);
     else reportOptimizer(line,env.AETHERION_STORY_METRICS==='1');
   }
   for (const sample of campaignMetrics(stderr)) {

@@ -70,12 +70,12 @@ for(const locale of ['RU','EN']) {
     for(const view of invalid)assert.equal(actionSpeech(view,locale),'');
   });
 
-  test(locale+' combat speech retains public results and does not convert a miss or save into damage',()=>{
+  test(locale+' combat speech retains public results and preserves damage independently of miss and save outcomes',()=>{
     const prefix=language[locale].name+'. '+language[locale].text;
     const cases=[
       ['spell:fire-bolt',{hit:true,damage:7},locale==='RU'?' Урон — 7.':' Damage — 7.'],
-      ['weapon:longsword',{hit:false,damage:7},locale==='RU'?' Промах.':' A miss.'],
-      ['spell:sacred-flame',{spellSave:{success:true},damage:7},locale==='RU'?' Цель прошла спасбросок.':' The target made the save.'],
+      ['weapon:longsword',{hit:false,damage:7},locale==='RU'?' Промах. Урон — 7.':' A miss. Damage — 7.'],
+      ['spell:sacred-flame',{spellSave:{success:true},potentCantrip:true,damage:7},locale==='RU'?' Цель прошла спасбросок. «Мощный заговор» наносит половину урона без дополнительных эффектов. Итоговый урон — 7.':' The target made the save. Potent Cantrip deals half damage with no additional effects. Final damage — 7.'],
       ['spell:healing-word',{healed:4},locale==='RU'?' Восстановлено хитов — 4.':' Hit points restored — 4.'],
       ['spell:cure-wounds',{healed:0},locale==='RU'?' Восстановлено хитов — 0.':' Hit points restored — 0.'],
       ['spell:fire-bolt',{damage:null},''],
@@ -165,4 +165,23 @@ for(const locale of ['RU','EN'])test(locale+' reaction speech reads only its res
   {success:true,automaticFailure:false,damage:1.5},{success:'true',automaticFailure:false,damage:7}]){
   assert.equal(actionSpeech({...base,battle:{...base.battle,rebukeResult}},locale),prefix);
  }
+});
+
+for(const locale of ['RU','EN']) test(locale+' Potent Cantrip speech reports miss damage without inventing additional effects',()=>{
+  for(const key of ['spell:fire-bolt','spell:ray-of-frost','spell:shocking-grasp','spell:poison-spray']) {
+    const view={...viewFor(locale,key),battle:{hit:false,damage:3,potentCantrip:true,spellRiders:[],dice:[1,7]}};
+    const before=structuredClone(view),speech=actionSpeech(view,locale);
+    assert.ok(speech.endsWith(locale==='RU'?' Промах. «Мощный заговор» наносит половину урона без дополнительных эффектов. Итоговый урон — 3.':' A miss. Potent Cantrip deals half damage with no additional effects. Final damage — 3.'));
+    assert.doesNotMatch(speech,/Speed|Opportunity|Скорость|провоцирован|\b7\b/);
+    assert.deepEqual(view,before);
+  }
+});
+for(const locale of ['RU','EN']) test(locale+' Evoker advancement explains Potent Cantrip from level 3',()=>{
+  const help=words[locale].growthSubclassEVOKERHelp;
+  assert.match(help,locale==='RU'?/3-го уровня/:/level 3/);
+  assert.match(help,locale==='RU'?/половин/:/half/);
+  assert.match(help,locale==='RU'?/промах/:/miss/);
+  assert.match(help,locale==='RU'?/успешн.*спасброс/:/successful.*sav/);
+  assert.match(help,locale==='RU'?/без.*дополнительн.*эффект/:/no.*additional.*effect/);
+  assert.doesNotMatch(help,/not applied|пока не применяются/);
 });

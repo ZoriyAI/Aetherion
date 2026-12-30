@@ -58,7 +58,10 @@ test('only emitted combat totals change; names, private dice and success/miss pr
     ['spell:healing-word',{healed:0},'Восстановлено хитов — ноль.'],
     ['spell:sacred-flame',{damage:9},'Урон — девять.'],
     ['spell:sacred-flame',{spellSave:{success:true},damage:9},'Цель прошла спасбросок.'],
-    ['weapon:longsword',{hit:false,damage:9},'Промах.'],
+    ['weapon:longsword',{hit:false,damage:0},'Промах.'],
+    ['weapon:greatsword',{hit:false,damage:3},'Промах. Урон — три.'],
+    ['spell:ray-of-frost',{hit:false,damage:3,potentCantrip:true},'Итоговый урон — три.'],
+    ['spell:sacred-flame',{spellSave:{success:true},damage:0,potentCantrip:true},'Итоговый урон — ноль.'],
   ]) {
     const view=actionView(term,battle),before=structuredClone(view);
     const sent=await spoken(t,view);

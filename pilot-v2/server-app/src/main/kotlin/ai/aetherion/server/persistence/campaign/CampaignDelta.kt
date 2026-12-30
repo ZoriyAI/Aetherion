@@ -49,14 +49,7 @@ internal object CampaignDelta {
         }
         if (!tree.has("bardicDice")) tree.putObject("bardicDice")
         if (!tree.has("spells")) tree.putObject("spells")
-        tree.completeRestWindow()
-        tree.levelGainFields()
-        tree.residentRoleFields(encode = false)
-        tree.influenceFields(encode = false)
-        tree.purchasePositions(encode = false)
-        tree.sheetNames(encode = false)
-        tree.rageClocks(encode = false)
-        return trialJson.treeToValue(CampaignCanonicalJson.canonical(tree), CampaignSessionV2::class.java)
+        return restoreCampaign(tree)
     }
 
     fun decodeHistory(tree: ObjectNode): CampaignSessionV2 {
@@ -67,6 +60,13 @@ internal object CampaignDelta {
         if (!complete.has("bardicDice")) complete.putObject("bardicDice")
         if (!complete.has("spells")) complete.putObject("spells")
         if (!complete.has("training")) complete.putObject("training")
+        return restoreCampaign(complete)
+    }
+
+    /** Complete optional historical fields only in the input copy used by the strict record decoder. */
+    private fun restoreCampaign(complete: ObjectNode): CampaignSessionV2 {
+        val party = complete.path("party")
+        if (party is ObjectNode && !party.has("revisedDamageFrom")) party.putNull("revisedDamageFrom")
         complete.completeRestWindow()
         complete.levelGainFields()
         complete.residentRoleFields(encode = false)
@@ -144,6 +144,9 @@ internal object CampaignDelta {
 }
 
 private fun snapshotTree(state: CampaignSessionV2): ObjectNode = trialJson.valueToTree<ObjectNode>(state).apply {
+    // Keep old snapshots hash-identical. A first post-upgrade decision supplies a real index.
+    val party = path("party")
+    if (party is ObjectNode && party.path("revisedDamageFrom").isNull) party.remove("revisedDamageFrom")
     rageClocks(encode = true)
     residentRoleFields(encode = true)
 }

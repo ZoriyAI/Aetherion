@@ -52,7 +52,8 @@ sealed interface Effect {
     sealed interface Health : Effect
 
     /**
-     * Consumes the matching [TestResult] for attack-based damage; misses draw no damage dice.
+     * Consumes the matching [TestResult] for attack-based damage; ordinary misses draw no damage dice.
+     * [DamageBasis.MISSED_ATTACK_FOR_HALF] requires a miss and admits only half damage through the shared pipeline.
      * Critical hits double damage dice, not the flat bonus. Physical provenance here also governs Rage damage eligibility.
      */
     data class DealDamage(
@@ -105,7 +106,8 @@ sealed interface Effect {
 
 enum class SaveAbility { STR, DEX, CON, INT, WIS, CHA }
 
-enum class DamageBasis { DIRECT, ATTACK, SAVE_FOR_HALF }
+/** Trusted damage provenance; a missed-attack exception preserves the failed attack rather than inventing a hit or save. */
+enum class DamageBasis { DIRECT, ATTACK, SAVE_FOR_HALF, MISSED_ATTACK_FOR_HALF }
 enum class Predicate { LAST_SUCCESS, BLOODIED, AT_ZERO, CONCENTRATING }
 sealed class RuleError : IllegalStateException() {
     class TriggerLoopDetected : RuleError()

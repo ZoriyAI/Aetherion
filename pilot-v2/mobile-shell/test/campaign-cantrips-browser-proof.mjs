@@ -11,22 +11,25 @@ const browserRoot=new URL('../src/browser/',import.meta.url),artRoot=new URL('..
 assert.ok(process.argv[2],'Provide a new directory for synthetic evidence');
 const proofRoot=resolve(process.argv[2]);await mkdir(proofRoot,{mode:0o700});
 const scores={strength:10,dexterity:14,constitution:13,intelligence:12,wisdom:16,charisma:8};
-const world={place:'City',person:'Keeper',need:'Storm',opening:'Gate',central:'Help',side:'Explore'};
+const worldBase={place:'City',need:'Storm',opening:'Gate',central:'Help',side:'Explore'};
 const runtime={currentHp:11,maxHp:11,tempHp:0,death:{successes:0,failures:0,stable:false,dead:false},conditions:[],exhaustion:0,
   slots:[{circle:1,used:0,maximum:2,shortRestRecovery:0}],concentration:null,resources:[{pool:'ACTION',left:1,maximum:1}],
   movementLeft:30,availableHitDice:[8],lastLongRest:null};
+const successOutcome=outcome=>['succeeded','potent-save','potent-save-zero'].includes(outcome);
 const cases=[],browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:['--no-sandbox']});
 try {
   for(const locale of ['RU','EN']) for(const [spell,action,basis] of [
     ['ray-of-frost','RAY_OF_FROST','WIZARD'],['shocking-grasp','SHOCKING_GRASP','SORCERER'],
     ['eldritch-blast','ELDRITCH_BLAST','WARLOCK'],['poison-spray','POISON_SPRAY','DRUID'],['sacred-flame','SACRED_FLAME','CLERIC'],
-  ]) for(const outcome of (action==='SACRED_FLAME'?['omitted','failed','succeeded','automatic','refused']:[...(action==='RAY_OF_FROST'||action==='SHOCKING_GRASP'?['omitted','hit','fifth','refused']:['omitted','hit'])])) {
+  ]) for(const outcome of (action==='SACRED_FLAME'?['omitted','failed','succeeded','potent-save','potent-save-zero','automatic','refused']:[...(action==='RAY_OF_FROST'||action==='SHOCKING_GRASP'?['omitted','hit','potent-miss','potent-miss-zero','fifth','refused']:['omitted','hit'])])) {
+    const person=locale==='RU'?'Хранитель':'Keeper',caster=locale==='RU'?'Заклинатель':'Caster',ally=locale==='RU'?'Союзник':'Ally';
+    const world={...worldBase,person};
     const selected=outcome!=='omitted',id='spell:'+spell,width=selected?412:390,height=selected?915:844;
     const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
     const page=await context.newPage(),sent=[],errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
-    const company={starter:'p1',premise:'Fixture city',heroes:[{seat:'p1',character:'Caster',basis},{seat:'p2',character:'Ally',basis:'WIZARD'}]};
+    const company={starter:'p1',premise:'Fixture city',heroes:[{seat:'p1',character:caster,basis},{seat:'p2',character:ally,basis:'WIZARD'}]};
     const play=revision=>({phase:'PLAY',revision,seat:'p1',company,world,recent:[],decisions:{}});
     let current={...play(1),spellOptions:[id],selectedSpells:[]},releaseSpell;
     await page.route('http://pilot.test/**',async route=>{
@@ -35,22 +38,23 @@ try {
         const body=route.request().postDataJSON();
         if(body.verb) {
           sent.push(body);const revision=current.revision+1;
-          if(body.verb==='SHEET')current={...play(revision),sheet:body.input,spellOptions:[],selectedSpells:body.input.spells??[],activity:{kind:'DUEL',person:'Keeper'}};
+          if(body.verb==='SHEET')current={...play(revision),sheet:body.input,spellOptions:[],selectedSpells:body.input.spells??[],activity:{kind:'DUEL',person}};
           else if(body.verb==='CONFIRM')current={...current,revision,activity:null,runtime:structuredClone(runtime),...(outcome==='fifth'?{growth:fifthView('EARNED',basis).growth}:{}),battle:{
-            next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:action==='SHOCKING_GRASP'?5:30,canAct:true,canMove:true,hit:null,damage:null,dice:[],person:'Keeper',
-            members:[{id:'p1',name:'Caster',x:0,y:0,down:false},{id:'resident:opening',name:'Keeper',x:action==='SHOCKING_GRASP'?5:30,y:0,down:false}],
+            next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:action==='SHOCKING_GRASP'?5:30,canAct:true,canMove:true,hit:null,damage:null,dice:[],person,
+            members:[{id:'p1',name:caster,x:0,y:0,down:false},{id:'resident:opening',name:person,x:action==='SHOCKING_GRASP'?5:30,y:0,down:false}],
             legal:[...(selected?[action+':resident:opening']:[]),'END_TURN']}};
           else if(body.verb==='BATTLE'&&body.input.order===action+':resident:opening') {
             await new Promise(resolve=>{releaseSpell=resolve;});
             if(outcome==='refused')return route.fulfill({status:400,json:{status:400}});
-            const save=action==='SACRED_FLAME',success=outcome==='succeeded',automaticFailure=outcome==='automatic';
+            const save=action==='SACRED_FLAME',success=['succeeded','potent-save','potent-save-zero'].includes(outcome),automaticFailure=outcome==='automatic';
             current={...current,revision,runtime:{...runtime,resources:[{pool:'ACTION',left:0,maximum:1}]},battle:{...current.battle,
-              canAct:false,hit:save?null:true,damage:success?0:6,dice:automaticFailure?[6]:success?[18]:[4,6],legal:['END_TURN'],
-              ...(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)?{spellRiders:[{source:'p1',target:'resident:opening',spell:id}]}:{}),
+              canAct:false,hit:save?null:!outcome.startsWith('potent-miss'),damage:outcome.endsWith('-zero')?0:outcome.startsWith('potent-')?3:success?0:6,dice:automaticFailure?[6]:success?[18]:[4,6],legal:['END_TURN'],
+              ...(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)&&!outcome.startsWith('potent-miss')?{spellRiders:[{source:'p1',target:'resident:opening',spell:id}]}:{}),
+              ...(outcome.startsWith('potent-')?{potentCantrip:true}:{}),
               ...(save?{spellSave:{target:'resident:opening',ability:'DEX',dc:13,success,automaticFailure}}:{})}};
           }
           else if(body.verb==='BATTLE'&&body.input.order==='END_TURN') {
-            const {spellSave,spellRiders,...prior}=current.battle;current={...current,revision,battle:{...prior,ended:true,outcome:'TRUCE',legal:[],hit:null,damage:null,dice:[]}};
+            const {spellSave,spellRiders,potentCantrip,...prior}=current.battle;current={...current,revision,battle:{...prior,ended:true,outcome:'TRUCE',legal:[],hit:null,damage:null,dice:[]}};
           }
           else if(body.verb==='PASS')current={phase:'HANDOFF',revision,seat:'p2'};
           else if(body.verb==='REVEAL')current={...play(revision),seat:'p2',spellOptions:[],selectedSpells:[]};
@@ -80,7 +84,7 @@ try {
     await page.getByRole('button',{name:t.END_TURN,exact:true}).waitFor();
     const cast=page.getByRole('button',{name:new RegExp('^'+t[action])});assert.equal(await cast.count(),selected?1:0);
     if(selected) {
-      assert.ok((await cast.textContent()).includes(t.target+': Keeper'));assert.ok((await cast.textContent()).includes(t[action+'Cost']));
+      assert.ok((await cast.textContent()).includes(t.target+': '+person));assert.ok((await cast.textContent()).includes(t[action+'Cost']));
       await page.evaluate(()=>document.fonts.ready);
       await cast.scrollIntoViewIfNeeded();
       assert.equal(await cast.getAttribute('data-spell'),action);
@@ -119,8 +123,8 @@ try {
         assert.equal(await cast.count(),0);assert.equal(current.runtime.slots[0].used,0);assert.equal(current.runtime.resources[0].left,0);
         if(action==='SACRED_FLAME') {
           await page.getByText(t.spellSave,{exact:true}).waitFor();
-          const label=t[outcome==='automatic'?'saveAutomaticFailure':outcome==='succeeded'?'saveSuccess':'saveFailure'];
-          assert.ok((await page.locator('#campaign-sheet').textContent()).includes('Keeper · '+t.DEX+' · '+t.dc+' 13 · '+label));
+          const label=t[outcome==='automatic'?'saveAutomaticFailure':successOutcome(outcome)?'saveSuccess':'saveFailure'];
+          assert.ok((await page.locator('#campaign-sheet').textContent()).includes(person+' · '+t.DEX+' · '+t.dc+' 13 · '+label));
           assert.equal(await page.getByText(t.attackOutcome,{exact:true}).count(),0);assert.equal(await page.getByText(t.hit,{exact:true}).count(),0);
           assert.equal(await page.getByText(t.miss,{exact:true}).count(),0);
           if(outcome==='succeeded')assert.equal(current.battle.damage,0);
@@ -128,14 +132,23 @@ try {
           await page.screenshot({path:join(proofRoot,locale+'-'+outcome+'.png'),fullPage:true});
           await page.reload();await page.getByText(t.spellSave,{exact:true}).waitFor();
         } else {
-          await page.getByText(t.hit,{exact:true}).waitFor();
-          if(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)) {
+          await page.getByText(t[outcome.startsWith('potent-miss')?'miss':'hit'],{exact:true}).waitFor();
+          if(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)&&!outcome.startsWith('potent-miss')) {
             await page.getByText(t.spellRiders,{exact:true}).click();
             await page.getByText(t[action+'Rider'],{exact:true}).waitFor();
             await page.reload();await page.getByText(t.spellRiders,{exact:true}).click();
             await page.getByText(t[action+'Rider'],{exact:true}).waitFor();
             await page.screenshot({path:join(proofRoot,locale+'-'+spell+'-'+outcome+'.png'),fullPage:true});
           }
+        }
+        if(outcome.startsWith('potent-')) {
+          const row=page.locator('#campaign-sheet section.fact').filter({has:page.getByText(t.damage,{exact:true})});
+          assert.equal(await row.locator('p').textContent(),outcome.endsWith('-zero')?'0':'3');
+          assert.equal(await page.getByText(t.potentCantrip,{exact:true}).count(),1);
+          assert.equal(await page.getByText(t.potentCantripResult,{exact:true}).count(),1);
+          assert.equal(await page.getByText(t.spellRiders,{exact:true}).count(),0);
+          await page.reload();await page.getByText(t[outcome.startsWith('potent-miss')?'miss':'spellSave'],{exact:true}).waitFor();
+          await page.screenshot({path:join(proofRoot,locale+'-'+spell+'-'+outcome+'.png'),fullPage:true});
         }
       }
     }

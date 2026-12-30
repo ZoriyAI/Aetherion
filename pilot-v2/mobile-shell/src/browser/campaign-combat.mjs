@@ -120,6 +120,7 @@ export function battle(parent, env) {
   spellSaveResult(facts,combat,env);
   if (combat.hit != null) fact(facts,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
   if (combat.damage != null) fact(facts,'damage',combat.damage,env);
+  if (combat.potentCantrip === true) fact(facts,'potentCantrip',t('potentCantripResult'),env);
   fact(facts,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
   attackCost(parent,combat,env); rageFacts(parent,env); recklessControls(parent,env);
   if (combat.members) {

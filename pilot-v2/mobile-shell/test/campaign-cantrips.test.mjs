@@ -59,7 +59,6 @@ test('spellSave rejects malformed shapes, unprojected targets, invalid DCs and f
   ].map(patch=>({...valid,...patch}))]) invalid(saved({spellSave}));
   for(const hit of [true,false,undefined]) invalid(saved({hit}));
   for(const damage of [undefined,null,-1,0.5]) invalid(saved({damage}));
-  invalid(saved({damage:6,spellSave:{...valid,success:true}}));
   const ungrouped=saved();delete ungrouped.battle.members;delete ungrouped.battle.acting;invalid(ungrouped);
   invalid({phase:'HANDOFF',revision:6,seat:'p2',battle:saved().battle});
 });
@@ -200,4 +199,68 @@ for(const locale of ['RU','EN']) test(locale+' active spell riders name both par
   ctx.client.view=structuredClone(view);ctx.draw();assert.ok(root.textContent.includes(t.RAY_OF_FROSTRider));
   delete ctx.client.view.battle.spellRiders;ctx.draw();assert.equal(root.textContent.includes(t.spellRiders),false);
   ctx.client.view={phase:'HANDOFF',revision:6,seat:'p2'};ctx.draw();assert.equal(root.textContent.includes('Local frost'),false);
+});
+
+test('Potent Cantrip successful save damage survives HTTP response adoption',async()=>{
+  const view=saved({damage:3,potentCantrip:true});view.battle.spellSave.success=true;
+  assert.equal(validateCampaignView(view),view);
+  let fail=false;
+  const client=new CampaignClient({fetcher:async()=>{
+    if(fail) throw Error('NETWORK_SWITCH');
+    return {ok:true,status:200,json:async()=>({status:200,view})};
+  }});
+  assert.equal(await client.resume(),true);assert.equal(client.fault,null);
+  assert.equal(client.view.battle.spellSave.success,true);assert.equal(client.view.battle.damage,3);
+  const accepted=structuredClone(client.view);fail=true;
+  assert.equal(await client.resume(),false);assert.equal(client.fault,'NETWORK_SWITCH');
+  assert.deepEqual(client.view,accepted);assert.equal(client.view.battle.damage,3);
+  fail=false;assert.equal(await client.resume(),true);assert.deepEqual(client.view,accepted);
+});
+for(const locale of ['RU','EN']) test(locale+' Potent Cantrip keeps miss or successful save distinct from actual damage in the rendered result',()=>{
+  const t=words[locale];
+  for(const save of [false,true]) {
+    const view=saved({damage:3,potentCantrip:true});
+    if(save) view.battle.spellSave.success=true;
+    else {delete view.battle.spellSave;view.battle.hit=false;}
+    assert.equal(validateCampaignView(view),view);
+    const before=structuredClone(view),ctx=context(view,locale);ctx.draw();
+    const root=ctx.nodes.get('campaign-sheet'),rows=walk(root);
+    assert.ok(rows.some(node=>save?node.textContent.includes(t.saveSuccess):node.textContent===t.miss));
+    assert.ok(rows.some(node=>node.textContent===t.damage));
+    assert.ok(rows.some(node=>node.textContent==='3'));
+    assert.equal(root.textContent.includes(t.spellRiders),false);
+    assert.ok(root.textContent.includes(t.potentCantrip));assert.ok(root.textContent.includes(t.potentCantripResult));
+    assert.deepEqual(view,before);assert.deepEqual(ctx.sent,[]);
+    ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();
+    assert.ok(walk(root).some(node=>node.textContent==='3'));assert.deepEqual(view,before);
+    ctx.state.locale=locale;ctx.draw();assert.ok(walk(root).some(node=>node.textContent==='3'));
+    ctx.client.view={phase:'HANDOFF',revision:6,seat:'p2'};ctx.draw();
+    assert.equal(root.textContent.includes('Keeper'),false);
+    assert.equal(root.textContent.includes(t.damage),false);
+    assert.equal(root.textContent.includes(t.spellSave),false);
+    assert.equal(root.textContent.includes(t.potentCantrip),false);
+    assert.equal(walk(root).some(node=>node.textContent==='3'),false);
+  }
+});
+
+test('Potent Cantrip marker is closed true-only with an explicit avoided outcome and actual damage',()=>{
+  for(const damage of [0,3]) {
+    const miss=saved({potentCantrip:true,hit:false,damage});delete miss.battle.spellSave;
+    assert.equal(validateCampaignView(miss),miss);
+    const save=saved({potentCantrip:true,damage});save.battle.spellSave.success=true;
+    assert.equal(validateCampaignView(save),save);
+  }
+  for(const potentCantrip of [false,null,undefined,0,1,'true',{},[]]) {
+    const view=saved({potentCantrip,hit:false});delete view.battle.spellSave;invalid(view);
+  }
+  for(const hit of [true,null,undefined]) {
+    const view=saved({potentCantrip:true,hit});delete view.battle.spellSave;invalid(view);
+  }
+  invalid(saved({potentCantrip:true}));
+  const noMarker=saved({damage:3});noMarker.battle.spellSave.success=true;invalid(noMarker);
+  const ordinary=saved({hit:false,damage:3});delete ordinary.battle.spellSave;
+  assert.equal(validateCampaignView(ordinary),ordinary);
+  for(const damage of [null,undefined,-1,0.5,NaN,Infinity]) {
+    const view=saved({potentCantrip:true,hit:false,damage});delete view.battle.spellSave;invalid(view);
+  }
 });

@@ -47,13 +47,16 @@ for(const locale of ['RU','EN'])test(locale+' same stable weapon uses its curren
     assert.equal(calls,1);assert.deepEqual(source,before);
     const terms={locale,names:source.names,appearances};
     assert.equal(validAppearances(terms),true);
-    const view={phase:'PLAY',actionTerm:weapon,company:{worldTerms:terms},battle:{hit:false,damage:7}};
+    const view={phase:'PLAY',actionTerm:weapon,company:{worldTerms:terms},battle:{hit:false,damage:0}};
     const viewBefore=structuredClone(view);
     assert.deepEqual(actionDescription(view,locale),{name:world.name,text:world.text});
     const speech=actionSpeech(view,locale);
     assert.equal(speech,world.name+'. '+world.text+(locale==='RU'?' Промах.':' A miss.'));
     assert.doesNotMatch(speech,/Damage|Урон/);
     assert.deepEqual(view,viewBefore);
+    // A public damage total is independent of the attack roll, e.g. when Graze applied.
+    const grazed={...view,battle:{hit:false,damage:3}};
+    assert.equal(actionSpeech(grazed,locale),speech+(locale==='RU'?' Урон — 3.':' Damage — 3.'));
     view.battle={hit:true,damage:7};
     const hitBefore=structuredClone(view);
     assert.equal(actionSpeech(view,locale),world.name+'. '+world.text+(locale==='RU'?' Урон — 7.':' Damage — 7.'));

@@ -28,9 +28,9 @@ const play=(revision=2,extra={})=>({phase:'PLAY',revision,seat:'p1',
   world:{place:'Harbor',person:'Keeper',need:'Storm',opening:'Gate',central:'Help',side:'Explore'},recent:[],decisions:{},...extra});
 const response=(view,status=200)=>({ok:status===200,status,json:async()=>({status,view,...(view?{gameId}:{})})});
 
-async function setup(initial=play(),locale='RU',values=new Map()) {
+async function setup(initial=play(),locale='RU',values=new Map(),initialResponse=response(initial)) {
   const nodes=new Map(['campaign-sheet','campaign-actions','campaign-status','stage','lang','title'].map(id=>[id,new Element('div')]));
-  const listeners={},sent=[],queue=[response(initial)];
+  const listeners={},sent=[],queue=[initialResponse];
   nodes.get('stage').append(nodes.get('campaign-sheet')); nodes.get('stage').append(nodes.get('campaign-actions'));
   const document={createElement:tag=>new Element(tag),documentElement:{},hidden:false,
     getElementById:id=>nodes.get(id),querySelector:()=>nodes.get('title'),addEventListener:(name,fn)=>{listeners[name]=fn;}};
@@ -55,6 +55,157 @@ const retry=app=>button(app.nodes.get('campaign-actions'),words[app.locale].retr
 const accepted=()=>play(3,{recent:[exchange(line)]});
 const received=view=>({...view,speechReceived:true});
 const speechRead=raw=>{ const {gameId,...checkSpeech}=JSON.parse(raw); return {gameId,checkSpeech}; };
+
+function compose(app,value=line.words) {
+  const input=byName(app.nodes.get('campaign-sheet'),'words');
+  input.value=value; input.oninput();
+  return input;
+}
+const storedDraft=app=>JSON.parse(app.values.get('p2campaignDraft')??'null');
+
+for(const locale of ['RU','EN']) for(const reviewing of [false,true]) test(locale+' reload restores only the same-seat unsent '+(reviewing?'review':'draft'),async()=>{
+  const app=await setup(play(),locale),original='  '+line.words+'  ';
+  const input=compose(app,original);
+  if(reviewing)input.parent.parent.onsubmit({preventDefault(){}});
+  const restarted=await setup(play(),locale,app.values);
+  assert.equal(restarted.state.speech.words,original);
+  if(reviewing) {
+    assert.equal(restarted.state.review.words,line.words);
+    assert.ok(restarted.nodes.get('campaign-sheet').textContent.includes(line.words));
+    button(restarted.nodes.get('campaign-actions'),words[locale].change).onclick();
+  }
+  assert.equal(draft(restarted),original);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[{}],'restoring text never submits a command');
+});
+
+for(const status of [400,403,409]) test('reload preserves words after explicit '+status+' rejection at the same revision',async()=>{
+  const app=await setup(); app.queue.push(response(null,status));
+  if(status===409)app.queue.push(response(play()));
+  await speak(app);
+  assert.equal(app.client.pending,null);
+  const restarted=await setup(play(),'RU',app.values);
+  assert.equal(restarted.state.speech.words,line.words);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+});
+
+for(const boundary of ['revision','seat','game','handoff']) test('reload discards a draft across the '+boundary+' boundary',async()=>{
+  const app=await setup(); compose(app);
+  assert.equal(storedDraft(app).speech.words,line.words);
+  const view=boundary==='handoff'?{phase:'HANDOFF',revision:3,seat:'p2'}:
+    boundary==='revision'?play(3):boundary==='seat'?play(2,{seat:'p2'}):play();
+  const initial=boundary==='game'?{ok:true,status:200,json:async()=>({status:200,view,gameId:'b'.repeat(32)})}:response(view);
+  const restarted=await setup(view,'RU',app.values,initial);
+  assert.equal(restarted.state.speech.words,undefined);
+  assert.equal(restarted.nodes.get('campaign-sheet').textContent.includes(line.words),false);
+  assert.equal(storedDraft(restarted),null);
+  const again=await setup(play(),'RU',app.values);
+  assert.equal(draft(again),'','discarded text cannot return with a previous scope');
+});
+
+test('a dispatched operation takes priority over a stored draft without changing its bytes',async()=>{
+  const app=await setup(); app.queue.push(new Error('offline')); await speak(app);
+  const pending=app.values.get('p2campaignOperation');
+  app.values.set('p2campaignDraft',JSON.stringify({gameId,seat:'p1',revision:2,speech:{kind:'FREE',words:'Another unsent text.'},review:false}));
+  const restarted=await setup(play(),'RU',app.values);
+  assert.equal(restarted.state.speech.words,undefined);
+  assert.equal(storedDraft(restarted),null);
+  assert.equal(restarted.values.get('p2campaignOperation'),pending);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[speechRead(pending)]);
+});
+
+test('accepted speech clears its saved draft and cannot reappear after reload',async()=>{
+  const app=await setup(); compose(app); assert.ok(storedDraft(app));
+  app.queue.push(response(accepted())); await speak(app);
+  assert.equal(storedDraft(app),null);
+  const restarted=await setup(accepted(),'RU',app.values);
+  assert.equal(draft(restarted),''); assert.equal(restarted.client.pending,null);
+});
+
+test('erasing the unsent text clears its stored draft',async()=>{
+  const app=await setup(); compose(app); assert.ok(storedDraft(app));
+  compose(app,''); assert.equal(storedDraft(app),null);
+});
+
+test('draft storage failure keeps the in-memory text and exposes the existing storage warning',async()=>{
+  class FailedDraftWrite extends Map {set(key,value){if(key==='p2campaignDraft')throw Error('fixture quota');return super.set(key,value);}}
+  const app=await setup(play(),'RU',new FailedDraftWrite());
+  compose(app); app.draw();
+  assert.equal(app.state.speech.words,line.words);
+  assert.equal(app.client.storageFault,true);
+  assert.ok(app.nodes.get('campaign-sheet').textContent.includes(words.RU.storage));
+});
+
+test('a FOLLOW draft preserves its last selected target and can remain incomplete',async()=>{
+  const app=await setup(); compose(app);
+  const kind=byName(app.nodes.get('campaign-sheet'),'kind');kind.value='FOLLOW';kind.onchange();app.draw();
+  let restarted=await setup(play(),'RU',app.values);
+  assert.equal(restarted.state.speech.kind,'FOLLOW');assert.equal(draft(restarted),line.words);
+  const thread=byName(restarted.nodes.get('campaign-sheet'),'thread');thread.value='SIDE';thread.onchange();
+  restarted=await setup(play(),'RU',app.values);
+  assert.equal(restarted.state.speech.thread,'SIDE');assert.equal(draft(restarted),line.words);
+});
+
+test('saved text is not adopted or shown before a successful canonical resume',async()=>{
+  const app=await setup(); compose(app);
+  const restarted=await setup(play(),'RU',app.values,response(null,503));
+  assert.equal(restarted.state.speech.words,undefined);
+  assert.equal(restarted.nodes.get('campaign-sheet').textContent.includes(line.words),false);
+  assert.ok(storedDraft(restarted));
+  restarted.queue.push(response(play()));await restarted.client.resume();
+  assert.equal(draft(restarted),line.words);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[{},{}]);
+});
+
+for(const corrupt of ['{','[]',JSON.stringify({gameId,seat:'p1',revision:2,review:false,speech:{kind:'FREE',words:line.words,audio:'forbidden'}}),
+  JSON.stringify({gameId,seat:'p1',revision:2,review:true,speech:{kind:'FOLLOW',words:line.words}}),
+  JSON.stringify({gameId,seat:'p1',revision:2,review:false,speech:{kind:'FREE',words:'x'.repeat(513)}})])
+test('malformed stored text cannot render or become a command: '+corrupt.slice(0,12),async()=>{
+  const app=await setup(play(),'RU',new Map([['p2campaignDraft',corrupt]]));
+  assert.equal(app.client.storageFault,true);assert.equal(app.client.fault,null);
+  assert.equal(draft(app),'');assert.equal(storedDraft(app),null);
+  assert.deepEqual(app.sent.map(JSON.parse),[{}]);
+});
+
+test('a failed draft read preserves normal campaign startup and warns without logging text',async()=>{
+  class FailedDraftRead extends Map {get(key){if(key==='p2campaignDraft')throw Error('fixture access');return super.get(key);}}
+  const app=await setup(play(),'RU',new FailedDraftRead());
+  assert.equal(app.client.loaded,true);assert.equal(app.client.storageFault,true);assert.equal(draft(app),'');
+});
+
+for(const kind of ['ASK','RULE']) for(const locale of ['RU','EN']) test(locale+' '+kind+' clarification text remains memory-only during review, redraw and resume',async()=>{
+  const view=play(2,{pending:line,answer:{kind,reply:'Which gate?',development:''}});
+  const app=await setup(view,locale),input=compose(app,'The eastern gate.');
+  input.parent.parent.onsubmit({preventDefault(){}});
+  app.nodes.get('lang').onclick();app.queue.push(response(view));await app.client.resume();
+  assert.equal(app.state.speech.words,'The eastern gate.');
+  assert.equal(app.state.review.words,'The eastern gate.');
+  assert.equal(app.values.size,0,'clarification never creates a draft or null storage entry');
+  const restarted=await setup(view,locale,app.values);
+  assert.equal(draft(restarted),'');assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+});
+
+for(const kind of ['ASK','RULE']) test(kind+' cannot restore ordinary stored text at an otherwise matching scope',async()=>{
+  const app=await setup();compose(app);assert.ok(storedDraft(app));
+  const view=play(2,{pending:line,answer:{kind,reply:'Which gate?',development:''}});
+  const restarted=await setup(view,'RU',app.values);
+  assert.equal(draft(restarted),'');assert.equal(storedDraft(restarted),null);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+});
+
+for(const kind of ['ASK','RULE']) test('entering '+kind+' clears persisted text while retaining the in-memory editor',async()=>{
+  const app=await setup();compose(app);assert.ok(storedDraft(app));
+  app.queue.push(response(play(3,{pending:line,answer:{kind,reply:'Which gate?',development:''}})));
+  await app.client.resume();assert.equal(draft(app),line.words);assert.equal(storedDraft(app),null);
+});
+
+test('a read error preserves only the ordinary exact-scope draft without creating an operation',async()=>{
+  const app=await setup();compose(app);const before=app.values.get('p2campaignDraft');
+  app.queue.push(response(null,503));await app.client.resume();
+  assert.equal(app.client.fault,'503');assert.equal(app.values.get('p2campaignDraft'),before);
+  assert.equal(app.client.pending,null);assert.equal(app.values.has('p2campaignOperation'),false);
+  const restarted=await setup(play(),'RU',app.values);
+  assert.equal(draft(restarted),line.words);assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+});
 
 for(const locale of ['RU','EN']) test(locale+' lost accepted SPEAK clears its draft after exact explicit retry',async()=>{
   const app=await setup(play(),locale); app.queue.push(new Error('offline'),response(accepted()));

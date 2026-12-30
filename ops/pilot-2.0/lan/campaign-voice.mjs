@@ -37,7 +37,7 @@ function combatNumberWords(value) {
 // Never parse model/player prose as a result, or expose further battle fields.
 function russianCombatSpeech(view,text) {
   if(view?.phase!=='PLAY' || view.finale || view.lastRoll || !text || text!==actionSpeech(view,'RU'))return text;
-  const match=/( (?:Урон(?: огнём)?|Половина урона огнём|Восстановлено хитов) — )(\d+)\.$/u.exec(text);
+  const match=/( (?:Урон(?: огнём)?|Итоговый урон|Половина урона огнём|Восстановлено хитов) — )(\d+)\.$/u.exec(text);
   if(!match)return text;
   const value=Number(match[2]);
   const battle=view.battle;
@@ -80,7 +80,7 @@ export function sharedNarration(view,language) {
   const f=view.finale;
   if (f) return f.stage==='CLOSED' ? f.memories.map(scene).join(' ') : '';
   if (view.battle?.rebuke) return '';
-  if (view.actionTerm || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
+  if (view.battle?.potentCantrip || view.actionTerm || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
   if (view.battle && !view.answer) return '';
   if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
   if (view.ruleAnswer) return line(view.ruleAnswer[language]);

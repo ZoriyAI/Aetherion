@@ -88,11 +88,14 @@ export function speechForm(sheet, ctx, clarification = false) {
   const kinds = ctx.client.view.pending || battle && !battle.ended ? ['FREE','QUESTION'] : ['FREE','QUESTION','FOLLOW','DECLINE'];
   if (!kinds.includes(values.kind)) values.kind = 'FREE';
   const kind = select(form,'kind','kind',kinds.map(key => [key,t(speechLabel(key,clarification))]));
+  kind.onchange=()=>{values.kind=kind.value;ctx.saveSpeech?.();};
   kind.addEventListener('change',draw);
   if (['FOLLOW','DECLINE'].includes(values.kind)) {
-    select(form,'thread','thread',[['',t('choose')],...['CENTRAL','SIDE'].map(key => [key,t(key)])]);
+    const thread=select(form,'thread','thread',[['',t('choose')],...['CENTRAL','SIDE'].map(key => [key,t(key)])]);
+    thread.onchange=()=>{values.thread=thread.value;ctx.saveSpeech?.();};
   }
   const input=field(form,'words','words',{type:'textarea',maxLength:512});
+  input.oninput=()=>{values.words=input.value;ctx.saveSpeech?.();};
   input.id='turn-words'; input.rows=4;
   const help=add(form,'p',t('speechHelp'),'speech-help'); help.id='speech-help';
   input.setAttribute('aria-describedby',help.id);

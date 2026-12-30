@@ -8,7 +8,7 @@ import {designLocalNames} from './world-names.mjs';
 import {designAppearances} from './world-appearances.mjs';
 import {createIdeaGenerator} from './world-idea.mjs';
 import {createWorldVariation,worldVariationGuide} from './world-variety.mjs';
-import {groundWorld,reviewProposal,russianRoleHeading} from './world-setting.mjs';
+import {groundWorld,settingRepair,reviewProposal,russianRoleHeading} from './world-setting.mjs';
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {isAbsolute} from 'node:path';
@@ -424,10 +424,10 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         if(online)({evidence,status}=await fillResearchGaps({plan,premise,locale,first:{evidence,status},fetcher,signal,ask:requestLocal}));
         if(online)({evidence,status}=await deepenResearch({plan,locale,first:{evidence,status},fetcher,signal}));
         report({stage:'SOCIETY',count:evidence.length});
-        let validationCode,validationField,validationCause='INVALID_DATA';
+        let validationCode,validationField,rejection,validationCause='INVALID_DATA';
         for(let attempt=0;attempt<2 && !signal.aborted;attempt++) {
           try {
-            ({setting,evidence,status}=await groundWorld({premise,locale,mode:plan.mode,sourceKind:plan.kind,evidence,status,validationCode,requireCommunities:true,pairCommunities:includeSpecies},
+            ({setting,evidence,status}=await groundWorld({premise,locale,mode:plan.mode,sourceKind:plan.kind,evidence,status,validationCode,rejection,requireCommunities:true,pairCommunities:includeSpecies},
               (...args)=>requestLocal(...args,attempt?()=>operatorLog('WARN','ARCHITECT','SOCIETY',validationCause,'RETRY',undefined,attempt+1):undefined)));
             if(attempt)operatorLog('INFO','ARCHITECT','SOCIETY','NONE','RECOVERED',undefined,attempt+1);
             break;
@@ -438,10 +438,16 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             }
             validationCause=failureCause(error,signal);
             if(validationCause==='UNKNOWN')validationCause='INVALID_DATA';
-            operatorLog(attempt===0?'WARN':'ERROR','ARCHITECT','SOCIETY',validationCause,attempt===0?'REJECTED':'FAILED',undefined,attempt+1);
+            // The transport already owns readiness and its byte-identical retry. A network or
+            // authorization failure is not an invitation to ask for an edited world.
+            const retry=attempt===0 && ['INVALID_DATA','PARSE'].includes(validationCause);
+            const issue=settingRepair(error,includeSpecies);
+            operatorLog(retry?'WARN':'ERROR','ARCHITECT','SOCIETY',validationCause,retry?'REJECTED':'FAILED',undefined,attempt+1,issue);
             signal.throwIfAborted();
-            validationCode=['INVALID_ORIGINS','INVALID_SETTING','INVALID_SOURCES'].includes(error.message)?error.message:'INVALID_RESPONSE';
+            rejection=error;
+            validationCode=issue?error.message:'INVALID_RESPONSE';
             validationField=validationCode==='INVALID_ORIGINS'?error.field:undefined;
+            if(!retry)break;
             // A malformed research summary may be regenerated, never accepted as a setting.
           }
         }

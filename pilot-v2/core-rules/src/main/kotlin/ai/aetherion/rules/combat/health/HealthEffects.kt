@@ -41,13 +41,10 @@ internal class HealthEffects(private val damage: DamageRules) {
     private fun hurt(state: CombatState, trigger: Trigger, target: Combatant, op: Effect.DealDamage): CombatState {
         val test = state.test?.takeIf { it.trigger == trigger }
         val attack = op.result == DamageBasis.ATTACK
+        val missedAttack = op.result == DamageBasis.MISSED_ATTACK_FOR_HALF
         val half = op.result == DamageBasis.SAVE_FOR_HALF
         val sneak = checkedSneak(state, trigger, op)
-        if (attack) {
-            require(test?.kind == RollKind.ATTACK)
-            if (!state.attackHits(test)) return state.copy(test = null, impact = null)
-        }
-        if (half) require(test?.kind == RollKind.SAVING_THROW)
+        if (!state.hasDamageResult(op.result, test)) return state.copy(test = null, impact = null)
         val (next, impact) = damage.apply(
             target,
             op.copy(
@@ -57,7 +54,7 @@ internal class HealthEffects(private val damage: DamageRules) {
                 ),
             ),
             attack && test?.critical == true,
-            half && test?.success == true,
+            missedAttack || half && test?.success == true,
             sneak?.dice ?: 0,
         )
         return state.replace(next).copy(
@@ -70,6 +67,23 @@ internal class HealthEffects(private val damage: DamageRules) {
 
     private fun checkedSneak(state: CombatState, trigger: Trigger, op: Effect.DealDamage): SneakAttack? = op.sneak?.also {
         require(op.result == DamageBasis.ATTACK && it.eligible(state, trigger))
+    }
+
+    /** Rejects missing or mixed test provenance before damage dice; an ordinary miss alone is a valid no-damage outcome. */
+    private fun CombatState.hasDamageResult(basis: DamageBasis, test: TestResult?): Boolean = when (basis) {
+        DamageBasis.DIRECT -> true
+        DamageBasis.ATTACK -> {
+            require(test?.kind == RollKind.ATTACK)
+            attackHits(test)
+        }
+        DamageBasis.MISSED_ATTACK_FOR_HALF -> {
+            require(test?.kind == RollKind.ATTACK && !attackHits(test))
+            true
+        }
+        DamageBasis.SAVE_FOR_HALF -> {
+            require(test?.kind == RollKind.SAVING_THROW)
+            true
+        }
     }
 }
 

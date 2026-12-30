@@ -8,7 +8,10 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.applySpellRider
 
-/** Executes the admitted profile using shared engine effects; [CampaignCasting] alone owns admission and action payment. */
+/**
+ * Executes the admitted profile using shared engine effects; [CampaignCasting] alone owns admission and action payment.
+ * Potent Cantrip changes damage provenance while the original attack/save outcome and hit-only rider gates stay intact.
+ */
 internal class CampaignSpellEffects(private val targets: CampaignCastingTargets) {
     /** Dispatches the single admitted effect; each beam resolves only its own dice and retains the unrolled remainder. */
     fun perform(
@@ -22,7 +25,7 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
     ): CampaignBattleFrame = when (val effect = spell.resolution) {
         is Healing -> heal(sheet, frame, trigger, combat, effect, circle)
         is SpellAttack -> attackSpell(spell, sheet, frame, trigger, enemies, combat, effect)
-        is SaveForNone -> saveForNone(sheet, frame, trigger, combat, effect)
+        is SaveForNone -> saveForNone(spell, sheet, frame, trigger, combat, effect)
         is DartVolley -> error("Volley requires a slot and dart allocation")
         is DamageReaction -> error("Retaliation requires a damage reaction")
     }
@@ -44,6 +47,7 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         return frame.copy(state = healed, hit = null, damage = null, healed = delta)
     }
 
+    /** A missed empowered cantrip uses the shared half-damage path; critical hits and ordinary misses retain their original rules. */
     private fun attackSpell(
         spell: CampaignSpell,
         sheet: CharacterSheet,
@@ -58,19 +62,23 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(sheet.castingRoll().trainedBonus, path, opposition))
         val hit = requireNotNull(attack.test).success
         val strike = effect.damage.strike(effect.dice(sheet.level))
-        val damage = combat.apply(attack, trigger, Effect.DealDamage(strike, result = DamageBasis.ATTACK))
+        val basis = if (!hit && potentCantrip(spell, sheet, frame)) DamageBasis.MISSED_ATTACK_FOR_HALF else DamageBasis.ATTACK
+        val damage = combat.apply(attack, trigger, Effect.DealDamage(strike, result = basis))
         val result = if (hit && effect.rider != null) damage.applySpellRider(sheet.hero, trigger.target, effect.rider) else damage
         val remaining = (frame.pendingBeams?.remaining ?: effect.attacks(sheet.level)) - 1
         return frame.copy(
             state = result,
             hit = hit,
+            potentCantrip = basis == DamageBasis.MISSED_ATTACK_FOR_HALF,
             damage = result.impact?.taken ?: 0,
             healed = null,
             pendingBeams = remaining.takeIf { it > 0 }?.let { PendingSpellBeams(sheet.hero, spell, it) },
         )
     }
 
+    /** Preserves the real save outcome; Potent Cantrip requests existing save-for-half damage without any hit-only effect. */
     private fun saveForNone(
+        spell: CampaignSpell,
         sheet: CharacterSheet,
         frame: CampaignBattleFrame,
         trigger: Trigger,
@@ -81,11 +89,28 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         val clean = frame.state.copy(impact = null, sight = null)
         val checked = combat.apply(clean, trigger, Effect.SavingThrow(targets.commonerDex, dc, effect.ability))
         val save = requireNotNull(checked.test)
-        val result = if (save.success) {
+        val reduced = save.success && potentCantrip(spell, sheet, frame)
+        val result = if (save.success && !reduced) {
             checked.copy(test = null)
         } else {
-            combat.apply(checked, trigger, Effect.DealDamage(effect.damage.strike(CantripUpgrade.DAMAGE.count(sheet.level))))
+            val basis = if (save.success) DamageBasis.SAVE_FOR_HALF else DamageBasis.DIRECT
+            combat.apply(
+                checked,
+                trigger,
+                Effect.DealDamage(effect.damage.strike(CantripUpgrade.DAMAGE.count(sheet.level)), result = basis),
+            )
         }
-        return frame.copy(state = result, hit = null, damage = result.impact?.taken ?: 0, healed = null, spellSave = save)
+        return frame.copy(
+            state = result,
+            hit = null,
+            damage = result.impact?.taken ?: 0,
+            healed = null,
+            spellSave = save,
+            potentCantrip = reduced,
+        )
     }
+
+    /** Historical resolution permission belongs to the frame; earned feature eligibility belongs to the sheet. */
+    private fun potentCantrip(spell: CampaignSpell, sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean =
+        frame.resolutionRules.allowsPotentCantrip && sheet.hasPotentCantrip(spell)
 }

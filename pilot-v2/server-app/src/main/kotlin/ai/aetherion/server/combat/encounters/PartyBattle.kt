@@ -30,12 +30,18 @@ internal class PartyBattle(
         var frame = replayFaces(log.initiative, actors::start)
         val turn = mutableListOf(frame)
         var previous: PartyDecision? = null
-        for (step in log.decisions) {
+        for ((index, step) in log.decisions.withIndex()) {
             require(step.owner == frame.next.raw)
             step.requireMindPredecessor(previous)
             requireHandsDecision(step.key, step.hands, step.influence, step.sneakOffer, step.rolls)
-            val active = frame.copy(offerSneak = step.sneakOffer == true, rebukeResult = null)
-            frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence, step.hands) }.replayedOffer(step.sneakOffer)
+            val active = frame.copy(
+                offerSneak = step.sneakOffer == true,
+                rebukeResult = null,
+                resolutionRules = log.rulesFor(index),
+                potentCantrip = false,
+            )
+            frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence, step.hands) }
+                .replayedOffer(step.sneakOffer).copy(resolutionRules = BattleResolutionRules.CURRENT)
             previous = step
             if (turn.last().order != frame.order) turn.clear()
             turn.add(frame)
@@ -59,11 +65,11 @@ internal class PartyBattle(
         }
         val actors = formation(game, log.challenge, log.initialHp, log.initialBardic.orEmpty(), log.startSeconds ?: game.minute * 60)
         val faces = mutableListOf<ThrownFace>()
-        val active = before.frame.copy(offerSneak = true, rebukeResult = null)
+        val active = before.frame.copy(offerSneak = true, rebukeResult = null, potentCantrip = false)
         val after = actors.play(active, key, engine.recording(faces), terms, hands).copy(offerSneak = false)
         val recorded = decision.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)
-        return summary(log.copy(decisions = log.decisions + recorded), actors, after).copy(turnFrames = turn)
+        return summary(log.append(recorded), actors, after).copy(turnFrames = turn)
     }
 
     private fun summary(log: PartyJournal, actors: PartyField, frame: CampaignBattleFrame): PartyResult {

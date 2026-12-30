@@ -308,6 +308,7 @@ function validateGroupView(view) {
   validateSpellRiders(battle,grouped);
   validateDefensiveState(view,grouped);
   validateSpellSave(battle,grouped);
+  validatePotentCantrip(battle);
   for (const order of battle.legal) {
     const missile = missileOrder(order);
     if (missile && (!grouped || battle.reaction || battle.ended || battle.next !== view.seat
@@ -352,7 +353,14 @@ function validateSpellSave(battle, grouped) {
     || !Number.isSafeInteger(save.dc) || save.dc <= 0 || typeof save.success !== 'boolean'
     || typeof save.automaticFailure !== 'boolean' || save.automaticFailure && save.success
     || battle.hit !== null || !Number.isSafeInteger(battle.damage) || battle.damage < 0
-    || save.success && battle.damage !== 0) throw Error('INVALID_RESPONSE');
+    || save.success && battle.damage > 0 && battle.potentCantrip !== true) throw Error('INVALID_RESPONSE');
+}
+// The server identifies the feature; the browser never recalculates its damage.
+function validatePotentCantrip(battle) {
+  if (!Object.hasOwn(battle,'potentCantrip')) return;
+  const avoided = battle.hit === false && !Object.hasOwn(battle,'spellSave')
+    || battle.hit === null && battle.spellSave?.success === true;
+  if (battle.potentCantrip !== true || !avoided || !Number.isSafeInteger(battle.damage) || battle.damage < 0) throw Error('INVALID_RESPONSE');
 }
 const rebukeOrders = ['HELLISH_REBUKE','DECLINE_REBUKE'];
 const exactRebuke = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)

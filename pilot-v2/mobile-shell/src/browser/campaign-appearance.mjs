@@ -60,10 +60,26 @@ function rebukeSpeech(view,locale,action) {
   return description+outcome+result.damage+'.';
 }
 
+// The public rule outcome remains speakable when an older world has no localized presentation.
+function potentSpeech(view,locale,action) {
+  const battle=view.battle;
+  if(view.phase!=='PLAY' || view.finale || view.lastRoll || view.plan || battle.rebukeResult ||
+      !Object.hasOwn(alphabet,locale) || !Number.isSafeInteger(battle.damage) || battle.damage<0)return '';
+  const saved=battle.hit==null && battle.spellSave?.success===true;
+  if(!saved && !(battle.hit===false && !Object.hasOwn(battle,'spellSave')))return '';
+  const description=action?action.name+'. '+action.text+' ':'';
+  const ru=locale==='RU',feature=spellWords[locale].potentCantrip;
+  const outcome=saved?(ru?'Цель прошла спасбросок.':'The target made the save.'):(ru?'Промах.':'A miss.');
+  const ruling=ru?'«'+feature+'» наносит половину урона без дополнительных эффектов. Итоговый урон':
+    feature+' deals half damage with no additional effects. Final damage';
+  return description+outcome+' '+ruling+' — '+battle.damage+'.';
+}
+
 // Read the *resolved* public result only. No private sheet, raw die faces or hidden target stats.
 export function actionSpeech(view,locale) {
   if(view?.battle?.rebuke || (view?.battle?.rebukeResult && view.actionTerm!=null && view.actionTerm!=='spell:hellish-rebuke'))return '';
   const action=actionDescription(view,locale);
+  if(view?.battle?.potentCantrip===true)return potentSpeech(view,locale,action);
   const rebuke=rebukeSpeech(view,locale,action);
   if(rebuke!==null)return rebuke;
   const canDescribeCheck=view?.phase==='PLAY' && !view.finale && view.lastRoll && !view.plan &&
@@ -84,8 +100,11 @@ export function actionSpeech(view,locale) {
   if(!battle || view.actionTerm==='spell:hellish-rebuke' || !['spell:','weapon:'].some(prefix=>view.actionTerm.startsWith(prefix)) && !martial)return description;
   const healing=['spell:healing-word','spell:cure-wounds'].includes(view.actionTerm);
   if(healing && Number.isSafeInteger(battle.healed))return description+(ru?' Восстановлено хитов — ':' Hit points restored — ')+battle.healed+'.';
-  if(battle.spellSave?.success===true)return description+(ru?' Цель прошла спасбросок.':' The target made the save.');
-  if(!healing && battle.hit===false)return description+(ru?' Промах.':' A miss.');
-  if(!healing && (!martial || battle.hit===true) && Number.isSafeInteger(battle.damage) && battle.damage>0)return description+(ru?' Урон — ':' Damage — ')+battle.damage+'.';
-  return description;
+  // Outcome and actual damage are independent public facts, including Potent Cantrip.
+  // Never derive damage or ongoing riders from whether the attack/save succeeded.
+  const outcome=battle.spellSave?.success===true?(ru?' Цель прошла спасбросок.':' The target made the save.')
+    :!healing && battle.hit===false?(ru?' Промах.':' A miss.') : '';
+  const damage=!healing && battle.spellSave?.success!==true && (!martial || battle.hit===true) && Number.isSafeInteger(battle.damage) && battle.damage>0
+    ?(ru?' Урон — ':' Damage — ')+battle.damage+'.' : '';
+  return description+outcome+damage;
 }

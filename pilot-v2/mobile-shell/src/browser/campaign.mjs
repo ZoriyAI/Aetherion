@@ -1,6 +1,7 @@
 import {CampaignClient} from './campaign-client.mjs';
 import {renderCampaign} from './campaign-view.mjs';
 import {tableVoice} from './campaign-voice.mjs';
+import {reportCampaignEvent} from './campaign-operation.mjs';
 
 export function startCampaign(document, host = globalThis) {
   const state = {locale:'RU',creation:{},edits:{},speech:{},transfer:{},sheets:{},gear:{},activityForm:{},finale:{},review:null};
@@ -46,14 +47,17 @@ export function startCampaign(document, host = globalThis) {
       revision = view?.revision;
     }
     seat = view?.seat ?? null;
+    drafts.reconcile();
     draw();
     if (newPage) document.getElementById('campaign-sheet').scrollTop = 0;
   }});
   if (!storage) client.storageFault = true;
+  const drafts = speechDraftRecovery(storage,client,state);
   const voice = tableVoice(document,host,client,state);
   const draw = () => {
+    drafts.save();
     voice?.cancel();
-    renderCampaign({document,state,client,draw,send});
+    renderCampaign({document,state,client,draw,send,saveSpeech:drafts.save});
     if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
@@ -75,6 +79,70 @@ export function startCampaign(document, host = globalThis) {
   bindCampaignWindow(document,host,state,client,draw);
   client.resume();
   return {client,state,draw};
+}
+
+// Browser-only text recovery. A dispatched operation always owns recovery; this
+// record never becomes a command and is read only after an exact canonical PLAY scope.
+// Replies to a pending ASK/RULE stay memory-only, including review and read-only redraw.
+function speechDraftRecovery(storage,client,state) {
+  const key='p2campaignDraft';
+  let saved=null,serialized;
+  const ordinary=view=>view?.phase==='PLAY' && !(view.pending && ['ASK','RULE'].includes(view.answer?.kind));
+  const failed=()=>{client.storageFault=true;reportCampaignEvent('STORAGE_FAILED');};
+  const write=value=>{
+    const next=JSON.stringify(value);
+    if(next===serialized)return;
+    try {storage?.setItem(key,next);serialized=next;}
+    catch {failed();}
+  };
+  try {
+    const raw=storage?.getItem(key)??'null';
+    if(raw.length>8192)throw Error('INVALID_DRAFT');
+    saved=JSON.parse(raw);
+    if(saved!==null && !validSpeechDraft(saved))throw Error('INVALID_DRAFT');
+    serialized=raw;
+  } catch {saved=null;failed();write(null);}
+  if(client.pending){saved=null;write(null);}
+  const save=()=>{
+    if(client.pending){saved=null;write(null);return;}
+    if(!client.loaded || client.busy)return;
+    const view=client.view,speech=state.speech;
+    const candidate={gameId:client.gameId,seat:view?.seat,revision:view?.revision,
+      speech:{kind:speech.kind??'FREE',words:speech.words??'',
+        ...(['FOLLOW','DECLINE'].includes(speech.kind)&&speech.thread?{thread:speech.thread}:{})},
+      review:Boolean(state.review && state.reviewRevision===view?.revision &&
+        sameLine(state.review,{seat:view?.seat,kind:speech.kind??'FREE',words:speech.words?.trim(),
+          thread:['FOLLOW','DECLINE'].includes(speech.kind)?speech.thread:null}))};
+    write(ordinary(view) && validSpeechDraft(candidate)?candidate:null);
+  };
+  return {save,reconcile(){
+    if(client.busy || !client.loaded || !saved)return;
+    const candidate=saved; saved=null;
+    const view=client.view;
+    if(client.pending || !ordinary(view) || candidate.gameId!==client.gameId ||
+      candidate.seat!==view.seat || candidate.revision!==view.revision){write(null);return;}
+    state.speech={...candidate.speech};
+    if(candidate.review){
+      state.review={seat:view.seat,kind:state.speech.kind,words:state.speech.words.trim(),
+        thread:['FOLLOW','DECLINE'].includes(state.speech.kind)?state.speech.thread:null};
+      state.reviewRevision=view.revision;
+    }
+  }};
+}
+
+// Storage is untrusted. Accept bounded text and closed compose fields, never audio
+// or an operation envelope. A missing FOLLOW target is still an editable draft.
+function validSpeechDraft(value) {
+  if(!value || Object.keys(value).sort().join(',')!=='gameId,review,revision,seat,speech' ||
+    typeof value.gameId!=='string' || !/^[0-9a-f]{32}$/.test(value.gameId) ||
+    !/^p[1-4]$/.test(value.seat) || !Number.isSafeInteger(value.revision) || value.revision<0 ||
+    typeof value.review!=='boolean')return false;
+  const speech=value.speech;
+  return !!speech && !Array.isArray(speech) && Object.keys(speech).every(k=>['kind','words','thread'].includes(k)) &&
+    ['FREE','QUESTION','FOLLOW','DECLINE'].includes(speech.kind) && typeof speech.words==='string' &&
+    speech.words.length>0 && speech.words.length<=512 &&
+    (!Object.hasOwn(speech,'thread') || ['FOLLOW','DECLINE'].includes(speech.kind) && ['CENTRAL','SIDE'].includes(speech.thread)) &&
+    (!value.review || speech.words.trim().length>0 && (!['FOLLOW','DECLINE'].includes(speech.kind) || Boolean(speech.thread)));
 }
 
 function sameLine(left,right) {
