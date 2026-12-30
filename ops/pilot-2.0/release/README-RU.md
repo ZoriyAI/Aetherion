@@ -64,6 +64,22 @@ AETHERION_START_SEATS=3 AETHERION_PREVIEW_HOME="$HOME/Aetherion/table-three" \
 записи «Говорить» нужны доверенный HTTPS, доступ к микрофону и локальный
 распознаватель. Если слова записались неверно, исправьте их до отправки.
 
+## Необязательный локальный OR-Tools
+
+Оптимизатор включён по умолчанию, когда его отдельное окружение установлено.
+При отсутствии Python игра запускается с диагностикой `INTERPRETER_UNAVAILABLE`.
+Установка выполняется отдельно, без автоматического скачивания во время игры:
+`bash prepare-optimizer.sh --install --wheel-dir /путь/к/колёсам` для офлайн-копии
+или `bash prepare-optimizer.sh --install --allow-network` с явным разрешением PyPI.
+Проверка — `bash prepare-optimizer.sh --check`; она сверяет точные версии и
+решает две короткие задачи CP-SAT. Справка — `bash prepare-optimizer.sh --help`.
+
+По умолчанию venv находится в каталоге данных стола, `optimizer/venv/`.
+При другом `AETHERION_PREVIEW_HOME` используйте его и для установки.
+`AETHERION_ORTOOLS_PYTHON` задаёт абсолютный путь к существующему venv;
+`AETHERION_OPTIMIZER=0` полностью отключает его вызовы.
+Все подробности, коды отказов и порядок восстановления — в CONFIGURATION-RU.md.
+
 ## Unreal и Blender
 
 В каталоге `unreal/` находятся нативный проект Unreal, исходники экрана стола,

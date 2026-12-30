@@ -7,7 +7,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 internal class ToolChoice(val tool: String, val domain: String, val arguments: JsonNode)
 
 /** Criteria derive only from the current role's projection. No real names or user words enter any tool argument. */
-internal class ToolMenu(scene: ObjectNode, config: RoleKnowledgeConfig, role: StoryRole) {
+internal class ToolMenu(
+    scene: ObjectNode,
+    config: RoleKnowledgeConfig,
+    role: StoryRole,
+    private val planner: PortfolioPlanner = AdvisoryPortfolio,
+) {
     val options = buildMap<String, ToolChoice> {
         if (config.architectIdeas && role == StoryRole.ARCHITECT) addIdeas(scene)
         if (config.rulesMcp) addRules(scene)
@@ -46,11 +51,23 @@ internal class ToolMenu(scene: ObjectNode, config: RoleKnowledgeConfig, role: St
         }
     }
 
+    /** Keep catalog families represented without sending premise text to the portfolio planner. */
     private fun MutableMap<String, ToolChoice>.addCatalog(scene: ObjectNode) {
         val current = scene.path("current")
         val words = if (current.isTextual) current.asText() else current.path("words").asText("")
         val premise = scene.path("premise").asText(scene.path("group").path("premise").asText(""))
-        for (topic in ArchitectReferenceTopics.select(premise, words).take(6)) {
+        val topics = ArchitectReferenceTopics.select(premise, words)
+        val selected = planner.select(
+            PlanningScope.CATALOG,
+            topics,
+            limit = 6,
+            familyLimit = 6,
+            family = { it.field },
+            topic = { it.code },
+            identity = { "MCP_CATALOG:" + it.code },
+            fallback = topics.take(6),
+        )
+        for (topic in selected) {
             val term = mapOf("field" to topic.field, "code" to topic.code)
             val args = trialJson.valueToTree<JsonNode>(mapOf("filter" to term, "locale" to "RU", "limit" to 3))
             put("MCP_CATALOG:" + topic.code, ToolChoice("MCP_CATALOG", topic.domain.name, args))

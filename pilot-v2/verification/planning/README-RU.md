@@ -20,3 +20,5 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./venv/bin/python -B "$here/commission-
 [Ограничение времени](https://developers.google.com/optimization/cp/cp_tasks) даёт UNKNOWN, если поиск не успел дать ответ. Прерывание после первого решения даёт неполное множество. Только доказанное INFEASIBLE исключает весь вариант при исходных ограничениях. Один найденный путь не означает, что он единственный.
 
 [Действующий планировщик и границы](../../docs/adr/ADR-0144-gm-commission-planning.md)
+
+Начиная с dev.20.27 [игровой адаптер](../../docs/adr/ADR-0146-advisory-optimization.md) использует CP-SAT для выбора справок и терминов. [Установка и выключатель](../../../ops/pilot-2.0/release/CONFIGURATION-RU.md) относятся к этому адаптеру. Данный эксперимент с маршрутами и обязательствами остаётся автономным.

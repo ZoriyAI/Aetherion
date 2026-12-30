@@ -20,12 +20,25 @@ internal object WorldTermKeys {
         "longbow", "longsword", "mace", "maul", "morningstar", "musket", "pike", "pistol", "quarterstaff", "rapier",
         "scimitar", "shortbow", "shortsword", "sickle", "sling", "spear", "trident", "war-pick", "warhammer", "whip",
     )
-    val allowed: Set<String> = (
-        ClassBasis.entries.map { "class${it.name}" } + Skill.entries.map { it.name } +
-            CampaignSpell.entries.map { it.id } + CampaignSpell.touchHealing.id + CharacterSheetBackground.entries.map { it.name } +
-            ClassBasis.entries.flatMap(::featureKeys) + WorldActionAppearance.entries.map { it.name } + weapons.map { "weapon:$it" } +
-            HeroArmor.entries.map { if (it == HeroArmor.SHIELD) "shield" else it.name }
-        ).toSet()
+
+    // One ordered identity source owns both admission and advisory grouping. Earlier families own shared keys.
+    private val families: Map<String, String> = buildMap {
+        fun admit(family: String, keys: List<String>) {
+            keys.forEach { key -> if (key !in this) put(key, family) }
+        }
+        admit("CLASS", ClassBasis.entries.map { "class${it.name}" })
+        admit("SKILL", Skill.entries.map { it.name })
+        admit("SPELL", CampaignSpell.entries.map { it.id } + CampaignSpell.touchHealing.id)
+        admit("BACKGROUND", CharacterSheetBackground.entries.map { it.name })
+        admit("FEATURE", ClassBasis.entries.flatMap(::featureKeys))
+        admit("ACTION", WorldActionAppearance.entries.map { it.name })
+        admit("WEAPON", weapons.map { "weapon:$it" })
+        admit("ARMOR", HeroArmor.entries.map { if (it == HeroArmor.SHIELD) "shield" else it.name })
+    }
+    val allowed: Set<String> = families.keys
+
+    /** Descriptive family from the same closed source as [allowed], never derived from a localized alias. */
+    fun family(key: String): String = families.getValue(key)
 }
 
 private val termLabel = Regex("[\\p{L}\\p{M}]+(?:[ '\u2019-][\\p{L}\\p{M}]+)*")
@@ -131,15 +144,27 @@ internal class CompanyReader : JsonDeserializer<Company>() {
 /**
  * Projects a bounded vocabulary for the current speaker without changing the stored [Company].
  * Mention matching selects descriptive prompt context only; it must never be reused to select executable mechanics.
+ * The speaker's class is pinned outside [PortfolioPlanner]; only the seven existing alias slots compete for family
+ * coverage. Unavailable or unhelpful advice preserves the historical dictionary-order projection.
  */
-internal fun Company.narrationGroup(line: HeroLine): Company {
+internal fun Company.narrationGroup(line: HeroLine, planner: PortfolioPlanner = AdvisoryPortfolio): Company {
     val terms = worldTerms ?: return this
     val ownClass = heroes.single { it.seat == line.seat }.basis
     val ownKey = "class${ownClass.name}"
     val mentions = terms.names.keys.filterNot { it.startsWith("class") }.filter { key ->
         line.words.contains(key, ignoreCase = true) || line.words.contains(terms.names.getValue(key), ignoreCase = true)
     }
-    val relevant = (listOf(ownKey) + mentions).take(8).toSet()
+    val selected = planner.select(
+        PlanningScope.NARRATION,
+        mentions,
+        limit = 7,
+        familyLimit = 7,
+        family = WorldTermKeys::family,
+        topic = { it },
+        identity = { it },
+        fallback = mentions.take(7),
+    )
+    val relevant = (listOf(ownKey) + selected).toSet()
     return copy(worldTerms = terms.selected(relevant, setOf(ownClass)))
 }
 

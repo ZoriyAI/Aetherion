@@ -44,6 +44,25 @@ if [[ -n ${AETHERION_AI_KEY_FILE:-} ]]; then export AETHERION_AI_KEY_FILE; fi
 export AETHERION_REFERENCE_CONFIG="${AETHERION_REFERENCE_CONFIG:-$root/config/reference-local.json}"
 export AETHERION_KNOWLEDGE_CONFIG="${AETHERION_KNOWLEDGE_CONFIG:-$root/config/knowledge-tools-public.json}"
 export AETHERION_PREVIEW_HOME="${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}"
+# Older operator profiles also receive the default. Never install or import packages at startup.
+export AETHERION_OPTIMIZER="${AETHERION_OPTIMIZER-1}"
+case "$AETHERION_OPTIMIZER" in
+  0) unset AETHERION_ORTOOLS_PYTHON ;;
+  1)
+    export AETHERION_ORTOOLS_PYTHON="${AETHERION_ORTOOLS_PYTHON-$AETHERION_PREVIEW_HOME/optimizer/venv/bin/python}"
+    if [[ $AETHERION_ORTOOLS_PYTHON != /* || $AETHERION_ORTOOLS_PYTHON == *$'\n'* || $AETHERION_ORTOOLS_PYTHON == *$'\r'* ]]; then
+      echo 'OPTIMIZER level=ERROR stage=CONFIG reason=INVALID_PYTHON_PATH outcome=REJECTED' >&2
+      exit 2
+    fi
+    if [[ ! -f $AETHERION_ORTOOLS_PYTHON || ! -x $AETHERION_ORTOOLS_PYTHON ]]; then
+      echo 'OPTIMIZER level=WARN stage=CONFIG reason=INTERPRETER_UNAVAILABLE outcome=OFFLINE' >&2
+    fi
+    ;;
+  *)
+    echo 'OPTIMIZER level=ERROR stage=CONFIG reason=INVALID_ENABLE_VALUE outcome=REJECTED' >&2
+    exit 2
+    ;;
+esac
 if [[ -n ${AETHERION_JEV_KEY_FILE:-} ]]; then export AETHERION_JEV_KEY_FILE; fi
 jev_config="${AETHERION_JEV_CONFIG:-$root/config/jev.json}"
 if [[ ${AETHERION_JEV_ENABLED:-0} == 1 ]]; then

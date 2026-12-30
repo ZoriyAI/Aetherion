@@ -267,3 +267,34 @@ test('the campaign JVM receives the operator recovery budget without inheriting 
     assert.equal(Object.hasOwn(child, 'AETHERION_UNRELATED'), false);
   }
 });
+
+test('optimizer allowlist relays only its flag and interpreter, excluding Python injection and credentials', () => {
+  const source = {AETHERION_OPTIMIZER:'1', AETHERION_ORTOOLS_PYTHON:'/private/optimizer/bin/python',
+    AETHERION_ORTOOLS_TOKEN:'synthetic-secret', PYTHONPATH:'/injected', PYTHONHOME:'/injected',
+    PIP_INDEX_URL:'https://synthetic-token.invalid', HTTP_PROXY:'synthetic-proxy'};
+  const env = campaignEnvironment(source);
+  assert.equal(env.AETHERION_OPTIMIZER, '1');
+  assert.equal(env.AETHERION_ORTOOLS_PYTHON, source.AETHERION_ORTOOLS_PYTHON);
+  for (const name of ['PYTHONPATH','PYTHONHOME','PIP_INDEX_URL','HTTP_PROXY','AETHERION_ORTOOLS_TOKEN']) {
+    assert.ok(!Object.hasOwn(env, name));
+  }
+  for (const name of ['AETHERION_OPTIMIZER', 'AETHERION_ORTOOLS_PYTHON']) {
+    assert.ok(!Object.hasOwn(campaignEnvironment({}), name));
+  }
+});
+
+test('per-request child receives explicit optimizer settings across sanitized environment', async () => {
+  const home = await fresh();
+  await mkdir(join(home, 'bin'));
+  await writeFile(join(home, 'bin/server-app'), `cat >/dev/null
+printf '%s|%s|%s|%s' "\${AETHERION_OPTIMIZER-unset}" "\${AETHERION_ORTOOLS_PYTHON-unset}" "\${PYTHONPATH-unset}" "\${EXAMPLE_SECRET-unset}" > "$3"
+printf '{"status":200,"view":null}\\n'
+`);
+  for (const flag of [undefined, '1', '0']) {
+    const source = {PATH:process.env.PATH, HOME:home, PYTHONPATH:'/injected', EXAMPLE_SECRET:'synthetic-secret'};
+    if (flag !== undefined) Object.assign(source, {AETHERION_OPTIMIZER:flag, AETHERION_ORTOOLS_PYTHON:'/private/optimizer/bin/python'});
+    const capture = join(home, 'optimizer-' + String(flag));
+    await campaignRunner(home, source)(capture, read);
+    assert.equal(await readFile(capture, 'utf8'), `${flag ?? 'unset'}|${flag === undefined ? 'unset' : '/private/optimizer/bin/python'}|unset|unset`);
+  }
+});

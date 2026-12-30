@@ -54,7 +54,9 @@ def build(server_zip, output, version, unreal_runtime=None, local_model_key_file
         for name in ('speech-start.mjs', 'speech-worker.py', 'speech_profile.py'):
             add(ROOT / 'scripts' / name, 'scripts/' + name)
         add(HERE / 'voice.example.json', 'config/voice.example.json')
-        for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py', 'prepare-jev.py'):
+        # One source lock shared by every bundle shape; do not maintain a second copy.
+        add(ROOT / 'pilot-v2/verification/planning/requirements-lock.txt', 'config/optimizer-requirements-lock.txt')
+        for name in ('start.sh', 'start-unreal-stream.sh', 'build-unreal.sh', 'README-RU.md', 'CONFIGURATION-RU.md', 'configure-jev.py', 'prepare-jev.py', 'prepare-optimizer.sh'):
             add(HERE / name, name)
         for source in sorted((HERE / 'unreal-stream').rglob('*')):
             if source.is_file() and '__pycache__' not in source.parts:
