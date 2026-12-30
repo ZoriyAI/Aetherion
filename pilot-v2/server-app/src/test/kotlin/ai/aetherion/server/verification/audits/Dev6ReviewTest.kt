@@ -12,6 +12,7 @@ import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -40,7 +41,7 @@ class Dev6ReviewTest : CombatFixture() {
 
     @Test
     fun paralyzedAtFiveFeetRequiresAHitAndNotANaturalTwenty() {
-        val asleep = initial(fighter(target).copy(point = Point3(5.0, 0.0, 0.0)))
+        val asleep = initial(fighter(target).relocated(point = Point3(5.0, 0.0, 0.0)))
             .step(Effect.ApplyCondition(Condition.PARALYZED))
         faces.addAll(listOf(1, 1, 8, 13, 8, 13))
         val miss = asleep.step(shot).test!!
@@ -59,7 +60,7 @@ class Dev6ReviewTest : CombatFixture() {
 
     @Test
     fun voluntaryStepAndPushCurrentlyDoNotOpenAnAutomaticWindowWithoutThreatContext() {
-        val s = initial(fighter(target).copy(point = Point3(5.0, 0.0, 0.0)))
+        val s = initial(fighter(target).relocated(point = Point3(5.0, 0.0, 0.0)))
         val end = Point3(10.0, 0.0, 0.0)
         val walk = s.step(Effect.MoveActor(end), self)
         val shove = s.step(Effect.ForcedMovement(end, Feet(5)))
@@ -100,7 +101,7 @@ class Dev6ReviewTest : CombatFixture() {
 
     @Test
     fun poisonAndSurpriseDoNotStackAgainstInvisibleInitiative() {
-        val unit = fighter(source).copy(conditions = setOf(Condition.POISONED, Condition.INVISIBLE))
+        val unit = fighter(source).tweaked(conditions = setOf(Condition.POISONED, Condition.INVISIBLE))
         val entries = listOf(InitiativeEntry(source, 1, surprised = true), InitiativeEntry(target, 0))
         val order = TurnOrder.roll(entries, initial(attacker = unit)) {
             thrown.add(it.value)

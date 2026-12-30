@@ -3,11 +3,10 @@ package ai.aetherion.arch
 import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CampaignCatalogPin
 import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignSave
-import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.StorageFailure
@@ -90,10 +89,12 @@ class SnapshotValidationTest {
     fun `invalid checkpoint and physical catalog mismatch refuse without rewriting saved data`() {
         source { catalog, storage ->
             val session = ItemSession(catalog, storage)
-            val table = session.create(id, grant())
+            session.create(id, grant())
             val original = requireNotNull(storage.load(id))
-            val invalid = CampaignState(listOf(ActorState(ActorId("owner"), HitPoints(11), HitPoints(10))), table.campaignState().entities)
-            assertThrows(StorageFailure.Integrity::class.java) { session.checkpoint(id, invalid, 1L) }
+            val refused = assertThrows(IllegalArgumentException::class.java) {
+                ActorStateCodec.restore(ActorId("owner"), HitPoints(11), HitPoints(10))
+            }
+            assertEquals("hp must not exceed maxHp", refused.message)
             assertEquals(original, storage.load(id))
             val data = json.readTree(original.payload) as ObjectNode
             data.put("catalogFileSha256", "0".repeat(64)).put("stateVersion", 2L)
@@ -102,6 +103,21 @@ class SnapshotValidationTest {
             val failure = assertThrows(SessionRefused::class.java) { session.resume(id) }
             assertEquals(SessionRefused.Reason.WRONG_SNAPSHOT, failure.reason)
             assertEquals(mismatched, storage.load(id))
+        }
+    }
+
+    @Test
+    fun `tampered vitality in saved payload refuses without rewriting the record`() {
+        source { catalog, storage ->
+            val session = ItemSession(catalog, storage)
+            session.create(id, grant())
+            val original = requireNotNull(storage.load(id))
+            val data = json.readTree(original.payload) as ObjectNode
+            (data.get("state").get("actors").get(0) as ObjectNode).put("hp", 11)
+            val tampered = original.copy(stateVersion = 2L, payload = json.writeValueAsString(data))
+            storage.save(tampered, 1L)
+            assertThrows(StorageFailure.Integrity::class.java) { session.resume(id) }
+            assertEquals(tampered, storage.load(id))
         }
     }
 

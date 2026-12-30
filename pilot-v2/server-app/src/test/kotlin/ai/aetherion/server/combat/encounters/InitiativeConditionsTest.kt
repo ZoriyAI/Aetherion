@@ -38,7 +38,7 @@ class InitiativeConditionsTest : CombatFixture() {
 
     @Test
     fun `ties use supplied table order and advantage cancels surprise`() {
-        val actor = fighter(source).copy(conditions = setOf(Condition.INVISIBLE))
+        val actor = fighter(source).tweaked(conditions = setOf(Condition.INVISIBLE))
         val input = listOf(InitiativeEntry(target, 2), InitiativeEntry(source, 2, surprised = true))
         val queue = ArrayDeque(listOf(10, 10))
         val order = TurnOrder.roll(input, initial(attacker = actor), DicePort { queue.removeFirst() })
@@ -53,7 +53,7 @@ class InitiativeConditionsTest : CombatFixture() {
         val bonus = Resource(Pool.BONUS_ACTION)
         val focus = Resource(Pool.FOCUS)
         val resources = listOf(action, bonus, reaction, focus).associateWith { Counter(0, 1) }
-        val unit = fighter(source).copy(movementLeft = 1.0, resources = resources)
+        val unit = fighter(source).tweaked(movementLeft = 1.0, resources = resources)
         val state = initial(attacker = unit)
         val entries = listOf(InitiativeEntry(source, 3), InitiativeEntry(target, 1))
         assertThrows(IllegalArgumentException::class.java) {
@@ -85,12 +85,12 @@ class InitiativeConditionsTest : CombatFixture() {
     @Test
     fun `debuff sources do not stack and never persist on another attack`() {
         for (status in listOf(Condition.POISONED, Condition.PRONE, Condition.BLINDED, Condition.RESTRAINED)) {
-            val unit = fighter(source).copy(conditions = setOf(status))
+            val unit = fighter(source).tweaked(conditions = setOf(status))
             faces.addAll(listOf(19, 3))
             assertEquals(3, initial(attacker = unit).step(shot).test?.natural)
         }
-        val attacker = fighter(source, modifiers = listOf(Modifier.Disadvantage)).copy(conditions = setOf(Condition.POISONED))
-        val defender = fighter(target).copy(conditions = setOf(Condition.BLINDED))
+        val attacker = fighter(source, modifiers = listOf(Modifier.Disadvantage)).tweaked(conditions = setOf(Condition.POISONED))
+        val defender = fighter(target).tweaked(conditions = setOf(Condition.BLINDED))
         faces.add(12)
         val result = initial(defender, attacker).step(shot)
         assertEquals(12, result.test?.natural)
@@ -100,17 +100,17 @@ class InitiativeConditionsTest : CombatFixture() {
     @Test
     fun `special detection negates invisibility and an incapacitated source cannot roll`() {
         assertEquals(3, strike(Condition.INVISIBLE, 5.0).natural)
-        val hidden = fighter(target).copy(conditions = setOf(Condition.INVISIBLE))
+        val hidden = fighter(target).tweaked(conditions = setOf(Condition.INVISIBLE))
         faces.add(14)
         val test = initial(hidden).step(shot.copy(path = shot.path.copy(attackerDetectsInvisible = true))).test
         assertEquals(14, test?.natural)
         assertFalse(requireNotNull(test).critical)
-        val unable = fighter(source).copy(conditions = setOf(Condition.PARALYZED))
+        val unable = fighter(source).tweaked(conditions = setOf(Condition.PARALYZED))
         assertThrows(IllegalArgumentException::class.java) { initial(attacker = unable).step(shot) }
     }
 
     private fun strike(status: Condition, height: Double): ai.aetherion.rules.TestResult {
-        val victim = fighter(target).copy(point = Point3(0.0, 0.0, height), conditions = setOf(status))
+        val victim = fighter(target).tweaked(point = Point3(0.0, 0.0, height), conditions = setOf(status))
         faces.addAll(listOf(3, 16))
         val result: CombatState = initial(victim).step(shot)
         assertTrue(faces.isEmpty())

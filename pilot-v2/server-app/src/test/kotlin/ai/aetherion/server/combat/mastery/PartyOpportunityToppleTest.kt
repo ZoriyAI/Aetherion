@@ -9,6 +9,7 @@ import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,7 +21,7 @@ internal class PartyOpportunityToppleTest : PartyWeaponMasteryFixture() {
     private fun motion(sheet: CharacterSheet) = PartyBattleMovement(mapOf(sheet.hero to sheet, ally.hero to ally), profile, engine)
 
     private fun pending(sheet: CharacterSheet, left: Double = 30.0): CampaignBattleFrame {
-        val initial = frame(sheet).withUnit(firstResident) { temporary(it, 20).copy(movementLeft = left) }
+        val initial = frame(sheet).withUnit(firstResident) { temporary(it, 20).tweaked(movementLeft = left) }
         val start = initial.copy(order = initial.order.copy(index = 2))
         return motion(sheet).move(start, BattleOrder.RETREAT, sheet.hero)
     }
@@ -81,7 +82,7 @@ internal class PartyOpportunityToppleTest : PartyWeaponMasteryFixture() {
         val sheet = armed("quarterstaff", strength = 16)
         val waiting = pending(sheet)
         val immune = waiting.withUnit(firstResident) {
-            it.copy(modifiers = mapOf(ModifierId("immune") to Modifier.Immune(DamageType.BLUDGEONING)))
+            it.withSituationalModifiers(values = mapOf(ModifierId("immune") to Modifier.Immune(DamageType.BLUDGEONING)))
         }
         faces.addAll(listOf(15, 1, 1))
         val hit = motion(sheet).answer(immune, BattleOrder.ACCEPT_WEAPON, WeaponMastery.TOPPLE)
@@ -109,7 +110,7 @@ internal class PartyOpportunityToppleTest : PartyWeaponMasteryFixture() {
         val waiting = pending(sheet)
         assertThrows(IllegalArgumentException::class.java) { motion(sheet).answer(waiting, BattleOrder.ACCEPT, WeaponMastery.TOPPLE) }
         val facts = requireNotNull(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY)?.facts?.monster)
-        val unreviewed = waiting.withUnit(firstResident) { it.copy(form = facts.copy(size = CreatureSize.LARGE)) }
+        val unreviewed = waiting.withUnit(firstResident) { it.tweaked(form = facts.copy(size = CreatureSize.LARGE)) }
         assertFalse(WeaponMastery.TOPPLE in motion(sheet).reactionMasteries(unreviewed))
         assertThrows(IllegalArgumentException::class.java) {
             motion(sheet).answer(unreviewed, BattleOrder.ACCEPT_WEAPON, WeaponMastery.TOPPLE)

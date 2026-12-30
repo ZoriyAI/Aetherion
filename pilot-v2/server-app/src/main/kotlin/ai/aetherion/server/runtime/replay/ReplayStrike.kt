@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.AttackUse
 import ai.aetherion.domain.BlueprintId
@@ -21,7 +21,7 @@ import ai.aetherion.domain.WeaponId
 import ai.aetherion.domain.WorldEntity
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Effect
@@ -93,7 +93,7 @@ private class MeleeTranscript(private val raw: JsonNode, private val catalog: Sq
     private fun initial(range: Int): CombatState {
         val equipped = EquippableComponent(EquipSlot.MAIN_HAND, weapon.handsRequired, source)
         val hp = HitPoints(number("hitPoints"))
-        val actors = listOf(ActorState(source, hp, hp), ActorState(target, hp, hp))
+        val actors = listOf(ActorStateCodec.restore(source, hp, hp), ActorStateCodec.restore(target, hp, hp))
         val start = CampaignState(actors, listOf(WorldEntity(item, components = listOf(weapon, equipped))))
         val grip = GripMode.valueOf(text("grip"))
         val state = if (grip.hands == weapon.handsRequired) start else engine.changeGrip(start, source, item, grip).state
@@ -101,8 +101,8 @@ private class MeleeTranscript(private val raw: JsonNode, private val catalog: Sq
         val ac = ArmorClass(number("armorClass"))
         return CombatState(
             mapOf(
-                source to Combatant(actors.first(), ac, Point3(0.0, 0.0, 0.0), 0.0),
-                target to Combatant(actors.last(), ac, Point3(range.toDouble(), 0.0, 0.0), 0.0),
+                source to CombatantFactory.assemble(actors.first(), ac, Point3(0.0, 0.0, 0.0), 0.0),
+                target to CombatantFactory.assemble(actors.last(), ac, Point3(range.toDouble(), 0.0, 0.0), 0.0),
             ),
             state.entities,
         )

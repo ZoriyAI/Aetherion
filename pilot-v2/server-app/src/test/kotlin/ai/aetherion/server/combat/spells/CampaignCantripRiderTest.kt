@@ -7,6 +7,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.canMakeOpportunityAttack
 import ai.aetherion.rules.walkingSpeed
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,7 +24,7 @@ internal class CampaignCantripRiderTest : CampaignCastingFixtureTest() {
         for ((spell, type) in cases) {
             val sheet = caster(ClassBasis.WIZARD, spell)
             val victim = atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0)
-                .copy(modifiers = mapOf(ModifierId("element-immunity") to Modifier.Immune(type)))
+                .withSituationalModifiers(values = mapOf(ModifierId("element-immunity") to Modifier.Immune(type)))
             faces.addAll(listOf(15, 4))
             val result = casting.perform(spell, sheet, frame(sheet, victim), target, enemies, engine)
             assertEquals(true, result.hit)

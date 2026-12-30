@@ -1,6 +1,6 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.SlotCount
 import ai.aetherion.domain.SpellCircle
@@ -61,7 +61,7 @@ internal class ActionSurgeActionsTest {
         val state = f.state()
         val unit = state.fighters.getValue(f.hero)
         val actor = unit.actor
-        val caster = ActorState(
+        val caster = ActorStateCodec.restore(
             actor.id,
             actor.hp,
             actor.maxHp,

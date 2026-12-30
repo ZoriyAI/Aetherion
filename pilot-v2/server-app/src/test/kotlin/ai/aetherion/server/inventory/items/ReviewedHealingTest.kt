@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActiveMagicState
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.Charges
 import ai.aetherion.domain.ConsumableComponent
@@ -30,6 +30,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -59,8 +60,14 @@ internal abstract class HealingFixture : CombatFixture() {
     protected fun state(hp: Int = 1): CombatState {
         val actor = fighter(source, 12)
         val slots = (1..2).map { SpellSlots(SpellCircle(it), SlotCount(0), SlotCount(2)) }
-        val stats = ActorState(source, actor.actor.hp, actor.actor.maxHp, activeConcentrations = listOf(SpellId("song")), slots = slots)
-        val ready = actor.copy(actor = stats, resources = mapOf(action to Counter(1, 1), bonus to Counter(1, 1)))
+        val stats = ActorStateCodec.restore(
+            source,
+            actor.actor.hp,
+            actor.actor.maxHp,
+            activeConcentrations = listOf(SpellId("song")),
+            slots = slots,
+        )
+        val ready = actor.tweaked(actor = stats, resources = mapOf(action to Counter(1, 1), bonus to Counter(1, 1)))
         return initial(fighter(target, hp), ready).copy(
             entities = listOf(vial),
             lines = mapOf((source to target) to SightLine(Cover.NONE, true)),
@@ -162,7 +169,7 @@ internal class HealingGuardTest : HealingFixture() {
     @Test
     fun noBypassOfBlockersOrOfPendingDecisions() {
         val base = state()
-        val far = base.copy(fighters = base.fighters + (target to base.victim.copy(point = Point3(6.0, 0.0, 0.0))))
+        val far = base.copy(fighters = base.fighters + (target to base.victim.relocated(point = Point3(6.0, 0.0, 0.0))))
         val wall = base.copy(lines = mapOf((source to target) to SightLine(Cover.TOTAL, false)))
         val waiting = base.step(Effect.OpenReactionWindow(Effect.Heal(1)))
         val dead = state(1).step(damage(40))

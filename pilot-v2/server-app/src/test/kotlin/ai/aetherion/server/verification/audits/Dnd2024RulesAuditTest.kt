@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.DamageType
@@ -15,7 +15,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.CreatureState
 import ai.aetherion.rules.DamageBasis
@@ -43,8 +43,8 @@ class Dnd2024RulesAuditTest : CombatFixture() {
         mods: Map<ModifierId, Modifier> = emptyMap(),
         death: DeathTrack = DeathTrack(),
         creature: CreatureState? = null,
-    ) = Combatant(
-        actor = ActorState(id, HitPoints(hp), HitPoints(maxHp)),
+    ) = CombatantFactory.assemble(
+        actor = ActorStateCodec.restore(id, HitPoints(hp), HitPoints(maxHp)),
         ac = ArmorClass(14),
         point = zero,
         movementLeft = 30.0,

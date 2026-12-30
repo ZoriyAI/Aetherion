@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.DamageType
@@ -14,7 +14,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.CreatureState
 import ai.aetherion.rules.DamageBasis
@@ -41,8 +41,8 @@ class Gemini03AuditRegressionTest : CombatFixture() {
         maxHp: Int = 200,
         mods: Map<ModifierId, Modifier> = emptyMap(),
         creature: CreatureState? = null,
-    ) = Combatant(
-        actor = ActorState(id, HitPoints(hp), HitPoints(maxHp)),
+    ) = CombatantFactory.assemble(
+        actor = ActorStateCodec.restore(id, HitPoints(hp), HitPoints(maxHp)),
         ac = ArmorClass(14),
         point = zero,
         movementLeft = 30.0,
@@ -89,8 +89,13 @@ class Gemini03AuditRegressionTest : CombatFixture() {
     @Test
     fun `GEM3-004 concentration DC boundaries and charmed social scope`() {
         for ((dmg, dc) in listOf(21 to 10, 22 to 11, 59 to 29, 60 to 30, 61 to 30, 80 to 30)) {
-            val state = ActorState(target, HitPoints(100), HitPoints(100), activeConcentrations = listOf(SpellId("spell:bless")))
-            val caster = Combatant(state, ArmorClass(14), zero, 30.0)
+            val state = ActorStateCodec.restore(
+                target,
+                HitPoints(100),
+                HitPoints(100),
+                activeConcentrations = listOf(SpellId("spell:bless")),
+            )
+            val caster = CombatantFactory.assemble(state, ArmorClass(14), zero, 30.0)
             assertEquals(dc, initial(caster).step(strike(DamageType.FORCE, dmg)).impact!!.concentrationDc!!.value)
         }
         val engine = CombatEngine(catalog, ReviewedBlueprints { null }) { 10 }

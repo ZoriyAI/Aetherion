@@ -1,17 +1,19 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.Point3
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DeathTrack
 import ai.aetherion.rules.HeroArmor
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -48,7 +50,7 @@ internal class PartyBattleActionsCureTest : PartyBattleActionsFixture() {
     fun missingDistantDeadAndTotalCoverTargetsFailBeforeSlotActionOrDice() {
         val start = frame()
         val action = actions()
-        val distant = start.withUnit(ally.hero) { it.copy(point = Point3(0.0, 10.0, 0.0)) }
+        val distant = start.withUnit(ally.hero) { it.relocated(point = Point3(0.0, 10.0, 0.0)) }
         val dead = start.withUnit(ally.hero) { fallen(it, DeathTrack(dead = true)) }
         val blocked = start.copy(
             state = start.state.copy(
@@ -91,8 +93,8 @@ internal class PartyBattleActionsCureTest : PartyBattleActionsFixture() {
         val start = frame()
         val cast = start.copy(state = start.state.copy(slotCasters = setOf(caster.hero)))
         val empty = start.withUnit(caster.hero) { unit ->
-            unit.copy(
-                actor = ActorState(
+            unit.tweaked(
+                actor = ActorStateCodec.restore(
                     unit.actor.id,
                     unit.actor.hp,
                     unit.actor.maxHp,
@@ -108,8 +110,8 @@ internal class PartyBattleActionsCureTest : PartyBattleActionsFixture() {
         assertEquals(emptyList<Int>(), thrown)
     }
 
-    private fun fallen(unit: Combatant, death: DeathTrack): Combatant = Combatant(
-        ActorState(unit.actor.id, HitPoints(0), unit.actor.maxHp),
+    private fun fallen(unit: Combatant, death: DeathTrack): Combatant = CombatantFactory.assemble(
+        ActorStateCodec.restore(unit.actor.id, HitPoints(0), unit.actor.maxHp),
         unit.ac,
         unit.point,
         0.0,

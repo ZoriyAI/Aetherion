@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.HeroArmorTable
@@ -18,6 +18,8 @@ internal abstract class PartyWeaponMasteryFixture : PartyBattleActionsFixture() 
 
     protected fun temporary(unit: Combatant, points: Int): Combatant {
         val actor = unit.actor
-        return unit.copy(actor = ActorState(actor.id, actor.hp, actor.maxHp, HitPoints(points), actor.activeConcentrations, actor.slots))
+        return unit.tweaked(
+            actor = ActorStateCodec.restore(actor.id, actor.hp, actor.maxHp, HitPoints(points), actor.activeConcentrations, actor.slots),
+        )
     }
 }

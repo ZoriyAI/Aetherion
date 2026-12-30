@@ -24,7 +24,7 @@ class ResistanceBoundaryTest : CombatFixture() {
     @Test
     fun startingAnotherTurnClosesTheDecisionEvenIfNoEffectHasRun() {
         faces.add(2)
-        val failed = initial(fighter(target).copy(creature = dragon)).step(save)
+        val failed = initial(fighter(target).tweaked(creature = dragon)).step(save)
         val next = TurnOrder(listOf(InitiativeRoll(source, 10, 10))).startTurn(failed, 30.0)
         assertThrows<IllegalArgumentException> { next.useLegendaryResistance(target, next.version) }
         assertEquals(3, next.victim.creature?.resistanceLeft)
@@ -33,7 +33,7 @@ class ResistanceBoundaryTest : CombatFixture() {
     @Test
     fun independentPushClosesAnOlderSaveWithoutSpendingResistanceOrMovement() {
         faces.add(2)
-        val failed = initial(fighter(target).copy(creature = dragon)).step(save)
+        val failed = initial(fighter(target).tweaked(creature = dragon)).step(save)
         assertFalse(requireNotNull(failed.test).success)
         val destination = Point3(5.0, 0.0, 0.0)
         val pushed = failed.step(Effect.ForcedMovement(destination, Feet(5)))
@@ -47,7 +47,7 @@ class ResistanceBoundaryTest : CombatFixture() {
     @Test
     fun saveInsideAcceptedReactionAllowsItsOwnImmediateDecision() {
         faces.add(2)
-        val start = initial(attacker = fighter(source).copy(creature = dragon))
+        val start = initial(attacker = fighter(source).tweaked(creature = dragon))
         val pending = start.step(Effect.OpenReactionWindow(save, againstProvoker = true))
         val result = engine.respond(pending, target, pending.version, true)
         assertFalse(requireNotNull(result.test).success)

@@ -20,6 +20,7 @@ import ai.aetherion.rules.SaveAbility
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Travel
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -52,7 +53,7 @@ class CreatureReviewTest : CombatFixture() {
 
     @Test
     fun blockedSightDoesNotPermitApproachEvenBeforeFirstStep() {
-        val base = initial(fighter(target).copy(point = Point3(10.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
+        val base = initial(fighter(target).relocated(point = Point3(10.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
         val state = base.step(afraid).step(wall, reverse)
         val step = PassageStep(Point3(5.0, 0.0, 0.0), false, emptyList())
         val path = Passage(target, turn, Travel.Walk, listOf(step))
@@ -104,7 +105,7 @@ class CreatureReviewTest : CombatFixture() {
 
     @Test
     fun bloodiedBerserkerBenefitsOnSaveButNotAbilityCheck() {
-        val body = fighter(target, 15).copy(creature = CreatureState(facts("berserker")))
+        val body = fighter(target, 15).tweaked(creature = CreatureState(facts("berserker")))
         faces.addAll(listOf(3, 16, 5, 4))
         assertTrue(initial(body).step(hidden).test!!.success)
         assertEquals(5, initial(body).step(Effect.AbilityCheck(0, DifficultyClass(10)), reverse).test?.natural)

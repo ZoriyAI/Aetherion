@@ -129,7 +129,7 @@ internal class InfluenceMindBattleTest : CampaignCureFixture() {
         assertThrows(IllegalArgumentException::class.java) {
             automatic.influenceMind(sheet, terms, test.trigger.target) { error("No die") }
         }
-        val unable = failed.frame.state.fighters.getValue(sheet.hero).copy(conditions = setOf(Condition.INCAPACITATED))
+        val unable = failed.frame.state.fighters.getValue(sheet.hero).tweaked(conditions = setOf(Condition.INCAPACITATED))
         val blocked = failed.frame.copy(state = failed.frame.state.copy(fighters = failed.frame.state.fighters + (sheet.hero to unable)))
         assertThrows(IllegalArgumentException::class.java) { blocked.influenceMind(sheet, terms, test.trigger.target) { error("No die") } }
     }

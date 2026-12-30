@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 internal class CampaignStandingParityTest : PartyBattleActionsFixture() {
     @Test
     fun duelAndGroupUseTheSameRoundedCostWithOddSpeedAndMastery() {
-        val start = frame().beginTurn(0, 35.0).withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE)) }
+        val start = frame().beginTurn(0, 35.0).withUnit(caster.hero) { it.tweaked(conditions = setOf(Condition.PRONE)) }
         for (before in listOf(start, start.copy(state = start.state.applyTimedMastery(firstResident, caster.hero, WeaponMastery.SLOW)))) {
             val duel = CampaignBattleReducer(caster, profile, 35, engine, DicePort { error("Standing must not roll") })
                 .apply(before, BattleOrder.STAND)
@@ -28,7 +28,7 @@ internal class CampaignStandingParityTest : PartyBattleActionsFixture() {
     @Test
     fun bothAdaptersRejectInsufficientMovementBeforeRemovingProne() {
         val start = frame().beginTurn(0, 35.0).withUnit(caster.hero) {
-            it.copy(conditions = setOf(Condition.PRONE), movementLeft = 16.0)
+            it.tweaked(conditions = setOf(Condition.PRONE), movementLeft = 16.0)
         }
         assertFalse("STAND" in actions(speed = 35).legal(start))
         assertThrows(IllegalArgumentException::class.java) { actions(speed = 35).apply(start, "STAND") }
@@ -41,7 +41,7 @@ internal class CampaignStandingParityTest : PartyBattleActionsFixture() {
 
     @Test
     fun currentPolicyIncludesExhaustionAndCannotStandAtZeroSpeed() {
-        val before = frame().beginTurn(0, 35.0).withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE)) }
+        val before = frame().beginTurn(0, 35.0).withUnit(caster.hero) { it.tweaked(conditions = setOf(Condition.PRONE)) }
         val slowed = before.copy(state = before.state.applyTimedMastery(firstResident, caster.hero, WeaponMastery.SLOW))
         val tired = slowed.copy(
             state = engine.apply(

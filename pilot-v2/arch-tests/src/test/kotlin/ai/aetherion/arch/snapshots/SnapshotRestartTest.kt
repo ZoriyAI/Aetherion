@@ -7,7 +7,7 @@ import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActiveMagicState
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CharacterLevel
@@ -82,7 +82,7 @@ class SnapshotRestartTest {
     }
 
     private fun mutate(state: CampaignState): CampaignState {
-        val actor = ActorState(
+        val actor = ActorStateCodec.restore(
             owner,
             HitPoints(3),
             HitPoints(10),

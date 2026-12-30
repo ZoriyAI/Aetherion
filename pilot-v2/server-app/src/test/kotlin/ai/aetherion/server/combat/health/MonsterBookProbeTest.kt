@@ -10,6 +10,7 @@ import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -22,10 +23,10 @@ class MonsterBookProbeTest : CombatFixture() {
     private val fear = Effect.ApplyCondition(Condition.FRIGHTENED)
     private val poison = Effect.DealDamage(WeaponStrike(DamageType.POISON, null, 5))
 
-    private fun afraid() = initial(fighter(target, hp = 6).copy(point = Point3(10.0, 0.0, 0.0))).step(fear)
+    private fun afraid() = initial(fighter(target, hp = 6).relocated(point = Point3(10.0, 0.0, 0.0))).step(fear)
 
     private fun skeleton() = initial(
-        fighter(target, hp = 13).copy(form = requireNotNull(catalog.findRecord(BlueprintId("monster:skeleton"))?.facts?.monster)),
+        fighter(target, hp = 13).tweaked(form = requireNotNull(catalog.findRecord(BlueprintId("monster:skeleton"))?.facts?.monster)),
     )
 
     @Test

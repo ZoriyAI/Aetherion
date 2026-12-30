@@ -10,6 +10,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,12 +56,12 @@ internal class CampaignCantripRulesTest : CampaignCastingFixtureTest() {
         val normal = frame(cleric, atDistance(10.0))
         val hero = normal.state.fighters.getValue(cleric.hero)
         val charmed = engine.apply(normal.state, Trigger(target, cleric.hero, turn), Effect.ApplyCondition(Condition.CHARMED))
-        val invisible = normal.withUnit(atDistance(10.0).copy(conditions = setOf(Condition.INVISIBLE)))
+        val invisible = normal.withUnit(atDistance(10.0).tweaked(conditions = setOf(Condition.INVISIBLE)))
         val invalid = listOf(
             line(SightLine(Cover.TOTAL, false)),
             line(SightLine(Cover.NONE, true)),
             invisible,
-            normal.withUnit(hero.copy(conditions = setOf(Condition.BLINDED))),
+            normal.withUnit(hero.tweaked(conditions = setOf(Condition.BLINDED))),
             normal.copy(state = charmed),
         )
         invalid.forEach { before ->
@@ -76,19 +77,19 @@ internal class CampaignCantripRulesTest : CampaignCastingFixtureTest() {
     @Test
     fun helplessTargetsFailDexWithoutD20ButNeverTakeAnAttackCritical() {
         listOf(Condition.STUNNED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED).forEach { condition ->
-            val result = flameAt(frame(cleric, atDistance(5.0).copy(conditions = setOf(condition))), 7)
+            val result = flameAt(frame(cleric, atDistance(5.0).tweaked(conditions = setOf(condition))), 7)
             assertEquals(true, result.spellSave?.automaticFailure)
             assertNull(result.spellSave?.natural)
             assertEquals(if (condition == Condition.PETRIFIED) 3 else 7, result.damage)
         }
-        val incapacitated = flameAt(frame(cleric, atDistance(5.0).copy(conditions = setOf(Condition.INCAPACITATED))), 15)
+        val incapacitated = flameAt(frame(cleric, atDistance(5.0).tweaked(conditions = setOf(Condition.INCAPACITATED))), 15)
         assertEquals(true, incapacitated.spellSave?.success)
         assertEquals(listOf(8, 8, 8, 8, 20), thrown)
     }
 
     @Test
     fun restrainedTargetRollsWithDisadvantageAndRadiantResistanceHalvesOnlyTheActualDamage() {
-        val unit = atDistance(10.0).copy(
+        val unit = atDistance(10.0).tweaked(
             conditions = setOf(Condition.RESTRAINED),
             modifiers = mapOf(ModifierId("ward") to Modifier.Resistance(DamageType.RADIANT)),
         )
@@ -135,7 +136,7 @@ internal class CampaignCantripRulesTest : CampaignCastingFixtureTest() {
     fun attackCriticalUsesTwoDamageDiceAndCorrectDamageImmunities() {
         for ((spell, type) in listOf(blast to DamageType.FORCE, poison to DamageType.POISON)) {
             val sheet = caster(ClassBasis.WARLOCK, spell)
-            val warded = atDistance(20.0).copy(modifiers = mapOf(ModifierId("ward") to Modifier.Immune(type)))
+            val warded = atDistance(20.0).withSituationalModifiers(values = mapOf(ModifierId("ward") to Modifier.Immune(type)))
             faces.addAll(listOf(20, 5, 6))
             val result = casting.perform(spell, sheet, frame(sheet, warded), target, enemies, engine)
             assertEquals(true, result.hit)

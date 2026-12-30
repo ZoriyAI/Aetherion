@@ -14,6 +14,7 @@ import ai.aetherion.rules.PassageEngine
 import ai.aetherion.rules.PassageStep
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Travel
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -25,7 +26,7 @@ class PassageBoundaryTest : CombatFixture() {
     private val option = MeleeOption(source, Feet(5), SightLine(Cover.NONE, false), 5, weapon, 3)
     private val step = PassageStep(Point3(10.0, 0.0, 0.0), false, listOf(option))
     private val order = Passage(target, turn, Travel.Walk, listOf(step))
-    private val grid = initial(fighter(target).copy(point = Point3(5.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
+    private val grid = initial(fighter(target).relocated(point = Point3(5.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
 
     @Test
     fun noAlternateAttackMayChangeTheReactorReachOrSightOrBeInventedAtDecisionTime() {
@@ -49,7 +50,7 @@ class PassageBoundaryTest : CombatFixture() {
     @Test
     fun failedConcentrationKeepsTheStepOpenUntilTheDragonChooses() {
         val stats = requireNotNull(catalog.findRecord(BlueprintId("monster:adult-red-dragon"))?.facts?.monster)
-        val dragon = grid.victim.copy(creature = CreatureState(stats))
+        val dragon = grid.victim.tweaked(creature = CreatureState(stats))
         val state = grid.copy(fighters = grid.fighters + (target to dragon))
             .step(Effect.StartConcentration(SpellId("focus")), self)
         faces.addAll(listOf(18, 3, 2))
@@ -71,7 +72,7 @@ class PassageBoundaryTest : CombatFixture() {
 
     @Test
     fun adjacentDiagonalIsStillInReachAndOnlyTheNextStepProvokes() {
-        val guard = fighter(source).copy(point = Point3(0.0, 5.0, 0.0))
+        val guard = fighter(source).relocated(point = Point3(0.0, 5.0, 0.0))
         val start = initial(attacker = guard).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
         val near = step.copy(to = Point3(5.0, 0.0, 0.0))
         val adjacent = motion.begin(start, order.copy(steps = listOf(near)))

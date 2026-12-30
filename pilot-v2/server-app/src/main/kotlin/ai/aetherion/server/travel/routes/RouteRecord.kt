@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.DamageDice
@@ -16,6 +16,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DistanceMetric
@@ -49,11 +50,18 @@ internal data class Marcher(
 ) {
     fun fighter(): Combatant {
         val spells = listOfNotNull(concentration?.let(::SpellId))
-        val state = ActorState(ActorId(key), HitPoints(hp), HitPoints(maxHp), HitPoints(temporary), spells)
+        val state = ActorStateCodec.restore(ActorId(key), HitPoints(hp), HitPoints(maxHp), HitPoints(temporary), spells)
         require(hp > 0 && Condition.EXHAUSTION !in conditions)
         require(conditions.none { it == Condition.CHARMED || it == Condition.GRAPPLED || it == Condition.FRIGHTENED })
         val pools = mapOf(Resource(Pool.REACTION) to Counter(if (hasReaction) 1 else 0, 1))
-        val unit = Combatant(state, ArmorClass(armor), cell.point(), remaining.toDouble(), conditions = conditions, resources = pools)
+        val unit = CombatantFactory.assemble(
+            state,
+            ArmorClass(armor),
+            cell.point(),
+            remaining.toDouble(),
+            conditions = conditions,
+            resources = pools,
+        )
         require(!unit.unableToAct || spells.isEmpty())
         return unit
     }

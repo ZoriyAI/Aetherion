@@ -7,12 +7,13 @@ import ai.aetherion.rules.MasteryTurn
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.TimedMasteries
+import ai.aetherion.rules.withReadiedResource
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** A free scene has no running initiative. Its next resolved action is the next turn, not each HTTP request. */
 private fun ActorRuntimeState.sceneTurn(sheet: CharacterSheet): CombatState {
     val unit = toCombatant(sheet)
-    val ready = unit.copy(resources = unit.resources + (Resource(Pool.BONUS_ACTION) to Counter(1, 1)))
+    val ready = unit.withReadiedResource(Resource(Pool.BONUS_ACTION), Counter(1, 1))
     val turns = TimedMasteries(sheet.hero, mapOf(sheet.hero to MasteryTurn(rageClock?.current ?: 1)))
     return CombatState(mapOf(sheet.hero to ready), timedMasteries = turns)
 }

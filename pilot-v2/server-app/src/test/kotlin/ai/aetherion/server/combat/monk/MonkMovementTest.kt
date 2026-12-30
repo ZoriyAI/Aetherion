@@ -61,7 +61,7 @@ internal class MonkMovementTest : CampaignCureFixture() {
         assertEquals(RuntimePool(Pool.FOCUS, 2, 2), shown.resources.last())
         assertEquals(shown, shown.withClassCounters(sheet))
         val unit = shown.toCombatant(sheet)
-        assertThrows(IllegalArgumentException::class.java) { shown.update(unit.copy(resources = unit.resources - Resource(Pool.FOCUS))) }
+        assertThrows(IllegalArgumentException::class.java) { shown.update(unit.tweaked(resources = unit.resources - Resource(Pool.FOCUS))) }
         for (wrong in listOf(monk(advanced = false), growthSheet(ClassBasis.ROGUE), sheet)) {
             val fresh = ActorRuntimeState.fresh(wrong)
             val illicit = RuntimePool(Pool.FOCUS, 1, if (wrong == sheet) 3 else 2)

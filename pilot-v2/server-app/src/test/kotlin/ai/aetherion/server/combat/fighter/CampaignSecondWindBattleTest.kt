@@ -8,6 +8,7 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.withReadiedResource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -78,8 +79,8 @@ internal class CampaignSecondWindBattleTest : CampaignCureFixture() {
         val hero = start.frame.state.fighters.getValue(sheet.hero)
         val trigger = Trigger(ActorId("npc"), sheet.hero, TurnId("pending"))
         val reaction = engine.apply(start.frame.state, trigger, Effect.OpenReactionWindow(Effect.Heal(1)))
-        val unable = hero.copy(conditions = setOf(Condition.INCAPACITATED))
-        val spent = hero.copy(resources = hero.resources + (Resource(Pool.BONUS_ACTION) to Counter(0, 1)))
+        val unable = hero.tweaked(conditions = setOf(Condition.INCAPACITATED))
+        val spent = hero.withReadiedResource(Resource(Pool.BONUS_ACTION), Counter(0, 1))
         val candidates = listOf(
             start.frame.copy(state = reaction),
             start.frame.copy(state = start.frame.state.copy(awaitingConcentration = trigger)),

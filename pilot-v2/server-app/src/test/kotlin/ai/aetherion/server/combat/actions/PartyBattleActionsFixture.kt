@@ -1,7 +1,6 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.Point3
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
@@ -10,6 +9,8 @@ import ai.aetherion.rules.HeroArmor
 import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.InitiativeRoll
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.reidentified
+import ai.aetherion.rules.relocated
 
 internal abstract class PartyBattleActionsFixture : CombatFixture() {
     protected val profile = CampaignBattleProfile(catalog)
@@ -39,7 +40,7 @@ internal abstract class PartyBattleActionsFixture : CombatFixture() {
     protected fun frame(first: CharacterSheet = caster): CampaignBattleFrame {
         val units = listOf(
             ActorRuntimeState.fresh(first).copy(movementLeft = 30.0).toCombatant(first),
-            ActorRuntimeState.fresh(ally).copy(movementLeft = 30.0).toCombatant(ally).copy(point = Point3(0.0, 5.0, 0.0)),
+            ActorRuntimeState.fresh(ally).copy(movementLeft = 30.0).toCombatant(ally).relocated(point = Point3(0.0, 5.0, 0.0)),
             resident(firstResident, Point3(5.0, 0.0, 0.0)),
             resident(secondResident, Point3(5.0, 5.0, 0.0)),
         ).associateBy { it.actor.id }
@@ -56,7 +57,7 @@ internal abstract class PartyBattleActionsFixture : CombatFixture() {
 
     private fun resident(id: ActorId, point: Point3): Combatant {
         val unit = profile.unit(zero)
-        return unit.copy(actor = ActorState(id, unit.actor.hp, unit.actor.maxHp), point = point, movementLeft = 30.0)
+        return unit.reidentified(id).relocated(point, 30.0)
     }
 
     protected fun actions(first: CharacterSheet = caster, speed: Int = 30): PartyBattleActions = PartyBattleActions(

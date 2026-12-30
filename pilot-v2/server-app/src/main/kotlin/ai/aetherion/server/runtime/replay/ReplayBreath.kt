@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
@@ -12,7 +12,7 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.CreatureState
 import ai.aetherion.rules.DicePort
@@ -66,15 +66,15 @@ private class FireTranscript(private val input: JsonNode) {
         val record = requireNotNull(catalog.findRecord(BlueprintId(input.string("monster"))))
         require(record.admission == CatalogAdmission.ACCEPTED)
         val facts = requireNotNull(record.facts.monster)
-        val monster = ActorState(owner, facts.hitPoints, facts.hitPoints)
+        val monster = ActorStateCodec.restore(owner, facts.hitPoints, facts.hitPoints)
         val units = rows.associate { row ->
             val id = ActorId(row.string("id"))
             val hp = HitPoints(row.number("hp"))
             require(hp.value > 0)
-            id to Combatant(ActorState(id, hp, hp), ArmorClass(row.number("ac")), row.point(), 0.0)
+            id to CombatantFactory.assemble(ActorStateCodec.restore(id, hp, hp), ArmorClass(row.number("ac")), row.point(), 0.0)
         }
         require(owner !in units && units.size == rows.size())
-        val actor = Combatant(
+        val actor = CombatantFactory.assemble(
             monster,
             facts.armorClass,
             Point3(0.0, 0.0, 0.0),

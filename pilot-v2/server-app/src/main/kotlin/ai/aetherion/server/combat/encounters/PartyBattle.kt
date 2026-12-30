@@ -2,12 +2,13 @@ package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.ReviewedBlueprints
+import ai.aetherion.rules.reidentified
+import ai.aetherion.rules.relocated
 
 /** Bounded open field. The only resident profile admitted here is the pinned commoner baseline. */
 internal class PartyBattle(
@@ -96,12 +97,12 @@ internal class PartyBattle(
             sheet.requireRecordedSpeed(entry.speed)
             game.requireSpeciesRecordedSpeed(sheet, entry.speed)
             val hero = entry.initial.toCombatant(sheet)
-            fighters[id] = hero.copy(point = anchor.copy(y = anchor.y + offsets[i]))
+            fighters[id] = hero.relocated(anchor.copy(y = anchor.y + offsets[i]))
         }
         party.opponents.forEachIndexed { i, key ->
             val id = ActorId(key.instance)
             val npc = profile.unit(anchor.copy(y = anchor.y + offsets[i]), hp.getValue(key))
-            fighters[id] = npc.copy(actor = ActorState(id, npc.actor.hp, npc.actor.maxHp))
+            fighters[id] = npc.reidentified(id)
         }
         val start = CombatState(fighters, metric = DistanceMetric.TACTICAL_GRID_5FT)
             .resumeRageTurns(party.heroes.map { it.initial })

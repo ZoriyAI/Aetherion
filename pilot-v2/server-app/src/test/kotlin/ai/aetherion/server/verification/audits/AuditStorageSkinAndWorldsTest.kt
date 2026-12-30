@@ -6,7 +6,7 @@ import ai.aetherion.ai.RecipeResult
 import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CommandResult
@@ -101,7 +101,7 @@ class AuditStorageSkinAndWorldsTest {
         val ctx = RecipeContext(BlueprintId("custom:club-lantern"))
         val parsed = NetworkntAiRecipeAdapter().decode(clubLanternJson(style, nameRu, nameEn), ctx) as RecipeResult.Accepted
         val bp = CatalogBlueprints(catalog).resolve(parsed)
-        val initial = CampaignState(listOf(ActorState(actor, HitPoints(12), HitPoints(12))))
+        val initial = CampaignState(listOf(ActorStateCodec.restore(actor, HitPoints(12), HitPoints(12))))
         val spawned = (engine.spawn(initial, bp, EntityId("item-1")) as CommandResult.Accepted).state
         val equipped = (engine.equip(spawned, actor, EntityId("item-1")) as CommandResult.Accepted).state
         return equipped to engine.actions(equipped, actor)

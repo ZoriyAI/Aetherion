@@ -1,12 +1,13 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DeathTrack
@@ -15,6 +16,8 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
+import ai.aetherion.rules.withReadiedResource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -47,7 +50,7 @@ internal class PartyBattleHandsTest : PartyBattleActionsFixture() {
 
     @Test
     fun poisonedEnemyMayReceiveCleanseOnlyWithActualHealingAndExactCost() {
-        val start = frame(paladin).withUnit(firstResident) { it.copy(conditions = setOf(Condition.POISONED)) }
+        val start = frame(paladin).withUnit(firstResident) { it.tweaked(conditions = setOf(Condition.POISONED)) }
         val selected = HandsChoice(firstResident.raw, 0, true)
         val after = start.layOnHands(paladin, engine, firstResident, selected)
         assertEquals(0, after.healed)
@@ -61,12 +64,12 @@ internal class PartyBattleHandsTest : PartyBattleActionsFixture() {
     fun absentDeadDistantAndBlockedTargetsAndSpentBonusOrWrongOwnerRejectBeforeMutation() {
         val start = frame(paladin)
         val invalid = listOf(
-            start.withUnit(ally.hero) { it.copy(point = Point3(0.0, 10.0, 0.0)) },
+            start.withUnit(ally.hero) { it.relocated(point = Point3(0.0, 10.0, 0.0)) },
             start.withUnit(ally.hero) { fallen(it, DeathTrack(dead = true)) },
             start.copy(
                 state = start.state.copy(lines = start.state.lines + ((paladin.hero to ally.hero) to SightLine(Cover.TOTAL, false))),
             ),
-            start.withUnit(paladin.hero) { it.copy(resources = it.resources + (Resource(Pool.BONUS_ACTION) to Counter(0, 1))) },
+            start.withUnit(paladin.hero) { it.withReadiedResource(Resource(Pool.BONUS_ACTION), Counter(0, 1)) },
             start.beginTurn(1),
         )
         invalid.forEach { frame ->
@@ -90,8 +93,8 @@ internal class PartyBattleHandsTest : PartyBattleActionsFixture() {
         assertTrue(thrown.isEmpty())
     }
 
-    private fun fallen(unit: Combatant, track: DeathTrack) = Combatant(
-        ActorState(unit.actor.id, HitPoints(0), unit.actor.maxHp),
+    private fun fallen(unit: Combatant, track: DeathTrack) = CombatantFactory.assemble(
+        ActorStateCodec.restore(unit.actor.id, HitPoints(0), unit.actor.maxHp),
         unit.ac,
         unit.point,
         0.0,

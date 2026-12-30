@@ -92,7 +92,7 @@ internal class CampaignBattleHandsTest : CampaignCureFixture() {
         val start = begin(sheet).frame
         val trigger = Trigger(ActorId("npc"), sheet.hero, TurnId("pending"))
         val reaction = engine.apply(start.state, trigger, Effect.OpenReactionWindow(Effect.Heal(1)))
-        val unable = start.state.fighters.getValue(sheet.hero).copy(conditions = setOf(Condition.INCAPACITATED))
+        val unable = start.state.fighters.getValue(sheet.hero).tweaked(conditions = setOf(Condition.INCAPACITATED))
         val invalid = listOf(
             start.copy(state = reaction),
             start.copy(state = start.state.copy(awaitingConcentration = trigger)),

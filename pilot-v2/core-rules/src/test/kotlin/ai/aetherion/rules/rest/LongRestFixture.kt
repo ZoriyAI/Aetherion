@@ -2,7 +2,7 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.HitPoints
@@ -19,7 +19,7 @@ internal open class LongRestFixture {
     protected val profile = LongRestProfile(AbilityScore(14), HitPoints(20), listOf(d8, d8, d10), listOf(d8, d10))
     protected val noExhaustion = LongRestRecovery(emptySet())
     protected fun unit(hp: Int = 3) = Combatant(
-        ActorState(
+        ActorStateCodec.restore(
             owner,
             HitPoints(hp),
             HitPoints(12),

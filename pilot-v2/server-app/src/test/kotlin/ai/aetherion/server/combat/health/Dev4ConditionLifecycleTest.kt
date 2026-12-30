@@ -85,8 +85,8 @@ class Dev4ConditionLifecycleTest : CombatFixture() {
     @Test
     fun `poison affects either check participant and cancels advantage but not a saving throw`() {
         val poison = setOf(Condition.POISONED)
-        val attacker = fighter(source).copy(conditions = poison)
-        val defender = fighter(target).copy(conditions = poison)
+        val attacker = fighter(source).tweaked(conditions = poison)
+        val defender = fighter(target).tweaked(conditions = poison)
         val state = initial(defender, attacker)
         faces.addAll(listOf(18, 2, 19, 5, 15, 4, 13, 11))
         val ability = Effect.AbilityCheck(1, DifficultyClass(10))
@@ -95,7 +95,7 @@ class Dev4ConditionLifecycleTest : CombatFixture() {
         assertEquals(6, contest.targetNumber)
         assertEquals(4, contest.natural)
         assertEquals(13, state.step(Effect.SavingThrow(0, DifficultyClass(10))).test?.natural)
-        val positive = fighter(source, modifiers = listOf(Modifier.Advantage)).copy(conditions = poison)
+        val positive = fighter(source, modifiers = listOf(Modifier.Advantage)).tweaked(conditions = poison)
         assertEquals(11, initial(attacker = positive).step(ability).test?.natural)
         assertTrue(faces.isEmpty())
     }

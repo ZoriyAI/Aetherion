@@ -55,6 +55,8 @@ internal class HealthAuthorityTest {
             "fun cheat(actor: ActorRuntimeState) = actor.copy(hero, armor, 999, maximum)",
             "fun cheat() = ActorState(id, HitPoints(999), maximum)",
             "fun cheat() = ai.aetherion.domain.ActorState(id, hp, maximum)",
+            "fun cheat() = ActorStateCodec.restore(id, hp, maximum)",
+            "fun cheat() = actor.withResolvedHealth(hp, maximum, temporary)",
             "fun cheat() = HealthResolution(999, maximum, 0, death)",
             "fun cheat() = actor.copy(`currentHp` = 999)",
             "fun cheat() = unit.copy(actor = sheet.actorState(sheet.maximumHp))",
@@ -95,8 +97,13 @@ internal class HealthAuthorityTest {
             Triple("server-app", "CampaignRest.kt", "currentHp = step.remaining.hp.value" to "currentHp = actor.maxHp"),
             Triple("server-app", "CampaignHandsScene.kt", "hp = hp.value" to "hp = memory.health.hp + amount"),
             Triple("server-app", "LevelAward.kt", "Math.addExact(actor.currentHp, gain)" to "Math.addExact(actor.maxHp, gain)"),
-            Triple("core-rules", "CombatState.kt", "HitPoints(result.hp)" to "HitPoints(999)"),
-            Triple("core-rules", "SpellSlotPool.kt", "before.hp," to "before.maxHp,"),
+            Triple("core-rules", "Combatant.kt", "HitPoints(result.hp)" to "HitPoints(999)"),
+            Triple(
+                "core-domain",
+                "CampaignState.kt",
+                "ActorState(id, hp, maxHp, tempHp, activeConcentrations, slots)" to
+                    "ActorState(id, maxHp, maxHp, tempHp, activeConcentrations, slots)",
+            ),
         )
         for ((module, filename, change) in mutations) {
             val (path, source) = ArchitecturePolicy.sources(module).single { it.first.fileName.toString() == filename }
@@ -113,12 +120,9 @@ private const val SERVER = "server-app/src/main/kotlin/ai/aetherion/server"
 /** The source guard additionally checks exact health arguments within each compiled construction owner. */
 private val actorConstructorOwners = setOf(
     "ai.aetherion.domain.ActorState.<init>",
-    "ai.aetherion.rules.Combatant.applyHealth", "ai.aetherion.rules.Combatant.changeConcentration",
-    "ai.aetherion.rules.SpellSlotPool.transition",
-    "ai.aetherion.server.RuntimeStateMapping.toCombatant", "ai.aetherion.server.LongRestSetup.start",
-    "ai.aetherion.server.Marcher.fighter", "ai.aetherion.server.CampaignBattleProfile.unit",
-    "ai.aetherion.server.ItemSession.prepare", "ai.aetherion.server.CharacterSheet.actorState",
-    "ai.aetherion.server.PartyBattle.formation", "ai.aetherion.server.CampaignHandsSceneKt.peacefulHands",
-    "ai.aetherion.server.SnapshotStateKt.decodeActor", "ai.aetherion.server.FireTranscript.initial",
-    "ai.aetherion.server.MeleeTranscript.initial",
+    "ai.aetherion.domain.ActorState.withResolvedHealth",
+    "ai.aetherion.domain.ActorState.withConcentration",
+    "ai.aetherion.domain.ActorState.withResolvedSlots",
+    "ai.aetherion.domain.ActorState.withId",
+    "ai.aetherion.domain.ActorStateCodec.restore",
 )

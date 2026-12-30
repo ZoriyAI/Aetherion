@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.DamageDice
 import ai.aetherion.domain.DamageType
@@ -16,7 +16,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class AuditDev3RegressionTest : CombatFixture() {
-    private fun combatant(id: String, hp: Int, ac: Int = 12, mods: Map<ModifierId, Modifier> = emptyMap()) = Combatant(
-        actor = ActorState(ActorId(id), HitPoints(hp), HitPoints(40)),
+    private fun combatant(id: String, hp: Int, ac: Int = 12, mods: Map<ModifierId, Modifier> = emptyMap()) = CombatantFactory.assemble(
+        actor = ActorStateCodec.restore(ActorId(id), HitPoints(hp), HitPoints(40)),
         ac = ArmorClass(ac),
         point = zero,
         movementLeft = 30.0,

@@ -9,6 +9,7 @@ import ai.aetherion.domain.SpellSlots
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -19,8 +20,10 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
     @Test
     fun dartsHitTogetherBeforeConcentrationAndUseSeparateDamageRolls() {
         val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
-        val victim = atDistance(120.0).copy(modifiers = mapOf(ModifierId("force") to Modifier.Resistance(DamageType.FORCE)))
-        val concentrated = victim.copy(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
+        val victim = atDistance(
+            120.0,
+        ).withSituationalModifiers(values = mapOf(ModifierId("force") to Modifier.Resistance(DamageType.FORCE)))
+        val concentrated = victim.tweaked(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
         val before = frame(sheet, concentrated)
         val key = "MAGIC_MISSILE:1:${target.raw},${target.raw},${target.raw}"
         assertTrue(key in casting.missiles.orders(sheet, before, enemies))
@@ -45,7 +48,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
     fun failedConcentrationSkipsRemainingSavesForThatCreature() {
         val sheet = caster(ClassBasis.SORCERER, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val victim = fighter(target)
-        val before = frame(sheet, victim.copy(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
+        val before = frame(sheet, victim.tweaked(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
         faces.addAll(listOf(1, 1, 1, 1))
         val hit = casting.missiles.perform(sheet, before, enemies, "MAGIC_MISSILE:1:second,second,second", engine)
         val movement = PartyBattleMovement(emptyMap(), CampaignBattleProfile(catalog), engine)
@@ -66,7 +69,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
         assertFalse(casting.missiles.orders(sheet, far, enemies).any { it.contains(target.raw) })
         val caster = before.state.fighters.getValue(sheet.hero)
         val spent = before.withUnit(
-            caster.copy(
+            caster.tweaked(
                 actor = caster.actor.withMagic(
                     slots = listOf(
                         SpellSlots(SpellCircle(1), SlotCount(1), SlotCount(1)),
@@ -85,7 +88,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
         val before = frame(sheet)
         val caster = before.state.fighters.getValue(sheet.hero)
         val slots = listOf(SpellSlots(SpellCircle(2), SlotCount(0), SlotCount(1)))
-        val ready = before.withUnit(caster.copy(actor = caster.actor.withMagic(slots = slots)))
+        val ready = before.withUnit(caster.tweaked(actor = caster.actor.withMagic(slots = slots)))
         val key = "MAGIC_MISSILE:2:second,second,second,second"
         assertTrue(key in casting.missiles.orders(sheet, ready, enemies))
         faces.addAll(listOf(1, 2, 3, 4))

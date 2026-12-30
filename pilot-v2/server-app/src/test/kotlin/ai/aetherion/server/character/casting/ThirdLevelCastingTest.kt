@@ -42,7 +42,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
         assertEquals(before.state, declined.state)
         val hero = before.state.fighters.getValue(sheet.hero)
         val spent = hero.actor.slots.map { it.copy(used = it.max) }
-        val exhausted = before.withUnit(hero.copy(actor = hero.actor.withMagic(slots = spent)))
+        val exhausted = before.withUnit(hero.tweaked(actor = hero.actor.withMagic(slots = spent)))
         assertNull(casting.rebuke.offer(sheet, exhausted, target, 4))
         assertThrows(IllegalArgumentException::class.java) {
             casting.rebuke.resolve(sheet, exhausted.copy(rebuke = offer), engine, true)
@@ -64,7 +64,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
         assertEquals(14, after.damage)
         val hero = before.state.fighters.getValue(sheet.hero)
         val spentFirst = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = SlotCount(4)) else it }
-        val ready = before.withUnit(hero.copy(actor = hero.actor.withMagic(slots = spentFirst)))
+        val ready = before.withUnit(hero.tweaked(actor = hero.actor.withMagic(slots = spentFirst)))
         val thrownBefore = thrown.toList()
         assertThrows(IllegalArgumentException::class.java) {
             casting.missiles.perform(sheet, ready, enemies, "MAGIC_MISSILE:1:second,second,second", engine)
@@ -80,7 +80,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
         assertTrue(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, sheet.hero, enemies, 2))
         val hero = before.state.fighters.getValue(sheet.hero)
         val spentFirst = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = it.max) else it }
-        val exhausted = before.withUnit(hero.copy(actor = hero.actor.withMagic(slots = spentFirst)))
+        val exhausted = before.withUnit(hero.tweaked(actor = hero.actor.withMagic(slots = spentFirst)))
         assertFalse(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, exhausted, sheet.hero, enemies))
         assertThrows(IllegalArgumentException::class.java) {
             casting.perform(CampaignSpell.valueOf("HEALING_WORD"), sheet, exhausted, sheet.hero, enemies, engine)

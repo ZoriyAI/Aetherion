@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.EntityId
@@ -36,7 +37,7 @@ internal fun decodeState(data: JsonNode): CampaignState {
 
 private fun decodeActor(row: JsonNode): ActorState {
     row.fieldsExactly("id", "hp", "maxHp", "tempHp", "activeConcentrations", "slots")
-    return ActorState(
+    return ActorStateCodec.restore(
         ActorId(row.text("id")),
         HitPoints(row.integer("hp")),
         HitPoints(row.integer("maxHp")),

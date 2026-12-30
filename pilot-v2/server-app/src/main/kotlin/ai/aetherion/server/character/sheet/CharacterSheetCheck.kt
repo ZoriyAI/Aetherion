@@ -12,6 +12,7 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.ReviewedBlueprints
 import ai.aetherion.rules.Skill
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.withSituationalModifiers
 
 @JvmRecord
 internal data class CharacterCheckResult(val roll: Int, val total: Int, val success: Boolean, val dice: List<Int>)
@@ -32,7 +33,7 @@ internal fun CharacterSheet.rollCheck(
     val engine = CombatEngine(catalog, ReviewedBlueprints { error("A character skill check cannot request a world blueprint") }, observed)
     val effects = profile.modifiers(skill, ability) + championCheckModifiers(skill, ability)
     val modifiers = effects.mapIndexed { index, modifier -> ModifierId("sheet-check:$index") to modifier }.toMap()
-    val actor = runtime.toCombatant(this).copy(modifiers = modifiers)
+    val actor = runtime.toCombatant(this).withSituationalModifiers(modifiers)
     require(!actor.unableToAct && runtime.currentHp > 0)
     val state = CombatState(mapOf(hero to actor))
     val effect = Effect.AbilityCheck(profile.bonus(skill, ability), DifficultyClass(dc), ability = ability)

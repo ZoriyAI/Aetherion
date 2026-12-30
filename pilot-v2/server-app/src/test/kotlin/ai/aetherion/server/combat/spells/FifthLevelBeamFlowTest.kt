@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SpellId
 import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,7 +18,7 @@ internal class FifthLevelBeamFlowTest : CampaignCastingFixtureTest() {
     @Test
     fun finalFoeDownRetainsTheUnrolledBeamUntilItsOwnerExplicitlyFinishesTheSpell() {
         val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
-        val before = thirdFrame(sheet).withUnit(fighter(target, 1).copy(point = Point3(30.0, 0.0, 0.0)))
+        val before = thirdFrame(sheet).withUnit(fighter(target, 1).relocated(point = Point3(30.0, 0.0, 0.0)))
         val field = field(sheet, before)
         faces.addAll(listOf(10, 4))
         val first = field.play(before, "ELDRITCH_BLAST:second", fixtureDice, null, null)
@@ -35,7 +36,7 @@ internal class FifthLevelBeamFlowTest : CampaignCastingFixtureTest() {
     fun concentrationSaveSuspendsThenRestoresTheChoiceOfSecondBeamWithoutAnotherAction() {
         val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
         val targetUnit = atDistance(30.0)
-        val concentrating = targetUnit.copy(actor = targetUnit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
+        val concentrating = targetUnit.tweaked(actor = targetUnit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
         val before = thirdFrame(sheet).withUnit(concentrating)
         val field = field(sheet, before)
         faces.addAll(listOf(10, 4))

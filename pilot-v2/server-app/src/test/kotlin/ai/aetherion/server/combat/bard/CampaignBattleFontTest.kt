@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Pool
@@ -18,7 +18,7 @@ internal class CampaignBattleFontTest : CampaignBattleFontFixture() {
         val sheet = fifth(ClassBasis.BARD)
         val stock = requireNotNull(sheet.bardic).maximum
         val initial = spent(frame(sheet), sheet, stock - 1).withUnit(sheet.hero) { unit ->
-            unit.copy(
+            unit.tweaked(
                 resources = unit.resources.mapValues { (resource, count) ->
                     if (resource.pool in setOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION)) count.copy(left = 0) else count
                 },
@@ -57,8 +57,8 @@ internal class CampaignBattleFontTest : CampaignBattleFontFixture() {
             assertThrows(IllegalArgumentException::class.java) { actions.apply(initial, key) }
         }
         val noSlots = initial.withUnit(sheet.hero) { unit ->
-            unit.copy(
-                actor = ActorState(
+            unit.tweaked(
+                actor = ActorStateCodec.restore(
                     unit.actor.id,
                     unit.actor.hp,
                     unit.actor.maxHp,
@@ -68,7 +68,7 @@ internal class CampaignBattleFontTest : CampaignBattleFontFixture() {
                 ),
             )
         }
-        val disabled = initial.withUnit(sheet.hero) { it.copy(conditions = setOf(Condition.INCAPACITATED)) }
+        val disabled = initial.withUnit(sheet.hero) { it.tweaked(conditions = setOf(Condition.INCAPACITATED)) }
         val othersTurn = initial.beginTurn(1)
         for (blocked in listOf(noSlots, disabled, othersTurn, initial.copy(deathSaveDue = true))) {
             assertFalse(actions.legal(blocked).any { it.isFontOrder() })

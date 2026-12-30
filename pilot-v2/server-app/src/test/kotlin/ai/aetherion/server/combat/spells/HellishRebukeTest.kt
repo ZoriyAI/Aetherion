@@ -107,7 +107,7 @@ internal class HellishRebukeTest : CampaignCastingFixtureTest() {
     @Test
     fun paralyzedTargetAutomaticallyFailsDexterityWithoutD20() {
         val sheet = caster(ClassBasis.WARLOCK, spell)
-        val before = frame(sheet, fighter(target).copy(conditions = setOf(Condition.PARALYZED)))
+        val before = frame(sheet, fighter(target).tweaked(conditions = setOf(Condition.PARALYZED)))
         faces.addAll(listOf(4, 5))
         assertEquals(RebukeResult(target, 13, false, true, 9), resolve(sheet, before).rebukeResult)
         assertEquals(listOf(10, 10), thrown)
@@ -118,15 +118,15 @@ internal class HellishRebukeTest : CampaignCastingFixtureTest() {
         val sheet = caster(ClassBasis.WARLOCK, spell)
         val before = frame(sheet)
         val hero = before.state.fighters.getValue(sheet.hero)
-        val exhausted = hero.copy(actor = hero.actor.withMagic(slots = hero.actor.slots.map { it.copy(used = SlotCount(1)) }))
+        val exhausted = hero.tweaked(actor = hero.actor.withMagic(slots = hero.actor.slots.map { it.copy(used = SlotCount(1)) }))
         val invalid = listOf(
             before.withUnit(exhausted), before.withPool(sheet, Pool.REACTION, 0),
             before.copy(state = before.state.copy(slotCasters = setOf(sheet.hero))),
-            before.withUnit(hero.copy(conditions = setOf(Condition.INCAPACITATED))),
-            before.withUnit(hero.copy(conditions = setOf(Condition.BLINDED))),
+            before.withUnit(hero.tweaked(conditions = setOf(Condition.INCAPACITATED))),
+            before.withUnit(hero.tweaked(conditions = setOf(Condition.BLINDED))),
             before.copy(state = before.state.copy(lines = emptyMap())),
             before.copy(state = before.state.copy(lines = mapOf((sheet.hero to target) to SightLine(Cover.NONE, true)))),
-            frame(sheet, atDistance(65.0)), frame(sheet, fighter(target).copy(conditions = setOf(Condition.INVISIBLE))),
+            frame(sheet, atDistance(65.0)), frame(sheet, fighter(target).tweaked(conditions = setOf(Condition.INVISIBLE))),
         )
         invalid.forEach { assertNull(casting.rebuke.offer(sheet, it, target, 1)) }
         assertNull(casting.rebuke.offer(sheet, before, target, 0))

@@ -5,6 +5,7 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.relocated
 
 /** Private proposal policy only. PartyField still admits every historical legal movement. */
 internal object PartyTacticsCandidates {
@@ -48,7 +49,7 @@ internal object PartyTacticsCandidates {
     private fun situation(frame: CampaignBattleFrame, actor: ActorId, anchor: Point3): Pair<CombatState, Set<ActorId>> {
         val unit = frame.state.fighters.getValue(actor)
         val state = frame.state.copy(
-            fighters = frame.state.fighters + (actor to unit.copy(point = anchor, movementLeft = 0.0)),
+            fighters = frame.state.fighters + (actor to unit.relocated(anchor, 0.0)),
             defensiveActions = frame.state.defensiveActions.copy(movement = emptyMap()),
             version = 0,
             window = null,

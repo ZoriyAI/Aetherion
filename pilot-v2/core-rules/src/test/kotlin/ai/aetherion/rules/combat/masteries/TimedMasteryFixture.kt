@@ -1,7 +1,7 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.AliasResolution
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.BlueprintId
@@ -25,7 +25,7 @@ internal object TimedMasteryFixture {
     fun state(): CombatState = CombatState(
         listOf(first, second, target).mapIndexed { index, id ->
             id to Combatant(
-                ActorState(id, HitPoints(20), HitPoints(20)),
+                ActorStateCodec.restore(id, HitPoints(20), HitPoints(20)),
                 ArmorClass(10),
                 Point3(index * 5.0, 0.0, 0.0),
                 30.0,

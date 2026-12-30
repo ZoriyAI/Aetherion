@@ -4,6 +4,7 @@ import ai.aetherion.domain.Cover
 import ai.aetherion.domain.Point3
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.SightLine
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -56,7 +57,7 @@ internal class PartyBattleMovementTest : PartyBattleMovementFixture() {
             assertEquals(second.hero, motion.move(start, BattleOrder.RETREAT, first.hero).next)
         }
         val initial = frame()
-        val blind = initial.state.fighters.getValue(first.hero).copy(conditions = setOf(Condition.BLINDED))
+        val blind = initial.state.fighters.getValue(first.hero).tweaked(conditions = setOf(Condition.BLINDED))
         val start = initial.copy(state = initial.state.copy(fighters = initial.state.fighters + (first.hero to blind)))
         assertEquals(second.hero, motion.move(start, BattleOrder.RETREAT, first.hero).next)
         assertTrue(thrown.isEmpty())
@@ -65,7 +66,7 @@ internal class PartyBattleMovementTest : PartyBattleMovementFixture() {
     @Test
     fun legalKeysNameTargetsAndMovementRemainsPossibleWithEqualXAndOccupiedDirectSquares() {
         val initial = frame(current = first.hero)
-        val far = initial.state.fighters.getValue(second.hero).copy(point = Point3(0.0, 15.0, 0.0))
+        val far = initial.state.fighters.getValue(second.hero).relocated(point = Point3(0.0, 15.0, 0.0))
         val start = initial.copy(state = initial.state.copy(fighters = initial.state.fighters + (second.hero to far)))
         assertTrue("APPROACH:p2" in motion.legal(start))
         assertTrue("RETREAT:resident:opening" in motion.legal(start))
@@ -80,7 +81,7 @@ internal class PartyBattleMovementTest : PartyBattleMovementFixture() {
     @Test
     fun noLegalMovementWhenProneCostExceedsRemainingMovement() {
         val initial = frame()
-        val unit = initial.state.fighters.getValue(npc).copy(conditions = setOf(Condition.PRONE), movementLeft = 5.0)
+        val unit = initial.state.fighters.getValue(npc).tweaked(conditions = setOf(Condition.PRONE), movementLeft = 5.0)
         val start = initial.copy(state = initial.state.copy(fighters = initial.state.fighters + (npc to unit)))
         assertTrue(motion.legal(start).isEmpty())
         assertThrows(IllegalArgumentException::class.java) { motion.move(start, BattleOrder.RETREAT, first.hero) }

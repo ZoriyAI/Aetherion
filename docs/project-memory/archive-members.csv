@@ -4861,3 +4861,223 @@ af3c55711092ef84b9947ad7d0a4f19e870d470386a07640af201efe637eab01,10,tokens/mobil
 486b94659aa808ef2d4ce7b5476d1b4669b5448e89aa344f9a18a99586b5b2af,7,originals/IMG_4248.png,159727,изображение
 486b94659aa808ef2d4ce7b5476d1b4669b5448e89aa344f9a18a99586b5b2af,8,originals/IMG_4249.png,144757,изображение
 486b94659aa808ef2d4ce7b5476d1b4669b5448e89aa344f9a18a99586b5b2af,9,originals/IMG_4250.png,132341,изображение
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,0,green-sanctioned-vs-candidate.log,0,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,1,recall-baseline-BLOCKED.log,974,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,2,candidate-final-contour.log,7320,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,3,HostileVitalityBaseline.kt,1042,исходный код Kotlin
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,4,SHA256SUMS.txt,1483,текст или журнал
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,5,TEST-COUNTS.txt,1101,проверка или тестовые данные
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,6,license-negative-gates.log,346,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,7,coverage-candidate.txt,48,текст или журнал
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,8,red-hostile-vs-baseline.log,0,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,9,baseline-check.log,6969,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,10,green-hostile-vs-candidate.log,1506,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,11,recall-candidate-BLOCKED.log,986,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,12,baseline-jvm-test.log,4448,проверка или тестовые данные
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,13,candidate-jvm-test.log,4416,проверка или тестовые данные
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,14,run-compile.sh,1253,скрипт
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,15,candidate-lan-node.log,44276,файл
+9d180a45b80061466136ccd72f67a78105abdeb2a5a698b058e0f9cd84fc6cc1,16,coverage-baseline.txt,8773,текст или журнал
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,0,SHA256SUMS.txt,17969,текст или журнал
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,1,repo/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,2,repo/pilot-v2/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,3,repo/pilot-v2/server-app/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,4,repo/pilot-v2/server-app/src/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,5,repo/pilot-v2/server-app/src/test/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,6,repo/pilot-v2/server-app/src/test/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,7,repo/pilot-v2/server-app/src/test/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,8,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,9,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,10,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/FireBreathTest.kt,7401,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,11,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCantripRiderTest.kt,4834,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,12,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyWeaponMasteryFixture.kt,1102,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,13,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingBoltTest.kt,4852,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,14,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CreatureReviewTest.kt,5718,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,15,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PassageTest.kt,5678,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,16,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ActorRuntimeStateTest.kt,5569,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,17,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingGuardTest.kt,5449,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,18,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/MonsterBookProbeTest.kt,3166,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,19,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsPostureTest.kt,3717,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,20,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ReviewedHealingTest.kt,10500,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,21,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartySecondWindActionsTest.kt,5225,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,22,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/FifthLevelSpellTest.kt,7720,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,23,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/AuditGuardrailAndEqualityTest.kt,4709,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,24,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/GripAndKnowledgeTest.kt,4466,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,25,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ResistanceBoundaryTest.kt,3642,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,26,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/TestCombatants.kt,2488,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,27,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/IntentToSkillCommitIntegrationTest.kt,7756,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,28,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/Gemini03AuditRegressionTest.kt,5795,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,29,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/TabletopRuleProbeTest.kt,2236,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,30,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCantripRulesTest.kt,7243,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,31,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyWeaponMasteryPushTest.kt,3692,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,32,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/Dnd2024RulesAuditTest.kt,6801,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,33,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleFontFixture.kt,1055,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,34,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/AuditStorageSkinAndWorldsTest.kt,6415,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,35,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingHealingTest.kt,3582,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,36,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ExtraAttackBattleTest.kt,7310,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,37,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/MonkMovementTest.kt,3635,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,38,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignStandingParityTest.kt,4697,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,39,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsCureTest.kt,5538,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,40,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/InitiativeConditionsTest.kt,5994,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,41,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyWeaponMasteryTest.kt,3955,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,42,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleHandsTest.kt,4851,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,43,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/AuditDev3RegressionTest.kt,5366,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,44,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleMovementReactionTest.kt,3072,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,45,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CombatFixture.kt,3424,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,46,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyOpportunityToppleTest.kt,6350,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,47,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/GreatWeaponBattleTest.kt,8512,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,48,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/HellishRebukeTest.kt,7342,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,49,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingFixtureTest.kt,2879,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,50,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PassageBoundaryTest.kt,4937,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,51,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyWeaponMasteryToppleTest.kt,3524,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,52,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignMagicMissileTest.kt,5239,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,53,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/RulesInteractionTest.kt,5818,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,54,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsFixture.kt,3313,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,55,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ConditionInteractionTest.kt,4139,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,56,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/FifthLevelBeamFlowTest.kt,3216,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,57,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/InfluenceMindBattleTest.kt,7590,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,58,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/FifthLevelHealingTest.kt,3345,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,59,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/Dev6ReviewTest.kt,6428,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,60,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CastingArithmeticTest.kt,3351,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,61,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/Gemini03VulnerabilityCatalogTest.kt,3515,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,62,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleHandsTest.kt,6177,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,63,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignSecondWindBattleTest.kt,5417,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,64,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleMovementTest.kt,5380,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,65,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ThirdLevelCastingTest.kt,5035,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,66,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleMovementFixture.kt,1680,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,67,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleFontTest.kt,6187,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,68,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SceneDistanceTest.kt,2552,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,69,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/AuditDev4RegressionTest.kt,5771,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,70,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/PartyBattleActionsTest.kt,5047,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,71,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingElementalCantripTest.kt,6912,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,72,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/Dev4ConditionLifecycleTest.kt,7597,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,73,repo/pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/DeadCreatureTurnRegressionTest.kt,3206,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,74,repo/pilot-v2/server-app/src/main/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,75,repo/pilot-v2/server-app/src/main/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,76,repo/pilot-v2/server-app/src/main/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,77,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,78,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,79,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ItemSession.kt,5321,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,80,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LongRestRecord.kt,3323,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,81,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyTacticsCandidates.kt,3166,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,82,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SceneRage.kt,7493,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,83,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBattleProfile.kt,5092,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,84,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheet.kt,6756,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,85,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/RouteRecord.kt,4660,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,86,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/SnapshotState.kt,2375,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,87,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ReplayStrike.kt,5166,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,88,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/RuntimeStateMapping.kt,5803,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,89,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignBattleArmor.kt,1086,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,90,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ReplayBreath.kt,4410,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,91,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CampaignHandsScene.kt,3748,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,92,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetCheck.kt,2113,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,93,repo/pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/PartyBattle.kt,6381,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,94,repo/pilot-v2/verification/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,95,repo/pilot-v2/verification/coverage-registry.tsv,347034,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,96,repo/pilot-v2/verification/coverage_control.py,12954,скрипт
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,97,repo/pilot-v2/core-domain/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,98,repo/pilot-v2/core-domain/src/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,99,repo/pilot-v2/core-domain/src/main/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,100,repo/pilot-v2/core-domain/src/main/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,101,repo/pilot-v2/core-domain/src/main/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,102,repo/pilot-v2/core-domain/src/main/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,103,repo/pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,104,repo/pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/CampaignState.kt,5039,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,105,repo/pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/ActorStateCodec.kt,3199,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,106,repo/pilot-v2/arch-tests/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,107,repo/pilot-v2/arch-tests/build.gradle.kts,726,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,108,repo/pilot-v2/arch-tests/src/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,109,repo/pilot-v2/arch-tests/src/test/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,110,repo/pilot-v2/arch-tests/src/test/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,111,repo/pilot-v2/arch-tests/src/test/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,112,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,113,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,114,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/SnapshotComponentsTest.kt,4134,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,115,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/HostileConsumerCompileTest.kt,3282,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,116,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/VitalityOwnershipTest.kt,5826,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,117,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/SnapshotValidationTest.kt,6932,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,118,repo/pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/SnapshotRestartTest.kt,5414,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,119,repo/pilot-v2/arch-tests/src/test/resources/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,120,repo/pilot-v2/arch-tests/src/test/resources/hostile-consumer/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,121,repo/pilot-v2/arch-tests/src/test/resources/hostile-consumer/SanctionedRestore.kt,623,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,122,repo/pilot-v2/arch-tests/src/test/resources/hostile-consumer/HostileVitality.kt,1025,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,123,repo/pilot-v2/licenses/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,124,repo/pilot-v2/licenses/tests/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,125,repo/pilot-v2/licenses/tests/verify-negative-gates.py,4671,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,126,repo/pilot-v2/licenses/texts/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,127,repo/pilot-v2/licenses/texts/org.apache.commons_commons-math3_3.6.1/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,128,repo/pilot-v2/licenses/texts/org.apache.commons_commons-math3_3.6.1/META-INF__NOTICE.txt,324,текст или журнал
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,129,repo/pilot-v2/licenses/texts/org.apache.commons_commons-math3_3.6.1/META-INF__LICENSE.txt,24038,текст или журнал
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,130,repo/pilot-v2/licenses/reviewed-runtime.json,36283,структурированные данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,131,repo/pilot-v2/licenses/collect-evidence.py,7196,скрипт
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,132,repo/pilot-v2/licenses/evidence/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,133,repo/pilot-v2/licenses/evidence/org.apache.commons_commons-parent_39.pom,61975,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,134,repo/pilot-v2/licenses/evidence/org.apache_apache_16.pom,15397,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,135,repo/pilot-v2/licenses/evidence/org.apache.commons_commons-math3_3.6.1.pom,28697,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,136,repo/pilot-v2/licenses/evidence/org.apache.commons_commons-math3_3.6.1.jar.sha256,65,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,137,repo/pilot-v2/gradle/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,138,repo/pilot-v2/gradle/libs.versions.toml,1196,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,139,repo/pilot-v2/ai-director/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,140,repo/pilot-v2/ai-director/build.gradle.kts,323,файл
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,141,repo/pilot-v2/ai-director/src/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,142,repo/pilot-v2/ai-director/src/test/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,143,repo/pilot-v2/ai-director/src/test/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,144,repo/pilot-v2/ai-director/src/test/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,145,repo/pilot-v2/ai-director/src/test/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,146,repo/pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,147,repo/pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/DiceOddsTest.kt,4399,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,148,repo/pilot-v2/ai-director/src/main/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,149,repo/pilot-v2/ai-director/src/main/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,150,repo/pilot-v2/ai-director/src/main/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,151,repo/pilot-v2/ai-director/src/main/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,152,repo/pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,153,repo/pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/DiceOdds.kt,6206,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,154,repo/pilot-v2/core-rules/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,155,repo/pilot-v2/core-rules/src/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,156,repo/pilot-v2/core-rules/src/test/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,157,repo/pilot-v2/core-rules/src/test/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,158,repo/pilot-v2/core-rules/src/test/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,159,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,160,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,161,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/CombatantTransitionsTest.kt,2810,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,162,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/CampaignSnapshotTest.kt,2827,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,163,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/LongRestFixture.kt,1811,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,164,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/StateInvariantFixtures.kt,1078,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,165,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/ActionSurgeActionsTest.kt,4134,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,166,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/ArcaneRecoveryTest.kt,5331,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,167,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/TimedMasteryFixture.kt,2636,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,168,repo/pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/ActorStateInvariantTest.kt,3294,проверка или тестовые данные
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,169,repo/pilot-v2/core-rules/src/main/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,170,repo/pilot-v2/core-rules/src/main/kotlin/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,171,repo/pilot-v2/core-rules/src/main/kotlin/ai/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,172,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,173,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,174,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/CombatState.kt,11282,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,175,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/CombatantTransitions.kt,4749,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,176,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/LongRestBenefits.kt,4084,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,177,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/ResourceEffects.kt,1467,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,178,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/CombatantFactory.kt,3127,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,179,repo/pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/ArcaneRecovery.kt,1811,исходный код Kotlin
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,180,repo/pilot-v2/docs/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,181,repo/pilot-v2/docs/adr/,0,каталог
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,182,repo/pilot-v2/docs/adr/ADR-0139-vitality-ownership.md,6173,документ
+893dddd28702913010363e2e1d9f9d17e1aef6893a4e4b2c7d00cce72bbd74e5,183,repo/pilot-v2/docs/adr/ADR-0140-dice-odds-kernel.md,3426,документ
+7e6520c9e8e6260a26bfb1e04367707887aad172258c914d641faff9e79d1d6b,0,SHA256SUMS.txt,82,текст или журнал
+7e6520c9e8e6260a26bfb1e04367707887aad172258c914d641faff9e79d1d6b,1,HANDOFF-RU.md,7069,документ
+f3c21bc1fa44ebcd941ba9f43176816de3cf6a90260ff0982dee66e3ad745e99,0,SHA256SUMS.txt,80,текст или журнал
+f3c21bc1fa44ebcd941ba9f43176816de3cf6a90260ff0982dee66e3ad745e99,1,AUDIT-RU.md,14876,документ
+9ba3041c328fc7eb4aa6dcff0e3506a83f767ffd249247529c3c18b411c6b8b6,0,OWNER-RU.md,4459,документ
+9ba3041c328fc7eb4aa6dcff0e3506a83f767ffd249247529c3c18b411c6b8b6,1,MANIFEST.txt,701,текст или журнал
+9ba3041c328fc7eb4aa6dcff0e3506a83f767ffd249247529c3c18b411c6b8b6,2,verify-archives.sh,434,скрипт
+9ba3041c328fc7eb4aa6dcff0e3506a83f767ffd249247529c3c18b411c6b8b6,3,SHA256SUMS.txt,248,текст или журнал
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,0,0005-arch-tests-verification-ownership-gates-hostile-comp.patch,390924,патч
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,1,0001-core-domain-close-ActorState-construction-behind-cod.patch,8832,патч
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,2,SHA256SUMS.txt,1123,текст или журнал
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,3,0006-ai-director-DiceOdds-probability-kernel-on-commons-m.patch,71701,патч
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,4,series.txt,384,текст или журнал
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,5,0004-tests-migrate-construction-sites-to-codec-and-factor.patch,153436,патч
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,6,final-tree.txt,41,текст или журнал
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,7,0002-core-rules-close-Combatant-copy-behind-factory-and-n.patch,16886,патч
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,8,MANIFEST.txt,1046,текст или журнал
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,9,apply-and-verify.sh,2112,скрипт
+41096cb8dac1d12796087f28a69b99061ac221e91b5f59a945fbd2ddcf1d4407,10,0003-server-app-route-snapshot-and-scene-writes-through-c.patch,25578,патч

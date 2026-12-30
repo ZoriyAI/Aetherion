@@ -43,6 +43,6 @@ internal class SpellSlotPool(private val before: ActorState) {
 
     private fun transition(used: (SpellSlots) -> Int): ActorState {
         val slots = before.slots.map { it.copy(used = SlotCount(used(it))) }
-        return ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, slots)
+        return before.withResolvedSlots(slots)
     }
 }

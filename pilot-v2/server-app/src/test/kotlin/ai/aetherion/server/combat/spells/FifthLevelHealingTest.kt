@@ -41,7 +41,7 @@ internal class FifthLevelHealingTest : CampaignCastingFixtureTest() {
         val fresh = thirdFrame(sheet)
         val hero = fresh.state.fighters.getValue(sheet.hero)
         val slots = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = SlotCount(4)) else it }
-        val before = fresh.withUnit(hero.copy(actor = hero.actor.withMagic(slots = slots)))
+        val before = fresh.withUnit(hero.tweaked(actor = hero.actor.withMagic(slots = slots)))
         assertFalse(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies))
         assertFalse(profile.cure.available(sheet, before, target))
         assertTrue(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies, 3))

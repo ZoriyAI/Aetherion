@@ -1,6 +1,6 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.SlotCount
@@ -17,7 +17,7 @@ class ActorStateInvariantTest {
 
     @Test
     fun `valid zero hp and temporary hp independent of maximum are accepted`() {
-        val actor = ActorState(
+        val actor = ActorStateCodec.restore(
             actorId,
             HitPoints(0),
             HitPoints(10),
@@ -30,58 +30,55 @@ class ActorStateInvariantTest {
 
     @Test
     fun `current hp cannot exceed maximum`() {
-        val actor = ActorState(actorId, HitPoints(11), HitPoints(10))
+        // Инвариант перенесён на границу конструирования: кодек отвергает снимок
+        // ещё до того, как состояние сможет появиться. Checker остаётся вторым рубежом.
         assertThrows(IllegalArgumentException::class.java) {
-            checker.check(CampaignState(listOf(actor)))
+            ActorStateCodec.restore(actorId, HitPoints(11), HitPoints(10))
         }
     }
 
     @Test
     fun `spent spell slots cannot exceed available slots`() {
-        val actor = ActorState(
-            actorId,
-            HitPoints(8),
-            HitPoints(10),
-            slots = listOf(SpellSlots(SpellCircle(1), SlotCount(3), SlotCount(2))),
-        )
         assertThrows(IllegalArgumentException::class.java) {
-            checker.check(CampaignState(listOf(actor)))
+            ActorStateCodec.restore(
+                actorId,
+                HitPoints(8),
+                HitPoints(10),
+                slots = listOf(SpellSlots(SpellCircle(1), SlotCount(3), SlotCount(2))),
+            )
         }
     }
 
     @Test
     fun `one actor cannot have duplicate spell slot circles`() {
         val slots = SpellSlots(SpellCircle(1), SlotCount(0), SlotCount(2))
-        val actor = ActorState(actorId, HitPoints(8), HitPoints(10), slots = listOf(slots, slots))
         assertThrows(IllegalArgumentException::class.java) {
-            checker.check(CampaignState(listOf(actor)))
+            ActorStateCodec.restore(actorId, HitPoints(8), HitPoints(10), slots = listOf(slots, slots))
         }
     }
 
     @Test
     fun `multiple distinct concentration effects are rejected`() {
-        val actor = ActorState(
-            actorId,
-            HitPoints(8),
-            HitPoints(10),
-            activeConcentrations = listOf(SpellId("spell-1"), SpellId("spell-2")),
-        )
         assertThrows(IllegalArgumentException::class.java) {
-            checker.check(CampaignState(listOf(actor)))
+            ActorStateCodec.restore(
+                actorId,
+                HitPoints(8),
+                HitPoints(10),
+                activeConcentrations = listOf(SpellId("spell-1"), SpellId("spell-2")),
+            )
         }
     }
 
     @Test
     fun `duplicate concentration entries are rejected too`() {
         val spell = SpellId("spell-1")
-        val actor = ActorState(
-            actorId,
-            HitPoints(8),
-            HitPoints(10),
-            activeConcentrations = listOf(spell, spell),
-        )
         assertThrows(IllegalArgumentException::class.java) {
-            checker.check(CampaignState(listOf(actor)))
+            ActorStateCodec.restore(
+                actorId,
+                HitPoints(8),
+                HitPoints(10),
+                activeConcentrations = listOf(spell, spell),
+            )
         }
     }
 

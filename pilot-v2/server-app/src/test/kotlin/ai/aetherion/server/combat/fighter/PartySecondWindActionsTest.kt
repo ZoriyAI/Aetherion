@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.Condition
@@ -22,8 +22,8 @@ internal class PartySecondWindActionsTest : PartyBattleActionsFixture() {
     fun bonusOnlyRecoveryPreservesOtherParticipantsAndCeasefireAndClearsOldResults() {
         val fighter = sheet("p1", ClassBasis.FIGHTER)
         val start = frame(fighter).withUnit(fighter.hero) {
-            it.copy(
-                actor = ActorState(it.actor.id, HitPoints(1), it.actor.maxHp),
+            it.tweaked(
+                actor = ActorStateCodec.restore(it.actor.id, HitPoints(1), it.actor.maxHp),
                 resources = it.resources + (Resource(Pool.ACTION) to Counter(0, 1)),
             )
         }.copy(hit = true, damage = 9, willing = setOf(firstResident))
@@ -53,7 +53,7 @@ internal class PartySecondWindActionsTest : PartyBattleActionsFixture() {
     @Test
     fun fullHpAndMissingHistoricalCounterAreLegalButZeroCounterOrSpentBonusAreNot() {
         val fighter = sheet("p1", ClassBasis.FIGHTER)
-        val start = frame(fighter).withUnit(fighter.hero) { it.copy(resources = it.resources - Resource(Pool.SECOND_WIND)) }
+        val start = frame(fighter).withUnit(fighter.hero) { it.tweaked(resources = it.resources - Resource(Pool.SECOND_WIND)) }
         val actions = actions(fighter)
         assertTrue("SECOND_WIND" in actions.legal(start))
         faces.add(10)
@@ -61,7 +61,7 @@ internal class PartySecondWindActionsTest : PartyBattleActionsFixture() {
         assertEquals(0, healed.healed)
         assertEquals(fighter.maximumHp.value, healed.state.fighters.getValue(fighter.hero).actor.hp.value)
         for ((pool, maximum) in listOf(Pool.SECOND_WIND to 2, Pool.BONUS_ACTION to 1)) {
-            val empty = start.withUnit(fighter.hero) { it.copy(resources = it.resources + (Resource(pool) to Counter(0, maximum))) }
+            val empty = start.withUnit(fighter.hero) { it.tweaked(resources = it.resources + (Resource(pool) to Counter(0, maximum))) }
             assertFalse("SECOND_WIND" in actions.legal(empty))
             assertThrows(IllegalArgumentException::class.java) { actions.apply(empty, "SECOND_WIND") }
         }
@@ -76,11 +76,11 @@ internal class PartySecondWindActionsTest : PartyBattleActionsFixture() {
         val trigger = Trigger(fighter.hero, firstResident, TurnId("pending"))
         val pending = engine.apply(start.state, trigger, Effect.OpenReactionWindow(Effect.Heal(1)))
         val dead = start.withUnit(fighter.hero) {
-            it.copy(actor = ActorState(it.actor.id, HitPoints(0), it.actor.maxHp), death = DeathTrack(dead = true))
+            it.tweaked(actor = ActorStateCodec.restore(it.actor.id, HitPoints(0), it.actor.maxHp), death = DeathTrack(dead = true))
         }
-        val unconscious = start.withUnit(fighter.hero) { it.copy(conditions = setOf(Condition.UNCONSCIOUS)) }
-        val unable = start.withUnit(fighter.hero) { it.copy(conditions = setOf(Condition.INCAPACITATED)) }
-        val npc = start.withUnit(firstResident) { it.copy(resources = it.resources + (Resource(Pool.SECOND_WIND) to Counter(2, 2))) }
+        val unconscious = start.withUnit(fighter.hero) { it.tweaked(conditions = setOf(Condition.UNCONSCIOUS)) }
+        val unable = start.withUnit(fighter.hero) { it.tweaked(conditions = setOf(Condition.INCAPACITATED)) }
+        val npc = start.withUnit(firstResident) { it.tweaked(resources = it.resources + (Resource(Pool.SECOND_WIND) to Counter(2, 2))) }
             .let { it.copy(order = it.order.copy(index = 2)) }
         val candidates = listOf(
             start.copy(state = pending),

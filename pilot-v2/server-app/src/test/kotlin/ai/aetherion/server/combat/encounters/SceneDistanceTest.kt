@@ -5,6 +5,7 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.Effect
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -17,7 +18,7 @@ class SceneDistanceTest : CombatFixture() {
 
     @Test
     fun `one diagonal square counts as close only in a grid scene`() {
-        val foe = fighter(target).copy(point = diagonal)
+        val foe = fighter(target).relocated(point = diagonal)
         val continuous = initial(foe).step(Effect.ApplyCondition(Condition.PARALYZED))
         faces.addAll(listOf(14, 14, 14, 14))
         assertFalse(requireNotNull(continuous.step(shot).test).critical)
@@ -28,7 +29,7 @@ class SceneDistanceTest : CombatFixture() {
 
     @Test
     fun `prone advantage and forced movement use the same scene metric`() {
-        val prone = initial(fighter(target).copy(point = diagonal)).step(Effect.ApplyCondition(Condition.PRONE))
+        val prone = initial(fighter(target).relocated(point = diagonal)).step(Effect.ApplyCondition(Condition.PRONE))
         val table = prone.copy(metric = grid)
         faces.addAll(listOf(14, 4, 14, 4))
         assertEquals(4, requireNotNull(prone.step(shot).test).natural)
@@ -46,7 +47,7 @@ class SceneDistanceTest : CombatFixture() {
         assertEquals(5.0, grid.feet(zero, Point3(-5.0, 5.0, -5.0)))
         val partial = Point3(5.0, 4.0, 5.0)
         assertThrows(IllegalArgumentException::class.java) { initial().copy(metric = grid).step(Effect.MoveActor(partial)) }
-        assertThrows(IllegalArgumentException::class.java) { initial(fighter(target).copy(point = partial)).copy(metric = grid) }
+        assertThrows(IllegalArgumentException::class.java) { initial(fighter(target).relocated(point = partial)).copy(metric = grid) }
         assertEquals(partial, initial().step(Effect.MoveActor(partial)).victim.point)
     }
 }

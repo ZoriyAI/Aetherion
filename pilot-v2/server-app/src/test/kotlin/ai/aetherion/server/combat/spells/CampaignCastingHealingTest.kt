@@ -15,10 +15,10 @@ internal class CampaignCastingHealingTest : CampaignCastingFixtureTest() {
     @Test
     fun chosenZeroHpTargetRecoversFromTwoD4AndResetsDeathTrackWhileCasterKeepsActionAndConcentration() {
         val sheet = caster(ClassBasis.BARD, CampaignSpell.valueOf("HEALING_WORD"))
-        val down = fighter(target, 0).copy(death = DeathTrack(successes = 1, failures = 2))
+        val down = fighter(target, 0).tweaked(death = DeathTrack(successes = 1, failures = 2))
         val before = frame(sheet, down)
         val caster = before.state.fighters.getValue(sheet.hero)
-        val ready = before.withUnit(caster.copy(actor = caster.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
+        val ready = before.withUnit(caster.tweaked(actor = caster.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
         faces.addAll(listOf(1, 4))
         val after = casting.perform(CampaignSpell.valueOf("HEALING_WORD"), sheet, ready, target, enemies, engine)
         val healed = after.state.fighters.getValue(target)

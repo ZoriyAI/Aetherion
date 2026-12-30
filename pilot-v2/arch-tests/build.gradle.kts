@@ -11,3 +11,13 @@ dependencies {
     testImplementation(libs.archunit)
     testImplementation(libs.schema)
 }
+
+// Reuse the compiler already resolved for KDoc. No compiler ships with the game or new dependency is declared.
+tasks.named<Test>("test") {
+    val compiler = rootProject.configurations.named("docCompiler")
+    inputs.files(compiler)
+    doFirst {
+        systemProperty("aetherion.compiler.classpath", compiler.get().asPath)
+        systemProperty("aetherion.consumer.classpath", classpath.asPath)
+    }
+}

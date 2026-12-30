@@ -15,7 +15,7 @@ internal class PartyBattleActionsPostureTest : PartyBattleActionsFixture() {
     @Test
     fun standPaysHalfArmorAdjustedSpeedAndDoesNotSpendAction() {
         val armored = sheet("p1", ClassBasis.BARD, true, armor = HeroArmor.PLATE)
-        val start = frame(armored).withUnit(armored.hero) { it.copy(conditions = setOf(Condition.PRONE), movementLeft = 20.0) }
+        val start = frame(armored).withUnit(armored.hero) { it.tweaked(conditions = setOf(Condition.PRONE), movementLeft = 20.0) }
         assertEquals(10, armored.armorProfile.speedReduction.value)
         val action = actions(armored)
         assertTrue("STAND" in action.legal(start))
@@ -31,7 +31,7 @@ internal class PartyBattleActionsPostureTest : PartyBattleActionsFixture() {
     @Test
     fun dashAfterStandingUsesArmorAdjustedSpeedAndKeepsTheCostOfStanding() {
         val armored = sheet("p1", ClassBasis.BARD, true, armor = HeroArmor.PLATE)
-        val base = frame(armored).withUnit(armored.hero) { it.copy(conditions = setOf(Condition.PRONE)) }
+        val base = frame(armored).withUnit(armored.hero) { it.tweaked(conditions = setOf(Condition.PRONE)) }
         val start = base.copy(state = base.order.startTurn(base.state, 20.0))
         val actions = actions(armored)
         val stood = actions.apply(start, "STAND")
@@ -42,16 +42,18 @@ internal class PartyBattleActionsPostureTest : PartyBattleActionsFixture() {
 
     @Test
     fun standNeedsHalfSpeedRemainingAndCannotEscapeGrappledOrZeroSpeed() {
-        val start = frame().withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE), movementLeft = 14.0) }
+        val start = frame().withUnit(caster.hero) { it.tweaked(conditions = setOf(Condition.PRONE), movementLeft = 14.0) }
         assertFalse("STAND" in actions().legal(start))
-        val grappled = start.withUnit(caster.hero) { it.copy(conditions = setOf(Condition.PRONE, Condition.GRAPPLED), movementLeft = 30.0) }
+        val grappled = start.withUnit(caster.hero) {
+            it.tweaked(conditions = setOf(Condition.PRONE, Condition.GRAPPLED), movementLeft = 30.0)
+        }
         assertFalse("STAND" in actions().legal(grappled))
         for (key in listOf("STAND", "DASH", "DODGE")) {
             assertFalse(key in actions(speed = 0).legal(start))
             assertFalse(key in actions().legal(grappled))
         }
         val spentAction = start.withUnit(caster.hero) {
-            it.copy(movementLeft = 30.0, resources = it.resources + (Resource(Pool.ACTION) to Counter(0, 1)))
+            it.tweaked(movementLeft = 30.0, resources = it.resources + (Resource(Pool.ACTION) to Counter(0, 1)))
         }
         assertTrue("STAND" in actions().legal(spentAction))
     }

@@ -1,7 +1,7 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.Point3
@@ -18,7 +18,7 @@ internal class HealthTransitionContinuityTest {
     private val owner = ActorId("health-owner")
 
     private fun unit(hp: Int, track: DeathTrack = DeathTrack(), temporary: Int = 0): Combatant = Combatant(
-        ActorState(owner, HitPoints(hp), HitPoints(10), HitPoints(temporary)),
+        ActorStateCodec.restore(owner, HitPoints(hp), HitPoints(10), HitPoints(temporary)),
         ArmorClass(12),
         Point3(0.0, 0.0, 0.0),
         30.0,

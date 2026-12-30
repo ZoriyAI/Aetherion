@@ -13,6 +13,7 @@ import ai.aetherion.rules.PassageStep
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Travel
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -25,7 +26,7 @@ class PassageTest : CombatFixture() {
     private val option = MeleeOption(source, Feet(5), SightLine(Cover.NONE, false), 5, weapon, 3)
     private val step = PassageStep(Point3(10.0, 0.0, 0.0), false, listOf(option))
     private val order = Passage(target, turn, Travel.Walk, listOf(step))
-    private val grid = initial(fighter(target).copy(point = Point3(5.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
+    private val grid = initial(fighter(target).relocated(point = Point3(5.0, 0.0, 0.0))).copy(metric = DistanceMetric.TACTICAL_GRID_5FT)
     private val defender = Trigger(source, source, turn)
 
     @Test
@@ -91,7 +92,7 @@ class PassageTest : CombatFixture() {
 
     @Test
     fun spentMovementAndLostReactionAreSeparateAndForcedDistanceIsBounded() {
-        val tired = grid.copy(fighters = grid.fighters + (target to grid.victim.copy(movementLeft = 0.0)))
+        val tired = grid.copy(fighters = grid.fighters + (target to grid.victim.tweaked(movementLeft = 0.0)))
         assertThrows(IllegalArgumentException::class.java) { motion.begin(tired, order) }
         val reactionMove = order.copy(travel = Travel.UsingReaction(Feet(5)))
         val paused = motion.begin(tired, reactionMove)

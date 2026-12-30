@@ -6,6 +6,7 @@ import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.InitiativeRoll
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.relocated
 
 internal abstract class PartyBattleMovementFixture : CombatFixture() {
     protected val first = sheet("p1")
@@ -24,9 +25,9 @@ internal abstract class PartyBattleMovementFixture : CombatFixture() {
 
     protected fun frame(current: ActorId = npc): CampaignBattleFrame {
         val units = listOf(
-            fighter(first.hero).copy(point = Point3(0.0, 0.0, 0.0)),
-            fighter(second.hero).copy(point = Point3(0.0, 5.0, 0.0)),
-            fighter(npc).copy(point = Point3(5.0, 0.0, 0.0)),
+            fighter(first.hero).relocated(point = Point3(0.0, 0.0, 0.0)),
+            fighter(second.hero).relocated(point = Point3(0.0, 5.0, 0.0)),
+            fighter(npc).relocated(point = Point3(5.0, 0.0, 0.0)),
         ).associateBy { it.actor.id }
         val entries = listOf(first.hero, second.hero, npc).map { InitiativeRoll(it, 10, 10) }
         return CampaignBattleFrame(

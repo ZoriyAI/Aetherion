@@ -8,7 +8,9 @@ import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.canMakeOpportunityAttack
+import ai.aetherion.rules.relocated
 import ai.aetherion.rules.walkingSpeed
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -71,10 +73,10 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
         for ((spell, type) in spells.zip(listOf(DamageType.COLD, DamageType.LIGHTNING))) {
             val sheet = caster(ClassBasis.WIZARD, spell)
             val victim = atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0)
-                .copy(modifiers = mapOf(ModifierId("element-resistance") to Modifier.Resistance(type)))
+                .withSituationalModifiers(values = mapOf(ModifierId("element-resistance") to Modifier.Resistance(type)))
             val initial = frame(sheet, victim)
             val unit = initial.state.fighters.getValue(sheet.hero)
-            val before = initial.withUnit(unit.copy(actor = unit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
+            val before = initial.withUnit(unit.tweaked(actor = unit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
                 .let { it.copy(state = it.state.copy(slotCasters = setOf(sheet.hero))) }
             faces.addAll(listOf(15, 7))
             val result = casting.perform(spell, sheet, before, target, enemies, engine)
@@ -93,7 +95,7 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
     @Test
     fun nearbyEnemyDisadvantagesFrostButNeverTurnsMeleeGraspIntoARangedAttack() {
         val frost = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("RAY_OF_FROST"))
-        val nearby = fighter(adjacent).copy(point = atDistance(5.0).point)
+        val nearby = fighter(adjacent).relocated(point = atDistance(5.0).point)
         val before = frame(frost, atDistance(30.0), nearby)
         faces.addAll(listOf(20, 1))
         val shot = casting.perform(CampaignSpell.valueOf("RAY_OF_FROST"), frost, before, target, enemies + adjacent, engine)
@@ -112,12 +114,12 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
     @Test
     fun proneTargetDisadvantagesDistantFrostAndAdvantagesTouchGrasp() {
         val frost = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("RAY_OF_FROST"))
-        val distant = frame(frost, atDistance(30.0).copy(conditions = setOf(Condition.PRONE)))
+        val distant = frame(frost, atDistance(30.0).tweaked(conditions = setOf(Condition.PRONE)))
         faces.addAll(listOf(20, 1))
         val shot = casting.perform(CampaignSpell.valueOf("RAY_OF_FROST"), frost, distant, target, enemies, engine)
         assertEquals(false, shot.hit)
         val grasp = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("SHOCKING_GRASP"))
-        val touching = frame(grasp, atDistance(5.0).copy(conditions = setOf(Condition.PRONE)))
+        val touching = frame(grasp, atDistance(5.0).tweaked(conditions = setOf(Condition.PRONE)))
         faces.addAll(listOf(1, 15, 5))
         val touch = casting.perform(CampaignSpell.valueOf("SHOCKING_GRASP"), grasp, touching, target, enemies, engine)
         assertEquals(true, touch.hit)

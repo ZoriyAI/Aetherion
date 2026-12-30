@@ -4,7 +4,7 @@ import ai.aetherion.ai.AiRecipePort
 import ai.aetherion.ai.NetworkntAiRecipeAdapter
 import ai.aetherion.ai.RecipeContext
 import ai.aetherion.ai.RecipeResult
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CampaignCatalogPin
 import ai.aetherion.domain.CampaignId
@@ -87,7 +87,7 @@ class ItemSession(
         val blueprint = blueprints.resolve(recipe)
         val roster = grant.seats.map {
             val hp = health.maximum(it.level, it.baseHp, it.traits)
-            ActorState(it.id, hp, hp)
+            ActorStateCodec.restore(it.id, hp, hp)
         }
         val instance = EntityId("item:" + grant.publicRef.raw)
         val created = table.spawn(CampaignState(roster, scene), blueprint, instance).accepted()

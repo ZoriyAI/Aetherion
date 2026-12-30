@@ -4,6 +4,7 @@ import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -175,8 +176,8 @@ internal class GreatWeaponSpellTest : PartyWeaponMasteryFixture() {
             HeroArmorTable.load(catalog),
             spells = setOf(CampaignSpell.valueOf("FIRE_BOLT")),
         )
-        val ready = frame(wizard).withUnit(firstResident) { it.copy(point = ai.aetherion.domain.Point3(30.0, 0.0, 0.0)) }
-            .withUnit(secondResident) { it.copy(point = ai.aetherion.domain.Point3(35.0, 0.0, 0.0)) }
+        val ready = frame(wizard).withUnit(firstResident) { it.relocated(point = ai.aetherion.domain.Point3(30.0, 0.0, 0.0)) }
+            .withUnit(secondResident) { it.relocated(point = ai.aetherion.domain.Point3(35.0, 0.0, 0.0)) }
         faces.addAll(listOf(12, 1))
         val result = actions(wizard).apply(ready, "FIRE_BOLT:${firstResident.raw}")
         assertEquals(1, result.damage)

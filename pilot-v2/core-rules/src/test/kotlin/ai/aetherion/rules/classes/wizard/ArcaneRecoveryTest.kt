@@ -2,7 +2,7 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.SlotCount
 import ai.aetherion.domain.SpellCircle
@@ -23,7 +23,9 @@ internal open class ArcaneRecoveryFixture : LongRestFixture() {
     protected fun withSlots(vararg slots: SpellSlots): Combatant {
         val base = unit()
         val actor = base.actor
-        return base.copy(actor = ActorState(actor.id, actor.hp, actor.maxHp, actor.tempHp, actor.activeConcentrations, slots.toList()))
+        return base.copy(
+            actor = ActorStateCodec.restore(actor.id, actor.hp, actor.maxHp, actor.tempHp, actor.activeConcentrations, slots.toList()),
+        )
     }
 
     protected fun completed(unit: Combatant, actor: ActorId = unit.actor.id): ShortRest =
@@ -70,12 +72,12 @@ internal class ArcaneRecoveryTest : ArcaneRecoveryFixture() {
         for (invalid in listOf(emptyMap(), selection(1 to 0), selection(1 to 2), selection(2 to 1))) {
             assertThrows(IllegalArgumentException::class.java) { feature.recover(completed(actor), actor, invalid) }
         }
-        val duplicate = withSlots(slot(1, 1), slot(1, 1))
-        val overused = withSlots(slot(1, 2, 1))
+        // Дубли кругов и перерасход слотов непредставимы: кодек отвергает такой снимок
+        // при конструировании, задолго до вызова recover (граница владения в core-domain).
+        assertThrows(IllegalArgumentException::class.java) { withSlots(slot(1, 1), slot(1, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { withSlots(slot(1, 2, 1)) }
         val badCounter = actor.copy(resources = actor.resources + (pool to Counter(1, 2)))
-        for (invalid in listOf(duplicate, overused, badCounter)) {
-            assertThrows(IllegalArgumentException::class.java) { feature.recover(completed(invalid), invalid, selection(1 to 1)) }
-        }
+        assertThrows(IllegalArgumentException::class.java) { feature.recover(completed(badCounter), badCounter, selection(1 to 1)) }
         assertThrows(IllegalArgumentException::class.java) {
             feature.recover(completed(actor, ActorId("other")), actor, selection(1 to 1))
         }

@@ -29,7 +29,7 @@ class RulesInteractionTest : CombatFixture() {
     fun vulnerabilityOnceEvenWithTwoSourcesAndOddDamage() {
         val type = DamageType.BLUDGEONING
         val body = fighter(target, modifiers = listOf(Modifier.Resistance(type), Modifier.Vulnerability(type)))
-            .copy(creature = creature("monster:skeleton"))
+            .tweaked(creature = creature("monster:skeleton"))
         val result = initial(body).step(blow)
         assertEquals(2, result.impact!!.afterResistance)
         assertEquals(4, result.impact!!.taken)
@@ -61,7 +61,7 @@ class RulesInteractionTest : CombatFixture() {
 
     private fun wounded(spent: Int = 2): CombatState {
         val dragon = creature("monster:adult-red-dragon").copy(resistanceSpent = spent)
-        return initial(fighter(target).copy(creature = dragon)).step(focus, self).step(blow)
+        return initial(fighter(target).tweaked(creature = dragon)).step(focus, self).step(blow)
     }
 
     @Test

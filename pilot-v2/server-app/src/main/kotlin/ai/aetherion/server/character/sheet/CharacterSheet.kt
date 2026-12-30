@@ -4,6 +4,7 @@ import ai.aetherion.domain.AbilityRoll
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.HitPoints
@@ -125,7 +126,7 @@ internal class CharacterSheet(
     /** The caller supplies current HP when restoring: building a sheet never heals an existing actor. */
     fun actorState(currentHp: HitPoints): ActorState {
         require(currentHp.value <= maximumHp.value)
-        return ActorState(hero, currentHp, maximumHp)
+        return ActorStateCodec.restore(hero, currentHp, maximumHp)
     }
 
     companion object {

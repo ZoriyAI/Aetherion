@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.ModifierId
 import ai.aetherion.domain.Point3
@@ -10,6 +10,7 @@ import ai.aetherion.rules.Counter
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -49,7 +50,7 @@ internal class ActorRuntimeStateTest {
         val sheet = characterInput(ClassBasis.WARLOCK).build(hero(ClassBasis.WARLOCK))
         val base = ActorRuntimeState.fresh(sheet).copy(availableHitDice = emptyList(), lastLongRest = 100L)
         val unit = base.toCombatant(sheet)
-        val actor = ActorState(
+        val actor = ActorStateCodec.restore(
             unit.actor.id,
             HitPoints(3),
             HitPoints(8),
@@ -57,7 +58,7 @@ internal class ActorRuntimeStateTest {
             listOf(SpellId("hex")),
             unit.actor.slots.map { it.copy(used = ai.aetherion.domain.SlotCount(1)) },
         )
-        val changed = unit.copy(
+        val changed = unit.tweaked(
             actor = actor,
             point = Point3(15.0, 5.0, 2.0),
             movementLeft = 10.0,
@@ -76,13 +77,13 @@ internal class ActorRuntimeStateTest {
         val state = ActorRuntimeState.fresh(sheet)
         val unit = state.toCombatant(sheet)
         assertThrows(IllegalArgumentException::class.java) {
-            state.update(unit.copy(modifiers = mapOf(ModifierId("bless") to Modifier.Advantage)))
+            state.update(unit.withSituationalModifiers(values = mapOf(ModifierId("bless") to Modifier.Advantage)))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            state.update(unit.copy(ac = ai.aetherion.domain.ArmorClass(unit.ac.value + 1)))
+            state.update(unit.tweaked(ac = ai.aetherion.domain.ArmorClass(unit.ac.value + 1)))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            state.update(unit.copy(actor = ActorState(ai.aetherion.domain.ActorId("other"), HitPoints(1), HitPoints(1))))
+            state.update(unit.tweaked(actor = ActorStateCodec.restore(ai.aetherion.domain.ActorId("other"), HitPoints(1), HitPoints(1))))
         }
     }
 

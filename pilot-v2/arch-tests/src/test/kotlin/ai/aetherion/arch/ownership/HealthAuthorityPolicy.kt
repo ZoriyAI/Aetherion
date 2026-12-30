@@ -35,6 +35,11 @@ internal object HealthAuthorityPolicy {
 
     private fun constructorFailures(site: Site, parsed: HealthSource, index: Int): List<String> {
         val type = parsed.tokens[index].text
+        if (type == "restore" &&
+            (parsed.tokens.getOrNull(index - 1)?.text != "." || parsed.tokens.getOrNull(index - 2)?.text != "ActorStateCodec")
+        ) {
+            return emptyList()
+        }
         if (type == "HealthResolution") return resolutionFailure(site, parsed, index)
         val layout = constructorLayouts[type] ?: return emptyList()
         val arguments = parsed.call(index) ?: return emptyList()
@@ -69,8 +74,11 @@ private val fields = setOf("hp", "currentHp", "maxHp", "tempHp")
 private val assignments = setOf("=", "+=", "-=", "*=", "/=", "%=", "++", "--")
 private val constructorLayouts = mapOf(
     "ActorState" to listOf("id", "hp", "maxHp", "tempHp"),
+    "restore" to listOf("id", "hp", "maxHp", "tempHp"),
+    "withResolvedHealth" to listOf("hp", "maxHp", "tempHp"),
     "ActorRuntimeState" to listOf("hero", "armorClass", "currentHp", "maxHp", "tempHp"),
 )
+private const val DOMAIN = "core-domain/src/main/kotlin/ai/aetherion/domain"
 private const val RULES = "core-rules/src/main/kotlin/ai/aetherion/rules"
 private const val SERVER = "server-app/src/main/kotlin/ai/aetherion/server"
 private const val OBSERVER = "observer-projection/src/main/kotlin/ai/aetherion/observer"
@@ -105,20 +113,19 @@ private val writes = setOf(
     write("$RULES/rest/LongRestBenefits.kt", "shortRest", "actor", "actor"),
     write("$RULES/magic/ResourceEffects.kt", "adjustSlot", "actor", "changed"),
     write(
-        "$RULES/combat/engine/CombatState.kt",
+        "$RULES/combat/engine/Combatant.kt",
         "changeConcentration",
         "actor",
-        "ActorState(actor.id, actor.hp, actor.maxHp, actor.tempHp, if (actor.hp.value == 0) emptyList() else spells, actor.slots)",
+        "actor.withConcentration(if (actor.hp.value == 0) emptyList() else spells)",
     ),
     write(
-        "$RULES/combat/engine/CombatState.kt",
+        "$RULES/combat/engine/Combatant.kt",
         "applyHealth",
         "actor",
-        "ActorState(actor.id, HitPoints(result.hp), HitPoints(result.maximum), HitPoints(result.temporary), " +
-            "if (result.hp == 0) emptyList() else actor.activeConcentrations, actor.slots)",
+        "actor.withResolvedHealth(HitPoints(result.hp), HitPoints(result.maximum), HitPoints(result.temporary))" +
+            ".withConcentration(if (result.hp == 0) emptyList() else actor.activeConcentrations)",
     ),
-    write("$SERVER/combat/encounters/PartyBattle.kt", "formation", "actor", "ActorState(id, npc.actor.hp, npc.actor.maxHp)"),
-    write("$SERVER/combat/paladin/CampaignHandsScene.kt", "peacefulHands", "actor", "ActorState(target, unit.actor.hp, unit.actor.maxHp)"),
+    write("$RULES/combat/engine/CombatantTransitions.kt", "reidentified", "actor", "actor.withId(id)"),
     write(
         "$SERVER/combat/paladin/CampaignHandsScene.kt",
         "afterTreatment",
@@ -127,20 +134,30 @@ private val writes = setOf(
     ),
 )
 
-private fun construction(path: String, function: String, hp: String, max: String, temporary: String = "<default>") =
-    Construction(Site(path, function), "ActorState", listOf(hp, max, temporary).map { HealthSource(it).tokens.code() })
+private fun construction(
+    path: String,
+    function: String,
+    hp: String,
+    max: String,
+    temporary: String = "<default>",
+    type: String = "restore",
+) = Construction(Site(path, function), type, listOf(hp, max, temporary).map { HealthSource(it).tokens.code() })
 
 /** Resource/concentration adapters preserve the three HP fields; other sites restore or create a validated snapshot. */
 private val constructions = setOf(
     construction(
-        "$RULES/combat/engine/CombatState.kt",
+        "$RULES/combat/engine/Combatant.kt",
         "applyHealth",
         "HitPoints(result.hp)",
         "HitPoints(result.maximum)",
         "HitPoints(result.temporary)",
+        type = "withResolvedHealth",
     ),
-    construction("$RULES/combat/engine/CombatState.kt", "changeConcentration", "actor.hp", "actor.maxHp", "actor.tempHp"),
-    construction("$RULES/magic/SpellSlotPool.kt", "transition", "before.hp", "before.maxHp", "before.tempHp"),
+    construction("$DOMAIN/campaign/ActorStateCodec.kt", "restore", "hp", "maxHp", "tempHp", "ActorState"),
+    construction("$DOMAIN/campaign/CampaignState.kt", "withResolvedHealth", "hp", "maxHp", "tempHp", "ActorState"),
+    construction("$DOMAIN/campaign/CampaignState.kt", "withConcentration", "hp", "maxHp", "tempHp", "ActorState"),
+    construction("$DOMAIN/campaign/CampaignState.kt", "withResolvedSlots", "hp", "maxHp", "tempHp", "ActorState"),
+    construction("$DOMAIN/campaign/CampaignState.kt", "withId", "hp", "maxHp", "tempHp", "ActorState"),
     construction(
         "$SERVER/persistence/runtime/RuntimeStateMapping.kt",
         "toCombatant",
@@ -158,8 +175,6 @@ private val constructions = setOf(
     ),
     construction("$SERVER/inventory/items/ItemSession.kt", "prepare", "hp", "hp"),
     construction("$SERVER/character/sheet/CharacterSheet.kt", "actorState", "currentHp", "maximumHp"),
-    construction("$SERVER/combat/encounters/PartyBattle.kt", "formation", "npc.actor.hp", "npc.actor.maxHp"),
-    construction("$SERVER/combat/paladin/CampaignHandsScene.kt", "peacefulHands", "unit.actor.hp", "unit.actor.maxHp"),
     construction(
         "$SERVER/persistence/snapshot/SnapshotState.kt",
         "decodeActor",

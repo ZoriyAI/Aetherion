@@ -20,6 +20,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.relocated
 import ai.aetherion.rules.useLegendaryResistance
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -34,16 +35,16 @@ class FireBreathTest : CombatFixture() {
     private val rules = engine.fireBreath
     private val defense = FireDefense(target, Cover.NONE, 0)
     private val second = ActorId("ally")
-    private val first = fighter(target).copy(point = Point3(15.0, 0.0, 0.0))
+    private val first = fighter(target).relocated(point = Point3(15.0, 0.0, 0.0))
     private fun dragon(age: String) = CreatureState(
         requireNotNull(catalog.findRecord(BlueprintId("monster:" + age + "-red-dragon"))?.facts?.monster),
     )
-    private val attacker = fighter(source).copy(creature = dragon("young"), resources = mapOf(action to Counter(1, 1)))
+    private val attacker = fighter(source).tweaked(creature = dragon("young"), resources = mapOf(action to Counter(1, 1)))
     private val ready = order.startTurn(initial(first, attacker), 40.0)
 
     @Test
     fun sharedRollSeparateSavesAndCover() {
-        val ally = fighter(second, modifiers = listOf(Modifier.Resistance(DamageType.FIRE))).copy(point = Point3(30.0, 15.0, 0.0))
+        val ally = fighter(second, modifiers = listOf(Modifier.Resistance(DamageType.FIRE))).relocated(point = Point3(30.0, 15.0, 0.0))
         val state = ready.copy(fighters = ready.fighters + (second to ally))
         val other = FireDefense(second, Cover.HALF, 1)
         assertThrows(IllegalArgumentException::class.java) { rules.begin(state, order, turn, axis, listOf(defense)) }
@@ -61,7 +62,7 @@ class FireBreathTest : CombatFixture() {
 
     @Test
     fun blockedAndOutsideActorsDoNotRollAndRechargeIsBoundToTurnStart() {
-        val ally = first.copy(actor = fighter(second).actor, point = Point3(30.0, 16.0, 0.0))
+        val ally = first.tweaked(actor = fighter(second).actor, point = Point3(30.0, 16.0, 0.0))
         val state = ready.copy(fighters = ready.fighters + (second to ally))
         val spent = rules.begin(state, order, turn, axis, listOf(defense.copy(cover = Cover.TOTAL))).state
         assertTrue(thrown.isEmpty())
@@ -94,7 +95,7 @@ class FireBreathTest : CombatFixture() {
         val roll = Effect.SavingThrow(0, DifficultyClass(14))
         val hit = Effect.DealDamage(WeaponStrike(DamageType.COLD, null, 11), result = DamageBasis.SAVE_FOR_HALF)
         faces.addAll(listOf(2, 14, 1))
-        val state = initial(first.copy(creature = monster.copy(resistanceSpent = 2)))
+        val state = initial(first.tweaked(creature = monster.copy(resistanceSpent = 2)))
         val failed = state.step(roll)
         assertEquals(11, failed.step(hit).impact?.taken)
         assertEquals(1, failed.victim.creature!!.resistanceLeft)
@@ -111,7 +112,7 @@ class FireBreathTest : CombatFixture() {
 
     @Test
     fun twoCastersInOneConeResolveTheirOwnSavesAndFocusInOrder() {
-        val ally = fighter(second).copy(point = Point3(30.0, 10.0, 0.0))
+        val ally = fighter(second).relocated(point = Point3(30.0, 10.0, 0.0))
         val both = ready.copy(fighters = ready.fighters + (second to ally))
             .step(Effect.StartConcentration(SpellId("first-focus")), self)
             .step(Effect.StartConcentration(SpellId("other-focus")), Trigger(second, second, turn))

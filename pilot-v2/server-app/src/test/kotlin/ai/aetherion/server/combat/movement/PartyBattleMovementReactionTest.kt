@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SpellId
 import ai.aetherion.rules.HeroArmor
@@ -15,8 +15,8 @@ internal class PartyBattleMovementReactionTest : PartyBattleMovementFixture() {
     fun concentrationPausesBeforeCrossingAndDoesNotRepeatTheAttack() {
         val initial = frame()
         val unit = initial.state.fighters.getValue(npc)
-        val concentrating = unit.copy(
-            actor = ActorState(
+        val concentrating = unit.tweaked(
+            actor = ActorStateCodec.restore(
                 unit.actor.id,
                 unit.actor.hp,
                 unit.actor.maxHp,

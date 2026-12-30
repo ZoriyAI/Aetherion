@@ -8,7 +8,7 @@ import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.AbilityScores
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.CampaignId
 import ai.aetherion.domain.CharacterLevel
@@ -20,7 +20,7 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.HeroSkills
 import ai.aetherion.rules.RequiredSense
@@ -35,13 +35,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-internal class IntentToSkillCommitIntegrationTest : SituationTrialFixture() {
-    private val speech = "Осматриваю край пристани в поисках следов на канате"
-    private val turn = TurnId("t-search-1")
-    private val p1 = ActorId("p1")
-    private val p2 = ActorId("p2")
-    private val adapter = NetworkntIntentAdapter()
-    private val intentJson = """
+internal abstract class IntentToSkillCommitFixture : SituationTrialFixture() {
+    protected val speech = "Осматриваю край пристани в поисках следов на канате"
+    protected val turn = TurnId("t-search-1")
+    protected val p1 = ActorId("p1")
+    protected val p2 = ActorId("p2")
+    protected val adapter = NetworkntIntentAdapter()
+    protected val intentJson = """
         {
           "kind": "INTENT",
           "actor": "p1",
@@ -52,8 +52,8 @@ internal class IntentToSkillCommitIntegrationTest : SituationTrialFixture() {
         }
     """.trimIndent()
 
-    private val source = SpeechSource(base, p1, turn, 0L, speech)
-    private val ruling = SearchRuling(
+    protected val source = SpeechSource(base, p1, turn, 0L, speech)
+    protected val ruling = SearchRuling(
         source,
         EntityId("harbor"),
         EntityId("pier_rope"),
@@ -63,16 +63,20 @@ internal class IntentToSkillCommitIntegrationTest : SituationTrialFixture() {
         FactKey("rope:water_marks_found"),
         FactKey("search:inconclusive"),
     )
-    private val scores =
+    protected val scores =
         AbilityScores(AbilityScore(10), AbilityScore(14), AbilityScore(12), AbilityScore(12), AbilityScore(16), AbilityScore(10))
-    private val skills = HeroSkills(p1, CharacterLevel(5), scores, mapOf(Skill.PERCEPTION to SkillTraining.PROFICIENT))
-    private val combat = CombatState(
-        mapOf(p1 to Combatant(ActorState(p1, HitPoints(12), HitPoints(12)), ArmorClass(14), Point3(0.0, 0.0, 0.0), 30.0)),
+    protected val skills = HeroSkills(p1, CharacterLevel(5), scores, mapOf(Skill.PERCEPTION to SkillTraining.PROFICIENT))
+    protected val p1Sheet = CombatantFactory.assemble(
+        ActorStateCodec.restore(p1, HitPoints(12), HitPoints(12)),
+        ArmorClass(14),
+        Point3(0.0, 0.0, 0.0),
+        30.0,
     )
-    private val catalogPath = Path.of(System.getProperty("aetherion.root"), "data/catalog-v2.sqlite")
-    private val catalog = SqliteCatalogAdapter(catalogPath, expectedCatalogHash())
-    private val faces = ArrayDeque<Int>()
-    private val engine = CombatEngine(
+    protected val combat = CombatState(mapOf(p1 to p1Sheet))
+    protected val catalogPath = Path.of(System.getProperty("aetherion.root"), "data/catalog-v2.sqlite")
+    protected val catalog = SqliteCatalogAdapter(catalogPath, expectedCatalogHash())
+    protected val faces = ArrayDeque<Int>()
+    protected val engine = CombatEngine(
         catalog,
         ReviewedBlueprints { null },
         DicePort { die ->
@@ -83,7 +87,9 @@ internal class IntentToSkillCommitIntegrationTest : SituationTrialFixture() {
 
     @AfterEach
     fun close() = catalog.close()
+}
 
+internal class IntentToSkillCommitIntegrationTest : IntentToSkillCommitFixture() {
     @Test
     fun onlyTheSuccessfulBranchRevealsTheClueEvenAfterReopening() {
         val other = CampaignId("other")
@@ -122,7 +128,9 @@ internal class IntentToSkillCommitIntegrationTest : SituationTrialFixture() {
         assertThrows(IllegalArgumentException::class.java) { trial.resolveSearch(pending, ruling, p1, other, combat, engine) }
         assertEquals(0L, trial.read(base).version)
     }
+}
 
+internal class IntentToSkillCommitEdgeCasesTest : IntentToSkillCommitFixture() {
     @Test
     fun rejectedOrSubstitutedProposalAndInvalidBranchesCannotRoll() = useStore { db ->
         val trial = SituationTrial(db, pin)

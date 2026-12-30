@@ -2,6 +2,7 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ContainerComponent
 import ai.aetherion.domain.EntityId
 import ai.aetherion.domain.EquipSlot
@@ -14,7 +15,7 @@ import ai.aetherion.domain.WorldEntity
 internal object StateInvariantFixtures {
     val actorId = ActorId("actor-1")
 
-    fun actor(): ActorState = ActorState(actorId, HitPoints(8), HitPoints(10))
+    fun actor(): ActorState = ActorStateCodec.restore(actorId, HitPoints(8), HitPoints(10))
 
     fun equipment(id: String, hands: Int, slot: EquipSlot = EquipSlot.MAIN_HAND, equippedBy: ActorId? = null): WorldEntity = WorldEntity(
         EntityId(id),

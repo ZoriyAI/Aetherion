@@ -34,7 +34,7 @@ internal class CastingArithmeticTest : CampaignCastingFixtureTest() {
             Triple(ClassBasis.DRUID, CampaignSpell.valueOf("POISON_SPRAY"), 16),
         )) {
             val sheet = caster(basis, spell)
-            val exact = atDistance(30.0).copy(ac = ArmorClass(armor))
+            val exact = atDistance(30.0).tweaked(ac = ArmorClass(armor))
             faces.addAll(listOf(10, 1))
             val hit = casting.perform(spell, sheet, frame(sheet, exact), target, enemies, engine)
             assertEquals(true, hit.hit, basis.name)
@@ -43,7 +43,7 @@ internal class CastingArithmeticTest : CampaignCastingFixtureTest() {
             val miss = casting.perform(
                 spell,
                 sheet,
-                frame(sheet, exact.copy(ac = ArmorClass(armor + 1))),
+                frame(sheet, exact.tweaked(ac = ArmorClass(armor + 1))),
                 target,
                 enemies,
                 engine,

@@ -20,12 +20,12 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
         val sheet = caster(ClassBasis.CLERIC, spell)
         val before = frame(sheet, atDistance(60.0))
         assertTrue(casting.available(spell, sheet, before, target, enemies))
-        val dead = fighter(target, 0).copy(death = DeathTrack(dead = true))
+        val dead = fighter(target, 0).tweaked(death = DeathTrack(dead = true))
         val invalid = listOf(
             frame(sheet, atDistance(65.0)),
             frame(sheet, dead),
-            frame(sheet, atDistance(5.0).copy(conditions = setOf(Condition.INVISIBLE))),
-            before.withUnit(before.state.fighters.getValue(sheet.hero).copy(conditions = setOf(Condition.BLINDED))),
+            frame(sheet, atDistance(5.0).tweaked(conditions = setOf(Condition.INVISIBLE))),
+            before.withUnit(before.state.fighters.getValue(sheet.hero).tweaked(conditions = setOf(Condition.BLINDED))),
             before.copy(state = before.state.copy(lines = emptyMap())),
             before.copy(state = before.state.copy(lines = mapOf((sheet.hero to target) to SightLine(Cover.NONE, true)))),
         )
@@ -40,7 +40,7 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
         val sheet = caster(ClassBasis.BARD, spell)
         val before = frame(sheet)
         val unit = before.state.fighters.getValue(sheet.hero)
-        val exhausted = unit.copy(actor = unit.actor.withMagic(slots = unit.actor.slots.map { it.copy(used = SlotCount(1)) }))
+        val exhausted = unit.tweaked(actor = unit.actor.withMagic(slots = unit.actor.slots.map { it.copy(used = SlotCount(1)) }))
         rejected(spell, sheet, before.withUnit(exhausted))
         rejected(spell, sheet, before.withPool(sheet, Pool.BONUS_ACTION, 0))
         rejected(spell, sheet, before.copy(state = before.state.copy(slotCasters = setOf(sheet.hero))))
@@ -48,7 +48,7 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
         rejected(spell, sheet, before.copy(order = before.order.advance()))
         rejected(spell, sheet, before.copy(truce = true))
         rejected(spell, sheet, before.copy(deathSaveDue = true))
-        rejected(spell, sheet, before.withUnit(unit.copy(conditions = setOf(Condition.INCAPACITATED))))
+        rejected(spell, sheet, before.withUnit(unit.tweaked(conditions = setOf(Condition.INCAPACITATED))))
         assertTrue(thrown.isEmpty())
     }
 

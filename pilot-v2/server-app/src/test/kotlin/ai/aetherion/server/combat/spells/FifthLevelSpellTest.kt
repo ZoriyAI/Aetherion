@@ -8,6 +8,7 @@ import ai.aetherion.rules.HeroArmorTable
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.ShortRest
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -67,8 +68,8 @@ internal class FifthLevelSpellTest : CampaignCastingFixtureTest() {
         val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
         val before = frame(
             sheet,
-            fighter(target, 1).copy(point = Point3(30.0, 0.0, 0.0)),
-            fighter(adjacent).copy(point = Point3(60.0, 0.0, 0.0)),
+            fighter(target, 1).relocated(point = Point3(30.0, 0.0, 0.0)),
+            fighter(adjacent).relocated(point = Point3(60.0, 0.0, 0.0)),
         ).withUnit(ActorRuntimeState.fresh(sheet).toCombatant(sheet))
         val opponents = setOf(target, adjacent)
         faces.addAll(listOf(10, 4))

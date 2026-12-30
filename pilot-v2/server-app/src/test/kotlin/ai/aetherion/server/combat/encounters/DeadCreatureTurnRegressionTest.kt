@@ -39,7 +39,7 @@ internal class DeadCreatureTurnRegressionTest : CombatFixture() {
                 fireCone = FireCone(Feet(30), DifficultyClass(17), DiceCount(8), 5),
             ),
         )
-        fighter(target, 0).copy(
+        fighter(target, 0).tweaked(
             death = DeathTrack(dead = true),
             creature = CreatureState(dragonFacts, breathSpent = true, lastStart = 1),
             resources = mapOf(

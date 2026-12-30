@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.AliasResolution
 import ai.aetherion.domain.Blueprint
 import ai.aetherion.domain.BlueprintId
@@ -25,7 +25,6 @@ import ai.aetherion.domain.WeaponId
 import ai.aetherion.observer.ObserverProjection
 import ai.aetherion.observer.ProjectionInput
 import ai.aetherion.rules.AiRecipeValidator
-import ai.aetherion.rules.StateInvariantChecker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -68,8 +67,16 @@ class AuditGuardrailAndEqualityTest {
         val w = WeaponComponent(WeaponId("club"), DiceCount(1), DieSides(4), DamageType.BLUDGEONING, Hands(1))
         val bp1 = Blueprint(BlueprintId("weapon:club"), listOf(w))
         val bp2 = Blueprint(BlueprintId("weapon:club"), listOf(w))
-        val s1 = CampaignState(listOf(ActorState(ActorId("hero"), HitPoints(10), HitPoints(10))), listOf(bp1.instantiate(EntityId("e-1"))))
-        val s2 = CampaignState(listOf(ActorState(ActorId("hero"), HitPoints(10), HitPoints(10))), listOf(bp2.instantiate(EntityId("e-1"))))
+        val s1 =
+            CampaignState(
+                listOf(ActorStateCodec.restore(ActorId("hero"), HitPoints(10), HitPoints(10))),
+                listOf(bp1.instantiate(EntityId("e-1"))),
+            )
+        val s2 =
+            CampaignState(
+                listOf(ActorStateCodec.restore(ActorId("hero"), HitPoints(10), HitPoints(10))),
+                listOf(bp2.instantiate(EntityId("e-1"))),
+            )
         assertEquals(bp1, bp2)
         assertEquals(s1, s2)
         assertEquals(s1.hashCode(), s2.hashCode())
@@ -87,10 +94,11 @@ class AuditGuardrailAndEqualityTest {
     }
 
     @Test
-    fun `StateInvariantChecker rejects actor with zero maxHp`() {
-        val state = CampaignState(listOf(ActorState(ActorId("hero"), HitPoints(0), HitPoints(0))))
+    fun `actor codec rejects zero maxHp before campaign admission`() {
+        // Нулевой максимум хитов непредставим: кодек отвергает снимок при конструировании,
+        // StateInvariantChecker остаётся вторым рубежом для инвариантов уровня состояния.
         assertThrows(IllegalArgumentException::class.java) {
-            StateInvariantChecker().check(state)
+            ActorStateCodec.restore(ActorId("hero"), HitPoints(0), HitPoints(0))
         }
     }
 }

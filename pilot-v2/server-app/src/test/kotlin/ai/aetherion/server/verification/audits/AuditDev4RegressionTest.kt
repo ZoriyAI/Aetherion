@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.DamageType
@@ -14,7 +14,7 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DamageBasis
@@ -41,8 +41,8 @@ class AuditDev4RegressionTest : CombatFixture() {
         point: Point3 = zero,
         conditions: Set<Condition> = emptySet(),
         modifiers: Map<ModifierId, Modifier> = emptyMap(),
-    ) = Combatant(
-        actor = ActorState(ActorId(id), HitPoints(hp), HitPoints(30)),
+    ) = CombatantFactory.assemble(
+        actor = ActorStateCodec.restore(ActorId(id), HitPoints(hp), HitPoints(30)),
         ac = ArmorClass(12),
         point = point,
         movementLeft = 30.0,

@@ -1,6 +1,6 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.EntityId
 import ai.aetherion.domain.HitPoints
@@ -20,7 +20,7 @@ class CampaignSnapshotTest {
         val slot = SpellSlots(SpellCircle(1), SlotCount(1), SlotCount(2))
         val concentrations = mutableListOf(spell)
         val slots = mutableListOf(slot)
-        val actor = ActorState(
+        val actor = ActorStateCodec.restore(
             StateInvariantFixtures.actorId,
             HitPoints(8),
             HitPoints(10),
@@ -48,7 +48,7 @@ class CampaignSnapshotTest {
 
     @Test
     fun `read only collections also reject writes through mutable casts`() {
-        val actor = ActorState(
+        val actor = ActorStateCodec.restore(
             StateInvariantFixtures.actorId,
             HitPoints(8),
             HitPoints(10),

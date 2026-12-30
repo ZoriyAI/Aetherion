@@ -7,6 +7,8 @@ import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
+import ai.aetherion.rules.relocated
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,7 +28,7 @@ internal class PartyWeaponMasteryTest : PartyWeaponMasteryFixture() {
         listOf("SAP:resident:opening", "SLOW:p2", "SLOW:resident:contact", "SLOW:resident:absent").forEach { key ->
             assertThrows(IllegalArgumentException::class.java) { action.apply(start, key) }
         }
-        val far = start.withUnit(firstResident) { it.copy(point = Point3(10.0, 0.0, 0.0)) }
+        val far = start.withUnit(firstResident) { it.relocated(point = Point3(10.0, 0.0, 0.0)) }
         assertFalse("SLOW:resident:opening" in action.legal(far))
         assertEquals(1, start.state.fighters.getValue(trained.hero).resources.getValue(Resource(Pool.ACTION)).left)
         assertEquals(emptyList<Int>(), thrown)
@@ -38,7 +40,7 @@ internal class PartyWeaponMasteryTest : PartyWeaponMasteryFixture() {
             val sheet = armed(kind)
             val type = if (kind == "handaxe") DamageType.SLASHING else DamageType.BLUDGEONING
             val start = frame(sheet).withUnit(firstResident) {
-                it.copy(modifiers = mapOf(ModifierId("immunity") to Modifier.Immune(type)))
+                it.withSituationalModifiers(values = mapOf(ModifierId("immunity") to Modifier.Immune(type)))
             }
             faces.addAll(listOf(15, 1))
             val result = actions(sheet).apply(start, "$order:resident:opening")

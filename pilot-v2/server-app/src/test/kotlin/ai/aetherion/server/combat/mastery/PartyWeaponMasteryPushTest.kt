@@ -7,6 +7,7 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,7 +21,7 @@ internal class PartyWeaponMasteryPushTest : PartyWeaponMasteryFixture() {
         val commoner = requireNotNull(catalog.findRecord(CampaignCommonerBaselinePolicy.KEY)?.facts?.monster)
         listOf(CreatureSize.LARGE, CreatureSize.HUGE, CreatureSize.GARGANTUAN).forEach { size ->
             val sheet = armed("warhammer")
-            val start = frame(sheet).withUnit(firstResident) { it.copy(form = commoner.copy(size = size)) }
+            val start = frame(sheet).withUnit(firstResident) { it.tweaked(form = commoner.copy(size = size)) }
             val action = actions(sheet)
             assertFalse(action.legal(start).any { it.startsWith("PUSH") })
             assertTrue("WEAPON:resident:opening" in action.legal(start))
@@ -32,12 +33,12 @@ internal class PartyWeaponMasteryPushTest : PartyWeaponMasteryFixture() {
     @Test
     fun fiveAndTenFootChoicesCheckEveryCrossedCell() {
         val sheet = armed("warhammer")
-        val start = frame(sheet).withUnit(secondResident) { it.copy(point = Point3(15.0, 0.0, 0.0)) }
+        val start = frame(sheet).withUnit(secondResident) { it.relocated(point = Point3(15.0, 0.0, 0.0)) }
         val action = actions(sheet)
         assertTrue("PUSH5:resident:opening" in action.legal(start))
         assertFalse("PUSH10:resident:opening" in action.legal(start))
         assertThrows(IllegalArgumentException::class.java) { action.apply(start, "PUSH10:resident:opening") }
-        val blocked = start.withUnit(secondResident) { it.copy(point = Point3(10.0, 0.0, 0.0)) }
+        val blocked = start.withUnit(secondResident) { it.relocated(point = Point3(10.0, 0.0, 0.0)) }
         assertFalse(action.legal(blocked).any { it.startsWith("PUSH") })
         assertTrue("WEAPON:resident:opening" in action.legal(blocked))
         assertEquals(emptyList<Int>(), thrown)
@@ -65,8 +66,8 @@ internal class PartyWeaponMasteryPushTest : PartyWeaponMasteryFixture() {
     fun diagonalFiveFootPushUsesTheSameStraightGridRay() {
         val sheet = armed("warhammer")
         val start = frame(sheet)
-            .withUnit(firstResident) { it.copy(point = Point3(5.0, 5.0, 0.0)) }
-            .withUnit(secondResident) { it.copy(point = Point3(20.0, 5.0, 0.0)) }
+            .withUnit(firstResident) { it.relocated(point = Point3(5.0, 5.0, 0.0)) }
+            .withUnit(secondResident) { it.relocated(point = Point3(20.0, 5.0, 0.0)) }
         faces.addAll(listOf(15, 1))
         val result = actions(sheet).apply(start, "PUSH5:resident:opening")
         assertEquals(Point3(10.0, 10.0, 0.0), result.state.fighters.getValue(firstResident).point)

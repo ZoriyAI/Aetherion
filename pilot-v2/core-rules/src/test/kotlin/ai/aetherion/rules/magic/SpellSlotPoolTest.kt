@@ -10,12 +10,19 @@ internal class SpellSlotPoolTest : ArcaneRecoveryFixture() {
     private val first = Resource(Pool.SPELL_SLOT, 1)
 
     @Test
-    fun spendingAndRestRejectCorruptUnrelatedCirclesBeforeChangingAnything() {
-        for (invalid in listOf(withSlots(slot(1, 1, 2), slot(2, 2, 1)), withSlots(slot(1, 1, 2), slot(2, 1), slot(2, 1)))) {
-            assertThrows(IllegalArgumentException::class.java) { invalid.adjust(first, 1, true) }
-            assertThrows(IllegalArgumentException::class.java) { completed(invalid).recoverFeatures(invalid, profile) }
-            assertEquals(1, invalid.actor.slots.first().used.value)
+    fun reconstructionRejectsCorruptUnrelatedCirclesBeforeSpendingOrRestCanReceiveThem() {
+        val original = withSlots(slot(1, 1, 2), slot(2, 1, 2))
+        val profiles = listOf(
+            listOf(slot(1, 1, 2), slot(2, 2, 1)),
+            listOf(slot(1, 1, 2), slot(2, 1), slot(2, 1)),
+        )
+        for (invalid in profiles) {
+            assertThrows(IllegalArgumentException::class.java) { withSlots(*invalid.toTypedArray()) }
+            assertEquals(listOf(slot(1, 1, 2), slot(2, 1, 2)), original.actor.slots)
         }
+        assertEquals(2, original.adjust(first, 1, true).actor.slots.first().used.value)
+        assertEquals(original.actor, completed(original).recoverFeatures(original, profile).actor)
+        assertEquals(1, original.actor.slots.first().used.value)
     }
 
     @Test

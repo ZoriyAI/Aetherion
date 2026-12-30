@@ -1,6 +1,6 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.rules.DicePort
 import ai.aetherion.rules.Pool
@@ -109,7 +109,7 @@ internal class ExtraAttackBattleTest : ExtraAttackBattleFixture() {
         val sheet = fifth(ClassBasis.FIGHTER)
         val actions = actions(sheet)
         val initial = frame(sheet).withUnit(firstResident) { unit ->
-            unit.copy(actor = ActorState(unit.actor.id, HitPoints(1), unit.actor.maxHp))
+            unit.tweaked(actor = ActorStateCodec.restore(unit.actor.id, HitPoints(1), unit.actor.maxHp))
         }
         faces.add(12)
         val first = actions.apply(initial, "STRIKE:${firstResident.raw}")

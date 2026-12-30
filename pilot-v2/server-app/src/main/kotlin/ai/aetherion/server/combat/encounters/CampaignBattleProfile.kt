@@ -4,7 +4,7 @@ import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.AbilityRoll
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.DamageType
@@ -16,6 +16,7 @@ import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.domain.modifier
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DamageDiceRule
 import ai.aetherion.rules.MeleeOption
@@ -82,8 +83,8 @@ internal class CampaignBattleProfile(
         )
     }
 
-    fun unit(origin: Point3, hp: Int? = null): Combatant = Combatant(
-        ActorState(npc, HitPoints((hp ?: maximumHp).also { require(it in 1..maximumHp) }), HitPoints(maximumHp)),
+    fun unit(origin: Point3, hp: Int? = null): Combatant = CombatantFactory.assemble(
+        ActorStateCodec.restore(npc, HitPoints((hp ?: maximumHp).also { require(it in 1..maximumHp) }), HitPoints(maximumHp)),
         ArmorClass(baseline.armorClass),
         origin.copy(x = origin.x + 5.0),
         0.0,

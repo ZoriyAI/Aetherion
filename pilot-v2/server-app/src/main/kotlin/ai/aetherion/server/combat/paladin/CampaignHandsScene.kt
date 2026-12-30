@@ -1,13 +1,13 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.healedHp
+import ai.aetherion.rules.reidentified
 
 /** Travel moves the whole group. Coordinates of a closed encounter are not a current marching order. */
 internal fun CampaignSessionV2.peacefulRecipients(sheet: CharacterSheet): List<String> {
@@ -35,7 +35,7 @@ internal fun CampaignSessionV2.peacefulHands(
             val key = residents.available().single { it.instance == choice.target }
             val hp = residents.memories[key]?.health?.hp
             val unit = engine.profile.unit(source.point, hp)
-            unit.copy(actor = ActorState(target, unit.actor.hp, unit.actor.maxHp))
+            unit.reidentified(target)
         }
     }
     val state = CombatState(mapOf(sheet.hero to source, target to patient))

@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.Blueprint
 import ai.aetherion.domain.BlueprintId
@@ -22,6 +22,7 @@ import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.DicePort
@@ -62,8 +63,8 @@ abstract class CombatFixture {
     fun damage(points: Int) = Effect.DealDamage(WeaponStrike(DamageType.FIRE, null, points))
     fun fighter(who: ActorId, hp: Int = 30, modifiers: List<Modifier> = emptyList()): Combatant {
         val slots = listOf(SpellSlots(SpellCircle(1), SlotCount(0), SlotCount(1)))
-        val actor = ActorState(who, HitPoints(hp), HitPoints(30), slots = slots)
-        return Combatant(
+        val actor = ActorStateCodec.restore(who, HitPoints(hp), HitPoints(30), slots = slots)
+        return CombatantFactory.assemble(
             actor,
             ArmorClass(15),
             zero,

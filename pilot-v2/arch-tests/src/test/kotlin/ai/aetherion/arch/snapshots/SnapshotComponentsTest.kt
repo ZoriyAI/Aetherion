@@ -2,7 +2,7 @@ package ai.aetherion.arch
 
 import ai.aetherion.ai.DiegeticSkin
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CampaignCatalogPin
 import ai.aetherion.domain.CampaignId
@@ -67,7 +67,7 @@ class SnapshotComponentsTest {
         }
     }
     private fun state(owner: ActorId, itemId: EntityId, childId: EntityId, weapon: WeaponComponent): CampaignState = CampaignState(
-        listOf(ActorState(owner, HitPoints(1), HitPoints(10))),
+        listOf(ActorStateCodec.restore(owner, HitPoints(1), HitPoints(10))),
         listOf(
             WorldEntity(
                 itemId,

@@ -1,10 +1,11 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.SpellId
 import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Pool
 
 internal object RuntimeStateMapping {
@@ -22,8 +23,8 @@ internal object RuntimeStateMapping {
         validateClassCounters(this, sheet)
         require(availableHitDice.size <= sheet.level.value && availableHitDice.all { it == sheet.hitDie.value })
         require(slots.map { it.copy(used = 0) } == CharacterLevelSlots.forSheet(sheet))
-        Combatant(
-            ActorState(
+        CombatantFactory.assemble(
+            ActorStateCodec.restore(
                 ActorId(hero),
                 HitPoints(currentHp),
                 HitPoints(maxHp),

@@ -55,7 +55,7 @@ class ConditionInteractionTest : CombatFixture() {
 
     @Test
     fun movingTheGrapplerCanReleaseAHoldButDoesNotInventASource() {
-        val start = fighter(target).copy(conditions = setOf(Condition.GRAPPLED))
+        val start = fighter(target).tweaked(conditions = setOf(Condition.GRAPPLED))
         val held = initial(start).step(grapple)
         val free = held.step(Effect.ForcedMovement(Point3(6.0, 0.0, 0.0), Feet(6)), own)
         assertEquals(null, free.victim.instancesOf(Condition.GRAPPLED).single().source)

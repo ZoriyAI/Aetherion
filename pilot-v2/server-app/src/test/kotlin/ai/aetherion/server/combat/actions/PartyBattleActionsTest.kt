@@ -10,6 +10,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.relocated
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -69,7 +70,7 @@ internal class PartyBattleActionsTest : PartyBattleActionsFixture() {
 
     @Test
     fun rangeClearPathAndCharmRestrictEachTargetSeparately() {
-        val start = frame().withUnit(secondResident) { it.copy(point = Point3(15.0, 5.0, 0.0)) }
+        val start = frame().withUnit(secondResident) { it.relocated(point = Point3(15.0, 5.0, 0.0)) }
         val blocked = start.copy(
             state = start.state.copy(
                 lines =
@@ -93,7 +94,7 @@ internal class PartyBattleActionsTest : PartyBattleActionsFixture() {
         val reaction = Effect.OpenReactionWindow(Effect.DealDamage(profile.strike(caster, profile.npc)))
         val pending = engine.apply(start.state, Trigger(caster.hero, firstResident, TurnId("reaction")), reaction)
         assertEquals(emptyList<String>(), action.legal(start.copy(state = pending)))
-        val unable = start.withUnit(ActorId("p1")) { it.copy(conditions = setOf(Condition.INCAPACITATED)) }
+        val unable = start.withUnit(ActorId("p1")) { it.tweaked(conditions = setOf(Condition.INCAPACITATED)) }
         assertFalse(action.legal(unable).any { it.startsWith("STRIKE:") || it.startsWith("CURE:") || it == "DISENGAGE" })
     }
 }

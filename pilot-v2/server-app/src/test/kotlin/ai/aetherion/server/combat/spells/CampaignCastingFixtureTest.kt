@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SpellId
@@ -15,6 +16,7 @@ import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.SightLine
 import ai.aetherion.rules.TurnOrder
+import ai.aetherion.rules.relocated
 
 internal abstract class CampaignCastingFixtureTest : CombatFixture() {
     val casting = CampaignCasting(catalog)
@@ -43,7 +45,7 @@ internal abstract class CampaignCastingFixtureTest : CombatFixture() {
 
     fun frame(sheet: CharacterSheet, recipient: Combatant = fighter(target), third: Combatant? = null): CampaignBattleFrame {
         val pools = listOf(Pool.ACTION, Pool.BONUS_ACTION, Pool.REACTION).associate { Resource(it) to Counter(1, 1) }
-        val hero = fighter(sheet.hero).copy(resources = pools)
+        val hero = fighter(sheet.hero).tweaked(resources = pools)
         val units = listOfNotNull(hero, recipient, third).associateBy { it.actor.id }
         val paths = units.keys.flatMap { a -> units.keys.filter { it != a }.map { b -> (a to b) to clear } }.toMap()
         val state = CombatState(units, lines = paths)
@@ -55,11 +57,11 @@ internal abstract class CampaignCastingFixtureTest : CombatFixture() {
     fun CampaignBattleFrame.withPool(sheet: CharacterSheet, pool: Pool, left: Int): CampaignBattleFrame {
         val unit = state.fighters.getValue(sheet.hero)
         val resource = Resource(pool)
-        return withUnit(unit.copy(resources = unit.resources + (resource to Counter(left, 1))))
+        return withUnit(unit.tweaked(resources = unit.resources + (resource to Counter(left, 1))))
     }
 
     fun ActorState.withMagic(activeConcentrations: List<SpellId> = this.activeConcentrations, slots: List<SpellSlots> = this.slots) =
-        ActorState(id, hp, maxHp, tempHp, activeConcentrations, slots)
+        ActorStateCodec.restore(id, hp, maxHp, tempHp, activeConcentrations, slots)
 
-    fun atDistance(feet: Double) = fighter(target).copy(point = Point3(feet, 0.0, 0.0))
+    fun atDistance(feet: Double) = fighter(target).relocated(point = Point3(feet, 0.0, 0.0))
 }

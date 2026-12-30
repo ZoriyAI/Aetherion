@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.catalog.SqliteCatalogAdapter
 import ai.aetherion.domain.ActiveMagicState
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.AttackUse
 import ai.aetherion.domain.CampaignState
 import ai.aetherion.domain.CommandResult
@@ -30,7 +30,7 @@ import java.nio.file.Path
 class GripAndKnowledgeTest {
     private val engine = TableEngine()
     private val actor = ActorId("one")
-    private val actors = listOf(ActorState(actor, HitPoints(8), HitPoints(8)))
+    private val actors = listOf(ActorStateCodec.restore(actor, HitPoints(8), HitPoints(8)))
     private val main = EntityId("instance:1")
     private val db = Path.of(System.getProperty("aetherion.root"), "data/catalog-v2.sqlite")
 

@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.ActorState
+import ai.aetherion.domain.ActorStateCodec
 import ai.aetherion.domain.ArmorClass
 import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.HitPoints
@@ -10,7 +10,7 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SlotCount
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.SpellSlots
-import ai.aetherion.rules.Combatant
+import ai.aetherion.rules.CombatantFactory
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Counter
 import ai.aetherion.rules.LongRest
@@ -48,8 +48,16 @@ internal data class LongRestSetup(
         require(slots.map { it.circle }.distinct().size == slots.size)
         require(resources.map { it.pool }.distinct().size == resources.size)
         val pools = resources.associate { Resource(it.pool) to Counter(it.left, it.maximum) }
-        val actor = ActorState(ActorId(owner), HitPoints(hp), HitPoints(maximum), HitPoints(temporary), slots = slots.map { it.slot() })
-        val unit = Combatant(actor, ArmorClass(0), Point3(0.0, 0.0, 0.0), 0.0, conditions = conditions, resources = pools)
+        val actor = ActorStateCodec.restore(
+            ActorId(owner),
+            HitPoints(hp),
+            HitPoints(maximum),
+            HitPoints(temporary),
+            slots = slots.map {
+                it.slot()
+            },
+        )
+        val unit = CombatantFactory.assemble(actor, ArmorClass(0), Point3(0.0, 0.0, 0.0), 0.0, conditions = conditions, resources = pools)
         val shortSlots = slots.filter { it.shortRestRecovery > 0 }.associate { SpellCircle(it.circle) to SlotCount(it.shortRestRecovery) }
         require(slots.all { it.shortRestRecovery in 0..it.maximum })
         val profile = LongRestProfile(

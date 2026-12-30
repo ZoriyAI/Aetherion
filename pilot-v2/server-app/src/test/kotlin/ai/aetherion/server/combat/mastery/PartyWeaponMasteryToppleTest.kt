@@ -8,6 +8,7 @@ import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.applyTimedMastery
+import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,7 +38,7 @@ internal class PartyWeaponMasteryToppleTest : PartyWeaponMasteryFixture() {
         assertEquals(false, miss.hit)
         assertFalse(Condition.PRONE in miss.state.fighters.getValue(firstResident).conditions)
         val immune = frame(sheet).withUnit(firstResident) {
-            it.copy(modifiers = mapOf(ModifierId("immunity") to Modifier.Immune(DamageType.BLUDGEONING)))
+            it.withSituationalModifiers(values = mapOf(ModifierId("immunity") to Modifier.Immune(DamageType.BLUDGEONING)))
         }
         faces.addAll(listOf(15, 1, 1))
         val result = actions(sheet).apply(immune, "TOPPLE:resident:opening")
@@ -49,7 +50,7 @@ internal class PartyWeaponMasteryToppleTest : PartyWeaponMasteryFixture() {
     @Test
     fun standingUsesSlowAdjustedSpeedAndPreservesAction() {
         val sheet = armed("club", strength = 16)
-        val start = frame(sheet).withUnit(sheet.hero) { it.copy(conditions = setOf(Condition.PRONE)) }
+        val start = frame(sheet).withUnit(sheet.hero) { it.tweaked(conditions = setOf(Condition.PRONE)) }
         val slowed = start.copy(state = start.state.applyTimedMastery(firstResident, sheet.hero, WeaponMastery.SLOW))
         val result = actions(sheet).apply(slowed, "STAND")
         val unit = result.state.fighters.getValue(sheet.hero)
@@ -63,7 +64,7 @@ internal class PartyWeaponMasteryToppleTest : PartyWeaponMasteryFixture() {
         val sheet = armed("club", strength = 10)
         val speed = CampaignBattleArmor.speed(sheet, 30).toDouble()
         assertEquals(20.0, speed)
-        val start = frame(sheet).withUnit(sheet.hero) { it.copy(conditions = setOf(Condition.PRONE), movementLeft = speed) }
+        val start = frame(sheet).withUnit(sheet.hero) { it.tweaked(conditions = setOf(Condition.PRONE), movementLeft = speed) }
         val slowed = start.copy(state = start.state.applyTimedMastery(firstResident, sheet.hero, WeaponMastery.SLOW))
         val result = actions(sheet).apply(slowed, "STAND")
         assertEquals(5.0, result.state.fighters.getValue(sheet.hero).movementLeft)

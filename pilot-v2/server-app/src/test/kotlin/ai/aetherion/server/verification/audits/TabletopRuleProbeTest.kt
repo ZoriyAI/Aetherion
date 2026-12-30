@@ -14,7 +14,7 @@ class TabletopRuleProbeTest : CombatFixture() {
     @Test
     fun `poison hinders a check but not an unrelated save and two disadvantages still cancel against one advantage`() {
         val dc = DifficultyClass(12)
-        val poisoned = fighter(source).copy(conditions = setOf(Condition.POISONED))
+        val poisoned = fighter(source).tweaked(conditions = setOf(Condition.POISONED))
         val state = initial(attacker = poisoned)
         faces.addAll(listOf(19, 2, 12, 14))
         val check = Effect.AbilityCheck(0, dc)
@@ -22,7 +22,7 @@ class TabletopRuleProbeTest : CombatFixture() {
         val selfCheck = trigger.copy(target = source)
         assertEquals(12, state.step(Effect.SavingThrow(0, dc), selfCheck).test?.natural)
         val modifiers = listOf(Modifier.Advantage, Modifier.Disadvantage)
-        val helped = fighter(source, modifiers = modifiers).copy(conditions = poisoned.conditions)
+        val helped = fighter(source, modifiers = modifiers).tweaked(conditions = poisoned.conditions)
         assertEquals(14, initial(attacker = helped).step(check).test?.natural)
         assertEquals(listOf(20, 20, 20, 20), thrown)
     }
