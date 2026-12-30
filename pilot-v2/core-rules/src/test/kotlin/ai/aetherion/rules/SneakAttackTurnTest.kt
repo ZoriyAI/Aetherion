@@ -31,7 +31,7 @@ internal class SneakAttackTurnTest {
             assertFalse(f.feature.eligible(next, f.trigger))
             assertTrue(f.feature.eligible(f.hit(next), f.trigger))
         }
-        val deadTurn = spent.replace(spent.fighters.getValue(f.target).update(hp = 0, track = DeathTrack(dead = true)))
+        val deadTurn = spent.replace(spent.fighters.getValue(f.target).changeHealth(HealthChange.Death))
         assertTrue(f.start(deadTurn, f.target).sneakAttackUsed.isEmpty())
     }
 

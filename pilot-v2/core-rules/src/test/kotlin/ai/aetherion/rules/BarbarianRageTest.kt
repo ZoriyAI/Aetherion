@@ -89,7 +89,7 @@ internal class BarbarianRageTest {
             assertNull(f.condition(ended, condition, false).fighters.getValue(f.hero).rage)
         }
         val active = rage.start(f.state(), f.hero, false)
-        val dead = active.fighters.getValue(f.hero).update(hp = 0, track = DeathTrack(dead = true))
+        val dead = active.fighters.getValue(f.hero).changeHealth(HealthChange.Death)
         assertNull(dead.rage)
         assertNull(rage.end(active, f.hero).fighters.getValue(f.hero).rage)
     }

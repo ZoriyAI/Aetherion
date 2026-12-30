@@ -3,6 +3,7 @@ package ai.aetherion.rules
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.RollKind
 
+/** Routes admitted health effects; [CombatantHealth] owns vitality while this class retains effect and damage-test timing. */
 internal class HealthEffects(private val damage: DamageRules) {
     fun resolve(state: CombatState, trigger: Trigger, op: Effect.Health): CombatState {
         val target = state.fighters.getValue(trigger.target)
@@ -21,31 +22,19 @@ internal class HealthEffects(private val damage: DamageRules) {
     }
 
     private fun alter(target: Combatant, op: Effect.Health): Combatant = when (op) {
-        is Effect.Heal -> {
-            require(op.amount >= 0 && !target.death.dead)
-            val hp = healedHp(target.actor.hp, target.actor.maxHp, op.amount).value
-            target.update(hp = hp, track = if (hp > 0) DeathTrack() else target.death)
-        }
-        is Effect.GrantTempHp -> grantTempHp(target, op)
-        is Effect.ModifyMaxHp -> {
-            val maximum = Math.addExact(target.actor.maxHp.value, op.delta)
-            target.update(maximum = maximum, hp = minOf(maximum, target.actor.hp.value))
-        }
+        is Effect.Heal -> target.changeHealth(HealthChange.Heal(op.amount))
+        is Effect.GrantTempHp -> target.changeHealth(HealthChange.Temporary(op.amount, op.replace))
+        is Effect.ModifyMaxHp -> target.changeHealth(HealthChange.Maximum(op.delta))
         else -> status(target, op)
-    }
-
-    private fun grantTempHp(target: Combatant, op: Effect.GrantTempHp): Combatant {
-        require(op.amount >= 0 && !target.death.dead)
-        return if (op.replace || target.actor.tempHp.value == 0) target.update(temp = op.amount) else target
     }
 
     private fun status(target: Combatant, op: Effect.Health): Combatant = when (op) {
         is Effect.RemoveCondition -> target.endInstance(op)
         is Effect.StartConcentration -> {
             require(!target.unableToAct && !target.isRaging)
-            target.update(concentration = listOf(op.spell))
+            target.changeConcentration(listOf(op.spell))
         }
-        Effect.BreakConcentration -> target.update(concentration = emptyList())
+        Effect.BreakConcentration -> target.changeConcentration(emptyList())
         else -> error("Expected status change")
     }
 
@@ -84,5 +73,12 @@ internal class HealthEffects(private val damage: DamageRules) {
     }
 }
 
-internal fun healedHp(current: HitPoints, maximum: HitPoints, amount: Int): HitPoints =
-    HitPoints(minOf(maximum.value.toLong(), current.value.toLong() + amount).toInt())
+/**
+ * Shared additive-healing arithmetic for combat, Hit Dice and peaceful aftercare. Callers own admission
+ * and death eligibility. Wide arithmetic prevents overflow before capping at the existing maximum;
+ * this function returns a value and never writes a snapshot or grants a second healing application.
+ */
+fun healedHp(current: HitPoints, maximum: HitPoints, amount: Int): HitPoints {
+    require(amount >= 0 && current.value <= maximum.value)
+    return HitPoints(minOf(maximum.value.toLong(), current.value.toLong() + amount).toInt())
+}

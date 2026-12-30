@@ -86,6 +86,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
         return state.copy(test = result)
     }
 
+    /** Binds a single adjudicated self-owned save to [CombatantHealth], which owns HP and the death-track transition. */
     private fun death(state: CombatState, trigger: Trigger, op: Effect.DeathSave, target: Combatant): CombatState {
         require(trigger.source == trigger.target && !target.death.dead && !target.death.stable && target.actor.hp.value == 0)
         val dc = requireNotNull(RollDifficulty.resolve(RollKind.DEATH_SAVE).dc)
@@ -101,7 +102,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
                 },
             )
         }
-        return state.replace(target.deathSave(result)).copy(test = result)
+        return state.replace(target.changeHealth(HealthChange.DeathSave(result))).copy(test = result)
     }
 }
 

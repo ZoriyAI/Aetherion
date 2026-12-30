@@ -78,7 +78,7 @@ internal class ActionSurgeTest {
     fun pendingWindowsDeathAndEveryIncapacitatingConditionBlockActivationAndSpending() {
         val state = f.state()
         val window = f.engine().apply(state, f.attack, Effect.OpenReactionWindow(Effect.Heal(1)))
-        val dead = state.replace(state.fighters.getValue(f.hero).update(hp = 0, track = DeathTrack(dead = true)))
+        val dead = state.replace(state.fighters.getValue(f.hero).changeHealth(HealthChange.Death))
         val conditions = listOf(Condition.INCAPACITATED, Condition.PARALYZED, Condition.PETRIFIED, Condition.STUNNED, Condition.UNCONSCIOUS)
         val blocked = listOf(window, state.copy(awaitingConcentration = f.attack), dead) + conditions.map { f.condition(state, it, true) }
         for (invalid in blocked) {
@@ -98,7 +98,7 @@ internal class ActionSurgeTest {
         val returned = f.start(enemyTurn, f.hero)
         assertFalse(returned.hasSurgeAction(f.hero))
         assertFalse(feature.canUse(returned, f.hero))
-        val dead = activated.replace(activated.fighters.getValue(f.enemy).update(hp = 0, track = DeathTrack(dead = true)))
+        val dead = activated.replace(activated.fighters.getValue(f.enemy).changeHealth(HealthChange.Death))
         assertEquals(SurgeTurn(), f.start(dead, f.enemy).surgeTurn)
     }
 }

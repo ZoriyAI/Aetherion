@@ -46,7 +46,7 @@ internal class LongRestResourcesTest : LongRestFixture() {
 
     @Test
     fun `an increased maximum is not reduced by ordinary rest recovery`() {
-        val increased = unit().update(maximum = 24)
+        val increased = unit().let { it.changeHealth(HealthChange.Maximum(24 - it.actor.maxHp.value)) }
         val result = start(increased).sleep(480).done()
         assertEquals(24, result.combatant.actor.maxHp.value)
         assertEquals(24, result.combatant.actor.hp.value)

@@ -30,6 +30,19 @@ internal class LongRestTest : LongRestFixture() {
     }
 
     @Test
+    fun `completing an interrupted rest at zero hp removes only its hp derived unconsciousness`() {
+        val interrupted = start().sleep(60).interrupt(owner, LongRestInterruption.DAMAGE)
+        val awake = interrupted.combatant
+        val fallen = awake.changeHealth(HealthChange.Damage(awake.actor.hp.value + awake.actor.tempHp.value))
+        val completed = interrupted.resume(owner, interrupted.progress.now, fallen).sleep(480).done().combatant
+        assertEquals(20, completed.actor.hp.value)
+        assertEquals(DeathTrack(), completed.death)
+        assertFalse(completed.isUnconsciousFromHp())
+        assertFalse(Condition.UNCONSCIOUS in completed.conditions)
+        assertTrue(Condition.PRONE in completed.conditions)
+    }
+
+    @Test
     fun `time boundaries include exact start cooldown sleep and light activity`() {
         assertThrows(IllegalArgumentException::class.java) { start(unit(0)) }
         assertThrows(IllegalArgumentException::class.java) { start().sleep(359).light(120).done() }

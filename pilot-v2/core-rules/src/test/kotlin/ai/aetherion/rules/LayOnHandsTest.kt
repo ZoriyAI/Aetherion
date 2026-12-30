@@ -26,8 +26,8 @@ internal class LayOnHandsTest {
     @Test
     fun healingSpendsDeclaredPointsEvenWhenMostHealingIsLostAndDoesNotRollOrCast() {
         val before = f.state()
-        val target = before.fighters.getValue(f.target).update(hp = 19)
-        val source = before.fighters.getValue(f.hero).update(concentration = listOf(SpellId("focus")))
+        val target = before.fighters.getValue(f.target).let { it.changeHealth(HealthChange.Damage(it.actor.hp.value - 19)) }
+        val source = before.fighters.getValue(f.hero).changeConcentration(listOf(SpellId("focus")))
         val state = before.replace(target).replace(source)
         val result = f.heal(state, 8)
         assertEquals(20, result.fighters.getValue(f.target).actor.hp.value)
@@ -42,7 +42,9 @@ internal class LayOnHandsTest {
     @Test
     fun healingAtZeroResetsDeathTrackButPreservesProneAndIndependentConditions() {
         val state = f.state()
-        val fallen = state.fighters.getValue(f.target).update(hp = 0, track = DeathTrack(1, 2))
+        val fallen = state.fighters.getValue(f.target)
+            .let { it.changeHealth(HealthChange.Damage(it.actor.hp.value)) }
+            .copy(death = DeathTrack(1, 2))
         val result = f.heal(state.replace(fallen), 3).fighters.getValue(f.target)
         assertEquals(3, result.actor.hp.value)
         assertEquals(DeathTrack(), result.death)
@@ -60,7 +62,9 @@ internal class LayOnHandsTest {
     @Test
     fun cleanseCostsFiveAndRemovesEveryPoisonCauseWithoutHealingAtZero() {
         val state = f.state()
-        val fallen = state.fighters.getValue(f.target).update(hp = 0, track = DeathTrack(1, 1))
+        val fallen = state.fighters.getValue(f.target)
+            .let { it.changeHealth(HealthChange.Damage(it.actor.hp.value)) }
+            .copy(death = DeathTrack(1, 1))
         val poisoned = f.poison(f.poison(state.replace(fallen)), f.other)
         val cleansed = f.heal(poisoned, 0, cleanse = true)
         val target = cleansed.fighters.getValue(f.target)
@@ -76,7 +80,7 @@ internal class LayOnHandsTest {
     @Test
     fun combinedPaymentIsAtomicAndHealingAloneKeepsPoison() {
         val state = f.poison(f.state())
-        val damaged = state.replace(state.fighters.getValue(f.target).update(hp = 10))
+        val damaged = state.replace(state.fighters.getValue(f.target).let { it.changeHealth(HealthChange.Damage(it.actor.hp.value - 10)) })
         val result = f.heal(damaged, 5, cleanse = true)
         assertEquals(15, result.fighters.getValue(f.target).actor.hp.value)
         assertFalse(Condition.POISONED in result.fighters.getValue(f.target).conditions)

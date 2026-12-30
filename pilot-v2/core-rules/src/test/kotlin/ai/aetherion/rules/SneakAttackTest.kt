@@ -76,8 +76,8 @@ internal class SneakAttackTest {
         val ally = hit.fighters.getValue(f.ally)
         val blocked = listOf(
             ally.copy(point = Point3(0.0, 0.0, 0.0)),
-            ally.update(hp = 0),
-            ally.update(hp = 0, track = DeathTrack(dead = true)),
+            ally.let { it.changeHealth(HealthChange.Damage(it.actor.hp.value)) },
+            ally.changeHealth(HealthChange.Death),
         ) + listOf(
             Condition.INCAPACITATED,
             Condition.STUNNED,

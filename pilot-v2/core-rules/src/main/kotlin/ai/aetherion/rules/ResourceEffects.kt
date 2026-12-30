@@ -1,6 +1,5 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.SlotCount
 import ai.aetherion.domain.SpellCircle
 
@@ -21,9 +20,9 @@ internal fun Combatant.adjust(resource: Resource, amount: Int, spend: Boolean): 
 }
 
 private fun Combatant.adjustSlot(circle: Int, amount: Int, spend: Boolean): Combatant {
-    val slot = requireNotNull(actor.slots.singleOrNull { it.circle.value == circle })
-    val used = if (spend) Math.addExact(slot.used.value, amount) else maxOf(0, slot.used.value - amount)
-    require(used <= slot.max.value)
-    val slots = actor.slots.map { if (it == slot) slot.copy(used = SlotCount(used)) else it }
-    return copy(actor = ActorState(actor.id, actor.hp, actor.maxHp, actor.tempHp, actor.activeConcentrations, slots))
+    val pool = SpellSlotPool(actor)
+    val level = SpellCircle(circle)
+    val count = SlotCount(amount)
+    val changed = if (spend) pool.spend(level, count) else pool.restoreUpTo(mapOf(level to count))
+    return copy(actor = changed)
 }

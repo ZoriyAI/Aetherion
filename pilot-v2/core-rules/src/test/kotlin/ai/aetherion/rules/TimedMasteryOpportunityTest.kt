@@ -44,7 +44,7 @@ class TimedMasteryOpportunityTest {
     @Test
     fun `slow opportunity rider accepts damage fully absorbed by temporary hit points`() {
         val state = f.state()
-        val unit = state.fighters.getValue(f.target).update(temp = 5)
+        val unit = state.fighters.getValue(f.target).changeHealth(HealthChange.Temporary(5, true))
         val done = resolve(state.replace(unit), WeaponMastery.SLOW, 12)
         assertEquals(HitPoints(20), done.state.fighters.getValue(f.target).actor.hp)
         assertEquals(HitPoints(4), done.state.fighters.getValue(f.target).actor.tempHp)

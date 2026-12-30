@@ -1,24 +1,15 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
-import ai.aetherion.domain.HitPoints
-import ai.aetherion.domain.SlotCount
-
+/** Coordinates class recovery with the same [CombatantHealth] authority used by combat and short-rest healing. */
 internal object LongRestBenefits {
+    /** Rest eligibility is supplied by [LongRest]; vitality resolves first, then slots and eligible resources recover. */
     fun apply(unit: Combatant, profile: LongRestProfile, recovery: LongRestRecovery): Combatant {
         require(!unit.death.dead)
         val candidate = unit.instancesOf(Condition.EXHAUSTION)
             .filter { it in recovery.eligibleExhaustion }.maxByOrNull { it.version }
         val rested = candidate?.let { unit.endInstance(Effect.RemoveCondition(Condition.EXHAUSTION, it)) } ?: unit
-        val before = rested.actor
-        val maximum = HitPoints(maxOf(before.maxHp.value, profile.normalMaximumHp.value))
-        val actor = ActorState(
-            before.id,
-            maximum,
-            maximum,
-            slots = before.slots.map { it.copy(used = SlotCount(0)) },
-            activeConcentrations = before.activeConcentrations,
-        )
+        val recovered = rested.changeHealth(HealthChange.Rest(profile.normalMaximumHp))
+        val actor = SpellSlotPool(recovered.actor).restoreAll()
         val resources = rested.resources.mapValues { (resource, counter) ->
             when (resource.pool) {
                 Pool.FOCUS, Pool.RAGE, Pool.CHANNEL_DIVINITY, Pool.SECOND_WIND, Pool.ACTION_SURGE, Pool.LAY_ON_HANDS,
@@ -29,10 +20,9 @@ internal object LongRestBenefits {
                 Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
             }
         }
-        return rested.copy(
+        return recovered.copy(
             actor = actor,
             resources = resources,
-            death = DeathTrack(),
             rage = null,
             creature = rested.creature?.afterCompletedRest()?.copy(resistanceSpent = 0),
         )
@@ -53,13 +43,7 @@ internal object LongRestBenefits {
                 Pool.SPELL_SLOT -> error("Spell slots belong to ActorState")
             }
         }
-        val before = unit.actor
-        val slots = before.slots.map { slot ->
-            val recovered = profile.shortRestSlotRecovery[slot.circle]?.value ?: 0
-            slot.copy(used = SlotCount(maxOf(0, slot.used.value - recovered)))
-        }
-        require(before.slots.map { it.circle }.containsAll(profile.shortRestSlotRecovery.keys))
-        val actor = ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, slots)
+        val actor = SpellSlotPool(unit.actor).restoreUpTo(profile.shortRestSlotRecovery)
         val rested = unit.copy(actor = actor, resources = resources, creature = unit.creature?.afterCompletedRest(), rage = null)
         return profile.bardicInspiration?.afterShortRest(rested) ?: rested
     }

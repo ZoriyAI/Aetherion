@@ -68,7 +68,7 @@ internal class BonusMovementTest {
     fun blockedTurnsAndPendingResolutionNeverAdmitBonusMovement() {
         val state = f.state()
         val window = f.engine().apply(state, f.attack, Effect.OpenReactionWindow(Effect.Heal(1)))
-        val dead = state.replace(state.fighters.getValue(f.hero).update(hp = 0, track = DeathTrack(dead = true)))
+        val dead = state.replace(state.fighters.getValue(f.hero).changeHealth(HealthChange.Death))
         val conditions = listOf(Condition.INCAPACITATED, Condition.PARALYZED, Condition.PETRIFIED, Condition.STUNNED, Condition.UNCONSCIOUS)
         val resistance = state.copy(
             awaitingConcentration = f.attack,

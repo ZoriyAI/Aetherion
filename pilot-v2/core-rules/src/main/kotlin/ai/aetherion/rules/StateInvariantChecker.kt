@@ -43,8 +43,7 @@ class StateInvariantChecker {
         require(actor.maxHp.value > 0)
         require(actor.hp.value <= actor.maxHp.value)
         require(actor.activeConcentrations.size <= 1)
-        require(actor.slots.map { it.circle }.distinct().size == actor.slots.size)
-        actor.slots.forEach { require(it.used.value <= it.max.value) }
+        SpellSlotPool(actor)
     }
 
     private fun validateGrip(entity: WorldEntity): EquippableComponent? {

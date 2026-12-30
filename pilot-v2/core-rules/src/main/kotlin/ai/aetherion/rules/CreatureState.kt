@@ -48,7 +48,7 @@ fun CombatState.resolveConcentrationResistance(actor: ActorId, expectedVersion: 
     require(awaitingResistance && awaitingConcentration?.target == actor && window == null && version == expectedVersion)
     if (spend) return useLegendaryResistance(actor, expectedVersion)
     val unit = fighters.getValue(actor)
-    return replace(unit.update(concentration = emptyList())).copy(
+    return replace(unit.changeConcentration(emptyList())).copy(
         awaitingConcentration = null,
         resistibleSaveVersion = null,
         version = Math.incrementExact(version),

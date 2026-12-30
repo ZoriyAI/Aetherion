@@ -36,7 +36,7 @@ internal class SneakAttackDamageTest {
     @Test
     fun resistanceAndVulnerabilityApplyOnceToTheCombinedWeaponTypeAndOneConcentrationSave() {
         val base = f.state()
-        val target = base.fighters.getValue(f.target).update(concentration = listOf(SpellId("concentration")))
+        val target = base.fighters.getValue(f.target).changeConcentration(listOf(SpellId("concentration")))
         val protected = base.replace(
             target.copy(
                 modifiers = mapOf(

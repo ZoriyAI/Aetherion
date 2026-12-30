@@ -56,12 +56,13 @@ internal fun Combatant.endInstance(op: Effect.RemoveCondition): Combatant {
     return changeInstances(type, next)
 }
 
+/** Reconciles condition sources; terminal exhaustion delegates death and zero HP to [CombatantHealth] atomically. */
 private fun Combatant.changeInstances(type: Condition, next: Set<ConditionInstance>): Combatant {
     val remaining = conditionInstances.filterNot { it.condition == type }.toSet() + next
     val updated = changeCondition(type, next.isNotEmpty(), remaining)
     if (type != Condition.EXHAUSTION) return updated
     if (updated.exhaustionLevel == 6) {
-        return updated.update(hp = 0, track = DeathTrack(dead = true)).copy(movementLeft = 0.0)
+        return updated.changeHealth(HealthChange.Death).copy(movementLeft = 0.0)
     }
     return if (updated.exhaustionLevel > exhaustionLevel) {
         updated.copy(movementLeft = (movementLeft - FEET_PER_LEVEL).coerceAtLeast(0.0))

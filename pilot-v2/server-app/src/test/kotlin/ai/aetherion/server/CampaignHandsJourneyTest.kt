@@ -7,20 +7,20 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-internal class CampaignHandsJourneyTest : CampaignSecondWindFixture() {
-    private fun start(strength: Int = 16) {
+internal abstract class CampaignHandsFixture : CampaignSecondWindFixture() {
+    protected fun start(strength: Int = 16) {
         val company = group.copy(heroes = group.heroes.map { it.copy(basis = ClassBasis.PALADIN) })
         send(CampaignVerb.CREATE, company)
         send(CampaignVerb.ACCEPT)
         send(CampaignVerb.SHEET, characterInput(ClassBasis.PALADIN).copy(strength = strength, armor = null, shield = false))
     }
 
-    private fun left() = ((run()["runtime"] as Map<*, *>)["resources"] as List<*>)
+    protected fun left() = ((run()["runtime"] as Map<*, *>)["resources"] as List<*>)
         .map { it as Map<*, *> }.single { it["pool"] == "LAY_ON_HANDS" }["left"]
 
-    private fun points(amount: Int) = mapOf("target" to "p1", "points" to amount, "cleanse" to false)
+    protected fun points(amount: Int) = mapOf("target" to "p1", "points" to amount, "cleanse" to false)
 
-    private fun finishDuelWithWound() {
+    protected fun finishDuelWithWound() {
         reply = "DUEL"
         say("Вызываю Дину на поединок без оружия.")
         faces.addAll(listOf(19, 1, 20))
@@ -32,7 +32,9 @@ internal class CampaignHandsJourneyTest : CampaignSecondWindFixture() {
         action = "TRUCE"
         send(CampaignVerb.NPC_STEP)
     }
+}
 
+internal class CampaignHandsJourneyTest : CampaignHandsFixture() {
     @Test
     fun woundedPaladinChoosesPaymentAndRecoversOnlyAfterLongRest() {
         start()
@@ -117,5 +119,46 @@ internal class CampaignHandsJourneyTest : CampaignSecondWindFixture() {
         send(CampaignVerb.CONFIRM, mapOf("speed" to 35))
         assertEquals(null, saved().aftercare)
         assertEquals(hurt.maxHp, saved().battle?.residentHp)
+    }
+}
+
+internal class CampaignHandsReplayTest : CampaignHandsFixture() {
+    /** Reopens SQLite for each command so a capped HP value cannot conceal duplicate recovery after reload. */
+    @Test
+    fun partialHealingRetryAfterReopenPreservesHpPaymentRevisionAndSingleEvent() {
+        start()
+        repeat(3) { finishDuelWithWound() }
+        val before = saved()
+        val hurt = before.actor()
+        assertEquals(hurt.maxHp - 3, hurt.currentHp)
+        assertEquals(5, left())
+        val eventsBefore = history()
+        val calls = modelCalls.toList()
+        val request = cmd(CampaignVerb.LAY_ON_HANDS, points(1))
+
+        val healed = run(request)
+        revision++
+        val committed = saved()
+        val events = history()
+        assertEquals(hurt.currentHp + 1, committed.actor().currentHp)
+        assertTrue(committed.actor().currentHp + 1 < hurt.maxHp)
+        assertEquals(4, left())
+        assertEquals(before.base.revision + 1, committed.base.revision)
+        assertEquals(eventsBefore.size + 1, events.size)
+        assertEquals(1, events.count { it.operation == request.operation })
+        assertEquals(1, (healed["handsResult"] as Map<*, *>)["healed"])
+        assertHistoryRestores()
+
+        // run, saved and history each open a fresh storage adapter rather than reuse an in-memory owner.
+        assertEquals(healed, run())
+        repeat(2) {
+            assertEquals(healed, run(request))
+            assertEquals(committed, saved())
+            assertEquals(4, left())
+            assertEquals(events, history())
+            assertHistoryRestores()
+        }
+        assertEquals(calls, modelCalls)
+        assertTrue(faces.isEmpty())
     }
 }

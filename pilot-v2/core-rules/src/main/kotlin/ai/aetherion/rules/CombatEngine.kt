@@ -38,7 +38,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         val target = state.fighters.getValue(actor)
         val test = rolls.test(trigger, RollKind.CONCENTRATION, bonus, dc.value, target)
         if (!test.success && target.canResist) return checked(state.copy(test = test, resistibleSaveVersion = null))
-        val result = if (test.success) target else target.update(concentration = emptyList())
+        val result = if (test.success) target else target.changeConcentration(emptyList())
         return checked(state.replace(result).copy(test = test, awaitingConcentration = null, resistibleSaveVersion = null))
     }
 

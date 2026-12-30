@@ -79,9 +79,13 @@ internal class ArcaneRecoveryTest : ArcaneRecoveryFixture() {
         assertThrows(IllegalArgumentException::class.java) {
             feature.recover(completed(actor, ActorId("other")), actor, selection(1 to 1))
         }
+        val rest = completed(actor)
+        val stale = actor.changeHealth(HealthChange.Damage(actor.actor.tempHp.value + actor.actor.hp.value - 2))
+        assertEquals(2, stale.actor.hp.value)
         assertThrows(IllegalArgumentException::class.java) {
-            feature.recover(completed(actor), actor.update(hp = 2), selection(1 to 1))
+            feature.recover(rest, stale, selection(1 to 1))
         }
+        assertEquals(3, actor.actor.hp.value)
     }
 }
 

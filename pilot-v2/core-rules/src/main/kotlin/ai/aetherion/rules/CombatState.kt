@@ -85,33 +85,37 @@ data class Combatant(
     /** Identifies unconsciousness caused by zero HP, which healing may remove without ending independent conditions. */
     fun isUnconsciousFromHp(): Boolean = unconsciousFromHp
 
-    /** Returns active sources for a condition, excluding unconsciousness already accounted for by the zero-HP marker. */
+    /** Returns independent sources even at zero HP; the vitality marker never becomes a removable instance. */
     fun instancesOf(type: Condition): Set<ConditionInstance> {
-        if (type !in conditions || (type == Condition.UNCONSCIOUS && unconsciousFromHp)) return emptySet()
-        return conditionInstances.filter { it.condition == type }.toSet().ifEmpty { setOf(ConditionInstance(type, null, 0)) }
+        if (type !in conditions) return emptySet()
+        return conditionInstances.filter { it.condition == type }.toSet().ifEmpty {
+            if (type == Condition.UNCONSCIOUS && unconsciousFromHp) emptySet() else setOf(ConditionInstance(type, null, 0))
+        }
     }
     val exhaustionLevel get() = instancesOf(Condition.EXHAUSTION).size
     val unableToAct get() = actor.hp.value == 0 || conditions.any { it in incapacitating }
     internal val body get() = form ?: creature?.facts
     val effectiveAc get() = body?.armorClass ?: ac
 
-    /** Replaces vitality atomically and reconciles zero-HP conditions, concentration and incapacitated Rage. */
-    internal fun update(
-        hp: Int = actor.hp.value,
-        maximum: Int = actor.maxHp.value,
-        temp: Int = actor.tempHp.value,
-        concentration: List<SpellId> = actor.activeConcentrations,
-        track: DeathTrack = death,
-    ) = copy(
+    /** Delegates every admitted HP change to [CombatantHealth] and reconciles all derived vitality state atomically. */
+    internal fun changeHealth(change: HealthChange): Combatant = applyHealth(CombatantHealth(this).resolve(change))
+
+    /** Concentration changes preserve all HP and death facts; zero HP always prevents concentration. */
+    internal fun changeConcentration(spells: List<SpellId>): Combatant = copy(
+        actor = ActorState(actor.id, actor.hp, actor.maxHp, actor.tempHp, if (actor.hp.value == 0) emptyList() else spells, actor.slots),
+    ).withVitalConditions().endIncapacitatedRage()
+
+    /** Only resolved health facts enter the actor; callers cannot supply a raw replacement through this method. */
+    private fun applyHealth(result: HealthResolution): Combatant = copy(
         actor = ActorState(
             actor.id,
-            HitPoints(hp),
-            HitPoints(maximum),
-            HitPoints(temp),
-            if (hp == 0) emptyList() else concentration,
+            HitPoints(result.hp),
+            HitPoints(result.maximum),
+            HitPoints(result.temporary),
+            if (result.hp == 0) emptyList() else actor.activeConcentrations,
             actor.slots,
         ),
-        death = track,
+        death = result.death,
     ).withVitalConditions().endIncapacitatedRage()
 
     // Only the condition caused by reaching zero ends on healing. Independent effects survive.
@@ -124,7 +128,12 @@ data class Combatant(
             )
         }
         if (actor.hp.value == 0) {
-            return copy(conditions = conditions + fallen, unconsciousFromHp = unconsciousFromHp || Condition.UNCONSCIOUS !in conditions)
+            // Preserve an unrecorded starting cause before the HP marker hides its implicit instance.
+            return copy(
+                conditions = conditions + fallen,
+                conditionInstances = conditionInstances + instancesOf(Condition.UNCONSCIOUS),
+                unconsciousFromHp = true,
+            )
         }
         if (!unconsciousFromHp) return this
         val independent = conditionInstances.any { it.condition == Condition.UNCONSCIOUS }
@@ -137,9 +146,8 @@ data class Combatant(
         val next = copy(
             conditionInstances = active,
             conditions = if (Condition.UNCONSCIOUS in updated) updated + Condition.PRONE else updated,
-            unconsciousFromHp = unconsciousFromHp && condition != Condition.UNCONSCIOUS,
         ).withVitalConditions()
-        return if (next.unableToAct) next.update(concentration = emptyList()).copy(rage = null) else next
+        return if (next.unableToAct) next.changeConcentration(emptyList()).copy(rage = null) else next
     }
 
     private fun endIncapacitatedRage(): Combatant = if (unableToAct || death.dead) copy(rage = null) else this

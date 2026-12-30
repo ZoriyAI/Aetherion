@@ -48,7 +48,7 @@ internal class InfluenceValidationTest {
         for (actor in listOf(f.hero, f.npc)) {
             val state = f.state()
             val unit = state.fighters.getValue(actor)
-            reject(state.replace(unit.update(hp = 0, track = DeathTrack(dead = true))))
+            reject(state.replace(unit.changeHealth(HealthChange.Death)))
         }
     }
 

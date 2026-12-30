@@ -51,7 +51,7 @@ class BarbarianRage(level: CharacterLevel) {
         val unit = state.fighters.getValue(actor)
         val turn = state.timedMasteries.turnsStarted.getValue(actor)
         val funded = unit.copy(resources = unit.resources + (pool to uses(unit)))
-        val paid = funded.adjust(pool, 1, true).adjust(bonus, 1, true).update(concentration = emptyList())
+        val paid = funded.adjust(pool, 1, true).adjust(bonus, 1, true).changeConcentration(emptyList())
         return state.replace(paid.copy(rage = RageState(turn, turn.next()))).rageVersion()
     }
 

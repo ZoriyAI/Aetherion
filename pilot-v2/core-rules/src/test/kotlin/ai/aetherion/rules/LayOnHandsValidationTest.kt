@@ -44,7 +44,7 @@ internal class LayOnHandsValidationTest {
     fun deadTargetsAbsentActorsEmptyStockAndIncapacitatedSourcesAreRejected() {
         val state = f.state()
         val target = state.fighters.getValue(f.target)
-        val dead = target.update(hp = 0, track = DeathTrack(dead = true))
+        val dead = target.changeHealth(HealthChange.Death)
         assertFalse(f.feature.canTouch(state.replace(dead), f.hero, f.target, false))
         assertFalse(f.feature.canTouch(state, f.hero, ActorId("absent"), false))
         assertFalse(f.feature.canTouch(state, ActorId("absent"), f.target, false))

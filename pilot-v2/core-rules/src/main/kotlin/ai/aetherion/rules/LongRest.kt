@@ -56,10 +56,11 @@ class LongRest private constructor(
         return LongRest(unit, profile, next, availableHitDice, benefit)
     }
 
+    /** Commits the one Hit Die receipt as ordinary healing through [CombatantHealth], retaining the remaining dice. */
     fun spend(actor: ActorId, die: DieSides, dice: DicePort): LongRestSpend {
         require(actor == owner && progress.phase == LongRestPhase.INTERRUPTED)
         val step = requireNotNull(shortRest).spend(actor, die, dice)
-        val unit = combatant.update(hp = step.remaining.hp.value)
+        val unit = combatant.changeHealth(HealthChange.Heal(step.spend.recovered.value))
         val next = LongRest(unit, profile, progress, step.remaining.available, step.remaining)
         return LongRestSpend(next, step.spend)
     }

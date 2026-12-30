@@ -60,7 +60,7 @@ internal class BardicInspirationGrantTest : BardicInspirationFixture() {
         val empty = base.replace(source.copy(resources = source.resources + (pool to Counter(0, 3))))
         val wrongMaximum = base.replace(source.copy(resources = source.resources + (pool to Counter(2, 2))))
         val incapacitated = base.replace(source.copy(conditions = setOf(Condition.INCAPACITATED)))
-        val dead = base.replace(target.update(hp = 0, track = DeathTrack(dead = true)))
+        val dead = base.replace(target.changeHealth(HealthChange.Death))
         val noBonus = base.replace(source.copy(resources = source.resources + (bonus to Counter(0, 1))))
         for (invalid in listOf(
             outOfRange,

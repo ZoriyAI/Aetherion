@@ -1,6 +1,5 @@
 package ai.aetherion.rules
 
-import ai.aetherion.domain.ActorState
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.SlotCount
 import ai.aetherion.domain.SpellCircle
@@ -21,24 +20,10 @@ class ArcaneRecovery(wizardLevel: CharacterLevel) {
         rest.requireOwner(unit)
         val current = uses(unit)
         require(current.left == 1 && selection.isNotEmpty())
-        val slots = unit.actor.slots
-        require(slots.map { it.circle }.distinct().size == slots.size)
-        require(slots.all { it.used.value <= it.max.value })
-        require(
-            selection.all { (circle, count) ->
-                circle.value <= 5 &&
-                    count.value > 0 &&
-                    count.value <= (slots.singleOrNull { it.circle == circle }?.used?.value ?: 0)
-            },
-        )
+        require(selection.keys.all { it.value <= 5 })
         val cost = selection.entries.sumOf { (circle, count) -> circle.value.toLong() * count.value }
         require(cost <= budget)
-        val recovered = slots.map { slot ->
-            val count = selection[slot.circle]?.value ?: 0
-            slot.copy(used = SlotCount(slot.used.value - count))
-        }
-        val before = unit.actor
-        val actor = ActorState(before.id, before.hp, before.maxHp, before.tempHp, before.activeConcentrations, recovered)
+        val actor = SpellSlotPool(unit.actor).recoverExactly(selection)
         return unit.copy(actor = actor, resources = unit.resources + (pool to current.copy(left = 0)))
     }
 }

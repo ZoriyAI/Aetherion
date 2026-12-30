@@ -52,7 +52,9 @@ internal class FifthClassResourceTest {
     @Test
     fun fifthLevelFighterHealingAddsFiveAndSpendsOneOfThreeUses() {
         val f = DefensiveActionFixture
-        val before = f.state().let { it.replace(it.fighters.getValue(f.hero).update(hp = 1)) }
+        val state = f.state()
+        val wounded = state.fighters.getValue(f.hero).let { it.changeHealth(HealthChange.Damage(it.actor.hp.value - 1)) }
+        val before = state.replace(wounded)
         val result = SecondWind(CharacterLevel(5)).heal(f.engine(4), before, f.self, true)
         assertEquals(4, result.face)
         assertEquals(9, result.healed)

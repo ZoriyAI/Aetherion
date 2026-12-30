@@ -128,7 +128,7 @@ internal class BarbarianRageEffectsTest {
     @Test
     fun `zero hp ends rage after resistance is applied`() {
         val active = active()
-        val unit = active.fighters.getValue(f.hero).update(hp = 1)
+        val unit = active.fighters.getValue(f.hero).let { it.changeHealth(HealthChange.Damage(it.actor.hp.value - 1)) }
         val result = f.engine().apply(active.replace(unit), f.attack, Effect.DealDamage(WeaponStrike(DamageType.SLASHING, null, 5)))
         assertEquals(0, result.fighters.getValue(f.hero).actor.hp.value)
         assertNull(result.fighters.getValue(f.hero).rage)
