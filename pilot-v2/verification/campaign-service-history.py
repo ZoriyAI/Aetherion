@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from contextlib import closing
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("history_tides", Path(__file__).with_name("campaign-tides.py"))
@@ -286,14 +287,19 @@ def verify(p, root):
     pages(p)
     print("PASS: distinct private namesakes, unchanged peer balance, active roster after restart", flush=True)
 
-def play_copy(p, root, name="play-save"):
-    target = root / name
+def copy_play_database(folder, target):
+    """Close both handles before CONTINUE so its WAL checkpoint cannot spill into a later read."""
     target.mkdir(mode=0o700)
-    before = fingerprint(p.folder)
-    assert p.view["phase"] == "PLAY" and expected(p, 1)["total"] >= 7
-    with tides.shared["database"](p.folder) as source, sqlite3.connect(target / "campaign.sqlite") as dest:
+    before = fingerprint(folder)
+    with closing(tides.shared["database"](folder)) as source, closing(sqlite3.connect(target / "campaign.sqlite")) as dest:
         source.backup(dest)
-    assert tides.stored(target) == tides.stored(p.folder) and fingerprint(p.folder) == before
+    assert tides.stored(target) == tides.stored(folder) and fingerprint(folder) == before
+
+
+def play_copy(p, root, name="play-save"):
+    assert p.view["phase"] == "PLAY" and expected(p, 1)["total"] >= 7
+    copy_play_database(p.folder, root / name)
+
 
 def main():
     if len(sys.argv) != 3:

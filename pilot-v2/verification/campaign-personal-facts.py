@@ -8,7 +8,6 @@ import hashlib
 import importlib.util
 import json
 import os
-import sqlite3
 import sys
 import threading
 from pathlib import Path
@@ -224,12 +223,8 @@ def setup(p):
 
 def play_copy(p, root):
     target = root / "play-save"
-    target.mkdir(mode=0o700)
-    before = history.fingerprint(p.folder)
     assert p.view["phase"] == "PLAY" and p.view["seat"] == "p1" and expected(p)["pages"] >= 2
-    with tides.shared["database"](p.folder) as source, sqlite3.connect(target / "campaign.sqlite") as dest:
-        source.backup(dest)
-    assert tides.stored(target) == tides.stored(p.folder) and history.fingerprint(p.folder) == before
+    history.copy_play_database(p.folder, target)
     (root / "http-play-save.json").write_text(json.dumps(dict(
         provider="SCRIPTED", scope="SYNTHETIC_HTTP_INPUT", save=str(target), gameId=p.response["gameId"],
         seat=p.view["seat"], expected=p.view["revision"], factPages=2, total=8,

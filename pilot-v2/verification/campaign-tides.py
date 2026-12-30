@@ -2,6 +2,7 @@
 Run from verification against an unpacked distribution and a fresh evidence directory.
 The report distinguishes server mechanics, narrative-only input and unsupported steps.
 """
+from contextlib import closing
 import json
 import os
 import runpy
@@ -262,7 +263,7 @@ def first(p):
     walk(p, "Идём на рыночную набережную, противоположную мельнице.", "Площадь", "Рыночная набережная")
     p.market = stored(p.folder)[1]["journey"]["current"]
     assert "Эрн" not in str(p.view["people"])
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         assert db.execute("SELECT from_key, to_key, feet FROM campaign_route_trail").fetchall() == [
             ("place:opening", p.market, 900)]
     p.mark(5, "PASS", "Both agreed separately, validated route 900 ft, three minutes once, different residents")
@@ -318,7 +319,7 @@ def walk(p, words, origin, target):
         assert all(text in development for text in (RETURN_CHANGE, RETURN_OPPORTUNITY)), "Step 24 arrival must show change and opportunity"
     p.uncover("p2")
     assert p.view["world"]["place"] == target and p.view["minute"] == old + 3
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         rows = db.execute("SELECT object_key,place_key FROM campaign_hero_place_trail WHERE until_revision IS NULL "
                           "ORDER BY object_key").fetchall()
     here = stored(p.folder)[1]["journey"]["current"]
@@ -326,7 +327,7 @@ def walk(p, words, origin, target):
 
 
 def place_reports(p):
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         return db.execute("SELECT object_key,witness_key,place_key,source,minute,account,opportunity "
                           "FROM campaign_place_report_trail ORDER BY revision").fetchall()
 
@@ -354,7 +355,7 @@ def witness_news(p):
 
 
 def check_aid(p):
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         rows = db.execute("SELECT object_key, helper_key, recipient_key, place_key, revision, words FROM campaign_aid_trail").fetchall()
         assert len(rows) == 1 and "рассыпанную кладь" in rows[0][-1]
         assert rows[0][:-1] == ("aid:" + p.aid["operation"], "hero:p2", "resident:second:" + p.market.split(":")[1],
@@ -362,7 +363,7 @@ def check_aid(p):
 
 
 def check_title(p, owner):
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         rows = db.execute("SELECT object_key, seller_key, buyer_key, price_cp, revision "
                           "FROM campaign_purchase_trail").fetchall()
         assert rows == [(p.item, "resident:third:" + p.market.split(":")[1], "hero:p2", 200, p.purchase_revision)]
@@ -589,7 +590,7 @@ def second(p):
 
 
 def service_objects(p):
-    with shared["database"](p.folder) as db:
+    with closing(shared["database"](p.folder)) as db:
         rows = db.execute("SELECT object_key,kind,parent_key,revision,state FROM campaign_object_trail "
                           "WHERE kind IN ('SERVICE_CONTACT','HIRE') ORDER BY revision,ordinal").fetchall()
     return [(key, kind, parent, revision, json.loads(state)) for key, kind, parent, revision, state in rows]
