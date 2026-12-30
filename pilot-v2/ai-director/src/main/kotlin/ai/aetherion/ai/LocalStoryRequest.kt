@@ -1,0 +1,27 @@
+package ai.aetherion.ai
+
+import com.fasterxml.jackson.databind.JsonNode
+
+/**
+ * Request-scoped decoding and transport budgets over one parsed public context.
+ *
+ * [LocalStoryAdapter] composes these settings with [LocalStorySchema]. Extraction has a short timeout;
+ * ordinary narrative modes retain their established token and sampling budgets.
+ */
+internal class LocalStoryRequest(role: StoryRole, val data: JsonNode) {
+    private val openingRoster = LocalOpeningRosterStory.enabled(role, data)
+    val readTimeout = if (openingRoster) 8000 else 240000
+    val temperature = if (openingRoster || role.evidenceOnly || role == StoryRole.ACTIVITY) 0.0 else 0.35
+    val tokenBudget = if (openingRoster) 1024 else ordinaryTokenBudget(role, data)
+
+    private fun ordinaryTokenBudget(role: StoryRole, data: JsonNode) = when {
+        role == StoryRole.ACCOUNT_REVIEW -> 96
+        role.evidenceOnly -> 48
+        data.has("knowledgeMenu") -> 72
+        LocalWorkStory.isAssessment(role, data) -> 320
+        LocalInfluenceStory.isVoice(role, data) -> 240
+        LocalInfluenceStory.isAssessment(role, data) -> 128
+        role in setOf(StoryRole.TACTIC, StoryRole.ACTIVITY) -> 160
+        else -> 900
+    }
+}

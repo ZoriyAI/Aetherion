@@ -41,10 +41,7 @@ internal data class SceneResidents(
     /** Conservative constraint on the proposal, never a decision to fight. Inflected names still need confirmation. */
     fun mentioned(world: Setting, words: String): List<ResidentKey> {
         val normalized = normalizeName(words)
-        return keys().filter { key ->
-            val literal = Regex.escape(normalizeName(person(key, world)))
-            Regex("(?<![\\p{L}\\p{N}_])$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
-        }
+        return keys().filter { key -> mentionsName(normalized, person(key, world)) }
     }
 
     /** Conservative guard for resident names explicitly negated or excluded from a duel proposal. */
@@ -116,6 +113,15 @@ internal data class SceneResidents(
     }
 
     companion object {
+        /** Maximum accepted name in a new draft, including names retained from valid older saves. */
+        const val NAME_LIMIT = 60
+
+        /** Whole-name evidence shared by speech targeting and the opening cast. The caller normalizes the passage once. */
+        internal fun mentionsName(normalized: String, name: String): Boolean {
+            val literal = Regex.escape(normalizeName(name))
+            return Regex("(?<![\\p{L}\\p{N}_])$literal(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+        }
+
         private val spaces = Regex("(?U)\\s+")
         private val negative = Regex("(?<![\\p{L}\\p{N}_])(?:не|not|don['’]?t)(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
 

@@ -105,6 +105,30 @@ test('the campaign receives the optional architect model profile', () => {
   for (const name of Object.keys(profile)) assert.ok(!Object.hasOwn(campaignEnvironment({}), name));
 });
 
+test('opening roster remains absent by default and relays explicit enable and disable values', () => {
+  assert.ok(!Object.hasOwn(campaignEnvironment({}), 'AETHERION_OPENING_ROSTER'));
+  for (const value of ['1', '0']) {
+    assert.equal(campaignEnvironment({AETHERION_OPENING_ROSTER:value}).AETHERION_OPENING_ROSTER, value);
+  }
+});
+
+test('per-request child receives opening roster without enabling it for an unset source', async () => {
+  const home = await fresh();
+  await mkdir(join(home, 'bin'));
+  await writeFile(join(home, 'bin/server-app'), `cat >/dev/null
+printf '%s' "\${AETHERION_OPENING_ROSTER-unset}" > "$3"
+printf '{"status":200,"view":null}\\n'
+`);
+  for (const value of [undefined, '1', '0']) {
+    const source = {...process.env};
+    delete source.AETHERION_OPENING_ROSTER;
+    if (value !== undefined) source.AETHERION_OPENING_ROSTER = value;
+    const capture = join(home, 'roster-' + String(value));
+    await campaignRunner(home, source)(capture, read);
+    assert.equal(await readFile(capture, 'utf8'), value ?? 'unset');
+  }
+});
+
 test('JVM deadline covers two sequential model read/connect budgets and commit overhead', () => {
   assert.ok(campaignLimits.timeout >= 2 * (240000 + 3000) + 10000);
 });

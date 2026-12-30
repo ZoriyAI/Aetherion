@@ -111,7 +111,7 @@ const {equipment}=await mod(join(browserSource,'campaign-equipment.mjs'));
 const {voiceWords}=await mod(join(browserSource,'campaign-voice-words.mjs'));
 const {CampaignVoice}=await mod(join(lan,'campaign-voice.mjs')),voice=new CampaignVoice(speechPort);
 assert.ok(scenario.heroes.every(hero=>classes.includes(hero.basis)),'Scenario class is not in this client');
-const config={PATH:process.env.PATH,HOME:process.env.HOME,JAVA_HOME:process.env.JAVA_HOME,AETHERION_AI_PORT:aiPort,AETHERION_AI_MODEL:options['ai-model'],AETHERION_CAMPAIGN_STREAM:'0',AETHERION_RECALL:'0'};
+const config={PATH:process.env.PATH,HOME:process.env.HOME,JAVA_HOME:process.env.JAVA_HOME,AETHERION_AI_PORT:aiPort,AETHERION_OPENING_ROSTER:process.env.AETHERION_OPENING_ROSTER??'1',AETHERION_AI_MODEL:options['ai-model'],AETHERION_CAMPAIGN_STREAM:'0',AETHERION_RECALL:'0'};
 // Freeze served browser bytes, so concurrent source changes cannot replace a module mid-run.
 const assets=new Map(),sourceHashes={};
 for(const name of await readdir(browserSource)){

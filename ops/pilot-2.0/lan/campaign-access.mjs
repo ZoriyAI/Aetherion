@@ -17,7 +17,7 @@ export function campaignEnvironment(source) {
   const environment = jvmEnvironment(source);
   for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE',
     'AETHERION_ARCHITECT_AI_PORT', 'AETHERION_ARCHITECT_AI_MODEL', 'AETHERION_ARCHITECT_AI_KEY_FILE', 'AETHERION_RECALL',
-    'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG', 'AETHERION_KNOWLEDGE_CONFIG']) {
+    'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG', 'AETHERION_KNOWLEDGE_CONFIG', 'AETHERION_OPENING_ROSTER']) {
     if (source[name] !== undefined) environment[name] = source[name];
   }
   if (source.AETHERION_STORY_METRICS === "1") environment.AETHERION_STORY_METRICS = "1";

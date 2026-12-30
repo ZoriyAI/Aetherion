@@ -27,7 +27,8 @@ function request(seq, raw) {
   try { value = JSON.parse(raw); } catch { return process.stdout.write(frame(seq,Buffer.from('{"status":400,"view":null}'))); }
   const mode = value.mode;
   const body = Buffer.from(JSON.stringify({status:200,view:{pid:process.pid,dir,seq,raw:raw.toString('base64'),
-    committed:existsSync(join(dir,'commit')) ? readFileSync(join(dir,'commit'),'utf8') : null}}));
+    committed:existsSync(join(dir,'commit')) ? readFileSync(join(dir,'commit'),'utf8') : null,
+    openingRoster:process.env.AETHERION_OPENING_ROSTER ?? null}}));
   if (mode === 'commit-exit') { writeFileSync(join(dir,'commit'),'once'); return process.exit(0); }
   if (mode === 'exit') return process.exit(0);
   if (mode === 'timeout') return;
@@ -80,6 +81,18 @@ async function fixture() {
   await mkdir(a); await mkdir(b);
   return { home, a, b, events: async () => (await readFile(join(home, 'events'), 'utf8')).trim().split('\n').map(JSON.parse) };
 }
+
+test('persistent child receives opening roster enable, disable and absent values', async () => {
+  const f = await fixture();
+  for (const value of [undefined, '1', '0']) {
+    const source = {...process.env};
+    delete source.AETHERION_OPENING_ROSTER;
+    if (value !== undefined) source.AETHERION_OPENING_ROSTER = value;
+    const run = campaignStreamRunner(f.home, source, limits);
+    try { assert.equal((await run(f.a, bytes({}))).view.openingRoster, value ?? null); }
+    finally { await run.close(); }
+  }
+});
 
 test('real process reuses PID and increasing frames; preserves exact bytes and ordinary 400', async () => {
   const {home,a} = await fixture(), run = campaignStreamRunner(home, process.env, limits);

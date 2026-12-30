@@ -202,6 +202,7 @@ docs/pilot-2.0/STATUS-dev.20.18-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.19-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.20-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.21-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.22-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1005,6 +1006,7 @@ ops/pilot-2.0/release/prepare-voice-tls.py,Сборка и запуск комп
 ops/pilot-2.0/release/server.env,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start-unreal-stream.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start.sh,Сборка и запуск комплекта для ПК
+ops/pilot-2.0/release/start.test.mjs,Сборка и запуск комплекта для ПК · тест
 ops/pilot-2.0/release/tests/test_bundle_modules.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_jev_profile.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_local_profile.py,Сборка и запуск комплекта для ПК
@@ -1050,13 +1052,16 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalAgencyStory.kt,Инт�
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalHeroIdentityStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalInfluenceStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalJourneyStory.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalOpeningRosterStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalPlaceHistoryStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalPlayerMemory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalResidentRolesStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalSceneLanguage.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalServiceStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryAdapter.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryInstructions.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryPorts.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStoryRequest.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalStorySchema.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalToolGuide.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/LocalWitnessStory.kt,Интеграция ИИ и обработка предложений
@@ -1076,6 +1081,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalFighterTacticTest.kt,�
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalFreeSceneTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalHeroIdentityStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalMonkAppearanceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalOpeningRosterStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalPrivateAnswerTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalRelatedOutcomesTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalReportedSpeechTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1571,6 +1577,7 @@ pilot-v2/docs/adr/ADR-0132-kotlin-reference.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0133-fourth-level.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0134-fifth-level.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0135-resident-roles.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0136-opening-roster.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2170,6 +2177,8 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/MonkMovement.kt,Серв
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/MonkStrikeSpeech.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/MovementSneak.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/NarrationReview.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/OpeningRoster.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/OpeningRosterDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyBook.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ParleyMind.kt,Сервер кампаний и обработка игровых команд
@@ -2545,6 +2554,8 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/MonkStrikeSpeechTest.kt,
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/MonsterBookProbeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/NarrationReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/OpeningRosterIntegrationTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/OpeningRosterTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ParleyMindFixture.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2670,6 +2681,7 @@ pilot-v2/verification/campaign-lay-on-hands.py,Воспроизводимые с
 pilot-v2/verification/campaign-level-boundary.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-long-rest-upgrade.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-long-rest.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-opening-roster-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-pact.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-mind.py,Воспроизводимые сценарии и проверки поставки

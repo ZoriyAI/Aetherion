@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 /** Role-scoped structured response contracts, independent of the HTTP transport. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
+        if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.fields(data)
         if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.positions(data)
         if (role.evidenceOnly) return role.fields
         if (data.has("knowledgeMenu")) return listOf("request")
@@ -25,18 +26,8 @@ internal object LocalStorySchema {
         else -> role.fields
     }
 
-    fun tokenLimit(role: StoryRole, data: JsonNode) = when {
-        role == StoryRole.ACCOUNT_REVIEW -> 96
-        role.evidenceOnly -> 48
-        data.has("knowledgeMenu") -> 72
-        LocalWorkStory.isAssessment(role, data) -> 320
-        LocalInfluenceStory.isVoice(role, data) -> 240
-        LocalInfluenceStory.isAssessment(role, data) -> 128
-        role in setOf(StoryRole.TACTIC, StoryRole.ACTIVITY) -> 160
-        else -> 900
-    }
-
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.field(field)
         if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.field(field, data)
         if (role == StoryRole.ADVANCEMENT) return LocalAdvancementStory.field(data)
         if (role == StoryRole.SERVICE_INTENT) return mapOf("type" to "string", "enum" to listOf("SELF", "NEITHER", "OTHER"))
@@ -48,6 +39,7 @@ internal object LocalStorySchema {
 
     /** The draft parser owns complete prose validation; only explicit protocol bounds constrain decoding. */
     private fun draftField(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
+        LocalOpeningRosterStory.forcedField(role, field, data)?.let { return it }
         LocalResidentRolesStory.fieldSchema(role, field, data)?.let { return it }
         return if (LocalPlaceHistoryStory.hasPast(role, data) && field in RESIDENT_NAMES) {
             mapOf("type" to "string", "maxLength" to 40)
