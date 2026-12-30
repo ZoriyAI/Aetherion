@@ -1,5 +1,6 @@
 // A read-only, pre-campaign design session. The browser can propose no URL,
 // credential, model, action, stat block or rules id. Kotlin validates CREATE again.
+import {createLocalModelRecovery,readLocalModelJson} from './local-model-recovery.mjs';
 import {chooseRoleAlternatives} from './world-object-options.mjs';
 import {designSpecies} from './world-species.mjs';
 import {claimsRuleOutcome,worldMeaningCheck} from './world-quality.mjs';
@@ -11,9 +12,9 @@ import {groundWorld,reviewProposal,russianRoleHeading} from './world-setting.mjs
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {isAbsolute} from 'node:path';
-import {operatorError,operatorLog,operatorFailure,loggedOperation,failureCause,discardResponse} from './operator-log.mjs';
+import {operatorError,operatorLog,operatorFailure,loggedOperation,failureCause} from './operator-log.mjs';
 import {RequestError} from './access.mjs';
-import {sourceKinds,sourceLabel,researchPlanPrompt,researchPlanSchema,interpretPlan,research,fillResearchGaps,deepenResearch,limitedJson,cleanLine} from './world-research.mjs';
+import {sourceKinds,sourceLabel,researchPlanPrompt,researchPlanSchema,interpretPlan,research,fillResearchGaps,deepenResearch,cleanLine} from './world-research.mjs';
 
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const text={type:'string'};
@@ -153,12 +154,11 @@ export function localEndpoint(env) {
   return {port,model,keyFile};
 }
 
-async function ask(config,fetcher,signal,instructions,input,schema,tokens,temperature=0.45,onDispatch) {
+async function ask(config,signal,instructions,input,schema,tokens,temperature=0.45,onDispatch) {
   operatorLog('INFO','ARCHITECT','UPSTREAM','NONE','STARTED');
-  let response;
   try {
     signal.throwIfAborted();
-    const {port,model,keyFile}=config;
+    const {model,keyFile,recovery}=config;
     const headers={'content-type':'application/json'};
     if(keyFile) {
       if(!isAbsolute(keyFile)) throw Error('BAD_KEY_FILE');
@@ -170,26 +170,23 @@ async function ask(config,fetcher,signal,instructions,input,schema,tokens,temper
     }
     signal.throwIfAborted();
     onDispatch?.();
-    response=await fetcher('http://127.0.0.1:'+port+'/v1/chat/completions',{
+    const proposal=await recovery.post(config,{
       method:'POST',headers,signal,redirect:'error',body:JSON.stringify({
         model,stream:false,max_tokens:tokens,temperature,chat_template_kwargs:{enable_thinking:false},
         messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}],
         response_format:{type:'json_schema',json_schema:{name:'world_ideas',strict:true,schema}},
-      })});
-    if(!response.ok)throw operatorError(503,response.status>=400 && response.status<500?'UPSTREAM_4XX':'UPSTREAM_5XX');
-    if(!response.headers.get('content-type')?.toLowerCase().includes('application/json') ||
-      Number(response.headers.get('content-length'))>131072)throw operatorError(503,'INVALID_DATA');
-    const data=await limitedJson(response,131072);
-    signal.throwIfAborted();
-    const answer=data?.choices?.[0];
-    if(answer?.finish_reason!=='stop' || typeof answer.message?.content!=='string') throw operatorError(503,'INVALID_DATA');
-    const proposal=JSON.parse(answer.message.content);
+      })},async response=>{
+      const data=await readLocalModelJson(response,131072,signal);
+      signal.throwIfAborted();
+      const answer=data?.choices?.[0];
+      if(answer?.finish_reason!=='stop' || typeof answer.message?.content!=='string') throw operatorError(503,'INVALID_DATA');
+      return JSON.parse(answer.message.content);
+    });
     operatorLog('INFO','ARCHITECT','UPSTREAM','NONE','COMPLETED',200);
     return proposal;
   } catch(error) {
     const cause=failureCause(error,signal);
     operatorLog(cause==='CANCELLED'?'INFO':'WARN','ARCHITECT','UPSTREAM',cause,cause==='CANCELLED'?'CANCELLED':'DEGRADED');
-    if(response)await discardResponse(response,'ARCHITECT');
     throw error;
   }
 }
@@ -327,7 +324,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
       const total=AbortSignal.any([cancel,AbortSignal.timeout(330000)]);
       let signal=AbortSignal.any([total,AbortSignal.timeout(210000)]);
       signal.throwIfAborted();
-      const local=localEndpoint(env);
+      const local={...localEndpoint(env),recovery:createLocalModelRecovery({env,fetcher})};
       // Only a client-identified unfinished creation can resume. Equal premises
       // do not identify the same world; legacy requests always start afresh.
       const key=identified?createHash('sha256').update(JSON.stringify([request.creationId.toLowerCase(),premise,locale,original,selected,idea])).digest('hex'):null;
@@ -336,7 +333,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         clearTimeout(previous.timer);
         unfinished.delete(browser);
       }
-      const requestCreative=(variation,instructions,data,schema,tokens,onDispatch)=>ask(local,fetcher,signal,
+      const requestCreative=(variation,instructions,data,schema,tokens,onDispatch)=>ask(local,signal,
         instructions+(variation?' '+worldVariationGuide:''),
         variation?{...data,creativeVariation:variation}:data,schema,tokens,
         variation && (schema.properties.setting || schema.properties.givenNames)?0.8:0.45,onDispatch);
@@ -381,7 +378,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
       if(key && previous?.key===key)return await finishBook(previous.draft);
       if(idea) {
         const deadline=AbortSignal.any([signal,AbortSignal.timeout(42000)]);
-        return await suggest(request,(...args)=>ask(local,fetcher,deadline,...args),deadline);
+        return await suggest(request,(...args)=>ask(local,deadline,...args),deadline);
       }
       const online=env.AETHERION_WORLD_SOURCES==='wiki';
       const offlineKind=selected??interpretPlan({mode:'ORIGINAL',subject:'',topics:[]},premise,locale).kind;
@@ -393,7 +390,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
       if(online) {
         let answer;
         try {
-          answer=await ask(local,fetcher,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
+          answer=await ask(local,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
             researchPlanPrompt+(original?' This is the players’ own original world. Return ORIGINAL with real environmental or social analogues only.':''),{premise,selectedKind:original?'ORIGINAL':selected,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
         } catch(error) { operatorLog('WARN','ARCHITECT','PLAN',failureCause(error,signal),'DEGRADED'); signal.throwIfAborted(); /* Only the bounded public topic dictionary is available without a planner. */ }
         // A vague scene is not necessarily a misspelled title. Give the local planner
@@ -401,7 +398,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         if(!original && !selected && offlineKind==='ORIGINAL' && !/[«“"]/u.test(premise) &&
           (!answer || answer.mode==='UNCERTAIN' || (answer.mode==='WORK' && !answer.subject))) {
           try {
-            const second=await ask(local,fetcher,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
+            const second=await ask(local,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
               researchPlanPrompt+' Reconsider only the source of this premise. Do the players explicitly request an external work or culture? If they describe their own situation without a specific external source, use ORIGINAL with real analogues. Keep an ambiguous named title UNCERTAIN.',
               {premise,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
             if(second?.mode==='ORIGINAL' && Array.isArray(second.topics))answer=second;
@@ -568,7 +565,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
                 if(hasIssues(issues))throw Error('INVALID_ROLE_OPTIONS');
                 parseProposal(value,locale,classes,keys);
               },
-            },(instructions,data,schema,tokens)=>ask(local,fetcher,optionsSignal,
+            },(instructions,data,schema,tokens)=>ask(local,optionsSignal,
               instructions+(variation?' '+worldVariationGuide:''),variation?{...data,creativeVariation:variation}:data,schema,tokens),optionsSignal)
               .catch(error=>{operatorLog('WARN','ARCHITECT','OPTIONS',failureCause(error,optionsSignal),'DEGRADED');signal.throwIfAborted();return raw;});
             signal.throwIfAborted();

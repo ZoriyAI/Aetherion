@@ -248,6 +248,7 @@ AETHERION_NARRATION_PORT=""
 | AETHERION_SPEECH_PORT | Не задан по умолчанию. 18388 включает Whisper и озвучку через службу на ПК; требуется HTTPS и пустой AETHERION_NARRATION_PORT |
 | AETHERION_TLS_DIR | Каталог с server.pem и server.key для HTTPS |
 | AETHERION_RECALL | 1 включает смысловой поиск, 0 отключает его |
+| AETHERION_MODEL_RECOVERY_MS | Ожидание восстановления локальной модели в миллисекундах в пределах общего таймаута. В новом комплекте 105000, допустимы 0–120000. Ноль отключает повтор. Старые конфиги без параметра сохраняют прежнее поведение. |
 | AETHERION_STORY_METRICS | 1 включает показатели вызовов модели, 0 отключает |
 | AETHERION_JEV_ENABLED | 1 разрешает загрузку конфигурации Jev, 0 отключает Jev |
 | AETHERION_JEV_CONFIG | Не задан, по умолчанию config/jev.json внутри комплекта |

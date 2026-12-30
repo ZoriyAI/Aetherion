@@ -1,5 +1,6 @@
 package ai.aetherion.ai
 
+import ai.aetherion.domain.CommissionDurations
 import com.fasterxml.jackson.databind.JsonNode
 
 /** ADR-0063: a bounded GM assessment proposes a local commission; Kotlin validates and commits it. */
@@ -29,9 +30,8 @@ internal object LocalWorkStory {
 
     private fun minutes(data: JsonNode, workers: List<String>, recipients: List<String>): List<Int> {
         if (recipients.isEmpty()) return emptyList()
-        return MINUTES.filter { length ->
-            workers.any { data.path("workers").path(it).path("remainingMinutes").longValue() >= length }
-        }
+        val longest = workers.maxOfOrNull { data.path("workers").path(it).path("remainingMinutes").longValue() } ?: 0L
+        return CommissionDurations.fitting(longest)
     }
 
     fun available(data: JsonNode) = workers(data, assessment = false).isNotEmpty() &&
@@ -67,7 +67,6 @@ internal object LocalWorkStory {
     private val WORKER = Regex("W[1-9][0-9]*")
     private val RESIDENT = Regex("OPENING|SECOND|THIRD")
     private val BENEFICIARY = Regex("AID_(OPENING|SECOND|THIRD)")
-    private val MINUTES = listOf(1, 10, 30, 60)
     private val ACTIVITY_TASK = """
 
         WORK — явное поручение уже нанятому исполнителю из workers: person — имя, work — договорённая работа.
@@ -87,7 +86,8 @@ internal object LocalWorkStory {
         LOCAL_DUTY — добровольная, безопасная местная работа для названного жителя в рамках work.
         Переписать список для соседа в рамках найма писца — LOCAL_DUTY. Проникнуть за ним к врагу — RISK.
         Только для LOCAL_DUTY заполни worker и recipient ключами workers и recipients, reply оставь пустым.
-        minutes — строка 1, 10, 30 или 60, не больше remainingMinutes.
+        Для minutes возьми строкой одно из чисел в workWindows именно выбранного worker, не больше remainingMinutes.
+        Если времени мало, не подменяй исполнителя и не сокращай работу. Уточни условия через UNCLEAR.
         Для остальных решений оставь worker, recipient, minutes пустыми. В reply дай краткую причину или вопрос.
         Не обещай результата. Оценка без подтверждения не запускает работу. Верни пять строк в заданных полях.
     """.trimIndent()

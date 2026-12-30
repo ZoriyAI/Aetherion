@@ -104,6 +104,7 @@ internal class LocalWorkIdentityGuardTest : LocalWorkIdentityFixture() {
         intent = "WORK"
         val response = say("$provider, перевези саженцы. Получатель — Ива.")
         assertClarification(response)
+        assertTrue((response["answer"] as Narration).reply.contains("другом месте"))
         assertEquals(before.minute, saved().minute)
         assertNull(saved().commissions)
         assertEquals(4600L, run()["purseCp"])
@@ -123,6 +124,7 @@ internal class LocalWorkIdentityGuardTest : LocalWorkIdentityFixture() {
         val before = saved()
         val response = say(words)
         assertClarification(response)
+        assertTrue((response["answer"] as Narration).reply.contains("занят"))
         assertEquals(before.commissions, saved().commissions)
         assertEquals(before.minute, saved().minute)
         assertEquals(1, saved().commissions?.orders?.size)
@@ -154,6 +156,7 @@ internal class LocalWorkIdentityGuardTest : LocalWorkIdentityFixture() {
         intent = "WORK"
         val response = say(words)
         assertClarification(response)
+        assertTrue((response["answer"] as Narration).reply.contains("истёк"))
         assertEquals(before.minute, saved().minute)
         assertNull(saved().commissions)
         assertEquals(4600L, run()["purseCp"])

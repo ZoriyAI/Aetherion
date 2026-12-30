@@ -18,6 +18,7 @@ internal fun interface DraftAudit {
 internal class ArchitectGeneration(private val director: StoryPort, private val audit: DraftAudit) {
     fun propose(group: Company, context: ObjectNode): CampaignSessionV2 = validated(context) { parseCampaignDraft(group, it) }
 
+    /** The pure parser validates proposals; only the caller commits the successfully returned result. */
     fun <T> validated(context: ObjectNode, parse: (String) -> T): T {
         val first = try {
             return attempt(1, context, parse)
@@ -37,7 +38,12 @@ internal class ArchitectGeneration(private val director: StoryPort, private val 
     private fun <T> attempt(number: Int, context: ObjectNode, parse: (String) -> T): T {
         audit.record(number, DraftStatus.REQUESTED, null)
         val raw = try {
-            director.propose(StoryRole.ARCHITECT, context.toString())
+            val candidate = director as? CampaignDraftCandidatePort
+            if (candidate == null) {
+                director.propose(StoryRole.ARCHITECT, context.toString())
+            } else {
+                candidate.proposeCandidate(context.toString()) { parse(it) }
+            }
         } catch (failure: ai.aetherion.ai.MissingResidentRoles) {
             throw InvalidCampaignDraft("MISSING_RESIDENT_ROLES", failure)
         } catch (failure: StorageFailure.Unavailable) {

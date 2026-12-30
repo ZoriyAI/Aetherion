@@ -17,7 +17,7 @@ const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(stat
 
 export function campaignEnvironment(source) {
   const environment = jvmEnvironment(source);
-  for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE',
+  for (const name of ['AETHERION_AI_PORT', 'AETHERION_AI_MODEL', 'AETHERION_AI_KEY_FILE', 'AETHERION_MODEL_RECOVERY_MS',
     'AETHERION_ARCHITECT_AI_PORT', 'AETHERION_ARCHITECT_AI_MODEL', 'AETHERION_ARCHITECT_AI_KEY_FILE', 'AETHERION_RECALL',
     'AETHERION_JEV_CONFIG', 'AETHERION_REFERENCE_CONFIG', 'AETHERION_KNOWLEDGE_CONFIG', 'AETHERION_OPENING_ROSTER']) {
     if (source[name] !== undefined) environment[name] = source[name];

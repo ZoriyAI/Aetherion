@@ -1,13 +1,13 @@
 package ai.aetherion.server
 
-internal val workDurations = setOf(1, 10, 30, 60)
+import ai.aetherion.domain.CommissionDurations
 
 internal enum class WorkStatus { RUNNING, DONE, INTERRUPTED }
 
 @JvmRecord
 internal data class WorkOffer(val hire: String, val recipient: ResidentKey, val minutes: Int) {
     init {
-        require(minutes in workDurations)
+        require(CommissionDurations.supports(minutes))
     }
 
     fun view(game: CampaignSessionV2): Map<String, Any> {
@@ -25,8 +25,8 @@ internal data class WorkOffer(val hire: String, val recipient: ResidentKey, val 
     }
 
     fun check(game: CampaignSessionV2) {
-        val provider = game.availableWorkers().getValue(hire)
-        require(provider.contract.remaining(game.minute) >= minutes)
+        val window = requireNotNull(LocalCommissionPlanner(game).window(hire))
+        require(window.allows(minutes))
         require(recipient in game.recipients())
     }
 }
@@ -92,13 +92,8 @@ internal fun CampaignSessionV2.providers(): Map<String, Worker> {
 
 internal fun CampaignSessionV2.recipients() = residents.available().filterNot { residents.ambiguous(base.story.world, it) }
 
-internal fun CampaignSessionV2.availableWorkers(): Map<String, Worker> {
-    val work = commissions
-    val busy = work?.orders.orEmpty().filterNot { it.key() in work?.results.orEmpty() }.map { it.task.hire }.toSet()
-    return providers().filter { (id, worker) ->
-        worker.entry.client == base.active && worker.entry.place == here() && worker.contract.remaining(minute) > 0 && id !in busy
-    }
-}
+/** Visibility and scheduling are assessed by [LocalCommissionPlanner] for the active revision. */
+internal fun CampaignSessionV2.availableWorkers(): Map<String, Worker> = LocalCommissionPlanner(this).available()
 
 internal fun CampaignSessionV2.confirmWork(cmd: CampaignCommand): CampaignSessionV2 {
     cmd.fields("hire", "recipient", "minutes")

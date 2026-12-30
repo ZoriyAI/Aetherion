@@ -207,6 +207,7 @@ docs/pilot-2.0/STATUS-dev.20.22-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.23-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.24-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.25-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.26-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -945,6 +946,8 @@ ops/pilot-2.0/lan/examples/table.json,Запуск и проверка дост�
 ops/pilot-2.0/lan/growth-probe-handoff.md,Запуск и проверка доступа по домашней сети · документ
 ops/pilot-2.0/lan/index.html,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/launch.css,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/local-model-recovery.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/local-model-recovery.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/messages.json,Запуск и проверка доступа по домашней сети · данные
 ops/pilot-2.0/lan/operator-log.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/operator-log.test.mjs,Запуск и проверка доступа по домашней сети · тест
@@ -1073,6 +1076,9 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalPlaceHis
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalPlayerMemory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalWitnessStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/journey/LocalJourneyStory.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalModelBudget.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalModelHttp.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalModelRecovery.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapter.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalStoryPorts.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/protocol/LocalStoryRequest.kt,Интеграция ИИ и обработка предложений
@@ -1112,6 +1118,12 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalReported
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalStoryAdapterPlaceHistoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalWitnessStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/journey/LocalStoryAdapterJourneySchemaTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelDeadlineTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelFailureTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelReadinessTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelRecoveryGuardTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelRecoveryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelStub.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterActivitySchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterCheckSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1305,6 +1317,7 @@ pilot-v2/contracts/protocol-examples.json,Конфигурация или обз
 pilot-v2/core-domain/build.gradle.kts,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignHistory.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignState.kt,Доменные типы и контракты состояния
+pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CommissionDurations.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/StoragePorts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/CatalogMonsterFacts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/MonsterTraits.kt,Доменные типы и контракты состояния
@@ -1628,6 +1641,8 @@ pilot-v2/docs/adr/ADR-0140-health-authority.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0141-spell-slot-pool.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0142-speech-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0143-database-spell-prototypes.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0144-gm-commission-planning.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0145-local-model-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2229,6 +2244,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignCa
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignCastingTargets.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignDamageReaction.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignDartVolley.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignSpellAdmission.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/CampaignSpellEffects.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/spells/SpellProfile.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/tactics/PartyTactics.kt,Сервер кампаний и обработка игровых команд
@@ -2305,6 +2321,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/market/StartingFun
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/CampaignCommission.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/CommissionDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/CommissionKnowledge.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/CommissionPlanner.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/PersonalServiceLog.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/ServiceBook.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/trade/services/ServiceDirector.kt,Сервер кампаний и обработка игровых команд
@@ -2380,6 +2397,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftValidationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningAnchorRepairTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningAnchorsTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningCombinedFaultTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningRosterIntegrationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningRosterTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningVariationTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2596,11 +2614,13 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCa
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureBattleTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureHeaderAdmissionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureRuntimeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignCureSpeechGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignElementalCantripReplayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignMagicMissileSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignMagicMissileTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignSpellAdmissionDiagnosticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CampaignSpellSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/CastingArithmeticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/FifthLevelBeamFlowTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2610,6 +2630,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/HealingCas
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/HellishRebukeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/LifeHealingSourceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/PartyBattleActionsCureTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/ReviewedHealingHeaderAdmissionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/SkippedCantripTurnTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/SpellProfileTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/spells/ThirdLevelLifeHealingTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2681,6 +2702,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/market/CampaignPri
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/market/CampaignPurchaseTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/CampaignCommissionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/CampaignServiceTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/CommissionPlanningTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/LocalWorkIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/PersonalServiceLogTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/trade/services/ServiceIntentTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2852,6 +2874,9 @@ pilot-v2/verification/legacy-v1/GenerateLegacyV1.kt,Воспроизводимы
 pilot-v2/verification/legacy-v1/README.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/legacy-v1/generate.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/parley-mind-support.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/planning/README-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/planning/commission-plans.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/planning/requirements-lock.txt,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/quest-pair.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reconcile-catalog.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/reference-census-tests.py,Воспроизводимые сценарии и проверки поставки

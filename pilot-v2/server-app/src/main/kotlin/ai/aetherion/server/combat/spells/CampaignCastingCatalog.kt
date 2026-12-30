@@ -1,36 +1,14 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.BlueprintId
-import ai.aetherion.domain.CatalogAdmission
-import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
-import ai.aetherion.domain.SpellFacts
 
-/** ADR-0053 and ADR-0075 admit reviewed level-one character options; catalog labels never select mechanics. */
-internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
+/** Class eligibility delegates header/recipe validation to [CampaignSpellAdmission], shared with touch healing. */
+internal class CampaignCastingCatalog(catalog: CatalogRepository) {
+    private val admission = CampaignSpellAdmission(catalog)
+
     fun admitted(spell: CampaignSpell, basis: ClassBasis): Boolean {
         val tradition = basis.targetedTradition() ?: return false
         if (tradition !in spell.classes) return false
-        val facts = read(spell) ?: return false
-        return facts.classes == spell.classes && reviewed(spell, facts)
+        return admission.read(spell) != null
     }
-
-    private fun read(spell: CampaignSpell): SpellFacts? {
-        val key = BlueprintId(spell.id)
-        val row = catalog.findRecord(key) ?: return null
-        if (row.id != key || row.domain != CatalogDomain.SPELL || row.admission != CatalogAdmission.ACCEPTED) return null
-        if (row.facts.equipment != null || row.facts.monster != null) return null
-        return row.facts.spell
-    }
-
-    private fun reviewed(spell: CampaignSpell, facts: SpellFacts): Boolean {
-        if (facts.ritual || facts.concentration || facts.durationText != "instantaneous") return false
-        return facts.school == spell.school &&
-            facts.range == spell.range &&
-            matchesCasting(facts, spell)
-    }
-
-    private fun matchesCasting(facts: SpellFacts, spell: CampaignSpell): Boolean = facts.circle == spell.cost.circle &&
-        facts.parsedCastingTime()?.timing == spell.cost.timing &&
-        facts.components == spell.cost.components
 }

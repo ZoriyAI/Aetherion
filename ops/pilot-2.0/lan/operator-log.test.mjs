@@ -124,3 +124,14 @@ test('release bundle explicitly includes the runtime logger imported by packaged
   const script=await readFile(new URL('../release/build-bundle.py',import.meta.url),'utf8');
   assert.match(script,/'operator-log\.mjs'/);
 });
+
+test('recovered inference exposes only consistent call and retry counters to the operator',async()=>{
+  const sample = 'STORY_METRICS role=GM calls=2 transportRetries=1 ms=81123 completed=true input=12 output=23';
+  const plain = sample.replace('calls=2 transportRetries=1','calls=1 transportRetries=0');
+  const failed = sample.replace('true input=12 output=23','false input=null output=null');
+  const body = [plain,sample,failed,sample.replace('calls=2','calls=1'),sample.replace('calls=2','calls=3'),
+    sample.replace('Retries=1','Retries=0'),sample+' '+privateText,sample.replace('GM',token)].join('\n');
+  const lines = await captured(()=>reportCampaign(body,{AETHERION_STORY_METRICS:'1'}));
+  assert.deepEqual(lines,[plain,sample,failed].map(line=>'INFO '+line));
+  assert.deepEqual(await captured(()=>reportCampaign(body,{})),[]);
+});

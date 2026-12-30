@@ -1,13 +1,8 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
-import ai.aetherion.domain.BlueprintId
-import ai.aetherion.domain.CatalogAdmission
-import ai.aetherion.domain.CatalogDomain
-import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.SpellCircle
-import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellRange
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
@@ -16,37 +11,17 @@ import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 import ai.aetherion.rules.isRaging
 
-/** Explicit preparation and touch targets; ReviewedHealing owns payment and healing. */
+/** Explicit touch preparation shares [CampaignSpellAdmission]; [ReviewedHealing] owns payment and healing. */
 internal class CampaignBattleCure(private val catalog: CatalogRepository) {
     private val targets = CampaignCastingTargets(catalog)
     private val profile = CampaignSpell.touchHealing
-    private val key = BlueprintId(profile.id)
-    private val header by lazy { readHeader() }
+    private val admission = CampaignSpellAdmission(catalog)
+    private val header by lazy { admission.read(profile) }
 
     fun canPrepare(basis: ClassBasis): Boolean {
         val tradition = campaignCureTradition(basis) ?: return false
         return tradition in (header?.classes ?: emptySet())
     }
-
-    private fun readHeader(): SpellFacts? {
-        val row = catalog.findRecord(key) ?: return null
-        if (!admitted(row)) return null
-        return row.facts.spell?.takeIf(::reviewed)
-    }
-
-    private fun admitted(row: CatalogRecord): Boolean = row.id == key &&
-        row.domain == CatalogDomain.SPELL &&
-        row.admission == CatalogAdmission.ACCEPTED &&
-        row.facts.equipment == null &&
-        row.facts.monster == null
-
-    private fun reviewed(facts: SpellFacts): Boolean = facts.circle == profile.cost.circle &&
-        !facts.ritual &&
-        !facts.concentration &&
-        facts.range == profile.range &&
-        facts.parsedCastingTime()?.timing == profile.cost.timing &&
-        facts.school == profile.school &&
-        facts.components == profile.cost.components
 
     fun available(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean = available(sheet, frame, sheet.hero)
 

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.InetSocketAddress
 
 class StoryMeasurementTest {
@@ -22,10 +23,10 @@ class StoryMeasurementTest {
         }
         server.start()
         try {
-            val adapter = LocalStoryAdapter(server.address.port, "test", null) { samples.add(it) }
+            val adapter = LocalStoryAdapter(server.address.port, "test", null, recoveryMs = 0) { samples.add(it) }
             val ask = { adapter.propose(StoryRole.GM, """{"text":"private-request"}""") }
             assertEquals("private-reply", ask())
-            assertThrows(IllegalArgumentException::class.java) { ask() }
+            assertThrows(IOException::class.java) { ask() }
             assertEquals(listOf(true, false), samples.map { it.completed })
             assertEquals(listOf(12L, null), samples.map { it.promptTokens })
             assertTrue(samples.all { it.completionTokens == null && it.durationMs >= 0 && it.role == StoryRole.GM })

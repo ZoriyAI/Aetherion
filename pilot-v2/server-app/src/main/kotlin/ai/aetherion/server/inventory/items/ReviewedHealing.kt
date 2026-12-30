@@ -51,6 +51,8 @@ internal data class HeldHealingPotion(val item: EntityId) : HealingSource
 internal data class HealingResult(val state: CombatState, val faces: List<Int>, val restored: HitPoints)
 
 internal class ReviewedHealing(private val catalog: CatalogRepository, private val engine: CombatEngine) {
+    private val admission = CampaignSpellAdmission(catalog)
+
     private data class Payment(val state: CombatState, val count: Int, val sides: Int, val bonus: Int)
 
     fun perform(state: CombatState, order: TurnOrder, trigger: Trigger, expected: Long, source: HealingSource): HealingResult {
@@ -90,12 +92,10 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
         return engine.apply(state, payer, Effect.SpendResource(cost))
     }
 
+    /** Rechecks the common catalog/recipe admission before any payment or healing roll. */
     private fun cast(state: CombatState, payer: Trigger, spell: PreparedCureWounds): Payment {
         val profile = CampaignSpell.touchHealing
-        val facts = requireNotNull(record(BlueprintId(profile.id), CatalogDomain.SPELL).facts.spell)
-        require(facts.parsedCastingTime()?.timing == profile.cost.timing)
-        require(facts.circle == profile.cost.circle && facts.range == profile.range && !facts.concentration)
-        require(facts.school == profile.school && facts.components == profile.cost.components)
+        val facts = requireNotNull(admission.read(profile))
         require(spell.tradition in requireNotNull(facts.classes))
         check(spell.tradition.canCastCure()) { "Unexpected class for Cure Wounds" }
         val score = spell.tradition.castingAbility().score(spell.scores)

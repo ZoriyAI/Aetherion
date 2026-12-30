@@ -2,16 +2,16 @@ package ai.aetherion.ai
 
 import com.fasterxml.jackson.databind.JsonNode
 
-/** One transport attempt. A separate model proposal (e.g. draft regeneration) is a new call. */
+/** One proposal including actual inference resubmissions; readiness GETs are not model calls. */
 data class StoryMeasurement(
     val role: StoryRole,
     val durationMs: Long,
     val completed: Boolean,
     val promptTokens: Long?,
     val completionTokens: Long?,
+    val transportRetries: Int = 0,
 ) {
-    val calls: Int get() = 1
-    val transportRetries: Int get() = 0
+    val calls: Int get() = 1 + transportRetries
 }
 
 internal fun reportStoryMeasurement(sample: StoryMeasurement) {

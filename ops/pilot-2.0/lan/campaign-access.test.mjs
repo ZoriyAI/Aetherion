@@ -257,3 +257,13 @@ test('one-shot 503 keeps fixed operator diagnostics only, even without story met
     assert.ok(!lines.join('\n').includes('private'));
   } finally { console.error=previous; }
 });
+
+test('the campaign JVM receives the operator recovery budget without inheriting unrelated settings', () => {
+  const name = 'AETHERION_MODEL_RECOVERY_MS';
+  assert.equal(Object.hasOwn(campaignEnvironment({}), name), false);
+  for (const value of ['0', '90000', '120000']) {
+    const child = campaignEnvironment({ [name]: value, AETHERION_UNRELATED: 'private' });
+    assert.equal(child[name], value);
+    assert.equal(Object.hasOwn(child, 'AETHERION_UNRELATED'), false);
+  }
+});
