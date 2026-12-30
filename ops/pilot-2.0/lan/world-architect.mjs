@@ -39,7 +39,7 @@ function hookText(value,locale) {
 
 export function worldTermName(key,value,locale,checkMeaning=true) {
   const name=label(value,locale);
-  if((checkMeaning || key==='spell:hellish-rebuke') && spellCues[key] &&
+  if((checkMeaning || ['spell:hellish-rebuke','spell:ray-of-frost','spell:shocking-grasp'].includes(key)) && spellCues[key] &&
     (!spellCues[key].test(name) || wrongElement(key,name)))throw Error('PRESERVE_EFFECT');
   if(checkMeaning && skills.has(key) && /(?:ведец|описец|певец|ец боя|ельница|чародей|крепыш|ловкач|целитель|следопыт|охотник|проводник|знаток|укротитель|летописец|scribe|scholar|tracker|healer|warrior)$/iu.test(name))
     throw Error('SKILL_NOT_PERSON');
@@ -203,6 +203,8 @@ const skills=new Set(('ATHLETICS ACROBATICS SLEIGHT_OF_HAND STEALTH ARCANA HISTO
   'ANIMAL_HANDLING INSIGHT MEDICINE PERCEPTION SURVIVAL DECEPTION INTIMIDATION PERFORMANCE PERSUASION').split(' '));
 // Delivery or effect cues, never setting-specific nouns. A failed repair retains the rules label.
 const spellCues={
+  'spell:ray-of-frost':/мороз|холод|ледян|иней|инея|frost|cold|icy|ice/iu,
+  'spell:shocking-grasp':/электр|молни|разряд|гроз|electr|lightning|shock|static|spark/iu,
   'spell:fire-bolt':/огн|огон|плам|жар|искр|угол[её]к|пыл[а]|fire|flame|ember|spark|burn|blaz/iu,
   'spell:eldritch-blast':/разряд|удар|всплеск|взрыв|луч|стрел|заряд|толчок|волна|blast|ray|bolt|force|surge|beam/iu,
   'spell:poison-spray':/яд|отрав|змеин|токс|poison|venom|toxic/iu,
@@ -216,6 +218,11 @@ const spellCues={
 const hostileElement=/(?:^|[ -])(?:ледян[а-яё]+|морозн[а-яё]+|холодн[а-яё]+|грозов[а-яё]+|ядовит[а-яё]+|frost|icy|cold|lightning|poison(?:ous)?|venom(?:ous)?)(?=[ -]|$)/iu;
 const openFlame=/(?:^|[ -])(?:огн[а-яё]+|огонь|пожар[а-яё]*|fire|fiery|burning)(?=[ -]|$)/iu;
 function wrongElement(key,name) {
+  if(['spell:ray-of-frost','spell:shocking-grasp'].includes(key)) {
+    if(openFlame.test(name) || /ядовит|poison|venom/iu.test(name))return true;
+    if(key==='spell:ray-of-frost')return /электр|молни|грозов|lightning|electr|shock/iu.test(name);
+    return /ледян|морозн|холодн|frost|cold|icy/iu.test(name);
+  }
   if(['spell:fire-bolt','spell:hellish-rebuke'].includes(key))return hostileElement.test(name);
   if(['spell:eldritch-blast','spell:magic-missile','spell:sacred-flame'].includes(key))
     return hostileElement.test(name) || openFlame.test(name);
@@ -225,6 +232,8 @@ const meanings={
   RAGE:'Barbarian combat fury. Use an idiomatic name for fierce resolve or battle fury. It is not an illness or a multiplier for lifting or carrying.',
   MARTIAL_ARTS:'Monk bodily training, not a spell. A Bonus Action Unarmed Strike needs no prior Attack action. Dexterity and Martial Arts die substitutions are separate choices; Martial Arts requires no armor or Shield and being unarmed or wielding only Monk weapons. A local name grants no new attacks, damage type, reach or power.',
   FLURRY_OF_BLOWS:'Optional two Unarmed Strikes for one Bonus Action and one Focus Point at levels two through nine. No prior Attack action or equipment prerequisite for Flurry payment; Martial Arts substitutions retain their own equipment restrictions. Each strike is chosen separately, never a weapon attack or automatic hit. A local name does not change costs, timing or effects.',
+  'spell:ray-of-frost':'Wizard or Sorcerer cantrip, Action, verbal and somatic components. Ranged spell attack within 60 feet; a hit deals 1d8 Cold damage (2d8 at level five) and reduces target Speed by 10 feet until the start of the CASTER next turn. No guaranteed hit, freezing, restraint or paralysis. Keep cold or frost in the local name and a cold ray in the appearance.',
+  'spell:shocking-grasp':'Wizard or Sorcerer cantrip, Action, verbal and somatic components. Melee spell attack at Touch, within 5 feet; a hit deals 1d8 Lightning damage (2d8 at level five) and prevents only Opportunity Attacks until the start of the TARGET next turn. Other reactions remain available; no metal-armor advantage, paralysis or automatic hit. Keep lightning or electric discharge in the local name and touch delivery in the appearance.',
   'spell:fire-bolt':'Ranged fire attack. Keep fire or spark in the name.',
   'spell:eldritch-blast':'Ranged beam of force. A blast, ray or bolt, no new element.',
   'spell:poison-spray':'Ranged poison attack. Retain poison or venom.',

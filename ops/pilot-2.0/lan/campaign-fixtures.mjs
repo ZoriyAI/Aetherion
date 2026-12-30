@@ -19,12 +19,15 @@ export function modelFixture(input) {
   if (schema.name === 'ARCHITECT') {
     const answer = {
       secondPerson:'', secondNeed:'', thirdPerson:'', thirdNeed:'',
+      pastWitness:'',pastHours:'',pastAccount:'',
       personRole:'Смотритель маяка', secondRole:'', thirdRole:'',
       ...(context.premise === 'Обсерватория над облаками'
         ? {secondPerson:'Лея',secondNeed:'Укрепить мачту',secondRole:'Мастер мачты',
           thirdPerson:'Мира',thirdNeed:'Завести часы',thirdRole:'Часовщица'} : {}),
       place:'Тестовая пристань', person:'Смотритель', need:'Сохранить маяк', opening:context.premise.slice(0, 80),
       central:'Проверить сигналы маяка', side:'Доставить письмо смотрителю',
+      ...(context.worldTerms?.locale==='EN'?{place:'Test pier',person:'Keeper',need:'Keep the lighthouse open',personRole:'Lighthouse keeper',
+        secondPerson:'',secondNeed:'',secondRole:'',thirdPerson:'',thirdNeed:'',thirdRole:'',central:'Check harbour signals',side:'Deliver a letter to the keeper'}:{}),
     };
     return Object.fromEntries(Object.keys(schema.schema.properties).map(key => {
       assert.ok(Object.hasOwn(answer, key), 'Unknown architect fixture field: ' + key);
@@ -59,6 +62,14 @@ export function modelFixture(input) {
       return {kind:'DUEL_SECOND',reply:''};
     }
     const fields = ['activities', 'current', 'person'];
+    if(context.people) {
+      fields.push('people');assert.ok(Array.isArray(context.people)&&context.people.length);
+      for(const person of context.people) {
+        assert.deepEqual(Object.keys(person).sort(),['down','id','need','person','role','wounded']);
+        for(const key of ['id','person','need','role'])assert.ok(typeof person[key]==='string'&&person[key]);
+        assert.equal(typeof person.down,'boolean');assert.equal(typeof person.wounded,'boolean');
+      }
+    }
     if (context.activities.includes('HIRE_OPENING')) {
       fields.push('serviceTopics');
       assert.deepEqual(context.serviceTopics,{HIRE_OPENING:context.person});

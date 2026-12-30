@@ -31,7 +31,7 @@ internal class WorldTermsTest {
 
     @Test
     fun `allowlist is closed and accepts all agreed stable identities`() {
-        assertEquals(101, WorldTermKeys.allowed.size)
+        assertEquals(103, WorldTermKeys.allowed.size)
         assertTrue(WorldTermKeys.allowed.containsAll(listOf("RAGE", "RECKLESS_ATTACK", "MARTIAL_ARTS", "FLURRY_OF_BLOWS")))
         assertEquals(listOf("RAGE"), featureKeys(ClassBasis.BARBARIAN))
         assertTrue(featureKeys(ClassBasis.MONK).isEmpty())
@@ -39,8 +39,8 @@ internal class WorldTermsTest {
             readFeatureNames(trialJson.valueToTree(mapOf("MARTIAL_ARTS" to "Ритм ветра")), ClassBasis.MONK)
         }
         assertEquals(38, WorldTermKeys.allowed.count { it.startsWith("weapon:") })
-        assertTrue("spell:hellish-rebuke" in WorldTermKeys.allowed)
-        assertEquals(8, WorldTermKeys.allowed.count { it.startsWith("spell:") })
+        assertTrue(WorldTermKeys.allowed.containsAll(listOf("spell:hellish-rebuke", "spell:ray-of-frost", "spell:shocking-grasp")))
+        assertEquals(10, WorldTermKeys.allowed.count { it.startsWith("spell:") })
         val names = WorldTermKeys.allowed.associateWith { "Имя мира" }
         val terms = WorldTerms("RU", names)
         assertEquals(terms, readWorldTerms(trialJson.valueToTree(terms)))
@@ -93,7 +93,7 @@ internal class WorldTermsTest {
         assertEquals(setOf("classWIZARD"), quiet.worldTerms?.names?.keys)
         assertTrue(requireNotNull(company.architectGroup().worldTerms).names.size <= 16)
         assertEquals(terms.names, company.worldTerms?.names)
-        assertEquals(101, company.worldTerms?.names?.size)
+        assertEquals(103, company.worldTerms?.names?.size)
         assertEquals(group, group.narrationGroup(line))
     }
 }

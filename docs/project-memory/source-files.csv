@@ -204,6 +204,7 @@ docs/pilot-2.0/STATUS-dev.20.20-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.21-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.22-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.23-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.24-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -986,6 +987,7 @@ ops/pilot-2.0/lan/world-appearances.test.mjs,Запуск и проверка д
 ops/pilot-2.0/lan/world-architect.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/world-architect.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/world-book-quality.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/world-cantrips.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/world-idea.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/world-idea.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/world-names.mjs,Запуск и проверка доступа по домашней сети
@@ -1347,6 +1349,7 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/ShortRest.kt,Детерм
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/SituationClock.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/SneakAttack.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/SpaceRules.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/SpellRiders.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/StateInvariantChecker.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/TableEngine.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/TimedMasteries.kt,Детерминированные игровые правила и расчёты
@@ -1427,6 +1430,9 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SneakAttackDamageTest.kt,
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SneakAttackFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SneakAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SneakAttackTurnTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SpellRiderMovementTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SpellRiderOpportunityTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/SpellRiderTurnTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/StandingTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/StateCompositionInvariantTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/StateInvariantFixtures.kt,Детерминированные игровые правила и расчёты · тест
@@ -1581,6 +1587,7 @@ pilot-v2/docs/adr/ADR-0134-fifth-level.md,Решение по архитекту
 pilot-v2/docs/adr/ADR-0135-resident-roles.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0136-opening-roster.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0137-first-visit-and-appearance.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0138-spell-attack-riders.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2318,10 +2325,12 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleHandsTest.
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBattleTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBonusMovementFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignBonusMovementTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCantripRiderTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCantripRulesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCantripSessionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingBoltTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingCatalogTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingElementalCantripTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingFixtureTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignCastingHealingTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2342,6 +2351,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftHeroesTest.
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftLanguageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftPlaceholderHardeningTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignDraftValidationTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignElementalCantripReplayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignFifthGrowthTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignFinaleTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/CampaignFontOfInspirationTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2636,6 +2646,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ServiceValidationTest.kt
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationControlsTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationTrialFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SituationTrialTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SkippedCantripTurnTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SourceRuleTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SpeciesCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/SpeciesTest.kt,Сервер кампаний и обработка игровых команд · тест

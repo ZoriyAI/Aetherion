@@ -23,10 +23,13 @@ internal class FifthLevelSpellTest : CampaignCastingFixtureTest() {
             Triple(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT, 10),
             Triple(ClassBasis.DRUID, CampaignSpell.POISON_SPRAY, 12),
             Triple(ClassBasis.CLERIC, CampaignSpell.SACRED_FLAME, 8),
+            Triple(ClassBasis.WIZARD, CampaignSpell.RAY_OF_FROST, 8),
+            Triple(ClassBasis.SORCERER, CampaignSpell.SHOCKING_GRASP, 8),
         )
         for ((basis, spell, sides) in cases) {
             val sheet = fifthCaster(basis, spell)
-            val before = thirdFrame(sheet).withUnit(atDistance(30.0))
+            val distance = if (spell == CampaignSpell.SHOCKING_GRASP) 5.0 else 30.0
+            val before = thirdFrame(sheet).withUnit(atDistance(distance))
             faces.addAll(listOf(if (spell == CampaignSpell.SACRED_FLAME) 1 else 10, 3, 4))
             val after = casting.perform(spell, sheet, before, target, enemies, engine)
             assertEquals(7, after.damage, spell.name)

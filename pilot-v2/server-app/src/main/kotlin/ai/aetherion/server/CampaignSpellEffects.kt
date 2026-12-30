@@ -6,6 +6,7 @@ import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DamageBasis
 import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.applySpellRider
 
 /** Executes the admitted profile using shared engine effects; [CampaignCasting] alone owns admission and action payment. */
 internal class CampaignSpellEffects(private val targets: CampaignCastingTargets) {
@@ -20,7 +21,7 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         circle: SpellCircle,
     ): CampaignBattleFrame = when (val effect = spell.resolution) {
         is Healing -> heal(sheet, frame, trigger, combat, effect, circle)
-        is RangedSpellAttack -> bolt(spell, sheet, frame, trigger, enemies, combat, effect)
+        is SpellAttack -> attackSpell(spell, sheet, frame, trigger, enemies, combat, effect)
         is SaveForNone -> saveForNone(sheet, frame, trigger, combat, effect)
         DartVolley -> error("Magic Missile requires a slot and dart allocation")
         DamageReaction -> error("Hellish Rebuke requires a damage reaction")
@@ -43,20 +44,22 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         return frame.copy(state = healed, hit = null, damage = null, healed = delta)
     }
 
-    private fun bolt(
+    private fun attackSpell(
         spell: CampaignSpell,
         sheet: CharacterSheet,
         frame: CampaignBattleFrame,
         trigger: Trigger,
         enemies: Set<ActorId>,
         combat: CombatEngine,
-        effect: RangedSpellAttack,
+        effect: SpellAttack,
     ): CampaignBattleFrame {
         val path = requireNotNull(frame.state.lines[sheet.hero to trigger.target])
-        val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(sheet.castingRoll().trainedBonus, path, enemies))
+        val opposition = enemies.takeIf { effect.mode == SpellAttackMode.RANGED }
+        val attack = combat.apply(frame.state, trigger, Effect.AttackRoll(sheet.castingRoll().trainedBonus, path, opposition))
         val hit = requireNotNull(attack.test).success
         val strike = effect.damage.strike(effect.dice(sheet.level))
-        val result = combat.apply(attack, trigger, Effect.DealDamage(strike, result = DamageBasis.ATTACK))
+        val damage = combat.apply(attack, trigger, Effect.DealDamage(strike, result = DamageBasis.ATTACK))
+        val result = if (hit && effect.rider != null) damage.applySpellRider(sheet.hero, trigger.target, effect.rider) else damage
         val remaining = (frame.pendingBeams?.remaining ?: effect.attacks(sheet.level)) - 1
         return frame.copy(
             state = result,

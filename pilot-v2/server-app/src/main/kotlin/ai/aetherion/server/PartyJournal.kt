@@ -96,7 +96,17 @@ internal data class PartyResult(
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
         ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) } + frame.rebukeView() + frame.recklessView(game.base.active, outcome != null) +
-            beamView()
+            beamView() + riderView()
+    }
+
+    /** Public active effects are derived from replay; no durations or mutable spell state are accepted from clients. */
+    private fun riderView(): Map<String, Any> {
+        if (outcome != null || frame.state.spellRiders.isEmpty()) return emptyMap()
+        val visible = frame.state.spellRiders.map { active ->
+            val spell = CampaignSpell.entries.single { (it.resolution as? SpellAttack)?.rider == active.rider }
+            mapOf("source" to active.source.raw, "target" to active.target.raw, "spell" to spell.id)
+        }
+        return mapOf("spellRiders" to visible)
     }
 
     /** Reveals only the acting caster's already-paid continuation when the next beam can actually be selected. */

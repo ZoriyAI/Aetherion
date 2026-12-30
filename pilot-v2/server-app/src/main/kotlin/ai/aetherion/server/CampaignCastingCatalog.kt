@@ -5,7 +5,6 @@ import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
 import ai.aetherion.domain.SpellFacts
-import ai.aetherion.domain.SpellRange
 
 /** ADR-0053 and ADR-0075 admit reviewed level-one character options; catalog labels never select mechanics. */
 internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
@@ -27,7 +26,7 @@ internal class CampaignCastingCatalog(private val catalog: CatalogRepository) {
     private fun reviewed(spell: CampaignSpell, facts: SpellFacts): Boolean {
         if (facts.ritual || facts.concentration || facts.durationText != "instantaneous") return false
         return facts.school == spell.school &&
-            (facts.range as? SpellRange.DistanceFeet)?.feet?.value == spell.feet &&
+            facts.range == spell.range &&
             matchesCasting(facts, spell)
     }
 

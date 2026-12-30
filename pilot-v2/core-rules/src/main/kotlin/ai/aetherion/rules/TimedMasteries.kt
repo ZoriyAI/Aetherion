@@ -32,14 +32,8 @@ fun CombatState.applyTimedMastery(source: ActorId, target: ActorId, mastery: Wea
     val effect = TimedMasteryEffect(source, target, mastery, expires)
     val previous = timedMasteries.effects.filterNot { it.source == source && it.target == target && it.mastery == mastery }
     val next = copy(timedMasteries = timedMasteries.copy(effects = previous.toSet() + effect))
-    if (mastery != WeaponMastery.SLOW || hasSlow(target)) return next.reconcileDefensiveActions(this)
-    val unit = fighters.getValue(target)
-    val adjusted = if (target in defensiveActions.movement) {
-        next
-    } else {
-        next.copy(fighters = next.fighters + (target to unit.copy(movementLeft = (unit.movementLeft - SLOW_FEET).coerceAtLeast(0.0))))
-    }
-    return adjusted.reconcileDefensiveActions(this)
+    val reduction = if (mastery == WeaponMastery.SLOW && !hasSlow(target)) SLOW_FEET else 0.0
+    return next.reconcileSpeedReduction(this, target, reduction)
 }
 
 /** Applies only the mastery reduction; the existing condition rules still apply separately. */
@@ -48,6 +42,7 @@ fun CombatState.masteryAdjustedSpeed(actor: ActorId, speed: Double): Double {
     return (speed - if (hasSlow(actor)) SLOW_FEET else 0.0).coerceAtLeast(0.0)
 }
 
+/** Advances the shared per-actor turn clock and expires mastery and spell effects before movement is renewed. */
 internal fun CombatState.startMasteryTurn(actor: ActorId): CombatState {
     val timing = timedMasteries
     val started = timing.turnsStarted.getOrDefault(actor, MasteryTurn(0)).next()
@@ -59,8 +54,11 @@ internal fun CombatState.startMasteryTurn(actor: ActorId): CombatState {
             effect.source == actor && effect.expiresOn.value <= started.value
         }
     }.toSet()
-    return copy(timedMasteries = TimedMasteries(actor, timing.turnsStarted + (actor to started), remaining))
-        .reconcileDefensiveActions(this)
+    val riders = remainingSpellRiders(actor, started)
+    return copy(
+        timedMasteries = TimedMasteries(actor, timing.turnsStarted + (actor to started), remaining),
+        spellRiders = riders,
+    ).reconcileDefensiveActions(this)
 }
 
 internal fun CombatState.masteryAttackModifiers(trigger: Trigger): List<Modifier> = buildList {
@@ -77,6 +75,19 @@ internal fun CombatState.consumeAttackMasteries(trigger: Trigger): CombatState {
             (it.mastery == WeaponMastery.VEX && it.source == trigger.source && it.target == trigger.target)
     }.toSet()
     return copy(timedMasteries = timedMasteries.copy(effects = remaining))
+}
+
+private fun CombatState.remainingSpellRiders(actor: ActorId, started: MasteryTurn): Set<TimedSpellRider> =
+    spellRiders.filterNot { it.clockActor == actor && it.expiresOn.value <= started.value }.toSet()
+
+/**
+ * Expires spell effects at a skipped initiative position without advancing other clocks or granting a turn.
+ * Expired riders are removed and defensive effects reconciled. Returns the same state when no rider clocks on [actor].
+ */
+fun CombatState.skipSpellTurn(actor: ActorId): CombatState {
+    if (spellRiders.none { it.clockActor == actor }) return this
+    val started = timedMasteries.turnsStarted.getOrDefault(actor, MasteryTurn(0)).next()
+    return copy(spellRiders = remainingSpellRiders(actor, started)).reconcileDefensiveActions(this)
 }
 
 private fun CombatState.hasSlow(actor: ActorId) = timedMasteries.effects.any { it.mastery == WeaponMastery.SLOW && it.target == actor }

@@ -74,3 +74,18 @@ test('a local walk only adds the current place and public recipient data to the 
   assert.throws(() => classify({beneficiaries:{AID_OPENING:{...resident,privateAid:[]}}}));
   assert.throws(() => classify({activities:['SHORT']}));
 });
+
+test('current architect fixture supplies only requested optional history and localized English residents',()=>{
+  const fields=['place','person','need','opening','central','side','personRole','secondPerson','secondNeed','secondRole','thirdPerson','thirdNeed','thirdRole','pastWitness','pastHours','pastAccount'];
+  const raw=modelFixture(input('ARCHITECT',Object.fromEntries(fields.map(key=>[key,{type:'string'}])),{premise:'Our own harbour',worldTerms:{locale:'EN'}}));
+  assert.deepEqual(Object.keys(raw),fields);assert.equal(raw.person,'Keeper');assert.equal(raw.personRole,'Lighthouse keeper');
+  for(const key of ['pastWitness','pastHours','pastAccount'])assert.equal(raw[key],'','No witness history is invented');
+  for(const value of Object.values(raw))assert.doesNotMatch(value,/[А-Яа-яЁё]/u);
+});
+
+test('activity fixture accepts current typed public resident identities without selecting a target',()=>{
+  const properties={kind:{enum:['DUEL','NONE']},reply:{type:'string'}};
+  const context={current:'DUEL',person:'Keeper',activities:['DUEL'],people:[{id:'resident:opening',person:'Keeper',need:'Keep the light',role:'Lighthouse keeper',down:false,wounded:false}]};
+  assert.deepEqual(modelFixture(input('ACTIVITY',properties,context)),{kind:'DUEL',reply:''});
+  assert.throws(()=>modelFixture(input('ACTIVITY',properties,{...context,people:[{...context.people[0],secret:'not public'}]})));
+});

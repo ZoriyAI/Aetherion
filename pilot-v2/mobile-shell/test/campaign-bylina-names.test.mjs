@@ -6,7 +6,7 @@ import {equipment} from '../src/browser/campaign-equipment.mjs';
 
 const features = ['SECOND_WIND', 'LAY_ON_HANDS', 'SNEAK_ATTACK', 'BARDIC_INSPIRATION'];
 const backgrounds = ['ACOLYTE', 'SAGE', 'CRIMINAL', 'SOLDIER'];
-const spells = ['spell:fire-bolt', 'spell:poison-spray', 'spell:eldritch-blast',
+const spells = ['spell:ray-of-frost','spell:shocking-grasp','spell:fire-bolt', 'spell:poison-spray', 'spell:eldritch-blast',
   'spell:sacred-flame', 'spell:magic-missile', 'spell:healing-word', 'spell:cure-wounds'];
 const armor = ['BREASTPLATE', 'CHAIN_MAIL', 'CHAIN_SHIRT', 'HALF_PLATE', 'HIDE', 'LEATHER',
   'PADDED', 'PLATE', 'RING_MAIL', 'SCALE_MAIL', 'SPLINT', 'STUDDED_LEATHER', 'shield'];

@@ -40,7 +40,7 @@ class RuleOwnershipTest {
         val classes = ClassFileImporter().importPackages("ai.aetherion.server", "ai.aetherion.rules")
         val requiredCalls = listOf(
             Triple("ai.aetherion.server.CampaignBattleProfile", "attackBonus", "getTrainedBonus"),
-            Triple("ai.aetherion.server.CampaignSpellEffects", "bolt", "getTrainedBonus"),
+            Triple("ai.aetherion.server.CampaignSpellEffects", "attackSpell", "getTrainedBonus"),
             Triple("ai.aetherion.server.CampaignSpellEffects", "saveForNone", "getSaveDc"),
             Triple("ai.aetherion.server.HellishRebuke", "offer", "getSaveDc"),
             Triple("ai.aetherion.server.CharacterSheet", "savingThrowBonus", "bonus"),

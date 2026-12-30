@@ -87,7 +87,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         circle: Int,
     ): Boolean = when (spell.resolution) {
         is Healing -> circle >= spell.cost.circle && frame.canSpendSlot(sheet.hero, circle)
-        is RangedSpellAttack -> targets.opposition(sheet, frame, target, enemies)
+        is SpellAttack -> spell.resolution.mode == SpellAttackMode.MELEE || targets.opposition(sheet, frame, target, enemies)
         DartVolley -> frame.canSpendSlot(sheet.hero, circle)
         is SaveForNone -> targets.commoner(frame, target)
         DamageReaction -> false

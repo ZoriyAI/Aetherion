@@ -52,10 +52,11 @@ data class MeleeOption(
         }
     }
 
+    /** Combines the shared Opportunity Attack admission with this bound option's sight, reach and target restrictions. */
     internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {
         val defender = state.fighters.getValue(reactor)
         val moving = state.fighters.getValue(mover)
-        if (!defender.canReact() || !defender.canStrike(mover)) return false
+        if (!state.canMakeOpportunityAttack(reactor) || !defender.canStrike(mover)) return false
         if (!sight.visible || Condition.BLINDED in defender.conditions) return false
         if (Condition.INVISIBLE in moving.conditions && !sight.attackerDetectsInvisible) return false
         val from = state.metric.feet(defender.point, moving.point)

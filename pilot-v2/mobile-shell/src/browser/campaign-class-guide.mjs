@@ -123,15 +123,15 @@ const guides = {
   SORCERER: {
     RU: [
       'Вы направляете врождённую магию. Её источник уже живёт внутри вас.',
-      'Можете выбрать Огненный снаряд, Ядовитые брызги и Волшебную стрелу. Стрела тратит ячейку. Усиление врождённой магии и метамагия пока недоступны.',
+      'Можете выбрать Огненный снаряд, Луч холода, Электрошок, Ядовитые брызги и Волшебную стрелу. Стрела тратит ячейку. Усиление врождённой магии и метамагия пока недоступны.',
       'Харизма усиливает заклинания и общение. Телосложение даёт здоровье. Ловкость помогает защищаться без доспеха.',
     ],
     EN: [
       'You channel innate magic. Its source already lives within you.',
-      'You can choose Fire Bolt, Poison Spray and Magic Missile. Magic Missile spends a spell slot. Innate Sorcery and Metamagic are not available yet.',
+      'You can choose Fire Bolt, Ray of Frost, Shocking Grasp, Poison Spray and Magic Missile. Magic Missile spends a spell slot. Innate Sorcery and Metamagic are not available yet.',
       'Charisma strengthens spells and conversation. Constitution adds health. Dexterity helps you defend without armor.',
     ],
-    terms: ['spell:fire-bolt','spell:poison-spray','spell:magic-missile','ARCANA','PERSUASION'],
+    terms: ['spell:fire-bolt','spell:ray-of-frost','spell:shocking-grasp','spell:poison-spray','spell:magic-missile','ARCANA','PERSUASION'],
   },
   WARLOCK: {
     RU: [
@@ -149,15 +149,15 @@ const guides = {
   WIZARD: {
     RU: [
       'Вы изучаете магию и записываете заклинания в книгу. Ваша сила растёт из знаний и подготовки.',
-      'Можете выбрать Огненный снаряд, Ядовитые брызги и Волшебную стрелу. После короткого отдыха Магическое восстановление может вернуть потраченную ячейку.',
+      'Можете выбрать Огненный снаряд, Луч холода, Электрошок, Ядовитые брызги и Волшебную стрелу. После короткого отдыха Магическое восстановление может вернуть потраченную ячейку.',
       'Интеллект усиливает заклинания, Магию и Расследование. Ловкость помогает защите без доспеха. Телосложение даёт здоровье.',
     ],
     EN: [
       'You study magic and record spells in a spellbook. Knowledge and preparation build your power.',
-      'You can choose Fire Bolt, Poison Spray and Magic Missile. After a Short Rest, Arcane Recovery can restore a spent spell slot.',
+      'You can choose Fire Bolt, Ray of Frost, Shocking Grasp, Poison Spray and Magic Missile. After a Short Rest, Arcane Recovery can restore a spent spell slot.',
       'Intelligence strengthens spells, Arcana and Investigation. Dexterity helps defense without armor. Constitution adds health.',
     ],
-    terms: ['spell:fire-bolt','spell:poison-spray','spell:magic-missile','ARCANA','INVESTIGATION'],
+    terms: ['spell:fire-bolt','spell:ray-of-frost','spell:shocking-grasp','spell:poison-spray','spell:magic-missile','ARCANA','INVESTIGATION'],
   },
 };
 

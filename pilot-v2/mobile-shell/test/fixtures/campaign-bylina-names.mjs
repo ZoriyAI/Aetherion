@@ -43,6 +43,8 @@ const names = [
   ['CRIMINAL', 'Лихой человек', 'Outlaw of the Back Lanes'],
   ['SOLDIER', 'Ратник дружины', 'Warrior of the Druzhina'],
 
+  ['spell:ray-of-frost', 'Ледяной луч', 'Frostwoven Ray'],
+  ['spell:shocking-grasp', 'Грозовое касание', 'Sparkwoven Touch'],
   ['spell:fire-bolt', 'Искра Жар-птицы', 'Firebird Spark'],
   ['spell:poison-spray', 'Змеиный плевок', 'Serpent Venom Spit'],
   ['spell:eldritch-blast', 'Разряд потусторонней силы', 'Otherworldly Force Bolt'],

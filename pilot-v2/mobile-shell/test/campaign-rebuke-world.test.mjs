@@ -31,7 +31,7 @@ for(const locale of ['RU','EN']){
   assert.match(entry.effect,locale==='RU'?/полученный урон|Полученный урон/:/Does not undo damage/);
  });
  test(locale+' unchanged 74-term world remains readable and may name the new reaction separately',()=>{
-  const terms={locale,names:bylinaNames(locale)};
+  const terms={locale,names:Object.fromEntries(Object.entries(bylinaNames(locale)).filter(([key])=>!['spell:ray-of-frost','spell:shocking-grasp'].includes(key)))};
   assert.equal(Object.keys(terms.names).filter(key=>!key.startsWith('class')).length,74);
   const before=JSON.stringify(terms),canonical=words[locale][rebuke];
   assert.equal(worldLabel(terms,locale,rebuke),canonical);

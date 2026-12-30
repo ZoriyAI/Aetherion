@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.DicePort
+import ai.aetherion.rules.skipSpellTurn
 
 internal class PartyTurns(
     private val sheets: Map<ActorId, CharacterSheet>,
@@ -47,14 +48,15 @@ internal class PartyTurns(
 
     fun advance(frame: CampaignBattleFrame, dice: DicePort): CampaignBattleFrame {
         var order = frame.order
+        var state = frame.state
         repeat(order.entries.size) {
             order = order.advance()
             val id = order.current
-            val unit = frame.state.fighters.getValue(id)
+            val unit = state.fighters.getValue(id)
             val needsSave = id in sheets && needsSave(unit)
             if (unit.actor.hp.value > 0 || needsSave) {
                 return CampaignBattleFrame(
-                    order.startTurn(frame.state, speed(id), dice),
+                    order.startTurn(state, speed(id), dice),
                     order,
                     disengaged = frame.disengaged - id,
                     deathSaveDue = needsSave,
@@ -63,6 +65,7 @@ internal class PartyTurns(
                     bardicStartSeconds = frame.bardicStartSeconds,
                 )
             }
+            state = state.skipSpellTurn(id)
         }
         error("No remaining participant in a live encounter")
     }

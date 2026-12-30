@@ -24,6 +24,12 @@ const englishAppearances={
   INTIMIDATION:'A lowered tone cuts through the noise of the market.',
   PERFORMANCE:'A reed pipe carries a tune above the mooring ropes.',
   PERSUASION:'An open palm accompanies a patient offer by the ferry.',
+  'spell:ray-of-frost':'A cold ray trails rime above the damp harbour stones.',
+  'spell:shocking-grasp':'Electric sparks gather at the palm beside the woven cuff.',
+  RECKLESS_ATTACK:'An open stance leaves the raised arm unguarded.',
+  MARTIAL_ARTS:'A bare palm turns beside the salt stained sleeve.',
+  FLURRY_OF_BLOWS:'Quick unarmed motions follow the sway of the ferry.',
+  RAGE:'A fierce breath shakes the collar above the shoulders.',
   'spell:fire-bolt':'An ember streak hisses through the damp harbour air.',
   'spell:eldritch-blast':'A pale force beam hums beside the outstretched wrist.',
   'spell:poison-spray':'A thin venom mist curls beyond the fingertips.',
@@ -101,6 +107,12 @@ const russianAppearances={
  INTIMIDATION:'Низкий голос прорезает шум прибрежного рынка.',
  PERFORMANCE:'Камышовая дудка звучит над натянутыми швартовами.',
  PERSUASION:'Открытая ладонь сопровождает спокойное предложение у переправы.',
+ 'spell:ray-of-frost':'Морозный луч тянется над мокрыми камнями причала.',
+ 'spell:shocking-grasp':'Электрические искры собираются на ладони возле льняной манжеты.',
+ RECKLESS_ATTACK:'Открытая стойка оставляет поднятую руку без защиты.',
+ MARTIAL_ARTS:'Голая ладонь поворачивается возле просоленного края рукава.',
+ FLURRY_OF_BLOWS:'Быстрые безоружные движения следуют качанию паромного настила.',
+ RAGE:'Резкий выдох встряхивает воротник над напряжёнными плечами.',
  'spell:fire-bolt':'Огненная искра с шипением рассекает влажный воздух гавани.',
  'spell:eldritch-blast':'Бледный луч силы гудит возле вытянутого запястья.',
  'spell:poison-spray':'Тонкий ядовитый туман клубится за кончиками пальцев.',
@@ -191,7 +203,8 @@ export function endingWorldResponse(input,locale){
  if(data.dictionary)return Object.fromEntries(Object.keys(properties).map(key=>[key,ru?book[key]+' пристани':'Harbour '+book[key]]));
  throw Error('Unexpected Architect schema');
 }
-export async function chooseEndingHeroes(page,locale,seats,names,observe=async()=>{}){
+export async function chooseEndingHeroes(page,locale,seats,names,observe=async()=>{},bases=seats.map(()=>'FIGHTER')){
+ assert.equal(bases.length,seats.length);for(const basis of bases)assert.ok(classes.includes(basis));
  await partySize(page,seats.length);await page.locator('[name=premise]').fill(endingPremise(locale));
  const request=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/architect/roles'&&response.request().method()==='POST');
  await page.getByRole('button',{name:locale==='RU'?'Изучить мир и подобрать героев':'Explore the world and suggest heroes',exact:true}).click();
@@ -201,7 +214,7 @@ export async function chooseEndingHeroes(page,locale,seats,names,observe=async()
  assert.equal(await page.locator('.world-introduction').isVisible(),true);await observe('architect-world');await page.locator('[data-world-accept]').click();
  for(const [index,seat] of seats.entries()){
   assert.equal(await page.locator('.class-grid [data-class-choice]').count(),12);
-  const choice=page.locator('[data-class-choice=FIGHTER]');assert.equal(await choice.isVisible(),true);await choice.click();
+  const choice=page.locator('[data-class-choice='+bases[index]+']');assert.equal(await choice.isVisible(),true);await choice.click();
   const name=page.locator('[name='+seat+'character]');assert.equal(await name.isVisible(),true);await name.fill(names[index]);
   await page.locator('[data-setup-next]').click();
  }

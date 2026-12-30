@@ -1,3 +1,4 @@
+import {targetedSpellIds,spellRiderActions} from './campaign-spellwords.mjs';
 import {fontBattleOrder} from './campaign-font.mjs';
 import {healingOrder} from './campaign-healing.mjs';
 import {recklessOrder,validateRecklessView} from './campaign-reckless-contract.mjs';
@@ -260,7 +261,10 @@ function validateRuntimeView(view) {
 const residentIds = ['resident:opening','resident:second','resident:third'];
 export function battleOrder(value) { return fontBattleOrder(value) !== null || Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
 function targetOrder(value) {
-  return typeof value === 'string' && (Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|HEALING_WORD|FIRE_BOLT|ELDRITCH_BLAST|POISON_SPRAY|SACRED_FLAME|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value));
+  if (typeof value !== 'string') return false;
+  const separator = value.indexOf(':');
+  if (Object.hasOwn(targetedSpellIds,value.slice(0,separator)) && /^(p[1-4]|resident:(opening|second|third))$/.test(value.slice(separator+1))) return true;
+  return Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -301,6 +305,7 @@ function validateGroupView(view) {
     || battle.effects.some(effect => !effect || Object.keys(effect).sort().join(',') !== 'mastery,source,target'
       || !['SAP','VEX','SLOW'].includes(effect.mastery)
       || !battle.members.some(member => member.id === effect.source) || !battle.members.some(member => member.id === effect.target)))) throw Error('INVALID_RESPONSE');
+  validateSpellRiders(battle,grouped);
   validateDefensiveState(view,grouped);
   validateSpellSave(battle,grouped);
   for (const order of battle.legal) {
@@ -310,6 +315,17 @@ function validateGroupView(view) {
     const targeted=recklessOrder(order)??order;
     if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === (healingOrder(targeted)?.target ?? targeted.slice(targeted.indexOf(':') + 1))))) throw Error('INVALID_RESPONSE');
   }
+}
+function validateSpellRiders(battle, grouped) {
+  if (!Object.hasOwn(battle,'spellRiders')) return;
+  const riders=battle.spellRiders;
+  if (!grouped || battle.ended || !Array.isArray(riders) || !riders.length
+    || riders.some(rider => !rider || Array.isArray(rider) || typeof rider !== 'object'
+      || Object.keys(rider).sort().join(',') !== 'source,spell,target'
+      || !Object.hasOwn(spellRiderActions,rider.spell) || rider.source === rider.target
+      || !battle.members.some(member => member.id === rider.source)
+      || !battle.members.some(member => member.id === rider.target))
+    || new Set(riders.map(rider => JSON.stringify([rider.source,rider.target,rider.spell]))).size !== riders.length) throw Error('INVALID_RESPONSE');
 }
 function validateDefensiveState(view, grouped) {
   const {battle,company,pending} = view;

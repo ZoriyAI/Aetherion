@@ -3,9 +3,12 @@ package ai.aetherion.server
 import ai.aetherion.domain.DamageType
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.SpellClass
+import ai.aetherion.domain.SpellRange
 import ai.aetherion.domain.SpellSchool
 import ai.aetherion.rules.SaveAbility
+import ai.aetherion.rules.SpellRider
 import com.fasterxml.jackson.databind.JsonNode
 
 /**
@@ -14,7 +17,7 @@ import com.fasterxml.jackson.databind.JsonNode
  */
 internal enum class CampaignSpell(
     val id: String,
-    val feet: Int,
+    val range: SpellRange,
     val school: SpellSchool,
     val cost: CastingCost,
     val classes: Set<SpellClass>,
@@ -22,7 +25,7 @@ internal enum class CampaignSpell(
 ) {
     HEALING_WORD(
         "spell:healing-word",
-        60,
+        SpellRange.DistanceFeet(Feet(60)),
         SpellSchool.ABJURATION,
         CastingCost.VERBAL_BONUS,
         setOf(SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID),
@@ -30,31 +33,31 @@ internal enum class CampaignSpell(
     ),
     FIRE_BOLT(
         "spell:fire-bolt",
-        120,
+        SpellRange.DistanceFeet(Feet(120)),
         SpellSchool.EVOCATION,
         CastingCost.CANTRIP,
         setOf(SpellClass.SORCERER, SpellClass.WIZARD),
-        RangedSpellAttack(SpellDamage(DamageType.FIRE, DieSides(10))),
+        SpellAttack(SpellDamage(DamageType.FIRE, DieSides(10))),
     ),
     ELDRITCH_BLAST(
         "spell:eldritch-blast",
-        120,
+        SpellRange.DistanceFeet(Feet(120)),
         SpellSchool.EVOCATION,
         CastingCost.CANTRIP,
         setOf(SpellClass.WARLOCK),
-        RangedSpellAttack(SpellDamage(DamageType.FORCE, DieSides(10)), CantripUpgrade.BEAMS),
+        SpellAttack(SpellDamage(DamageType.FORCE, DieSides(10)), CantripUpgrade.BEAMS),
     ),
     POISON_SPRAY(
         "spell:poison-spray",
-        30,
+        SpellRange.DistanceFeet(Feet(30)),
         SpellSchool.NECROMANCY,
         CastingCost.CANTRIP,
         setOf(SpellClass.DRUID, SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD),
-        RangedSpellAttack(SpellDamage(DamageType.POISON, DieSides(12))),
+        SpellAttack(SpellDamage(DamageType.POISON, DieSides(12))),
     ),
     SACRED_FLAME(
         "spell:sacred-flame",
-        60,
+        SpellRange.DistanceFeet(Feet(60)),
         SpellSchool.EVOCATION,
         CastingCost.CANTRIP,
         setOf(SpellClass.CLERIC),
@@ -62,7 +65,7 @@ internal enum class CampaignSpell(
     ),
     MAGIC_MISSILE(
         "spell:magic-missile",
-        120,
+        SpellRange.DistanceFeet(Feet(120)),
         SpellSchool.EVOCATION,
         CastingCost.ACTION,
         setOf(SpellClass.SORCERER, SpellClass.WIZARD),
@@ -70,12 +73,35 @@ internal enum class CampaignSpell(
     ),
     HELLISH_REBUKE(
         "spell:hellish-rebuke",
-        60,
+        SpellRange.DistanceFeet(Feet(60)),
         SpellSchool.EVOCATION,
         CastingCost.REACTION,
         setOf(SpellClass.WARLOCK),
         DamageReaction,
     ),
+    RAY_OF_FROST(
+        "spell:ray-of-frost",
+        SpellRange.DistanceFeet(Feet(60)),
+        SpellSchool.EVOCATION,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
+        SpellAttack(SpellDamage(DamageType.COLD, DieSides(8)), rider = SpellRider.RAY_OF_FROST),
+    ),
+    SHOCKING_GRASP(
+        "spell:shocking-grasp",
+        SpellRange.Touch,
+        SpellSchool.EVOCATION,
+        CastingCost.CANTRIP,
+        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
+        SpellAttack(SpellDamage(DamageType.LIGHTNING, DieSides(8)), mode = SpellAttackMode.MELEE, rider = SpellRider.SHOCKING_GRASP),
+    ),
+}
+
+/** Current table reach for Touch is shared by hostile spells and allied healing. Reject unsupported catalog ranges. */
+internal fun SpellRange.reaches(distance: Double): Boolean = when (this) {
+    SpellRange.Touch -> distance <= 5.0
+    is SpellRange.DistanceFeet -> distance <= feet.value
+    else -> false
 }
 
 /** Returns a seat-local selection after [checkChoices]; omitted input preserves the existing selections. */

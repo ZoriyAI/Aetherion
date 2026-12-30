@@ -14,16 +14,18 @@ internal class SpellProfileTest {
             CampaignSpell.FIRE_BOLT to (DamageType.FIRE to 10),
             CampaignSpell.ELDRITCH_BLAST to (DamageType.FORCE to 10),
             CampaignSpell.POISON_SPRAY to (DamageType.POISON to 12),
+            CampaignSpell.RAY_OF_FROST to (DamageType.COLD to 8),
+            CampaignSpell.SHOCKING_GRASP to (DamageType.LIGHTNING to 8),
         )
         for ((spell, profile) in expected) {
             assertEquals(CastingCost.CANTRIP, spell.cost)
-            val strike = (spell.resolution as RangedSpellAttack).damage.strike()
+            val strike = (spell.resolution as SpellAttack).damage.strike()
             assertEquals(profile.first, strike.type)
             val dice = requireNotNull(strike.dice)
             assertEquals(profile.second, dice.sides.value)
             assertEquals(1, dice.count.value)
         }
-        assertEquals(expected.keys, CampaignSpell.entries.filter { it.resolution is RangedSpellAttack }.toSet())
+        assertEquals(expected.keys, CampaignSpell.entries.filter { it.resolution is SpellAttack }.toSet())
     }
 
     @Test

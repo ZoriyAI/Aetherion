@@ -24,6 +24,8 @@ const lines={
   INTIMIDATION:'A lowered tone cuts through the noise of the market.',
   PERFORMANCE:'A reed pipe carries a tune above the mooring ropes.',
   PERSUASION:'An open palm accompanies a patient offer by the ferry.',
+  'spell:ray-of-frost':'A cold ray trails rime above the damp harbour stones.',
+  'spell:shocking-grasp':'Electric sparks gather at the palm beside the woven cuff.',
   'spell:fire-bolt':'An ember streak hisses through the damp harbour air.',
   'spell:eldritch-blast':'A pale force beam hums beside the outstretched wrist.',
   'spell:poison-spray':'A thin venom mist curls beyond the fingertips.',
@@ -123,7 +125,7 @@ test('legacy appearance names do not require or invent the new Monk entries',asy
   assert.equal(calls,1);assert.deepEqual(out,subset(['RECKLESS_ATTACK']));
 });
 
-test('real vocabulary gets every non-class key, all eight spells and eighteen skills in one closed request',async()=>{
+test('real vocabulary gets every non-class key, all ten spells and eighteen skills in one closed request',async()=>{
   const input=context();input.names=vocabulary('EN');
   const before=structuredClone(input);let calls=0;
   const out=await designAppearances(input,async(prompt,data,schema,tokens)=>{
@@ -140,7 +142,7 @@ test('real vocabulary gets every non-class key, all eight spells and eighteen sk
     assert.match(prompt,/Never decide for the player/);assert.match(prompt,/Hellish Rebuke is a voluntary reaction after/);return {...lines};
   },signal());
   assert.equal(calls,1);assert.deepEqual(out,lines);assert.deepEqual(input,before);
-  assert.equal(Object.keys(out).filter(key=>key.startsWith('spell:')).length,8);
+  assert.equal(Object.keys(out).filter(key=>key.startsWith('spell:')).length,10);
   assert.equal(skills.length,18);for(const key of skills)assert.ok(out[key]);
 });
 

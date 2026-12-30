@@ -17,11 +17,12 @@ data class DefensiveActions(val dodges: Map<ActorId, Double> = emptyMap(), val m
     }
 }
 
-/** Armor is adjusted by the caller. Mastery, Exhaustion and conditions are owned by these rules. */
+/** Armor is adjusted by the caller. Spell riders, mastery, Exhaustion and conditions share this Speed authority. */
 fun CombatState.walkingSpeed(actor: ActorId, baseSpeed: Double): Double {
     require(actor in fighters && baseSpeed.isFinite() && baseSpeed >= 0)
     val unit = fighters.getValue(actor)
-    return if (unit.death.dead || unit.immobile) 0.0 else unit.effectiveSpeed(masteryAdjustedSpeed(actor, baseSpeed))
+    val reduced = spellAdjustedSpeed(actor, masteryAdjustedSpeed(actor, baseSpeed))
+    return if (unit.death.dead || unit.immobile) 0.0 else unit.effectiveSpeed(reduced)
 }
 
 fun CombatState.isDodging(actor: ActorId): Boolean {
@@ -72,6 +73,21 @@ fun CombatState.payMovement(actor: ActorId, cost: Double): CombatState {
 internal fun CombatState.startDefensiveTurn(actor: ActorId, baseSpeed: Double): CombatState = copy(
     defensiveActions = defensiveActions.copy(dodges = defensiveActions.dodges - actor, movement = mapOf(actor to TurnMovement(baseSpeed))),
 )
+
+/**
+ * Reconciles an applied Speed reduction through the tracked turn allowance, including every paid Dash and spent foot.
+ * Older/unstarted snapshots lack that allowance; retain their existing movement less the newly active reduction.
+ * Repeated identical effects pass zero reduction and cannot recharge or charge movement a second time.
+ */
+internal fun CombatState.reconcileSpeedReduction(previous: CombatState, actor: ActorId, reduction: Double): CombatState {
+    val unit = fighters.getValue(actor)
+    val adjusted = if (actor in defensiveActions.movement || reduction == 0.0) {
+        this
+    } else {
+        copy(fighters = fighters + (actor to unit.copy(movementLeft = (unit.movementLeft - reduction).coerceAtLeast(0.0))))
+    }
+    return adjusted.reconcileDefensiveActions(previous)
+}
 
 internal fun CombatState.reconcileDefensiveActions(previous: CombatState): CombatState {
     var next = this

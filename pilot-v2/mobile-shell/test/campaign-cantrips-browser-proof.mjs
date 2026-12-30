@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve,join} from 'node:path';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {fifthView} from './fixtures/fifth-growth-view.mjs';
 import {words} from '../src/browser/campaign-words.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -17,8 +18,9 @@ const runtime={currentHp:11,maxHp:11,tempHp:0,death:{successes:0,failures:0,stab
 const cases=[],browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:['--no-sandbox']});
 try {
   for(const locale of ['RU','EN']) for(const [spell,action,basis] of [
+    ['ray-of-frost','RAY_OF_FROST','WIZARD'],['shocking-grasp','SHOCKING_GRASP','SORCERER'],
     ['eldritch-blast','ELDRITCH_BLAST','WARLOCK'],['poison-spray','POISON_SPRAY','DRUID'],['sacred-flame','SACRED_FLAME','CLERIC'],
-  ]) for(const outcome of (action==='SACRED_FLAME'?['omitted','failed','succeeded','automatic','refused']:['omitted','hit'])) {
+  ]) for(const outcome of (action==='SACRED_FLAME'?['omitted','failed','succeeded','automatic','refused']:[...(action==='RAY_OF_FROST'||action==='SHOCKING_GRASP'?['omitted','hit','fifth','refused']:['omitted','hit'])])) {
     const selected=outcome!=='omitted',id='spell:'+spell,width=selected?412:390,height=selected?915:844;
     const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
     const page=await context.newPage(),sent=[],errors=[];
@@ -34,9 +36,9 @@ try {
         if(body.verb) {
           sent.push(body);const revision=current.revision+1;
           if(body.verb==='SHEET')current={...play(revision),sheet:body.input,spellOptions:[],selectedSpells:body.input.spells??[],activity:{kind:'DUEL',person:'Keeper'}};
-          else if(body.verb==='CONFIRM')current={...current,revision,activity:null,runtime:structuredClone(runtime),battle:{
-            next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:30,canAct:true,canMove:true,hit:null,damage:null,dice:[],person:'Keeper',
-            members:[{id:'p1',name:'Caster',x:0,y:0,down:false},{id:'resident:opening',name:'Keeper',x:30,y:0,down:false}],
+          else if(body.verb==='CONFIRM')current={...current,revision,activity:null,runtime:structuredClone(runtime),...(outcome==='fifth'?{growth:fifthView('EARNED',basis).growth}:{}),battle:{
+            next:'p1',acting:'p1',reaction:false,ended:false,round:1,distance:action==='SHOCKING_GRASP'?5:30,canAct:true,canMove:true,hit:null,damage:null,dice:[],person:'Keeper',
+            members:[{id:'p1',name:'Caster',x:0,y:0,down:false},{id:'resident:opening',name:'Keeper',x:action==='SHOCKING_GRASP'?5:30,y:0,down:false}],
             legal:[...(selected?[action+':resident:opening']:[]),'END_TURN']}};
           else if(body.verb==='BATTLE'&&body.input.order===action+':resident:opening') {
             await new Promise(resolve=>{releaseSpell=resolve;});
@@ -44,10 +46,11 @@ try {
             const save=action==='SACRED_FLAME',success=outcome==='succeeded',automaticFailure=outcome==='automatic';
             current={...current,revision,runtime:{...runtime,resources:[{pool:'ACTION',left:0,maximum:1}]},battle:{...current.battle,
               canAct:false,hit:save?null:true,damage:success?0:6,dice:automaticFailure?[6]:success?[18]:[4,6],legal:['END_TURN'],
+              ...(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)?{spellRiders:[{source:'p1',target:'resident:opening',spell:id}]}:{}),
               ...(save?{spellSave:{target:'resident:opening',ability:'DEX',dc:13,success,automaticFailure}}:{})}};
           }
           else if(body.verb==='BATTLE'&&body.input.order==='END_TURN') {
-            const {spellSave,...prior}=current.battle;current={...current,revision,battle:{...prior,ended:true,outcome:'TRUCE',legal:[],hit:null,damage:null,dice:[]}};
+            const {spellSave,spellRiders,...prior}=current.battle;current={...current,revision,battle:{...prior,ended:true,outcome:'TRUCE',legal:[],hit:null,damage:null,dice:[]}};
           }
           else if(body.verb==='PASS')current={phase:'HANDOFF',revision,seat:'p2'};
           else if(body.verb==='REVEAL')current={...play(revision),seat:'p2',spellOptions:[],selectedSpells:[]};
@@ -61,10 +64,10 @@ try {
     });
     await page.goto('http://pilot.test/');await page.locator('[name=spells]').waitFor();if(locale==='EN')await page.locator('#lang').click();
     const t=words[locale],choice=page.getByRole('checkbox',{name:t[id],exact:true});
-    assert.equal(await choice.isChecked(),false);if(selected)await choice.check();
-    for(const [key,value]of Object.entries(scores))await page.locator(`[name=${key}]`).fill(String(value));
+    assert.equal(await choice.isChecked(),true);await choice.setChecked(selected);
     await page.locator('[name=background]').selectOption('SOLDIER');
-    const skills=basis==='WARLOCK'?['ARCANA','DECEPTION']:basis==='DRUID'?['NATURE','MEDICINE']:['MEDICINE','PERSUASION'];
+    const skills=basis==='WARLOCK'?['ARCANA','DECEPTION']:basis==='DRUID'?['NATURE','MEDICINE']:basis==='WIZARD'?['ARCANA','INVESTIGATION']:basis==='SORCERER'?['ARCANA','PERSUASION']:['MEDICINE','PERSUASION'];
+    for(const input of await page.locator('[name=classSkills]').all())await input.uncheck();
     for(const skill of skills)await page.locator(`[name=classSkills][value=${skill}]`).check();
     await page.locator('[name=defense]').selectOption('STANDARD');
     await page.locator('[name=order]').selectOption(basis==='CLERIC'?'THAUMATURGE':basis==='DRUID'?'MAGICIAN':'NONE');
@@ -82,7 +85,7 @@ try {
       await cast.scrollIntoViewIfNeeded();
       assert.equal(await cast.getAttribute('data-spell'),action);
       const emblem='/art/spell-'+spell+'.png';
-      assert.ok(await cast.evaluate(async(node,path)=>{
+      if(!['RAY_OF_FROST','SHOCKING_GRASP'].includes(action))assert.ok(await cast.evaluate(async(node,path)=>{
         const image=new Image();image.src=path;await image.decode();
         return getComputedStyle(node,'::before').backgroundImage.includes(path);
       },emblem));
@@ -101,7 +104,7 @@ try {
       assert.deepEqual(splitWords,[],locale+' '+action+' split words inside the action button');
       assert.ok(await cast.evaluate(node=>{const r=node.getBoundingClientRect();return r.height>=48&&node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
       assert.equal(await cast.getAttribute('aria-describedby'),action+'-cost '+action+'-help');
-      assert.equal(await page.locator('#'+action+'-help').textContent(),t[action+'Help']);
+      assert.equal(await page.locator('#'+action+'-help').textContent(),t[action+(outcome==='fifth'?'HelpFifth':'Help')]);
       const input=page.locator('[name=words]');await input.fill('Unsent fixture intention');const before=sent.length;
       await cast.click();await page.waitForFunction(()=>document.querySelector('#stage').getAttribute('aria-busy')==='true');
       assert.equal(await cast.isDisabled(),true);assert.equal(await input.inputValue(),'Unsent fixture intention');
@@ -124,7 +127,16 @@ try {
           if(outcome==='automatic')assert.deepEqual(current.battle.dice,[6]);
           await page.screenshot({path:join(proofRoot,locale+'-'+outcome+'.png'),fullPage:true});
           await page.reload();await page.getByText(t.spellSave,{exact:true}).waitFor();
-        } else await page.getByText(t.hit,{exact:true}).waitFor();
+        } else {
+          await page.getByText(t.hit,{exact:true}).waitFor();
+          if(['RAY_OF_FROST','SHOCKING_GRASP'].includes(action)) {
+            await page.getByText(t.spellRiders,{exact:true}).click();
+            await page.getByText(t[action+'Rider'],{exact:true}).waitFor();
+            await page.reload();await page.getByText(t.spellRiders,{exact:true}).click();
+            await page.getByText(t[action+'Rider'],{exact:true}).waitFor();
+            await page.screenshot({path:join(proofRoot,locale+'-'+spell+'-'+outcome+'.png'),fullPage:true});
+          }
+        }
       }
     }
     await page.getByRole('button',{name:t.END_TURN,exact:true}).click();await page.getByText(t.TRUCE,{exact:true}).waitFor();

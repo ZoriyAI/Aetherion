@@ -2,12 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampaignClient,commandFor,validateCampaignView} from '../src/browser/campaign-client.mjs';
 import {renderCampaign} from '../src/browser/campaign-view.mjs';
+import {spellHandsWarning} from '../src/browser/campaign-gear.mjs';
+import {termKey,vocabulary,worldLabel,worldBookEntries} from '../src/browser/campaign-world-terms.mjs';
+import {targetedSpellIds} from '../src/browser/campaign-spellwords.mjs';
+import {fifthView} from './fixtures/fifth-growth-view.mjs';
 import {words} from '../src/browser/campaign-words.mjs';
 
 const choices = [
   ['spell:eldritch-blast','ELDRITCH_BLAST','Потусторонний разряд','Eldritch Blast'],
   ['spell:poison-spray','POISON_SPRAY','Ядовитые брызги','Poison Spray'],
   ['spell:sacred-flame','SACRED_FLAME','Священное пламя','Sacred Flame'],
+  ['spell:ray-of-frost','RAY_OF_FROST','Луч холода','Ray of Frost'],
+  ['spell:shocking-grasp','SHOCKING_GRASP','Электрошок','Shocking Grasp'],
 ];
 const sheet = {strength:10,dexterity:14,constitution:13,intelligence:12,wisdom:16,charisma:8,
   classSkills:['MEDICINE','PERSUASION'],expertise:[],background:'SOLDIER',armor:null,shield:false,defense:'STANDARD',order:'THAUMATURGE'};
@@ -27,7 +33,7 @@ const saved = patch => {
 };
 const invalid = view => assert.throws(()=>validateCampaignView(view),/INVALID_RESPONSE/);
 
-test('ADR-0075 targeted orders accept all three cantrips with exact projected target identity',()=>{
+test('targeted orders accept admitted cantrips with exact projected target identity',()=>{
   for(const [,action] of choices) {
     const view=battle(),order=action+':resident:opening';view.battle.legal=[order];
     assert.equal(validateCampaignView(view),view);
@@ -82,7 +88,7 @@ for(const locale of ['RU','EN']) {
   test(locale+' new cantrips use catalog names for optional sheet choices and committed spell summaries',()=>{
     const t=words[locale],ctx=context({...base(),spellOptions:choices.map(row=>row[0]),selectedSpells:[]},locale);ctx.draw();
     const root=ctx.nodes.get('campaign-sheet'),inputs=walk(root).filter(node=>node.name==='spells');
-    assert.equal(inputs.length,3);assert.deepEqual(ctx.sent,[]);
+    assert.equal(inputs.length,choices.length);assert.deepEqual(ctx.sent,[]);
     for(const [index,input] of inputs.entries()) {
       const [id,action,ru,en]=choices[index];
       assert.equal(t[id],locale==='RU'?ru:en);assert.equal(t[action],t[id]);
@@ -108,6 +114,33 @@ for(const locale of ['RU','EN']) {
     }
     view.battle.legal=['END_TURN'];ctx.draw();
     assert.equal(buttons(ctx.nodes.get('campaign-actions')).some(node=>choices.some(([,action])=>node.textContent.startsWith(t[action]))),false);
+  });
+  test(locale+' frost and grasp keep identity, free-hand requirements and level-five timing explicit',()=>{
+    const t=words[locale];
+    for(const [id,action] of choices.slice(-2)) {
+      assert.equal(targetedSpellIds[action],id);assert.equal(termKey(action),id);assert.equal(vocabulary(locale)[id],t[id]);
+      const names={[id]:locale==='RU'?'Имя мира':'World name'},terms={locale,names};
+      assert.equal(worldLabel(terms,locale,action),names[id]);
+      const entry=worldBookEntries(terms,locale).find(entry=>entry.key===id);
+      assert.ok(entry);assert.ok(entry.effect.length>50);
+      // An old world's vocabulary may omit the new spell; its existing terms still resolve.
+      assert.equal(worldLabel({locale,names:{'spell:fire-bolt':'Legacy'}},locale,'FIRE_BOLT'),'Legacy');
+      assert.equal(worldLabel({locale,names:{'spell:fire-bolt':'Legacy'}},locale,action),t[action]);
+      const view=battle();view.selectedSpells=[id];view.battle.legal=[action+':resident:opening','END_TURN'];
+      view.growth=fifthView('EARNED','WIZARD').growth;
+      const ctx=context(view,locale);ctx.draw();
+      assert.ok(ctx.nodes.get('campaign-sheet').textContent.includes(t[action+'HelpFifth']));
+      assert.match(t[action+'HelpFifth'],locale==='RU'?/2к8/:/2d8/);
+      const warning=new Element('div');view.sheet={...sheet,shield:true};view.equippedWeapon={id:'weapon:dagger'};
+      spellHandsWarning(warning,{client:{view},add:(parent,tag,text)=>{const el=new Element(tag);el.textContent=text;parent.append(el);return el;},t:key=>t[key]});
+      assert.ok(warning.textContent.includes(t[id]));
+      assert.match(t[action+'Cost'],locale==='RU'?/речь и свободная рука/:/Speech and a free hand/);
+    }
+    for(const suffix of ['Help','HelpFifth']) {
+      assert.match(t['RAY_OF_FROST'+suffix],locale==='RU'?/до начала вашего следующего хода/:/until the start of your next turn/);
+      assert.match(t['SHOCKING_GRASP'+suffix],locale==='RU'?/до начала своего следующего хода/:/until the start of its next turn/);
+      assert.match(t['SHOCKING_GRASP'+suffix],locale==='RU'?/Другие реакции доступны/:/other Reactions remain available/i);
+    }
   });
   test(locale+' Sacred Flame result states whose Dexterity save succeeded or failed without attack hit fiction',()=>{
     const t=words[locale],ctx=context(saved(),locale),root=ctx.nodes.get('campaign-sheet');
@@ -136,4 +169,35 @@ test('server refusal preserves canonical cantrip resources and clears the reject
   assert.equal(client.fault,'400');assert.equal(client.pending,null);assert.deepEqual(client.view,before);
   assert.equal(await client.retry(),true);assert.equal(requests.filter(row=>row.verb==='BATTLE').length,1);
   assert.deepEqual(client.view.runtime,runtime);
+});
+
+test('spell riders accept exact participant identities, reject malformed projections and preserve legacy omission',()=>{
+  const rider={source:'p1',target:'resident:opening',spell:'spell:ray-of-frost'};
+  const view=battle();view.battle.spellRiders=[rider];assert.equal(validateCampaignView(view),view);
+  for(const spell of ['spell:ray-of-frost','spell:shocking-grasp']) {
+    const valid=battle();valid.battle.spellRiders=[{...rider,spell}];validateCampaignView(valid);
+  }
+  for(const spellRiders of [undefined,null,{},[],[null],[[]],[{...rider,extra:1}],[{...rider,source:'Keeper'}],
+    [{...rider,target:'resident:second'}],[{...rider,target:'p1'}],[{...rider,spell:'RAY_OF_FROST'}],
+    [{...rider,spell:'spell:fire-bolt'}],[{...rider,spell:'__proto__'}],[rider,rider]]) {
+    const invalidView=battle();invalidView.battle.spellRiders=spellRiders;invalid(invalidView);
+  }
+  for(const key of ['source','target','spell']) {
+    const incomplete={...rider};delete incomplete[key];const invalidView=battle();invalidView.battle.spellRiders=[incomplete];invalid(invalidView);
+  }
+  const ended=battle();Object.assign(ended.battle,{ended:true,outcome:'TRUCE',spellRiders:[rider]});invalid(ended);
+  const legacy=battle();delete legacy.battle.members;delete legacy.battle.acting;legacy.battle.legal=['END_TURN'];
+  validateCampaignView(legacy);legacy.battle.spellRiders=[rider];invalid(legacy);
+});
+for(const locale of ['RU','EN']) test(locale+' active spell riders name both participants and preserve expiry after reload and privacy at handoff',()=>{
+  const view=battle(),t=words[locale];view.battle.spellRiders=[
+    {source:'p1',target:'resident:opening',spell:'spell:ray-of-frost'},
+    {source:'p1',target:'resident:opening',spell:'spell:shocking-grasp'},
+  ];
+  view.company.worldTerms={locale,names:{'spell:ray-of-frost':'Local frost','spell:shocking-grasp':'Local spark'}};
+  const ctx=context(view,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet');
+  for(const label of ['Local frost','Local spark','Caster','Keeper',t.spellRiders,t.RAY_OF_FROSTRider,t.SHOCKING_GRASPRider])assert.ok(root.textContent.includes(label),label);
+  ctx.client.view=structuredClone(view);ctx.draw();assert.ok(root.textContent.includes(t.RAY_OF_FROSTRider));
+  delete ctx.client.view.battle.spellRiders;ctx.draw();assert.equal(root.textContent.includes(t.spellRiders),false);
+  ctx.client.view={phase:'HANDOFF',revision:6,seat:'p2'};ctx.draw();assert.equal(root.textContent.includes('Local frost'),false);
 });

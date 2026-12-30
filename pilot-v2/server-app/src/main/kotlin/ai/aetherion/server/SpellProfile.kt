@@ -12,6 +12,7 @@ import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.WeaponStrike
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.SaveAbility
+import ai.aetherion.rules.SpellRider
 
 /**
  * Shared timing, action pool and component contract for [CampaignSpell] admission and execution.
@@ -41,8 +42,16 @@ internal class SpellDamage(val type: DamageType, val sides: DieSides, val bonus:
     fun strike(count: Int = 1) = WeaponStrike(type, DamageDice(DiceCount(count), sides), null)
 }
 
+/** Only ranged attacks check for nearby observers. Touch is a range, not a roll modifier. */
+internal enum class SpellAttackMode { RANGED, MELEE }
+
 /** Attack-roll resolution using [SpellDamage]; hit checks and damage application remain engine operations. */
-internal class RangedSpellAttack(val damage: SpellDamage, val upgrade: CantripUpgrade = CantripUpgrade.DAMAGE) : SpellResolution {
+internal class SpellAttack(
+    val damage: SpellDamage,
+    val upgrade: CantripUpgrade = CantripUpgrade.DAMAGE,
+    val mode: SpellAttackMode = SpellAttackMode.RANGED,
+    val rider: SpellRider? = null,
+) : SpellResolution {
     /** Eldritch Blast adds independent attacks; the other admitted cantrips add dice to one damage roll. */
     fun attacks(level: CharacterLevel): Int = if (upgrade == CantripUpgrade.BEAMS) upgrade.count(level) else 1
 
@@ -63,7 +72,7 @@ internal enum class CantripUpgrade {
 /** Unrolled remainder of an already-paid spell; [CampaignCasting] revalidates every freely selected next target. */
 internal data class PendingSpellBeams(val caster: ActorId, val spell: CampaignSpell, val remaining: Int) {
     init {
-        require((spell.resolution as? RangedSpellAttack)?.upgrade == CantripUpgrade.BEAMS && remaining in 1..3)
+        require((spell.resolution as? SpellAttack)?.upgrade == CantripUpgrade.BEAMS && remaining in 1..3)
     }
 }
 

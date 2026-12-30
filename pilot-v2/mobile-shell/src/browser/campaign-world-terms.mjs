@@ -1,15 +1,15 @@
 import {buildWorldBookEntries,renderWorldBook} from './campaign-world-book.mjs';
 import {words,classes,skills} from './campaign-words.mjs';
 import {equipment} from './campaign-equipment.mjs';
+import {targetedSpellIds} from './campaign-spellwords.mjs';
 
-const spells = {CURE_SELF:'cure-wounds',CURE:'cure-wounds',HEALING_WORD:'healing-word',
-  MAGIC_MISSILE:'magic-missile',FIRE_BOLT:'fire-bolt',ELDRITCH_BLAST:'eldritch-blast',
-  POISON_SPRAY:'poison-spray',SACRED_FLAME:'sacred-flame',HELLISH_REBUKE:'hellish-rebuke'};
-export const termKey = key => Object.hasOwn(spells,key) ? 'spell:'+spells[key] : key;
+const spells = {CURE_SELF:'spell:cure-wounds',CURE:'spell:cure-wounds',
+  MAGIC_MISSILE:'spell:magic-missile',HELLISH_REBUKE:'spell:hellish-rebuke',...targetedSpellIds};
+export const termKey = key => Object.hasOwn(spells,key) ? spells[key] : key;
 
 export function vocabulary(locale) {
   const labels=words[locale];
-  const keys=[...classes.map(c=>'class'+c),...skills,...Object.values(spells).map(s=>'spell:'+s),
+  const keys=[...classes.map(c=>'class'+c),...skills,...Object.values(spells),
     'ACOLYTE','CRIMINAL','SAGE','SOLDIER','RAGE','RECKLESS_ATTACK','MARTIAL_ARTS','FLURRY_OF_BLOWS','SECOND_WIND','SNEAK_ATTACK','BARDIC_INSPIRATION','LAY_ON_HANDS',
     ...Object.keys(equipment[locale])];
   return Object.fromEntries(keys.map(key=>[key,key==='spell:cure-wounds'?labels.CURE:labels[key]]));

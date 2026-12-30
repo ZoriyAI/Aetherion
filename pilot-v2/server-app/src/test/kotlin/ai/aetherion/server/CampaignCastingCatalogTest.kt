@@ -23,7 +23,13 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
                 ClassBasis.CLERIC -> listOf("HEALING_WORD", "SACRED_FLAME")
                 ClassBasis.DRUID -> listOf("HEALING_WORD", "POISON_SPRAY")
                 ClassBasis.WARLOCK -> listOf("ELDRITCH_BLAST", "POISON_SPRAY", "HELLISH_REBUKE")
-                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf("FIRE_BOLT", "POISON_SPRAY", "MAGIC_MISSILE")
+                ClassBasis.SORCERER, ClassBasis.WIZARD -> listOf(
+                    "FIRE_BOLT",
+                    "POISON_SPRAY",
+                    "MAGIC_MISSILE",
+                    "RAY_OF_FROST",
+                    "SHOCKING_GRASP",
+                )
                 else -> emptyList()
             }
             assertEquals(expected, casting.options(basis).map { it.name }, basis.name)
@@ -76,6 +82,8 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
             CampaignSpell.ELDRITCH_BLAST to ClassBasis.WARLOCK,
             CampaignSpell.POISON_SPRAY to ClassBasis.DRUID,
             CampaignSpell.SACRED_FLAME to ClassBasis.CLERIC,
+            CampaignSpell.RAY_OF_FROST to ClassBasis.WIZARD,
+            CampaignSpell.SHOCKING_GRASP to ClassBasis.SORCERER,
         )
         for ((spell, basis) in options) {
             val row = requireNotNull(catalog.findRecord(BlueprintId(spell.id)))

@@ -37,7 +37,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         val recipient = frame.state.fighters[target] ?: return false
         if (!recipientReady(frame, recipient)) return false
         if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false
-        if (frame.state.metric.feet(caster.point, recipient.point) > spell.feet) return false
+        if (!spell.range.reaches(frame.state.metric.feet(caster.point, recipient.point))) return false
         return perception(spell, caster, recipient, frame, target)
     }
 
@@ -76,7 +76,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         frame: CampaignBattleFrame,
         target: ActorId,
     ): Boolean {
-        val sightRequired = spell.resolution !is RangedSpellAttack
+        val sightRequired = spell.resolution !is SpellAttack
         if (sightRequired && Condition.BLINDED in caster.conditions) return false
         if (target == caster.actor.id) return true
         val path = frame.state.lines[caster.actor.id to target] ?: return false

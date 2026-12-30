@@ -36,6 +36,8 @@ private val aimedOrdersEn = mapOf(
     "RETREAT" to "step away",
     "APPROACH" to "step closer",
     "HEALING_WORD" to "spend a Bonus Action and a spell slot on Healing Word",
+    "RAY_OF_FROST" to "use an action to cast Ray of Frost without a spell slot",
+    "SHOCKING_GRASP" to "use an action to cast Shocking Grasp without a spell slot",
     "FIRE_BOLT" to "use an action to cast Fire Bolt without a spell slot",
     "ELDRITCH_BLAST" to "use an action to cast Eldritch Blast without a spell slot",
     "POISON_SPRAY" to "use an action to cast Poison Spray without a spell slot",

@@ -42,6 +42,10 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         return checked(state.replace(result).copy(test = test, awaitingConcentration = null, resistibleSaveVersion = null))
     }
 
+    /**
+     * Answers the bound window once. Opportunity Attack admission is rechecked before payment, while other reactions
+     * keep their ordinary eligibility even under [SpellRider.SHOCKING_GRASP]. Declining never spends a Reaction.
+     */
     fun respond(state: CombatState, actor: ActorId, nonce: Long, accept: Boolean): CombatState {
         val window = requireNotNull(state.window)
         require(window.nonce == nonce && state.version == nonce && actor == window.trigger.target)
@@ -49,6 +53,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         if (!accept) return checked(base)
         val responder = base.fighters.getValue(actor)
         require(!responder.unableToAct)
+        require(!window.againstProvoker || base.canMakeOpportunityAttack(actor))
         val paid = base.replace(responder.adjust(Resource(Pool.REACTION), 1, true))
         val reactionTrigger = if (window.againstProvoker) {
             Trigger(window.trigger.target, window.trigger.source, window.trigger.turn)
@@ -98,6 +103,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         else -> error("Expected economy operation")
     }
 
+    /** Rejects a forbidden Opportunity Attack before opening a window; ordinary reactions share only resource/incapacity checks. */
     private fun openReaction(
         state: CombatState,
         target: Combatant,
@@ -107,6 +113,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
     ): CombatState {
         if (chain >= MAX_REACTION_CHAIN_DEPTH) throw RuleError.TriggerLoopDetected()
         require(!target.unableToAct && (target.resources[Resource(Pool.REACTION)]?.left ?: 0) > 0)
+        require(!op.againstProvoker || state.canMakeOpportunityAttack(trigger.target))
         return state.copy(window = Reaction(trigger, Math.incrementExact(state.version), op.onAccept, chain + 1, op.againstProvoker))
     }
 

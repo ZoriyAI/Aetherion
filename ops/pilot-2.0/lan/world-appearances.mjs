@@ -44,6 +44,36 @@ function fieryRebuke(value) {
   return true;
 }
 
+// These cantrips are attempts: visuals cannot commit their on-hit riders.
+function cantripAppearance(key,value) {
+  const text=value.toLowerCase();
+  if(/парали[а-яё]*|обездвиж[а-яё]*|сковыва[а-яё]*|заморажива[а-яё]*|лиш[а-яё]*[^.!?;]{0,25}реакц|не может[^.!?;]{0,20}реагир|\b(?:paraly[a-z]*|immobili[a-z]*|restrain[a-z]*|freezes?|reactions?)\b/u.test(text))return false;
+  if(key==='spell:ray-of-frost') {
+    return /холод|мороз|ине[йя]|ледян|\b(?:cold|frost|icy|ice)\b/u.test(text) &&
+      /луч|стру[яию]|\b(?:ray|beam|bolt|stream)\b/u.test(text) &&
+      !/(?:огнен[а-яё]*|электрическ[а-яё]*|ядовит[а-яё]*)\s+(?:луч[а-яё]*|поток[а-яё]*|разряд[а-яё]*|туман[а-яё]*)|\b(?:fiery|fire|lightning|electric|poison|venom)\s+(?:ray|beam|bolt|stream|mist)\b/u.test(text);
+  }
+  return /электр|молни|разряд|\b(?:lightning|electric[a-z]*|sparks?|static|discharge)\b/u.test(text) &&
+    /касани|косну|ладон|пальц|рук[аеу]|\b(?:touch|palm|fingers?|hand)\b/u.test(text) &&
+    !/(?:огнен[а-яё]*|морозн[а-яё]*|ледян[а-яё]*|ядовит[а-яё]*)\s+(?:касани[а-яё]*|разряд[а-яё]*|луч[а-яё]*|поток[а-яё]*)|\b(?:fiery|fire|frost|poison|venom)\s+(?:touch|ray|beam|bolt|discharge)\b/u.test(text) &&
+    !/издалека|на расстоянии|\b(?:ranged|distant|afar)\b/u.test(text);
+}
+
+function cantripHints(requested,locale) {
+  const hints=[];
+  if(requested.includes('spell:ray-of-frost')) {
+    hints.push(locale==='RU'
+      ?'Для spell:ray-of-frost покажи, как холодный или морозный луч направлен от заклинателя. Сохрани слово «луч» и признак холода. Добавь деталь этого мира.'
+      :'For spell:ray-of-frost show a cold ray leaving the caster. Use cold or frost with ray or beam and a detail from this world.');
+  }
+  if(requested.includes('spell:shocking-grasp')) {
+    hints.push(locale==='RU'
+      ?'Для spell:shocking-grasp покажи электрический разряд на ладони заклинателя перед попыткой касания. Используй слова «разряд» и «ладонь» в нужном падеже и деталь этого мира.'
+      :'For spell:shocking-grasp show an electric discharge across the caster’s palm before attempting contact. Include electric and palm with a local detail.');
+  }
+  return hints.length?' '+hints.join(' '):'';
+}
+
 function inspect(raw,requested,accepted,locale,names,dictionary) {
   if(!record(raw))return Object.fromEntries(requested.map(key=>[key,'APPEARANCE_KEYS']));
   const issues={},proposed=Object.create(null);
@@ -53,6 +83,7 @@ function inspect(raw,requested,accepted,locale,names,dictionary) {
     else if(words(value).join(' ')===words(names[key]??'').join(' ') ||
       words(value).join(' ')===words(dictionary[key]??'').join(' '))issues[key]='APPEARANCE_DESCRIPTION';
     else if(key==='spell:hellish-rebuke' && !fieryRebuke(value))issues[key]='APPEARANCE_EFFECT';
+    else if(['spell:ray-of-frost','spell:shocking-grasp'].includes(key) && !cantripAppearance(key,value))issues[key]='APPEARANCE_CANTRIP';
     else proposed[key]=value;
   }
   // A repair may not smuggle changes to an accepted value or add new concepts.
@@ -80,6 +111,7 @@ const instructions=[
   'Follow premise, setting, local life, era, principles and source restrictions together; do not borrow unrelated settings. A motif must fit the exact mechanic, never repeat a generic atmospheric slogan across unrelated concepts.',
   'names are local labels; dictionary identifies the original concepts; meanings are constraints on their unchanged mechanics. Preserve delivery and damage type, voice versus touch and the distinct force darts. Sacred radiance is not fire damage.',
   'For MARTIAL_ARTS and FLURRY_OF_BLOWS, when requested, describe bodily movement during the selected unarmed attempt. Do not substitute a weapon or spell, invent extra strikes or damage, or decide the next strike for the player. Missing keys in older vocabularies stay absent.',
+  'Ray of Frost, when requested, shows a cold ray directed from the caster before its attack resolves, never a guaranteed frozen or restrained target. Shocking Grasp, when requested, shows electric discharge at a touching hand, never a ranged bolt or paralysis. Its on-hit rider prevents only Opportunity Attacks, never all reactions. Do not narrate any rider as already applied. Missing cantrip keys in older worlds remain absent.',
   'Hellish Rebuke is a voluntary reaction after the caster was damaged by a visible attacker. Show actual responsive flame, embers, sparks, smouldering coals or searing heat being cast toward the attacker before its result; a glance, whisper or open hand alone omits the effect. Keep the player free to choose the reaction; never assert or guarantee damage. Never replace that response with poison or cold, a protective shield, prevention or cancellation of damage already received, or an ordinary attack.',
   'Do not add effects, powers, numbers, rules, targets, costs, bonuses or obligations. Do not claim success, injury, healing completed, an enemy reaction or a revealed secret. Never decide for the player, predict victory or spoil events.',
   'Return only the flat JSON object in the schema, one short natural line per requested key, about six to eleven words and twelve to one hundred thirty two characters. No digits, markup, lists, headings or commands. Do not merely repeat the label.',
@@ -91,6 +123,7 @@ const corrections={
   APPEARANCE_LINE:'Write one plain natural sentence in the required alphabet, twelve to one hundred thirty two characters. Use ordinary words and spaces; remove numbers, markup, controls, commands and promises of an outcome.',
   APPEARANCE_DESCRIPTION:'Describe a visible or audible detail during use rather than repeating the label. Show what is happening before the outcome, without adding a power or a compulsory history.',
   APPEARANCE_EFFECT:'Restore the responsive fiery effect toward the attacker before its outcome. Do not replace it with a gesture alone, another damage type, a shield or cancellation of damage already received.',
+  APPEARANCE_CANTRIP:'Keep the exact requested spell: Ray of Frost is a cold ray; Shocking Grasp is electric touch. Show the attempt before resolution. Do not promise a hit, paralysis, restraint, an already applied rider or removal of all reactions. Preserve this world.',
   APPEARANCE_REPEATED:'Choose a different concrete detail specific to the exact concept. Change the observed handling, movement or sound, not merely a label or adjective in the shared wording. Avoid generic atmospheric refrains.',
 };
 const select=(source,keys)=>Object.fromEntries(keys.filter(key=>Object.hasOwn(source,key)).map(key=>[key,source[key]]));
@@ -138,6 +171,7 @@ export async function designAppearances({premise,setting,locale,reference,names,
         'For other concepts choose an observable detail of that exact activity. Do not force the local label into the sentence. '+
         'Earlier accepted and rejected sentences are intentionally absent; do not reconstruct them. All mechanical, language and length constraints still apply.';
     }
+    prompt+=cantripHints(requested,locale);
     let raw;
     try {
       raw=await ask(prompt,data,

@@ -1,3 +1,4 @@
+import {spellRiderActions} from './campaign-spellwords.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
@@ -125,4 +126,17 @@ export function combatAnswer(view,t) {
   if (!last?.gm || last.gm.kind !== answer.kind || last.gm.reply !== answer.reply
     || last.gm.development !== answer.development) return answer;
   return combatEntry(last,t);
+}
+
+export function spellRiders(parent,combat,env) {
+  if (!combat.spellRiders?.length) return;
+  const {add,t}=env,detail=add(parent,'details');
+  add(detail,'summary',t('spellRiders'));
+  for (const rider of combat.spellRiders) {
+    const row=add(detail,'section','','fact');
+    add(row,'strong',t(rider.spell));
+    fact(row,'effectSource',combat.members.find(member => member.id === rider.source).name,env);
+    fact(row,'target',combat.members.find(member => member.id === rider.target).name,env);
+    add(row,'p',t(spellRiderActions[rider.spell]+'Rider'));
+  }
 }

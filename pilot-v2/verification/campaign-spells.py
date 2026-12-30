@@ -96,7 +96,8 @@ def setup(probe):
         if probe.view["seat"] != seat:
             probe.step("PASS", next=seat)
             probe.reveal()
-        options = [WORD] if spell == WORD else [BOLT, "spell:poison-spray", "spell:magic-missile"]
+        options = [WORD] if spell == WORD else [BOLT, "spell:poison-spray", "spell:magic-missile",
+                                                    "spell:ray-of-frost", "spell:shocking-grasp"]
         assert probe.view["spellOptions"] == options, (seat, options, probe.view["spellOptions"])
         assert probe.view["selectedSpells"] == []
         data = dict(SHEET, classSkills=skills)

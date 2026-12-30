@@ -59,6 +59,8 @@ const aimed = {
   RETREAT: ["Шаг от цели", "step away"],
   APPROACH: ["Шаг к цели", "step closer"],
   HEALING_WORD: ["Лечащее слово с расходом бонусного действия и ячейки", "spend a Bonus Action and a spell slot on Healing Word"],
+  RAY_OF_FROST: ["Луч холода с расходом действия без ячейки", "use an action to cast Ray of Frost without a spell slot"],
+  SHOCKING_GRASP: ["Электрошок с расходом действия без ячейки", "use an action to cast Shocking Grasp without a spell slot"],
   FIRE_BOLT: ["Огненный снаряд с расходом действия без ячейки", "use an action to cast Fire Bolt without a spell slot"],
   ELDRITCH_BLAST: ["Потусторонний разряд с расходом действия без ячейки", "use an action to cast Eldritch Blast without a spell slot"],
   POISON_SPRAY: ["Ядовитые брызги с расходом действия без ячейки", "use an action to cast Poison Spray without a spell slot"],

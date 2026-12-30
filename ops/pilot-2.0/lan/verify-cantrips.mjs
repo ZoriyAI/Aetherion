@@ -10,9 +10,11 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {BlockList} from 'node:net';
-import {manualRoster,createWorldButton,clearChecks,unusedPort} from './verify-character-controls.mjs';
+import {clearChecks,unusedPort} from './verify-character-controls.mjs';
+import {chooseEndingHeroes,endingWorldResponse} from './verify-ending-world.mjs';
 import {modelFixture} from './campaign-fixtures.mjs';
 import {startPreview,stopPreview} from './campaign-probe.mjs';
+import {speciesBaseSpeed} from '../../../pilot-v2/mobile-shell/src/browser/campaign-species.mjs';
 import {words} from '../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs';
 
 const [distribution,output,nic,checksum] = process.argv.slice(2);
@@ -30,25 +32,28 @@ await mkdir(root,{mode:0o700}); // Exclusive new directory preserves all previou
 const save=(name,value)=>writeFile(join(root,name),JSON.stringify(value,null,2)+'\n',{mode:0o600,flag:'wx'});
 const specs=[{id:'sacred-flame',action:'SACRED_FLAME',basis:'CLERIC',skills:['MEDICINE','RELIGION']},
   {id:'eldritch-blast',action:'ELDRITCH_BLAST',basis:'WARLOCK',skills:['ARCANA','HISTORY'],die:10},
-  {id:'poison-spray',action:'POISON_SPRAY',basis:'WIZARD',skills:['ARCANA','HISTORY'],die:12}];
+  {id:'poison-spray',action:'POISON_SPRAY',basis:'WIZARD',skills:['ARCANA','HISTORY'],die:12},
+  {id:'ray-of-frost',action:'RAY_OF_FROST',basis:'WIZARD',skills:['ARCANA','HISTORY'],die:8,rider:true},
+  {id:'shocking-grasp',action:'SHOCKING_GRASP',basis:'WIZARD',skills:['ARCANA','HISTORY'],die:8,rider:true,touch:true}];
 const expectedScores={
   CLERIC:{strength:14,dexterity:8,constitution:14,intelligence:10,wisdom:17,charisma:12},
   WARLOCK:{strength:8,dexterity:14,constitution:13,intelligence:13,wisdom:10,charisma:17},
   WIZARD:{strength:8,dexterity:12,constitution:13,intelligence:17,wisdom:15,charisma:10},
 };
 const results=[],sessions=[],providerErrors=[];
-let calls=0,current='startup',server,browser;
+let calls=0,current='startup',localeForModel='RU',server,browser,failProvider;
+const providerFailure=new Promise((_,reject)=>{failProvider=reject;});providerFailure.catch(()=>{});
 const model=createServer(async(req,res)=>{
   try {
     assert.equal(req.url,'/v1/chat/completions');
     const chunks=[];for await(const chunk of req) chunks.push(chunk);
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));calls++;
     const schema=input.response_format.json_schema,context=JSON.parse(input.messages[1].content);
-    const response=schema.name==='TACTIC' ? {order:'END_TURN'} : modelFixture(input);
+    const response=schema.name==='world_ideas'?endingWorldResponse(input,localeForModel):schema.name==='TACTIC' ? {order:'END_TURN'} : modelFixture(input);
     if(schema.name==='TACTIC') assert.ok(context.battle.legal.includes(response.order));
     res.writeHead(200,{'Content-Type':'application/json'});
     res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(response)}}]}));
-  } catch(error) {providerErrors.push(error.message);res.writeHead(500).end();}
+  } catch(error) {providerErrors.push(error.message);console.error('SCRIPTED_PROVIDER_ERROR '+error.message);failProvider(error);res.writeHead(500).end();}
 });
 model.listen(await unusedPort('127.0.0.1'),'127.0.0.1');await once(model,'listening');
 const port=await unusedPort(address),origin=`http://${address}:${port}`;
@@ -58,10 +63,10 @@ const env={PATH:process.env.PATH,HOME:process.env.HOME,...(process.env.JAVA_HOME
 const start=async()=>{server=await startPreview(process.execPath,[launcher,home,join(root,'samples'),nic,checksum],env,origin,join(root,'server.log'));};
 
 async function command(session,verb,action) {
-  current=session.name+':'+verb;
-  const response=session.page.waitForResponse(r=>r.url()===origin+'/api/campaign'
-    && (r.request().postDataJSON().verb ?? 'RESUME')===verb);
-  await action();const reply=await response,body=await reply.json();
+  current=session.name+':'+verb;console.log('STEP '+current);
+  const [reply]=await Promise.race([providerFailure,Promise.all([session.page.waitForResponse(r=>r.url()===origin+'/api/campaign'
+    && (r.request().postDataJSON().verb ?? 'RESUME')===verb),action()])]);
+  const body=await Promise.race([providerFailure,reply.json()]);
   assert.equal(reply.status(),200,JSON.stringify(body));assert.equal(body.status,200,JSON.stringify(body));
   await session.page.locator('#stage[aria-busy="false"]').waitFor();
   session.view=body.view;session.gameId=body.gameId;
@@ -76,14 +81,14 @@ async function fresh(spec,locale) {
   const context=await browser.newContext({viewport,isMobile:true,hasTouch:true});
   const page=await context.newPage();page.setDefaultTimeout(30000);
   const session={spec,locale,viewport,context,page,t:words[locale],name:spec.id+'-'+locale,commands:[],errors:[]};
-  page.on('pageerror',error=>session.errors.push(error.message));
+  page.on('pageerror',error=>session.errors.push(error.message));sessions.push(session);
   await command(session,'RESUME',()=>page.goto(origin+'/'));
   if(locale==='EN') await page.locator('#lang').click();
-  await page.locator('[name=premise]').fill('Фиктивная проверка заговора: город на спине кита');
-  await manualRoster(page,locale,[{seat:'p1',character:'Фиктивный испытатель '+spec.id,basis:spec.basis}]);
-  await command(session,'CREATE',()=>createWorldButton(page,locale).click());
+  localeForModel=locale;current=session.name+':WORLD';
+  const {submit}=await chooseEndingHeroes(page,locale,['p1'],[locale==='RU'?'Испытатель':'Tester'],async()=>{},[spec.basis]);
+  await command(session,'CREATE',()=>submit.click());
   await command(session,'ACCEPT',()=>button(session,'accept').click());
-  sessions.push(session);return session;
+  return session;
 }
 
 async function sheet(session) {
@@ -105,11 +110,22 @@ async function sheet(session) {
   await button(session,'review').click();
   await command(session,'SPEAK',()=>button(session,'confirm').click());
   assert.equal(session.view.activity.kind,'DUEL');
-  await page.locator('[name=speed]').selectOption('30');
+  const speed=page.locator('[name=speed]');
+  if(await speed.count())await speed.selectOption('30');
+  else assert.notEqual(speciesBaseSpeed(session.view.company.heroes.find(hero=>hero.seat===session.view.seat)),null,'Current species exposes its automatic Speed');
   await command(session,'CONFIRM',()=>button(session,'confirmActivity').click());
   if(session.view.battle.next==='npc') await choose(session,'NPC_STEP');
   assert.equal(session.view.battle.next,'p1');
   assert.ok(session.view.battle.members,'Selected spells must use the shared battle');
+  if(spec.touch) {
+    // Walk through the normal controls; never alter encounter geometry or the random source.
+    for(let step=0;!session.view.battle.legal.some(order=>order.startsWith(spec.action+':'));step++) {
+      assert.ok(step<6,'Touch target must be reachable within ordinary movement');
+      assert.ok(session.view.battle.legal.includes('APPROACH'),'Touch is unavailable outside legal reach');
+      await choose(session,'APPROACH');
+    }
+    assert.ok(session.view.battle.distance<=5,'Shocking Grasp requires touch reach');
+  }
 }
 
 async function snapshot(session,suffix) {
@@ -134,6 +150,11 @@ function resultRules(session,before) {
   assert.ok(battle.dice.length>=1 && battle.dice[0]<=20);
   assert.ok(Number.isInteger(battle.damage)&&battle.damage>=0&&battle.damage<=spec.die*2);
   assert.equal(battle.hit,battle.damage>0);
+  if(spec.rider) {
+    if(battle.hit && !battle.ended) {
+      assert.deepEqual(battle.spellRiders,[{source:'p1',target:'resident:opening',spell:'spell:'+spec.id}]);
+    } else assert.equal(battle.spellRiders,undefined,'A miss or ended battle exposes no active effect');
+  }
 }
 
 function sacredRules({view}) {
@@ -153,7 +174,7 @@ async function cast(session) {
   const orders=before.battle.legal.filter(order=>order.startsWith(spec.action+':'));
   assert.equal(orders.length,1);
   const target=before.battle.members.find(member=>member.id===orders[0].slice(spec.action.length+1));
-  const control=page.getByRole('button',{name:new RegExp('^'+t[spec.action])});
+  const control=page.locator('[data-spell='+spec.action+']');
   assert.equal(await control.count(),1);assert.ok((await control.textContent()).includes(t.target+': '+target.name));
   await control.scrollIntoViewIfNeeded();
   assert.ok(await control.evaluate(node=>{const r=node.getBoundingClientRect();return r.height>=48
@@ -162,15 +183,23 @@ async function cast(session) {
   const reply=await command(session,'BATTLE',()=>control.click());
   resultRules(session,before);assert.equal(calls,callsBefore,'Explicit casting needs no model judgement');
   await save(session.name+'-result.json',reply);session.result=structuredClone(reply);
+  let visibleRider=false;
+  if(session.view.battle.spellRiders?.length) {
+    const summary=page.getByText(t.spellRiders,{exact:true});await summary.click();
+    const detail=summary.locator('..');
+    assert.ok((await detail.innerText()).includes(t[spec.action+'Rider']));
+    assert.ok((await detail.innerText()).includes(target.name));
+    visibleRider=true;
+  }
   const shown=await snapshot(session,'result');assert.ok(shown.labels.includes(t.damage));
   if(spec.action==='SACRED_FLAME') assert.ok(shown.labels.includes(t.spellSave));
   const resumed=await command(session,'RESUME',()=>page.reload());
   assert.deepEqual(resumed,reply,'Reload must preserve the exact result without rerolling');
   assert.equal(calls,callsBefore);await snapshot(session,'reload');assert.deepEqual(session.errors,[]);
   results.push({name:session.name,locale:session.locale,spell:spec.id,viewport:session.viewport,
-    commands:session.commands,result:battleSummary(session.view.battle),reload:true,slotsUnchanged:true,errors:session.errors});
+    commands:session.commands,result:battleSummary(session.view.battle),reload:true,slotsUnchanged:true,...(spec.rider?{visibleRider,riderObservation:!session.view.battle.hit?'miss':session.view.battle.ended?'battle-ended':'active'}:{}),errors:session.errors});
 }
-function battleSummary(battle) {return {hit:battle.hit,damage:battle.damage,dice:battle.dice,spellSave:battle.spellSave??null};}
+function battleSummary(battle) {return {hit:battle.hit,damage:battle.damage,dice:battle.dice,spellSave:battle.spellSave??null,...(battle.spellRiders?{spellRiders:battle.spellRiders}:{})};}
 
 async function artifactIdentity() {
   const paths=['bin/server-app',...(await readdir(join(home,'lib'))).filter(name=>name.endsWith('.jar')).map(name=>'lib/'+name)];
@@ -208,8 +237,13 @@ try {
   assert.deepEqual(providerErrors,[]);
   assert.deepEqual(await artifactIdentity(),artifacts,'Distribution and browser sources must remain unchanged during proof');
   await save('result.json',{status:'PASS',boundary:'Production browser + real HTTP/JVM/SQLite; SCRIPTED player and provider',
-    cases:results,modelCalls:calls,serverRestart:true,physicalPhone:false,liveAi:false,humanAcceptance:false});
+    cases:results,modelCalls:calls,serverRestart:true,riderCasesVisible:results.filter(result=>result.visibleRider).length,physicalPhone:false,liveAi:false,humanAcceptance:false});
 } catch(error) {
+  const page=sessions.at(-1)?.page;
   await save('failure.json',{current,error:error.message,stack:error.stack,completed:results,providerErrors,lastView:sessions.at(-1)?.view});
+  if(page && !page.isClosed()) {
+    await writeFile(join(root,'failure-page.html'),await page.content(),{mode:0o600,flag:'wx'});
+    await page.screenshot({path:join(root,'failure-page.png'),fullPage:true,timeout:10000}).catch(failure=>console.error('DIAGNOSTIC_SCREENSHOT '+failure.message));
+  }
   console.error(current,error);process.exitCode=1;
 } finally {await browser?.close();await stopPreview(server);await new Promise(resolve=>model.close(resolve));}

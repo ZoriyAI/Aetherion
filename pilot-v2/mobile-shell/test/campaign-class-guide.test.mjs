@@ -12,8 +12,8 @@ const spells = {
   CLERIC:['sacred-flame','healing-word','cure-wounds'],
   DRUID:['poison-spray','healing-word','cure-wounds'], FIGHTER:[], MONK:[],
   PALADIN:['cure-wounds'], RANGER:['cure-wounds'], ROGUE:[],
-  SORCERER:['fire-bolt','poison-spray','magic-missile'],
-  WARLOCK:['eldritch-blast','poison-spray','hellish-rebuke'], WIZARD:['fire-bolt','poison-spray','magic-missile'],
+  SORCERER:['fire-bolt','ray-of-frost','shocking-grasp','poison-spray','magic-missile'],
+  WARLOCK:['eldritch-blast','poison-spray','hellish-rebuke'], WIZARD:['fire-bolt','ray-of-frost','shocking-grasp','poison-spray','magic-missile'],
 };
 const features = {BARBARIAN:'RAGE',BARD:'BARDIC_INSPIRATION',FIGHTER:'SECOND_WIND',PALADIN:'LAY_ON_HANDS',ROGUE:'SNEAK_ATTACK'};
 
@@ -30,7 +30,7 @@ for (const locale of ['RU','EN']) for (const basis of classes) {
       assert.doesNotMatch(guide[field],locale==='RU' ? /[a-z]|\b(?:ты|тебе|тебя|твой|твоя)\b/iu : /[а-яё]/iu);
       assert.notEqual(guide[field],classGuide(basis,locale==='RU'?'EN':'RU')[field]);
     }
-    assert.ok(guide.terms.length >= 3 && guide.terms.length <= 5);
+    assert.ok(guide.terms.length >= 3 && guide.terms.length <= Math.max(5,spells[basis].length + 2));
     assert.equal(new Set(guide.terms).size,guide.terms.length);
     for (const key of guide.terms) {
       assert.ok(Object.hasOwn(dictionary,key),'missing vocabulary key: '+key);

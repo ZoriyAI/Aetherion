@@ -11,8 +11,9 @@ import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact,personLabel} from './campaign-forms.mjs';
 import {spellHandsWarning} from './campaign-gear.mjs';
-import {spellSaveResult,rebukePresentation} from './campaign-check-display.mjs';
-const targetedSpells = ['HEALING_WORD','FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'];
+import {spellSaveResult,rebukePresentation,spellRiders} from './campaign-check-display.mjs';
+import {targetedSpellIds,targetedCantrips} from './campaign-spellwords.mjs';
+const targetedSpells = Object.keys(targetedSpellIds);
 function encounterPerson(view, encounter) {
   if (encounter.person != null) return encounter.person;
   if (view.people?.length > 1) throw Error('INVALID_RESPONSE');
@@ -132,7 +133,7 @@ export function battle(parent, env) {
       if (member.down) add(row,'p',t('residentDown'));
     }
   }
-  masteryEffects(parent,combat,env);
+  masteryEffects(parent,combat,env); spellRiders(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
     if (combat.rebuke) return;
@@ -225,7 +226,7 @@ function spellHelp(parent,{client,add,t}) {
     if (action === 'HEALING_WORD' && client.view.battle.legal.some(order => /^HEALING_WORD:[2-9]:/.test(order))) continue;
     if (!client.view.battle.legal.some(order => order.startsWith(action + ':'))) continue;
     add(parent,'p',t(action === 'ELDRITCH_BLAST' && client.view.battle.spellBeamsRemaining ? 'eldritchContinuationCost' : action === 'HEALING_WORD' && client.view.battle.legal.some(order => /^HEALING_WORD:[2-9]:/.test(order)) ? 'healingWordSlotCost' : action + 'Cost')).id = action + '-cost';
-    add(parent,'p',t(action + (client.view.growth?.level >= 5 && ['FIRE_BOLT','ELDRITCH_BLAST','POISON_SPRAY','SACRED_FLAME'].includes(action) ? 'HelpFifth' : 'Help'))).id = action + '-help';
+    add(parent,'p',t(action + (client.view.growth?.level >= 5 && targetedCantrips.includes(action) ? 'HelpFifth' : 'Help'))).id = action + '-help';
   }
   if (client.view.battle.legal.includes('HEALING_WORD:' + client.view.seat) && fullHp(client.view)) {
     add(parent,'p',t('healingWordFullHp'),'hint').id = 'healing-word-full-hp';

@@ -1,3 +1,13 @@
+// Presentation identities for server-offered targeted spells; Kotlin owns availability and effects.
+export const targetedSpellIds = Object.freeze({
+  HEALING_WORD:'spell:healing-word', FIRE_BOLT:'spell:fire-bolt',
+  RAY_OF_FROST:'spell:ray-of-frost', SHOCKING_GRASP:'spell:shocking-grasp',
+  ELDRITCH_BLAST:'spell:eldritch-blast', POISON_SPRAY:'spell:poison-spray', SACRED_FLAME:'spell:sacred-flame',
+});
+export const spellRiderActions = Object.freeze({
+  [targetedSpellIds.RAY_OF_FROST]:'RAY_OF_FROST', [targetedSpellIds.SHOCKING_GRASP]:'SHOCKING_GRASP',
+});
+export const targetedCantrips = Object.freeze(Object.keys(targetedSpellIds).filter(action => action !== 'HEALING_WORD'));
 const ruHealingCost = '1 бонусное действие + 1 ячейка заклинания 1-го круга. Нужна речь; свободная рука не требуется.';
 const enHealingCost = '1 Bonus Action + 1 level-1 spell slot. Speech is required; no free hand is needed.';
 const ruCantripCost = '1 действие. Ячейка не расходуется. Нужны речь и свободная рука.';
@@ -6,12 +16,17 @@ const ruRebukeCost = '1 реакция + 1 доступная ячейка до�
 const enRebukeCost = '1 Reaction + 1 available Pact Magic slot. Speech and a free hand are required. Declining spends neither the Reaction nor the slot.';
 export const spellWords = {
   RU: {
+    spellRiders:'Действующие эффекты заклинаний',
+    RAY_OF_FROSTRider:'Скорость цели уменьшена на 10 футов до начала следующего хода заклинателя.',
+    SHOCKING_GRASPRider:'Цель не может совершать провоцированные атаки до начала своего следующего хода. Другие реакции доступны.',
     referenceCards:'Справка по оружию и заклинаниям',
     referenceHelp:'Описания из каталога открытых правил 2024 года. Чтение не тратит ресурсы. В игре пока доступны не все возможности из описаний.',
     spells:'Заклинания (необязательно)', selectedSpells:'Выбранные заклинания',
     spellChoiceHelp:'Отметьте заклинания для своего героя и подтвердите лист. Выбор здесь не сотворяет заклинание и не расходует ресурсы.',
     'spell:healing-word':'Лечащее слово', HEALING_WORD:'Лечащее слово',
     'spell:fire-bolt':'Огненный снаряд', FIRE_BOLT:'Огненный снаряд',
+    'spell:ray-of-frost':'Луч холода', RAY_OF_FROST:'Луч холода',
+    'spell:shocking-grasp':'Электрошок', SHOCKING_GRASP:'Электрошок',
     'spell:eldritch-blast':'Потусторонний разряд', ELDRITCH_BLAST:'Потусторонний разряд',
     'spell:poison-spray':'Ядовитые брызги', POISON_SPRAY:'Ядовитые брызги',
     'spell:sacred-flame':'Священное пламя', SACRED_FLAME:'Священное пламя',
@@ -20,9 +35,13 @@ export const spellWords = {
     HELLISH_REBUKEHelp:'Подготовьте заклинание заранее. Когда видимое существо в пределах 60 футов наносит вам урон, можно ответить реакцией. Цель — именно причинившее урон существо. Оно делает спасбросок Ловкости: при провале получает 2к10 урона огнём из ячейки 1-го круга или 3к10 из ячейки 2-го круга, или 4к10 из ячейки 3-го круга, при успехе — половину. Полученный вами урон не отменяется. На 1-м уровне у колдуна 1 ячейка договора, на 2-м — две 1-го круга, на 3-м — две 2-го круга, на 5-м — две 3-го круга; короткий или долгий отдых возвращает их. За один ход можно потратить только одну ячейку заклинания. Нажатие подтверждает расход; отказ сохраняет ресурсы.',
     'spell:healing-wordCost':ruHealingCost, HEALING_WORDCost:ruHealingCost,
     'spell:fire-boltCost':ruCantripCost, FIRE_BOLTCost:ruCantripCost,
+    'spell:ray-of-frostCost':ruCantripCost, RAY_OF_FROSTCost:ruCantripCost,
+    'spell:shocking-graspCost':ruCantripCost, SHOCKING_GRASPCost:ruCantripCost,
     'spell:eldritch-blastCost':ruCantripCost, ELDRITCH_BLASTCost:ruCantripCost,
     'spell:poison-sprayCost':ruCantripCost, POISON_SPRAYCost:ruCantripCost,
     'spell:sacred-flameCost':ruCantripCost, SACRED_FLAMECost:ruCantripCost,
+    RAY_OF_FROSTHelp:'Противник в пределах 60 футов. Дальняя атака заклинанием. При попадании 1к8 урона холодом, а Скорость цели уменьшается на 10 футов до начала вашего следующего хода. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
+    SHOCKING_GRASPHelp:'Касание противника в пределах 5 футов. Рукопашная атака заклинанием. При попадании 1к8 урона электричеством; цель не может совершать провоцированные атаки до начала своего следующего хода. Другие реакции доступны. Металлический доспех не даёт преимущества. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
     ELDRITCH_BLASTHelp:'Противник в пределах 120 футов. Дальняя атака заклинанием. При попадании 1к10 силового урона. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
     POISON_SPRAYHelp:'Противник в пределах 30 футов. Дальняя атака заклинанием. При попадании 1к12 урона ядом. Если в пределах 5 футов вас видит дееспособный враг, бросайте с помехой. Нажмите кнопку с выбранной целью, чтобы совершить атаку.',
     SACRED_FLAMEHelp:'Вы должны видеть противника в пределах 60 футов. Цель делает спасбросок Ловкости. Сложность равна 8 + бонус владения + модификатор Мудрости. При провале цель получает 1к8 урона излучением, при успехе урона нет. Частичное укрытие не помогает, полное блокирует заговор. Нажатие на цель применит заговор.',
@@ -32,12 +51,17 @@ export const spellWords = {
     healingWordFullHp:'У вашего героя полные хиты: лечение себя восстановит 0 хитов. Бонусное действие и ячейка всё равно потратятся. Применяйте, только если это ваш выбор.',
   },
   EN: {
+    spellRiders:'Active spell effects',
+    RAY_OF_FROSTRider:'The target’s Speed is reduced by 10 feet until the start of the caster’s next turn.',
+    SHOCKING_GRASPRider:'The target cannot make Opportunity Attacks until the start of its next turn. Other Reactions remain available.',
     referenceCards:'Weapon and spell reference',
     referenceHelp:'Descriptions from the SRD 2024 catalog. Reading costs no resources. Some options described here are not yet playable.',
     spells:'Spells (optional)', selectedSpells:'Selected spells',
     spellChoiceHelp:'Select spells for your own hero and confirm the sheet. Choosing here does not cast a spell or spend resources.',
     'spell:healing-word':'Healing Word', HEALING_WORD:'Healing Word',
     'spell:fire-bolt':'Fire Bolt', FIRE_BOLT:'Fire Bolt',
+    'spell:ray-of-frost':'Ray of Frost', RAY_OF_FROST:'Ray of Frost',
+    'spell:shocking-grasp':'Shocking Grasp', SHOCKING_GRASP:'Shocking Grasp',
     'spell:eldritch-blast':'Eldritch Blast', ELDRITCH_BLAST:'Eldritch Blast',
     'spell:poison-spray':'Poison Spray', POISON_SPRAY:'Poison Spray',
     'spell:sacred-flame':'Sacred Flame', SACRED_FLAME:'Sacred Flame',
@@ -46,9 +70,13 @@ export const spellWords = {
     HELLISH_REBUKEHelp:'Prepare this spell beforehand. When a visible creature within 60 feet damages you, you may respond with a Reaction. The target is the creature that dealt that damage. It makes a Dexterity saving throw, taking 2d10 Fire damage from a level-1 slot or 3d10 from a level-2 slot or 4d10 from a level-3 slot on a failure or half as much on a success. This does not undo the damage you took. A level-1 Warlock has 1 Pact Magic slot and a level-2 Warlock has two level-1 slots, and a level-3 Warlock has two level-2 slots, and a level-5 Warlock has two level-3 slots; a Short or Long Rest restores them. Only one spell slot may be spent on a turn. Confirming spends the resources; declining preserves them.',
     'spell:healing-wordCost':enHealingCost, HEALING_WORDCost:enHealingCost,
     'spell:fire-boltCost':enCantripCost, FIRE_BOLTCost:enCantripCost,
+    'spell:ray-of-frostCost':enCantripCost, RAY_OF_FROSTCost:enCantripCost,
+    'spell:shocking-graspCost':enCantripCost, SHOCKING_GRASPCost:enCantripCost,
     'spell:eldritch-blastCost':enCantripCost, ELDRITCH_BLASTCost:enCantripCost,
     'spell:poison-sprayCost':enCantripCost, POISON_SPRAYCost:enCantripCost,
     'spell:sacred-flameCost':enCantripCost, SACRED_FLAMECost:enCantripCost,
+    RAY_OF_FROSTHelp:'A known foe within 60 feet. Ranged spell attack: 1d8 Cold damage on a hit, and the target’s Speed is reduced by 10 feet until the start of your next turn. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
+    SHOCKING_GRASPHelp:'Touch a foe within 5 feet. Melee spell attack: 1d8 Lightning damage on a hit. The target cannot make Opportunity Attacks until the start of its next turn; other Reactions remain available. Metal armor grants no Advantage. Press the button with your chosen target to attack.',
     ELDRITCH_BLASTHelp:'A known creature on the opposing side within 120 feet. A ranged spell attack deals 1d10 Force damage on a hit. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
     POISON_SPRAYHelp:'A known creature on the opposing side within 30 feet. A ranged spell attack deals 1d12 Poison damage on a hit. A capable enemy that can see you within 5 feet imposes Disadvantage. Press the button with your chosen target to attack.',
     SACRED_FLAMEHelp:'A visible creature on the opposing side within 60 feet. The target makes a Dexterity saving throw against 8 + your Proficiency Bonus + your Wisdom modifier. The target takes 1d8 Radiant damage on a failed save and none on a success. Half Cover and Three-Quarters Cover give no benefit. Total Cover blocks the spell. Tap the target to cast.',

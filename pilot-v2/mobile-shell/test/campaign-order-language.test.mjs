@@ -57,7 +57,7 @@ test('a target prompt requires the exact current target of a legal action',()=>{
 test('all active duel, group and targeted prompts survive a RU/EN round trip without reinterpreting names',()=>{
   const name='Ника $& {0}. Н.';
   const keys=Object.keys(words.RU).filter(key=>/^(duel|self|aim)Ask[A-Z]/u.test(key));
-  assert.equal(keys.length,53);
+  assert.equal(keys.length,55);
   for(const key of keys) {
     const [type,order]=key.split('Ask'),view=surgeView(type!=='duel');
     const target=type==='aim';

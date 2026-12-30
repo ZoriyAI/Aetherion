@@ -93,7 +93,13 @@ internal class CampaignCantripSessionTest : CampaignCantripFixture() {
                 ClassBasis.BARD -> setOf("spell:healing-word")
                 ClassBasis.CLERIC -> setOf("spell:healing-word", "spell:sacred-flame")
                 ClassBasis.DRUID -> setOf("spell:healing-word", "spell:poison-spray")
-                ClassBasis.SORCERER, ClassBasis.WIZARD -> setOf("spell:fire-bolt", "spell:poison-spray", "spell:magic-missile")
+                ClassBasis.SORCERER, ClassBasis.WIZARD -> setOf(
+                    "spell:fire-bolt",
+                    "spell:poison-spray",
+                    "spell:magic-missile",
+                    "spell:ray-of-frost",
+                    "spell:shocking-grasp",
+                )
                 ClassBasis.WARLOCK -> setOf("spell:eldritch-blast", "spell:poison-spray", "spell:hellish-rebuke")
                 else -> emptySet()
             }
