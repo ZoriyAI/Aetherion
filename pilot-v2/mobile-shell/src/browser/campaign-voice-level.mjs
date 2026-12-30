@@ -75,13 +75,17 @@ export function levelSpeechBuffer(buffer) {
   }
   const rms=speechRms(channels,buffer.sampleRate);
   if (!rms) return buffer; // Silence and a noise-only floor must never be amplified.
+  const original=channels.map(channel=>channel.slice());
   let spent=1,measured=rms;
   // Re-measure after compression: a single near-full-scale consonant must not
   // force the entire sentence to stay quiet. Bound total makeup gain to 12 dB.
   for (let pass=0;pass<4;pass++) {
     const boost=Math.min(amplitude(levelPolicy.maxBoostDb)/spent,amplitude(levelPolicy.targetRmsDb)/measured);
     spent*=boost;
-    limit(channels,buffer.sampleRate,boost);
+    // Re-render from the original PCM: limiting the previous pass compounds
+    // attenuation and spends the makeup budget recovering earlier envelopes.
+    channels.forEach((channel,index)=>channel.set(original[index]));
+    limit(channels,buffer.sampleRate,spent);
     measured=speechRms(channels,buffer.sampleRate);
   }
   const peak=reconstructedPeak(channels),ceiling=amplitude(levelPolicy.peakDb);

@@ -9,7 +9,8 @@ import com.fasterxml.jackson.databind.JsonNode
  * and persists identities. This object never counts heroes or assigns mechanics from occupations.
  */
 internal object LocalOpeningRosterStory {
-    val fields = listOf("explicitCount", "countText", "residents")
+    // A constrained decoder emits fields in order. Count after enumerating all groups, not the first numeral.
+    val fields = listOf("countText", "residents", "explicitCount")
 
     fun fields(data: JsonNode) = if (data.has("existingPeople")) listOf("keepExisting") + fields else fields
 

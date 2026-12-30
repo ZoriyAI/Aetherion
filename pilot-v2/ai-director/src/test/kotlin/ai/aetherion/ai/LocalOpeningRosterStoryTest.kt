@@ -30,7 +30,7 @@ internal class LocalOpeningRosterStoryTest : ResidentRolesRequestFixture() {
         val response = """{"explicitCount":null,"countText":null,"residents":[]}"""
         val captured = request(StoryRole.ARCHITECT, context, response)
         val shape = schema(captured)
-        assertEquals(LocalOpeningRosterStory.fields, shape["required"].map { it.asText() })
+        assertEquals(listOf("countText", "residents", "explicitCount"), shape["required"].map { it.asText() })
         assertEquals(LocalOpeningRosterStory.fields, shape["properties"].fieldNames().asSequence().toList())
         assertFalse(shape["additionalProperties"].asBoolean())
         assertFalse(shape.at("/properties/residents/items/additionalProperties").asBoolean())

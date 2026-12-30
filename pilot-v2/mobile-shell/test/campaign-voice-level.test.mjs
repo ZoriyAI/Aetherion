@@ -49,6 +49,16 @@ test('lookahead changes gain smoothly before an isolated peak and recovers after
   assert.ok(jump<0.01,`gain jump ${jump}`);
 });
 
+test('makeup preserves a useful speech bed between recurring loud consonants',()=>{
+  const data=tone(0.1);
+  for (let i=1000;i<data.length;i+=1000) data[i]=0.95;
+  levelSpeechBuffer(buffer([data]));
+  // A sustained voiced bed with brief peaks must retain at least -16 dB RMS.
+  // Re-limiting already compressed PCM compounds attenuation below that floor.
+  assert.ok(rms(data)>=10**(-16/20),`speech bed RMS ${20*Math.log10(rms(data))} dB`);
+  assert.ok(peak(data)<=10**(-1.49/20));
+});
+
 test('invalid samples and metadata fail explicitly instead of reaching the speaker',()=>{
   for (const audio of [null,buffer([new Float32Array([NaN])]),buffer([new Float32Array([Infinity])]),
     buffer([tone(0.1)],0),buffer([])]) {

@@ -69,6 +69,9 @@ def check(people, roots, names):
 def exercise(table, key, premise, roles, names):
     heroes = [dict(seat="p1", character="Ари", basis="BARD", skin=None),
               dict(seat="p2", character="Рун", basis="WIZARD", skin=None)]
+    if key == "groups":
+        heroes = [dict(seat=f"p{i}", character=name, basis=basis, skin=None)
+                  for i, (name, basis) in enumerate(zip(["Таисия", "Мирон", "Нина"], ["BARBARIAN", "ROGUE", "WIZARD"]), 1)]
     initial = table.send("CREATE", starter="p1", heroes=heroes, premise=premise)
     check(initial, roles, names)
     if key == "partial":
@@ -92,6 +95,8 @@ WEATHER = {
     "en": "Change the weather only. It is a foggy evening. Keep the same residents, names and occupations in the same order.",
 }
 CASES = [
+    ("groups", "Наш мир — город воздушных пристаней над долиной. На утреннем рынке трое героев видят двух "
+     "канатчиков и стеклодува. Почему сегодня не взлетели корабли?", ["канат", "канат", "стекло"], []),
     ("air", "Город воздушных пристаней над долиной. На утреннем рынке сейчас ровно трое местных жителей — "
      "два канатчика и один стеклодув. Грузовой подъёмник застрял между ярусами.", ["канат", "канат", "стекло"], []),
     ("reef", "Поселение стоит на коралловых террасах, а тропы исчезают с приливом. В начальной сцене на сигнальной "
