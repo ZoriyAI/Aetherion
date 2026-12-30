@@ -11,6 +11,10 @@ import com.fasterxml.jackson.databind.JsonNode
 internal class LocalStoryRequest(role: StoryRole, val data: JsonNode) {
     private val openingRoster = LocalOpeningRosterStory.enabled(role, data)
     val readTimeout = if (openingRoster) 8000 else 240000
+
+    /** Short extraction keeps its active inference limit even when the local service has to restart. */
+    fun budget(started: Long) = LocalModelBudget(readTimeout, started, separateReadiness = openingRoster)
+
     val temperature = when {
         openingRoster || role.evidenceOnly || role == StoryRole.ACTIVITY -> 0.0
         role == StoryRole.ARCHITECT &&

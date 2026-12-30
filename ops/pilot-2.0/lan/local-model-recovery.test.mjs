@@ -24,7 +24,7 @@ test('enabled recovery resumes the interrupted hero POST without repeating a com
     heroes++;bodies.push(init.body);return heroes===1?new Response(null,{status:503}):finish(proposal());
   },{AETHERION_MODEL_RECOVERY_MS:'1000'},()=>({identity:'A performer who inspires companions.',play:'Perform and help.',terms:[]}));
   assert.equal((await run(token,payload,new AbortController().signal)).mode,'model');
-  assert.equal(societies,1);assert.equal(heroes,2);assert.equal(probes,1);assert.equal(bodies[0],bodies[1]);
+  assert.equal(societies,1);assert.equal(heroes,2);assert.equal(probes,2);assert.equal(bodies[0],bodies[1]);
 });
 
 test('transport recovery does not double the semantic correction dispatch callback',async()=>{
@@ -71,7 +71,7 @@ for(const status of [500,502,503,504])test('one transport recovery for POST stat
     return requests.length===1?new Response(null,{status}):Response.json({ready:true});
   });
   assert.deepEqual(await recovery.post(config,init(signal),r=>read(r,signal)),{ready:true});
-  assert.equal(requests.length,3);assert.equal(requests[0].body,requests[2].body);
+  assert.equal(requests.length,4);assert.equal(requests[0].body,requests[3].body);
   assert.equal(requests[1].url,'http://127.0.0.1:32123/v1/models');
   assert.equal(requests[1].headers.authorization,'Bearer test-key');
   assert.equal(requests[1].body,undefined);assert.equal(requests[1].redirect,'error');
@@ -118,7 +118,7 @@ test('one recovery budget is shared across every local request in the preparatio
   });
   await recovery.post(config,init(signal),r=>read(r,signal));
   await assert.rejects(recovery.post(config,init(signal),r=>read(r,signal)));
-  assert.equal(posts,3);assert.equal(probes,1);
+  assert.equal(posts,3);assert.equal(probes,2);
 });
 
 test('second interrupted POST terminates without another readiness loop',async()=>{
@@ -128,7 +128,7 @@ test('second interrupted POST terminates without another readiness loop',async()
     posts++;return new Response(null,{status:503});
   });
   await assert.rejects(recovery.post(config,init(signal),r=>read(r,signal)));
-  assert.equal(posts,2);assert.equal(probes,1);
+  assert.equal(posts,2);assert.equal(probes,2);
 });
 
 for(const result of [()=>Response.json({data:[{id:'wrong-model'}]}),()=>Response.json({data:[]})])
@@ -158,7 +158,46 @@ test('readiness may pass through transient failure and another model before the 
     }
     return ++posts===1?new Response(null,{status:503}):Response.json({ready:true});
   });
-  await recovery.post(config,init(signal),r=>read(r,signal));assert.equal(posts,2);assert.equal(probes,3);
+  await recovery.post(config,init(signal),r=>read(r,signal));assert.equal(posts,2);assert.equal(probes,4);
+});
+
+test('stale exact readiness followed by unavailable must recover through two fresh exact probes',async()=>{
+  let posts=0,probes=0;const signal=new AbortController().signal,events=[];
+  const recovery=make(async(_url,options)=>{
+    events.push(options.method);
+    if(options.method==='GET') {
+      probes++;
+      return probes===2?new Response(null,{status:503}):Response.json({data:[{id:model}]});
+    }
+    return ++posts===1?new Response(null,{status:503}):Response.json({ready:true});
+  });
+  assert.deepEqual(await recovery.post(config,init(signal),r=>read(r,signal)),{ready:true});
+  assert.equal(posts,2);assert.equal(probes,4);
+  assert.deepEqual(events,['POST','GET','GET','GET','GET','POST']);
+});
+
+test('caller cancellation during confirmation delay prevents the second probe and POST replay',async()=>{
+  let posts=0,probes=0;const controller=new AbortController(),reason=new DOMException('test cancellation','AbortError');
+  const recovery=make(async(_url,options)=>{
+    if(options.method==='GET') {
+      probes++;setTimeout(()=>controller.abort(reason),5);return Response.json({data:[{id:model}]});
+    }
+    posts++;return new Response(null,{status:503});
+  });
+  await assert.rejects(recovery.post(config,init(controller.signal),r=>read(r,controller.signal)),error=>error===reason);
+  assert.equal(posts,1);assert.equal(probes,1);
+});
+
+test('confirmation shares the original recovery budget instead of starting a new window',async()=>{
+  let posts=0,probes=0;const signal=new AbortController().signal;
+  const recovery=make(async(_url,options)=>{
+    if(options.method==='GET') {
+      probes++;await new Promise(resolve=>setTimeout(resolve,65));return Response.json({data:[{id:model}]});
+    }
+    posts++;return new Response(null,{status:503});
+  },'80');
+  await assert.rejects(recovery.post(config,init(signal),r=>read(r,signal)),{name:'TimeoutError'});
+  assert.equal(posts,1);assert.equal(probes,1);
 });
 
 test('caller cancellation during readiness prevents retry even if GET ignores AbortSignal',async()=>{
@@ -207,7 +246,7 @@ test('a confirmed socket break while reading the POST body may recover once',asy
     return Response.json({ready:true});
   });
   assert.deepEqual(await recovery.post(config,init(signal),r=>read(r,signal)),{ready:true});
-  assert.equal(posts,2);assert.equal(probes,1);assert.equal(broken.body.locked,false);
+  assert.equal(posts,2);assert.equal(probes,2);assert.equal(broken.body.locked,false);
 });
 
 test('another preparation gets its own single budget without sharing state between worlds',async()=>{
@@ -217,5 +256,5 @@ test('another preparation gets its own single budget without sharing state betwe
     return ++posts%2?new Response(null,{status:503}):finish(proposal());
   },{AETHERION_MODEL_RECOVERY_MS:'1000'});
   for(let world=0;world<2;world++)assert.equal((await run(token,payload,new AbortController().signal)).mode,'model');
-  assert.equal(posts,4);assert.equal(probes,2);
+  assert.equal(posts,4);assert.equal(probes,4);
 });

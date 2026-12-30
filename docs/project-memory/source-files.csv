@@ -1126,7 +1126,9 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelFa
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelReadinessTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelRecoveryGuardTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelRecoveryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelRestartRaceTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalModelStub.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalRosterReadinessTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterActivitySchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterCheckSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест

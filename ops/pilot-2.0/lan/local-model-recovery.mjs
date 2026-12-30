@@ -83,6 +83,8 @@ async function ready(fetcher,{port,model},headers,signal,windowMs) {
   const expiry=new AbortController();
   const timer=setTimeout(()=>expiry.abort(new DOMException('MODEL_RECOVERY_TIMEOUT','TimeoutError')),windowMs);
   const bounded=AbortSignal.any([signal,expiry.signal]);
+  const confirmationMs=Math.min(1000,Math.max(1,windowMs/4));
+  let consecutiveReady=0;
   const authorization=headers.authorization;
   const probe={method:'GET',redirect:'error',signal:bounded,headers:{accept:'application/json',
     ...(authorization?{authorization}:{})}};
@@ -95,9 +97,13 @@ async function ready(fetcher,{port,model},headers,signal,windowMs) {
         const data=result.value?.data;
         if(!Array.isArray(data) || data.length>128 || data.some(item=>typeof item?.id!=='string' || item.id.length>180))
           throw operatorError(503,'INVALID_DATA');
-        if(data.some(item=>item.id===model))return;
-      } else if(!result.retryable)throw result.error;
-      await pause(250,undefined,{signal:bounded});
+        consecutiveReady=data.some(item=>item.id===model)?consecutiveReady+1:0;
+        if(consecutiveReady===2)return;
+      } else {
+        consecutiveReady=0;
+        if(!result.retryable)throw result.error;
+      }
+      await pause(consecutiveReady?confirmationMs:250,undefined,{signal:bounded});
     }
   } catch(error) {bounded.throwIfAborted();throw error;}
   finally {clearTimeout(timer);}

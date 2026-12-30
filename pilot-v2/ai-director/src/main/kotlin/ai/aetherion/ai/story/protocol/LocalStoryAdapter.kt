@@ -29,7 +29,7 @@ class LocalStoryAdapter(
         var recovery: LocalModelRecovery? = null
         return try {
             val payload = json.writeValueAsBytes(request(role, publicContext, settings))
-            val transport = LocalModelRecovery(address, model, authorization(), recoveryMs, LocalModelBudget(settings.readTimeout, started))
+            val transport = LocalModelRecovery(address, model, authorization(), recoveryMs, settings.budget(started))
             recovery = transport
             val data = transport.execute(payload)
             require(data.size in 1..65536)

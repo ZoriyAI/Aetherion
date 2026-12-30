@@ -45,10 +45,9 @@ internal class LocalModelRecovery(
 
     private fun restore(first: IOException, payload: ByteArray): ByteArray = try {
         report(ModelRecoveryEvent.WAITING)
-        if (!ready()) throw first
+        val retryBudget = ready() ?: throw first
         checkModelCancellation()
-        budget.remaining()
-        attempt(payload, retry = true).also { report(ModelRecoveryEvent.RECOVERED) }
+        attempt(payload, retryBudget).also { report(ModelRecoveryEvent.RECOVERED) }
     } catch (failure: IOException) {
         reportFailure(failure)
         throw failure
@@ -59,27 +58,29 @@ internal class LocalModelRecovery(
         report(if (cancelled) ModelRecoveryEvent.CANCELLED else ModelRecoveryEvent.UNAVAILABLE)
     }
 
-    private fun attempt(payload: ByteArray, retry: Boolean = false) =
-        LocalModelHttp.exchange(address, payload, authorization, budget.remaining()) {
-            if (retry) {
+    private fun attempt(payload: ByteArray, retryBudget: LocalModelBudget? = null) =
+        LocalModelHttp.exchange(address, payload, authorization, (retryBudget ?: budget).remaining()) {
+            if (retryBudget != null) {
                 retries = 1
                 report(ModelRecoveryEvent.RETRYING)
             }
         }
 
-    private fun ready(): Boolean {
-        val window = LocalModelBudget(minOf(recoveryMs, budget.remaining()))
-        return try {
-            waitForModel(window)
-        } catch (_: SocketTimeoutException) {
-            false
-        }
+    private fun ready(): LocalModelBudget? = try {
+        budget.afterReadiness(recoveryMs, ::waitForModel)
+    } catch (_: SocketTimeoutException) {
+        null
     }
 
+    /** A shutting-down provider may still advertise its identity once after cancelling a request. */
     private fun waitForModel(window: LocalModelBudget): Boolean {
+        val confirmationMs = (window.remaining() / 4).coerceIn(1, 1000)
+        var previousMatch = false
         while (window.remaining() > 0) {
-            if (probe(minOf(2000, window.remaining(), budget.remaining()))) return true
-            window.pause()
+            val matches = probe(minOf(2000, window.remaining()))
+            if (previousMatch && matches) return true
+            previousMatch = matches
+            window.pause(if (matches) confirmationMs else 250)
         }
         return false
     }

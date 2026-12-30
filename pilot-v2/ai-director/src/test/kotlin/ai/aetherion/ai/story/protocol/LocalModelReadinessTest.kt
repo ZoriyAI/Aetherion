@@ -25,7 +25,7 @@ class LocalModelReadinessTest {
         )
         try {
             policy.execute("private".toByteArray())
-            assertEquals(listOf("GET", "POST"), provider.get().requests.map { it.method })
+            assertEquals(listOf("GET", "GET", "POST"), provider.get().requests.map { it.method })
             assertEquals(1, policy.retries)
         } finally {
             provider.get()?.close()

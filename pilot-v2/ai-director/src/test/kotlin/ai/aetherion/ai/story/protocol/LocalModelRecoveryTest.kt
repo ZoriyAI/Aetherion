@@ -19,7 +19,7 @@ class LocalModelRecoveryTest {
                 val samples = mutableListOf<StoryMeasurement>()
                 val adapter = LocalStoryAdapter(stub.port, "stub", null, recoveryMs = 1000, measure = { samples += it })
                 assertEquals("private-reply", adapter.propose(role, "{}"))
-                assertEquals(listOf("POST", "GET", "POST"), stub.requests.map { it.method })
+                assertEquals(listOf("POST", "GET", "GET", "POST"), stub.requests.map { it.method })
                 assertArrayEquals(stub.requests.first().body, stub.requests.last().body)
                 assertEquals(2, samples.single().calls)
                 assertEquals(1, samples.single().transportRetries)
@@ -38,7 +38,7 @@ class LocalModelRecoveryTest {
             val adapter = LocalStoryAdapter(stub.port, "stub", key.toString(), recoveryMs = 1000, measure = {})
             assertEquals("private-reply", adapter.propose(StoryRole.GM, "{}"))
             assertTrue(stub.requests.all { it.authorization == "Bearer fixture-only-key" })
-            assertEquals(listOf("/v1/chat/completions", "/v1/models", "/v1/chat/completions"), stub.requests.map { it.path })
+            assertEquals(listOf("/v1/chat/completions", "/v1/models", "/v1/models", "/v1/chat/completions"), stub.requests.map { it.path })
         }
     }
 
@@ -49,7 +49,7 @@ class LocalModelRecoveryTest {
             val samples = mutableListOf<StoryMeasurement>()
             val adapter = LocalStoryAdapter(stub.port, "stub", null, recoveryMs = 1000, measure = { samples += it })
             assertThrows(IOException::class.java) { adapter.propose(StoryRole.ARCHITECT, "{}") }
-            assertEquals(listOf("POST", "GET", "POST"), stub.requests.map { it.method })
+            assertEquals(listOf("POST", "GET", "GET", "POST"), stub.requests.map { it.method })
             assertEquals(2, samples.single().calls)
             assertEquals(1, samples.single().transportRetries)
         }
@@ -70,7 +70,7 @@ class LocalModelRecoveryTest {
                 LocalStoryAdapter(stub.port, "stub", null, recoveryMs = 1000, measure = {
                 }).propose(StoryRole.GM, "{}"),
             )
-            assertEquals(listOf("POST", "GET", "POST"), stub.requests.map { it.method })
+            assertEquals(listOf("POST", "GET", "GET", "POST"), stub.requests.map { it.method })
         }
     }
 
@@ -81,7 +81,7 @@ class LocalModelRecoveryTest {
                 installRecovery(stub, status)
                 val adapter = LocalStoryAdapter(stub.port, "stub", null, recoveryMs = 1000, measure = {})
                 assertEquals("private-reply", adapter.propose(StoryRole.GM, "{}"))
-                assertEquals(listOf("POST", "GET", "POST"), stub.requests.map { it.method })
+                assertEquals(listOf("POST", "GET", "GET", "POST"), stub.requests.map { it.method })
             }
         }
     }
