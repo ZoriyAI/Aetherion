@@ -94,10 +94,14 @@ internal object OrToolsTermination {
         if (hasNoChildren(process)) return
         // Enumeration can be unsupported or denied. The direct child must still be stopped and reaped.
         try {
-            process.descendants().use { descendants -> descendants.forEach { it.destroyForcibly() } }
+            terminateTree(process)
         } catch (_: Exception) {
             reportFailure()
         }
+    }
+
+    private fun terminateTree(process: Process) {
+        process.descendants().use { descendants -> descendants.forEach { it.destroyForcibly() } }
     }
 
     /**
