@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import java.io.File
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -36,9 +37,10 @@ internal class OrToolsChild {
             throw failure.cause as? OrToolsFailure ?: OrToolsFailure(OrToolsIssue.PROCESS_FAILED)
         } finally {
             cancelled.set(true)
+            val cleanupUntil = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(150)
             task.cancel(true)
-            OrToolsTermination.stop(process.get())
-            OrToolsWorker.finish(worker)
+            OrToolsTermination.stop(process, cleanupUntil)
+            OrToolsWorker.finish(worker, cleanupUntil)
         }
     }
 
@@ -55,7 +57,7 @@ internal class OrToolsChild {
             if (child.waitFor() != 0) throw OrToolsFailure(OrToolsIssue.PROCESS_FAILED)
             return output
         } finally {
-            OrToolsTermination.stop(child)
+            OrToolsTermination.stop(process)
         }
     }
 }
@@ -65,13 +67,19 @@ internal class OrToolsChild {
  * subprocesses; descendants are also terminated to contain an incorrectly configured interpreter.
  */
 internal object OrToolsTermination {
-    fun stop(process: Process?) {
-        if (process == null) return
+    /**
+     * The worker and cancelling caller race for one handle. An empty slot before launch is left
+     * available to the late worker. Never walk the host process tree for a reaped child.
+     */
+    fun stop(slot: AtomicReference<Process?>, until: Long = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(150)) {
+        val process = slot.getAndSet(null) ?: return
+        if (!process.isAlive) return
         val interrupted = Thread.interrupted()
         try {
             stopDescendants(process)
             if (process.isAlive) process.destroyForcibly()
-            if (!process.waitFor(100, TimeUnit.MILLISECONDS)) reportFailure()
+            val left = (until - System.nanoTime()).coerceAtLeast(0)
+            if (!process.waitFor(left, TimeUnit.NANOSECONDS)) reportFailure()
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             reportFailure()
@@ -83,7 +91,20 @@ internal object OrToolsTermination {
     }
 
     private fun stopDescendants(process: Process) {
+        if (hasNoChildren(process)) return
         process.descendants().use { descendants -> descendants.forEach { it.destroyForcibly() } }
+    }
+
+    /**
+     * On Linux the JDK enumerates all host PIDs for descendants(). The numeric solver normally has
+     * none. Inspect each task of this child only, then use the portable traversal on any positive or
+     * inconclusive result (including hosts without procfs). Never store or emit process identities.
+     */
+    private fun hasNoChildren(process: Process): Boolean = try {
+        val tasks = File("/proc/${process.pid()}/task").listFiles()
+        !tasks.isNullOrEmpty() && tasks.all { task -> File(task, "children").inputStream().use { it.read() == -1 } }
+    } catch (_: Exception) {
+        false
     }
 
     private fun reportFailure() {

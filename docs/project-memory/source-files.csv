@@ -2388,6 +2388,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevWorldChoiceTes
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsChildTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsProcessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsProtocolTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsTerminationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsWorkerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/PortfolioPlannerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignActionMemoryTest.kt,Сервер кампаний и обработка игровых команд · тест

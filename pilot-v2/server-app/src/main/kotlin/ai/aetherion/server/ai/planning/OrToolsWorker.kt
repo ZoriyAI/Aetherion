@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import java.util.concurrent.TimeUnit
+
 /**
  * Exclusive process-wide admission for [OrToolsChild]. A cancelled Future can complete before
  * the OS has returned from launch. Only termination of the real worker frees admission. There
@@ -19,11 +21,11 @@ internal object OrToolsWorker {
         }
     }
 
-    /** Reserve the last 50 ms of cleanup for stream release after the child has been stopped. */
-    fun finish(worker: Thread) {
+    /** Share a single monotonic cleanup deadline with process termination, even on interrupted calls. */
+    fun finish(worker: Thread, until: Long) {
         val interrupted = Thread.interrupted()
         try {
-            worker.join(50)
+            TimeUnit.NANOSECONDS.timedJoin(worker, (until - System.nanoTime()).coerceAtLeast(0))
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         } finally {

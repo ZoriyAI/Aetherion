@@ -117,10 +117,33 @@ function jevMetric(line) {
 
 
 // The game never sends raw JVM diagnostics to the phone. An identical allowlist protects both launchers.
+// The JVM's fixed codes are the entire public vocabulary. Never forward arbitrary logger text.
+// Solver transport success alone cannot establish that Kotlin accepted an improved selection.
+function reportOptimizer(line,metrics) {
+  if (line.length>180) return;
+  const data=line.replace(/^(?:INFO|WARNING|SEVERE): /u,'');
+  const selection=/^component=optimizer scope=(?:ARCHITECT|CATALOG|GM|NARRATION) reason=(IMPROVED|UNCHANGED|INVALID|INVALID_BASELINE|BUSY_OR_CANCELLED|NO_SOLUTION_AVAILABLE|CANCELLED|CAPACITY|ADAPTER_FAILED) candidates=(0|[1-9]\d{0,8}) selected=(0|[1-9]\d?)$/u.exec(data);
+  if (selection) {
+    const [,reason,size,count]=selection;
+    if (Number(count)>Math.min(12,Number(size))) return;
+    if (reason==='IMPROVED' || reason==='UNCHANGED') {
+      if (metrics && Number(count)>0) operatorDiagnostic('INFO',data);
+    } else operatorDiagnostic(reason==='ADAPTER_FAILED'?'ERROR':'WARN',data);
+  } else if (data==='component=portfolio_solver stage=cleanup reason=CLEANUP_FAILED outcome=unavailable') {
+    operatorDiagnostic('ERROR',data);
+  } else if (data==='component=optimizer stage=CONFIG reason=INTERPRETER_UNAVAILABLE outcome=OFFLINE' ||
+    /^component=portfolio_solver stage=solve reason=(?:INVALID_INPUT|INVALID_PYTHON|RESOURCE_UNAVAILABLE|PROCESS_FAILED|BUSY|OUTPUT_LIMIT|DEADLINE|CANCELLED|INVALID_RESPONSE|UNKNOWN|FEASIBLE|INFEASIBLE|MODEL_INVALID|UNAVAILABLE|ERROR) outcome=unavailable$/u.test(data)) {
+    operatorDiagnostic('WARN',data);
+  }
+}
+
 export function reportCampaign(stderr, env) {
   const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
   for (const issue of recallDiagnostics(stderr)) operatorDiagnostic('WARN',issue);
-  for (const line of stderr.split(/\r?\n/u)) if (failure.test(line)) operatorDiagnostic('ERROR',line);
+  for (const line of stderr.split(/\r?\n/u)) {
+    if (failure.test(line)) operatorDiagnostic('ERROR',line);
+    else reportOptimizer(line,env.AETHERION_STORY_METRICS==='1');
+  }
   for (const sample of campaignMetrics(stderr)) {
     if (sample.startsWith('NARRATION_REJECT ')) operatorDiagnostic('WARN',sample);
     else if (env.AETHERION_STORY_METRICS === '1') operatorDiagnostic('INFO',sample);

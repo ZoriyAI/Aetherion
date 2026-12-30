@@ -135,3 +135,18 @@ test('recovered inference exposes only consistent call and retry counters to the
   assert.deepEqual(lines,[plain,sample,failed].map(line=>'INFO '+line));
   assert.deepEqual(await captured(()=>reportCampaign(body,{})),[]);
 });
+
+test('optimizer receipt reports accepted scope separately from a successful solver transport',async()=>{
+  const accepted='component=optimizer scope=ARCHITECT reason=IMPROVED candidates=26 selected=6';
+  const unchanged='component=optimizer scope=GM reason=UNCHANGED candidates=3 selected=2';
+  const rejected='component=optimizer scope=NARRATION reason=NO_SOLUTION_AVAILABLE candidates=8 selected=0';
+  const cleanup='component=portfolio_solver stage=cleanup reason=CLEANUP_FAILED outcome=unavailable';
+  const failed='component=portfolio_solver stage=solve reason=DEADLINE outcome=unavailable';
+  const body=['INFO: '+accepted,'INFO: '+unchanged,'WARNING: '+rejected,'WARNING: '+failed,'SEVERE: '+cleanup,
+    'INFO: '+accepted+' '+privateText,'INFO: '+accepted.replace('ARCHITECT',token),
+    'INFO: '+accepted.replace('selected=6','selected=45'),'INFO: '+accepted.replace('26','5'),
+    'INFO: component=portfolio_solver stage=solve reason=OPTIMAL outcome=candidate_returned'].join('\n');
+  assert.deepEqual(await captured(()=>reportCampaign(body,{AETHERION_STORY_METRICS:'1'})),
+    ['INFO '+accepted,'INFO '+unchanged,'WARN '+rejected,'WARN '+failed,'ERROR '+cleanup]);
+  assert.deepEqual(await captured(()=>reportCampaign(body,{})),['WARN '+rejected,'WARN '+failed,'ERROR '+cleanup]);
+});
