@@ -60,24 +60,31 @@ class RuleOwnershipTest {
     @Test
     fun oldAttackAndSaveArithmeticCopiesAreDetectedInEachAffectedCaller() {
         val mutants = listOf(
-            "$SERVER/CampaignBattleProfile.kt" to
+            "$SERVER/combat/encounters/CampaignBattleProfile.kt" to
                 "fun attackBonus(sheet: CharacterSheet, actor: ActorId) = strength(sheet, actor) + " +
                 "if (actor == npc) npcProficiency() else sheet.proficiencyBonus",
-            "$SERVER/CampaignCasting.kt" to "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
-            "$SERVER/CampaignSpellEffects.kt" to "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
-            "$SERVER/CampaignCastingCatalog.kt" to "fun saveDc(sheet: CharacterSheet) = 8 + sheet.proficiencyBonus + modifier(sheet)",
-            "$SERVER/CampaignWeapons.kt" to "modifier + if (proficient) sheet.proficiencyBonus else 0",
-            "$SERVER/PartyWeaponMastery.kt" to "DifficultyClass(8 + sheet.proficiencyBonus + sheet.abilityModifier(ability))",
-            "$RULES/MonkStrikes.kt" to "attackBonus = Math.addExact(modifier, proficiency)",
+            "$SERVER/combat/spells/CampaignCasting.kt" to
+                "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
+            "$SERVER/combat/spells/CampaignSpellEffects.kt" to
+                "Effect.AttackRoll(headers.modifier(sheet) + sheet.proficiencyBonus, path, enemies)",
+            "$SERVER/combat/spells/CampaignCastingCatalog.kt" to
+                "fun saveDc(sheet: CharacterSheet) = 8 + sheet.proficiencyBonus + modifier(sheet)",
+            "$SERVER/inventory/equipment/CampaignWeapons.kt" to "modifier + if (proficient) sheet.proficiencyBonus else 0",
+            "$SERVER/combat/mastery/PartyWeaponMastery.kt" to
+                "DifficultyClass(8 + sheet.proficiencyBonus + sheet.abilityModifier(ability))",
+            "$RULES/classes/monk/MonkStrikes.kt" to "attackBonus = Math.addExact(modifier, proficiency)",
         )
         for ((path, mutant) in mutants) {
             assertEquals(1, ownershipViolations(path, mutant).size, "Missed arithmetic copy: $path: $mutant")
             assertTrue(ownershipViolations(path, "// $mutant\nval damage = base + modifier").isEmpty(), path)
         }
         assertTrue(
-            ownershipViolations("$SERVER/CampaignCasting.kt", "val healing = faces.sum() + sheet.castingRoll().modifier + bonus").isEmpty(),
+            ownershipViolations(
+                "$SERVER/combat/spells/CampaignCasting.kt",
+                "val healing = faces.sum() + sheet.castingRoll().modifier + bonus",
+            ).isEmpty(),
         )
-        assertTrue(ownershipViolations("$RULES/MonkStrikes.kt", "val damage = Math.addExact(modifier, extraDamage)").isEmpty())
+        assertTrue(ownershipViolations("$RULES/classes/monk/MonkStrikes.kt", "val damage = Math.addExact(modifier, extraDamage)").isEmpty())
     }
 
     @Test
@@ -123,21 +130,27 @@ private const val RULES = "core-rules/src/main/kotlin/ai/aetherion/rules"
 private const val SERVER = "server-app/src/main/kotlin/ai/aetherion/server"
 
 private val rules = listOf(
-    Regex("""-\s*10\s*(?:,\s*2\s*\)|\)\s*(?:/\s*2\b|\.floorDiv\(\s*2\s*\)))""") to "$DOMAIN/CharacterNumbers.kt",
-    Regex("""\b2\s*\+\s*\([^()]*?-\s*1\s*\)\s*/\s*4\b""") to "$DOMAIN/CharacterNumbers.kt",
-    Regex("""typesafe/jev-\d+\.\d+-\d{8}""") to "$SERVER/JevAdvisor.kt",
-    Regex("""openrouter\.ai/api/v1/decisions""") to "$SERVER/JevServer.kt",
+    Regex("""-\s*10\s*(?:,\s*2\s*\)|\)\s*(?:/\s*2\b|\.floorDiv\(\s*2\s*\)))""") to "$DOMAIN/characters/CharacterNumbers.kt",
+    Regex("""\b2\s*\+\s*\([^()]*?-\s*1\s*\)\s*/\s*4\b""") to "$DOMAIN/characters/CharacterNumbers.kt",
+    Regex("""typesafe/jev-\d+\.\d+-\d{8}""") to "$SERVER/ai/jev/JevAdvisor.kt",
+    Regex("""openrouter\.ai/api/v1/decisions""") to "$SERVER/ai/jev/JevServer.kt",
 )
 
 /** Narrow guards for the actual pre-AbilityRoll formulas; other arithmetic keeps its own owner. */
 private val attackAndSaveCopies = mapOf(
-    "$SERVER/CampaignBattleProfile.kt" to Regex("""\bstrength\s*\(\s*sheet\s*,\s*actor\s*\)\s*\+\s*if\s*\(\s*actor\s*==\s*npc\s*\)"""),
-    "$SERVER/CampaignCasting.kt" to Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
-    "$SERVER/CampaignSpellEffects.kt" to Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
-    "$SERVER/CampaignCastingCatalog.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*modifier\s*\(\s*sheet\s*\)"""),
-    "$SERVER/CampaignWeapons.kt" to Regex("""\bmodifier\s*\+\s*if\s*\(\s*proficient\s*\)\s*sheet\s*\.\s*proficiencyBonus\s*else\s*0\b"""),
-    "$SERVER/PartyWeaponMastery.kt" to Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*sheet\s*\.\s*abilityModifier\s*\("""),
-    "$RULES/MonkStrikes.kt" to Regex("""\bMath\s*\.\s*addExact\s*\(\s*modifier\s*,\s*proficiency\s*\)"""),
+    "$SERVER/combat/encounters/CampaignBattleProfile.kt" to
+        Regex("""\bstrength\s*\(\s*sheet\s*,\s*actor\s*\)\s*\+\s*if\s*\(\s*actor\s*==\s*npc\s*\)"""),
+    "$SERVER/combat/spells/CampaignCasting.kt" to
+        Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
+    "$SERVER/combat/spells/CampaignSpellEffects.kt" to
+        Regex("""\bheaders\s*\.\s*modifier\s*\(\s*sheet\s*\)\s*\+\s*sheet\s*\.\s*proficiencyBonus\b"""),
+    "$SERVER/combat/spells/CampaignCastingCatalog.kt" to
+        Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*modifier\s*\(\s*sheet\s*\)"""),
+    "$SERVER/inventory/equipment/CampaignWeapons.kt" to
+        Regex("""\bmodifier\s*\+\s*if\s*\(\s*proficient\s*\)\s*sheet\s*\.\s*proficiencyBonus\s*else\s*0\b"""),
+    "$SERVER/combat/mastery/PartyWeaponMastery.kt" to
+        Regex("""\b8\s*\+\s*sheet\s*\.\s*proficiencyBonus\s*\+\s*sheet\s*\.\s*abilityModifier\s*\("""),
+    "$RULES/classes/monk/MonkStrikes.kt" to Regex("""\bMath\s*\.\s*addExact\s*\(\s*modifier\s*,\s*proficiency\s*\)"""),
 )
 
 private fun ownershipViolations(path: String, source: String): List<String> {
@@ -145,7 +158,7 @@ private fun ownershipViolations(path: String, source: String): List<String> {
     val existing = rules.filter { (expression, owner) -> owner != path && expression.containsMatchIn(text) }
         .map { (_, owner) -> "$path duplicates a rule owned by $owner" }
     val attackOrSave = if (attackAndSaveCopies[path]?.containsMatchIn(text) == true) {
-        listOf("$path duplicates arithmetic owned by $DOMAIN/CharacterNumbers.kt AbilityRoll")
+        listOf("$path duplicates arithmetic owned by $DOMAIN/characters/CharacterNumbers.kt AbilityRoll")
     } else {
         emptyList()
     }

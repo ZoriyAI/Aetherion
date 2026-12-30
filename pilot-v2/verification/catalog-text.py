@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 CLIENT = ROOT / "mobile-shell/src/browser/campaign-equipment.mjs"
-ARMOR = ROOT / "core-rules/src/main/kotlin/ai/aetherion/rules/HeroArmor.kt"
+ARMOR = ROOT / "core-rules/src/main/kotlin/ai/aetherion/rules/combat/equipment/HeroArmor.kt"
 
 
 def digest(path):

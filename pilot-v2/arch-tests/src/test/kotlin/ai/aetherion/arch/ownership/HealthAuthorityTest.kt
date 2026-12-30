@@ -78,7 +78,7 @@ internal class HealthAuthorityTest {
 
     @Test
     fun exceptionsDoNotAuthorizeAnotherFileFunctionOrReplacementExpression() {
-        val path = "$SERVER/RuntimeStateMapping.kt"
+        val path = "$SERVER/persistence/runtime/RuntimeStateMapping.kt"
         val allowed = "fun update() = copy(currentHp = unit.actor.hp.value)"
         assertTrue(HealthAuthorityPolicy.violations(path, allowed).isEmpty())
         assertFalse(HealthAuthorityPolicy.violations("other/RuntimeStateMapping.kt", allowed).isEmpty())
