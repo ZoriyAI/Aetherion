@@ -66,22 +66,6 @@ internal object LocalOpeningRosterStory {
     }
 
     /**
-     * A correction can use the grounded area as a breadcrumb above the proposed local site.
-     * Only the player's own omitted quotes and the prior model location enter this decoding choice.
-     * The model writes the opening. The server independently rechecks every feature before commit.
-     */
-    private fun groundedLocation(data: JsonNode): Map<String, Any>? {
-        val site = data.at("/openingAnchorRepair/draft/place").textValue() ?: return null
-        val confirmed = data.path("openingAnchors").mapNotNull { it.textValue() }
-        val missing = data.at("/openingAnchorRepair/missingAnchors").mapNotNull { it.textValue() }
-        if (site.isBlank() || missing.isEmpty() || !confirmed.containsAll(missing)) return null
-        val region = missing.joinToString(" · ") { it.replaceFirstChar(Char::uppercaseChar) }
-        val label = "$region · $site"
-        if (label.length > 600) return null
-        return mapOf("type" to "string", "enum" to listOf(label))
-    }
-
-    /**
      * Full negotiated scenes derive prose from completed identity slots, even without a supplied cast.
      * Exact roster constraints are conditional; generation guidance does not replace server validation.
      */
@@ -195,4 +179,20 @@ private fun variationInstruction(data: JsonNode): String {
         Предлагай живую ситуацию с независимыми целями жителей и открытыми последствиями выбора.
         При validationError исправь ошибку в рамках того же замысла и openingVariation.
     """.trimIndent()
+}
+
+/**
+ * A correction can use the grounded area as a breadcrumb above the proposed local site.
+ * Only the player's own omitted quotes and the prior model location enter this decoding choice.
+ * The model writes the opening. The server independently rechecks every feature before commit.
+ */
+private fun groundedLocation(data: JsonNode): Map<String, Any>? {
+    val site = data.at("/openingAnchorRepair/draft/place").textValue() ?: return null
+    val confirmed = data.path("openingAnchors").mapNotNull { it.textValue() }
+    val missing = data.at("/openingAnchorRepair/missingAnchors").mapNotNull { it.textValue() }
+    if (site.isBlank() || missing.isEmpty() || !confirmed.containsAll(missing)) return null
+    val region = missing.joinToString(" · ") { it.replaceFirstChar(Char::uppercaseChar) }
+    val label = "$region · $site"
+    if (label.length > 600) return null
+    return mapOf("type" to "string", "enum" to listOf(label))
 }
