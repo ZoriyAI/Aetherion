@@ -81,7 +81,7 @@ internal class CampaignBattleReducer(
         val attack = combat.apply(
             CampaignBattleArmor.apply(paid, sheet),
             trigger,
-            option.meleeRoll(reckless = choice != order),
+            option.meleeRoll(reckless = choice != order, firstHitEnabled = frame.resolutionRules.allowsFirstHit),
         )
         val sneak = if (order == BattleOrder.STRIKE) null else frame.sneakCandidate(profile, sheet, emptySet())
         val hit = WeaponHit(trigger, option).resolve(frame.copy(state = attack), combat, sheet, sneak)

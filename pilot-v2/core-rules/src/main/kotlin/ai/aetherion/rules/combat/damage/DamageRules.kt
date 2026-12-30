@@ -11,6 +11,8 @@ data class Impact(
     val taken: Int,
     val absorbed: Int,
     val concentrationDc: DifficultyClass?,
+    /** Number of additional d6 actually rolled for the first-hit rider, including any critical doubling. */
+    val firstHitDice: Int = 0,
 )
 
 /**
@@ -24,9 +26,12 @@ internal class DamageRules(private val dice: DicePort) {
         critical: Boolean,
         half: Boolean,
         sneakDice: Int = 0,
+        firstHitDice: Int = 0,
     ): Pair<Combatant, Impact> {
         val strike = damage.strike
-        val value = roll(damage, critical, sneakDice)
+        require(sneakDice in 0..10 && firstHitDice in 0..BarbarianRage.DAMAGE_BONUS)
+        val multiplier = if (critical) 2 else 1
+        val value = roll(damage, multiplier, sneakDice + firstHitDice)
         val raw = if (half) value / 2 else value
         val mods = fighter.modifiers.values
         val immune = fighter.body?.traits?.immuneDamage?.contains(strike.type) == true
@@ -40,7 +45,7 @@ internal class DamageRules(private val dice: DicePort) {
         } else {
             null
         }
-        return next to Impact(value, reduced, resisted, taken, absorbed, dc)
+        return next to Impact(value, reduced, resisted, taken, absorbed, dc, firstHitDice * multiplier)
     }
 
     private fun Combatant.resists(type: DamageType): Boolean = rageResists(type) ||
@@ -51,16 +56,15 @@ internal class DamageRules(private val dice: DicePort) {
     private fun Combatant.vulnerable(type: DamageType): Boolean = body?.traits?.vulnerableDamage?.contains(type) == true ||
         Modifier.Vulnerability(type) in modifiers.values
 
-    private fun roll(damage: Effect.DealDamage, critical: Boolean, sneakDice: Int): Int {
-        require(sneakDice in 0..10)
+    private fun roll(damage: Effect.DealDamage, multiplier: Int, extraD6: Int): Int {
         var total = Math.addExact(damage.strike.fixed ?: 0, damage.bonus)
         damage.strike.dice?.let { pool ->
             require(pool.count.value in 1..1000 && pool.sides.value > 1)
-            repeat(pool.count.value * if (critical) 2 else 1) {
+            repeat(pool.count.value * multiplier) {
                 total = Math.addExact(total, damage.damageDiceRule.value(dice.checked(pool.sides)))
             }
         }
-        repeat(sneakDice * if (critical) 2 else 1) {
+        repeat(extraD6 * multiplier) {
             total = Math.addExact(total, damage.damageDiceRule.value(dice.checked(DieSides(6))))
         }
         return total.coerceAtLeast(0)

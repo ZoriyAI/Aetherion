@@ -66,6 +66,18 @@ internal class VitalityOwnershipTest {
         }
     }
 
+    /** Adapters can reconstruct a grant, but may not decide when a hit earns or consumes its extra damage. */
+    @Test
+    fun earnedStrikeHasSingleDeclarationAndDamageOwners() {
+        val owner = "ai.aetherion.rules.FirstHitRiderKt"
+        val hit = setOf("ai.aetherion.rules.HealthEffects.hurt")
+        assertEquals(setOf("ai.aetherion.rules.RecklessAttackKt.recordRecklessAttack"), callersOf(owner, "armsFirstHit"))
+        assertEquals(hit, callersOf(owner, "firstHitDice"))
+        assertEquals(hit, callersOf(owner, "spendFirstHit"))
+        val grants = callersOf("ai.aetherion.server.FirstHitFeatureKt", "getFirstHitRider")
+        assertEquals(setOf("ai.aetherion.server.RuntimeStateMapping.toCombatant"), grants)
+    }
+
     /** Includes callable references and Kotlin default bridges, not just ordinary invocation syntax. */
     private fun callersOf(owner: String, name: String): Set<String> = classes.flatMap { it.accessesFromSelf }
         .filter { it.target.owner.name == owner && method(it.target.name) == name && it.origin.owner.name != owner }

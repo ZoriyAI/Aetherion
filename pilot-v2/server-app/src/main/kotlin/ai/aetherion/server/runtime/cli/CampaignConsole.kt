@@ -36,6 +36,9 @@ internal fun campaignResponse(args: Array<String>, content: ByteArray): String {
         errorResponse(409)
     } catch (_: JsonProcessingException) {
         errorResponse(400)
+    } catch (failure: RecordedRollMismatch) {
+        diagnostic.unavailable(failure)
+        errorResponse(503)
     } catch (_: IllegalArgumentException) {
         errorResponse(400)
     } catch (failure: Exception) {

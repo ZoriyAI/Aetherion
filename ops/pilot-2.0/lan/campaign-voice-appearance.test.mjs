@@ -140,3 +140,26 @@ for (const locale of ['RU','EN']) test(locale+' old worlds speak the actual reac
   const next={kind:'SCENE',reply:'NEW EVENT',development:'NEAR THE WELL'};
   assert.equal(sharedNarration({...view,answer:next,recent:[{gm:next}]},locale),'NEW EVENT NEAR THE WELL');
 });
+
+for(const locale of ['RU','EN'])for(const count of [2,4])test(locale+' confirmed first-hit dice reach TTS once and clear on the next projection '+count,async t=>{
+  const received=[];
+  const port=await worker(t,async(req,res)=>{received.push(await body(req));wav(res);});
+  const view=publicView(locale);delete view.actionTerm;
+  view.battle={hit:true,damage:0,frenzyDice:count,dice:[19,6,5],private:'PRIVATE_DEFENSE'};
+  const voice=new CampaignVoice(port,'dictation');voice.observe(token,envelope(view));
+  const [,mime,requests]=await voice.request(token,request(view,locale),new AbortController().signal);
+  assert.equal(mime,'audio/wav');assert.equal(requests,1);assert.equal(received.length,1);
+  const text=received[0].text;
+  const meaning=locale==='RU'
+    ? (count===4?'Критическое попадание удвоило':'первое попадание через Силу')
+    : (count===4?'critical hit doubled':'first Strength hit');
+  assert.ok(text.includes(meaning));
+  assert.deepEqual(text.match(/[24][кd]6/g),[count+(locale==='RU'?'к6':'d6')]);
+  assert.ok(text.endsWith(locale==='RU'?'Итоговый урон — ноль.':'Final damage — 0.'));
+  assert.doesNotMatch(text,/PRIVATE|\b19\b/);
+  delete view.battle.frenzyDice;view.battle.hit=null;view.battle.damage=null;view.revision++;
+  voice.observe(token,envelope(view));
+  await voice.request(token,request(view,locale),new AbortController().signal);
+  assert.equal(received.length,2);
+  assert.equal(received[1].text,language[locale].reply+' '+language[locale].development);
+});

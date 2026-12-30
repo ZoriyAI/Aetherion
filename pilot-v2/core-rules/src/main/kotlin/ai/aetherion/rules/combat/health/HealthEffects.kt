@@ -45,24 +45,29 @@ internal class HealthEffects(private val damage: DamageRules) {
         val half = op.result == DamageBasis.SAVE_FOR_HALF
         val sneak = checkedSneak(state, trigger, op)
         if (!state.hasDamageResult(op.result, test)) return state.copy(test = null, impact = null)
+        val rider = if (attack) state.firstHitDice(trigger.source, requireNotNull(test), op) else 0
         val (next, impact) = damage.apply(
             target,
-            op.copy(
-                bonus = Math.addExact(
-                    op.bonus,
-                    if (attack) state.fighters.getValue(trigger.source).rageDamageBonus(op.attackAbility, op.weaponOrUnarmed) else 0,
-                ),
-            ),
+            op.withAttackModifiers(state, trigger),
             attack && test?.critical == true,
             missedAttack || half && test?.success == true,
             sneak?.dice ?: 0,
+            rider,
         )
         return state.replace(next).copy(
             test = null,
             impact = impact,
             awaitingConcentration = trigger.takeIf { impact.concentrationDc != null },
             sneakAttackUsed = if (sneak == null) state.sneakAttackUsed else state.sneakAttackUsed + trigger.source,
+            recklessAttacks = if (rider == 0) state.recklessAttacks else state.recklessAttacks.spendFirstHit(trigger.source),
         )
+    }
+
+    /** Flat rage damage is applied once; the attack's dice multiplier never doubles it. */
+    private fun Effect.DealDamage.withAttackModifiers(state: CombatState, trigger: Trigger): Effect.DealDamage {
+        if (result != DamageBasis.ATTACK) return this
+        val extra = state.fighters.getValue(trigger.source).rageDamageBonus(attackAbility, weaponOrUnarmed)
+        return copy(bonus = Math.addExact(bonus, extra))
     }
 
     private fun checkedSneak(state: CombatState, trigger: Trigger, op: Effect.DealDamage): SneakAttack? = op.sneak?.also {

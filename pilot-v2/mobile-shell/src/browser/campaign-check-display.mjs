@@ -4,6 +4,17 @@ import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
 import {fact} from './campaign-forms.mjs';
+import {frenzyResultKey} from './campaign-frenzy.mjs';
+
+// The server already resolved every modifier. Keep each explanation with its confirmed damage.
+export function attackResult(facts,combat,env) {
+  const {t,add}=env;
+  spellSaveResult(facts,combat,env);
+  if (combat.hit != null) fact(facts,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
+  if (combat.damage != null) fact(facts,'damage',combat.damage,env);
+  if (combat.frenzyDice !== undefined) add(facts,'p',t(frenzyResultKey(combat)));
+  if (combat.potentCantrip === true) fact(facts,'potentCantrip',t('potentCantripResult'),env);
+}
 
 // Keep answer, chronicle and ending consistent with the server's public speech projection.
 export function sceneParagraphs(parent,record,{add,t}) {

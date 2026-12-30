@@ -39,7 +39,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
 
     private fun attack(state: CombatState, trigger: Trigger, op: Effect.AttackRoll, source: Combatant, target: Combatant): CombatState {
         require(!source.unableToAct && source.canStrike(trigger.target) && op.path.directPath)
-        val prepared = state.recordRecklessAttack(trigger.source, op.reckless)
+        val prepared = state.recordRecklessAttack(trigger.source, op.reckless, op.firstHitEnabled)
         val against = Math.addExact(target.armor(), op.path.defenseBonus)
         val effects = attackModifiers(source, target, op.path, state.metric) + state.dodgeAttackModifiers(trigger, op.path) +
             state.fear(source, trigger.target, op.path) +
@@ -52,7 +52,7 @@ internal class CombatChecks(private val rolls: CombatRolls) {
             source,
             effects + state.masteryAttackModifiers(trigger),
             FighterChampion.criticalMinimum(source, op.weaponOrUnarmed),
-        )
+        ).copy(physicalAbility = op.attackAbility.takeIf { op.weaponOrUnarmed })
         val continued = if (op.rageEnemy && trigger.source != trigger.target) prepared.continueRage(trigger.source) else prepared
         return continued.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
     }

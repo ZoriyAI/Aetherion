@@ -69,9 +69,9 @@ export async function loggedOperation(component, stage, operation, signal) {
   } catch (error) { operatorFailure(component,stage,error,signal); throw error; }
 }
 // Compatibility diagnostics retain exact JVM fields; callers supply only validated lines.
-function operatorDiagnostic(level, line) {
+function operatorDiagnostic(level, line, maxLength=256) {
   try {
-    if (!['INFO','WARN','ERROR'].includes(level) || typeof line!=='string' || line.length>256 || /[\r\n]/u.test(line)) return;
+    if (!['INFO','WARN','ERROR'].includes(level) || typeof line!=='string' || line.length>maxLength || /[\r\n]/u.test(line)) return;
     console.error(level+' '+line);
   } catch { /* Never fail an accepted operation. */ }
 }
@@ -144,16 +144,48 @@ function reportOptimizer(line,metrics) {
   }
 }
 
+// ADR-0151: exact ordered fields, finite counts and stage evidence, never arbitrary JVM fields or text.
+const recoveryReasons=new Set(['HTTP_STATUS','CONNECT_REFUSED','CONNECTION_RESET','EOF','DEADLINE','CANCELLED','INVALID_RESPONSE','UNKNOWN']);
+const recoveryFields=new RegExp('^component=model_transport stage=recovery request_id=([1-9]\\d{0,18}) '+
+  'reason=(WAITING|RETRYING|RECOVERED|UNAVAILABLE|CANCELLED) first_reason=([A-Z_]+) first_status=(null|5\\d{2}) '+
+  'final_reason=([A-Z_]+) final_status=(null|5\\d{2}) first_post_ms=(null|0|[1-9]\\d{0,7}) '+
+  'readiness_ms=(null|0|[1-9]\\d{0,7}) readiness_polls=(0|[1-9]\\d{0,3}) '+
+  'readiness_outcome=(null|READY|DEADLINE|FAILED|CANCELLED) retry_ms=(null|0|[1-9]\\d{0,7})$','u');
+function recoveryDiagnostic(line) {
+  if(line.length>512 || /[\u0000-\u001f\u007f]/u.test(line))return null;
+  const data=line.replace(/^(?:INFO|WARNING|SEVERE): /u,'');
+  const old=/^component=model_transport stage=recovery reason=(WAITING|RETRYING|RECOVERED|UNAVAILABLE|CANCELLED)$/u.exec(data);
+  if(old)return {reason:old[1],data};
+  const match=recoveryFields.exec(data);
+  if(!match)return null;
+  const [,id,reason,first,firstStatus,final,finalStatus,firstMs,readinessMs,polls,readiness,retryMs]=match;
+  const evidence=(code,status)=>recoveryReasons.has(code) && (code==='HTTP_STATUS'?status!=='null':status==='null');
+  if(BigInt(id)>9223372036854775807n || !evidence(first,firstStatus) ||
+    !(final==='NONE'?finalStatus==='null':evidence(final,finalStatus)))return null;
+  if([firstMs,readinessMs,retryMs].some(value=>value!=='null' && Number(value)>86400000) || Number(polls)>1024)return null;
+  if(readiness==='null' ? readinessMs!=='null' || polls!=='0' || retryMs!=='null' : readinessMs==='null')return null;
+  if(readiness==='READY' && Number(polls)<2 || retryMs!=='null' && readiness!=='READY')return null;
+  if(reason==='WAITING' || reason==='RETRYING' || reason==='RECOVERED') {
+    if(final!=='NONE' || firstMs==='null' || !['HTTP_STATUS','CONNECT_REFUSED','CONNECTION_RESET','EOF'].includes(first) ||
+      first==='HTTP_STATUS' && !['500','502','503','504'].includes(firstStatus))return null;
+    if(reason==='WAITING' ? readiness!=='null' : readiness!=='READY')return null;
+    if(reason==='RECOVERED' ? retryMs==='null' : retryMs!=='null')return null;
+  } else {
+    if(final==='NONE' || (reason==='CANCELLED')!==(final==='CANCELLED'))return null;
+    if(['DEADLINE','FAILED'].includes(readiness) && reason!=='UNAVAILABLE' || readiness==='CANCELLED' && reason!=='CANCELLED')return null;
+  }
+  return {reason,data};
+}
+
 export function reportCampaign(stderr, env) {
-  const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
+  const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DICE_REPLAY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
   for (const issue of recallDiagnostics(stderr)) operatorDiagnostic('WARN',issue);
   for (const line of stderr.split(/\r?\n/u)) {
-    // ADR-0145: rebuild only the JVM's closed recovery event, never logger context or suffixes.
-    const recovery = /^(?:(?:INFO|WARNING|SEVERE): )?component=model_transport stage=recovery reason=(WAITING|RETRYING|RECOVERED|UNAVAILABLE|CANCELLED)$/u.exec(line);
+    const recovery = recoveryDiagnostic(line);
     if (recovery) {
-      const reason = recovery[1];
+      const {reason,data} = recovery;
       operatorDiagnostic(reason === 'WAITING' ? 'WARN' : reason === 'UNAVAILABLE' ? 'ERROR' : 'INFO',
-        'component=model_transport stage=recovery reason=' + reason);
+        data,512);
     } else if (failure.test(line)) operatorDiagnostic('ERROR',line);
     else reportOptimizer(line,env.AETHERION_STORY_METRICS==='1');
   }

@@ -102,7 +102,7 @@ internal enum class BattleOrder(val fontCircle: Int? = null) {
     }
 }
 
-/** Private replay material. The caller persists this atomically; only outcome.view is public. */
+/** Private duel replay. ADR-0150 gates declarations by decision index; only [BattleOutcome.view] is public. */
 @JvmRecord
 internal data class BattleJournal(
     val initial: ActorRuntimeState,
@@ -111,11 +111,26 @@ internal data class BattleJournal(
     val decisions: List<BattleDecision>,
     val residentHp: Int? = null,
     val opponent: ResidentKey = ResidentKey.OPENING,
+    /** First decision with the new first-hit policy, starting at zero; null preserves every historical declaration. */
+    val firstHitFrom: Int? = null,
 ) {
     init {
         require(speed >= 0 && initial.currentHp > 0)
         require(initiative.isNotEmpty())
+        require(firstHitFrom == null || firstHitFrom in decisions.indices)
     }
+
+    /** Old duel decisions retain their damage semantics but cannot arm the newly introduced rider. */
+    fun rulesFor(index: Int): BattleResolutionRules {
+        require(index in decisions.indices)
+        return if (firstHitFrom == null || index < firstHitFrom) BattleResolutionRules.POTENT else BattleResolutionRules.CURRENT
+    }
+
+    /** Commit the upgrade boundary once, only alongside the first successfully recorded new decision. */
+    fun append(step: BattleDecision): BattleJournal = copy(
+        decisions = decisions + step,
+        firstHitFrom = firstHitFrom ?: decisions.size,
+    )
 }
 
 @JvmRecord
@@ -138,12 +153,32 @@ internal data class BattleOutcome(
     val frame: CampaignBattleFrame,
 )
 
-/** A recorded order must consume only the dice admitted when it was committed. */
-internal enum class BattleResolutionRules(val allowsPotentCantrip: Boolean) {
-    PREVIOUS(false),
-    CURRENT(true),
+/**
+ * Private replay policy selected solely by recorded indices, never by available die faces.
+ * [POTENT] preserves ADR-0148 without arming ADR-0150; [CURRENT] admits both policies.
+ */
+internal enum class BattleResolutionRules(val allowsPotentCantrip: Boolean, val allowsFirstHit: Boolean) {
+    PREVIOUS(false, false),
+    POTENT(true, false),
+    CURRENT(true, true),
 }
 
+/** Clear only last-decision presentation. The combat state retains pending reactions and earned first-hit eligibility. */
+internal fun CampaignBattleFrame.beginDecision(
+    offerSneak: Boolean,
+    rules: BattleResolutionRules = BattleResolutionRules.CURRENT,
+): CampaignBattleFrame = copy(
+    offerSneak = offerSneak,
+    rebukeResult = null,
+    resolutionRules = rules,
+    potentCantrip = false,
+    frenzyDice = 0,
+)
+
+/**
+ * Immutable server replay frame. [resolutionRules] gates new declarations, while the shared core owns armed riders.
+ * [frenzyDice] is a transient result, not a client input or persisted journal field.
+ */
 internal data class CampaignBattleFrame(
     val state: CombatState,
     val order: TurnOrder,
@@ -169,7 +204,13 @@ internal data class CampaignBattleFrame(
     val pendingBeams: PendingSpellBeams? = null,
     val resolutionRules: BattleResolutionRules = BattleResolutionRules.CURRENT,
     val potentCantrip: Boolean = false,
+    /** Additional d6 actually rolled for the latest resolved hit; cleared before every subsequent decision. */
+    val frenzyDice: Int = 0,
 ) {
+    init {
+        require(frenzyDice >= 0)
+    }
+
     val reacting get() = rebuke != null || state.window != null
     val next
         get() = rebuke?.caster ?: pendingBardic?.test?.trigger?.source ?: pendingSneak?.trigger?.source

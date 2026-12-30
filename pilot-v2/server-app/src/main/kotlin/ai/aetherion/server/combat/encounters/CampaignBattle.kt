@@ -50,6 +50,7 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     fun resume(sheet: CharacterSheet, journal: BattleJournal): BattleOutcome =
         outcome(sheet, journal, replay(sheet, journal), journal.decisions.lastOrNull()?.rolls ?: journal.initiative)
 
+    /** Record a new decision under current rules; commit the upgrade boundary only after successful execution. */
     fun act(
         sheet: CharacterSheet,
         journal: BattleJournal,
@@ -60,21 +61,22 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
         val before = replay(sheet, journal)
         val faces = mutableListOf<ThrownFace>()
         val step = BattleDecision(order, emptyList(), terms, hands = hands)
-        val active = before.copy(offerSneak = true, rebukeResult = null)
+        val active = before.beginDecision(offerSneak = true)
         val after = play(sheet, journal, active, step, recording(faces), journal.decisions.lastOrNull()).copy(offerSneak = false)
         val recorded = step.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
-        val appended = journal.copy(decisions = journal.decisions + recorded)
+        val appended = journal.append(recorded)
         return outcome(sheet, appended, after, faces)
     }
 
+    /** Replay each committed decision with its own declaration policy, restoring current policy for new commands. */
     private fun replay(sheet: CharacterSheet, journal: BattleJournal): CampaignBattleFrame {
         sheet.requireRecordedSpeed(journal.speed)
         var frame = replayFaces(journal.initiative) { profile.initial(sheet, journal.initial, journal.speed, it, journal.residentHp) }
         var previous: BattleDecision? = null
-        journal.decisions.forEach { decision ->
-            val active = frame.copy(offerSneak = decision.sneakOffer == true, rebukeResult = null)
+        journal.decisions.forEachIndexed { index, decision ->
+            val active = frame.beginDecision(decision.sneakOffer == true, journal.rulesFor(index))
             frame = replayFaces(decision.rolls) { play(sheet, journal, active, decision, it, previous) }
-                .replayedOffer(decision.sneakOffer)
+                .replayedOffer(decision.sneakOffer).copy(resolutionRules = BattleResolutionRules.CURRENT)
             previous = decision
         }
         return frame
@@ -111,19 +113,8 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     private fun reducer(sheet: CharacterSheet, speed: Int, source: DicePort) =
         CampaignBattleReducer(sheet, profile, speed, CombatEngine(catalog, ReviewedBlueprints { null }, source), source)
 
-    private fun outcome(sheet: CharacterSheet, journal: BattleJournal, frame: CampaignBattleFrame, faces: List<ThrownFace>): BattleOutcome {
-        val projection = CampaignBattleView(sheet, profile, journal.speed)
-        return BattleOutcome(
-            journal,
-            journal.initial.afterCombatStep(frame),
-            CampaignResident(journal.opponent.instance, frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
-            frame.next.raw,
-            frame.reacting,
-            projection.ended(frame),
-            projection.view(frame, faces),
-            frame,
-        )
-    }
+    private fun outcome(sheet: CharacterSheet, journal: BattleJournal, frame: CampaignBattleFrame, faces: List<ThrownFace>) =
+        CampaignBattleView(sheet, profile, journal.speed).result(journal, frame, faces)
 
     fun recording(faces: MutableList<ThrownFace>) = DicePort { die ->
         dice.roll(die).also {
@@ -133,13 +124,16 @@ internal class CampaignBattle(private val catalog: SqliteCatalogAdapter, private
     }
 }
 
+/** Stored rolls must match the admitted effects exactly. No face, actor or command is logged by this failure. */
+internal class RecordedRollMismatch : IllegalArgumentException()
+
 internal fun <T> replayFaces(faces: List<ThrownFace>, action: (DicePort) -> T): T {
     val iterator = faces.iterator()
     val source = DicePort { die ->
-        require(iterator.hasNext())
+        if (!iterator.hasNext()) throw RecordedRollMismatch()
         val face = iterator.next()
-        require(face.sides == die.value && face.result in 1..die.value)
+        if (face.sides != die.value || face.result !in 1..die.value) throw RecordedRollMismatch()
         face.result
     }
-    return action(source).also { require(!iterator.hasNext()) }
+    return action(source).also { if (iterator.hasNext()) throw RecordedRollMismatch() }
 }

@@ -7,12 +7,14 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SpellId
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.Counter
+import ai.aetherion.rules.FirstHitRider
 import ai.aetherion.rules.Modifier
 import ai.aetherion.rules.Pool
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.withSituationalModifiers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -88,6 +90,20 @@ internal class ActorRuntimeStateTest {
     }
 
     @Test
+    fun firstHitRiderIsRestoredOnlyFromEarnedSubclassAndNeverStoredInRuntime() {
+        val basis = ClassBasis.BARBARIAN
+        val growth = LevelGain(null, LevelGain.fixedGain(growthSheet(basis)))
+        val levelTwo = growthSheet(basis, growth)
+        val third = ThirdLevelGain(null, LevelGain.fixedGain(levelTwo), HeroSubclass.BERSERKER)
+        val levelThree = growthSheet(basis, growth.copy(third = third))
+        assertNull(reopen(ActorRuntimeState.fresh(levelTwo)).toCombatant(levelTwo).firstHitRider)
+        val state = ActorRuntimeState.fresh(levelThree)
+        val saved = reopen(state.update(state.toCombatant(levelThree)))
+        assertFalse(trialJson.valueToTree<com.fasterxml.jackson.databind.JsonNode>(saved).has("firstHitRider"))
+        assertEquals(FirstHitRider.RAGE_DICE, saved.toCombatant(levelThree).firstHitRider)
+    }
+
+    @Test
     fun combatantPersistenceCoverageMustBeRevisitedForEveryNewStoredField() {
         val fields = ai.aetherion.rules.Combatant::class.java.declaredFields
             .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
@@ -95,6 +111,7 @@ internal class ActorRuntimeStateTest {
             setOf(
                 "actor", "ac", "point", "movementLeft", "death", "conditions", "resources", "modifiers",
                 "form", "creature", "conditionInstances", "unconsciousFromHp", "dangerSense", "rage", "champion",
+                "firstHitRider",
             ),
             fields,
         )

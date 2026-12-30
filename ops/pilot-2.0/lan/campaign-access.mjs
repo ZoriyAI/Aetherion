@@ -12,7 +12,7 @@ import { createCampaignStream } from './campaign-stream.mjs';
 
 // A confirmed SPEAK can make two sequential model calls (240s read + 3s connect each).
 export const campaignLimits = Object.freeze({ body: 65536, pending: 4, timeout: 500000, output: 262144,
-  idle: 60000, shutdown: 1000, stderrLine: 256 });
+  idle: 60000, shutdown: 1000, stderrLine: 512 });
 const requireThat = (ok, status = 503) => { if (!ok) throw new RequestError(status); };
 
 export function campaignEnvironment(source) {

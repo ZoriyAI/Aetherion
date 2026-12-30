@@ -29,6 +29,11 @@ export function recklessControls(parent,env) {
   const title=add(label,'span',t('RECKLESS_ATTACK')),canonical=recklessWords[state.locale].RECKLESS_ATTACK;
   if(title.textContent!==canonical)add(title,'span',' · '+canonical,'reckless-canonical');
   add(field,'p',t('recklessHelp')).id='reckless-help';
+  const third=view.growth?.third;
+  if(third?.mode==='EARNED' && third.subclass==='BERSERKER') {
+    add(field,'p',t(view.rage?.active?'frenzyReady':'frenzySetup')).id='frenzy-help';
+    input.setAttribute('aria-describedby','reckless-help frenzy-help reckless-choice-status');
+  }
   const status=add(field,'p',t(input.checked?'recklessChosen':'recklessNotChosen'));
   status.id='reckless-choice-status';status.setAttribute('role','status');
   input.onchange=()=>{

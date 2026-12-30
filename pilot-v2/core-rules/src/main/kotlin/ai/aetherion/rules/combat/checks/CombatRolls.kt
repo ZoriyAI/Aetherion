@@ -60,6 +60,8 @@ data class TestResult(
     val automaticFailure: Boolean = false,
     val disadvantage: Boolean = false,
     val automaticHit: Boolean = false,
+    /** Committed physical attack provenance survives a defensive reaction or an intervening bonus roll. */
+    val physicalAbility: CheckAbility? = null,
 )
 
 /** Resolves already-admitted test inputs with one injected [DicePort]; no class eligibility or action costs are inferred here. */

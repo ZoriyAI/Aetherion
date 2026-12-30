@@ -1,3 +1,4 @@
+import {frenzySpeech} from './campaign-frenzy.mjs';
 // Same public presentation on the phone and on the server-side speech channel.
 // Only the JVM supplies actionTerm, never a selected button or a line of speech.
 import {spellWords} from './campaign-spellwords.mjs';
@@ -75,10 +76,17 @@ function potentSpeech(view,locale,action) {
   return description+outcome+' '+ruling+' — '+battle.damage+'.';
 }
 
+// Phone and LAN must select the same result even when an older world has no action wording.
+// A malformed result still owns this slot. actionSpeech suppresses it instead of reading a stale reply.
+export function hasAttackNarration(view) {
+  return Boolean(view?.actionTerm || view?.battle?.potentCantrip || Object.hasOwn(view?.battle??{},'frenzyDice'));
+}
+
 // Read the *resolved* public result only. No private sheet, raw die faces or hidden target stats.
 export function actionSpeech(view,locale) {
   if(view?.battle?.rebuke || (view?.battle?.rebukeResult && view.actionTerm!=null && view.actionTerm!=='spell:hellish-rebuke'))return '';
   const action=actionDescription(view,locale);
+  if(Object.hasOwn(view?.battle??{},'frenzyDice'))return frenzySpeech(view,locale,action);
   if(view?.battle?.potentCantrip===true)return potentSpeech(view,locale,action);
   const rebuke=rebukeSpeech(view,locale,action);
   if(rebuke!==null)return rebuke;

@@ -22,6 +22,7 @@ sealed interface Effect {
      * @property rangedEnemies Null for melee; otherwise the trusted exact opposing actors used for ranged penalties.
      * @property attackAbility The chosen governing ability, independently of whether the attack uses a weapon.
      * @property weaponOrUnarmed Trusted physical-attack provenance enabling [FighterChampion]; false for spells and unknown attacks.
+     * @property firstHitEnabled A historical declaration may suppress a newer rider, never grant one to an ineligible actor.
      */
     data class AttackRoll(
         val bonus: Int,
@@ -31,6 +32,7 @@ sealed interface Effect {
         val attackAbility: CheckAbility? = null,
         val reckless: Boolean = false,
         val weaponOrUnarmed: Boolean = false,
+        val firstHitEnabled: Boolean = true,
     ) : Check
     data class SavingThrow(val bonus: Int, val dc: DifficultyClass, val ability: SaveAbility? = null, val rageEnemy: Boolean = false) :
         Check

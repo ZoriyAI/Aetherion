@@ -81,7 +81,13 @@ internal data class WeaponHit(val trigger: Trigger, val option: MeleeOption, val
         } else {
             PartyWeaponMastery.resolve(after, trigger, requireNotNull(sheet), mastery, hit, combat)
         }
-        return frame.copy(state = clear(affected, sheet), pendingSneak = null, hit = hit, damage = after.impact?.taken ?: 0)
+        return frame.copy(
+            state = clear(affected, sheet),
+            pendingSneak = null,
+            hit = hit,
+            damage = after.impact?.taken ?: 0,
+            frenzyDice = after.impact?.firstHitDice ?: 0,
+        )
     }
 
     private fun clear(state: CombatState, sheet: CharacterSheet?) = if (sheet == null) state else CampaignBattleArmor.clear(state, sheet)

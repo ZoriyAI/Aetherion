@@ -35,6 +35,10 @@ class Provider(s["Provider"]):
             context = json.loads(request["messages"][1]["content"])
             kind = {self.server.duel_words: "DUEL",
                     self.server.text["rest"]: "SHORT", self.server.long_words: "LONG"}.get(context["current"], "NONE")
+            if kind == "DUEL":
+                offered = [key for key in ("DUEL", "DUEL_OPENING") if key in context["activities"]]
+                assert len(offered) == 1, "Expected one offered duel activity for the named fixture resident"
+                kind = offered[0]
             assert kind == "NONE" or kind in context["activities"], (kind, context["activities"])
             answer = dict(kind=kind, reply="")
             body = json.dumps(dict(choices=[dict(finish_reason="stop", message=dict(content=json.dumps(answer)))])).encode()

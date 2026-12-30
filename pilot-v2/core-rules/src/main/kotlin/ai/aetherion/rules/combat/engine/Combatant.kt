@@ -33,6 +33,7 @@ class Combatant internal constructor(
     val dangerSense: Boolean = false,
     val rage: RageState? = null,
     val champion: Boolean = false,
+    val firstHitRider: FirstHitRider? = null,
 ) {
     val conditions: Set<Condition> = buildSet { addAll(conditions) }
     val resources: Map<Resource, Counter> = buildMap { putAll(resources) }
@@ -105,6 +106,7 @@ class Combatant internal constructor(
         dangerSense: Boolean = this.dangerSense,
         rage: RageState? = this.rage,
         champion: Boolean = this.champion,
+        firstHitRider: FirstHitRider? = this.firstHitRider,
     ): Combatant = Combatant(
         actor,
         ac,
@@ -121,6 +123,7 @@ class Combatant internal constructor(
         dangerSense,
         rage,
         champion,
+        firstHitRider,
     )
 
     override fun equals(other: Any?): Boolean = this === other || (other is Combatant && combatantFields.all { it(this) == it(other) })
@@ -169,4 +172,5 @@ private val combatantFields = listOf(
     Combatant::dangerSense,
     Combatant::rage,
     Combatant::champion,
+    Combatant::firstHitRider,
 )

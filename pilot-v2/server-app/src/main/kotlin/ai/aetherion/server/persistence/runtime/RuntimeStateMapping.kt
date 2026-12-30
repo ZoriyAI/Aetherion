@@ -38,6 +38,7 @@ internal object RuntimeStateMapping {
             dangerSense = sheet.basis == ClassBasis.BARBARIAN && sheet.level.value >= 2,
             rage = rageClock?.effect(),
             champion = sheet.champion,
+            firstHitRider = sheet.firstHitRider,
         )
     }
 

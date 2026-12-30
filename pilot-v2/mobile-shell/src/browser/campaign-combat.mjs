@@ -11,7 +11,7 @@ import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact,personLabel} from './campaign-forms.mjs';
 import {spellHandsWarning} from './campaign-gear.mjs';
-import {spellSaveResult,rebukePresentation,spellRiders} from './campaign-check-display.mjs';
+import {attackResult,rebukePresentation,spellRiders} from './campaign-check-display.mjs';
 import {targetedSpellIds,targetedCantrips} from './campaign-spellwords.mjs';
 const targetedSpells = Object.keys(targetedSpellIds);
 function encounterPerson(view, encounter) {
@@ -117,10 +117,7 @@ export function battle(parent, env) {
   if (combat.healed != null) fact(facts,'healed',combat.healed,env);
   for (const key of ['round','distance']) fact(facts,key,combat[key],env);
   if (combat.dice.length) fact(facts,'recentDice',combat.dice.join(' · '),env);
-  spellSaveResult(facts,combat,env);
-  if (combat.hit != null) fact(facts,'attackOutcome',t(combat.hit ? 'hit' : 'miss'),env);
-  if (combat.damage != null) fact(facts,'damage',combat.damage,env);
-  if (combat.potentCantrip === true) fact(facts,'potentCantrip',t('potentCantripResult'),env);
+  attackResult(facts,combat,env);
   fact(facts,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
   attackCost(parent,combat,env); rageFacts(parent,env); recklessControls(parent,env);
   if (combat.members) {

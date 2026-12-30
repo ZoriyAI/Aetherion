@@ -48,6 +48,7 @@ internal class CampaignDiagnostic(private val emit: (String) -> Unit = { System.
     }
 
     private fun otherCode(failure: Exception) = when {
+        failure is RecordedRollMismatch -> "DICE_REPLAY"
         failure is StorageFailure.Integrity -> "INTEGRITY"
         failure is SQLException || failure.cause is SQLException -> "DATABASE"
         failure is IOException || failure.cause is IOException -> "IO"

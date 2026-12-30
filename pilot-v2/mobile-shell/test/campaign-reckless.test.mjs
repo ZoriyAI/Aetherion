@@ -40,6 +40,12 @@ for(const locale of ['RU','EN'])for(const grouped of [false,true])test(locale+' 
   const toggle=node(ctx,'reckless-choice');assert.ok(toggle);assert.equal(toggle.type,'checkbox');assert.equal(toggle.checked,false);
   assert.equal(toggle.attributes['aria-describedby'],'reckless-help reckless-choice-status');
   assert.equal(node(ctx,'reckless-help').textContent,words[locale].recklessHelp);
+  assert.match(node(ctx,'reckless-help').textContent,locale==='RU'
+    ? /преимущество\. Берётся лучший из двух к20/
+    : /Advantage\. Roll two d20s and use the higher result/);
+  assert.match(node(ctx,'reckless-help').textContent,locale==='RU'
+    ? /С этого броска до начала вашего следующего хода у вас преимущество.*Силы, включая реакции\. Все атаки против вас тоже получают преимущество/
+    : /From this roll until the start of your next turn, your Strength attacks have Advantage, including reactions\. All attacks against you also have Advantage/);
   const actions=()=>buttons(ctx.nodes.get('campaign-actions'));
   assert.equal(node(ctx,'battle-attack-cost').textContent,words[locale].battleAttackCost);
   assert.equal(actions().find(n=>n.textContent===words[locale].END_TURN).attributes['data-turn-end'],'true');

@@ -40,6 +40,28 @@ function resultView(locale) {
     battle:{rebukeResult:{target:'npc',dc:13,success:true,automaticFailure:false,damage:5}}};
 }
 for(const locale of ['RU','EN']) {
+  test(locale+' a first-hit result without world wording can be read, then stops on handoff',async()=>{
+    const f=fixture(locale,{phase:'PLAY',seat:'p2',revision:23,world:{opening:'OLD_OPENING'},
+      battle:{hit:true,damage:12,frenzyDice:2}});
+    f.voice.mount();assert.ok(f.button());
+    f.voice.announce('BATTLE');assert.equal(f.requests.length,0);
+    await f.button().onclick();assert.equal(f.requests[0].headers['X-Table-View'],'test-game/23/p2');
+    f.voice.cancel();
+    const check=walk(f.sheet).find(n=>n.tagName==='input');check.checked=true;check.onchange();
+    await new Promise(resolve=>setImmediate(resolve));f.voice.cancel();
+    f.voice.announce('RESUME');assert.equal(f.requests.length,2);
+    f.voice.announce('BATTLE');await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(f.requests.length,3);const source=f.sources.at(-1);assert.ok(source && !source.stopped);
+    f.client.view={phase:'HANDOFF',seat:'p1',revision:24};f.reset();f.voice.mount();
+    assert.equal(source.stopped,true);assert.equal(f.button(),undefined);
+    f.voice.announce('BATTLE');assert.equal(f.requests.length,3);
+  });
+  test(locale+' a malformed first-hit result never reads a stale answer',()=>{
+    const answer={kind:'SCENE',reply:'OLD_REPLY',development:''};
+    const f=fixture(locale,{phase:'PLAY',seat:'p1',revision:8,answer,recent:[{gm:answer}],
+      battle:{hit:true,damage:12,frenzyDice:0}});
+    f.voice.mount();assert.equal(f.button(),undefined);
+  });
   test(locale+' urgent reaction suppresses stale opening and cannot auto-play',()=>{
     const view=resultView(locale);delete view.battle.rebukeResult;
     view.battle.rebuke={attacker:'npc',damage:4,dc:13};

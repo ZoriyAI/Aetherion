@@ -1,3 +1,4 @@
+import {validateFrenzyView} from './campaign-frenzy.mjs';
 import {targetedSpellIds,spellRiderActions} from './campaign-spellwords.mjs';
 import {fontBattleOrder} from './campaign-font.mjs';
 import {healingOrder} from './campaign-healing.mjs';
@@ -138,7 +139,7 @@ export function validateCampaignView(view) {
   if (['DRAFT','PLAY'].includes(view.phase) && !view.world) throw Error('INVALID_RESPONSE');
   // Validate arrays and counter entries before class features inspect or filter them.
   if (view.phase === 'PLAY') validateRuntimeView(view);
-  validateRageView(view); validateRecklessView(view);
+  validateRageView(view); validateRecklessView(view); validateFrenzyView(view);
   validateBardicView(view);
   validateArcaneView(view);
   validateMobilityView(view);

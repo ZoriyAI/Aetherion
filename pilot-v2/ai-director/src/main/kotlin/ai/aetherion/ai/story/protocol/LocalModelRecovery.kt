@@ -11,9 +11,6 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.http.HttpTimeoutException
 
-/** Closed diagnostics describe actual recovery, never request data or provider error bodies. */
-internal enum class ModelRecoveryEvent { WAITING, RETRYING, RECOVERED, UNAVAILABLE, CANCELLED }
-
 /**
  * Request-scoped recovery, common to all roles. Only an unfinished inference request can be resubmitted once.
  * Readiness is the same authorized loopback's advertised exact model ID, inside both recovery and role deadlines.
@@ -25,51 +22,65 @@ internal class LocalModelRecovery(
     private val authorization: String?,
     private val recoveryMs: Int,
     private val budget: LocalModelBudget,
-    private val report: (ModelRecoveryEvent) -> Unit = ::reportModelRecovery,
+    report: (ModelRecoveryEvent) -> Unit = {},
+    diagnose: (ModelRecoveryDiagnostic) -> Unit = ::reportModelRecovery,
 ) {
+    private val diagnostics = ModelRecoveryDiagnostics(report, diagnose)
     var retries = 0
         private set
 
-    fun execute(payload: ByteArray): ByteArray {
-        val first = try {
-            return attempt(payload)
-        } catch (failure: IOException) {
-            if (recoveryMs == 0 || !temporary(failure)) {
-                reportFailure(failure)
-                throw failure
-            }
-            failure
-        }
-        return restore(first, payload)
-    }
-
-    private fun restore(first: IOException, payload: ByteArray): ByteArray = try {
-        report(ModelRecoveryEvent.WAITING)
-        val retryBudget = ready() ?: throw first
-        checkModelCancellation()
-        attempt(payload, retryBudget).also { report(ModelRecoveryEvent.RECOVERED) }
-    } catch (failure: IOException) {
-        reportFailure(failure)
+    /** This boundary owns the terminal diagnostic and rethrows the original failure without changing its contract. */
+    fun execute(payload: ByteArray): ByteArray = try {
+        executeWithRecovery(payload)
+    } catch (failure: Exception) {
+        diagnostics.failed(failure)
         throw failure
     }
 
-    private fun reportFailure(failure: IOException) {
-        val cancelled = failure is InterruptedIOException && failure !is SocketTimeoutException
-        report(if (cancelled) ModelRecoveryEvent.CANCELLED else ModelRecoveryEvent.UNAVAILABLE)
+    private fun executeWithRecovery(payload: ByteArray): ByteArray {
+        val first = try {
+            return attempt(payload)
+        } catch (failure: IOException) {
+            diagnostics.firstFailed(failure)
+            if (recoveryMs == 0 || !temporary(failure)) throw failure
+            failure
+        }
+        diagnostics.emit(ModelRecoveryEvent.WAITING)
+        val retryBudget = ready() ?: throw first
+        checkModelCancellation()
+        return attempt(payload, retryBudget).also { diagnostics.emit(ModelRecoveryEvent.RECOVERED) }
     }
 
-    private fun attempt(payload: ByteArray, retryBudget: LocalModelBudget? = null) =
+    /** Timings cover dispatched HTTP work, including a failed whole-body wait; absent dispatch stays unknown. */
+    private fun attempt(payload: ByteArray, retryBudget: LocalModelBudget? = null): ByteArray = try {
         LocalModelHttp.exchange(address, payload, authorization, (retryBudget ?: budget).remaining()) {
+            diagnostics.postStarted(retryBudget != null)
             if (retryBudget != null) {
                 retries = 1
-                report(ModelRecoveryEvent.RETRYING)
+                diagnostics.emit(ModelRecoveryEvent.RETRYING)
             }
         }
+    } finally {
+        diagnostics.postFinished(retryBudget != null)
+    }
 
-    private fun ready(): LocalModelBudget? = try {
-        budget.afterReadiness(recoveryMs, ::waitForModel)
-    } catch (_: SocketTimeoutException) {
-        null
+    /** Readiness wall time includes GETs, confirmation pauses and exhausted waits, without extending any budget. */
+    private fun ready(): LocalModelBudget? {
+        diagnostics.readinessStarted()
+        var outcome = ModelReadinessOutcome.FAILED
+        return try {
+            budget.afterReadiness(recoveryMs, ::waitForModel).also {
+                outcome = if (it == null) ModelReadinessOutcome.DEADLINE else ModelReadinessOutcome.READY
+            }
+        } catch (_: SocketTimeoutException) {
+            outcome = ModelReadinessOutcome.DEADLINE
+            null
+        } catch (failure: InterruptedIOException) {
+            outcome = ModelReadinessOutcome.CANCELLED
+            throw failure
+        } finally {
+            diagnostics.readinessFinished(outcome)
+        }
     }
 
     /** A shutting-down provider may still advertise its identity once after cancelling a request. */
@@ -86,7 +97,9 @@ internal class LocalModelRecovery(
     }
 
     private fun probe(timeout: Int): Boolean = try {
-        val bytes = LocalModelHttp.exchange(address.resolve("/v1/models"), null, authorization, timeout)
+        val bytes = LocalModelHttp.exchange(address.resolve("/v1/models"), null, authorization, timeout) {
+            diagnostics.probeDispatched()
+        }
         val models = ObjectMapper().readTree(bytes).required("data")
         require(models.isArray && models.size() <= 128)
         require(models.all { it.path("id").isTextual })
@@ -107,14 +120,4 @@ internal class LocalModelRecovery(
             else -> false
         }
     }
-}
-
-/** Recovery diagnostics use closed enum codes and carry no body, authorization, model name or host path. */
-private fun reportModelRecovery(event: ModelRecoveryEvent) {
-    val level = when (event) {
-        ModelRecoveryEvent.WAITING -> System.Logger.Level.WARNING
-        ModelRecoveryEvent.UNAVAILABLE -> System.Logger.Level.ERROR
-        else -> System.Logger.Level.INFO
-    }
-    System.getLogger(LocalModelRecovery::class.java.name).log(level, "component=model_transport stage=recovery reason=$event")
 }

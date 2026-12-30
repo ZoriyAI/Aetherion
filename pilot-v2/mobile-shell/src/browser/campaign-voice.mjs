@@ -2,14 +2,13 @@ import {audioOperations} from './campaign-voice-audio.mjs';
 import {voiceWords} from './campaign-voice-words.mjs';
 import {voicePreferences} from './campaign-voice-preferences.mjs';
 
-import {actionSpeech} from './campaign-appearance.mjs';
+import {actionSpeech,hasAttackNarration} from './campaign-appearance.mjs';
 
 function canRead(view,locale) {
   if (!view || !['DRAFT','PLAY'].includes(view.phase)) return false;
   if (view.finale) return view.finale.stage==='CLOSED' && view.finale.memories.length>0;
   if (view.battle?.rebuke) return false;
-  if (view.battle?.rebukeResult || view.battle?.potentCantrip) return !!actionSpeech(view,locale);
-  if (view.actionTerm) return !!actionSpeech(view,locale);
+  if (view.battle?.rebukeResult || hasAttackNarration(view)) return !!actionSpeech(view,locale);
   if (view.battle && !view.answer) return false;
   if (view.phase==='DRAFT' || !view.answer) return Boolean(view.world?.opening);
   if (view.ruleAnswer) return true;
@@ -234,6 +233,6 @@ export function tableVoice(document,host,client,state) {
   return {cancel,mount,announce(verb) {
     const normal=['CREATE','EDIT','SPEAK','ROLL','FINALE'].includes(verb);
     const rebuke=client.view?.battle?.rebukeResult;
-    if (prefs.auto && !document.hidden && (rebuke ? verb==='REACT' : normal || ((client.view?.actionTerm || client.view?.battle?.potentCantrip) && verb!=='RESUME'))) read?.();
+    if (prefs.auto && !document.hidden && (rebuke ? verb==='REACT' : normal || (hasAttackNarration(client.view) && verb!=='RESUME'))) read?.();
   }};
 }

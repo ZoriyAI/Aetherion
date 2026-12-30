@@ -103,7 +103,11 @@ internal class PartyBattleActions(
         val sheet = sheets[actor]
         val paid = sheet.attackAction().pay(frame.state, trigger, combat)
         val armored = if (sheet == null) paid else CampaignBattleArmor.apply(paid, sheet)
-        val roll = choice.meleeRoll(reckless, enemy = (actor in sheets) != (target in sheets))
+        val roll = choice.meleeRoll(
+            reckless,
+            enemy = (actor in sheets) != (target in sheets),
+            firstHitEnabled = frame.resolutionRules.allowsFirstHit,
+        )
         val attack = combat.apply(armored, trigger, roll)
         val sneak = if (weapon) frame.sneakCandidate(profile, sheet, sheets.keys) else null
         val strike = WeaponHit(trigger, choice, mastery)

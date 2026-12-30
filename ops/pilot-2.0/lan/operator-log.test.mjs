@@ -150,3 +150,9 @@ test('optimizer receipt reports accepted scope separately from a successful solv
     ['INFO '+accepted,'INFO '+unchanged,'WARN '+rejected,'WARN '+failed,'ERROR '+cleanup]);
   assert.deepEqual(await captured(()=>reportCampaign(body,{})),['WARN '+rejected,'WARN '+failed,'ERROR '+cleanup]);
 });
+
+test('corrupt saved rolls reach the operator as a closed failure without recording faces',async()=>{
+  const message='CAMPAIGN_FAILURE reason=DICE_REPLAY lastRole=NONE';
+  const lines=await captured(()=>reportCampaign([message,message+' '+privateText,message+' face=4'].join('\n'),{}));
+  assert.deepEqual(lines,['ERROR '+message]);
+});

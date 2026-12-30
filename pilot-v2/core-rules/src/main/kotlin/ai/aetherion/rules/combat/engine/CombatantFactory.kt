@@ -31,6 +31,7 @@ object CombatantFactory {
         dangerSense: Boolean = false,
         rage: RageState? = null,
         champion: Boolean = false,
+        firstHitRider: FirstHitRider? = null,
     ): Combatant {
         val applied = conditions ?: Combatant.initialConditions(actor, death)
         val fromHp = unconsciousFromHp ?: Combatant.initialUnconsciousFromHp(actor, death, applied)
@@ -50,6 +51,7 @@ object CombatantFactory {
             dangerSense = dangerSense,
             rage = rage,
             champion = champion,
+            firstHitRider = firstHitRider,
         )
     }
 }

@@ -108,6 +108,18 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         frame.state.fighters.getValue(profile.npc).point,
     ).toInt()
 
+    /** Build the internal result and its allowlisted public view from exactly the same resolved frame. */
+    fun result(journal: BattleJournal, frame: CampaignBattleFrame, faces: List<ThrownFace>): BattleOutcome = BattleOutcome(
+        journal,
+        journal.initial.afterCombatStep(frame),
+        CampaignResident(journal.opponent.instance, frame.state.fighters.getValue(profile.npc).actor.hp.value, profile.maximumHp),
+        frame.next.raw,
+        frame.reacting,
+        ended(frame),
+        view(frame, faces),
+        frame,
+    )
+
     fun view(frame: CampaignBattleFrame, faces: List<ThrownFace>): Map<String, Any?> {
         val choices = legal(frame)
         return mapOf(
@@ -122,6 +134,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
             (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
             frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices) + frame.rebukeView() +
-            frame.recklessView(sheet.hero.raw, ended(frame))
+            frame.recklessView(sheet.hero.raw, ended(frame)) + frame.firstHitView()
     }
 }

@@ -36,6 +36,7 @@ internal data class PartyDecision(
     val hands: HandsChoice? = null,
 )
 
+/** Private party replay stores independent ADR-0148 and ADR-0150 policy boundaries without rewriting prior rolls. */
 @JvmRecord
 internal data class PartyJournal(
     val challenge: PartyChallenge,
@@ -48,23 +49,32 @@ internal data class PartyJournal(
     val startSeconds: Long? = null,
     /** Zero-based first order with the revised damage rules. Absent on previously committed journals. */
     val revisedDamageFrom: Int? = null,
+    /** Zero-based first decision admitting new first-hit declarations; absent throughout historical prefixes. */
+    val firstHitFrom: Int? = null,
 ) {
     init {
         require(initialHp.keys == challenge.opponents.toSet() && initialHp.values.all { it > 0 })
         require(initiative.isNotEmpty())
         require(revisedDamageFrom == null || revisedDamageFrom in decisions.indices)
+        require(firstHitFrom == null || firstHitFrom in decisions.indices)
+        require(firstHitFrom == null || revisedDamageFrom != null && firstHitFrom >= revisedDamageFrom)
     }
 
     /** Read older rolls exactly, even when an earned class feature would request another die today. */
     fun rulesFor(index: Int): BattleResolutionRules {
         require(index in decisions.indices)
-        return if (revisedDamageFrom == null || index < revisedDamageFrom) BattleResolutionRules.PREVIOUS else BattleResolutionRules.CURRENT
+        return when {
+            revisedDamageFrom == null || index < revisedDamageFrom -> BattleResolutionRules.PREVIOUS
+            firstHitFrom == null || index < firstHitFrom -> BattleResolutionRules.POTENT
+            else -> BattleResolutionRules.CURRENT
+        }
     }
 
     /** The first new action on an older table fixes the boundary permanently without editing the prefix. */
     fun append(step: PartyDecision): PartyJournal = copy(
         decisions = decisions + step,
         revisedDamageFrom = revisedDamageFrom ?: decisions.size,
+        firstHitFrom = firstHitFrom ?: decisions.size,
     )
 }
 
@@ -111,7 +121,7 @@ internal data class PartyResult(
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
         ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) } + frame.rebukeView() + frame.recklessView(game.base.active, outcome != null) +
-            beamView() + riderView() + if (frame.potentCantrip) mapOf("potentCantrip" to true) else emptyMap()
+            beamView() + riderView() + frame.firstHitView() + if (frame.potentCantrip) mapOf("potentCantrip" to true) else emptyMap()
     }
 
     /** Public active effects are derived from replay; no durations or mutable spell state are accepted from clients. */

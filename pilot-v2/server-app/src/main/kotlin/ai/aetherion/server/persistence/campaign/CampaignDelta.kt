@@ -67,6 +67,7 @@ internal object CampaignDelta {
     private fun restoreCampaign(complete: ObjectNode): CampaignSessionV2 {
         val party = complete.path("party")
         if (party is ObjectNode && !party.has("revisedDamageFrom")) party.putNull("revisedDamageFrom")
+        complete.firstHitFields(encode = false)
         complete.completeRestWindow()
         complete.levelGainFields()
         complete.residentRoleFields(encode = false)
@@ -147,6 +148,7 @@ private fun snapshotTree(state: CampaignSessionV2): ObjectNode = trialJson.value
     // Keep old snapshots hash-identical. A first post-upgrade decision supplies a real index.
     val party = path("party")
     if (party is ObjectNode && party.path("revisedDamageFrom").isNull) party.remove("revisedDamageFrom")
+    firstHitFields(encode = true)
     rageClocks(encode = true)
     residentRoleFields(encode = true)
 }
@@ -195,4 +197,13 @@ private fun JsonNode.completeLevelGain() {
 private fun ObjectNode.completeRestWindow() {
     val rest = path("rest") as? ObjectNode ?: return
     if (!rest.has("long")) rest.putNull("long")
+}
+
+/** Preserve old snapshot/hash bytes while completing only missing private replay fields for strict decoding. */
+private fun ObjectNode.firstHitFields(encode: Boolean) {
+    for (name in listOf("battle", "party")) {
+        val journal = path(name) as? ObjectNode ?: continue
+        if (encode && journal.path("firstHitFrom").isNull) journal.remove("firstHitFrom")
+        if (!encode && !journal.has("firstHitFrom")) journal.putNull("firstHitFrom")
+    }
 }

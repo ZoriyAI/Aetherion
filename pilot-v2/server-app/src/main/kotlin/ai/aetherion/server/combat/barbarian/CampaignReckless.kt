@@ -16,11 +16,16 @@ internal fun CampaignBattleFrame.canOfferReckless(sheet: CharacterSheet?): Boole
 internal fun CampaignBattleFrame.recklessView(seat: String, ended: Boolean): Map<String, Boolean> =
     if (!ended && state.isReckless(ActorId(seat))) mapOf("reckless" to true) else emptyMap()
 
-internal fun MeleeOption.meleeRoll(reckless: Boolean, enemy: Boolean = true) = Effect.AttackRoll(
+/**
+ * Passes the journal's declaration policy to [Effect.AttackRoll], the owner of first-hit eligibility.
+ * [firstHitEnabled] suppresses only new historical arming; it must not remove an already armed core rider.
+ */
+internal fun MeleeOption.meleeRoll(reckless: Boolean, enemy: Boolean = true, firstHitEnabled: Boolean = true) = Effect.AttackRoll(
     attackBonus,
     sight,
     rageEnemy = enemy,
     attackAbility = attackAbility,
     reckless = reckless,
     weaponOrUnarmed = true,
+    firstHitEnabled = firstHitEnabled,
 )

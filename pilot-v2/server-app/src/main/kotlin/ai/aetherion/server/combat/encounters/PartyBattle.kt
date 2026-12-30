@@ -25,6 +25,7 @@ internal class PartyBattle(
         return summary(PartyJournal(recorded, hp, rolls.toList(), emptyList(), game.bardicDice, game.minute * 60), actors, frame)
     }
 
+    /** Keep each historical damage/declaration policy while restoring current rules for the next command. */
     fun resume(game: CampaignSessionV2, log: PartyJournal): PartyResult {
         val actors = formation(game, log.challenge, log.initialHp, log.initialBardic.orEmpty(), log.startSeconds ?: game.minute * 60)
         var frame = replayFaces(log.initiative, actors::start)
@@ -34,12 +35,7 @@ internal class PartyBattle(
             require(step.owner == frame.next.raw)
             step.requireMindPredecessor(previous)
             requireHandsDecision(step.key, step.hands, step.influence, step.sneakOffer, step.rolls)
-            val active = frame.copy(
-                offerSneak = step.sneakOffer == true,
-                rebukeResult = null,
-                resolutionRules = log.rulesFor(index),
-                potentCantrip = false,
-            )
+            val active = frame.beginDecision(step.sneakOffer == true, log.rulesFor(index))
             frame = replayFaces(step.rolls) { actors.play(active, step.key, it, step.influence, step.hands) }
                 .replayedOffer(step.sneakOffer).copy(resolutionRules = BattleResolutionRules.CURRENT)
             previous = step
@@ -49,6 +45,7 @@ internal class PartyBattle(
         return summary(log, actors, frame).copy(turnFrames = turn.toList())
     }
 
+    /** A new accepted command uses current rules and atomically appends any previously absent policy boundaries. */
     fun act(
         game: CampaignSessionV2,
         before: PartyResult,
@@ -65,7 +62,7 @@ internal class PartyBattle(
         }
         val actors = formation(game, log.challenge, log.initialHp, log.initialBardic.orEmpty(), log.startSeconds ?: game.minute * 60)
         val faces = mutableListOf<ThrownFace>()
-        val active = before.frame.copy(offerSneak = true, rebukeResult = null, potentCantrip = false)
+        val active = before.frame.beginDecision(offerSneak = true)
         val after = actors.play(active, key, engine.recording(faces), terms, hands).copy(offerSneak = false)
         val recorded = decision.copy(rolls = faces.toList(), sneakOffer = after.pendingSneak?.let { true })
         val turn = if (after.order == before.frame.order) before.turnFrames + after else listOf(after)

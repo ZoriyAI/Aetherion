@@ -5,7 +5,7 @@ import {operatorError,loggedOperation,failureCause,discardResponse} from './oper
 import {existsSync} from 'node:fs';
 const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
 const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
-const {actionSpeech,sceneConsequence}=await import(actionPath.href);
+const {actionSpeech,hasAttackNarration,sceneConsequence}=await import(actionPath.href);
 
 const check=(ok,status=400)=>{if (!ok) throw new RequestError(status);};
 const identify=token=>createHash('sha256').update(token).digest('hex');
@@ -80,7 +80,7 @@ export function sharedNarration(view,language) {
   const f=view.finale;
   if (f) return f.stage==='CLOSED' ? f.memories.map(scene).join(' ') : '';
   if (view.battle?.rebuke) return '';
-  if (view.battle?.potentCantrip || view.actionTerm || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
+  if (hasAttackNarration(view) || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
   if (view.battle && !view.answer) return '';
   if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
   if (view.ruleAnswer) return line(view.ruleAnswer[language]);
