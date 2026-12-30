@@ -54,14 +54,31 @@ internal object LocalOpeningRosterStory {
         if (!draft(role, data)) return null
         if (data.path("validationError").asText() == "OPENING_ANCHOR_MISSING" &&
             data.path("openingAnchorRepair").isObject &&
-            field !in setOf("place", "opening")
+            field != "opening"
         ) {
+            if (field == "place") return groundedLocation(data)
             val retained = data.at("/openingAnchorRepair/draft").path(field)
             if (retained.isTextual) return mapOf("type" to "string", "enum" to listOf(retained.textValue()))
         }
         if (field !in slotFields) return null
         val value = data.path("openingRoster").path(field)
         return if (value.isTextual) mapOf("type" to "string", "enum" to listOf(value.textValue())) else null
+    }
+
+    /**
+     * A correction can use the grounded area as a breadcrumb above the proposed local site.
+     * Only the player's own omitted quotes and the prior model location enter this decoding choice.
+     * The model writes the opening. The server independently rechecks every feature before commit.
+     */
+    private fun groundedLocation(data: JsonNode): Map<String, Any>? {
+        val site = data.at("/openingAnchorRepair/draft/place").textValue() ?: return null
+        val confirmed = data.path("openingAnchors").mapNotNull { it.textValue() }
+        val missing = data.at("/openingAnchorRepair/missingAnchors").mapNotNull { it.textValue() }
+        if (site.isBlank() || missing.isEmpty() || !confirmed.containsAll(missing)) return null
+        val region = missing.joinToString(" · ") { it.replaceFirstChar(Char::uppercaseChar) }
+        val label = "$region · $site"
+        if (label.length > 600) return null
+        return mapOf("type" to "string", "enum" to listOf(label))
     }
 
     /**
@@ -142,7 +159,7 @@ private fun anchorInstruction(data: JsonNode): String {
     if (!data.path("openingAnchors").isArray || data.has("editingDraft")) return ""
     val repair = if (data.path("validationError").asText() == "OPENING_ANCHOR_MISSING" && data.path("openingAnchorRepair").isObject) {
         "\nopeningAnchorRepair содержит отвергнутый draft и missingAnchors — только ещё не показанные признаки. " +
-            "Исправь только place и opening: явно покажи пропущенное, сохрани уже показанные признаки и ту же ситуацию. " +
+            "В place уже закреплены пропущенные признаки и место. В opening сохрани все остальные признаки и ту же ситуацию. " +
             "Все остальные поля draft верни дословно, включая пустые строки; не добавляй и не удаляй поля. " +
             "Верни полный JSON по прежней схеме, а не patch. Черновик не является уже принятым событием игры."
     } else {

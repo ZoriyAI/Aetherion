@@ -58,7 +58,7 @@ internal class LocalOpeningAnchorsStoryTest : ResidentRolesRequestFixture() {
         assertEquals(schema(request(StoryRole.ARCHITECT, baseline)).path("required"), schema(captured).path("required"))
         assertEquals(listOf("Lina"), schema(captured).at("/properties/person/enum").map { it.asText() })
         assertEquals(listOf("Repair a boat"), schema(captured).at("/properties/need/enum").map { it.asText() })
-        assertFalse(schema(captured).at("/properties/place").has("enum"))
+        assertEquals(listOf("Stone arches · Quay"), schema(captured).at("/properties/place/enum").map { it.asText() })
         assertFalse(schema(captured).at("/properties/opening").has("enum"))
         assertTrue("openingAnchorRepair" in instruction(captured))
         assertEquals(marked, json.readTree(captured.at("/messages/1/content").asText()))
