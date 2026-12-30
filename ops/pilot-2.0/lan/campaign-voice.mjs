@@ -1,6 +1,7 @@
 // A projection of the current public scene only. No command, body text or credentials go to the speaker.
 import {createHash} from 'node:crypto';
 import {RequestError} from './access.mjs';
+import {operatorError,loggedOperation,failureCause,discardResponse} from './operator-log.mjs';
 import {existsSync} from 'node:fs';
 const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
 const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
@@ -128,22 +129,36 @@ async function forward(port,kind,locale,body,signal,names) {
   const tts=kind==='tts';
   const headers={'Content-Type':tts?'application/json':'application/octet-stream','X-Speech-Locale':locale};
   if (!tts && names) headers['X-Speech-Names']=names;
-  const result=await fetch('http://127.0.0.1:'+port+'/'+kind,{
-    method:'POST',headers,body,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(45000)]),
-  });
-  check(result.ok,[413,429].includes(result.status)?result.status:503);
-  const length=Number(result.headers.get('content-length'));
-  check(length>0 && length<=(tts?24*1024*1024:16384),503);
-  const bytes=Buffer.from(await result.arrayBuffer());
-  check(length===bytes.length,503);
-  if (tts) {
-    check(result.headers.get('content-type')==='audio/wav' && bytes.length>44 &&
-      bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WAVE',503);
-    return [bytes,'audio/wav'];
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(45000)]);
+  try {
+    const result=await fetch('http://127.0.0.1:'+port+'/'+kind,{
+      method:'POST',headers,body,redirect:'error',signal:deadline,
+    });
+    if (!result.ok) {
+      await discardResponse(result,tts?'TTS':'STT');
+      throw operatorError(result.status>=400 && result.status<500?result.status:503,
+        result.status>=400 && result.status<500?'UPSTREAM_4XX':'UPSTREAM_5XX');
+    }
+    const length=Number(result.headers.get('content-length'));
+    if(!(length>0 && length<=(tts?24*1024*1024:16384))) {
+      await discardResponse(result,tts?'TTS':'STT');
+      throw operatorError(503,'INVALID_DATA');
+    }
+    const bytes=Buffer.from(await result.arrayBuffer());
+    check(length===bytes.length,503);
+    if (tts) {
+      check(result.headers.get('content-type')==='audio/wav' && bytes.length>44 &&
+        bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WAVE',503);
+      return [bytes,'audio/wav'];
+    }
+    const resultText=JSON.parse(bytes.toString('utf8'));
+    check(resultText?.local===true && typeof resultText.text==='string' && resultText.text.length<=2000,503);
+    return [JSON.stringify({text:resultText.text.trim()}),'application/json; charset=utf-8'];
+  } catch(error) {
+    const cause=failureCause(error,deadline);
+    throw operatorError(error instanceof RequestError?error.status:503,
+      cause==='UNKNOWN' && error instanceof RequestError?'INVALID_DATA':cause);
   }
-  const resultText=JSON.parse(bytes.toString('utf8'));
-  check(resultText.local===true && typeof resultText.text==='string' && resultText.text.length<=2000,503);
-  return [JSON.stringify({text:resultText.text.trim()}),'application/json; charset=utf-8'];
 }
 
 export function voiceMode(env, secure) {
@@ -173,7 +188,11 @@ export class CampaignVoice {
     if (this.#pages.size>=32) this.#pages.delete(this.#pages.keys().next().value);
     this.#pages.set(key,page);
   }
-  async request(token,req,signal) {
+  request(token,req,signal) {
+    return loggedOperation(req.url==='/api/voice/stt'?'STT':'TTS','REQUEST',
+      ()=>this.#request(token,req,signal),signal);
+  }
+  async #request(token,req,signal) {
     const sample=req.url==='/api/voice/sample';
     check(sample || req.url==='/api/voice/tts' || (this.mode==='local' && req.url==='/api/voice/stt'),403);
     check(token,403);

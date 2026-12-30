@@ -1,6 +1,5 @@
 package ai.aetherion.server
 
-import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.configuredLocalStoryPort
 import ai.aetherion.catalog.SqliteCampaignStorageAdapter
 import ai.aetherion.catalog.SqliteCatalogAdapter
@@ -19,6 +18,7 @@ internal fun campaignConsole(args: Array<String>) {
 }
 
 internal fun campaignResponse(args: Array<String>, content: ByteArray): String {
+    val diagnostic = CampaignDiagnostic()
     val envelope = try {
         require(args.size == 3)
         require(content.size in 2..REQUEST_LIMIT)
@@ -31,14 +31,15 @@ internal fun campaignResponse(args: Array<String>, content: ByteArray): String {
         val read = CampaignRead.parse(tree, gameId)
         val cmd = if (read != null) null else trialJson.treeToValue(tree, CampaignCommand::class.java)
         val directory = Files.createDirectories(Path.of(args[2]))
-        campaignRequest(Path.of(args[1]), directory, cmd, gameId, read)
+        campaignRequest(Path.of(args[1]), directory, cmd, gameId, read, diagnostic)
     } catch (_: StorageFailure.Conflict) {
         errorResponse(409)
     } catch (_: JsonProcessingException) {
         errorResponse(400)
     } catch (_: IllegalArgumentException) {
         errorResponse(400)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        diagnostic.unavailable(failure)
         errorResponse(503)
     }
     return trialJson.writeValueAsString(envelope)
@@ -52,12 +53,13 @@ private fun campaignRequest(
     command: CampaignCommand?,
     gameId: String?,
     read: CampaignRead?,
+    diagnostic: CampaignDiagnostic,
 ): Map<String, Any?> {
     val id = CampaignId("table")
     val random = SecureRandom()
     val dice = DicePort { random.nextInt(it.value) + 1 }
     return SqliteCatalogAdapter(file, expectedCatalogHash()).use { catalog ->
-        val local = localStory()
+        val local = diagnostic.story(configuredLocalStoryPort())
         val director = campaignDirector(KnowledgeDirector(local, catalog, file), command?.verb)
         val plan = command?.verb in setOf(CampaignVerb.CREATE, CampaignVerb.EDIT) && System.getenv("AETHERION_OPENING_ROSTER") == "1"
         val model = if (plan) OpeningRosterDirector(local, director) else director
@@ -92,20 +94,6 @@ private fun response(view: Map<String, Any?>?, gameId: String?) = buildMap<Strin
     put("status", 200)
     put("view", view)
     if (view != null && gameId != null) put("gameId", gameId)
-}
-
-private fun localStory(): StoryPort {
-    val port = configuredLocalStoryPort()
-    return StoryPort { role, context ->
-        try {
-            port.propose(role, context)
-        } catch (invalid: ai.aetherion.ai.MissingResidentRoles) {
-            // The Architect can regenerate an incomplete cast. A network failure has no draft to correct.
-            throw invalid
-        } catch (failure: Exception) {
-            throw StorageFailure.Unavailable("Story service unavailable", failure)
-        }
-    }
 }
 
 private fun TurnDispatcher.handle(id: CampaignId, command: CampaignCommand?, query: CampaignRead?) =

@@ -1,10 +1,10 @@
 // ADR-0066: private framed stdin/stdout, one process and one directory at a time.
+import {operatorError,loggedOperation} from './operator-log.mjs';
 import { spawn } from 'node:child_process';
 import { isUtf8 } from 'node:buffer';
-import { RequestError } from './access.mjs';
 
 const maxSequence = 0x7fffffff;
-const unavailable = () => new RequestError(503);
+const unavailable = (cause='UNAVAILABLE') => operatorError(503,cause);
 
 // Only one bounded response is retained; never concatenate an untrusted stream.
 class ResponseFrame {
@@ -69,7 +69,7 @@ class CampaignProcess {
     this.#active = null;
     if (!pending) return;
     clearTimeout(pending.timer);
-    if (error) pending.reject(unavailable()); else pending.resolve(result);
+    if (error) pending.reject(error); else pending.resolve(result);
   }
   stop(force = false) {
     clearTimeout(this.#idle);
@@ -82,25 +82,25 @@ class CampaignProcess {
     if (!this.#finished && force) this.child.kill('SIGKILL');
     return this.closed;
   }
-  #fail() { this.#settle(unavailable()); void this.stop(true); }
+  #fail(cause='CHILD_IO') { this.#settle(unavailable(cause)); void this.stop(true); }
   #wire() {
-    const fail = () => this.#fail();
+    const fail = () => this.#fail('CHILD_IO');
     for (const stream of [this.child.stdin, this.child.stdout, this.child.stderr, this.child]) stream.on('error', fail);
-    this.child.on('exit', () => { this.#finished = true; clearTimeout(this.#idle); this.#settle(unavailable()); });
+    this.child.on('exit', () => { this.#finished = true; clearTimeout(this.#idle); this.#settle(unavailable('CHILD_EXIT')); });
     this.child.on('close', () => {
       this.#finished = true; clearTimeout(this.#idle); clearTimeout(this.#shutdown);
-      this.#settle(unavailable()); this.#reaped();
+      this.#settle(unavailable('CHILD_EXIT')); this.#reaped();
     });
     const diagnostics = stderrLines(this.options.limits.stderrLine, this.options.onStderr);
     this.child.stderr.on('data', chunk => {
       this.#stderrBytes += chunk.length;
-      if (this.#stderrBytes > this.options.limits.output) return fail();
+      if (this.#stderrBytes > this.options.limits.output) return this.#fail('CHILD_OUTPUT');
       diagnostics(chunk);
     });
     this.child.stdout.on('data', chunk => this.#response(chunk));
   }
   #response(chunk) {
-    if (!this.#active || this.#stopping) return this.#fail();
+    if (!this.#active || this.#stopping) return this.#fail('CHILD_PROTOCOL');
     try {
       const body = this.#active.frame.consume(chunk);
       if (!body) return;
@@ -109,7 +109,7 @@ class CampaignProcess {
       this.#settle(null, result);
       this.#idle = setTimeout(() => { void this.stop(); }, this.options.limits.idle);
       this.#idle.unref();
-    } catch { this.#fail(); }
+    } catch { this.#fail('CHILD_PROTOCOL'); }
   }
   request(bytes) {
     if (this.#active || !this.reusable) return Promise.reject(unavailable());
@@ -118,7 +118,7 @@ class CampaignProcess {
       const header = Buffer.alloc(8);
       header.writeInt32BE(++this.#sequence, 0); header.writeInt32BE(bytes.length, 4);
       this.#active = { resolve, reject, frame: new ResponseFrame(this.#sequence, this.options.limits.output),
-        timer: setTimeout(() => this.#fail(), this.options.limits.timeout) };
+        timer: setTimeout(() => this.#fail('TIMEOUT'), this.options.limits.timeout) };
       this.child.stdin.write(Buffer.concat([header, bytes]), error => { if (error) this.#fail(); });
     });
   }
@@ -126,19 +126,19 @@ class CampaignProcess {
 
 export function createCampaignStream(options) {
   let session = null, busy = false;
-  const run = async (dir, bytes) => {
+  const run = (dir, bytes) => loggedOperation('CAMPAIGN','PROCESS',async () => {
     if (busy || !Buffer.isBuffer(bytes) || bytes.length < 1 || bytes.length > options.limits.body) throw unavailable();
     busy = true;
     try {
       if (session && (session.dir !== dir || !session.reusable)) { await session.stop(); session = null; }
       session ??= new CampaignProcess(options, dir);
       return await session.request(bytes);
-    } catch {
+    } catch (error) {
       if (session) await session.stop(true);
       session = null;
-      throw unavailable();
+      throw error;
     } finally { busy = false; }
-  };
+  });
   run.close = async () => { if (session) await session.stop(); session = null; };
   return run;
 }

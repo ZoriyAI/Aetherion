@@ -7,7 +7,7 @@ import com.fasterxml.jackson.core.JsonProcessingException
 internal inline fun <T> modelOutput(decode: () -> T): T = try {
     decode()
 } catch (failure: JsonProcessingException) {
-    throw StorageFailure.Unavailable("Malformed model response", failure)
+    throw StorageFailure.Unavailable("Malformed model response", ProposalFailure(failure))
 } catch (failure: IllegalArgumentException) {
-    throw StorageFailure.Unavailable("Invalid model proposal", failure)
+    throw StorageFailure.Unavailable("Invalid model proposal", ProposalFailure(failure))
 }

@@ -82,7 +82,7 @@ function notice({sheet,add,t}, key) {
 }
 function failure(env) {
   const {sheet,actions,add,button,t,client} = env;
-  const messages = {'400':'invalid','403':'denied','409':'conflict','INVALID_RESPONSE':'unknown'};
+  const messages = {'400':'invalid','403':'denied','409':'conflict','INVALID_RESPONSE':'unknown','TIMEOUT':'requestTimeout','RENDER_FAILED':'renderFailed'};
   const text = add(sheet,'p',t(messages[client.fault] ?? 'fault'));
   text.setAttribute('role','alert');
   if (client.pending) add(sheet,'p',t('recovery'));

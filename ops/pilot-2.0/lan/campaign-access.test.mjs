@@ -238,3 +238,22 @@ test('Jev transport and advice are counted separately without forwarding untrust
   ];
   assert.deepEqual(campaignMetrics([...valid, ...invalid].join('\r\n')), valid);
 });
+
+test('one-shot 503 keeps fixed operator diagnostics only, even without story metrics',async()=>{
+  const home=await fresh(),row='CAMPAIGN_FAILURE reason=PROVIDER_TIMEOUT lastRole=ACTIVITY';
+  const rejected=[row+' private', 'context '+row, 'CAMPAIGN_FAILURE reason=PRIVATE lastRole=GM',
+    'CAMPAIGN_FAILURE reason=PROPOSAL_JSON lastRole=UNKNOWN','STORY_METRICS role=GM calls=1 transportRetries=0 ms=3 completed=true input=null output=1'];
+  await mkdir(join(home,'bin'));
+  const script='cat > /dev/null\n'+[row,...rejected].map(line=>"echo '"+line+"' >&2\n").join('')+
+    'echo \u0027{"status":503,"view":null}\u0027\n';
+  await writeFile(join(home,'bin','server-app'),script);
+  const lines=[],previous=console.error;
+  console.error=line=>lines.push(line);
+  try {
+    const run=campaignRunner(home,{PATH:process.env.PATH,HOME:process.env.HOME});
+    assert.deepEqual(await run(home,read),{status:503,view:null});
+    assert.deepEqual(lines.filter(line=>!line.includes(' OPERATOR ')),['ERROR '+row]);
+    assert.ok(lines.some(line=>line.includes('\"cause\":\"JVM_503\"')));
+    assert.ok(!lines.join('\n').includes('private'));
+  } finally { console.error=previous; }
+});

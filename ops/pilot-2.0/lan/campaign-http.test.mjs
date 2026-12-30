@@ -99,6 +99,14 @@ test('actual preview enforces campaign opt-in, HTTP boundary, exact stdin and re
     assert.equal((await http(origin + '/changes')).status, 404);
     assert.equal((await http(origin + '/api/campaign')).status, 404);
   } finally { await stopPreview(child); }
+  const logs=await readFile(join(root,'server.log'),'utf8');
+  const events=logs.split('\n').filter(line=>/^(INFO|WARN|ERROR) OPERATOR /.test(line))
+    .map(line=>({...JSON.parse(line.slice(line.indexOf('{'))),level:line.split(' ')[0]}));
+  assert.ok(events.some(row=>row.stage==='HTTP' && row.cause==='CANCELLED' && row.level==='INFO'));
+  for(const [status,level] of [[200,'INFO'],[400,'WARN'],[403,'WARN'],[409,'WARN'],[503,'ERROR']])
+    assert.ok(events.some(row=>row.stage==='HTTP' && row.status===status && row.level===level),'missing HTTP '+status);
+  assert.ok(events.some(row=>row.stage==='PROCESS' && row.cause==='JVM_503'));
+  for(const secret of ['{\"verb\":\"CREATE\"',env.AETHERION_AI_KEY,env.AETHERION_AI_KEY_FILE])assert.ok(!logs.includes(secret));
   const incompatible = {...env,AETHERION_TABLE_FILE:'operator-table.json'};
   await assert.rejects(promisify(execFile)(process.execPath, [entry, home, samples, nic, '0'.repeat(64)], {env:incompatible}),
     error => /cannot be combined/.test(error.stderr));

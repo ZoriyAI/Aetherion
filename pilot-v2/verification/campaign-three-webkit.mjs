@@ -9,6 +9,15 @@
  *
  * Authorized live run: replace --check-inputs with --live and, if necessary, add
  *   --playwright-module /abs/playwright-core --webkit-executable /abs/pw_run.sh
+ * Opt-in deterministic retry case: add --retry-third-voice-failures. First p3 STT
+ * receives one labeled synthetic 503 before reaching the speech provider. The first
+ * p3 voice SPEAK receives one labeled delivery 503 AFTER the real successful JVM
+ * commit and read-only SQLite proof. Both retries must be automatic, with identical
+ * capture bytes/headers and command verb/payload/op/revision/seat/game respectively.
+ * No manual retry tap, replacement transcript or second STT after confirmation.
+ * One durable SPEAK event must survive fresh JVMs and browser restart. Injected
+ * faults prove recovery plumbing, not the cause of a spontaneous provider failure.
+ * Normal --live stays strict; every unexpected 503/error remains HOLD in both modes.
  * Source files resolve relative to this script; --source-root chooses a checkout.
  * Portable distributions containing lan/browser take precedence over source files.
  *
@@ -24,7 +33,7 @@
  * One NEW SQLite game: world -> three sheets -> three public FREE scenes with
  * STT/review/live GM/TTS -> browser pause/readback -> another scene -> unanimous
  * visible finish votes -> CLOSED/readback. Snapshots/waits never send actions.
- * No fixture model replies, direct database writes, service restarts or deletion.
+ * No fixture model replies, direct database writes, shared service restarts or deletion.
  * This proves automated digital workflows, not physical iPhone/human acceptance
  * or an independently generated literary epilogue. Failures retain all evidence.
  * Product timeouts are retained; test waits allow their complete response.
@@ -38,12 +47,14 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import {parseArgs} from 'node:util';
 import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
 const help = `Three-player WebKit campaign proof (Node24, JDK21).
 
 Required: --distribution DIR --output NEW-DIR --scenario-file FILE --wav-dir DIR
           --ai-port PORT --ai-model ID --speech-port PORT
 Optional: --source-root DIR --playwright-module MODULE --webkit-executable FILE
           --check-inputs (offline validation only) --live (permit the live proof)
+          --retry-third-voice-failures (explicit deterministic STT/committed SPEAK 503 case)
 
 The WAV directory contains mic-0.wav, mic-1.wav, mic-2.wav and phrases.json:
 three exact intended transcriptions in a JSON array. These WAVs replace only
@@ -53,6 +64,7 @@ closingWords (three strings). Use a fresh output directory for every run.
 `;
 const {values:options}=parseArgs({strict:true,allowPositionals:false,options:{
   help:{type:'boolean',short:'h'},live:{type:'boolean'},'check-inputs':{type:'boolean'},
+  'retry-third-voice-failures':{type:'boolean'},
   distribution:{type:'string'},output:{type:'string'},'scenario-file':{type:'string'},
   'wav-dir':{type:'string'},'ai-port':{type:'string'},'ai-model':{type:'string'},
   'speech-port':{type:'string'},'source-root':{type:'string'},
@@ -93,8 +105,10 @@ assert.equal(options.live,true,'Pass --live only when live inference and speech 
 await mkdir(root,{mode:0o700}); // Existing evidence or game directories are never overwritten.
 const save=(name,v)=>writeFile(join(root,name),JSON.stringify(v,null,2)+'\n',{flag:'wx',mode:0o600});
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const deliveryEvents=[];
 const started=Date.now(),timeline=[],trace=[],errors=[],touches=[],snapshots=[],scenes=[],voiceRequests=[],voiceChecks=[];
-let eventWrites=Promise.resolve(),campaignBusy=false;
+let eventWrites=Promise.resolve(),campaignBusy=false,lostResponse=null,injectedStt=null;
+const injectLostResponse=options['retry-third-voice-failures']===true;
 let current='startup',browser,context,page,lastResult=null,server,origin,scenarioComplete=false,turnCounter=0,explicitActions=0;
 function event(value){
  const row={at:new Date().toISOString(),elapsedMs:Date.now()-started,...value};timeline.push(row);console.log(JSON.stringify(row));
@@ -123,7 +137,7 @@ for(const name of await readdir(browserSource)){
 for(const name of await readdir(lan))if(name.endsWith('.mjs'))sourceHashes['lan/'+name]=sha(await readFile(join(lan,name)));
 assets.set('/launch.css',{bytes:await readFile(join(lan,'launch.css')),type:'text/css'});
 assets.set('/campaign.webmanifest',{bytes:await readFile(join(lan,'campaign.webmanifest')),type:'application/manifest+json'});
-await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true});
+await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live'});
 let modelSequence=0;
 async function liveFetch(url,options){
  assert.equal(new URL(url).origin,'http://127.0.0.1:'+aiPort,'Only the selected loopback provider');
@@ -135,6 +149,20 @@ async function liveFetch(url,options){
 }
 const architect=createArchitect({classes,vocabulary,classGuide,equipment,includeSpecies:true,includeAppearances:true,env:config,fetcher:liveFetch});
 const access=new CampaignAccess(root,await campaignRuntime(distribution,root,config)),token=randomBytes(32).toString('hex');
+// The adapter uses AETHERION_CAMPAIGN_STREAM=0: every request completes in a fresh JVM.
+// Open only this NEW isolated game's database, never a source or household save.
+const campaignFile=join(root,'campaigns',sha(token),'campaign.sqlite');
+function durableSnapshot(){
+ return JSON.parse(execFileSync('python3',['-B','-c',`import sys,json,sqlite3,pathlib,hashlib
+with sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+'?mode=ro',uri=True) as db:
+ assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+ assert not db.execute('PRAGMA foreign_key_check').fetchall()
+ payload=db.execute('SELECT payload FROM campaign_saves').fetchone()[0]
+ events=db.execute('SELECT revision,operation,seat,verb FROM campaign_event_trail ORDER BY revision').fetchall()
+ games=db.execute('SELECT game_id FROM campaign_identity').fetchall()
+ print(json.dumps(dict(payloadSha256=hashlib.sha256(payload.encode()).hexdigest(),events=events,games=games)))`,campaignFile],{encoding:'utf8'}));
+}
+
 server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
  try{
@@ -143,7 +171,20 @@ server=createServer(async(req,res)=>{
    assert.equal(req.headers.origin,origin);assert.equal(req.headers['x-preview'],'1');
    if(['/api/voice/stt','/api/voice/tts','/api/voice/sample'].includes(path)){
     const at=Date.now(),chunks=[];req.on('data',chunk=>chunks.push(chunk));
-    const [bytes,mime,parts]=await voice.request(token,req,new AbortController().signal),entry={path,case:current,view:req.headers['x-table-view'],status:200,milliseconds:Date.now()-at,inputSha256:sha(Buffer.concat(chunks)),outputSha256:sha(bytes),bytes:Buffer.byteLength(bytes),parts};
+    const headers={origin:req.headers.origin,preview:req.headers['x-preview'],view:req.headers['x-table-view'],contentType:req.headers['content-type'],speechLocale:req.headers['x-speech-locale'],contentLength:req.headers['content-length']};
+    if(injectLostResponse&&!injectedStt&&path==='/api/voice/stt'&&lastResult?.view?.seat==='p3'){
+     for await(const _ of req){} // Fully consume the retained synthetic capture; no provider call.
+     injectedStt={path,case:current,view:headers.view,headers,status:503,inputSha256:sha(Buffer.concat(chunks)),injected:true,providerCalled:false};
+     voiceRequests.push(injectedStt);await save('injected-stt-503.json',injectedStt);await event({type:'injected-stt-503',...injectedStt});
+     res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:'injected-verification-stt-503'}));return;
+    }
+    const [bytes,mime,parts]=await voice.request(token,req,new AbortController().signal),entry={path,case:current,view:req.headers['x-table-view'],headers,status:200,milliseconds:Date.now()-at,inputSha256:sha(Buffer.concat(chunks)),outputSha256:sha(bytes),bytes:Buffer.byteLength(bytes),parts};
+    if(injectLostResponse&&path==='/api/voice/stt'&&lastResult?.view?.seat==='p3'){
+     assert.ok(injectedStt);assert.equal(entry.inputSha256,injectedStt.inputSha256,'Automatic STT retry retains the same capture bytes');
+     assert.deepEqual(entry.headers,injectedStt.headers,'Automatic STT retry retains the same identity and content headers');
+     assert.equal(voiceRequests.filter(r=>r.path==='/api/voice/stt'&&r.view===headers.view).length,1,'Only one STT retry allowed');
+     injectedStt.retried={sameCapture:true,sameHeaders:true,providerCalled:true,status:200};
+    }
     if(path.endsWith('/stt'))entry.text=JSON.parse(bytes).text;voiceRequests.push(entry);await event({type:'voice-result',...entry});
     if(path.endsWith('/tts'))await writeFile(join(root,'tts-'+voiceRequests.length+'.wav'),bytes,{flag:'wx',mode:0o600});
     res.writeHead(200,{'Content-Type':mime,'Content-Length':Buffer.byteLength(bytes),...(parts?{'X-Voice-Parts':String(parts)}:{})}).end(bytes);return;
@@ -156,11 +197,29 @@ server=createServer(async(req,res)=>{
    }
    assert.equal(path,'/api/campaign');assert.equal(campaignBusy,false,'No overlapping campaign requests');campaignBusy=true;
    const request=JSON.parse(raw),at=Date.now(),seq=trace.length+1;
+   const lose=injectLostResponse&&!lostResponse&&request.verb==='SPEAK'&&request.seat==='p3';
+   const beforeLoss=lose?durableSnapshot():null;
    await event({type:'jvm-start',seq,verb:request.verb??'READ',seat:request.seat});
    if(!request.verb)assert.deepEqual(request,{},'Resume is only an empty READ');
    let result;try{result=await access.request(token,Buffer.from(raw));}finally{campaignBusy=false;}
-   const row={seq,verb:request.verb??'READ',operation:request.operation,expected:request.expected,seat:request.seat,input:request.input,status:result.status,revision:result.view?.revision,phase:result.view?.phase,viewSeat:result.view?.seat,gameId:result.gameId,milliseconds:Date.now()-at};
+   const row={seq,verb:request.verb??'READ',operation:request.operation,expected:request.expected,seat:request.seat,input:request.input,status:result.status,revision:result.view?.revision,phase:result.view?.phase,viewSeat:result.view?.seat,gameId:result.gameId,requestSha256:sha(raw),milliseconds:Date.now()-at};
    trace.push(row);lastResult=result;voice.observe(token,result);await save('projection-'+seq+'.json',result);await save('command-'+seq+'.json',request);await event({type:'jvm-result',...row,input:undefined,operation:undefined,gameId:undefined});
+   if(lose){
+    assert.equal(result.status,200,'Inject only after a real successful commit; never conceal a natural 503');
+    assert.equal(request.input?.line?.seat,'p3');assert.equal(request.input.line.kind,'FREE');
+    assert.equal(voiceChecks.at(-1)?.seat,'p3');assert.equal(voiceChecks.at(-1)?.stt,true);
+    const durable=durableSnapshot();assert.equal(durable.events.length,beforeLoss.events.length+1);
+    assert.deepEqual(durable.events.at(-1),[request.expected+1,request.operation,'p3','SPEAK']);
+    assert.deepEqual(durable.games,[[request.gameId]]);assert.equal(result.gameId,request.gameId);
+    assert.equal(result.view.revision,request.expected+1);
+    lostResponse={case:'injected-third-voice-stt-and-committed-speak-503',seq,request,requestSha256:sha(raw),committed:structuredClone(result),before:beforeLoss,durable};
+    await save('lost-response-committed.json',lostResponse);
+    await event({type:'injected-response-loss',case:lostResponse.case,seq,serverStatus:result.status,revision:result.view.revision,seat:request.seat,jvmCompleted:true,sqliteCommitted:true});
+    lostResponse.pending=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('p2campaignOperation')));
+    assert.deepEqual(lostResponse.pending,request,'Exact pending command retained before automatic delivery retry');
+    trace.at(-1).deliveredStatus=503;
+    res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:'injected-verification-committed-speak-503'}));return;
+   }
    res.writeHead(result.status,{'Content-Type':'application/json'}).end(JSON.stringify(result));return;
   }
   assert.equal(req.method,'GET');
@@ -185,6 +244,10 @@ async function openBrowser(state){
  browser=await webkit.launch({headless:true,executablePath:options['webkit-executable']??process.env.PLAYWRIGHT_EXECUTABLE_PATH});
  context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,...(state?{storageState:state}:{})});page=await context.newPage();await page.addInitScript(microphoneShim);page.setDefaultTimeout(30000);
  page.on('pageerror',error=>errors.push({current,page:error.message}));
+ page.on('console',message=>{
+   const event=message.text();
+   if(event==='[WARN] component=SPEECH event=RETRY'||event==='[INFO] component=SPEECH event=RETRIED')deliveryEvents.push(event);
+ });
  page.on('request',request=>assert.equal(new URL(request.url()).origin,origin,'Browser dependencies stay on own loopback origin'));
  await page.goto(origin);await ready();
 }
@@ -204,6 +267,39 @@ async function command(action,verb){
  await action();const response=await wait,result=await response.json();await ready();
  assert.equal(response.status(),200,JSON.stringify(result));assert.equal(trace.length,previous+1,'Exactly one command per explicit UI action');assert.equal(trace.at(-1).verb,verb);assert.equal(result.view.revision,expected+1);
  if(trace[previous-1]?.gameId)assert.equal(result.gameId,trace[previous-1].gameId,'Same game identity');return result;
+}
+async function retryLostThirdVoice(){
+ const before=trace.length,sttBefore=voiceRequests.filter(r=>r.path==='/api/voice/stt').length,actionsBefore=explicitActions;
+ assert.deepEqual(injectedStt?.retried,{sameCapture:true,sameHeaders:true,providerCalled:true,status:200},'Third voice capture automatically retried the single injected STT failure');
+ const microphoneBefore=await page.evaluate(()=>({...metrics}));
+ let deliveries=0;
+ const responseWait=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/campaign'&&++deliveries===2,{timeout:530000});
+ await tap(page.getByRole('button',{name:words.RU.confirm,exact:true}));
+ const response=await responseWait,result=await response.json();await ready();
+ assert.ok(lostResponse,'The explicitly requested fault was injected after commit');
+ assert.equal(trace.length,before+2,'One SPEAK plus exactly one automatic retry');
+ assert.equal(explicitActions,actionsBefore+1,'Confirmation is the only tap; no manual retry');
+ assert.equal(trace[before].status,200,'Original JVM committed successfully');assert.equal(trace[before].deliveredStatus,503,'Only its delivery receives the labeled fault');
+ assert.equal(response.status(),200,JSON.stringify(result));
+ const repeated=JSON.parse(await readFile(join(root,'command-'+trace.length+'.json'),'utf8'));
+ assert.deepEqual(repeated,lostResponse.request,'Retry retains verb/payload/op/revision/seat/game');
+ assert.equal(trace.at(-1).requestSha256,lostResponse.requestSha256,'Retry body is byte-identical');
+ assert.deepEqual(result,lostResponse.committed,'Retry returns the exact committed outcome and revision');
+ assert.deepEqual(durableSnapshot(),lostResponse.durable,'Fresh retry JVM leaves payload and all events unchanged');
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('p2campaignOperation')),'null','Acknowledged operation is cleared');
+ assert.equal(await page.locator('textarea[name=words]').inputValue(),'','Accepted speech draft clears');
+ assert.equal(voiceRequests.filter(r=>r.path==='/api/voice/stt').length,sttBefore,'Confirmation retry never repeats STT');
+ const microphoneAfter=await page.evaluate(()=>({...metrics}));
+ assert.equal(microphoneAfter.starts,microphoneBefore.starts,'Retry never records again');
+ assert.equal(microphoneAfter.tracks,microphoneBefore.tracks,'Retry never reacquires capture');
+ lostResponse.retry={seq:trace.length,automatic:true,manualRetryTaps:0,byteIdentical:true,sameOutcome:true,durableExactlyOnce:true,freshJvm:true,sttRequests:0};
+ await save('lost-response-retried.json',lostResponse);await event({type:'injected-response-retry-proved',case:lostResponse.case,seq:trace.length,revision:result.view.revision,sttRequests:0,manualRetryTaps:0});
+ // Reopen before any later action can legitimately change this database.
+ await restart('third-voice-post-retry-restart');
+ assert.deepEqual(lastResult,lostResponse.committed);assert.deepEqual(durableSnapshot(),lostResponse.durable);
+ assert.equal(voiceRequests.filter(r=>r.path==='/api/voice/stt').length,sttBefore);
+ lostResponse.restart={readOnly:true,freshJvm:true,sameOutcome:true,durableExactlyOnce:true,sttRequests:0};
+ await save('lost-response-restarted.json',lostResponse);return result;
 }
 async function waitNoActions(label,milliseconds=1000){
  const count=trace.length;await page.waitForTimeout(milliseconds);assert.equal(trace.length,count,'Waiting does not send actions');await event({type:'passive-wait-verified',label,milliseconds,commands:0});
@@ -226,11 +322,12 @@ async function speak(seat,second=false){
  let text='Я обращаюсь к жителю по имени '+person+': Я '+hero+'. '+question;
  await page.locator('[name=kind]').selectOption('FREE');
  if(!second){
-  const index=Number(seat.slice(1))-1,count=trace.length;await page.evaluate(i=>setCapture(i),index);await tap(page.locator('[data-voice-action=record]'));await page.getByRole('status').filter({hasText:/Идёт запись/}).waitFor();await tap(page.locator('[data-voice-action=record]'));await page.getByRole('status').filter({hasText:/Проверьте текст/}).waitFor({timeout:60000});
+  const index=Number(seat.slice(1))-1,count=trace.length,captureActions=explicitActions;await page.evaluate(i=>setCapture(i),index);await tap(page.locator('[data-voice-action=record]'));await page.getByRole('status').filter({hasText:/Идёт запись/}).waitFor();await tap(page.locator('[data-voice-action=record]'));await page.getByRole('status').filter({hasText:/Проверьте текст/}).waitFor({timeout:60000});
+  assert.equal(explicitActions,captureActions+2,'Start and stop are the only capture taps; retry is automatic');
   text=await page.locator('textarea[name=words]').inputValue();const normalize=s=>s.toLowerCase().replace(/[\p{P}\s]+/gu,' ').trim();assert.equal(normalize(text),normalize(phrases[index]),'Player must review an inaccurate transcript, never replace it automatically');assert.equal(trace.length,count,'Dictation cannot send a turn');assert.equal(voiceRequests.at(-1).inputSha256,sha(clips[index]));voiceChecks.push({seat,transcript:text,intended:phrases[index],stt:true,exactWaveform:true,reviewed:true});await snapshot('dictation-'+seat);
  }else await page.locator('textarea[name=words]').fill(text);
  const before=trace.length;await tap(page.getByRole('button',{name:words.RU.review,exact:true}));assert.equal(trace.length,before,'Review does not submit');await snapshot('turn-'+(++turnCounter)+'-'+seat+'-review');await waitNoActions('turn-review');
- const result=await command(()=>tap(page.getByRole('button',{name:words.RU.confirm,exact:true})),'SPEAK');
+ const result=injectLostResponse&&seat==='p3'&&!second?await retryLostThirdVoice():await command(()=>tap(page.getByRole('button',{name:words.RU.confirm,exact:true})),'SPEAK');
  await snapshot('turn-'+turnCounter+'-'+seat+'-answer');
  const entry=result.view.recent?.findLast(item=>item.hero?.seat===seat&&item.hero?.words===text);
  assert.ok(entry,'Current FREE words persisted in shared recent history');assert.equal(entry.gm.kind,'SCENE','Shared scene, not a private QUESTION or unresolved clarification');assert.equal(result.view.pending,null);assert.equal(result.view.activity,null);assert.equal(result.view.plan,null);
@@ -293,6 +390,9 @@ try{
   }
   assert.equal(result.view.finale.stage,'CLOSED');assert.deepEqual([...result.view.finale.signed].sort(),['p1','p2','p3']);assert.deepEqual([...new Set(result.view.finale.memories.map(m=>m.seat))].sort(),['p1','p2','p3']);await snapshot('11-closed-shared-memory');await restart('12-closed-pause');
  }else throw Error('No visible finish consent: keep same database and report barrier');
- assert.deepEqual(errors,[]);await eventWrites;scenarioComplete=true;await save('proof.json',{status:'PASS',engine:'WebKit',version:browser.version(),viewport:{width:390,height:844},source:resolve(source),distribution:resolve(distribution),origin,provider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},scriptedReplies:false,players:'automated explicit UI actions',sameFreshDatabase:true,trace,scenes,timeline,touches,snapshots,voiceRequests,voiceChecks,explicitActions,physicalIPhone:false,hardwareMicrophone:false,acousticLoudness:false,humanAcceptance:false,generatedLiteraryEpilogue:false});await event({type:'scenario-complete',status:'PASS',revision:lastResult.view.revision});
+ if(injectLostResponse)assert.deepEqual(deliveryEvents,Array(2).fill(['[WARN] component=SPEECH event=RETRY','[INFO] component=SPEECH event=RETRIED']).flat());
+ await save('delivery-events.json',deliveryEvents);
+ if(injectLostResponse)assert.equal(lostResponse?.restart?.durableExactlyOnce,true,'Opt-in case must complete all retry and restart checks');
+ assert.deepEqual(errors,[]);await eventWrites;scenarioComplete=true;await save('proof.json',{status:'PASS',engine:'WebKit',version:browser.version(),viewport:{width:390,height:844},source:resolve(source),distribution:resolve(distribution),origin,provider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},scriptedReplies:false,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live',lostResponse,injectedStt,players:'automated explicit UI actions',sameFreshDatabase:true,trace,scenes,timeline,touches,snapshots,voiceRequests,voiceChecks,explicitActions,physicalIPhone:false,hardwareMicrophone:false,acousticLoudness:false,humanAcceptance:false,generatedLiteraryEpilogue:false});await event({type:'scenario-complete',status:'PASS',revision:lastResult.view.revision});
 }catch(error){const step=current;await snapshot('barrier-screen').catch(()=>{});await save('barrier.json',{status:'HOLD',step,current,error:error.message,stack:error.stack,trace,scenes,timeline,errors,lastResult});console.error(error);process.exitCode=1;}
 finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await event({type:'isolated-listener-closed',scenarioComplete});await eventWrites;}

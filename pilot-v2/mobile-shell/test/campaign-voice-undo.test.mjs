@@ -17,7 +17,7 @@ class Element extends EventTarget {
   dispatchEvent(event){const result=super.dispatchEvent(event);this['on'+event.type]?.(event);return result;}
 }
 function fixture({locale='RU',kind='words'}={}){
-  const events={},requests=[],stored=[],changes=[],captures=[];
+  const events={},requests=[],stored=[],changes=[],captures=[],timers=new Map();
   const document={body:{dataset:{voice:'local'}},hidden:false,addEventListener:(type,fn)=>{events[type]=fn;}};
   document.createElement=tag=>new Element(tag,document);
   const sheet=document.createElement('section'),form=document.createElement('form'),label=document.createElement('label');
@@ -29,13 +29,13 @@ function fixture({locale='RU',kind='words'}={}){
   const state={locale};let phrase='Spoken words.',response=null;
   class Recorder{start(){this.state='recording';}stop(){this.state='inactive';this.ondataavailable({data:new Blob(['clip'])});this.onstop();}}
   const host={MediaRecorder:Recorder,Blob,isSecureContext:true,navigator:{mediaDevices:{getUserMedia:async()=>{captures.push(true);return {getTracks:()=>[]};}}},
-    addEventListener:(type,fn)=>{events[type]=fn;},setTimeout:()=>1,clearTimeout(){},
+    addEventListener:(type,fn)=>{events[type]=fn;},setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout(timer){timers.delete(timer);},
     localStorage:{getItem(){},setItem(...args){stored.push(args);}},fetch:async(url)=>{requests.push(url);return response?await response:Response.json({text:phrase});}};
   input.oninput=event=>changes.push({type:event.type,bubbles:event.bubbles,value:input.value});
   const voice=tableVoice(document,host,client,state);voice.mount();
   const buttons=action=>walk(sheet).filter(node=>node.dataset.voiceAction===action);
   const record=async()=>{buttons('record')[0].onclick();await tick();buttons('record')[0].onclick();await tick();};
-  return {voice,input,client,state,document,events,requests,changes,stored,buttons,record,host,sheet,captures,
+  return {voice,input,client,state,document,events,requests,changes,stored,buttons,record,host,sheet,captures,timers,
     phrase:text=>{phrase=text;},response:value=>{response=value;}};
 }
 for(const locale of ['RU','EN'])for(const kind of ['premise','words','finale'])test(`${locale} ${kind}: undo restores exact preceding text and form input without a command or persistence`,async()=>{
@@ -119,12 +119,18 @@ for(const failure of ['cancel','denied','empty','long','http','network'])test(`r
   assert.ok(f.buttons('retake')[0]);
   if(failure==='denied')f.host.navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('blocked','NotAllowedError');};
   if(failure==='http')f.response(Promise.resolve(new Response('',{status:503})));
-  if(failure==='network')f.host.fetch=async()=>{throw Error('network');};
+  if(failure==='network')f.host.fetch=async()=>{throw new TypeError('Failed to fetch');};
   f.phrase(failure==='empty'?'':failure==='long'?'x'.repeat(1200):'Rejected.');
   f.buttons('retake')[0].onclick();await tick();
   assert.equal(f.input.value,before);
   if(failure==='cancel')walk(f.sheet).find(x=>x.textContent==='Отменить запись').onclick();
   else if(failure!=='denied'){f.buttons('record')[0].onclick();await tick();}
+  if(failure==='http'||failure==='network'){
+    assert.equal(f.buttons('retake')[0].disabled,true);
+    const [retry]=[...f.timers].find(([,ms])=>ms===350);retry();await tick();
+    assert.equal(f.captures.length,2);
+    assert.equal(f.timers.size,0);
+  }
   assert.equal(f.input.value,before);assert.equal(f.changes.length,1);
   assert.equal(f.buttons('retake')[0].hidden,false);assert.equal(f.buttons('retake')[0].disabled,false);
   f.buttons('undo')[0].onclick();assert.equal(f.input.value,original);
@@ -158,4 +164,34 @@ test('stale retake handler cannot start recording for a newer series with the sa
   const f=fixture();await f.record();assert.ok(f.buttons('retake')[0]);const old=f.buttons('retake')[0].onclick;
   f.buttons('undo')[0].onclick();await f.record();const count=f.captures.length;old();await tick();
   assert.equal(f.captures.length,count);assert.equal(f.buttons('retake')[0].hidden,false);
+});
+
+for(const locale of ['RU','EN'])test(`${locale} automatic STT retry keeps decoding controls guarded and preserves retake undo`,async()=>{
+  const f=fixture({locale}),original=f.input.value;await f.record();const before=f.input.value;
+  let calls=0;
+  f.host.fetch=async()=>++calls===1?new Response(null,{status:503}):Response.json({text:'Recovered.'});
+  f.buttons('retake')[0].onclick();await tick();f.buttons('record')[0].onclick();await tick();
+  assert.equal(f.input.value,before);assert.equal(f.buttons('record')[0].disabled,true);
+  assert.equal(f.buttons('retake')[0].disabled,true);
+  const [retry]=[...f.timers].find(([,ms])=>ms===350);
+  f.buttons('record')[0].onclick();f.buttons('retake')[0].onclick();
+  assert.equal(f.captures.length,2);assert.equal(calls,1);
+  retry();await tick();
+  assert.equal(calls,2);assert.equal(f.captures.length,2);
+  assert.equal(f.input.value,'Typed 🗺 text Recovered.');
+  assert.equal(f.buttons('record')[0].disabled,false);assert.equal(f.timers.size,0);
+  f.buttons('undo')[0].onclick();assert.equal(f.input.value,original);
+});
+
+for(const change of ['hidden','pagehide','handoff','cancel'])test(`UI ${change} cancels pending STT retry without changing input`,async()=>{
+  const f=fixture(),before=f.input.value;
+  f.host.fetch=async(url)=>{f.requests.push(url);return new Response(null,{status:503});};
+  await f.record();const [retry]=[...f.timers].find(([,ms])=>ms===350);
+  if(change==='hidden'){f.document.hidden=true;f.events.visibilitychange();}
+  if(change==='pagehide')f.events.pagehide();
+  if(change==='handoff'){f.client.view={phase:'HANDOFF'};f.voice.mount();}
+  if(change==='cancel')walk(f.sheet).find(x=>x.textContent==='Отменить запись').onclick();
+  retry();await tick();
+  assert.equal(f.requests.length,1);assert.equal(f.input.value,before);
+  assert.equal(f.changes.length,0);assert.equal(f.timers.size,0);
 });

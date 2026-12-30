@@ -79,10 +79,11 @@ for(const event of ['resume','visibilitychange','pageshow']) test(event+' reconc
 });
 
 test('an unchanged save after 503 retains words and the exact retryable operation',async()=>{
-  const app=await setup(); app.queue.push(response(null,503),response(play()),response(accepted()));
+  const app=await setup(); app.queue.push(response(null,503),response(null,503),response(play()),response(play()),response(accepted()));
   await speak(app); const pending=structuredClone(app.client.pending),original=app.sent[1];
   await app.client.resume(); assert.deepEqual(app.client.pending,pending); assert.equal(app.state.speech.words,line.words);
-  await retry(app); assert.equal(app.sent[3],original); assert.equal(draft(app),'');
+  assert.equal(app.sent[2],original); assert.deepEqual(JSON.parse(app.sent[3]),speechRead(original));
+  await retry(app); assert.equal(app.sent[5],original); assert.equal(draft(app),'');
 });
 
 for(const status of [400,403,409]) test(status+' rejection preserves unsent words through recovery',async()=>{
@@ -207,4 +208,148 @@ test('QUESTION after sleep is acknowledged by a read receipt without public hist
 test('default FREE is captured even when the draft kind has not been explicitly selected',async()=>{
   const app=await setup(); app.state.speech={words:line.words}; app.queue.push(response(accepted()));
   await app.client.command('SPEAK',{line,confirmed:true}); assert.equal(draft(app),'');
+});
+
+for(const failure of [500,502,503,504,'network']) test('confirmed SPEAK recovers automatically once after '+failure,async()=>{
+  const app=await setup();
+  app.queue.push(failure==='network'?new TypeError('Load failed'):response(null,failure),response(accepted()));
+  await speak(app);
+  assert.equal(app.sent.length,3);
+  assert.equal(app.sent[2],app.sent[1]);
+  assert.equal(app.client.view.revision,3);
+  assert.equal(app.client.busy,false);
+  assert.equal(app.client.fault,null);
+  assert.equal(app.client.pending,null);
+  assert.equal(app.values.get('p2campaignOperation'),'null');
+  assert.equal(draft(app),'');
+});
+
+test('two missing deliveries use one read-only receipt and no third command',async()=>{
+  const app=await setup();
+  app.queue.push(response(null,503),new TypeError('Load failed'),response(received(accepted())));
+  await speak(app);
+  assert.equal(app.sent.length,4);
+  assert.equal(app.sent[1],app.sent[2]);
+  assert.deepEqual(JSON.parse(app.sent[3]),speechRead(app.sent[1]));
+  assert.equal(app.client.busy,false);
+  assert.equal(app.client.pending,null);
+  assert.equal(app.client.fault,null);
+  assert.equal(app.client.view.revision,3);
+  assert.equal(draft(app),'');
+});
+
+test('no receipt after exhaustion unlocks the UI with one recoverable draft and no auto-loop',async()=>{
+  const app=await setup();
+  app.queue.push(response(null,503),response(null,503),response(play()));
+  await speak(app);
+  assert.equal(app.sent.length,4);
+  assert.equal(app.sent[1],app.sent[2]);
+  assert.deepEqual(JSON.parse(app.sent[3]),speechRead(app.sent[1]));
+  assert.equal(app.client.busy,false);
+  assert.equal(app.client.fault,'503');
+  assert.equal(app.state.speech.words,line.words);
+  assert.equal(app.values.get('p2campaignOperation'),app.sent[1]);
+  app.queue.push(response(accepted())); await retry(app);
+  assert.equal(app.sent[4],app.sent[1]);
+  assert.equal(draft(app),'');
+});
+
+test('conflict on automatic retry refreshes the actual seat with no further writes',async()=>{
+  const app=await setup();
+  app.queue.push(response(null,502),response(null,409),response({seat:'p2',revision:3,phase:'HANDOFF'}));
+  await speak(app);
+  assert.equal(app.sent[1],app.sent[2]);
+  assert.deepEqual(app.sent.map(JSON.parse).map(x=>x.verb??'READ'),['READ','SPEAK','SPEAK','READ']);
+  assert.equal(app.client.busy,false);
+  assert.equal(app.client.view.seat,'p2');
+  assert.equal(app.client.pending,null);
+  assert.deepEqual(app.state.speech,{});
+});
+
+test('an expired command budget cancels the scheduled retry, preserving manual recovery',async()=>{
+  const app=await setup(); app.client.timeoutMs=15;
+  app.queue.push(response(null,503));
+  await speak(app);
+  assert.equal(app.sent.length,2);
+  assert.equal(app.client.busy,false);
+  assert.ok(app.client.pending);
+  assert.equal(app.state.speech.words,line.words);
+});
+
+test('opening draw failure releases the table and keeps exactly one unsent operation',async()=>{
+  const app=await setup(),draw=app.client.changed;
+  let draws=0;
+  app.client.changed=(...args)=>{if (++draws===1) throw Error('private render data'); draw(...args);};
+  assert.equal(await app.client.command('SPEAK',{line,confirmed:true}),false);
+  assert.equal(app.client.busy,false);
+  assert.equal(app.client.fault,'RENDER_FAILED');
+  assert.equal(app.sent.length,1);
+  assert.equal(app.client.pending.verb,'SPEAK');
+  app.queue.push(response(accepted()));
+  assert.equal(await app.client.retry(),true);
+  assert.equal(app.sent.length,2);
+  assert.equal(app.client.pending,null);
+});
+
+test('a failed final draw can repaint once but cannot replay committed speech',async()=>{
+  const app=await setup(),draw=app.client.changed;
+  let draws=0;
+  app.client.changed=(...args)=>{if (++draws===2) throw Error('private render data'); draw(...args);};
+  app.queue.push(response(accepted()));
+  await speak(app);
+  assert.equal(draws,3); assert.equal(app.client.busy,false);
+  assert.equal(app.client.view.revision,3);
+  assert.equal(app.client.pending,null);
+  assert.equal(draft(app),''); assert.equal(app.sent.length,2);
+});
+
+for(const phase of ['headers','body','retry','receipt']) test('timeout settles before a late '+phase+' completion and protects a later refresh',async()=>{
+  const app=await setup(),delayed=Promise.withResolvers();
+  const late=phase==='receipt'?received(accepted()):accepted();
+  const deferred={...response(late),json:async()=>{await delayed.promise; return response(late).json();}};
+  if (phase==='retry'||phase==='receipt') app.queue.push(response(null,503));
+  if (phase==='receipt') app.queue.push(response(null,503));
+  app.client.timeoutMs=app.queue.length ? 500 : 25;
+  app.queue.push(phase==='headers'?delayed.promise:deferred);
+  let released=false;
+  const timer=setTimeout(()=>{released=true;delayed.resolve(response(late));},app.client.timeoutMs+750);
+  try {
+    await speak(app);
+    assert.equal(released,false,'client must release before the ignored request returns');
+    assert.equal(app.client.busy,false);
+    assert.equal(app.client.fault,'TIMEOUT');
+    assert.equal(app.client.view.revision,2);
+    assert.equal(app.values.get('p2campaignOperation'),app.sent[1]);
+    app.queue.push(response({phase:'HANDOFF',revision:4,seat:'p2'}));
+    assert.equal(await app.client.resume(),true);
+    delayed.resolve(response(late)); await tick();
+    assert.equal(app.client.view.seat,'p2'); assert.equal(app.client.view.revision,4);
+    assert.deepEqual(app.state.speech,{});
+    assert.equal(app.client.pending,null);
+  } finally { clearTimeout(timer); delayed.resolve(response(late)); }
+});
+
+test('failed read-only probe cannot reject the original operation',async()=>{
+  for(const status of [400,403,409]){
+    const app=await setup();
+    app.queue.push(response(null,503),response(null,503),response(null,status));
+    await speak(app);
+    assert.equal(app.sent.length,4); assert.equal(app.client.busy,false);
+    assert.equal(app.values.get('p2campaignOperation'),app.sent[1]);
+    assert.equal(app.state.speech.words,line.words);
+    app.queue.push(response(accepted())); await retry(app);
+    assert.equal(app.sent[4],app.sent[1]);
+    assert.equal(app.client.pending,null);
+  }
+});
+
+test('a stale or skipped SPEAK revision never acknowledges the pending words',async()=>{
+  for(const revision of [2,4]){
+    const app=await setup(); app.queue.push(response(play(revision)));
+    await speak(app);
+    assert.equal(app.client.fault,'INVALID_RESPONSE');
+    assert.equal(app.client.view.revision,2);
+    assert.equal(app.values.get('p2campaignOperation'),app.sent[1]);
+    assert.equal(app.state.speech.words,line.words);
+  }
 });

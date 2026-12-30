@@ -13,7 +13,7 @@ LAN = ROOT / 'ops/pilot-2.0/lan'
 CLIENT = ROOT / 'pilot-v2/mobile-shell/src/browser'
 LAN_FILES = (
     'run.sh', 'preview.mjs', 'distribution.py', 'access.mjs', 'boundary.mjs',
-    'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'table-access.mjs',
+    'operator-log.mjs', 'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'table-access.mjs',
     'world-architect.mjs', 'world-variety.mjs', 'world-object-options.mjs', 'world-choice-port.mjs', 'world-research.mjs', 'world-setting.mjs', 'world-species.mjs', 'world-quality.mjs',
     'world-appearances.mjs', 'world-names.mjs', 'world-idea.mjs', 'campaign.webmanifest',
     'index.html', 'app.js', 'view.js', 'launch.css', 'messages.json', 'art/NOTICE.md',

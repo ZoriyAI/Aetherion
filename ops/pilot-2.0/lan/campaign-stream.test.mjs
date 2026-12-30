@@ -35,6 +35,7 @@ function request(seq, raw) {
   if (mode === 'stderr') {
     process.stderr.write('private-secret\\n'+'x'.repeat(512)+'\\n');
     process.stderr.write('EPISODE_RECALL status=DEGRADED reason=SEARCH_FAILED\\r\\n');
+    process.stderr.write('CAMPAIGN_FAILURE reason=DATABASE lastRole=GM\\nCAMPAIGN_FAILURE reason=IO lastRole=private\\n');
     process.stderr.write('STORY_METRICS role=GM calls=1 transportRetries=0 ms=3 completed=true input=null output=1\\n');
   }
   if (mode === 'stderr-overflow') { process.stderr.write('x'.repeat(300000)); return; }
@@ -203,8 +204,9 @@ test('one in-flight request and bounded input; only fixed-vocabulary stderr is e
     await assert.rejects(run(f.a,Buffer.alloc(0)),{status:503});
     await run(f.a,bytes({mode:'stderr'}));
     await pause(20);
-    assert.deepEqual(captured, ['EPISODE_RECALL status=DEGRADED reason=SEARCH_FAILED',
-      'STORY_METRICS role=GM calls=1 transportRetries=0 ms=3 completed=true input=null output=1']);
+    assert.deepEqual(captured.filter(line=>!line.includes(' OPERATOR ')), ['WARN EPISODE_RECALL status=DEGRADED reason=SEARCH_FAILED',
+      'ERROR CAMPAIGN_FAILURE reason=DATABASE lastRole=GM',
+      'INFO STORY_METRICS role=GM calls=1 transportRetries=0 ms=3 completed=true input=null output=1']);
   } finally { console.error = original; await run.close(); }
 });
 

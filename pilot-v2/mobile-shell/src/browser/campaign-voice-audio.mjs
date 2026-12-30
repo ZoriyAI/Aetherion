@@ -1,151 +1,220 @@
 import {pcmRecorder} from './campaign-voice-pcm.mjs';
 import {levelSpeechBuffer} from './campaign-voice-level.mjs';
+import {speechFetch} from './campaign-speech-transport.mjs';
+import {beforeAbort,reportCampaignEvent} from './campaign-operation.mjs';
 
-// One owner per operation. A cancelled permission prompt can still return a live stream.
-const release = stream => stream?.getTracks().forEach(track => track.stop());
+// One job owns its deadline and cancellation, including platform calls that ignore abort.
+class AudioJob {
+  controller=new AbortController();
+  version=0;
+  constructor(host,update) { this.host=host;this.update=update; }
+  clear() { this.version++;this.host.clearTimeout(this.timer);this.timer=null; }
+  deadline(ms,expire) {
+    this.clear();const version=this.version;
+    this.timer=this.host.setTimeout(()=>{if(this.version===version)expire();},ms);
+  }
+  wait(task) { return beforeAbort(this.controller.signal,task); }
+}
 const formats = ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
 export function audioOperations(host) {
   let owner, context;
+  const released=new WeakSet();
+  function safely(action,event='AUDIO_RELEASE_FAILED') {
+    try { action();return true; } catch { reportCampaignEvent(event);return false; }
+  }
+  function notify(job,label) { return safely(()=>job.update(label),'DRAW_FAILED'); }
+  function release(stream) {
+    if (!stream) return;
+    let tracks;
+    if (!safely(()=>{tracks=stream.getTracks();})) return;
+    for (const track of tracks) {
+      if (released.has(track)) continue;
+      released.add(track);
+      safely(()=>track.stop());
+    }
+  }
   function session(type) {
     // Public API, supported by Safari; no permission prompt and no routing hack.
     // https://www.w3.org/TR/audio-session/#microphone-mediastreamtrack
-    try {
+    safely(()=>{
       const audioSession=host.navigator?.audioSession;
       if (audioSession && audioSession.type!==type) audioSession.type=type;
-    } catch { /* Optional platform hint: playback/capture still use normal APIs. */ }
+    });
   }
   function releaseCapture(job) {
-    release(job.stream); job.stream=null;
+    const stream=job.stream;job.stream=null;
+    release(stream);
     session('playback');
   }
-  function cancel() {
-    const job = owner;
-    owner = null;
-    if (!job) return;
-    job.controller.abort();
-    host.clearTimeout(job.timer);
-    if (job.recorder?.state === 'recording') {
-      try { job.recorder.stop(); } catch { /* the track may already be gone */ }
-    }
-    releaseCapture(job);
-    if (job.source) {
-      job.source.onended = null;
-      try { job.source.stop(); } catch { /* playback never started */ }
-      job.source.disconnect();
-    }
-    job.update('');
+  function releaseSource(job,stop=false) {
+    const source=job.source;job.source=null;
+    if (!source) return;
+    safely(()=>{source.onended=null;});
+    if (stop) safely(()=>source.stop());
+    safely(()=>source.disconnect());
   }
+  function finish(job,label) {
+    if (owner!==job) return;
+    owner=null;
+    job.clear();
+    job.controller.abort();
+    safely(()=>{if (job.recorder?.state==='recording') job.recorder.stop();});
+    releaseCapture(job);
+    releaseSource(job,true);
+    notify(job,label);
+  }
+  function cancel() { if (owner) finish(owner,''); }
   function begin(update) {
     cancel();
-    owner = {controller:new AbortController(),update};
+    owner=new AudioJob(host,update);
     return owner;
   }
-  function finish(job, label) {
-    if (owner !== job) return;
-    cancel();
-    job.update(label);
+  function deadline(job,ms,label,event) {
+    job.deadline(ms,()=>{
+      if (owner!==job) return;
+      reportCampaignEvent(event);
+      finish(job,label);
+    });
   }
-  async function post(job, route, headers, body) {
-    job.timer = host.setTimeout(() => finish(job,'voiceOffline'),50000);
-    const response = await host.fetch('/api/voice/'+route,{method:'POST',cache:'no-store',credentials:'same-origin',
-      signal:job.controller.signal,headers:{...headers,'X-Preview':'1'},body});
+  async function post(job,route,headers,body) {
+    const options={method:'POST',cache:'no-store',credentials:'same-origin',
+      signal:job.controller.signal,headers:{...headers,'X-Preview':'1'},body};
+    const response=await job.wait(()=>route==='stt'
+      ? speechFetch(host.fetch.bind(host),'/api/voice/stt',options,()=>owner===job,host)
+      : host.fetch('/api/voice/'+route,options));
     if (!response.ok) throw Error('VOICE_UNAVAILABLE');
     return response;
   }
-  async function decode(job, headers, receive) {
-    if (owner !== job) return;
-    releaseCapture(job);
-    host.clearTimeout(job.timer);
-    job.update('micDecode');
-    const clip = new host.Blob(job.chunks,{type:job.recorder.mimeType || job.chunks[0]?.type});
-    if (!clip.size) return finish(job,'micQuiet');
+  async function decode(job,headers,receive) {
+    if (owner!==job) return;
     try {
-      const response = await post(job,'stt',headers,clip);
-      const {text} = await response.json();
-      if (owner === job) finish(job,typeof text==='string' && text.trim() ? receive(text.trim()) : 'micQuiet');
-    } catch { finish(job,'voiceOffline'); }
+      releaseCapture(job);
+      // Both attempts share the original clip, seat/locale binding and one deadline.
+      // No new capture or permission request; handoff cancels even the retry pause.
+      deadline(job,50000,'voiceOffline','DECODE_TIMEOUT');
+      if (!notify(job,'micDecode')) return finish(job,'voiceOffline');
+      if (owner!==job) return;
+      const clip=new host.Blob(job.chunks,{type:job.recorder.mimeType || job.chunks[0]?.type});
+      if (!clip.size) return finish(job,'micQuiet');
+      const response=await post(job,'stt',headers,clip);
+      const {text}=await job.wait(()=>response.json());
+      if (owner===job) finish(job,typeof text==='string' && text.trim() ? receive(text.trim()) : 'micQuiet');
+    } catch {
+      if (owner===job) { reportCampaignEvent('DECODE_FAILED');finish(job,'voiceOffline'); }
+    }
   }
   function stop() {
     const job=owner;
-    if (job?.recorder?.state !== 'recording') return;
-    host.clearTimeout(job.timer);
-    job.update('micDecode');
-    job.timer=host.setTimeout(()=>finish(job,'voiceOffline'),5000);
-    try { job.recorder.stop(); } catch { return finish(job,'voiceOffline'); }
-    releaseCapture(job);
+    if (!job) return;
+    try {
+      if (job.recorder?.state!=='recording') return;
+      deadline(job,5000,'voiceOffline','MIC_TIMEOUT');
+      if (!notify(job,'micDecode')) return finish(job,'voiceOffline');
+      if (owner!==job) return;
+      job.recorder.stop();
+      releaseCapture(job);
+    } catch { reportCampaignEvent('CAPTURE_FAILED');finish(job,'voiceOffline'); }
   }
   async function record(headers,update,receive) {
-    const job = begin(update);
-    const Recorder = host.MediaRecorder;
-    if ((!Recorder && !host.AudioWorkletNode) || !host.navigator?.mediaDevices?.getUserMedia || !host.isSecureContext) return finish(job,'micUnsupported');
-    update('micWaiting');
+    const job=begin(update),binding={...headers};
     try {
+      const Recorder=host.MediaRecorder;
+      if ((!Recorder && !host.AudioWorkletNode) || !host.navigator?.mediaDevices?.getUserMedia || !host.isSecureContext) return finish(job,'micUnsupported');
+      deadline(job,30000,'micUnsupported','MIC_TIMEOUT');
+      if (!notify(job,'micWaiting')) return finish(job,'voiceOffline');
+      if (owner!==job) return;
       session('play-and-record');
-      const capture=host.navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      const capture=Promise.resolve(host.navigator.mediaDevices.getUserMedia({audio:true,video:false})).then(stream=>{
+        // A dismissed permission sheet may still resolve after the next seat starts capture.
+        if (owner!==job || job.controller.signal.aborted) release(stream);
+        else job.stream=stream;
+        return stream;
+      });
       // Start Web Audio in the input gesture, before the permission sheet resolves.
       const ready=Recorder ? null : unlock(false).then(()=>true,()=>false);
-      const stream = await capture;
-      if (owner !== job) return release(stream);
-      job.stream = stream;
-      const mimeType = formats.find(type=>Recorder?.isTypeSupported?.(type));
-      if (!Recorder) {
-        job.timer=host.setTimeout(()=>finish(job,'micUnsupported'),8000);
-        if (!await ready) return finish(job,'micUnsupported');
-        if (owner!==job) return;
-      }
-      const recorder = job.recorder = Recorder ? new Recorder(stream,mimeType ? {mimeType} : {})
-        : await pcmRecorder(host,context,stream,job.controller.signal);
+      const stream=await job.wait(()=>capture);
       if (owner!==job) return;
-      host.clearTimeout(job.timer);
-      job.chunks = [];
-      recorder.ondataavailable = e=>{ if (owner===job && e.data.size) job.chunks.push(e.data); };
-      recorder.onstop = ()=>decode(job,headers,receive);
-      recorder.onerror = ()=>finish(job,'voiceOffline');
+      const mimeType=formats.find(type=>Recorder?.isTypeSupported?.(type));
+      if (!Recorder) {
+        deadline(job,8000,'micUnsupported','MIC_TIMEOUT');
+        if (!await job.wait(()=>ready)) return finish(job,'micUnsupported');
+      }
+      const recorder=job.recorder=Recorder ? new Recorder(stream,mimeType ? {mimeType} : {})
+        : await job.wait(()=>pcmRecorder(host,context,stream,job.controller.signal));
+      if (owner!==job) return;
+      job.clear();
+      job.chunks=[];
+      recorder.ondataavailable=e=>{
+        if (owner!==job) return;
+        try { if(e.data.size) job.chunks.push(e.data); }
+        catch { reportCampaignEvent('CAPTURE_FAILED');finish(job,'voiceOffline'); }
+      };
+      recorder.onstop=()=>decode(job,binding,receive);
+      recorder.onerror=()=>{if(owner===job){reportCampaignEvent('CAPTURE_FAILED');finish(job,'voiceOffline');}};
       recorder.start();
-      update('micLive');
-      job.timer = host.setTimeout(stop,28000);
-    } catch (e) { finish(job,e.name==='NotAllowedError'?'micDenied':'micUnsupported'); }
+      if (!notify(job,'micLive')) return finish(job,'voiceOffline');
+      if (owner===job) job.deadline(28000,()=>{if(owner===job)stop();});
+    } catch (e) {
+      if (owner===job) {
+        reportCampaignEvent(e?.name==='NotAllowedError'?'MIC_DENIED':'CAPTURE_FAILED');
+        finish(job,e?.name==='NotAllowedError'?'micDenied':'micUnsupported');
+      }
+    }
   }
   async function unlock(playback=true) {
     if (playback) session('playback');
-    const Audio = host.AudioContext ?? host.webkitAudioContext;
-    if (!context || context.state==='closed') context = new Audio();
+    const Audio=host.AudioContext ?? host.webkitAudioContext;
+    if (!context || context.state==='closed') context=new Audio();
     if (context.state!=='running') await context.resume();
   }
   async function segment(job,headers,index) {
     if (job!==owner) return;
-    job.update('voiceLoad');
     try {
-      const response = await post(job,job.route,{...headers,'Content-Type':'application/json','X-Voice-Part':String(index)},'{}');
+      deadline(job,50000,'voiceOffline','AUDIO_TIMEOUT');
+      if (!notify(job,'voiceLoad')) return finish(job,'voiceOffline');
+      if (owner!==job) return;
+      const response=await post(job,job.route,{...headers,'Content-Type':'application/json','X-Voice-Part':String(index)},'{}');
       const total=Number(response.headers.get('X-Voice-Parts')??1);
       if (!Number.isInteger(total) || total<=index || total>100 || (job.route==='sample' && total!==1)) throw Error('VOICE_UNAVAILABLE');
-      const audio = await context.decodeAudioData(await response.arrayBuffer());
+      const bytes=await job.wait(()=>response.arrayBuffer());
+      const audio=await job.wait(()=>context.decodeAudioData(bytes));
       if (job!==owner) return;
-      host.clearTimeout(job.timer);
-      const source = job.source = context.createBufferSource();
-      source.buffer = levelSpeechBuffer(audio);
+      job.clear();
+      const source=job.source=context.createBufferSource();
+      source.buffer=levelSpeechBuffer(audio);
       source.connect(context.destination);
-      source.onended = ()=>{
-        source.disconnect();
-        job.source=null;
+      source.onended=()=>{
+        if (owner!==job || job.source!==source) return;
+        releaseSource(job);
         if (index+1<total) segment(job,headers,index+1);
         else finish(job,'');
       };
       source.start();
-      job.update('voicePlaying');
-    } catch (e) { finish(job,e.name==='NotAllowedError'?'voiceBlocked':'voiceOffline'); }
+      if (!notify(job,'voicePlaying')) finish(job,'voiceOffline');
+    } catch (e) {
+      if (owner===job) {
+        reportCampaignEvent('PLAYBACK_FAILED');
+        finish(job,e?.name==='NotAllowedError'?'voiceBlocked':'voiceOffline');
+      }
+    }
   }
   async function playback(headers,update,route) {
-    const job = begin(update);
+    const job=begin(update);
     job.route=route;
-    update('voiceLoad');
+    const binding={...headers};
     try {
-      job.timer = host.setTimeout(()=>finish(job,'voiceBlocked'),5000);
-      await unlock();
+      deadline(job,5000,'voiceBlocked','AUDIO_TIMEOUT');
+      if (!notify(job,'voiceLoad')) return finish(job,'voiceOffline');
+      if (owner!==job) return;
+      await job.wait(()=>unlock());
       if (job!==owner) return;
-      host.clearTimeout(job.timer);
-      await segment(job,headers,0);
-    } catch (e) { finish(job,e.name==='NotAllowedError'?'voiceBlocked':'voiceOffline'); }
+      await segment(job,binding,0);
+    } catch (e) {
+      if (owner===job) {
+        reportCampaignEvent('PLAYBACK_FAILED');
+        finish(job,e?.name==='NotAllowedError'?'voiceBlocked':'voiceOffline');
+      }
+    }
   }
   const play=(headers,update)=>playback(headers,update,'tts');
   const sample=(headers,update)=>playback({...headers,'X-Table-View':'-/0/-'},update,'sample');

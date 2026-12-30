@@ -199,3 +199,264 @@ test('sample rejects a multipart response and can be cancelled before decoding',
   response.resolve(new Response('wave',{headers:{'X-Voice-Parts':'1'}}));await playing;
   assert.equal(f.sources.length,0);
 });
+
+function fireTimer(f,ms) {
+  const entry=[...f.timers].find(([,delay])=>delay===ms);
+  assert.ok(entry,`expected ${ms} ms timer`);
+  f.timers.delete(entry[0]);entry[0]();
+}
+
+for (const failure of [500,502,503,504,'network']) {
+  test(`STT retries ${failure} once with the same clip and original binding without asking for capture again`,async()=>{
+    const f=phone(),headers={'X-Table-View':'game/17/p2','X-Speech-Locale':'en-US'};
+    let permissions=0;
+    f.host.navigator.mediaDevices.getUserMedia=async()=>{permissions++;return f.stream;};
+    f.host.fetch=async(url,request)=>{
+      f.requests.push({url,...request});
+      if (f.requests.length===1) {
+        if (failure==='network') throw new TypeError('Failed to fetch');
+        return new Response(null,{status:failure});
+      }
+      return new Response('{"text":"I see a light."}');
+    };
+    await f.audio.record(headers,f.update,text=>{f.receive.push(text);return 'micReady';});
+    headers['X-Table-View']='other/18/p3';headers['X-Speech-Locale']='ru-RU';
+    f.audio.stop();await tick();
+    assert.equal(f.requests.length,1);assert.equal(f.stops(),1);
+    assert.equal(f.labels.at(-1),'micDecode');
+    const deadline=[...f.timers].find(([,ms])=>ms===50000)[0];
+    fireTimer(f,350);await tick();
+    assert.equal(permissions,1);assert.equal(f.requests.length,2);
+    const [first,second]=f.requests;
+    assert.equal(second.body,first.body);assert.equal(await second.body.text(),'test');
+    assert.equal(second.body.type,'audio/mp4');assert.equal(second.signal,first.signal);
+    assert.deepEqual(second.headers,first.headers);
+    assert.equal(second.headers['X-Table-View'],'game/17/p2');
+    assert.equal(second.headers['X-Speech-Locale'],'en-US');
+    assert.equal(second.headers['X-Preview'],'1');
+    assert.deepEqual(f.receive,['I see a light.']);
+    assert.equal(f.labels.at(-1),'micReady');assert.equal(f.timers.size,0);
+    assert.equal(f.timers.has(deadline),false);
+  });
+
+  test(`persistent STT ${failure} ends after two requests and releases every timer`,async()=>{
+    const f=phone();
+    f.host.fetch=async(url,request)=>{
+      f.requests.push({url,...request});
+      if (failure==='network') throw new TypeError('Failed to fetch');
+      return new Response(null,{status:failure});
+    };
+    await f.record();f.audio.stop();await tick();fireTimer(f,350);await tick();
+    assert.equal(f.requests.length,2);assert.deepEqual(f.receive,[]);
+    assert.equal(f.labels.at(-1),'voiceOffline');assert.equal(f.timers.size,0);
+    assert.equal(f.stops(),1);
+  });
+}
+
+for (const status of [400,401,403,408,409,413,415,422,429,501,505]) {
+  test(`STT never retries HTTP ${status}`,async()=>{
+    const f=phone();
+    f.host.fetch=async(url,request)=>{f.requests.push({url,...request});return new Response(null,{status});};
+    await f.record();f.audio.stop();await tick();
+    assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);
+    assert.equal(f.labels.at(-1),'voiceOffline');assert.deepEqual(f.receive,[]);
+  });
+}
+
+for (const body of ['{"text":"  "}','{"text":null}','{}','{"text":17}','invalid json']) {
+  test(`STT does not retry silence or invalid recognition content: ${body}`,async()=>{
+    const f=phone();
+    f.host.fetch=async(url,request)=>{f.requests.push({url,...request});return new Response(body);};
+    await f.record();f.audio.stop();await tick();
+    assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);assert.deepEqual(f.receive,[]);
+    assert.equal(f.labels.at(-1),body==='invalid json'?'voiceOffline':'micQuiet');
+  });
+}
+
+test('empty recording never starts recognition or retry',async()=>{
+  const f=phone();
+  f.host.MediaRecorder=class extends f.host.MediaRecorder {
+    stop(){this.state='inactive';queueMicrotask(()=>this.onstop());}
+  };
+  await f.record();f.audio.stop();await tick();
+  assert.deepEqual(f.requests,[]);assert.equal(f.labels.at(-1),'micQuiet');assert.equal(f.timers.size,0);
+});
+
+test('an aborted fetch failure is not retried',async()=>{
+  const f=phone();
+  f.host.fetch=async(url,request)=>{f.requests.push({url,...request});throw new DOMException('aborted','AbortError');};
+  await f.record();f.audio.stop();await tick();
+  assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);assert.deepEqual(f.receive,[]);
+});
+
+for (const stop of ['cancel','deadline','new-recording']) {
+  test(`${stop} fences STT retry delay, including a timer callback already queued`,async()=>{
+    const f=phone();
+    f.host.fetch=async(url,request)=>{f.requests.push({url,...request});return new Response(null,{status:503});};
+    await f.record();f.audio.stop();await tick();
+    const retry=[...f.timers].find(([,ms])=>ms===350)[0];
+    if (stop==='cancel') f.audio.cancel();
+    else if (stop==='deadline') fireTimer(f,50000);
+    else await f.record();
+    retry();await tick();
+    assert.equal(f.requests.length,1);assert.deepEqual(f.receive,[]);
+    assert.equal(f.timers.size,stop==='new-recording'?1:0);
+    assert.equal(f.labels.at(-1),stop==='deadline'?'voiceOffline':stop==='new-recording'?'micLive':'');
+    f.audio.cancel();assert.equal(f.timers.size,0);
+  });
+}
+
+for (const late of ['response','network-failure']) {
+  test(`handoff ignores late initial ${late} without retry even when fetch ignores abort`,async()=>{
+    const f=phone();let resolve,reject;
+    f.host.fetch=async(url,request)=>{
+      f.requests.push({url,...request});return new Promise((yes,no)=>{resolve=yes;reject=no;});
+    };
+    await f.record();f.audio.stop();await tick();f.audio.cancel();
+    if (late==='response') resolve(new Response(null,{status:503}));else reject(new TypeError('Failed to fetch'));
+    await tick();assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);assert.deepEqual(f.receive,[]);
+  });
+}
+
+test('recognition retry shares the initial deadline and a late second result cannot reach a new capture',async()=>{
+  const f=phone(),pending=deferred();
+  f.host.fetch=async(url,request)=>{
+    f.requests.push({url,...request});return f.requests.length===1?new Response(null,{status:502}):pending.promise;
+  };
+  await f.record();f.audio.stop();await tick();
+  const deadline=[...f.timers].find(([,ms])=>ms===50000)[0];
+  fireTimer(f,350);await tick();
+  assert.equal(f.requests.length,2);assert.equal([...f.timers][0][0],deadline);
+  fireTimer(f,50000);assert.equal(f.labels.at(-1),'voiceOffline');
+  assert.equal(f.requests[1].signal.aborted,true);
+  await f.record();pending.resolve(new Response('{"text":"stale second attempt"}'));await tick();
+  assert.deepEqual(f.receive,[]);assert.equal(f.labels.at(-1),'micLive');
+  f.audio.cancel();assert.equal(f.timers.size,0);
+});
+
+for (const route of ['play','sample']) {
+  test(`${route} failures are never retried`,async()=>{
+    const f=phone();
+    f.host.fetch=async(url,request)=>{f.requests.push({url,...request});return new Response(null,{status:503});};
+    await f.audio[route]({},f.update);await tick();
+    assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);
+    assert.equal(f.sources.length,0);assert.equal(f.labels.at(-1),'voiceOffline');
+  });
+}
+
+async function settledAfterCancellation(pending, cancel) {
+  let settled=false;
+  pending.then(()=>{settled=true;},()=>{settled=true;});
+  cancel();await tick();
+  assert.equal(settled,true,'cancelled operation must settle without the platform response');
+  await pending;
+}
+
+test('permission deadline settles the caller and stops late tracks without changing the new owner',async()=>{
+  const f=phone(),permission=deferred();audioSessionFor(f);
+  f.host.navigator.mediaDevices.getUserMedia=()=>permission.promise;
+  const pending=f.record();
+  await settledAfterCancellation(pending,()=>fireTimer(f,30000));
+  assert.equal(f.labels.at(-1),'micUnsupported');assert.equal(f.timers.size,0);
+  f.host.navigator.mediaDevices.getUserMedia=async()=>f.stream;
+  await f.record();const labels=[...f.labels];
+  permission.resolve(f.stream);await tick();
+  assert.equal(f.stops(),1);assert.deepEqual(f.labels,labels);
+  assert.equal(f.host.navigator.audioSession.type,'play-and-record');
+  f.audio.cancel();assert.equal(f.stops(),2);
+});
+
+test('cancel settles an unanswered permission request before its late denial',async()=>{
+  const f=phone();let reject;
+  f.host.navigator.mediaDevices.getUserMedia=()=>new Promise((_,no)=>{reject=no;});
+  const pending=f.record();
+  await settledAfterCancellation(pending,()=>f.audio.cancel());
+  const labels=[...f.labels];reject(new DOMException('private detail','NotAllowedError'));await tick();
+  assert.deepEqual(f.labels,labels);assert.equal(f.timers.size,0);
+});
+
+for (const stage of ['fetch','body','decode','resume']) {
+  test(`playback ${stage} ignoring cancellation still settles the caller and fences late work`,async()=>{
+    const f=phone(),late=deferred();
+    if (stage==='fetch') f.host.fetch=()=>late.promise;
+    if (stage==='body') f.host.fetch=async()=>({ok:true,headers:new Headers({'X-Voice-Parts':'1'}),arrayBuffer:()=>late.promise});
+    if (stage==='decode') f.host.AudioContext.prototype.decodeAudioData=()=>late.promise;
+    if (stage==='resume') {
+      f.host.AudioContext.prototype.state='suspended';
+      f.host.AudioContext=class extends f.host.AudioContext {state='suspended';resume(){return late.promise;}};
+    }
+    const pending=f.audio.play({},f.update);await tick();
+    await settledAfterCancellation(pending,()=>fireTimer(f,stage==='resume'?5000:50000));
+    assert.equal(f.labels.at(-1),stage==='resume'?'voiceBlocked':'voiceOffline');
+    const labels=[...f.labels];
+    late.resolve(stage==='fetch'?new Response('wave',{headers:{'X-Voice-Parts':'1'}}):stage==='decode'?{numberOfChannels:1,sampleRate:48000,getChannelData:()=>new Float32Array(16)}:new ArrayBuffer(0));
+    await tick();assert.deepEqual(f.labels,labels);assert.equal(f.sources.length,0);assert.equal(f.timers.size,0);
+  });
+}
+
+test('recognition body ignoring cancellation cannot reach a following recording',async()=>{
+  const f=phone(),late=deferred();
+  f.host.fetch=async()=>({ok:true,json:()=>late.promise});
+  await f.record();f.audio.stop();await tick();
+  fireTimer(f,50000);await tick();
+  assert.equal(f.labels.at(-1),'voiceOffline');assert.equal(f.timers.size,0);
+  await f.record();const labels=[...f.labels];late.resolve({text:'private old words'});await tick();
+  assert.deepEqual(f.receive,[]);assert.deepEqual(f.labels,labels);
+  f.audio.cancel();
+});
+
+for (const failure of ['blob','receive','update','tracks','stop','disconnect']) {
+  test(`throwing ${failure} cannot escape cleanup or leave a voice operation busy`,async()=>{
+    const f=phone();
+    if (failure==='blob') f.host.Blob=class {constructor(){throw Error('private blob detail');}};
+    if (failure==='tracks') f.host.navigator.mediaDevices.getUserMedia=async()=>({getTracks(){throw Error('private track detail');}});
+    if (failure==='stop') f.host.navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[{stop(){throw Error('private stop detail');}},{stop(){f.receive.push('released');}}]});
+    if (failure==='disconnect') {
+      await f.audio.play({},f.update);f.sources[0].disconnect=()=>{throw Error('private disconnect detail');};
+      assert.doesNotThrow(()=>f.audio.cancel());assert.equal(f.timers.size,0);return;
+    }
+    const update=failure==='update'?()=>{throw Error('private draw detail');}:f.update;
+    await assert.doesNotReject(()=>f.audio.record({},update,()=>{if(failure==='receive')throw Error('private callback detail');return 'micReady';}));
+    assert.doesNotThrow(()=>f.audio.stop());await tick();
+    assert.doesNotThrow(()=>f.audio.cancel());assert.equal(f.timers.size,0);
+    if(failure==='stop')assert.deepEqual(f.receive,['released']);
+  });
+}
+
+test('permission stream is retained for cleanup even when cancellation wins its continuation',async()=>{
+  const f=phone(),permission=deferred();
+  const track={stop(){stops++;}};let stops=0;
+  f.host.navigator.mediaDevices.getUserMedia=()=>permission.promise;
+  const pending=f.record();
+  permission.resolve({getTracks:()=>[track]});
+  queueMicrotask(()=>f.audio.cancel());
+  await pending;await tick();f.audio.cancel();
+  assert.equal(stops,1);assert.equal(f.requests.length,0);assert.equal(f.timers.size,0);
+});
+
+test('a permission timer already queued cannot expire an active recording',async()=>{
+  const f=phone(),permission=deferred();
+  f.host.navigator.mediaDevices.getUserMedia=()=>permission.promise;
+  const pending=f.record(),waiting=[...f.timers.keys()][0];
+  permission.resolve(f.stream);await pending;
+  waiting();await tick();
+  assert.equal(f.labels.at(-1),'micLive');assert.equal(f.stops(),0);
+  assert.deepEqual([...f.timers.values()],[28000]);f.audio.cancel();
+});
+
+test('voice failures log only the closed diagnostic vocabulary without exception or transcript text',async t=>{
+  const messages=[];
+  for (const level of ['warn','error','info']) t.mock.method(console,level,(...args)=>messages.push(args.join(' ')));
+  const f=phone();
+  f.host.Blob=class {constructor(){throw Error('PRIVATE_CLIP_FAILURE');}};
+  await f.record();f.audio.stop();await tick();
+  const permission=deferred();f.host.navigator.mediaDevices.getUserMedia=()=>permission.promise;
+  const pending=f.record();fireTimer(f,30000);await pending;
+  const track={stop(){throw Error('PRIVATE_TRACK_FAILURE');}};
+  permission.resolve({getTracks:()=>[track,track]});await tick();
+  assert.ok(messages.includes('[ERROR] component=STT event=DECODE_FAILED'));
+  assert.ok(messages.includes('[WARN] component=MIC event=MIC_TIMEOUT'));
+  assert.equal(messages.filter(line=>line==='[WARN] component=AUDIO event=AUDIO_RELEASE_FAILED').length,1);
+  assert.ok(messages.every(line=>/^\[(WARN|ERROR|INFO)\] component=[A-Z]+ event=[A-Z_]+$/.test(line)));
+  assert.ok(messages.every(line=>!line.includes('PRIVATE')));
+});

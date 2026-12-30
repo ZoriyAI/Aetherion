@@ -24,9 +24,17 @@ internal class NarrationReviewTest {
     }
 
     @Test
-    fun aMalformedShapeDoesNotAllowAnyFurtherReviewOrReportItsContent() {
+    fun aMalformedShapeRequestsRepairWithoutPassingItsContentToTheReviewer() {
+        val result = review.inspect("""{"kind":5,"reply":"Приватная фраза"}""", data, 1) { error("No valid scene") }
+        assertEquals(null to NarrationIssue.INVALID_PROPOSAL, result)
+        assertEquals(listOf("NARRATION_REJECT attempt=1 reason=INVALID_PROPOSAL"), seen)
+    }
+
+    @Test
+    fun settledTermsCannotBeReplacedByRegeneration() {
+        data.put("resumeAccount", true)
         assertThrows(StorageFailure.Unavailable::class.java) {
-            review.inspect("""{"kind":5,"reply":"Приватная фраза"}""", data, 1) { error("No valid scene") }
+            review.inspect(raw("Ответ", "Подмена"), data, 1) { error("No valid scene") }
         }
         assertEquals(listOf("NARRATION_REJECT attempt=1 reason=INVALID_PROPOSAL"), seen)
     }

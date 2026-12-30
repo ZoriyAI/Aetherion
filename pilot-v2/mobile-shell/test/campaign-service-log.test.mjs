@@ -107,3 +107,28 @@ test('a delayed active contract page cannot reopen after passing the phone',asyn
   assert.equal(client.activeOpen,false);
   assert.equal(client.activeFault,null);
 });
+
+test('a page draw failure cannot keep the table locked or send a command',async()=>{
+  let reads=0;
+  const client=ready({changed:()=>{throw Error('a sensitive value');},fetcher:async()=>{reads++;return result();}});
+  assert.equal(await client.servicePage(2),false);
+  assert.equal(client.busy,false);assert.equal(reads,0);
+  assert.equal(client.serviceFault,'RENDER_FAILED');
+  client.changed=()=>{};
+  assert.equal(await client.servicePage(2),true);
+  assert.equal(reads,1);assert.equal(client.view.serviceLog.page,2);
+});
+test('a page timeout releases immediately even if body decoding ignores cancellation',async()=>{
+  const wait=Promise.withResolvers();
+  const client=ready({timeoutMs:20,fetcher:async()=>({...result(),json:()=>wait.promise})});
+  let released=false;
+  const timer=setTimeout(()=>{released=true;wait.resolve(result().json());},770);
+  try {
+    assert.equal(await client.servicePage(2),false);
+    assert.equal(released,false,'timeout must release before decode finishes');
+    assert.equal(client.serviceFault,'TIMEOUT');assert.equal(client.busy,false);
+    assert.equal(client.view.serviceLog.page,1);
+    wait.resolve(result().json());await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(client.view.serviceLog.page,1);
+  } finally {clearTimeout(timer);wait.resolve(result().json());}
+});

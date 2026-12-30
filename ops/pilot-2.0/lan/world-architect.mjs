@@ -11,6 +11,7 @@ import {groundWorld,reviewProposal,russianRoleHeading} from './world-setting.mjs
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {isAbsolute} from 'node:path';
+import {operatorError,operatorLog,operatorFailure,loggedOperation,failureCause,discardResponse} from './operator-log.mjs';
 import {RequestError} from './access.mjs';
 import {sourceKinds,sourceLabel,researchPlanPrompt,researchPlanSchema,interpretPlan,research,fillResearchGaps,deepenResearch,limitedJson,cleanLine} from './world-research.mjs';
 
@@ -152,30 +153,45 @@ export function localEndpoint(env) {
   return {port,model,keyFile};
 }
 
-async function ask(config,fetcher,signal,instructions,input,schema,tokens,temperature=0.45) {
-  signal.throwIfAborted();
-  const {port,model,keyFile}=config;
-  const headers={'content-type':'application/json'};
-  if(keyFile) {
-    if(!isAbsolute(keyFile)) throw Error('BAD_KEY_FILE');
-    const info=await stat(keyFile);
-    if(!info.isFile() || info.size>4096) throw Error('BAD_KEY_FILE');
-    const key=(await readFile(keyFile,'utf8')).trim();
-    if(!/^[!-~]{1,4096}$/.test(key)) throw Error('BAD_KEY_FILE');
-    headers.authorization='Bearer '+key;
+async function ask(config,fetcher,signal,instructions,input,schema,tokens,temperature=0.45,onDispatch) {
+  operatorLog('INFO','ARCHITECT','UPSTREAM','NONE','STARTED');
+  let response;
+  try {
+    signal.throwIfAborted();
+    const {port,model,keyFile}=config;
+    const headers={'content-type':'application/json'};
+    if(keyFile) {
+      if(!isAbsolute(keyFile)) throw Error('BAD_KEY_FILE');
+      const info=await stat(keyFile);
+      if(!info.isFile() || info.size>4096) throw Error('BAD_KEY_FILE');
+      const key=(await readFile(keyFile,'utf8')).trim();
+      if(!/^[!-~]{1,4096}$/.test(key)) throw Error('BAD_KEY_FILE');
+      headers.authorization='Bearer '+key;
+    }
+    signal.throwIfAborted();
+    onDispatch?.();
+    response=await fetcher('http://127.0.0.1:'+port+'/v1/chat/completions',{
+      method:'POST',headers,signal,redirect:'error',body:JSON.stringify({
+        model,stream:false,max_tokens:tokens,temperature,chat_template_kwargs:{enable_thinking:false},
+        messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}],
+        response_format:{type:'json_schema',json_schema:{name:'world_ideas',strict:true,schema}},
+      })});
+    if(!response.ok)throw operatorError(503,response.status>=400 && response.status<500?'UPSTREAM_4XX':'UPSTREAM_5XX');
+    if(!response.headers.get('content-type')?.toLowerCase().includes('application/json') ||
+      Number(response.headers.get('content-length'))>131072)throw operatorError(503,'INVALID_DATA');
+    const data=await limitedJson(response,131072);
+    signal.throwIfAborted();
+    const answer=data?.choices?.[0];
+    if(answer?.finish_reason!=='stop' || typeof answer.message?.content!=='string') throw operatorError(503,'INVALID_DATA');
+    const proposal=JSON.parse(answer.message.content);
+    operatorLog('INFO','ARCHITECT','UPSTREAM','NONE','COMPLETED',200);
+    return proposal;
+  } catch(error) {
+    const cause=failureCause(error,signal);
+    operatorLog(cause==='CANCELLED'?'INFO':'WARN','ARCHITECT','UPSTREAM',cause,cause==='CANCELLED'?'CANCELLED':'DEGRADED');
+    if(response)await discardResponse(response,'ARCHITECT');
+    throw error;
   }
-  signal.throwIfAborted();
-  const response=await fetcher('http://127.0.0.1:'+port+'/v1/chat/completions',{
-    method:'POST',headers,signal,redirect:'error',body:JSON.stringify({
-      model,stream:false,max_tokens:tokens,temperature,chat_template_kwargs:{enable_thinking:false},
-      messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}],
-      response_format:{type:'json_schema',json_schema:{name:'world_ideas',strict:true,schema}},
-    })});
-  const data=await limitedJson(response,131072);
-  signal.throwIfAborted();
-  const answer=data.choices?.[0];
-  if(answer?.finish_reason!=='stop' || typeof answer.message?.content!=='string') throw Error('NO_ANSWER');
-  return JSON.parse(answer.message.content);
 }
 
 function storyReferences(answer,evidence,classes) {
@@ -286,7 +302,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
   // This window holds no credential, callable, invalid response or persistent campaign.
   const unfinished=new Map(),working=new Set();
   const suggest=createIdeaGenerator();
-  return async function prepare(token,bytes,cancel,report=()=>{}) {
+  const prepare=async function(token,bytes,cancel,report=()=>{}) {
     if(typeof token!=='string' || !/^[0-9a-f]{64}$/.test(token)) throw new RequestError(403);
     let request;
     try { request=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)); } catch { throw new RequestError(400); }
@@ -320,10 +336,10 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         clearTimeout(previous.timer);
         unfinished.delete(browser);
       }
-      const requestCreative=(variation,instructions,data,schema,tokens)=>ask(local,fetcher,signal,
+      const requestCreative=(variation,instructions,data,schema,tokens,onDispatch)=>ask(local,fetcher,signal,
         instructions+(variation?' '+worldVariationGuide:''),
         variation?{...data,creativeVariation:variation}:data,schema,tokens,
-        variation && (schema.properties.setting || schema.properties.givenNames)?0.8:0.45);
+        variation && (schema.properties.setting || schema.properties.givenNames)?0.8:0.45,onDispatch);
       const finishBook=async draft=>{
         signal=total;
         const {book,reference,dictionary,meanings,progress}=draft;
@@ -344,7 +360,8 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
           },requestWording,signal);
           signal.throwIfAborted();
           return book;
-        } catch {
+        } catch(error) {
+          operatorFailure('ARCHITECT','APPEARANCES',error,signal);
           if(key && unfinished.size>=2) {
             const oldest=unfinished.keys().next().value;
             clearTimeout(unfinished.get(oldest).timer);
@@ -356,7 +373,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             unfinished.set(browser,{key,draft,timer});
           }
           signal.throwIfAborted();
-          const failure=new RequestError(503);
+          const failure=operatorError(503,failureCause(error,signal)==='UNKNOWN'?'INVALID_DATA':failureCause(error,signal));
           failure.code='INVALID_WORLD_APPEARANCES';
           throw failure;
         }
@@ -378,7 +395,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         try {
           answer=await ask(local,fetcher,AbortSignal.any([signal,AbortSignal.timeout(14000)]),
             researchPlanPrompt+(original?' This is the players’ own original world. Return ORIGINAL with real environmental or social analogues only.':''),{premise,selectedKind:original?'ORIGINAL':selected,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
-        } catch { signal.throwIfAborted(); /* Only the bounded public topic dictionary is available without a planner. */ }
+        } catch(error) { operatorLog('WARN','ARCHITECT','PLAN',failureCause(error,signal),'DEGRADED'); signal.throwIfAborted(); /* Only the bounded public topic dictionary is available without a planner. */ }
         // A vague scene is not necessarily a misspelled title. Give the local planner
         // one second reading before transmitting a guessed proper name to Wikipedia.
         if(!original && !selected && offlineKind==='ORIGINAL' && !/[«“"]/u.test(premise) &&
@@ -388,7 +405,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
               researchPlanPrompt+' Reconsider only the source of this premise. Do the players explicitly request an external work or culture? If they describe their own situation without a specific external source, use ORIGINAL with real analogues. Keep an ambiguous named title UNCERTAIN.',
               {premise,language:locale==='RU'?'Russian':'English'},researchPlanSchema,330);
             if(second?.mode==='ORIGINAL' && Array.isArray(second.topics))answer=second;
-          } catch { signal.throwIfAborted(); /* An ambiguous title still needs the player’s choice. */ }
+          } catch(error) { operatorLog('WARN','ARCHITECT','PLAN',failureCause(error,signal),'DEGRADED'); signal.throwIfAborted(); /* An ambiguous title still needs the player’s choice. */ }
         }
         if(original && answer?.mode!=='ORIGINAL') answer={mode:'ORIGINAL',subject:'',topics:[]};
         plan=interpretPlan(answer,premise,locale,original?'ORIGINAL':selected);
@@ -410,12 +427,21 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         if(online)({evidence,status}=await fillResearchGaps({plan,premise,locale,first:{evidence,status},fetcher,signal,ask:requestLocal}));
         if(online)({evidence,status}=await deepenResearch({plan,locale,first:{evidence,status},fetcher,signal}));
         report({stage:'SOCIETY',count:evidence.length});
-        let validationCode,validationField;
+        let validationCode,validationField,validationCause='INVALID_DATA';
         for(let attempt=0;attempt<2 && !signal.aborted;attempt++) {
           try {
-            ({setting,evidence,status}=await groundWorld({premise,locale,mode:plan.mode,sourceKind:plan.kind,evidence,status,validationCode,requireCommunities:true,pairCommunities:includeSpecies},requestLocal));
+            ({setting,evidence,status}=await groundWorld({premise,locale,mode:plan.mode,sourceKind:plan.kind,evidence,status,validationCode,requireCommunities:true,pairCommunities:includeSpecies},
+              (...args)=>requestLocal(...args,attempt?()=>operatorLog('WARN','ARCHITECT','SOCIETY',validationCause,'RETRY',undefined,attempt+1):undefined)));
+            if(attempt)operatorLog('INFO','ARCHITECT','SOCIETY','NONE','RECOVERED',undefined,attempt+1);
             break;
           } catch(error) {
+            if(signal.aborted) {
+              operatorFailure('ARCHITECT','SOCIETY',signal.reason,signal);
+              signal.throwIfAborted();
+            }
+            validationCause=failureCause(error,signal);
+            if(validationCause==='UNKNOWN')validationCause='INVALID_DATA';
+            operatorLog(attempt===0?'WARN':'ERROR','ARCHITECT','SOCIETY',validationCause,attempt===0?'REJECTED':'FAILED',undefined,attempt+1);
             signal.throwIfAborted();
             validationCode=['INVALID_ORIGINS','INVALID_SETTING','INVALID_SOURCES'].includes(error.message)?error.message:'INVALID_RESPONSE';
             validationField=validationCode==='INVALID_ORIGINS'?error.field:undefined;
@@ -424,7 +450,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         }
         signal.throwIfAborted();
         if(!setting) {
-          const error=new RequestError(503);
+          const error=operatorError(503,validationCause);
           error.code=validationCode==='INVALID_ORIGINS'?'INVALID_WORLD_ORIGINS':'INVALID_WORLD_SETTING';
           if(validationField)error.field=validationField;
           error.message=locale==='RU'?'Не удалось подготовить согласованные происхождения и описание мира. Попробуйте ещё раз.':
@@ -446,9 +472,11 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         report({stage:'SPECIES'});
         try {
           species=await designSpecies({premise,setting,locale,reference},requestLocal,{label,hookText},signal);
-        } catch {
+        } catch(failure) {
+          operatorFailure('ARCHITECT','SPECIES',failure,signal);
           signal.throwIfAborted();
-          const error=new RequestError(503);
+          const known=failureCause(failure,signal);
+          const error=operatorError(503,known==='UNKNOWN'?'INVALID_DATA':known);
           error.code='INVALID_WORLD_SPECIES';
           throw error;
         }
@@ -472,7 +500,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         'For suggestedClasses use only explicit character wishes from the premise, in explicit party order, with exact supplied class identity keys; preserve repeated classes. Return [] if no explicit wishes. Never fill seats from default class order, setting motifs or article subjects. WARLOCK is Колдун or Чернокнижник: a patron pact, not WIZARD. For an explicit wish to heal, suggest a supplied class with actual healing, such as CLERIC, BARD or DRUID, matching the stated vocation; do not invent abilities. Suggestions are editable proposals, never choices already made. '+
         'Use only the given premise. Omit incompatible source details and respect the time period. For givenNames provide four distinct original short first names per gender, never named figures of the source.';
       const language=locale==='RU'?'Write every value only in Russian in Cyrillic.':'Write every value in English.';
-      let repair=null,lore,givenNames,sourcedRoles,suggestedClasses;
+      let repair=null,lore,givenNames,sourcedRoles,suggestedClasses,lastCause='INVALID_DATA';
       for(let attempt=0;attempt<2 && !signal.aborted;attempt++) {
         try {
           if(repair)report({stage:'REPAIR'});
@@ -485,7 +513,8 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             'For PRESERVE_EFFECT use the original rule name. A skill is an activity. Give names of one to three words using letters and spaces only.',
             language,locale==='RU'?russianRoleHeading+' Если описание недопустимо, кратко свяжи местное занятие, источник силы класса и доступное действие. Не добавляй способностей, обязательств и обещаний успеха.':'',
           ].join(' '):guide+language+' '+style+(attempt?' Use very short names. No repeated titles.':'');
-          const answer=await requestLocal(instructions,plan.input,plan.schema,repair?1400:4500);
+          const answer=await requestLocal(instructions,plan.input,plan.schema,repair?1400:4500,
+            attempt?()=>operatorLog('WARN','ARCHITECT','PROPOSAL',lastCause,'RETRY',undefined,attempt+1):undefined);
           let raw;
           if(repair) raw=applyRepair(repair.raw,answer,repair.issues);
           else {
@@ -507,7 +536,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
               raw=edited.proposal;
               setting=edited.setting;
               input.setting=setting;
-            } catch { signal.throwIfAborted(); /* A failed proofread cannot grant an invalid field or command. */ }
+            } catch(error) { operatorLog('WARN','ARCHITECT','PROOFREAD',failureCause(error,signal),'DEGRADED'); signal.throwIfAborted(); /* A failed proofread cannot grant an invalid field or command. */ }
           }
           const issues=proposalIssues(raw,locale,classes,keys,!!classGuide);
           // If the same field still promises a rule outcome, keep the local title and path.
@@ -525,7 +554,11 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
               raw.names[key]=dictionary[key]; delete issues.names[key];
             }
           }
-          if(hasIssues(issues)) { repair={raw,issues}; continue; }
+          if(hasIssues(issues)) {
+            lastCause='INVALID_DATA';
+            operatorLog(attempt===0?'WARN':'ERROR','ARCHITECT','PROPOSAL',lastCause,attempt===0?'REJECTED':'FAILED',undefined,attempt+1);
+            repair={raw,issues};continue;
+          }
           if(typeof chooseWorldObjects==='function') {
             const optionsSignal=AbortSignal.any([signal,AbortSignal.timeout(30000)]);
             raw=await chooseRoleAlternatives({raw,classes,premise,locale,setting,rules,choose:chooseWorldObjects,
@@ -537,7 +570,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
               },
             },(instructions,data,schema,tokens)=>ask(local,fetcher,optionsSignal,
               instructions+(variation?' '+worldVariationGuide:''),variation?{...data,creativeVariation:variation}:data,schema,tokens),optionsSignal)
-              .catch(()=>{signal.throwIfAborted();return raw;});
+              .catch(error=>{operatorLog('WARN','ARCHITECT','OPTIONS',failureCause(error,optionsSignal),'DEGRADED');signal.throwIfAborted();return raw;});
             signal.throwIfAborted();
           }
           const proposal=parseProposal(raw,locale,classes,keys);
@@ -551,18 +584,28 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             proposal.worldTerms.portraits=Object.fromEntries(proposal.roles.map(({basis,path,hook})=>[basis,{path,hook}]));
           }
           signal.throwIfAborted();
+          if(attempt)operatorLog('INFO','ARCHITECT','PROPOSAL','NONE','RECOVERED',undefined,attempt+1);
           const book={...proposal,...references,...(givenNames?{givenNames}:{}),...(suggestedClasses!==undefined?{suggestedClasses}:{}),mode:'model'};
           if(includeAppearances && setting)return await finishBook({book,reference,dictionary,meanings,progress:{},variation});
           return book;
         } catch(error) {
-          signal.throwIfAborted();
+          if(signal.aborted) {
+            operatorFailure('ARCHITECT','PROPOSAL',signal.reason,signal);
+            signal.throwIfAborted();
+          }
+          lastCause=failureCause(error,signal);
+          if(lastCause==='UNKNOWN')lastCause='INVALID_DATA';
+          const retryable=attempt===0 && error.code!=='INVALID_WORLD_APPEARANCES' &&
+            (['WRONG_SHAPE','ROLE_SHAPE','INVALID_NAME','INVALID_ROLE'].includes(error.message) || error instanceof SyntaxError);
+          operatorLog(retryable?'WARN':'ERROR','ARCHITECT','PROPOSAL',lastCause,retryable?'REJECTED':'FAILED',undefined,attempt+1);
           if(error.code==='INVALID_WORLD_APPEARANCES')throw error;
-          if(!['WRONG_SHAPE','ROLE_SHAPE','INVALID_NAME','INVALID_ROLE'].includes(error.message) && !(error instanceof SyntaxError)) break;
+          if(!retryable)break;
           repair=null;
         }
       }
       signal.throwIfAborted();
-      throw new RequestError(503);
+      throw operatorError(503,lastCause);
     } finally { working.delete(browser);busy--; }
   };
+  return (token,bytes,cancel,report)=>loggedOperation('ARCHITECT','REQUEST',()=>prepare(token,bytes,cancel,report),cancel);
 }

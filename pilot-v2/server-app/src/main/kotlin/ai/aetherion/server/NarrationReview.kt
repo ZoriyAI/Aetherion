@@ -19,10 +19,16 @@ internal class NarrationReview(
     private val enabled: Boolean = System.getenv("AETHERION_STORY_METRICS") == "1",
     private val emit: (String) -> Unit = { System.err.println(it) },
 ) {
+    /** Allow one correction of a malformed draft, but never let the model rewrite settled terms. */
     fun inspect(raw: String, data: ObjectNode, attempt: Int, validate: (Narration) -> NarrationIssue?): Pair<Narration?, NarrationIssue?> {
         require(attempt in 1..2)
+        val decoded = try {
+            modelOutput { decodeStory(raw, SceneOffer::class.java) }
+        } catch (_: StorageFailure.Unavailable) {
+            return null to report(attempt, NarrationIssue.INVALID_PROPOSAL)
+        }
         val offer = try {
-            modelOutput { proposal(raw, data) }
+            modelOutput { pinTerms(decoded, data) }
         } catch (failure: StorageFailure.Unavailable) {
             report(attempt, NarrationIssue.INVALID_PROPOSAL)
             throw failure
@@ -40,8 +46,7 @@ internal class NarrationReview(
     }
 
     // A reminder can vary the voice, but its terms come from the public source verbatim.
-    private fun proposal(raw: String, data: ObjectNode): SceneOffer {
-        val offer = decodeStory(raw, SceneOffer::class.java)
+    private fun pinTerms(offer: SceneOffer, data: ObjectNode): SceneOffer {
         if (!data.path("resumeAccount").asBoolean()) return offer
         require(offer.development.isEmpty())
         if (offer.kind == "ASK") return offer

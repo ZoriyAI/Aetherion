@@ -1,3 +1,4 @@
+import {CampaignAttempt,requireTime} from './campaign-operation.mjs';
 // Personal journal reads are ephemeral projections, never replayable commands.
 export const personalJournals = ['service','fact','active'];
 export function resetPersonalPages(client,previous,view) {
@@ -16,11 +17,12 @@ export async function readPersonalPage(client,kind,page,request) {
   if (client.busy || client.pending || client.fault || !client.loaded || view?.phase !== 'PLAY'
     || !gameId || !log || !Number.isSafeInteger(page) || page < 1 || page > log.pages) return false;
   const current = () => client.view === view && client.gameId === gameId;
-  client.busy = true; client[kind+'Fault'] = null; client[kind+'Target'] = page; client[kind+'Open'] = true;
-  client.changed(client);
-  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(),client.timeoutMs);
+  const attempt = new CampaignAttempt(client);
+  client[kind+'Fault'] = null; client[kind+'Target'] = page; client[kind+'Open'] = true;
   try {
-    const result = await request({gameId,seat:view.seat,expected:view.revision,[kind+'Page']:page},client.fetcher,controller.signal);
+    attempt.start();
+    const result = await request({gameId,seat:view.seat,expected:view.revision,[kind+'Page']:page},client.fetcher,attempt.signal);
+    requireTime(attempt.signal);
     if (!current()) return false;
     if (result.gameId !== gameId || result.view?.phase !== 'PLAY' || result.view.seat !== view.seat
       || result.view.revision !== view.revision || result.view[kind+'Log']?.page !== page) throw Error('INVALID_RESPONSE');
@@ -29,10 +31,10 @@ export async function readPersonalPage(client,kind,page,request) {
     return true;
   } catch (error) {
     if (!current()) return false;
-    await personalReadFailure(client,kind,error,controller.signal,current,gameId,view.seat);
+    await personalReadFailure(client,kind,attempt.failure(error),attempt.signal,current,gameId,view.seat);
     return false;
   } finally {
-    clearTimeout(timeout); client.busy = false; client.changed(client);
+    attempt.finish();
   }
 }
 function validateReadCounts(previous,view) {
@@ -42,8 +44,8 @@ function validateReadCounts(previous,view) {
       || before.running !== after.running)) throw Error('INVALID_RESPONSE');
   }
 }
-async function personalReadFailure(client,kind,error,signal,current,gameId,seat) {
-  if (error.message !== '409') { client[kind+'Fault'] = error.message; return; }
+async function personalReadFailure(client,kind,code,signal,current,gameId,seat) {
+  if (code !== '409') { client[kind+'Fault'] = code; return; }
   const refreshed = await client.refreshAfterConflict(signal,current);
   if (refreshed && client.gameId === gameId && client.view?.phase === 'PLAY'
     && client.view.seat === seat && client.view[kind+'Log']) client[kind+'Fault'] = '409';
@@ -64,7 +66,7 @@ function personalControls(detail,env,kind,log) {
   status.id = kind+'-page-status'; status.setAttribute('aria-live','polite');
   if (client[kind+'Fault']) {
     const fault = client[kind+'Fault'];
-    add(detail,'p',t(fault === '409' ? 'conflict' : fault === 'INVALID_RESPONSE' ? 'unknown' : 'fault')).setAttribute('role','alert');
+    add(detail,'p',t(({'409':'conflict',INVALID_RESPONSE:'unknown',TIMEOUT:'requestTimeout',RENDER_FAILED:'renderFailed'})[fault] ?? 'fault')).setAttribute('role','alert');
     const retry = button(detail,'retry',() => read(fault === '409' ? log.page : client[kind+'Target']));
     retry.id = kind+'-page-retry';
   }

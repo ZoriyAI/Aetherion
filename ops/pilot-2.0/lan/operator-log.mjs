@@ -1,0 +1,135 @@
+// LAN owns diagnostic levels and vocabulary. Never serialize a request, error or context.
+import { RequestError } from './access.mjs';
+const causes = new Set(['NONE','UNKNOWN','CANCELLED','TIMEOUT','OFFLINE','TRANSPORT','PARSE','INVALID_DATA',
+  'INVALID_INPUT','FORBIDDEN','CONFLICT','BUSY','UPSTREAM_4XX','UPSTREAM_5XX','JVM_503','CHILD_EXIT',
+  'CHILD_IO','CHILD_OUTPUT','CHILD_PROTOCOL','STORAGE','UNAVAILABLE','DEGRADED']);
+const components = new Set(['STT','TTS','ARCHITECT','CAMPAIGN','LAN']);
+const stages = new Set(['REQUEST','HTTP','UPSTREAM','PROCESS','PLAN','SOCIETY','SPECIES','APPEARANCES',
+  'PROPOSAL','PROOFREAD','OPTIONS']);
+const outcomes = new Set(['STARTED','COMPLETED','CANCELLED','REJECTED','FAILED','RETRY','DEGRADED','RECOVERED']);
+const owned = new WeakMap();
+export function operatorError(status, cause) {
+  const error = new RequestError(status);
+  owned.set(error, causes.has(cause) ? cause : 'UNKNOWN');
+  return error;
+}
+export function failureCause(error, signal) {
+  if (owned.has(error)) return owned.get(error);
+  if (signal?.aborted) return signal.reason?.name === 'TimeoutError' ? 'TIMEOUT' : 'CANCELLED';
+  if (error?.name === 'TimeoutError') return 'TIMEOUT';
+  if (error?.name === 'AbortError') return 'CANCELLED';
+  if (error instanceof SyntaxError) return 'PARSE';
+  if (['ECONNREFUSED','ENETUNREACH','EHOSTUNREACH'].includes(error?.cause?.code)) return 'OFFLINE';
+  if (['ECONNRESET','EPIPE','UND_ERR_SOCKET'].includes(error?.cause?.code)) return 'TRANSPORT';
+  if (['EACCES','EPERM','ENOENT','ENOSPC','EROFS','EIO','EDQUOT'].includes(error?.code)) return 'STORAGE';
+  if (error instanceof RequestError) return statusCause(error.status);
+  return 'UNKNOWN';
+}
+function statusCause(status) {
+  if (status === 403) return 'FORBIDDEN';
+  if (status === 409) return 'CONFLICT';
+  if (status === 429) return 'BUSY';
+  if (status >= 400 && status < 500) return 'INVALID_INPUT';
+  return status >= 500 ? 'UNKNOWN' : 'NONE';
+}
+export function operatorLog(level, component, stage, cause, outcome, status, attempt) {
+  // A broken console must not change a committed result or interrupt cleanup.
+  try {
+    if (!['INFO','WARN','ERROR'].includes(level) || !components.has(component) || !stages.has(stage) ||
+        !causes.has(cause) || !outcomes.has(outcome)) return;
+    const row = {time:new Date().toISOString(),component,stage,cause,outcome};
+    if (Number.isInteger(status) && status >= 100 && status <= 599) row.status = status;
+    if (Number.isInteger(attempt) && attempt >= 1 && attempt <= 2) row.attempt = attempt;
+    console.error(level+' OPERATOR '+JSON.stringify(row));
+  } catch { /* Observability is best effort; the operation's result remains authoritative. */ }
+}
+export function operatorResult(component, stage, status, cause = statusCause(status)) {
+  operatorLog(status >= 500 ? 'ERROR' : status >= 400 ? 'WARN' : 'INFO',component,stage,cause,
+    status >= 500 ? 'FAILED' : status >= 400 ? 'REJECTED' : 'COMPLETED',status);
+}
+export function operatorFailure(component, stage, error, signal) {
+  const cause = failureCause(error,signal);
+  if (cause === 'CANCELLED') operatorLog('INFO',component,stage,cause,'CANCELLED');
+  else operatorResult(component,stage,error instanceof RequestError ? error.status : 503,cause);
+}
+export async function loggedOperation(component, stage, operation, signal) {
+  operatorLog('INFO',component,stage,'NONE','STARTED');
+  try {
+    const result = await operation();
+    operatorResult(component,stage,result?.status ?? 200,
+      component==='CAMPAIGN' && stage==='PROCESS' && result?.status===503?'JVM_503':undefined);
+    return result;
+  } catch (error) { operatorFailure(component,stage,error,signal); throw error; }
+}
+// Compatibility diagnostics retain exact JVM fields; callers supply only validated lines.
+function operatorDiagnostic(level, line) {
+  try {
+    if (!['INFO','WARN','ERROR'].includes(level) || typeof line!=='string' || line.length>256 || /[\r\n]/u.test(line)) return;
+    console.error(level+' '+line);
+  } catch { /* Never fail an accepted operation. */ }
+}
+// Every recognized HTTP request finishes once, including rejected framing and dropped clients.
+export function observeOperatorHttp(req,res) {
+  const component = req.url === '/api/campaign' ? 'CAMPAIGN' : req.url === '/api/architect/roles' ? 'ARCHITECT' :
+    req.url === '/api/voice/stt' ? 'STT' : ['/api/voice/tts','/api/voice/sample'].includes(req.url) ? 'TTS' : null;
+  if (!component) return {error(){},result(){}};
+  operatorLog('INFO',component,'HTTP','NONE','STARTED');
+  let cause, status, complete = false;
+  const finish = cancelled => {
+    if (complete) return;
+    complete = true;
+    if (cancelled) operatorLog('INFO',component,'HTTP','CANCELLED','CANCELLED');
+    else operatorResult(component,'HTTP',status ?? res.statusCode,cause);
+  };
+  res.once('finish',()=>finish(false));
+  res.once('close',()=>finish(!res.writableFinished));
+  return {error(error,signal){ cause=failureCause(error,signal); status=error instanceof RequestError?error.status:503; },
+    result(value){status=value;if(component==='CAMPAIGN' && value===503 && !cause)cause='JVM_503';}};
+}
+
+// Optional features may report fixed status codes only. Never forward private JVM stderr.
+export function recallDiagnostics(stderr) {
+  const degraded = /^EPISODE_RECALL status=DEGRADED reason=(?:VECTOR_LIBRARY_UNAVAILABLE|PYTHON_UNAVAILABLE|MODEL_UNAVAILABLE|TOKENIZER_UNAVAILABLE|SEARCH_FAILED)$/u;
+  const reference = /^(?:REFERENCE|GM_REFERENCE|KNOWLEDGE) status=DISABLED reason=(?:INVALID_CONFIG|LOOKUP_FAILED)$/u;
+  return stderr.split(/\r?\n/u).filter(line => degraded.test(line) || reference.test(line));
+}
+
+// Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
+export function campaignMetrics(stderr) {
+  const tool = /^KNOWLEDGE_TOOL role=(?:GM|ARCHITECT) tool=(?:MCP_RULES|MCP_CATALOG|LOCAL_IDEAS|OPEN5E|DND5E_API|NONE|SKIP) status=(?:OK|UNKNOWN|INVALID|SKIPPED|UNAVAILABLE)$/u;
+  const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
+  const review = /^NARRATION_REJECT attempt=[12] reason=(?:REPLY_LIMIT|DEVELOPMENT_LIMIT|REPLY_FORMAT|DEVELOPMENT_FORMAT|MIXED_OFFER|HERO_ACTION|REPEATED_EXCHANGE|INVALID_PROPOSAL)$/u;
+  return stderr.split(/\r?\n/u).filter(line => sample.test(line) || jevMetric(line) || tool.test(line) || review.test(line));
+}
+
+// Transport and acceptance are separate. An unavailable provider can leave usage unknown.
+function jevMetric(line) {
+  if (line.length > 220) return false;
+  if (/^JEV_ADVICE (?:accepted|abstained|unavailable)$/u.test(line)) return true;
+  const fields = /^JEV_METRIC calls=1 outcome=(success|transport_failure) latencyMs=(0|[1-9]\d{0,7}) inputTokens=(null|0|[1-9]\d{0,9}) outputTokens=(null|0|[1-9]\d{0,9}) cost=(null|(?:0|[1-9]\d{0,6})(?:\.\d{1,18})?) noulAnswers=(null|0|[1-9]\d{0,3})$/u.exec(line);
+  if (!fields) return false;
+  const [, outcome, latency, input, output, cost, answers] = fields;
+  const bounded = (value, max) => value === 'null' || Number(value) <= max;
+  if (Number(latency) > 86400000 || !bounded(input, 1e9) || !bounded(output, 1e9) || !bounded(answers, 1024)) return false;
+  if (cost !== 'null' && (Number(cost) > 1e6 || cost.startsWith('1000000.'))) return false;
+  return outcome === 'success' || [input, output, cost, answers].every(value => value === 'null');
+}
+
+
+// The game never sends raw JVM diagnostics to the phone. An identical allowlist protects both launchers.
+export function reportCampaign(stderr, env) {
+  const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
+  for (const issue of recallDiagnostics(stderr)) operatorDiagnostic('WARN',issue);
+  for (const line of stderr.split(/\r?\n/u)) if (failure.test(line)) operatorDiagnostic('ERROR',line);
+  for (const sample of campaignMetrics(stderr)) {
+    if (sample.startsWith('NARRATION_REJECT ')) operatorDiagnostic('WARN',sample);
+    else if (env.AETHERION_STORY_METRICS === '1') operatorDiagnostic('INFO',sample);
+  }
+}
+
+
+// Discard rejected upstream bodies without turning their status into a transport retry.
+export async function discardResponse(response,component) {
+  try { await response?.body?.cancel(); }
+  catch { operatorLog('WARN',component,'UPSTREAM','TRANSPORT','DEGRADED'); }
+}

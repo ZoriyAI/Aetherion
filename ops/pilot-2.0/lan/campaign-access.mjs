@@ -1,4 +1,6 @@
 // HTTP owns the browser boundary; strict Kotlin parsing owns campaign commands.
+import {operatorError,loggedOperation,reportCampaign} from './operator-log.mjs';
+export {recallDiagnostics,campaignMetrics} from './operator-log.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, lstat, open } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -22,34 +24,6 @@ export function campaignEnvironment(source) {
   }
   if (source.AETHERION_STORY_METRICS === "1") environment.AETHERION_STORY_METRICS = "1";
   return environment;
-}
-
-// Optional features may report fixed status codes only. Never forward private JVM stderr.
-export function recallDiagnostics(stderr) {
-  const degraded = /^EPISODE_RECALL status=DEGRADED reason=(?:VECTOR_LIBRARY_UNAVAILABLE|PYTHON_UNAVAILABLE|MODEL_UNAVAILABLE|TOKENIZER_UNAVAILABLE|SEARCH_FAILED)$/u;
-  const reference = /^(?:REFERENCE|GM_REFERENCE|KNOWLEDGE) status=DISABLED reason=(?:INVALID_CONFIG|LOOKUP_FAILED)$/u;
-  return stderr.split(/\r?\n/u).filter(line => degraded.test(line) || reference.test(line));
-}
-
-// Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
-export function campaignMetrics(stderr) {
-  const tool = /^KNOWLEDGE_TOOL role=(?:GM|ARCHITECT) tool=(?:MCP_RULES|MCP_CATALOG|LOCAL_IDEAS|OPEN5E|DND5E_API|NONE|SKIP) status=(?:OK|UNKNOWN|INVALID|SKIPPED|UNAVAILABLE)$/u;
-  const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW) calls=1 transportRetries=0 ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
-  const review = /^NARRATION_REJECT attempt=[12] reason=(?:REPLY_LIMIT|DEVELOPMENT_LIMIT|REPLY_FORMAT|DEVELOPMENT_FORMAT|MIXED_OFFER|HERO_ACTION|REPEATED_EXCHANGE|INVALID_PROPOSAL)$/u;
-  return stderr.split(/\r?\n/u).filter(line => sample.test(line) || jevMetric(line) || tool.test(line) || review.test(line));
-}
-
-// Transport and acceptance are separate. An unavailable provider can leave usage unknown.
-function jevMetric(line) {
-  if (line.length > 220) return false;
-  if (/^JEV_ADVICE (?:accepted|abstained|unavailable)$/u.test(line)) return true;
-  const fields = /^JEV_METRIC calls=1 outcome=(success|transport_failure) latencyMs=(0|[1-9]\d{0,7}) inputTokens=(null|0|[1-9]\d{0,9}) outputTokens=(null|0|[1-9]\d{0,9}) cost=(null|(?:0|[1-9]\d{0,6})(?:\.\d{1,18})?) noulAnswers=(null|0|[1-9]\d{0,3})$/u.exec(line);
-  if (!fields) return false;
-  const [, outcome, latency, input, output, cost, answers] = fields;
-  const bounded = (value, max) => value === 'null' || Number(value) <= max;
-  if (Number(latency) > 86400000 || !bounded(input, 1e9) || !bounded(output, 1e9) || !bounded(answers, 1024)) return false;
-  if (cost !== 'null' && (Number(cost) > 1e6 || cost.startsWith('1000000.'))) return false;
-  return outcome === 'success' || [input, output, cost, answers].every(value => value === 'null');
 }
 
 export function campaignEnvelope(stdout) {
@@ -98,35 +72,31 @@ export async function campaignStreamSupported(home, source = process.env) {
 export function campaignStreamRunner(home, source = process.env, limits = campaignLimits, scratch = null) {
   const env = campaignEnvironment(source);
   if (scratch) env.JAVA_OPTS += " '-Djava.io.tmpdir=" + scratch + "'";
-  return createCampaignStream({ home, env, limits, decode: campaignEnvelope, onStderr: stderr => {
-    for (const issue of recallDiagnostics(stderr)) console.error(issue);
-    if (env.AETHERION_STORY_METRICS === '1') {
-      for (const sample of campaignMetrics(stderr)) console.error(sample);
-    }
-  } });
+  return createCampaignStream({ home, env, limits, decode: campaignEnvelope, onStderr: line => reportCampaign(line,env) });
 }
 
 export function campaignRunner(home, source = process.env, limits = campaignLimits, scratch = null) {
   const env = campaignEnvironment(source);
   if (scratch) env.JAVA_OPTS += " '-Djava.io.tmpdir=" + scratch + "'";
-  return (dir, bytes) => new Promise((resolve, reject) => {
+  return (dir, bytes) => loggedOperation('CAMPAIGN','PROCESS',()=>new Promise((resolve, reject) => {
     const args = ['bin/server-app', '--campaign', 'data/catalog-v2.sqlite', dir];
     let inputError;
     const child = execFile('/bin/bash', args, {
       cwd: home, env, timeout: limits.timeout, maxBuffer: limits.output, killSignal: 'SIGKILL',
     }, (error, stdout, stderr) => {
-      for (const issue of recallDiagnostics(stderr)) console.error(issue);
-      if (env.AETHERION_STORY_METRICS === '1') {
-        for (const sample of campaignMetrics(stderr)) console.error(sample);
-      }
-      if (error || inputError) return reject(new RequestError(503));
-      try { resolve(campaignEnvelope(stdout)); }
-      catch { reject(new RequestError(503)); }
+      reportCampaign(stderr,env);
+      if (error || inputError) return reject(operatorError(503,
+        inputError?'CHILD_IO':error.code==='ERR_CHILD_PROCESS_STDIO_MAXBUFFER'?'CHILD_OUTPUT':
+          error.killed?'TIMEOUT':error.code==='ENOENT'?'OFFLINE':'CHILD_EXIT'));
+      try {
+        const result=campaignEnvelope(stdout);
+        resolve(result);
+      } catch { reject(operatorError(503,'CHILD_PROTOCOL')); }
     });
     child.stdin.on('error', error => { inputError = error; });
     // A lost HTTP response must not cancel an accepted operation in this independent child.
     child.stdin.end(bytes);
-  });
+  }));
 }
 
 async function privateDirectory(path) {

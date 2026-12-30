@@ -73,10 +73,10 @@ const scene=()=>({...accepted(),answer:exchange(line).gm});
 for(const locale of ['RU','EN']) for(const enabled of [true,false]) test(locale+' explicit retry narrates accepted scene only with current auto consent '+enabled,async()=>{
   const app=await setup(play(),locale);if(enabled)await auto(app,true);
   const before=app.audioRequests.length;
-  app.queue.push(response(null,503),response(scene()));await speak(app);
+  app.queue.push(response(null,503),response(null,503),response(play()),response(scene()));await speak(app);
   assert.equal(app.audioRequests.length,before);assert.equal(app.client.fault,'503');
   const original=app.sent[1];await retry(app);await tick();
-  assert.equal(app.sent[2],original);assert.equal(app.client.pending,null);
+  assert.equal(app.sent[2],original);assert.equal(app.sent[4],original);assert.equal(app.client.pending,null);
   assert.equal(checkbox(app).checked,enabled);
   assert.equal(app.audioRequests.length,before+(enabled?1:0));
   if(enabled){assert.equal(app.audioRequests.at(-1).headers['X-Table-View'],gameId+'/3/p1');app.sources.at(-1).onended();}
@@ -91,7 +91,7 @@ test('normal send speaks once; resume and retry without a pending command never 
 });
 test('recovery retry after an unchanged read narrates only the newly accepted scene',async()=>{
   const app=await setup();await auto(app,true);const before=app.audioRequests.length;
-  app.queue.push(response(null,503),response(play()),response(scene()));await speak(app);
+  app.queue.push(response(null,503),response(null,503),response(play()),response(play()),response(scene()));await speak(app);
   await app.client.resume();assert.equal(app.client.fault,null);assert.ok(app.client.pending);
   assert.equal(app.audioRequests.length,before);await retry(app);await tick();
   assert.equal(app.audioRequests.length,before+1);app.sources.at(-1).onended();
@@ -99,8 +99,19 @@ test('recovery retry after an unchanged read narrates only the newly accepted sc
 test('hidden document and handoff suppress retry narration',async()=>{
   for(const hidden of [true,false]){
     const app=await setup();await auto(app,true);const before=app.audioRequests.length;
-    app.queue.push(response(null,503),response(hidden?scene():{phase:'HANDOFF',revision:3,seat:'p2'}));await speak(app);
+    app.queue.push(response(null,503),response(null,503),response(play()),response(hidden?scene():{phase:'HANDOFF',revision:3,seat:'p2'}));await speak(app);
     app.document.hidden=hidden;await retry(app);await tick();assert.equal(app.audioRequests.length,before);
     if(!hidden)assert.equal(checkbox(app),undefined);
   }
+});
+
+for(const locale of ['RU','EN']) test(locale+' automatic speech retry speaks only the committed answer once',async()=>{
+  const app=await setup(play(),locale);await auto(app,true);
+  const before=app.audioRequests.length;
+  app.queue.push(response(null,503),response(scene()));await speak(app);await tick();
+  assert.equal(app.client.fault,null);assert.equal(app.client.pending,null);
+  assert.equal(app.sent[2],app.sent[1]);assert.equal(app.sent.length,3);
+  assert.equal(app.audioRequests.length,before+1);
+  assert.equal(app.audioRequests.at(-1).headers['X-Table-View'],gameId+'/3/p1');
+  app.sources.at(-1).onended();
 });

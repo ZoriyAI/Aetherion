@@ -1,4 +1,5 @@
 // Home Wi-Fi preview. Kotlin owns the projections for the selected mode.
+import { observeOperatorHttp } from './operator-log.mjs';
 import { openTable } from './table-access.mjs';
 import { CampaignAccess, campaignBody, campaignRuntime } from './campaign-access.mjs';
 import { jvmEnvironment, permittedPeer } from './boundary.mjs';
@@ -147,6 +148,7 @@ setInterval(() => {
   for (const res of listeners) if (!res.write(': awake\n\n')) res.end();
 }, 20000).unref();
 const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: voice?30000:5000, headersTimeout: 5000, maxHeaderSize: 8192 }, async (req, res) => {
+  const operator=observeOperatorHttp(req,res);
   res.setHeader('Cache-Control', req.url.startsWith('/art/') ? 'private, max-age=3600' : 'no-store');
   res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'");
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -157,6 +159,7 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
       body = JSON.stringify({status, view:null});
       mime = 'application/json; charset=utf-8';
     }
+    operator.result(status);
     res.writeHead(status, { 'Content-Type': mime });
     res.end(body);
   }
@@ -198,6 +201,7 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
           else reply(200,JSON.stringify(result),'application/json; charset=utf-8');
         }
       } catch (error) {
+        operator.error(error,controller.signal);
         const code=error instanceof RequestError?error.status:503;
         if(!res.destroyed && res.headersSent){report(['INVALID_WORLD_ORIGINS','INVALID_WORLD_SPECIES','INVALID_WORLD_APPEARANCES'].includes(error.code)?{error:code,reason:error.code}:{error:code});res.end();}
         else if(!res.destroyed)reply(code);
@@ -212,6 +216,7 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
         if (parts) res.setHeader('X-Voice-Parts',String(parts));
         return reply(200,bytes,mime);
       } catch (error) {
+        operator.error(error,controller.signal);
         if (!res.destroyed) reply(error instanceof RequestError?error.status:503);
         return;
       }
@@ -223,6 +228,7 @@ const server = (tls?createSecureServer:createServer)({ ...tls,requestTimeout: vo
       voice?.observe(token,result);
       return reply(result.status, JSON.stringify(result), 'application/json; charset=utf-8');
     } catch (error) {
+      operator.error(error);
       const status = error instanceof RequestError ? error.status : 503;
       return reply(status, JSON.stringify({status, view:null}), 'application/json; charset=utf-8');
     }
