@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { CampaignVoice, voiceMode } from './campaign-voice.mjs';
 import { createArchitect } from './world-architect.mjs';
+import { worldChoicePort } from './world-choice-port.mjs';
 import { BlockList } from 'node:net';
 import { hostname, networkInterfaces } from 'node:os';
 import { readFile, mkdir, readdir, stat } from 'node:fs/promises';
@@ -50,6 +51,7 @@ if (campaignMode && tableFile) throw Error('Campaign and table-passage modes can
 const campaign = campaignMode ? new CampaignAccess(sampleRoot, await campaignRuntime(home, sampleRoot)) : null;
 const clientModule = name => import(pathToFileURL(join(client,name)).href);
 const prepareWorld = campaign && createArchitect({
+  chooseWorldObjects:worldChoicePort(home),
   includeSpecies:true,
   includeAppearances:true,
   equipment:(await clientModule('campaign-equipment.mjs')).equipment,

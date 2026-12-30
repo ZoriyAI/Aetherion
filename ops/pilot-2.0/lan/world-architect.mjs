@@ -1,10 +1,12 @@
 // A read-only, pre-campaign design session. The browser can propose no URL,
 // credential, model, action, stat block or rules id. Kotlin validates CREATE again.
+import {chooseRoleAlternatives} from './world-object-options.mjs';
 import {designSpecies} from './world-species.mjs';
 import {claimsRuleOutcome,worldMeaningCheck} from './world-quality.mjs';
 import {designLocalNames} from './world-names.mjs';
 import {designAppearances} from './world-appearances.mjs';
 import {createIdeaGenerator} from './world-idea.mjs';
+import {createWorldVariation,worldVariationGuide} from './world-variety.mjs';
 import {groundWorld,reviewProposal,russianRoleHeading} from './world-setting.mjs';
 import {readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -150,7 +152,7 @@ export function localEndpoint(env) {
   return {port,model,keyFile};
 }
 
-async function ask(config,fetcher,signal,instructions,input,schema,tokens) {
+async function ask(config,fetcher,signal,instructions,input,schema,tokens,temperature=0.45) {
   signal.throwIfAborted();
   const {port,model,keyFile}=config;
   const headers={'content-type':'application/json'};
@@ -165,7 +167,7 @@ async function ask(config,fetcher,signal,instructions,input,schema,tokens) {
   signal.throwIfAborted();
   const response=await fetcher('http://127.0.0.1:'+port+'/v1/chat/completions',{
     method:'POST',headers,signal,redirect:'error',body:JSON.stringify({
-      model,stream:false,max_tokens:tokens,temperature:0.45,chat_template_kwargs:{enable_thinking:false},
+      model,stream:false,max_tokens:tokens,temperature,chat_template_kwargs:{enable_thinking:false},
       messages:[{role:'system',content:instructions},{role:'user',content:JSON.stringify(input)}],
       response_format:{type:'json_schema',json_schema:{name:'world_ideas',strict:true,schema}},
     })});
@@ -278,7 +280,7 @@ function readNames(value,locale) {
   if(used.size===8)return result;
 }
 
-export function createArchitect({classes,vocabulary,classGuide,equipment={},includeSpecies=false,includeAppearances=false,env=process.env,fetcher=fetch}) {
+export function createArchitect({classes,vocabulary,classGuide,equipment={},includeSpecies=false,includeAppearances=false,chooseWorldObjects,env=process.env,fetcher=fetch}) {
   let busy=0;
   // A failed last wording pass must not make the players regenerate the whole society.
   // This window holds no credential, callable, invalid response or persistent campaign.
@@ -293,7 +295,10 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
     if(selected!==undefined && (!sourceKinds.includes(selected) || request.original===true && selected!=='ORIGINAL'))throw new RequestError(400);
     const idea=request?.inspire===true;
     const extra=idea?['inspire','seats']:request?.original===true?['original']:[];
-    if(!exact(request,['premise','locale',...extra,...(selected?['sourceKind']:[])]) || !['RU','EN'].includes(request.locale) ||
+    const identified=Object.hasOwn(request??{},'creationId');
+    if(identified && (idea || typeof request.creationId!=='string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.creationId)))throw new RequestError(400);
+    if(!exact(request,['premise','locale',...extra,...(selected?['sourceKind']:[]),...(identified?['creationId']:[])]) || !['RU','EN'].includes(request.locale) ||
       !(idea && request.premise==='') && !cleanLine(request.premise,1000) ||
       idea && ![1,2,3,4].includes(request.seats)) throw new RequestError(400);
     const browser=createHash('sha256').update(token).digest('hex');
@@ -307,20 +312,26 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
       let signal=AbortSignal.any([total,AbortSignal.timeout(210000)]);
       signal.throwIfAborted();
       const local=localEndpoint(env);
-      const key=createHash('sha256').update(JSON.stringify([premise,locale,original,selected,idea])).digest('hex');
+      // Only a client-identified unfinished creation can resume. Equal premises
+      // do not identify the same world; legacy requests always start afresh.
+      const key=identified?createHash('sha256').update(JSON.stringify([request.creationId.toLowerCase(),premise,locale,original,selected,idea])).digest('hex'):null;
       const previous=unfinished.get(browser);
       if(previous) {
         clearTimeout(previous.timer);
         unfinished.delete(browser);
       }
+      const requestCreative=(variation,instructions,data,schema,tokens)=>ask(local,fetcher,signal,
+        instructions+(variation?' '+worldVariationGuide:''),
+        variation?{...data,creativeVariation:variation}:data,schema,tokens,
+        variation && (schema.properties.setting || schema.properties.givenNames)?0.8:0.45);
       const finishBook=async draft=>{
-        signal.throwIfAborted();
         signal=total;
-        report({stage:'APPEARANCES'});
         const {book,reference,dictionary,meanings,progress}=draft;
         const {setting,names}=book.worldTerms;
-        const requestWording=(...args)=>ask(local,fetcher,signal,...args);
+        const requestWording=(...args)=>requestCreative(draft.variation,...args);
         try {
+          signal.throwIfAborted();
+          report({stage:'APPEARANCES'});
           if(!draft.named) {
             book.worldTerms.names=await designLocalNames({
               premise,setting,locale,names,dictionary,meanings,equipment:equipment[locale]??{},
@@ -334,21 +345,23 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
           signal.throwIfAborted();
           return book;
         } catch {
-          signal.throwIfAborted();
-          if(unfinished.size>=2) {
+          if(key && unfinished.size>=2) {
             const oldest=unfinished.keys().next().value;
             clearTimeout(unfinished.get(oldest).timer);
             unfinished.delete(oldest);
           }
-          const timer=setTimeout(()=>unfinished.delete(browser),10*60*1000);
-          timer.unref();
-          unfinished.set(browser,{key,draft,timer});
+          if(key) {
+            const timer=setTimeout(()=>unfinished.delete(browser),10*60*1000);
+            timer.unref();
+            unfinished.set(browser,{key,draft,timer});
+          }
+          signal.throwIfAborted();
           const failure=new RequestError(503);
           failure.code='INVALID_WORLD_APPEARANCES';
           throw failure;
         }
       };
-      if(previous?.key===key)return await finishBook(previous.draft);
+      if(key && previous?.key===key)return await finishBook(previous.draft);
       if(idea) {
         const deadline=AbortSignal.any([signal,AbortSignal.timeout(42000)]);
         return await suggest(request,(...args)=>ask(local,fetcher,deadline,...args),deadline);
@@ -387,7 +400,10 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
         return {mode:'clarify',sourceStatus:status==='online'?'unresolved':status,researchMode:plan.mode,sources:[],...(alternatives?.length?{alternatives}:{})};
       }
       if(plan.mode==='UNCERTAIN' && status==='online')plan.mode='WORK';
-      const requestLocal=(instructions,data,schema,tokens)=>ask(local,fetcher,signal,instructions,data,schema,tokens);
+      // No previous successful worlds, signatures, bags or comparisons are kept.
+      // Fresh entropy belongs only to this original creation and its safe retry.
+      const variation=plan.mode==='ORIGINAL'?createWorldVariation():undefined;
+      const requestLocal=(...args)=>requestCreative(variation,...args);
       let setting;
       if(classGuide) {
         if(online && evidence.length)report({stage:'CONNECTIONS',count:evidence.length,titles:evidence.slice(0,2).map(r=>r.title)});
@@ -469,7 +485,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             'For PRESERVE_EFFECT use the original rule name. A skill is an activity. Give names of one to three words using letters and spaces only.',
             language,locale==='RU'?russianRoleHeading+' Если описание недопустимо, кратко свяжи местное занятие, источник силы класса и доступное действие. Не добавляй способностей, обязательств и обещаний успеха.':'',
           ].join(' '):guide+language+' '+style+(attempt?' Use very short names. No repeated titles.':'');
-          const answer=await ask(local,fetcher,signal,instructions,plan.input,plan.schema,repair?1400:4500);
+          const answer=await requestLocal(instructions,plan.input,plan.schema,repair?1400:4500);
           let raw;
           if(repair) raw=applyRepair(repair.raw,answer,repair.issues);
           else {
@@ -510,6 +526,20 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
             }
           }
           if(hasIssues(issues)) { repair={raw,issues}; continue; }
+          if(typeof chooseWorldObjects==='function') {
+            const optionsSignal=AbortSignal.any([signal,AbortSignal.timeout(30000)]);
+            raw=await chooseRoleAlternatives({raw,classes,premise,locale,setting,rules,choose:chooseWorldObjects,
+              instructions:worldMeaningCheck+' '+(locale==='RU'?russianRoleHeading:''),
+              validate:value=>{
+                const issues=proposalIssues(value,locale,classes,keys,true);
+                if(hasIssues(issues))throw Error('INVALID_ROLE_OPTIONS');
+                parseProposal(value,locale,classes,keys);
+              },
+            },(instructions,data,schema,tokens)=>ask(local,fetcher,optionsSignal,
+              instructions+(variation?' '+worldVariationGuide:''),variation?{...data,creativeVariation:variation}:data,schema,tokens),optionsSignal)
+              .catch(()=>{signal.throwIfAborted();return raw;});
+            signal.throwIfAborted();
+          }
           const proposal=parseProposal(raw,locale,classes,keys);
           // An editorial or repair change invalidates the original claim-to-passage link.
           const unchangedLore=Object.fromEntries(Object.entries(lore??{}).filter(([basis])=>
@@ -522,7 +552,7 @@ export function createArchitect({classes,vocabulary,classGuide,equipment={},incl
           }
           signal.throwIfAborted();
           const book={...proposal,...references,...(givenNames?{givenNames}:{}),...(suggestedClasses!==undefined?{suggestedClasses}:{}),mode:'model'};
-          if(includeAppearances && setting)return await finishBook({book,reference,dictionary,meanings,progress:{}});
+          if(includeAppearances && setting)return await finishBook({book,reference,dictionary,meanings,progress:{},variation});
           return book;
         } catch(error) {
           signal.throwIfAborted();

@@ -2,10 +2,16 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import com.fasterxml.jackson.databind.node.ObjectNode
+import java.util.UUID
 
 @JvmRecord
 internal data class WorldDraft(val group: Company, val world: Setting)
 
+/**
+ * Builds one Architect proposal from this table's premise. Fresh variation belongs only to this
+ * generation call; [ArchitectGeneration] retains it on correction. Editing carries the existing
+ * draft facts instead. Neither path reads another campaign, and the parser persists only world facts.
+ */
 internal fun campaignDraft(
     group: Company,
     director: StoryPort,
@@ -14,6 +20,7 @@ internal fun campaignDraft(
 ): CampaignSessionV2 {
     val context = trialJson.valueToTree<ObjectNode>(group.architectGroup()).put("sceneResidents", true).put("placeMemory", true)
         .put("residentRoles", true)
+    if (editing == null) context.set<ObjectNode>("openingVariation", openingVariation())
     if (editing != null) {
         require(editing.base.phase == CampaignPhase.DRAFT)
         context.set<ObjectNode>(
@@ -28,6 +35,20 @@ internal fun campaignDraft(
         )
     }
     return ArchitectGeneration(director, audit).propose(group, context)
+}
+
+/**
+ * Independent creative emphasis, never a plot table or an identity shared with another world.
+ * The nonce and shuffled causal axes are transient input to the Architect, not campaign facts,
+ * mechanical randomness, an output schema extension or a promise of semantic uniqueness.
+ */
+private fun openingVariation(): ObjectNode = trialJson.createObjectNode().put("nonce", UUID.randomUUID().toString()).also { variation ->
+    // A lens on ordinary life, never an encounter list. Explicit player details take precedence.
+    val activities = listOf("making", "learning", "sharing", "remembering", "caring", "exchanging", "celebrating", "exploring")
+    val perspectives = listOf("overlooked", "shared", "changing", "newly possible", "disputed", "rarely seen", "newly accessible")
+    variation.put("perspective", perspectives.random() + " ways of " + activities.random())
+    val focus = variation.putArray("focus")
+    listOf("history", "socialTies", "needs", "place", "conflict", "agency").shuffled().forEach(focus::add)
 }
 
 internal fun revise(state: CampaignSessionV2, cmd: CampaignCommand, director: StoryPort, audit: DraftAudit): CampaignSessionV2 {

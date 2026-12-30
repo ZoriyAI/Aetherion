@@ -66,6 +66,8 @@ internal class CampaignSpeech(
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
+    private fun freshDeclaration(clarification: ObjectNode?, state: CampaignSessionV2) = clarification == null && state.base.pending == null
+
     private fun localResponse(
         state: CampaignSessionV2,
         line: HeroLine,
@@ -73,8 +75,9 @@ internal class CampaignSpeech(
         history: CampaignAccountReview,
         clarification: ObjectNode?,
     ): CampaignSessionV2? {
-        if (clarification == null && state.base.pending == null) {
+        if (freshDeclaration(clarification, state)) {
             CompanionSpeech.record(state, line, director)?.let { return it }
+            ResidentAddress.clarify(state, line)?.let { return state.copy(base = state.base.respond(line, director, "", it)) }
         }
         // A reviewed wage table is not a model quote. Never route player prices through this branch.
         references?.exact(line)?.let { answer ->

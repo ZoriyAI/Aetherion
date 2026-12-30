@@ -179,3 +179,25 @@ test('the loopback worker receives only public words, and a late transcript dies
   release();
   await assert.rejects(late,{status:409});
 });
+
+test('one public event is spoken once without merging independent events or weakening the public guard',()=>{
+  const record=Object.freeze({kind:'SCENE',reply:'Ворота открыты.',development:' Ворота  открыты. '});
+  const current={...view,answer:record,recent:[{gm:record}]};
+  assert.equal(sharedNarration(current,'RU'),record.reply);
+  assert.equal(sharedNarration({...current,answer:{...record,development:record.reply}},'RU'),'');
+  assert.equal(sharedNarration({...current,phase:'HANDOFF'},'RU'),'');
+  const finale={stage:'CLOSED',memories:[record,record]};
+  assert.equal(sharedNarration({...current,finale},'RU'),record.reply+' '+record.reply);
+  for(const [reply,development] of [
+    ['The gate opened.','The gate did not open.'],
+    ['Он взял 2 монеты.','Он взял 12 монет.'],
+    ['Лев открыл дверь.','Лада открыла дверь.'],
+    ['«Дверь открыта».','Дверь открыта.'],
+    ['Река встала?','Река встала.'],
+    ['Она согласна.','Она согласна. Но только до утра.'],
+    ['Он спросил. Она согласна.','Она согласна.'],
+  ]) {
+    const item={kind:'SCENE',reply,development};
+    assert.equal(sharedNarration({...view,answer:item,recent:[{gm:item}]},'RU'),reply+' '+development);
+  }
+});

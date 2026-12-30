@@ -13,25 +13,35 @@ private data class RequestedResident(val name: String?, val role: String?)
 
 /** A quote is an origin check, not proof that a model correctly interpreted the players' words. */
 @JvmRecord
-private data class RosterReading(val explicitCount: Int?, val countText: String?, val residents: List<RequestedResident?>?)
+private data class RosterReading(
+    val explicitCount: Int?,
+    val countText: String?,
+    val residents: List<RequestedResident?>?,
+    val openingAnchors: List<String>?,
+)
 
 /**
  * Immutable constraints for one opening proposal, before names and goals become campaign facts.
  * [ResidentRoleFields] owns slot correspondence. [SceneResidents] owns the accepted people and their identities.
  * A missing field in the constraint map is open to invention. An empty field is deliberately unoccupied.
  */
-internal class OpeningRoster private constructor(private val size: Int?, private val fixed: Map<String, String>) {
+internal class OpeningRoster private constructor(
+    private val size: Int?,
+    private val fixed: Map<String, String>,
+    private val anchors: OpeningAnchors,
+) {
     fun constrain(scene: ObjectNode): String {
         if (fixed.isNotEmpty() || size != null) {
             if (size != null) scene.put("openingRosterSize", size)
             scene.set<ObjectNode>("openingRoster", trialJson.valueToTree(fixed))
         }
+        anchors.constrain(scene)
         return scene.toString()
     }
 
     /** Reject a provider that ignored its decoding constraints. Never repair prose by swapping names afterwards. */
     fun verify(raw: String) {
-        if (size == null && fixed.isEmpty()) return
+        if (size == null && fixed.isEmpty() && anchors.isEmpty) return
         val draft = try {
             trialJson.readTree(raw)
         } catch (invalid: JsonProcessingException) {
@@ -41,6 +51,7 @@ internal class OpeningRoster private constructor(private val size: Int?, private
         val rightCount = size == null || occupied == List(occupied.size) { it < size }
         val matches = rightCount && fixed.all { (key, value) -> draft.path(key).textValue() == value }
         draftRequirement(matches, "OPENING_ROSTER_MISMATCH")
+        anchors.verify(draft)
     }
 
     companion object {
@@ -58,6 +69,8 @@ internal class OpeningRoster private constructor(private val size: Int?, private
                 scene.at("/editingDraft/people").forEach {
                     people.addObject().put("person", it.path("person").textValue()).put("role", it.path("role").textValue())
                 }
+            } else {
+                query.put("openingAnchorsQuery", true)
             }
             val raw = extractor.propose(StoryRole.ARCHITECT, query.toString())
             return parse(raw, query)
@@ -66,21 +79,22 @@ internal class OpeningRoster private constructor(private val size: Int?, private
         private fun parse(raw: String, query: ObjectNode): OpeningRoster {
             draftRequirement(raw.length in 2..4096, INVALID)
             val (keep, reading) = decode(raw, query.has("existingPeople"))
+            val anchors = OpeningAnchors(reading.openingAnchors.orEmpty(), query.path("premise").asText())
             val people = reading.residents ?: throw InvalidCampaignDraft(INVALID)
             val count = reading.explicitCount
             val quote = reading.countText
             if (count == null && people.isEmpty()) {
                 draftRequirement(quote == null, INVALID)
-                if (!keep) return OpeningRoster(null, emptyMap())
+                if (!keep) return OpeningRoster(null, emptyMap(), anchors)
                 val prior = query.path("existingPeople").map {
                     RequestedResident(it.path("person").textValue(), it.path("role").textValue())
                 }
-                return OpeningRoster(prior.size, fields(prior, query))
+                return OpeningRoster(prior.size, fields(prior, query), anchors)
             }
             draftRequirement(!keep && people.size in 1..slots.size, INVALID)
             draftRequirement(if (count == null) people.all { it?.name != null } else people.size == count, INVALID)
             draftRequirement(quote != null && quote.isPublicLine(300) && quote in query.path("premise").asText(), INVALID)
-            return OpeningRoster(count, fields(people, query, count != null))
+            return OpeningRoster(count, fields(people, query, count != null), anchors)
         }
 
         private fun decode(raw: String, editing: Boolean): Pair<Boolean, RosterReading> = try {
@@ -89,6 +103,7 @@ internal class OpeningRoster private constructor(private val size: Int?, private
             draftRequirement(if (editing) keep?.isBoolean == true else keep == null, INVALID)
             draftRequirement(tree.path("countText").let { it.isNull || it.isTextual }, INVALID)
             draftRequirement(tree.path("residents").all { row -> row.all { it.isNull || it.isTextual } }, INVALID)
+            OpeningAnchors.prepareReading(tree, editing)
             (keep?.booleanValue() ?: false) to trialJson.treeToValue(tree, RosterReading::class.java)
         } catch (invalid: JsonProcessingException) {
             throw InvalidCampaignDraft(INVALID, invalid)

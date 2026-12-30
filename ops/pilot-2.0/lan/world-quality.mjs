@@ -15,12 +15,13 @@ const factor=/(?<![\p{L}\p{N}])(?:вдвое|втрое|вчетверо|впя�
 const capability=/(?<!\p{L})(?:сил[ауыое]|урон\p{L}*|скорост\p{L}*|защит\p{L}*|дальше|быстрее|сильнее|здоровь\p{L}*|дальност\p{L}*|damage|strength|speed|range|health|defen[cs]e|healing|attacks?|faster|stronger|farther|further)(?!\p{L})/iu;
 const lifting=/(?<!\p{L})(?:поднима|поднят|тащ|перенос|нести|нес[её]т|грузоподъ[её]мност|lift|carr(?:y|ie)|haul)\p{L}*/iu;
 const certain=/(?<!\p{L})(?:всегда|автоматически|гарантированно|одним (?:лишь )?(?:видом|словом|взглядом)|без (?:броска|проверки)|always|automatically|without a roll|at the (?:mere )?sight of you)(?!\p{L})/iu;
+const combatOutcome=/(?<!\p{L})(?:попада(?:ет|ют|ешь|ть)|поража(?:ет|ют|ешь|ть)|нанос\p{L}* урон|hits?|strikes? true|deals? damage)(?!\p{L})/iu;
 const socialOutcome=/(?<!\p{L})(?:убежда\p{L}*|запугива\p{L}*|обраща\p{L}* в бегство|подчиня\p{L}*|отступа\p{L}*|сда[еюё]т\p{L}*|persuades?|intimidates?|obeys?|flees?|surrenders?|believes?)(?!\p{L})/iu;
 const attempt=/(?<!\p{L})(?:попыта\p{L}*|пыта\p{L}*|пробу\p{L}*|try|tries|attempts?)(?!\p{L})/iu;
 export function claimsRuleOutcome(hook) {
   return hook.split(/[.!?,;…]+/u).some(clause=>
     (factor.test(clause) && (capability.test(clause) || lifting.test(clause))) ||
-    (certain.test(clause) && socialOutcome.test(clause) && !attempt.test(clause)));
+    (certain.test(clause) && (socialOutcome.test(clause) || combatOutcome.test(clause)) && !attempt.test(clause)));
 }
 
 export const peopleIdentityCheck=[

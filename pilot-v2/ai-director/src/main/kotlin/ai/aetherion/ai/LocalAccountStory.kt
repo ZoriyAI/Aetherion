@@ -99,7 +99,10 @@ internal object LocalAccountStory {
                 "На предложение жителю дай его согласие или возражение. Для этих реплик выбери SCENE. " +
                 "Проверка RULE допустима только для отдельного риска. В этом случае оставь development пустым."
         }
-        if (data.has("accountFocus")) return focusGuide(data.path("accountFocus").path("status").asText())
+        if (data.has("accountFocus")) {
+            val status = data.path("accountFocus").path("status").asText()
+            return focusGuide(status, LocalJourneyStory.freeScene(role, data))
+        }
         if (data.path("continuity").path("relatedOutcomes").isEmpty) return ""
         return "\nПеред ответом сопоставь сообщения по теме в relatedOutcomes. По порядку отличи прежнюю договорённость " +
             "от её подтверждённого изменения. В reply прямо назови актуальные условия из development, не добавляй новых. " +
@@ -107,15 +110,20 @@ internal object LocalAccountStory {
             "При отсутствии свидетельства не отвечай от имени незнающего жителя."
     }
 
-    private fun focusGuide(status: String): String {
+    private fun focusGuide(status: String, freeScene: Boolean): String {
         val previous = when (status) {
             "SET" -> "В accountFocus прежняя договорённость. Она не обязывает героя участвовать."
             "CANCEL" -> "В accountFocus отмена без замены. Прежнее условие больше не действует."
             else -> "Есть только неподтверждённые сведения. Не выдавай их за договорённость."
         }
+        val consequence = if (freeScene) {
+            "В development дай новое наблюдаемое необязательное следствие его ответа. "
+        } else {
+            "В development опиши его реакцию с тем же смыслом. "
+        }
         return "\n$previous Отвечай именно на новое намерение в current.words. Личный отказ свободен. " +
             "Для отказа или предложения изменить планы выбери SCENE. В reply отвечай только за жителя, если обращаются к нему. " +
-            "В development опиши его реакцию с тем же смыслом. Не повторяй отвергнутое, не выдумывай запретов. " +
+            consequence + "Не повторяй отвергнутое, не выдумывай запретов. " +
             "Слова о другом месте ещё никого не перемещают. Не решай за других, не приписывай знания отсутствующим. " +
             "Реальный риск требует RULE без исхода. При неясности ASK. Для RULE и ASK оставь development пустым."
     }

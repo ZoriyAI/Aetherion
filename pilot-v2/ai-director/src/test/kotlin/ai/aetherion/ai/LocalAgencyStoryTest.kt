@@ -52,6 +52,22 @@ internal class LocalAgencyStoryTest : LocalStoryRequestFixture() {
     }
 
     @Test
+    fun `free scene continues the spoken reply instead of summarizing it on initial and repair requests`() {
+        val flags = listOf(false, true)
+        for ((repair, focused) in flags.flatMap { repair -> flags.map { repair to it } }) {
+            val data = json.readTree(scene).deepCopy<ObjectNode>()
+            if (repair) data.put("worldResponseOnly", true)
+            if (focused) data.putObject("accountFocus").put("status", "SET")
+            val task = instruction(capture(StoryRole.GM, data.toString()))
+            assertTrue("сначала reply, затем development" in task)
+            assertTrue("ровно одно новое наблюдаемое необязательное следствие" in task)
+            assertTrue("не повтор и не перефраз reply" in task)
+            assertFalse("В development сохрани только показанное в reply" in task)
+            assertFalse("В development опиши его реакцию с тем же смыслом" in task)
+        }
+    }
+
+    @Test
     fun `agency narration is absent from questions decisions and mechanical roles`() {
         val data = json.readTree(scene)
         for (role in StoryRole.entries - StoryRole.GM) assertEquals("", LocalAgencyStory.instruction(role, data))
@@ -59,6 +75,9 @@ internal class LocalAgencyStoryTest : LocalStoryRequestFixture() {
             val input = data.deepCopy<ObjectNode>()
             (input.path("current") as ObjectNode).put("kind", kind)
             assertEquals("", LocalAgencyStory.instruction(StoryRole.GM, input))
+            input.putObject("accountFocus").put("status", "SET")
+            assertTrue("В development опиши его реакцию с тем же смыслом" in LocalAccountStory.relatedGuide(StoryRole.GM, input))
+            assertFalse("новое наблюдаемое необязательное следствие" in instruction(capture(StoryRole.GM, input.toString())))
         }
         assertEquals("", LocalAgencyStory.instruction(StoryRole.GM, json.readTree("{}")))
     }

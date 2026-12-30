@@ -34,8 +34,23 @@ internal fun campaignDirector(
     } else {
         null
     }
-    val evaluate = { request: ByteArray ->
-        readGameKey(path, mode, field)?.let { secret ->
+    val evaluate = jevEvaluator(path, mode, field, measurement, send)
+    return jevDirector(gm, verb, mode, evaluate)
+}
+
+/**
+ * Composes the existing private configuration, per-call key reread and bounded transport for every Jev consumer.
+ * A null expected mode allows a scenario controlled outside the profile; the profile's enabled switch remains authoritative.
+ */
+internal fun jevEvaluator(
+    path: String?,
+    mode: String? = null,
+    field: String = "",
+    measurement: JevMeasurement = JevMeasurement(),
+    send: (String, ByteArray) -> ByteArray = ::postDecisions,
+): (ByteArray) -> ByteArray? = { request ->
+    path?.takeIf { it.isNotBlank() }?.let {
+        readGameKey(it, mode, field)?.let { secret ->
             measurement.transport { started ->
                 boundedDecision {
                     started()
@@ -44,7 +59,6 @@ internal fun campaignDirector(
             }
         }
     }
-    return jevDirector(gm, verb, mode, evaluate)
 }
 
 private fun jevDirector(gm: StoryPort, verb: CampaignVerb?, mode: String?, evaluate: (ByteArray) -> ByteArray?): StoryPort = when {

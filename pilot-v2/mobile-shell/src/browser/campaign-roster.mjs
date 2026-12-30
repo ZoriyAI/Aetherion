@@ -190,7 +190,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   };
   const requestReveal = () => { runtime.reveal=true; };
 
-  function cancel() { runtime.generation++; runtime.controller?.abort(); runtime.busy=false; redraw(); }
+  function cancel() { runtime.creationId=null; runtime.generation++; runtime.controller?.abort(); runtime.busy=false; redraw(); }
   async function explore(original=false) {
     if(runtime.ideaController)return;
     original=original===true || !!runtime.originalIdea && runtime.originalIdea.premise===values.premise && runtime.originalIdea.sourceKind===values.sourceKind;
@@ -198,6 +198,9 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     premise.setCustomValidity('');
     runtime.controller?.abort(); const generation = ++runtime.generation;
     const selectedPremise = cleanText(values.premise), selectedLocale = locale;
+    // Only retry the same failed draft. A matching premise is never a world identity.
+    const creationId=runtime.failed && runtime.creationId || globalThis.crypto.randomUUID?.();
+    runtime.creationId=creationId;
     const controller = new AbortController(); runtime.controller=controller; runtime.busy=true; runtime.failed=false;runtime.failureCode=null;runtime.clarify=null;
     const firstChoice=!editing && (!values.rosterReady || runtime.page==='world');
     if(!editing){runtime.worldAccepted=false;runtime.player=null;runtime.page='classes';}
@@ -214,7 +217,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     const overallTimer=setTimeout(()=>controller.abort(),345000);
     try {
       const response = await client.fetcher('/api/architect/roles',{method:'POST',headers:{'Content-Type':'application/json','X-Preview':'1','Accept':'application/x-ndjson'},
-        body:JSON.stringify({premise:selectedPremise,locale:selectedLocale,...(original===true?{original:true}:values.sourceKind?{sourceKind:values.sourceKind}:{})}),signal:controller.signal});
+        body:JSON.stringify({premise:selectedPremise,locale:selectedLocale,creationId,...(original===true?{original:true}:values.sourceKind?{sourceKind:values.sourceKind}:{})}),signal:controller.signal});
       const result = await readPreview(response,event=>{
         if(generation===runtime.generation) {
           if(event.stage==='APPEARANCES')clearTimeout(openingTimer);
@@ -269,7 +272,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   });
   const previousInput = premise.oninput;
   premise.oninput = () => {
-    previousInput();premise.setCustomValidity('');runtime.worldAccepted=false;
+    previousInput();runtime.creationId=null;premise.setCustomValidity('');runtime.worldAccepted=false;
     const previousPremise=values.rosterPremise ?? (editing?company.premise:undefined);
     if(previousPremise && previousPremise!==cleanText(values.premise))clearPreview(values,seatsFor(4));
     if(runtime.busy) {
@@ -475,7 +478,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
     if(rail)rail.inert=true;
     const idea=values.generatedPremise===values.premise?values.premise:undefined;
     const reroll=()=>{
-      runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.page='world';
+      runtime.creationId=null;runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.page='world';
       runtime.resultReveal=false;runtime.reveal=false;values.rosterReady=false;
       redraw();runtime.retryIdea?.();
     };

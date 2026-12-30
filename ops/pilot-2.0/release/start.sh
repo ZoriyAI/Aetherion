@@ -11,6 +11,7 @@ for command in java node python3 flock; do
 done
 # server.env is an operator-editable shell configuration.
 source "$root/config/server.env"
+export AETHERION_JEV_WORLD_MODE="${AETHERION_JEV_WORLD_MODE:-advise}"
 if [[ -n ${AETHERION_TLS_DIR:-} ]]; then
   export AETHERION_TLS_CERT="$AETHERION_TLS_DIR/server.pem"
   export AETHERION_TLS_KEY="$AETHERION_TLS_DIR/server.key"

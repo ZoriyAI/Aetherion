@@ -45,7 +45,8 @@ function wordingProbe() {
       const lines={ATHLETICS:'Пальцы сжимают мокрый канат у колодца.',STEALTH:ok?'Шаги стихают на войлоке мостков.':'?'};
       return finish(Object.fromEntries(Object.keys(fields).map(k=>[k,lines[k]])));
     }});
-  return {calls,run:(who=token,bytes=request('RU'))=>prepare(who,bytes,new AbortController().signal)};
+  const identified=Buffer.from(JSON.stringify({...JSON.parse(request('RU')),creationId:'673f0d3d-b7bd-40bb-bf8f-28198bda9d41'}));
+  return {calls,run:(who=token,bytes=identified)=>prepare(who,bytes,new AbortController().signal)};
 }
 
 test('retrying an incomplete book preserves its validated world and only repairs outstanding lines',async()=>{

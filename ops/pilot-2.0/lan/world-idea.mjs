@@ -57,30 +57,7 @@ function takeLens(bag,options,draw) {
   return bag.splice(draw(bag.length),1)[0];
 }
 const words=text=>text.normalize('NFKC').toLowerCase().replaceAll('ё','е').match(/\p{L}{3,}/gu)??[];
-const common=new Set(words('the and that this with from where their there each every into for are was has have who its our while which they when people city town это где как что для при над под или его она они все каждый здесь там жители город'));
-// Light lexical comparison, not a semantic setting classifier. Russian noun
-// endings must not make a renamed or inflected place appear entirely novel.
-const root=word=>/\p{Script=Cyrillic}/u.test(word)?word.replace(/(?:иями|ами|ями|его|ого|ому|ему|ыми|ими|ах|ях|ом|ем|ой|ий|ый|ая|яя|ое|ее|ые|ие|ов|ев|ам|ям|ы|и|а|я|у|ю|е|о|ь)$/u,''):
-  word.length>6?word.slice(0,-2):word;
-const commonRoots=new Set([...common].map(root));
-function signature(text,seed=new Set()) {
-  return new Set(words(text).filter(word=>!common.has(word)).map(root).filter(word=>!seed.has(word)));
-}
-const leading=(text,seed)=>words(text).map(root).filter(word=>!seed.has(word)).slice(0,5);
-function repeatsLeading(a,b) {
-  if(a.length<3 || b.length<3)return false;
-  if(a.slice(0,3).filter(word=>!commonRoots.has(word)).length>=2 &&
-    a.slice(0,3).join(' ')===b.slice(0,3).join(' '))return true;
-  // Keep articles in exact prefixes ("the salt flats"), but never let common
-  // words alone count as three shared content anchors across changed names.
-  return new Set(a.filter(word=>!commonRoots.has(word) && b.includes(word))).size>=3;
-}
-function similarity(a,b) {
-  let count=0;
-  for(const item of a)if(b.has(item))count++;
-  return count/Math.max(1,a.size+b.size-count);
-}
-function describe(raw,locale,length,seed) {
+function describe(raw,locale,length) {
   if(!raw || typeof raw!=='object' || Array.isArray(raw) || Object.keys(raw).sort().join(',')!=='change,opening,place')return {error:'Return exactly the three string fields place, change and opening.'};
   const lines=fields.map(key=>typeof raw[key]==='string'?raw[key].normalize('NFC').trim():'');
   if(!lines.every(line=>cleanLine(line,length) && words(line).length>=3))return {error:'Use three complete plain-text sentences, with at least three words each, and keep within the character budget.'};
@@ -90,15 +67,10 @@ function describe(raw,locale,length,seed) {
   const text=lines.map(x=>/[.?!…»”]$/u.test(x)?x:x+'.').join(' ');
   if(text.length>length)return {error:'The combined three sentences exceed maxCharactersTotal. Rewrite them more concisely; do not truncate.'};
   if(addressesParty[locale].test(text))return {error:'Keep the players offstage. Show surroundings and residents only. No second person, possessions, chosen actions or assigned mission.'};
-  return {text,exact:words(text).join(' '),place:signature(lines[0],seed),words:signature(text,seed),opening:signature(lines[2],seed),
-    placeLead:leading(lines[0],seed),openingLead:leading(lines[2],seed)};
+  return {text};
 }
 
 export function createIdeaGenerator(draw=randomInt) {
-  const bags=lenses.map(()=>[]);
-  // Only normalized words for the most recent proposals live in this
-  // process. We never send other tables' words or prior prompts to the model.
-  const recent=[];
   return async function suggest({premise,locale,seats,sourceKind},ask,signal) {
     signal.throwIfAborted();
     premise=premise.normalize('NFC').trim();
@@ -107,7 +79,9 @@ export function createIdeaGenerator(draw=randomInt) {
     const limit=Math.min(110,Math.floor((budget-5)/3));
     const field={type:'string',minLength:16,maxLength:Math.min(260,budget-34)};
     const schema={type:'object',additionalProperties:false,properties:Object.fromEntries(fields.map(key=>[key,field])),required:fields};
-    const seed=new Set(words(premise).map(root));
+    // Inspiration and repair state belong only to this invocation. A new
+    // request cannot inspect prior proposals or consume another request's bag.
+    const bags=lenses.map(()=>[]);
     let revision='';
     for(let attempt=0;attempt<3;attempt++) {
       signal.throwIfAborted();
@@ -124,19 +98,10 @@ export function createIdeaGenerator(draw=randomInt) {
         continue;
       }
       signal.throwIfAborted();
-      const idea=describe(raw,locale,budget,seed);
+      const idea=describe(raw,locale,budget);
       if(idea.error){revision=idea.error;continue;}
-      if(recent.some(item=>item.exact===idea.exact || similarity(item.words,idea.words)>=0.60 ||
-        similarity(item.place,idea.place)>=0.80 || similarity(item.opening,idea.opening)>=0.80 ||
-        repeatsLeading(item.placeLead,idea.placeLead) || repeatsLeading(item.openingLead,idea.openingLead))) {
-        revision='The proposal repeats a recent place, situation or opening image, including its first words. Change the compatible spatial focus, texture, everyday practice, disruption and starting image; changing names is insufficient. Preserve the player idea and all exclusions.';
-        continue;
-      }
       const full=[premise,idea.text].filter(Boolean).join(' ');
       if(!cleanLine(full,1000))continue;
-      recent.unshift({exact:idea.exact,words:idea.words,place:idea.place,opening:idea.opening,
-        placeLead:idea.placeLead,openingLead:idea.openingLead});
-      if(recent.length>24)recent.pop();
       return {mode:'idea',premise:full};
     }
     throw new RequestError(503);

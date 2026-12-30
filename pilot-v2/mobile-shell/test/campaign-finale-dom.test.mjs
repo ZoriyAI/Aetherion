@@ -114,3 +114,21 @@ test('finale messages have equivalent RU/EN keys',()=>{
   const keys=locale=>Object.keys(words[locale]).filter(k=>k.startsWith('finale')).sort();assert.deepEqual(keys('RU'),keys('EN'));
   for(const locale of ['RU','EN'])for(const key of keys(locale))assert.ok(words[locale][key].trim());
 });
+
+for (const locale of ['RU','EN']) test(locale+' keeps each scene once in the answer, history and ending without rewriting its record',()=>{
+  const reply=locale==='RU'?'Маяк ещё горит.':'The light still shines.';
+  const gm=Object.freeze({kind:'SCENE',reply,development:' '+reply.normalize('NFD').replaceAll(' ','  ')+' '});
+  const recent=[{hero:{seat:'p1',kind:'FREE',words:'…'},gm}];
+  const active={...base(),answer:gm,recent};
+  const closing=finale('CLOSED');
+  closing.finale.memories=heroes.map(h=>({...gm,seat:h.seat}));
+  for (const view of [active,closing]) {
+    const raw=JSON.stringify(view);
+    const ctx=context(view,locale);ctx.draw();
+    const paragraphs=walk(ctx.nodes.get('campaign-sheet')).filter(n=>n.tagName==='p'
+      && n.textContent.normalize('NFC').trim().replace(/\s+/gu,' ')===reply);
+    assert.equal(paragraphs.length,2);
+    assert.ok(paragraphs.every(n=>n.textContent===reply));
+    assert.equal(JSON.stringify(view),raw);
+  }
+});

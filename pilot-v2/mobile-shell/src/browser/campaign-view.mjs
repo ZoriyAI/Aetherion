@@ -3,7 +3,7 @@ import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
-import {checkDevelopment,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
+import {sceneParagraphs,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs'; import {battleGrowthRecord} from './campaign-growth-history.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
@@ -111,8 +111,7 @@ function world(parent, env) {
 function narration(parent, value, env) {
   const {add,t} = env;
   add(parent,'h3',t(value.kind));
-  add(parent,'p',value.reply);
-  if (value.development) add(parent,'p',checkDevelopment(value.development,t));
+  sceneParagraphs(parent,value,env);
 }
 function history(parent, env) {
   const {client,add,t} = env;

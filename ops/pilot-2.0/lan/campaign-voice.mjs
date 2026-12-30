@@ -4,13 +4,13 @@ import {RequestError} from './access.mjs';
 import {existsSync} from 'node:fs';
 const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
 const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
-const {actionSpeech}=await import(actionPath.href);
+const {actionSpeech,sceneConsequence}=await import(actionPath.href);
 
 const check=(ok,status=400)=>{if (!ok) throw new RequestError(status);};
 const identify=token=>createHash('sha256').update(token).digest('hex');
 const maxClip=8*1024*1024;
 const line=(...parts)=>parts.filter(v=>typeof v==='string'&&v.trim()).join(' ').trim();
-const scene=m=>line(m?.reply,m?.development);
+const scene=m=>line(m?.reply,sceneConsequence(m));
 
 const units=['','один','два','три','четыре','пять','шесть','семь','восемь','девять'];
 const teens=['десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];

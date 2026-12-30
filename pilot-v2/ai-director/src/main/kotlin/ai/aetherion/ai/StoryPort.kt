@@ -1,6 +1,11 @@
 package ai.aetherion.ai
 
-/** The model sees public fiction only. It has no seat, inventory, dice or storage operations. */
+/**
+ * The model sees public fiction only. It has no seat, inventory, dice or storage operations.
+ * In an ordinary free GM SCENE, players read and hear reply before development: reply establishes
+ * the response or scene; development adds exactly one new observable optional consequence, without
+ * restating reply or choosing a hero's next action. Specialized narration contracts remain separate.
+ */
 fun interface StoryPort {
     fun propose(role: StoryRole, publicContext: String): String
 }

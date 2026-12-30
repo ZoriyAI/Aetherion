@@ -1,8 +1,16 @@
+import {sceneConsequence} from './campaign-appearance.mjs';
 import {spellRiderActions} from './campaign-spellwords.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
 import {fact} from './campaign-forms.mjs';
+
+// Keep answer, chronicle and ending consistent with the server's public speech projection.
+export function sceneParagraphs(parent,record,{add,t}) {
+  add(parent,'p',record.reply);
+  const extra=sceneConsequence(record);
+  if (extra) add(parent,'p',checkDevelopment(extra,t));
+}
 
 export function checkResult(parent, env) {
   const result = env.client.view.lastRoll;

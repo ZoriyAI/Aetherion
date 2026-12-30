@@ -75,77 +75,52 @@ test('838-character seed permits a concise addition and stays within 1000',async
   await assert.rejects(generator()(request('A'.repeat(839)),async()=>assert.fail('must not call model'),signal()),status(400));
 });
 
-test('near repeats and duplicate openers trigger regeneration',async()=>{
-  for(const near of [{...en,change:en.change.replace('spring','river')},{...other,opening:en.opening}]) {
-    const suggest=generator();await suggest(request(),async()=>en,signal());
-    let calls=0;
-    const result=await suggest(request(),async(_prompt,input)=>{
-      calls++;if(calls===1)return near;
-      assert.match(input.revision,/repeats a recent/);return other;
-    },signal());
-    assert.equal(calls,2);assert.equal(result.premise,Object.values(other).join(' '));
-  }
-});
-
-test('bounded retries never return the same proposal again',async()=>{
-  const suggest=generator();await suggest(request(),async()=>en,signal());
-  let calls=0;
-  await assert.rejects(suggest(request(),async()=>{calls++;return en;},signal()),status(503));
-  assert.equal(calls,3);
-});
-
-test('changed salt-flat names do not hide a repeated place prefix',async()=>{
-  const suggest=generator();
-  const first={...en,place:'On the salt flats of Marenne, families stack brine towers into spirals.'};
-  const repeat={...other,place:'On the salt flats of the Meridian Basin, caravans camp beside shallow pools.'};
-  await suggest(request(),async()=>first,signal());
-  let calls=0;
-  await suggest(request(),async(_prompt,input)=>{
-    calls++;if(calls===1)return repeat;
-    assert.match(input.revision,/first words/);assert.match(input.revision,/changing names is insufficient/);
-    return other;
+test('fresh requests have no memory of another client or its proposals',async()=>{
+  const suggest=generator(),seen=[];
+  const ask=async(prompt,input,schema)=>{seen.push({prompt,input,schema});return en;};
+  const first=await suggest(request('Only underground gardens.'),ask,signal());
+  const second=await suggest(request(),ask,signal());
+  const fresh=[];
+  const independent=await generator()(request(),async(prompt,input,schema)=>{
+    fresh.push({prompt,input,schema});return en;
   },signal());
-  assert.equal(calls,2);
+  assert.equal(first.mode,'idea');
+  assert.equal(second.premise,independent.premise);
+  assert.deepEqual(seen[1],fresh[0]);
+  assert.equal(seen[1].input.revision,'');
+  assert.equal(seen.length,2);
 });
 
-test('inflected Russian names and seed words do not hide the same flooded-city introduction',async()=>{
-  const suggest=generator(),premise='Мы вдвоём в городе, где музыку выращивают под водой. Никаких войн.';
-  const first={...ru,place:'В затопленном городе Меловь жители прививают резонансные водоросли к старым домам.'};
-  const repeat={place:'В затопленном городе Мелови резчики прививают поющие кораллы к высокой башне.',
-    change:'Старый полип запел незнакомую мелодию, и садовники хотят сохранить его голос.',
-    opening:'Лампа освещает кольцо пузырей возле мокрой лестницы.'};
-  const fresh={place:'Под прозрачным куполом мастерицы собирают звучащий жемчуг в мягкие рукавицы.',
-    change:'Одна раковина выпускает золотую пыль, которую пекари просят отдать для праздника.',
-    opening:'На ладонь ребёнка падает мерцающая бусина.'};
-  await suggest(request(premise,'RU'),async()=>first,signal());
-  let calls=0;
-  const result=await suggest(request(premise,'RU'),async(_prompt,input)=>{
-    calls++;if(calls===1)return repeat;
-    assert.match(input.revision,/spatial focus/);return fresh;
-  },signal());
-  assert.equal(calls,2);assert.ok(result.premise.startsWith(premise+' '));
+test('the same current premise can yield different independently drawn proposals',async()=>{
+  let next=0;
+  const suggest=createIdeaGenerator(max=>next%max),inputs=[];
+  const ask=async(_prompt,input)=>{
+    inputs.push(input);
+    return input.angles[0]==='wonder and exploration'?en:other;
+  };
+  const premise='A peaceful world of crafts and discovery.';
+  const first=await suggest(request(premise),ask,signal());
+  next=1;
+  const second=await suggest(request(premise),ask,signal());
+  assert.equal(inputs.length,2);
+  assert.equal(inputs[0].revision,'');assert.equal(inputs[1].revision,'');
+  assert.notDeepEqual(inputs[0].angles,inputs[1].angles);
+  assert.notEqual(first.premise,second.premise);
+  assert.ok(first.premise.startsWith(premise+' '));
+  assert.ok(second.premise.startsWith(premise+' '));
 });
 
-test('spatial focus varies independently and is subordinate to player wishes',async()=>{
+test('failed request repairs cannot alter a later request or another client',async()=>{
   const suggest=generator(),focus=[];
-  for(let i=0;i<3;i++) {
-    await assert.rejects(suggest(request('Only underground gardens.'),async(prompt,input)=>{
-      assert.match(prompt,/lenses only when compatible/);assert.match(prompt,/Player idea has priority/);
-      assert.equal(input.angles.length,5);focus.push(input.angles.at(-1));return {};
-    },signal()),status(503));
-  }
-  assert.equal(new Set(focus).size,9);
-  assert.match(focus.join(' '),/inland.*sky.*underground.*forests.*ice.*mobile.*palaces/u);
-});
-
-test('seed vocabulary does not reject different situations in the same requested world',async()=>{
-  const suggest=generator(),premise='Glass workers and gardeners share warm mineral water around a crater.';
-  await suggest(request(premise),async()=>en,signal());
-  const next={place:'Glass workers and gardeners gather warm mineral water for floating reed nurseries.',
-    change:'A migrating flock eats the seedlings before their roots reach the mud.',
-    opening:'On a ladder, a child unfolds a paper bird with silver wings.'};
-  let calls=0;const result=await suggest(request(premise),async()=>{calls++;return next;},signal());
-  assert.equal(calls,1);assert.ok(result.premise.endsWith(next.opening));
+  await assert.rejects(suggest(request('Only underground gardens.'),async(prompt,input)=>{
+    assert.match(prompt,/lenses only when compatible/);assert.match(prompt,/Player idea has priority/);
+    assert.equal(input.angles.length,5);focus.push(input.angles.at(-1));return {};
+  },signal()),status(503));
+  assert.equal(new Set(focus).size,3);
+  const later=[],fresh=[];
+  await suggest(request(),async(_prompt,input)=>{later.push(input);return en;},signal());
+  await generator()(request(),async(_prompt,input)=>{fresh.push(input);return en;},signal());
+  assert.deepEqual(later,fresh);
 });
 
 test('duplicate fields, bad shapes, control text and forced missions fail closed',async()=>{
@@ -173,11 +148,21 @@ test('model transport failures propagate without hidden retries',async()=>{
   assert.equal(calls,1);
 });
 
-test('overlapping requests cannot publish the same proposal',async()=>{
+test('overlapping clients cannot reserve or reject each others proposals',async()=>{
   const suggest=generator();
-  const results=await Promise.allSettled([suggest(request(),async()=>en,signal()),suggest(request(),async()=>en,signal())]);
-  assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
-  assert.equal(results.find(x=>x.status==='rejected').reason.status,503);
+  let release;
+  const waiting=new Promise(resolve=>{release=resolve;});
+  const firstInputs=[],secondInputs=[];
+  const first=suggest(request(),async(_prompt,input)=>{
+    firstInputs.push(input);await waiting;return en;
+  },signal());
+  const second=await suggest(request(),async(_prompt,input)=>{
+    secondInputs.push(input);return en;
+  },signal());
+  release();
+  assert.deepEqual(await first,second);
+  assert.equal(firstInputs.length,1);assert.equal(secondInputs.length,1);
+  assert.deepEqual(firstInputs,secondInputs);
 });
 
 test('the Architect may describe what happens nearby but cannot assign the party a move or an item',async()=>{

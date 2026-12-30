@@ -11,7 +11,14 @@ import com.fasterxml.jackson.databind.JsonNode
 internal class LocalStoryRequest(role: StoryRole, val data: JsonNode) {
     private val openingRoster = LocalOpeningRosterStory.enabled(role, data)
     val readTimeout = if (openingRoster) 8000 else 240000
-    val temperature = if (openingRoster || role.evidenceOnly || role == StoryRole.ACTIVITY) 0.0 else 0.35
+    val temperature = when {
+        openingRoster || role.evidenceOnly || role == StoryRole.ACTIVITY -> 0.0
+        role == StoryRole.ARCHITECT &&
+            data.has("openingVariation") &&
+            !data.has("validationError") &&
+            !data.has("knowledgeMenu") -> 0.82
+        else -> 0.35
+    }
     val tokenBudget = if (openingRoster) 1024 else ordinaryTokenBudget(role, data)
 
     private fun ordinaryTokenBudget(role: StoryRole, data: JsonNode) = when {

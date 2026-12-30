@@ -2,6 +2,15 @@
 // Only the JVM supplies actionTerm, never a selected button or a line of speech.
 import {spellWords} from './campaign-spellwords.mjs';
 const alphabet={RU:/^[А-Яа-яЁё .,;:!?«»„“”'’()—–-]+$/u, EN:/^[A-Za-z .,;:!?“”'’()—–-]+$/u};
+// Compare complete lines within one event only. Keep the saved words, punctuation and any distinct consequence.
+export function sceneConsequence(record) {
+  const dev=record?.development;
+  if(typeof dev!=='string' || !dev.trim())return '';
+  const reply=record.reply;
+  if(typeof reply!=='string')return dev;
+  const norm=s=>s.normalize('NFC').trim().replace(/\s+/g,' ');
+  return norm(dev)===norm(reply)?'':dev;
+}
 function validLine(value,language) {
   return typeof value==='string' && value.length>=12 && value.length<=132 && value.trim()===value
     && alphabet[language]?.test(value) && value.split(' ').filter(word=>/\p{L}/u.test(word)).length>=2;
@@ -66,8 +75,8 @@ export function actionSpeech(view,locale) {
     const latest=view.recent?.at(-1)?.gm;
     if(latest?.kind!=='SCENE' || typeof latest.reply!=='string' || latest.reply!==view.lastRoll.outcome || latest.reply!==view.answer?.reply ||
        latest.development!==view.answer?.development || view.answer?.kind!=='SCENE')return '';
-    const consequence=typeof latest.development==='string' && latest.development.trim()!==latest.reply.trim()
-      ?' '+latest.development.trim():'';
+    const extra=sceneConsequence(latest).trim();
+    const consequence=extra?' '+extra:'';
     if(!action)return (latest.reply+consequence).trim();
     return (description+' '+(view.lastRoll.success?(ru?'Успех. ':'Success. '):(ru?'Неудача. ':'Failure. '))+latest.reply+consequence).trim();
   }

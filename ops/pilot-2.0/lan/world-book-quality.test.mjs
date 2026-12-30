@@ -248,3 +248,24 @@ for(const [locale,before,after] of [
     ...(locale==='RU'?{menu:input.headings}:{}),corrections:[{key:'setting.principles.0',value:after}],
   })),/INVALID_EDIT/);
 });
+
+for (const locale of ['RU','EN']) test(locale+' species repair explains only current errors, for any prototype, without copying rejected text',async()=>{
+  const first=species(),accepted=structuredClone(first);
+  first.TIEFLING.title=locale==='RU'?'Иные':'Other';
+  first.DRAGONBORN.description='REJECTED_MODEL_VALUE';
+  const pending=[];
+  const result=await designSpecies({locale,premise:'',setting:setting(),reference:[]},async(prompt,input,schema)=>{
+    pending.push(Object.keys(schema.properties));
+    assert.ok(!prompt.includes('REJECTED_MODEL_VALUE'));
+    if(pending.length===1)return first;
+    assert.match(prompt,locale==='RU'?/существительное во множественном числе/u:/plural noun/u);
+    assert.equal(prompt.includes('DRAGONBORN'),pending.length===2);
+    if(pending.length===2)return {DRAGONBORN:accepted.DRAGONBORN,TIEFLING:first.TIEFLING};
+    return {TIEFLING:accepted.TIEFLING};
+  },{...validators,hookText:text=>{
+    if(text==='REJECTED_MODEL_VALUE')throw Error('INVALID_ROLE');
+    return text;
+  }},signal());
+  assert.deepEqual(pending,[Object.keys(speciesTemplates),['DRAGONBORN','TIEFLING'],['TIEFLING']]);
+  assert.deepEqual(result,accepted);
+});

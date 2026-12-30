@@ -126,7 +126,8 @@ test('live role preview uses the real request contract and maps response-only ti
     sources:[{title:'Sea',url:'https://en.wikipedia.org/w/index.php?curid=42'}]});});
   change(named(ctx.root,'premise'),'A sea on the moon');await click(ctx,'explore');
   assert.equal(request.url,'/api/architect/roles');assert.equal(request.headers['X-Preview'],'1');
-  assert.deepEqual(JSON.parse(request.body),{premise:'A sea on the moon',locale:'EN'});
+  const {creationId,...parameters}=JSON.parse(request.body);assert.ok(creationId);
+  assert.deepEqual(parameters,{premise:'A sea on the moon',locale:'EN'});
   canonicalSelect(ctx,'p1',[modelRole]);assert.equal(named(ctx.root,'p1character').value,'');assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');
   assert.equal(named(ctx.root,'p1basis').value,'WIZARD');assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');
   assert.equal(byClass(ctx.root,'roster-hook').textContent,modelRole.hook);enterNames(ctx);submit(ctx);
@@ -292,10 +293,11 @@ test('unresolved source is not a confirmed campaign and explicit original is a f
     return calls.length===1?response([],{mode:'clarify',sourceStatus:'unresolved',alternatives:[{title:'Moon Archive',kind:'BOOK'}]}):response();
   });
   change(named(ctx.root,'premise'),'A city of ships');await click(ctx,'explore');
-  assert.deepEqual(calls[0],{premise:'A city of ships',locale:'EN'});
+  const {creationId,...parameters}=calls[0];assert.ok(creationId);
+  assert.deepEqual(parameters,{premise:'A city of ships',locale:'EN'});
   submit(ctx);assert.equal(ctx.sent.length,0);
   assert.equal(named(ctx.root,'p1basis'),undefined);await click(ctx,'original');
-  assert.equal(calls[1].original,true);assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');
+  assert.notEqual(calls[1].creationId,creationId);assert.equal(calls[1].original,true);assert.equal(named(ctx.root,'p1basis').value,'');change(named(ctx.root,'p1basis'),'WIZARD');assert.equal(named(ctx.root,'p1skin').value,'Tide Scholar · Moon Archive');
 });
 
 for(const finalStage of [false,true])test('phone deadline after '+(finalStage?'description work':'a stalled opening'),async t=>{
@@ -324,4 +326,19 @@ for(const finalStage of [false,true])test('phone deadline after '+(finalStage?'d
   body.close();
   await pending;
   assert.equal(ctx.state.creation.worldTerms,undefined);
+});
+
+test('only a failed preview keeps its creationId, identical new worlds start independently',async()=>{
+  const requests=[];
+  const ctx=context('EN',false,async(_url,options)=>{
+    requests.push(JSON.parse(options.body));
+    return requests.length===1?{ok:false,status:503}:response([modelRole]);
+  });
+  change(named(ctx.root,'premise'),'A sea on the moon');
+  await click(ctx,'explore');await click(ctx,'retry');await click(ctx,'retry');
+  assert.equal(requests.length,3);
+  assert.match(requests[0].creationId,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  assert.deepEqual(requests[0],requests[1]);
+  assert.notEqual(requests[1].creationId,requests[2].creationId);
+  assert.equal(requests[1].premise,requests[2].premise);
 });

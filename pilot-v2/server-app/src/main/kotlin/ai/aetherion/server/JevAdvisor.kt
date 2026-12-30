@@ -65,35 +65,36 @@ internal class JevAdvisor(
         val scene = trialJson.readTree(original) as ObjectNode
         val assessment = scenario.prepare(scene.deepCopy()) ?: return null
         if (scenario.oncePerCommand && !attempted.compareAndSet(false, true)) return null
-        require(assessment.batch.keys == setOf("state", "questions"))
-        val request = trialJson.valueToTree<ObjectNode>(assessment.batch).put("model", JEV_MODEL)
-        val questions = request.required("questions")
-        require(questions.isObject && !questions.isEmpty)
-        val raw = evaluate(trialJson.writeValueAsBytes(request)) ?: return null
-        val answers = verifiedAnswers(raw, questions)
+        val answers = jevAnswers(assessment.batch, evaluate) ?: return null
         val hint = assessment.interpret(answers, advise) ?: return null
         if (!advise || scene.has(hint.field)) return null
         return scene.set<ObjectNode>(hint.field, trialJson.valueToTree(hint.value)).toString()
     }
+}
 
-    private fun verifiedAnswers(raw: ByteArray, questions: JsonNode): JsonNode {
-        require(raw.size in 1..32768)
-        val result = jevJson.readTree(raw)
-        require(result.required("model").textValue() == "typesafe/jev-1.16-20261216")
-        val answers = result.required("answers")
-        require(answers.isObject && answers.size() == questions.size())
-        questions.fields().forEach { (key, question) ->
-            val answer = answers.required(key)
-            val type = question.required("type").textValue()
-            require(type != null && answer.required("type").textValue() == type)
-            when (type) {
-                "noul" -> noulScore(answer)
-                "choice" -> require(question.required("criteria").has(requireNotNull(answer.required("choice").textValue())))
-                else -> error("Unsupported Jev question type")
-            }
+/** One validated provider boundary shared by scenario decorators and whole-object presentation selection. */
+internal fun jevAnswers(batch: Map<String, Any>, evaluate: (ByteArray) -> ByteArray?): JsonNode? {
+    require(batch.keys == setOf("state", "questions"))
+    val request = trialJson.valueToTree<ObjectNode>(batch).put("model", JEV_MODEL)
+    val questions = request.required("questions")
+    require(questions.isObject && !questions.isEmpty)
+    val raw = evaluate(trialJson.writeValueAsBytes(request)) ?: return null
+    require(raw.size in 1..32768)
+    val result = jevJson.readTree(raw)
+    require(result.required("model").textValue() == "typesafe/jev-1.16-20261216")
+    val answers = result.required("answers")
+    require(answers.isObject && answers.size() == questions.size())
+    questions.fields().forEach { (key, question) ->
+        val answer = answers.required(key)
+        val type = question.required("type").textValue()
+        require(type != null && answer.required("type").textValue() == type)
+        when (type) {
+            "noul" -> noulScore(answer)
+            "choice" -> require(question.required("criteria").has(requireNotNull(answer.required("choice").textValue())))
+            else -> error("Unsupported Jev question type")
         }
-        return answers
     }
+    return answers
 }
 
 internal val jevJson = trialJson.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
@@ -112,6 +113,9 @@ private val credential = Regex(
 )
 
 /** Admits bounded nonblank public text and rejects credential-like content before scenario provider requests. */
-internal fun JevScenario.publicText(value: JsonNode): String? = value.textValue()?.takeIf {
-    it.isNotBlank() && it.length <= 800 && !credential.containsMatchIn(it)
+internal fun JevScenario.publicText(value: JsonNode): String? = publicJevText(value, 800)
+
+/** Shared bounded text admission; presentation scenarios cannot send credential-like input to Jev. */
+internal fun publicJevText(value: JsonNode, limit: Int): String? = value.textValue()?.takeIf {
+    it.isNotBlank() && it.length <= limit && !credential.containsMatchIn(it)
 }

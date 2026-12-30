@@ -31,6 +31,9 @@ internal class OpeningRosterIntegrationTest : OpeningRosterFixture() {
         assertEquals(premise, queries.single().path("premise").asText())
         assertFalse(queries.single().has("existingPeople"))
         assertEquals(2, drafts.size)
+        assertFalse(queries.single().has("openingVariation"))
+        assertEquals(drafts.first().required("openingVariation"), drafts.last().required("openingVariation"))
+        assertFalse(created.toString().contains("openingVariation"))
         assertFalse(drafts.first().has("validationError"))
         assertEquals("OPENING_ROSTER_MISMATCH", drafts.last().path("validationError").asText())
         assertEquals(listOf("REQUESTED", "REGENERATE", "REQUESTED", "VALIDATED"), statuses())
@@ -40,6 +43,7 @@ internal class OpeningRosterIntegrationTest : OpeningRosterFixture() {
             val saved = requireNotNull(it.load(base))
             assertEquals(1L, saved.stateVersion)
             assertEquals(1, it.history(base, 0L, Long.MAX_VALUE).size)
+            assertFalse(saved.payload.contains("openingVariation"))
             assertEquals(listOf(ResidentKey.OPENING, ResidentKey.SECOND), CampaignDelta.decodeCurrent(saved.payload).residents.keys())
         }
     }
