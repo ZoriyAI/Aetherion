@@ -1018,3 +1018,61 @@ for(const locale of ['RU','EN'])test(locale+' level3 Hellish Rebuke clearly show
   assert.ok(content.textContent.includes(words[locale].circle+': 2'));
   assert.ok(content.textContent.includes('1 → 0'));
 });
+
+// ADR-0137: first-visit evidence is server-projected; it is never reconstructed from recent turns.
+test('first visit opening is optional public PLAY text and cannot cross covered or draft phases',() => {
+  const view=base('FIGHTER');
+  assert.equal(validateCampaignView(view),view);
+  for(const firstVisitOpening of ['First public scene.','x'.repeat(600)]) {
+    const accepted={...view,firstVisitOpening};assert.equal(validateCampaignView(accepted),accepted);
+  }
+  for(const firstVisitOpening of ['', '   ', null, undefined, 1, {}, [], 'x'.repeat(601)]) {
+    assert.throws(()=>validateCampaignView({...view,firstVisitOpening}),/INVALID_RESPONSE/);
+  }
+  for(const phase of ['DRAFT','REJECTED','HANDOFF']) {
+    assert.throws(()=>validateCampaignView({...view,phase,firstVisitOpening:'First public scene.'}),/INVALID_RESPONSE/);
+  }
+  assert.throws(()=>validateCampaignView({...view,finale:{},firstVisitOpening:'First public scene.'}),/INVALID_RESPONSE/);
+});
+for(const locale of ['RU','EN'])for(const seat of ['p2','p3','p4']) {
+  test(`${locale} ${seat} recovers first visit and latest change in one collapsed World after public history`,()=>{
+    const firstVisitOpening=('At the ferry, two rope makers and a glassblower watch the water. ').repeat(8);
+    const latest='The ferry has now crossed. The broken rope remains on this bank.';
+    const view={...base('FIGHTER'),seat,sheet,firstVisitOpening,
+      company:{...base('FIGHTER').company,heroes:['p1','p2','p3','p4'].map((seat,index)=>({seat,character:'Hero '+index,basis:'FIGHTER'}))},
+      world:{...base('FIGHTER').world,opening:latest},recent:[{hero:{seat:'p1',kind:'FREE',words:'I cross the river.'},gm:{kind:'SCENE',reply:'The keeper takes you across.',development:''}}]};
+    validateCampaignView(view);
+    const ctx=context(view,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet'),t=words[locale];
+    const worlds=walk(root).filter(node=>node.tagName==='details' && node.children[0]?.tagName==='summary' && node.children[0].textContent===t.world);
+    assert.equal(worlds.length,1);const world=worlds[0];assert.ok(!world.open);
+    const facts=walk(world).filter(node=>node.tagName==='section' && node.className==='fact');
+    const first=facts.find(node=>node.children[0]?.textContent===t.firstVisitOpening);
+    const current=facts.find(node=>node.children[0]?.textContent===t.latestPlaceChange);
+    assert.equal(first.children[1].textContent,firstVisitOpening);assert.equal(current.children[1].textContent,latest);
+    assert.equal(walk(root).filter(node=>node.tagName==='p' && node.textContent===firstVisitOpening).length,1);
+    assert.equal(walk(root).filter(node=>node.tagName==='p' && node.textContent===latest).length,1);
+    world.open=true;world.open=false;assert.deepEqual(ctx.sent,[]);
+    ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.deepEqual(ctx.sent,[]);
+    ctx.client.view={phase:'HANDOFF',revision:3,seat};ctx.draw();
+    assert.equal(root.textContent.includes(firstVisitOpening),false);assert.equal(root.textContent.includes(latest),false);
+    assert.equal(walk(root).some(node=>node.tagName==='details'),false);assert.deepEqual(ctx.sent,[]);
+    ctx.client.view=view;ctx.state.locale=locale;ctx.draw();assert.equal(root.textContent.includes(firstVisitOpening),true);
+  });
+}
+for(const locale of ['RU','EN'])test(`${locale} old views keep one ordinary opening fact inside World`,()=>{
+  const view={...base('FIGHTER'),sheet,recent:[{hero:{seat:'p1',kind:'FREE',words:'I wait.'},gm:{kind:'SCENE',reply:'Evening falls.',development:''}}]};
+  const ctx=context(view,locale);ctx.draw();const root=ctx.nodes.get('campaign-sheet'),t=words[locale];
+  assert.equal(root.textContent.includes(t.firstVisitOpening),false);assert.equal(root.textContent.includes(t.latestPlaceChange),false);
+  const world=walk(root).find(node=>node.tagName==='details' && node.children[0]?.textContent===t.world);
+  assert.equal(walk(world).filter(node=>node.tagName==='strong' && node.textContent===t.opening).length,1);
+  assert.deepEqual(ctx.sent,[]);
+});
+
+for(const locale of ['RU','EN'])test(`${locale} returning to a place uses its projected first visit without retaining another location`,()=>{
+  const ctx=context({...base('FIGHTER'),sheet,firstVisitOpening:'The quarry on the first visit.',world:{...base('FIGHTER').world,place:'Quarry',opening:'The quarry road is clear.'}},locale);
+  ctx.draw();const root=ctx.nodes.get('campaign-sheet');assert.equal(root.textContent.includes('The quarry on the first visit.'),true);
+  ctx.client.view={...base('FIGHTER'),sheet,firstVisitOpening:'The ferry on the first visit.',world:{...base('FIGHTER').world,place:'Ferry',opening:'The keeper remembers the repaired rope.'}};
+  ctx.draw();assert.equal(root.textContent.includes('The ferry on the first visit.'),true);assert.equal(root.textContent.includes('The quarry on the first visit.'),false);
+  ctx.client.view={...base('FIGHTER'),sheet};ctx.draw();assert.equal(root.textContent.includes('The ferry on the first visit.'),false);assert.equal(root.textContent.includes(words[locale].firstVisitOpening),false);
+  assert.deepEqual(ctx.sent,[]);
+});

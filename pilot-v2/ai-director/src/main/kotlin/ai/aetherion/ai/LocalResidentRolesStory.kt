@@ -30,6 +30,24 @@ internal object LocalResidentRolesStory {
     fun fields(role: StoryRole, data: JsonNode, base: List<String>): List<String> =
         if (enabled(role, data)) ResidentRoleFields.slots.filter { it.person in base }.map { it.role } else emptyList()
 
+    /**
+     * Decode each full-scene identity before prose so later names and occupations can inform opening.
+     * Reuses [ResidentRoleFields.slots], changes no field set and leaves every special/legacy mode alone.
+     * Ordering supports generation; the server still owns semantic validation and bounded regeneration.
+     */
+    fun orderDraft(role: StoryRole, data: JsonNode, fields: List<String>): List<String> {
+        if (!enabled(role, data) ||
+            !data.path("sceneResidents").isBoolean ||
+            !data.path("sceneResidents").booleanValue() ||
+            data.path("localPassage").asBoolean()
+        ) {
+            return fields
+        }
+        val cast = ResidentRoleFields.slots.filter { it.person in fields }
+            .flatMap { listOf(it.person, it.role, it.need) }.filter { it in fields }
+        return fields.filter { it == "place" } + cast + fields.filterNot { it == "place" || it in cast }
+    }
+
     fun fieldSchema(role: StoryRole, field: String, data: JsonNode): Map<String, Any>? = if (enabled(role, data) && isRoleField(field)) {
         mapOf("type" to "string", "maxLength" to ResidentRoleFields.LIMIT)
     } else {

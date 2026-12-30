@@ -242,7 +242,9 @@ def first(p):
     heroes = [dict(seat="p1", character="Ари", basis="BARD", skin=None),
               dict(seat="p2", character="Бран", basis="WIZARD", skin=None)]
     p.step("CREATE", starter="p1", heroes=heroes, premise=PREMISE)
+    assert "firstVisitOpening" not in p.view
     p.opening = p.step("ACCEPT")
+    assert "firstVisitOpening" not in p.view
     assert stored(p.folder)[1]["base"]["story"]["group"]["premise"] == PREMISE
     p.mark(1, "PASS", "World persisted from premise")
     for seat, spell, skills in [("p1", WORD, ["PERCEPTION", "PERSUASION", "INSIGHT"]), ("p2", BOLT, ["ARCANA", "HISTORY"])]:
@@ -319,11 +321,26 @@ def walk(p, words, origin, target):
         assert all(text in development for text in (RETURN_CHANGE, RETURN_OPPORTUNITY)), "Step 24 arrival must show change and opportunity"
     p.uncover("p2")
     assert p.view["world"]["place"] == target and p.view["minute"] == old + 3
+    check_first_visit(p, returning)
+    # Reopen in a fresh CLI process; resume also proves identical state, view and model-call count.
+    p.resume()
+    check_first_visit(p, returning)
     with closing(shared["database"](p.folder)) as db:
         rows = db.execute("SELECT object_key,place_key FROM campaign_hero_place_trail WHERE until_revision IS NULL "
                           "ORDER BY object_key").fetchall()
     here = stored(p.folder)[1]["journey"]["current"]
     assert rows == [("hero:p1", here), ("hero:p2", here)]
+
+
+def check_first_visit(p, returning):
+    assert p.view["seat"] == "p2"
+    if not returning:
+        assert "firstVisitOpening" not in p.view
+        return
+    opening = stored(p.folder)[1]["base"]["story"]["world"]["opening"]
+    assert p.view["firstVisitOpening"] == opening
+    assert p.view["world"]["opening"] == RETURN_CHANGE + " " + RETURN_OPPORTUNITY
+    assert p.view["firstVisitOpening"] != p.view["world"]["opening"]
 
 
 def place_reports(p):

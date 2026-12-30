@@ -2,7 +2,7 @@ package ai.aetherion.ai
 
 import com.fasterxml.jackson.databind.JsonNode
 
-/** Role-scoped structured response contracts, independent of the HTTP transport. */
+/** Role-scoped decoding contracts; [LocalResidentRolesStory] composes full-scene identity order. */
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
         if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.fields(data)
@@ -12,8 +12,9 @@ internal object LocalStorySchema {
         if (LocalWorkStory.isAssessment(role, data)) return LocalWorkStory.FIELDS
         if (LocalServiceStory.isInquiry(role, data)) return LocalServiceStory.FIELDS
         val baseFields = baseFields(role, data)
-        return baseFields + LocalResidentRolesStory.fields(role, data, baseFields) +
+        val fields = baseFields + LocalResidentRolesStory.fields(role, data, baseFields) +
             if (LocalPlaceHistoryStory.hasPast(role, data)) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
+        return LocalResidentRolesStory.orderDraft(role, data, fields)
     }
 
     private fun baseFields(role: StoryRole, data: JsonNode): List<String> = when {

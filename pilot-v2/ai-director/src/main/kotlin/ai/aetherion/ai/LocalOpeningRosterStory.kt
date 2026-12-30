@@ -47,22 +47,34 @@ internal object LocalOpeningRosterStory {
         return if (value.isTextual) mapOf("type" to "string", "enum" to listOf(value.textValue())) else null
     }
 
-    /** A negotiated exact cast may include repeated roles, unnamed people and deliberately empty slots. */
+    /**
+     * Full negotiated scenes derive prose from completed identity slots, even without a supplied cast.
+     * Exact roster constraints are conditional; generation guidance does not replace server validation.
+     */
     fun draftInstruction(role: StoryRole, data: JsonNode): String {
-        if (!draft(role, data) || !data.path("openingRoster").isObject) return ""
-        return """
+        if (!draft(role, data)) return ""
+        val guidance = """
+
+            Сначала закончи имя, занятие и цель каждого предлагаемого слота жителя; затем пиши opening и дела.
+            Имя, занятие и цель одного слота относятся к одному человеку. Не переноси их между жителями.
+            В editingDraft сохраняй эти связи; меняй имя, занятие или цель только при соответствующей правке.
+            Для отсутствующего слота имя, роль и цель пусты. Для каждого присутствующего напиши свою цель.
+            opening и цели должны соответствовать составу и занятию именно этого человека.
+            Не добавляй во вступление других жителей и не объявляй присутствующего отсутствующим.
+            Упоминание человека в прошлом, рассказе или чужой цели не означает его присутствия в сцене.
+            Цель жителя не означает согласия, решения или уже совершённого действия героев либо других жителей.
+            Оставь героям выбор; не назначай им чувства, намерения, обязательное дело или готовый исход.
+            Не выдавай догадку героя или жителя о неизвестной причине за установленный факт.
+        """.trimIndent()
+        if (!data.path("openingRoster").isObject) return "\n$guidance"
+        return "\n$guidance\n" + """
 
             openingRoster задаёт точные значения полей состава, включая пустые строки. Сохрани их дословно.
             Если есть openingRosterSize, это точное число жителей, не добавляй и не убирай людей.
             Если его нет, зафиксированы лишь указанные люди, остальные могут появиться по смыслу мира.
             Не путай это число с числом героев. Одинаковые роли разных людей сохраняй отдельно и дословно.
             Если имя или занятие присутствующего жителя не закреплено в openingRoster, придумай его по premise.
-            Для отсутствующего слота имя, роль и цель пусты. Для каждого присутствующего напиши свою цель.
-            opening и цели должны соответствовать точному составу и занятию именно этого человека.
-            Не добавляй во вступление других жителей и не объявляй присутствующего отсутствующим.
-        """.trimIndent().let {
-            "\n$it"
-        }
+        """.trimIndent()
     }
 
     private fun draft(role: StoryRole, data: JsonNode): Boolean = !enabled(role, data) &&

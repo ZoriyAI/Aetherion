@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.CharacterLevel
+
 /** Only the active hero sees legal score pairs. A committed choice is always reconstructed from the original scores. */
 internal fun CampaignSessionV2.fourthView(sheet: CharacterSheet, gain: LevelGain?, free: Boolean): Map<String, Any> {
     if (gain?.third == null) return emptyMap()
@@ -20,6 +22,7 @@ internal fun CampaignSessionV2.fourthView(sheet: CharacterSheet, gain: LevelGain
     return mapOf("fourth" to projection)
 }
 
+/** The fourth-level preview uses the same historical score snapshot and earned level as saved receipt validation. */
 private fun ScoreImprovement.preview(sheet: CharacterSheet): Map<String, Any> {
     val before = sheet.initialScores
     val after = apply(before)
@@ -27,8 +30,8 @@ private fun ScoreImprovement.preview(sheet: CharacterSheet): Map<String, Any> {
         "abilities" to abilities.map { it.name },
         "scoresBefore" to abilities.map { it.score(before).value },
         "scoresAfter" to abilities.map { it.score(after).value },
-        "fixedGain" to hitPoints(sheet, null),
-        "rollGains" to (1..sheet.hitDie.value).map { hitPoints(sheet, it) },
+        "fixedGain" to LevelHitPoints.withImprovement(sheet, null, before, this, CharacterLevel(4)),
+        "rollGains" to (1..sheet.hitDie.value).map { LevelHitPoints.withImprovement(sheet, it, before, this, CharacterLevel(4)) },
         "armorClass" to sheet.defenseAt(after).armorClass.value,
     )
 }

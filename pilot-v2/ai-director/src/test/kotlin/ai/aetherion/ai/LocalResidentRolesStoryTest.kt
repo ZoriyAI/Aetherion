@@ -32,7 +32,15 @@ internal class LocalResidentRolesStoryTest : ResidentRolesRequestFixture() {
         val expectedRoles = if (mode.isEmpty()) roles.take(1) else roles
         val legacyFields = legacy.required("required").map { it.asText() }
         val past = if (mode.isNotEmpty() && history) LocalPlaceHistoryStory.PAST_FIELDS else emptyList()
-        val expected = legacyFields - past.toSet() + expectedRoles + past
+        val fullScene = listOf(
+            "place", "person", "personRole", "need", "secondPerson", "secondRole", "secondNeed",
+            "thirdPerson", "thirdRole", "thirdNeed", "opening", "central", "side",
+        )
+        val expected = if (mode["sceneResidents"] == true) {
+            fullScene + past
+        } else {
+            legacyFields - past.toSet() + expectedRoles + past
+        }
         assertEquals(expected, current.required("required").map { it.asText() })
         assertEquals(expected, current.required("properties").fieldNames().asSequence().toList())
         assertFalse(current.required("additionalProperties").booleanValue())

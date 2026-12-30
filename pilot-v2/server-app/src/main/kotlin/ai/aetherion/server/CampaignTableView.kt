@@ -2,13 +2,15 @@ package ai.aetherion.server
 
 import ai.aetherion.rules.HeroArmorTable
 
+/** Keep the saved first observation alongside the latest public change, only while playing at that place. */
 private fun CampaignSessionV2.tableView(table: HeroArmorTable): Map<String, Any?> {
     val view = withPublicHistory().base.publicView(table, growth?.gains?.get(base.active))
     if (base.phase != CampaignPhase.PLAY && base.phase != CampaignPhase.DRAFT) return view
     val world = base.story.world
     val people = view + ("people" to residents.publicPeople(world, here()))
     val latest = placeHistory?.publicChange(here()) ?: return people
-    return people + ("world" to world.copy(opening = latest.account + " " + latest.opportunity))
+    val current = people + ("world" to world.copy(opening = latest.account + " " + latest.opportunity))
+    return if (base.phase == CampaignPhase.PLAY) current + ("firstVisitOpening" to world.opening) else current
 }
 
 internal fun CampaignSessionV2.publicView(engine: CampaignBattle, page: PersonalPageRequest? = null): Map<String, Any?> {

@@ -124,6 +124,9 @@ export function validateCampaignView(view) {
   if (view === null) return null;
   if (!view || Object.hasOwn(view,'speechReceived') || !Number.isSafeInteger(view.revision) || view.revision < 1 || !/^p[1-4]$/.test(view.seat)
     || !['DRAFT','REJECTED','PLAY','HANDOFF'].includes(view.phase)) throw Error('INVALID_RESPONSE');
+  // ADR-0137: the server supplies the first public scene only for a changed PLAY place.
+  if (Object.hasOwn(view,'firstVisitOpening') && (view.phase !== 'PLAY' || Object.hasOwn(view,'finale')
+    || typeof view.firstVisitOpening !== 'string' || !view.firstVisitOpening.trim() || view.firstVisitOpening.length > 600)) throw Error('INVALID_RESPONSE');
   validateFightingStyleView(view);
   if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {

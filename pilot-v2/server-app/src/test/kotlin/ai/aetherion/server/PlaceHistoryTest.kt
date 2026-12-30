@@ -95,6 +95,7 @@ internal class PlaceHistoryTest : LocalAccountsFixture() {
         depart()
         vote()
         topic = "NEWS_OPENING"
+        assertFalse(run().containsKey("firstVisitOpening"))
         val market = ask("Ива, что за новости?")
         assertFalse(secret in market)
         assertTrue("Ярмарка" in market)
@@ -115,6 +116,8 @@ internal class PlaceHistoryTest : LocalAccountsFixture() {
         assertEquals(4L, saved().minute)
         assertTrue(visible in (view["world"] as Setting).opening)
         assertFalse(visible in saved().base.story.world.opening)
+        assertEquals(saved().base.story.world.opening, view["firstVisitOpening"])
+        assertFalse(secret in view["firstVisitOpening"].toString())
         assertTrue(visible in ask("Дина, что случилось?"))
         val track = requireNotNull(saved().placeHistory)
         assertEquals(track.known(FIRST_PLACE, ResidentKey.OPENING, saved().minute).map { it.key() }, track.hearings.last().reports)

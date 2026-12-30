@@ -2,7 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.AbilityScore
 import ai.aetherion.domain.AbilityScores
-import ai.aetherion.domain.modifier
+import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.DicePort
 
@@ -31,15 +31,7 @@ internal class ScoreImprovement(val abilities: List<CheckAbility>) {
         )
     }
 
-    /** First earn the level under the original modifier. Apply the subsequent CON change even to minimum rolls. */
-    fun hitPoints(sheet: CharacterSheet, face: Int?): Int {
-        val before = sheet.initialScores
-        val difference = apply(before).constitution.modifier() - before.constitution.modifier()
-        return LevelHitPoints.amount(sheet, face) + LevelHitPoints.resilience(sheet) + FOURTH_LEVEL * difference
-    }
-
     companion object {
-        private const val FOURTH_LEVEL = 4
         val choices = CheckAbility.entries.flatMap { first ->
             CheckAbility.entries.filter { it >= first }.map { second -> ScoreImprovement(listOf(first, second)) }
         }
@@ -56,8 +48,11 @@ internal data class FourthLevelGain(override val face: Int?, override val gain: 
 
     override fun improvedScores(before: AbilityScores) = ScoreImprovement(abilities).apply(before)
 
+    /** Replay uses the scores before this specific receipt and its earned level, even on a later current sheet. */
     override fun validate(sheet: CharacterSheet) {
-        require(sheet.subclass != null && gain == ScoreImprovement(abilities).hitPoints(sheet, face))
+        require(sheet.subclass != null)
+        val expected = LevelHitPoints.withImprovement(sheet, face, sheet.initialScores, ScoreImprovement(abilities), CharacterLevel(4))
+        require(gain == expected)
     }
 
     override fun checkTransition(sheet: CharacterSheet) = require(sheet.level.value == 3)
@@ -71,7 +66,8 @@ internal data class FourthLevelGain(override val face: Int?, override val gain: 
             val improvement = ScoreImprovement(abilities)
             require(sheet.level.value == 3 && improvement.allowed(sheet.scores))
             val face = LevelHitPoints.roll(sheet, roll, dice)
-            return FourthLevelGain(face, improvement.hitPoints(sheet, face), abilities.toList())
+            val gain = LevelHitPoints.withImprovement(sheet, face, sheet.scores, improvement, CampaignLevels.next(sheet.level))
+            return FourthLevelGain(face, gain, abilities.toList())
         }
     }
 }

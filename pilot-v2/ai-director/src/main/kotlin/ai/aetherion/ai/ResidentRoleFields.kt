@@ -1,7 +1,7 @@
 package ai.aetherion.ai
 
-/** A name-field/occupation-field pair in an architect draft; neither field is a mechanical class. */
-data class ResidentRoleSlot(val person: String, val role: String)
+/** One draft identity's name, public occupation and goal; these fields grant no mechanics. */
+data class ResidentRoleSlot(val person: String, val role: String, val need: String)
 
 /**
  * Shared live-draft contract for [LocalStoryAdapter] and the campaign server's authoritative parser.
@@ -16,9 +16,9 @@ object ResidentRoleFields {
 
     /** Stable slot correspondence shared by request schema construction and campaign draft parsing. */
     val slots = listOf(
-        ResidentRoleSlot("person", "personRole"),
-        ResidentRoleSlot("secondPerson", "secondRole"),
-        ResidentRoleSlot("thirdPerson", "thirdRole"),
+        ResidentRoleSlot("person", "personRole", "need"),
+        ResidentRoleSlot("secondPerson", "secondRole", "secondNeed"),
+        ResidentRoleSlot("thirdPerson", "thirdRole", "thirdNeed"),
     )
 
     /** The role extension's exact field names, in resident-slot order. */

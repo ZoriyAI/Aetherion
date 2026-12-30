@@ -203,6 +203,7 @@ docs/pilot-2.0/STATUS-dev.20.19-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.20-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.21-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.22-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.23-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1095,6 +1096,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterPlaceHisto
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterServiceSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryAdapterWorkSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryDraftOrderTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalWitnessStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/LocalWorldLoreStoryTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1578,6 +1580,7 @@ pilot-v2/docs/adr/ADR-0133-fourth-level.md,Решение по архитект�
 pilot-v2/docs/adr/ADR-0134-fifth-level.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0135-resident-roles.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0136-opening-roster.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0137-first-visit-and-appearance.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1893,6 +1896,7 @@ pilot-v2/mobile-shell/test/campaign-fifth-growth.test.mjs,Клиент обще�
 pilot-v2/mobile-shell/test/campaign-finale-dom.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-finale.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-first-speech-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-first-visit-browser.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-focus.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-fourth-growth.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-gear-browser-proof.mjs,Клиент общего телефона и его проверки · тест
@@ -2165,6 +2169,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/KnowledgeMcpClient.kt,С
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LaterMilestone.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LevelAward.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LevelGain.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LevelHitPoints.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LocalWalk.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LongRestConsole.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/LongRestRecord.kt,Сервер кампаний и обработка игровых команд
@@ -2542,6 +2547,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelGainFixtures.kt,С�
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelGainRestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelGainRuntimeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelGainTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelHitPointsImprovementTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LevelHitPointsOwnershipTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LifeHealingSourceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/LocalWorkIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
