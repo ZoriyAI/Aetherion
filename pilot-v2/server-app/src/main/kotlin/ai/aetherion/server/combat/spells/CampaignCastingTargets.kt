@@ -13,7 +13,7 @@ import ai.aetherion.rules.Condition
 import ai.aetherion.rules.isRaging
 
 /**
- * Shared pre-payment target and component checks for campaign casting and [HellishRebuke].
+ * Shared pre-payment target and component checks for campaign casting and [CampaignDamageReaction].
  * Reads catalog equipment and battle facts; damage, saving throws and resource mutations belong to the engine.
  */
 internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
@@ -55,12 +55,12 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
     ): Boolean {
         if (spell.resolution is Healing) return true
         if (caster.instancesOf(Condition.CHARMED).any { it.source == target }) return false
-        if (spell.resolution == DartVolley) return true
+        if (spell.resolution is DartVolley) return true
         if (target !in enemies || !validEnemies(sheet, frame, enemies)) return false
-        return spell.resolution != DamageReaction || commoner(frame, target)
+        return spell.resolution !is DamageReaction || commoner(frame, target)
     }
 
-    /** Identifies targets without form or creature profiles, the supported defender shape for [HellishRebuke]. */
+    /** Identifies targets without form or creature profiles, the supported defender shape for [CampaignDamageReaction]. */
     fun commoner(frame: CampaignBattleFrame, target: ActorId): Boolean {
         val recipient = frame.state.fighters.getValue(target)
         return recipient.form == null && recipient.creature == null

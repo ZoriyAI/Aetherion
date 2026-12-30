@@ -41,4 +41,26 @@ internal class LocalOpeningAnchorsStoryTest : ResidentRolesRequestFixture() {
         marked.putObject("editingDraft")
         assertFalse("OPENING_ANCHOR_MISSING" in instruction(request(StoryRole.ARCHITECT, marked)))
     }
+
+    @Test
+    fun focusedAnchorRepairRetainsFullResponseShapeAndConstrainsUnaffectedFields() {
+        val baseline = json.readTree("""{"sceneResidents":true,"residentRoles":true,"openingAnchors":["stone arches"]}""")
+        val marked = baseline.deepCopy<com.fasterxml.jackson.databind.node.ObjectNode>().apply {
+            put("validationError", "OPENING_ANCHOR_MISSING")
+            set<JsonNode>(
+                "openingAnchorRepair",
+                json.readTree(
+                    """{"missingAnchors":["stone arches"],"draft":{"place":"Quay","opening":"Morning","person":"Lina","need":"Repair a boat"}}""",
+                ),
+            )
+        }
+        val captured = request(StoryRole.ARCHITECT, marked)
+        assertEquals(schema(request(StoryRole.ARCHITECT, baseline)).path("required"), schema(captured).path("required"))
+        assertEquals(listOf("Lina"), schema(captured).at("/properties/person/enum").map { it.asText() })
+        assertEquals(listOf("Repair a boat"), schema(captured).at("/properties/need/enum").map { it.asText() })
+        assertFalse(schema(captured).at("/properties/place").has("enum"))
+        assertFalse(schema(captured).at("/properties/opening").has("enum"))
+        assertTrue("openingAnchorRepair" in instruction(captured))
+        assertEquals(marked, json.readTree(captured.at("/messages/1/content").asText()))
+    }
 }

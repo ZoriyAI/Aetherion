@@ -22,13 +22,13 @@ internal class SkippedCantripTurnTest : DeathSaveMovementFixture() {
         val roster = frame.state.copy(fighters = frame.state.fighters + (source to fighter(source)))
         val started = order.startTurn(roster, profile.npcSpeed.toDouble())
         val affected = started
-            .applySpellRider(sheet.hero, profile.npc, SpellRider.RAY_OF_FROST)
-            .applySpellRider(profile.npc, sheet.hero, SpellRider.SHOCKING_GRASP)
-            .applySpellRider(profile.npc, source, SpellRider.RAY_OF_FROST)
-            .applySpellRider(sheet.hero, profile.npc, SpellRider.SHOCKING_GRASP)
+            .applySpellRider(sheet.hero, profile.npc, SpellRider.SLOW_10)
+            .applySpellRider(profile.npc, sheet.hero, SpellRider.NO_OPPORTUNITY)
+            .applySpellRider(profile.npc, source, SpellRider.SLOW_10)
+            .applySpellRider(sheet.hero, profile.npc, SpellRider.NO_OPPORTUNITY)
         val retained = affected.spellRiders.filterTo(mutableSetOf()) {
-            (it.rider == SpellRider.RAY_OF_FROST && it.source == profile.npc) ||
-                (it.rider == SpellRider.SHOCKING_GRASP && it.target == profile.npc)
+            (it.rider == SpellRider.SLOW_10 && it.source == profile.npc) ||
+                (it.rider == SpellRider.NO_OPPORTUNITY && it.target == profile.npc)
         }
         assertEquals(4, affected.spellRiders.size)
         assertEquals(2, retained.size)

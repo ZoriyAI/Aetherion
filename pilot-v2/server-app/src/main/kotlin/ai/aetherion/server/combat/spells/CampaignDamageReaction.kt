@@ -11,25 +11,25 @@ import ai.aetherion.rules.Effect
 import ai.aetherion.rules.Resource
 import ai.aetherion.rules.Trigger
 
-/** Pending reaction identity and triggering damage, revalidated against [HellishRebuke.offer] before payment. */
+/** Pending reaction identity and triggering damage, revalidated against [CampaignDamageReaction.offer] before payment. */
 internal data class RebukeOffer(val caster: ActorId, val attacker: ActorId, val damage: Int, val dc: Int)
 
 /** Applied reaction outcome retained on the battle frame for projection; [damage] is the actual damage taken. */
 internal data class RebukeResult(val target: ActorId, val dc: Int, val success: Boolean, val automaticFailure: Boolean, val damage: Int)
 
 /**
- * Orchestrates the reaction to the actual damaging NPC supplied by the caller.
- * [CampaignCastingTargets] validates the target; engine effects spend the reaction and pact slot, then resolve save and health.
+ * Resolves one known [DamageReaction] profile against the actual damaging NPC supplied by the caller.
+ * [CampaignCastingTargets] validates the target; engine effects spend the declared action resource and pact slot, then resolve save and health.
  */
-internal class HellishRebuke(catalog: CatalogRepository) {
+internal class CampaignDamageReaction(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
 
     /** Offers a known, admitted and affordable spell only when battle ordering and target facts permit resolution. */
     fun offer(sheet: CharacterSheet, frame: CampaignBattleFrame, attacker: ActorId, damage: Int): RebukeOffer? {
-        val spell = CampaignSpell.HELLISH_REBUKE
+        val spell = candidate(sheet) ?: return null
         if (damage <= 0 || attacker == sheet.hero || spell !in sheet.spells || !headers.admitted(spell, sheet.basis)) return null
-        if (!frameReady(frame) || !casterReady(sheet, frame)) return null
+        if (!frameReady(frame) || !casterReady(spell, sheet, frame)) return null
         if (!targets.available(spell, sheet, frame, attacker, setOf(attacker))) return null
         return RebukeOffer(sheet.hero, attacker, damage, sheet.castingRoll().saveDc.value)
     }
@@ -41,21 +41,21 @@ internal class HellishRebuke(catalog: CatalogRepository) {
         frame.state.version <= Long.MAX_VALUE - 4 &&
         frame.order.entries.map { it.actor }.toSet() == frame.state.fighters.keys
 
-    private fun casterReady(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
+    private fun casterReady(spell: CampaignSpell, sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
         val caster = frame.state.fighters[sheet.hero] ?: return false
         return !caster.unableToAct &&
             !caster.death.dead &&
             caster.form == null &&
             caster.creature == null &&
             !sheet.armorProfile.untrainedArmor &&
-            canPay(sheet, frame)
+            canPay(spell, sheet, frame)
     }
 
-    private fun canPay(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
+    private fun canPay(spell: CampaignSpell, sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean {
         val caster = frame.state.fighters.getValue(sheet.hero)
-        val circle = pactCircle(sheet)
-        if (caster.actor.slots.size != 1) return false
-        return (caster.resources[Resource(CampaignSpell.HELLISH_REBUKE.cost.pool)]?.left ?: 0) > 0 &&
+        val circle = pactCircle(sheet) ?: return false
+        if (caster.actor.slots.size != 1 || circle < spell.cost.circle) return false
+        return (caster.resources[Resource(spell.cost.pool)]?.left ?: 0) > 0 &&
             frame.canSpendSlot(sheet.hero, circle)
     }
 
@@ -66,17 +66,19 @@ internal class HellishRebuke(catalog: CatalogRepository) {
         val clean = frame.copy(rebuke = null, rebukeResult = null)
         if (!accept) return clean
         require(offer(sheet, clean, pending.attacker, pending.damage) == pending)
+        val spell = requireNotNull(candidate(sheet))
+        val effect = spell.resolution as DamageReaction
         val trigger = Trigger(sheet.hero, pending.attacker, TurnId("battle-${frame.order.round}-${frame.order.index}"))
         val payer = trigger.copy(target = sheet.hero)
         val state = clean.state.copy(test = null, impact = null, sight = null)
-        val reaction = combat.apply(state, payer, Effect.SpendResource(Resource(CampaignSpell.HELLISH_REBUKE.cost.pool)))
-        val circle = pactCircle(sheet)
+        val reaction = combat.apply(state, payer, Effect.SpendResource(Resource(spell.cost.pool)))
+        val circle = requireNotNull(pactCircle(sheet))
         val paid = combat.apply(reaction, payer, Effect.CastWithSlot(SpellCircle(circle)))
         val path = requireNotNull(paid.lines[sheet.hero to pending.attacker])
-        val check = Effect.SavingThrow(targets.commonerDex + path.defenseBonus, DifficultyClass(pending.dc), DamageReaction.ability)
+        val check = Effect.SavingThrow(targets.commonerDex + path.defenseBonus, DifficultyClass(pending.dc), effect.ability)
         val saved = combat.apply(paid, trigger, check)
         val save = requireNotNull(saved.test)
-        val strike = DamageReaction.strike(SpellCircle(circle))
+        val strike = effect.strike(SpellCircle(circle))
         val result = combat.apply(saved, trigger, Effect.DealDamage(strike, result = DamageBasis.SAVE_FOR_HALF))
         val taken = requireNotNull(result.impact).taken
         return clean.copy(
@@ -89,6 +91,9 @@ internal class HellishRebuke(catalog: CatalogRepository) {
         )
     }
 
-    /** A Warlock has one slot level: accepting this reaction explicitly spends that pact slot. */
-    private fun pactCircle(sheet: CharacterSheet): Int = CharacterLevelSlots.forSheet(sheet).single().circle
+    /** Refuses an ambiguous reaction choice; catalog order never chooses a spell on the player's behalf. */
+    private fun candidate(sheet: CharacterSheet): CampaignSpell? = sheet.spells.filter { it.resolution is DamageReaction }.singleOrNull()
+
+    /** The supported pact caster has one slot level: accepting this reaction explicitly spends that pact slot. */
+    private fun pactCircle(sheet: CharacterSheet): Int? = CharacterLevelSlots.forSheet(sheet).singleOrNull()?.circle
 }

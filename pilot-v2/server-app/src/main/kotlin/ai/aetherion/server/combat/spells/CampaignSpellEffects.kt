@@ -23,8 +23,8 @@ internal class CampaignSpellEffects(private val targets: CampaignCastingTargets)
         is Healing -> heal(sheet, frame, trigger, combat, effect, circle)
         is SpellAttack -> attackSpell(spell, sheet, frame, trigger, enemies, combat, effect)
         is SaveForNone -> saveForNone(sheet, frame, trigger, combat, effect)
-        DartVolley -> error("Magic Missile requires a slot and dart allocation")
-        DamageReaction -> error("Hellish Rebuke requires a damage reaction")
+        is DartVolley -> error("Volley requires a slot and dart allocation")
+        is DamageReaction -> error("Retaliation requires a damage reaction")
     }
 
     private fun heal(

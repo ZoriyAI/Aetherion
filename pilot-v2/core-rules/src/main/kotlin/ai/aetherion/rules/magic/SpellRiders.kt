@@ -4,13 +4,13 @@ import ai.aetherion.domain.ActorId
 
 /** Hit riders from SRD 5.2.1 pp157,162; spell admission, payment, rolls and damage belong to the caller. */
 enum class SpellRider {
-    RAY_OF_FROST,
-    SHOCKING_GRASP,
+    SLOW_10,
+    NO_OPPORTUNITY,
 }
 
 private fun SpellRider.clockActor(source: ActorId, target: ActorId): ActorId = when (this) {
-    SpellRider.RAY_OF_FROST -> source
-    SpellRider.SHOCKING_GRASP -> target
+    SpellRider.SLOW_10 -> source
+    SpellRider.NO_OPPORTUNITY -> target
 }
 
 /**
@@ -39,23 +39,23 @@ fun CombatState.applySpellRider(source: ActorId, target: ActorId, rider: SpellRi
     val effect = TimedSpellRider(source, target, rider, expires)
     val previous = spellRiders.filterNot { it.source == source && it.target == target && it.rider == rider }.toSet()
     val next = copy(spellRiders = previous + effect)
-    val reduction = if (rider == SpellRider.RAY_OF_FROST && !hasFrost(target)) FROST_FEET else 0.0
+    val reduction = if (rider == SpellRider.SLOW_10 && !hasSpellSlow(target)) SLOW_FEET else 0.0
     return next.reconcileSpeedReduction(this, target, reduction)
 }
 
 /**
  * Resource/incapacity and spell-rider admission for an Opportunity Attack; reach, sight and target checks remain in [MeleeOption].
- * Ordinary reactions deliberately use [Combatant.canReact] instead, preserving SRD 2024 Shocking Grasp's narrower restriction.
+ * Ordinary reactions deliberately use [Combatant.canReact] instead, preserving the narrower opportunity restriction.
  */
 fun CombatState.canMakeOpportunityAttack(actor: ActorId): Boolean {
     val unit = fighters.getValue(actor)
-    return unit.canReact() && spellRiders.none { it.target == actor && it.rider == SpellRider.SHOCKING_GRASP }
+    return unit.canReact() && spellRiders.none { it.target == actor && it.rider == SpellRider.NO_OPPORTUNITY }
 }
 
 /** Spell-only Speed adjustment, composed with mastery and conditions by [walkingSpeed]. */
 internal fun CombatState.spellAdjustedSpeed(actor: ActorId, speed: Double): Double =
-    (speed - if (hasFrost(actor)) FROST_FEET else 0.0).coerceAtLeast(0.0)
+    (speed - if (hasSpellSlow(actor)) SLOW_FEET else 0.0).coerceAtLeast(0.0)
 
-private fun CombatState.hasFrost(actor: ActorId) = spellRiders.any { it.target == actor && it.rider == SpellRider.RAY_OF_FROST }
+private fun CombatState.hasSpellSlow(actor: ActorId) = spellRiders.any { it.target == actor && it.rider == SpellRider.SLOW_10 }
 
-private const val FROST_FEET = 10.0
+private const val SLOW_FEET = 10.0

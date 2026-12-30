@@ -38,7 +38,7 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
 
     @Test
     fun healingHeaderAdmissionRejectsEveryUnreviewedMechanicalFieldAndMissingRecord() {
-        val row = requireNotNull(catalog.findRecord(BlueprintId(CampaignSpell.HEALING_WORD.id)))
+        val row = requireNotNull(catalog.findRecord(BlueprintId(CampaignSpell.valueOf("HEALING_WORD").id)))
         val facts = requireNotNull(row.facts.spell)
         val invalid = listOf(
             row.copy(id = BlueprintId("spell:cure-wounds")),
@@ -57,7 +57,7 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
 
     @Test
     fun cantripHeaderAndAbsentComponentsCannotAdmitExecutionOrSpendResources() {
-        val spell = CampaignSpell.FIRE_BOLT
+        val spell = CampaignSpell.valueOf("FIRE_BOLT")
         val row = requireNotNull(catalog.findRecord(BlueprintId(spell.id)))
         val facts = requireNotNull(row.facts.spell)
         val sheet = caster(ClassBasis.WIZARD, spell)
@@ -79,11 +79,11 @@ internal class CampaignCastingCatalogTest : CampaignCastingFixtureTest() {
     @Test
     fun newlyAdmittedCantripsRejectClassDriftWrongDistanceAndSilentOrUnreviewedVersions() {
         val options = mapOf(
-            CampaignSpell.ELDRITCH_BLAST to ClassBasis.WARLOCK,
-            CampaignSpell.POISON_SPRAY to ClassBasis.DRUID,
-            CampaignSpell.SACRED_FLAME to ClassBasis.CLERIC,
-            CampaignSpell.RAY_OF_FROST to ClassBasis.WIZARD,
-            CampaignSpell.SHOCKING_GRASP to ClassBasis.SORCERER,
+            CampaignSpell.valueOf("ELDRITCH_BLAST") to ClassBasis.WARLOCK,
+            CampaignSpell.valueOf("POISON_SPRAY") to ClassBasis.DRUID,
+            CampaignSpell.valueOf("SACRED_FLAME") to ClassBasis.CLERIC,
+            CampaignSpell.valueOf("RAY_OF_FROST") to ClassBasis.WIZARD,
+            CampaignSpell.valueOf("SHOCKING_GRASP") to ClassBasis.SORCERER,
         )
         for ((spell, basis) in options) {
             val row = requireNotNull(catalog.findRecord(BlueprintId(spell.id)))

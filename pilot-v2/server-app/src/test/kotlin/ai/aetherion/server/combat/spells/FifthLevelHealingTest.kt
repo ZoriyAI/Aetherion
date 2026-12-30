@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 internal class FifthLevelHealingTest : CampaignCastingFixtureTest() {
     @Test
     fun bothHealingSpellsUseOnlyTheExplicitThirdCircleAndTheirOwnActionPool() {
-        val sheet = fifthCaster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD, preparedCure = true)
+        val sheet = fifthCaster(ClassBasis.CLERIC, CampaignSpell.valueOf("HEALING_WORD"), preparedCure = true)
         val profile = CampaignBattleProfile(catalog)
         val actions = PartyBattleActions(mapOf(sheet.hero to sheet), mapOf(sheet.hero to 30), profile, engine)
         for ((key, sides, pool) in listOf(
@@ -36,20 +36,20 @@ internal class FifthLevelHealingTest : CampaignCastingFixtureTest() {
 
     @Test
     fun exhaustedFirstCircleDoesNotAutoUpcastAndInvalidCircleNeverSpendsOrRolls() {
-        val sheet = fifthCaster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD, preparedCure = true)
+        val sheet = fifthCaster(ClassBasis.CLERIC, CampaignSpell.valueOf("HEALING_WORD"), preparedCure = true)
         val profile = CampaignBattleProfile(catalog)
         val fresh = thirdFrame(sheet)
         val hero = fresh.state.fighters.getValue(sheet.hero)
         val slots = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = SlotCount(4)) else it }
         val before = fresh.withUnit(hero.copy(actor = hero.actor.withMagic(slots = slots)))
-        assertFalse(casting.available(CampaignSpell.HEALING_WORD, sheet, before, target, enemies))
+        assertFalse(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies))
         assertFalse(profile.cure.available(sheet, before, target))
-        assertTrue(casting.available(CampaignSpell.HEALING_WORD, sheet, before, target, enemies, 3))
+        assertTrue(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies, 3))
         assertTrue(profile.cure.available(sheet, before, target, 3))
-        assertFalse(casting.available(CampaignSpell.HEALING_WORD, sheet, before, target, enemies, 4))
+        assertFalse(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies, 4))
         assertFalse(profile.cure.available(sheet, before, target, 4))
         assertThrows(IllegalArgumentException::class.java) {
-            casting.perform(CampaignSpell.HEALING_WORD, sheet, before, target, enemies, engine)
+            casting.perform(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies, engine)
         }
         assertThrows(IllegalArgumentException::class.java) { profile.cure.perform(sheet, before, engine, target) }
         assertTrue(thrown.isEmpty())

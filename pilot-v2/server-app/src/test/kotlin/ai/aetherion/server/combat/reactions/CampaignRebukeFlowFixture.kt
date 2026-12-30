@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 
 internal abstract class CampaignRebukeFlowFixture : CombatFixture() {
-    protected val spell = CampaignSpell.HELLISH_REBUKE
+    protected val spell = CampaignSpell.valueOf("HELLISH_REBUKE")
     protected val npc = ActorId("npc")
     protected val firstNpc = ActorId(ResidentKey.OPENING.instance)
     protected val secondNpc = ActorId(ResidentKey.SECOND.instance)

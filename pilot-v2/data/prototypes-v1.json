@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "libraryVersion": 1,
+  "resource": "prototypes-v1.sqlite",
+  "sha256": "b8082206cd275d4453838501a804ad59c5923633916db7a3fca6d7a0bcdeb052",
+  "bytes": 180224,
+  "generatorSqliteVersion": "3.46.1",
+  "source": {
+    "resource": "catalog-v2.sqlite",
+    "sha256": "69e104f9f8264f0a986e0ac8a66eccc3c8765649ab70c48667eead4974f6c30b"
+  },
+  "rules": {
+    "code": "SRD",
+    "edition": "5.2.1"
+  },
+  "counts": {
+    "casting": 4,
+    "casting_component": 7,
+    "class": 8,
+    "component": 2,
+    "damage": 6,
+    "dice": 7,
+    "effect": 10,
+    "family": 5,
+    "mode": 2,
+    "reach": 4,
+    "reference": 10,
+    "rider": 2,
+    "rules_reference": 1,
+    "save": 1,
+    "school": 3,
+    "source": 1,
+    "spell": 10,
+    "spell_class": 23,
+    "timing": 3,
+    "upgrade": 2
+  }
+}

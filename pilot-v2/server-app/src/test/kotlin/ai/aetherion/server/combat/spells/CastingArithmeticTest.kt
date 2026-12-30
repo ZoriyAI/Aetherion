@@ -9,12 +9,12 @@ internal class CastingArithmeticTest : CampaignCastingFixtureTest() {
     @Test
     fun admittedClassesSelectTheirOwnCastingAbilityAndAddTrainingOnlyToAttackAndDc() {
         val cases = listOf(
-            Triple(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT, listOf(2, 4, 12)),
-            Triple(ClassBasis.CLERIC, CampaignSpell.SACRED_FLAME, listOf(4, 6, 14)),
-            Triple(ClassBasis.DRUID, CampaignSpell.POISON_SPRAY, listOf(4, 6, 14)),
-            Triple(ClassBasis.BARD, CampaignSpell.HEALING_WORD, listOf(3, 5, 13)),
-            Triple(ClassBasis.SORCERER, CampaignSpell.FIRE_BOLT, listOf(3, 5, 13)),
-            Triple(ClassBasis.WARLOCK, CampaignSpell.ELDRITCH_BLAST, listOf(3, 5, 13)),
+            Triple(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"), listOf(2, 4, 12)),
+            Triple(ClassBasis.CLERIC, CampaignSpell.valueOf("SACRED_FLAME"), listOf(4, 6, 14)),
+            Triple(ClassBasis.DRUID, CampaignSpell.valueOf("POISON_SPRAY"), listOf(4, 6, 14)),
+            Triple(ClassBasis.BARD, CampaignSpell.valueOf("HEALING_WORD"), listOf(3, 5, 13)),
+            Triple(ClassBasis.SORCERER, CampaignSpell.valueOf("FIRE_BOLT"), listOf(3, 5, 13)),
+            Triple(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"), listOf(3, 5, 13)),
         )
         val admitted = ClassBasis.entries.filter { it.targetedTradition() != null }
         assertEquals(cases.map { it.first }.toSet(), admitted.toSet())
@@ -29,9 +29,9 @@ internal class CastingArithmeticTest : CampaignCastingFixtureTest() {
     @Test
     fun rangedSpellsAcrossAllThreeAbilitiesHitExactlyAtArmorClass() {
         for ((basis, spell, armor) in listOf(
-            Triple(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT, 14),
-            Triple(ClassBasis.SORCERER, CampaignSpell.FIRE_BOLT, 15),
-            Triple(ClassBasis.DRUID, CampaignSpell.POISON_SPRAY, 16),
+            Triple(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"), 14),
+            Triple(ClassBasis.SORCERER, CampaignSpell.valueOf("FIRE_BOLT"), 15),
+            Triple(ClassBasis.DRUID, CampaignSpell.valueOf("POISON_SPRAY"), 16),
         )) {
             val sheet = caster(basis, spell)
             val exact = atDistance(30.0).copy(ac = ArmorClass(armor))
@@ -57,10 +57,10 @@ internal class CastingArithmeticTest : CampaignCastingFixtureTest() {
     @Test
     fun wisdomHealingAddsFourWithoutProficiencyOrMaximumHpClamping() {
         for (basis in listOf(ClassBasis.CLERIC, ClassBasis.DRUID)) {
-            val sheet = caster(basis, CampaignSpell.HEALING_WORD)
+            val sheet = caster(basis, CampaignSpell.valueOf("HEALING_WORD"))
             faces.addAll(listOf(2, 3))
             val result = casting.perform(
-                CampaignSpell.HEALING_WORD,
+                CampaignSpell.valueOf("HEALING_WORD"),
                 sheet,
                 frame(sheet, fighter(target, 10)),
                 target,

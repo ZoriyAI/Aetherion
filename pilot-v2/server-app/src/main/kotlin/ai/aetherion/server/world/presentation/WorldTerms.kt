@@ -22,7 +22,7 @@ internal object WorldTermKeys {
     )
     val allowed: Set<String> = (
         ClassBasis.entries.map { "class${it.name}" } + Skill.entries.map { it.name } +
-            CampaignSpell.entries.map { it.id } + "spell:cure-wounds" + CharacterSheetBackground.entries.map { it.name } +
+            CampaignSpell.entries.map { it.id } + CampaignSpell.touchHealing.id + CharacterSheetBackground.entries.map { it.name } +
             ClassBasis.entries.flatMap(::featureKeys) + WorldActionAppearance.entries.map { it.name } + weapons.map { "weapon:$it" } +
             HeroArmor.entries.map { if (it == HeroArmor.SHIELD) "shield" else it.name }
         ).toSet()

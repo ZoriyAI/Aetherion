@@ -16,17 +16,20 @@ import org.junit.jupiter.api.Test
 internal class CampaignCantripRiderTest : CampaignCastingFixtureTest() {
     @Test
     fun elementalImmunityDoesNotCancelEitherHitRider() {
-        val cases = mapOf(CampaignSpell.RAY_OF_FROST to DamageType.COLD, CampaignSpell.SHOCKING_GRASP to DamageType.LIGHTNING)
+        val cases = mapOf(
+            CampaignSpell.valueOf("RAY_OF_FROST") to DamageType.COLD,
+            CampaignSpell.valueOf("SHOCKING_GRASP") to DamageType.LIGHTNING,
+        )
         for ((spell, type) in cases) {
             val sheet = caster(ClassBasis.WIZARD, spell)
-            val victim = atDistance(if (spell == CampaignSpell.RAY_OF_FROST) 30.0 else 5.0)
+            val victim = atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0)
                 .copy(modifiers = mapOf(ModifierId("element-immunity") to Modifier.Immune(type)))
             faces.addAll(listOf(15, 4))
             val result = casting.perform(spell, sheet, frame(sheet, victim), target, enemies, engine)
             assertEquals(true, result.hit)
             assertEquals(0, result.damage)
             assertEquals(30, result.state.fighters.getValue(target).actor.hp.value)
-            if (spell == CampaignSpell.RAY_OF_FROST) {
+            if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) {
                 assertEquals(20.0, result.state.walkingSpeed(target, 30.0))
             } else {
                 assertFalse(result.state.canMakeOpportunityAttack(target))
@@ -37,9 +40,9 @@ internal class CampaignCantripRiderTest : CampaignCastingFixtureTest() {
 
     @Test
     fun fifthLevelCriticalDoublesTheTwoDamageDiceWithoutAddingAbilityOrSlotCost() {
-        for (spell in listOf(CampaignSpell.RAY_OF_FROST, CampaignSpell.SHOCKING_GRASP)) {
+        for (spell in listOf(CampaignSpell.valueOf("RAY_OF_FROST"), CampaignSpell.valueOf("SHOCKING_GRASP"))) {
             val sheet = fifthCaster(ClassBasis.WIZARD, spell)
-            val before = thirdFrame(sheet).withUnit(atDistance(if (spell == CampaignSpell.RAY_OF_FROST) 30.0 else 5.0))
+            val before = thirdFrame(sheet).withUnit(atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0))
             faces.addAll(listOf(20, 1, 2, 3, 4))
             val result = casting.perform(spell, sheet, before, target, enemies, engine)
             assertEquals(true, result.hit)
@@ -52,7 +55,7 @@ internal class CampaignCantripRiderTest : CampaignCastingFixtureTest() {
 
     @Test
     fun rayOfFrostSlowSurvivesVictimsTurnAndEndsAtStartOfCastersNextTurn() {
-        val spell = CampaignSpell.RAY_OF_FROST
+        val spell = CampaignSpell.valueOf("RAY_OF_FROST")
         val sheet = caster(ClassBasis.WIZARD, spell)
         val initial = frame(sheet, atDistance(60.0))
         val before = initial.copy(state = initial.order.startTurn(initial.state, 30.0))
@@ -72,7 +75,7 @@ internal class CampaignCantripRiderTest : CampaignCastingFixtureTest() {
 
     @Test
     fun shockingGraspBlocksOnlyOpportunityAttacksAndExpiresAtStartOfTargetsNextTurn() {
-        val spell = CampaignSpell.SHOCKING_GRASP
+        val spell = CampaignSpell.valueOf("SHOCKING_GRASP")
         val sheet = caster(ClassBasis.WIZARD, spell)
         val initial = frame(sheet, atDistance(5.0))
         val before = initial.copy(state = initial.order.startTurn(initial.state, 30.0))

@@ -115,24 +115,24 @@ internal class CampaignCantripSessionTest : CampaignCantripFixture() {
 
     @Test
     fun eldritchBlastPersistsItsAdjacentAttackAndNeverRollsOrSpendsTwice() {
-        start(ClassBasis.WARLOCK, CampaignSpell.ELDRITCH_BLAST)
-        val result = assertReplay(CampaignSpell.ELDRITCH_BLAST, listOf(19, 18, 2), listOf(20, 20, 10), 2)
+        start(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
+        val result = assertReplay(CampaignSpell.valueOf("ELDRITCH_BLAST"), listOf(19, 18, 2), listOf(20, 20, 10), 2)
         assertEquals(true, battleView(result)["hit"])
         assertFalse(battleView(result).containsKey("spellSave"))
     }
 
     @Test
     fun poisonSprayPersistsItsD12AttackAndNeverRollsOrSpendsTwice() {
-        start(ClassBasis.WIZARD, CampaignSpell.POISON_SPRAY)
-        val result = assertReplay(CampaignSpell.POISON_SPRAY, listOf(19, 18, 2), listOf(20, 20, 12), 2)
+        start(ClassBasis.WIZARD, CampaignSpell.valueOf("POISON_SPRAY"))
+        val result = assertReplay(CampaignSpell.valueOf("POISON_SPRAY"), listOf(19, 18, 2), listOf(20, 20, 12), 2)
         assertEquals(true, battleView(result)["hit"])
         assertFalse(battleView(result).containsKey("spellSave"))
     }
 
     @Test
     fun sacredFlamePersistsTargetDexterityFailureAgainstWisdomDcAndNeverRollsTwice() {
-        start(ClassBasis.CLERIC, CampaignSpell.SACRED_FLAME)
-        val result = assertReplay(CampaignSpell.SACRED_FLAME, listOf(12, 2), listOf(20, 8), 2)
+        start(ClassBasis.CLERIC, CampaignSpell.valueOf("SACRED_FLAME"))
+        val result = assertReplay(CampaignSpell.valueOf("SACRED_FLAME"), listOf(12, 2), listOf(20, 8), 2)
         assertNull(battleView(result)["hit"])
         assertEquals(save(false), battleView(result)["spellSave"])
         val members = battleView(result)["members"] as List<*>
@@ -141,9 +141,9 @@ internal class CampaignCantripSessionTest : CampaignCantripFixture() {
 
     @Test
     fun successfulSacredFlameSaveTakesNoDamageAndTheNextOrderClearsItsProjection() {
-        start(ClassBasis.CLERIC, CampaignSpell.SACRED_FLAME)
+        start(ClassBasis.CLERIC, CampaignSpell.valueOf("SACRED_FLAME"))
         val before = saved()
-        val result = assertReplay(CampaignSpell.SACRED_FLAME, listOf(13), listOf(20), 0)
+        val result = assertReplay(CampaignSpell.valueOf("SACRED_FLAME"), listOf(13), listOf(20), 0)
         assertEquals(save(true), battleView(result)["spellSave"])
         assertNull(battleView(result)["hit"])
         assertEquals(before.residents.memories, saved().residents.memories)
@@ -184,7 +184,7 @@ internal class CampaignCantripGuardSessionTest : CampaignCantripFixture() {
 
     @Test
     fun cancelledEncounterAndDeclinedCantripProposalPreserveAllResourcesAndJournal() {
-        select(ClassBasis.WARLOCK, CampaignSpell.ELDRITCH_BLAST)
+        select(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
         val actor = saved().actor()
         say("Вызываю Дину на поединок")
         send(CampaignVerb.CANCEL)
@@ -207,7 +207,7 @@ internal class CampaignCantripGuardSessionTest : CampaignCantripFixture() {
 
     @Test
     fun staleSpoofedUnselectedAndAlteredReplayCommandsAreRejectedBeforeAnyRollOrSpend() {
-        start(ClassBasis.CLERIC, CampaignSpell.SACRED_FLAME)
+        start(ClassBasis.CLERIC, CampaignSpell.valueOf("SACRED_FLAME"))
         val valid = cmd(CampaignVerb.BATTLE, mapOf("order" to "SACRED_FLAME:$target"))
         val before = saved()
         assertThrows(StorageFailure.Conflict::class.java) { run(valid.copy(expected = revision - 1)) }

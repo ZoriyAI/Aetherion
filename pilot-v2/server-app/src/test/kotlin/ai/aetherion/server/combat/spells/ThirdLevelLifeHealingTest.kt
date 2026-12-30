@@ -14,10 +14,10 @@ internal class ThirdLevelLifeHealingTest : CampaignCastingFixtureTest() {
     }
 
     private fun checkWord(basis: ClassBasis, healed: Int) {
-        val sheet = thirdCaster(basis, CampaignSpell.HEALING_WORD)
+        val sheet = thirdCaster(basis, CampaignSpell.valueOf("HEALING_WORD"))
         val before = thirdFrame(sheet).withUnit(fighter(target, 1))
         faces.addAll(listOf(1, 2))
-        val after = casting.perform(CampaignSpell.HEALING_WORD, sheet, before, target, enemies, engine)
+        val after = casting.perform(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, target, enemies, engine)
         assertEquals(healed, after.healed)
         assertEquals(1 + healed, after.state.fighters.getValue(target).actor.hp.value)
         val caster = after.state.fighters.getValue(sheet.hero)
@@ -28,7 +28,7 @@ internal class ThirdLevelLifeHealingTest : CampaignCastingFixtureTest() {
 
     @Test
     fun campaignCureWoundsAppliesLifeBonusToSelfAndAnotherCreatureAndClampsAtMaximum() {
-        val sheet = thirdCaster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD, preparedCure = true)
+        val sheet = thirdCaster(ClassBasis.CLERIC, CampaignSpell.valueOf("HEALING_WORD"), preparedCure = true)
         val before = thirdFrame(sheet).withUnit(fighter(target, 1))
         val cure = CampaignBattleCure(catalog)
         faces.addAll(listOf(3, 4))

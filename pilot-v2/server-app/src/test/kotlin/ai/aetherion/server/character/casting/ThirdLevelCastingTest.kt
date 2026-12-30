@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
     @Test
     fun confirmedWarlockRebukeSpendsTheOnlyPactCircleAndDealsThreeD10() {
-        val sheet = thirdCaster(ClassBasis.WARLOCK, CampaignSpell.HELLISH_REBUKE)
+        val sheet = thirdCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("HELLISH_REBUKE"))
         val before = thirdFrame(sheet).let { it.copy(order = it.order.advance()) }
         val offer = requireNotNull(casting.rebuke.offer(sheet, before, target, 4))
         faces.addAll(listOf(1, 9, 6, 5))
@@ -35,7 +35,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
 
     @Test
     fun declinedOrStalePactReactionDoesNotConsumeAnythingOrRoll() {
-        val sheet = thirdCaster(ClassBasis.WARLOCK, CampaignSpell.HELLISH_REBUKE)
+        val sheet = thirdCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("HELLISH_REBUKE"))
         val before = thirdFrame(sheet)
         val offer = requireNotNull(casting.rebuke.offer(sheet, before, target, 4))
         val declined = casting.rebuke.resolve(sheet, before.copy(rebuke = offer), engine, false)
@@ -52,7 +52,7 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
 
     @Test
     fun magicMissileUsesOnlyTheExplicitlySelectedSlotAndRejectsSpentCircleWithoutUpcasting() {
-        val sheet = thirdCaster(ClassBasis.WIZARD, CampaignSpell.MAGIC_MISSILE)
+        val sheet = thirdCaster(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val before = thirdFrame(sheet)
         val key = "MAGIC_MISSILE:2:second,second,second,second"
         assertTrue(key in casting.missiles.orders(sheet, before, enemies))
@@ -75,15 +75,15 @@ internal class ThirdLevelCastingTest : CampaignCastingFixtureTest() {
 
     @Test
     fun healingWordNeverSubstitutesASecondCircleWhenTheFirstIsSpent() {
-        val sheet = thirdCaster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD)
+        val sheet = thirdCaster(ClassBasis.CLERIC, CampaignSpell.valueOf("HEALING_WORD"))
         val before = thirdFrame(sheet)
-        assertTrue(casting.available(CampaignSpell.HEALING_WORD, sheet, before, sheet.hero, enemies, 2))
+        assertTrue(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, before, sheet.hero, enemies, 2))
         val hero = before.state.fighters.getValue(sheet.hero)
         val spentFirst = hero.actor.slots.map { if (it.circle.value == 1) it.copy(used = it.max) else it }
         val exhausted = before.withUnit(hero.copy(actor = hero.actor.withMagic(slots = spentFirst)))
-        assertFalse(casting.available(CampaignSpell.HEALING_WORD, sheet, exhausted, sheet.hero, enemies))
+        assertFalse(casting.available(CampaignSpell.valueOf("HEALING_WORD"), sheet, exhausted, sheet.hero, enemies))
         assertThrows(IllegalArgumentException::class.java) {
-            casting.perform(CampaignSpell.HEALING_WORD, sheet, exhausted, sheet.hero, enemies, engine)
+            casting.perform(CampaignSpell.valueOf("HEALING_WORD"), sheet, exhausted, sheet.hero, enemies, engine)
         }
         assertTrue(thrown.isEmpty())
     }

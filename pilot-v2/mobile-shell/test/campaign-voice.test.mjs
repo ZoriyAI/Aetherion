@@ -460,3 +460,34 @@ test('voice failures log only the closed diagnostic vocabulary without exception
   assert.ok(messages.every(line=>/^\[(WARN|ERROR|INFO)\] component=[A-Z]+ event=[A-Z_]+$/.test(line)));
   assert.ok(messages.every(line=>!line.includes('PRIVATE')));
 });
+
+
+test('decoded output without ended expires according to duration and fences late events',async()=>{
+  const f=phone();
+  f.host.AudioContext.prototype.decodeAudioData=async()=>({duration:120,numberOfChannels:1,sampleRate:48000,getChannelData:()=>new Float32Array(16)});
+  await f.audio.play({},f.update);
+  assert.equal(f.labels.at(-1),'voicePlaying');
+  assert.deepEqual([...f.timers.values()],[150000]);
+  const source=f.sources[0],lateEnd=source.onended,queuedTimeout=[...f.timers.keys()][0];
+  queuedTimeout();
+  assert.equal(f.labels.at(-1),'voiceOffline');
+  assert.equal(source.stopped,true);assert.equal(source.onended,null);assert.equal(f.timers.size,0);
+  await f.record();const labels=[...f.labels];
+  lateEnd();queuedTimeout();await tick();
+  assert.deepEqual(f.labels,labels);assert.equal(f.requests.length,1);
+  assert.deepEqual([...f.timers.values()],[28000]);f.audio.cancel();
+});
+
+test('cancelling decoded playback clears its watchdog and fences queued expiry and ended',async()=>{
+  const f=phone();
+  await f.audio.play({},f.update);
+  const source=f.sources[0],lateEnd=source.onended,queuedTimeout=[...f.timers.keys()][0];
+  assert.equal(f.timers.size,1);
+  f.audio.cancel();
+  assert.equal(f.timers.size,0);assert.equal(source.stopped,true);assert.equal(source.onended,null);
+  await f.audio.play({},f.update);const labels=[...f.labels];
+  lateEnd();queuedTimeout();await tick();
+  assert.deepEqual(f.labels,labels);assert.equal(f.requests.length,2);
+  assert.equal(f.sources[1].stopped,undefined);assert.equal(f.timers.size,1);
+  f.audio.cancel();assert.equal(f.timers.size,0);
+});

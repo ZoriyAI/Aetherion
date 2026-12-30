@@ -17,11 +17,11 @@ import java.nio.file.Path
 internal class CampaignElementalCantripReplayTest : CampaignCantripFixture() {
     @Test
     fun wizardRayOfFrostReopensItsSlowedTargetAndReplaysItsExactAdjacentAttack() {
-        start(ClassBasis.WIZARD, CampaignSpell.RAY_OF_FROST)
-        val result = assertReplay(CampaignSpell.RAY_OF_FROST, listOf(19, 18, 2), listOf(20, 20, 8), 2)
+        start(ClassBasis.WIZARD, CampaignSpell.valueOf("RAY_OF_FROST"))
+        val result = assertReplay(CampaignSpell.valueOf("RAY_OF_FROST"), listOf(19, 18, 2), listOf(20, 20, 8), 2)
         assertEquals(true, battleView(result)["hit"])
         assertFalse(battleView(result).containsKey("spellSave"))
-        assertEquals(riders(CampaignSpell.RAY_OF_FROST), battleView(result)["spellRiders"])
+        assertEquals(riders(CampaignSpell.valueOf("RAY_OF_FROST")), battleView(result)["spellRiders"])
         val frame = restoredFrame()
         val victim = ActorId(target)
         assertEquals(20.0, frame.state.walkingSpeed(victim, 30.0))
@@ -34,11 +34,11 @@ internal class CampaignElementalCantripReplayTest : CampaignCantripFixture() {
 
     @Test
     fun sorcererShockingGraspReopensOpportunitySuppressionWhileKeepingOtherReactions() {
-        start(ClassBasis.SORCERER, CampaignSpell.SHOCKING_GRASP)
-        val result = assertReplay(CampaignSpell.SHOCKING_GRASP, listOf(19, 2), listOf(20, 8), 2)
+        start(ClassBasis.SORCERER, CampaignSpell.valueOf("SHOCKING_GRASP"))
+        val result = assertReplay(CampaignSpell.valueOf("SHOCKING_GRASP"), listOf(19, 2), listOf(20, 8), 2)
         assertEquals(true, battleView(result)["hit"])
         assertFalse(battleView(result).containsKey("spellSave"))
-        assertEquals(riders(CampaignSpell.SHOCKING_GRASP), battleView(result)["spellRiders"])
+        assertEquals(riders(CampaignSpell.valueOf("SHOCKING_GRASP")), battleView(result)["spellRiders"])
         val frame = restoredFrame()
         val victim = ActorId(target)
         assertFalse(frame.state.canMakeOpportunityAttack(victim))

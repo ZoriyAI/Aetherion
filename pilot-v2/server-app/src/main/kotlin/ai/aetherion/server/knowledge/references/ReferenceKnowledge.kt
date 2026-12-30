@@ -66,5 +66,5 @@ internal fun sheetReferences(view: Map<String, Any?>): Map<BlueprintId, CatalogD
     for (spell in (view["selectedSpells"] as? List<*>).orEmpty()) {
         if (spell is String && CampaignSpell.entries.any { it.id == spell }) put(BlueprintId(spell), CatalogDomain.SPELL)
     }
-    if (view["preparedCureWounds"] == true) put(BlueprintId("spell:cure-wounds"), CatalogDomain.SPELL)
+    if (view["preparedCureWounds"] == true) put(BlueprintId(CampaignSpell.touchHealing.id), CatalogDomain.SPELL)
 }

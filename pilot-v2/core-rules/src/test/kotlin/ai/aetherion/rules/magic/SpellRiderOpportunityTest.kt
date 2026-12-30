@@ -17,7 +17,7 @@ class SpellRiderOpportunityTest {
 
     @Test
     fun `grasp suppresses passage opportunity without consuming the reactor resource`() {
-        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.second, SpellRider.SHOCKING_GRASP)
+        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.second, SpellRider.NO_OPPORTUNITY)
         val progress = PassageEngine(f.engine()).begin(hit, route())
         assertTrue(progress.completed)
         assertEquals(null, progress.waitingFor)
@@ -29,7 +29,7 @@ class SpellRiderOpportunityTest {
 
     @Test
     fun `target next start restores passage opportunity while caster start does not`() {
-        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.second, SpellRider.SHOCKING_GRASP)
+        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.second, SpellRider.NO_OPPORTUNITY)
         val casterStart = f.start(hit, f.first)
         assertTrue(PassageEngine(f.engine()).begin(casterStart, route()).completed)
         val targetStart = f.start(hit, f.second)
@@ -40,7 +40,7 @@ class SpellRiderOpportunityTest {
 
     @Test
     fun `ordinary reaction remains legal and snapshot copies retain grasp until target turn`() {
-        val hit = f.state().applySpellRider(f.first, f.second, SpellRider.SHOCKING_GRASP)
+        val hit = f.state().applySpellRider(f.first, f.second, SpellRider.NO_OPPORTUNITY)
         assertTrue(hit.fighters.getValue(f.second).canReact())
         val trigger = f.trigger(f.first, f.second)
         val opened = f.engine().apply(hit, trigger, Effect.OpenReactionWindow(Effect.RestoreResource(reaction)))
@@ -55,10 +55,10 @@ class SpellRiderOpportunityTest {
         val state = f.state()
         val trigger = f.trigger(f.target, f.second)
         val op = Effect.OpenReactionWindow(Effect.AttackRoll(0, f.clear), againstProvoker = true)
-        val hit = state.applySpellRider(f.first, f.second, SpellRider.SHOCKING_GRASP)
+        val hit = state.applySpellRider(f.first, f.second, SpellRider.NO_OPPORTUNITY)
         assertThrows(IllegalArgumentException::class.java) { f.engine().apply(hit, trigger, op) }
         val opened = f.engine().apply(state, trigger, op)
-        val blocked = opened.applySpellRider(f.first, f.second, SpellRider.SHOCKING_GRASP)
+        val blocked = opened.applySpellRider(f.first, f.second, SpellRider.NO_OPPORTUNITY)
         assertThrows(IllegalArgumentException::class.java) {
             f.engine().respond(blocked, f.second, blocked.version, true)
         }

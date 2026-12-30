@@ -189,6 +189,12 @@ export function audioOperations(host) {
         if (index+1<total) segment(job,headers,index+1);
         else finish(job,'');
       };
+      // Output needs its own deadline: suspended audio contexts may never emit ended.
+      // Size it per decoded segment so long narration keeps its full playback time.
+      const seconds=audio.duration ?? audio.getChannelData(0).length/audio.sampleRate;
+      if (!Number.isFinite(seconds) || seconds<=0) throw Error('VOICE_UNAVAILABLE');
+      const playbackMs=Math.ceil(seconds*1000);
+      deadline(job,playbackMs+Math.max(5000,Math.ceil(playbackMs/4)),'voiceOffline','AUDIO_TIMEOUT');
       source.start();
       if (!notify(job,'voicePlaying')) finish(job,'voiceOffline');
     } catch (e) {

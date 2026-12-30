@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class CampaignRebukeFlowHandoffTest : CampaignPartyFixture() {
-    private val spell = CampaignSpell.HELLISH_REBUKE.id
+    private val spell = CampaignSpell.valueOf("HELLISH_REBUKE").id
 
     private fun prepareTable() {
         val people = group.heroes.map { if (it.seat == "p1") it.copy(basis = ClassBasis.WARLOCK) else it }

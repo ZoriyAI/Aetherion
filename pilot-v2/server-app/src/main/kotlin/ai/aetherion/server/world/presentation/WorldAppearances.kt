@@ -87,7 +87,7 @@ private fun displayedOrder(order: String, weapon: HeldWeapon?): String? {
     val martial = monkOrdersByKey[order.removePrefix("ACCEPT_")]?.let(monkChoices::getValue)
     if (martial != null) return if (martial.weapon) weapon?.id else martial.appearance().name
     return when {
-        order in setOf("CURE", "CURE_SELF") -> "spell:cure-wounds"
+        order in setOf("CURE", "CURE_SELF") -> CampaignSpell.touchHealing.id
         order in setOf("RAGE", "EXTEND_RAGE") -> "RAGE"
         order in setOf("SECOND_WIND", "LAY_ON_HANDS", "SNEAK_ATTACK") -> order
         order in setOf("WEAPON", "WEAPON_2H", "ACCEPT_WEAPON", "ACCEPT_WEAPON_2H") -> weapon?.id

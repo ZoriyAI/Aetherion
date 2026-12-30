@@ -6,12 +6,9 @@ import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRecord
 import ai.aetherion.domain.CatalogRepository
-import ai.aetherion.domain.SpellCastTiming
 import ai.aetherion.domain.SpellCircle
-import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.SpellFacts
 import ai.aetherion.domain.SpellRange
-import ai.aetherion.domain.SpellSchool
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.Pool
@@ -22,7 +19,8 @@ import ai.aetherion.rules.isRaging
 /** Explicit preparation and touch targets; ReviewedHealing owns payment and healing. */
 internal class CampaignBattleCure(private val catalog: CatalogRepository) {
     private val targets = CampaignCastingTargets(catalog)
-    private val key = BlueprintId("spell:cure-wounds")
+    private val profile = CampaignSpell.touchHealing
+    private val key = BlueprintId(profile.id)
     private val header by lazy { readHeader() }
 
     fun canPrepare(basis: ClassBasis): Boolean {
@@ -42,13 +40,13 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
         row.facts.equipment == null &&
         row.facts.monster == null
 
-    private fun reviewed(facts: SpellFacts): Boolean = facts.circle == 1 &&
+    private fun reviewed(facts: SpellFacts): Boolean = facts.circle == profile.cost.circle &&
         !facts.ritual &&
         !facts.concentration &&
-        facts.range == SpellRange.Touch &&
-        facts.parsedCastingTime()?.timing == SpellCastTiming.Action &&
-        facts.school == SpellSchool.ABJURATION &&
-        facts.components == setOf(SpellComponent.V, SpellComponent.S)
+        facts.range == profile.range &&
+        facts.parsedCastingTime()?.timing == profile.cost.timing &&
+        facts.school == profile.school &&
+        facts.components == profile.cost.components
 
     fun available(sheet: CharacterSheet, frame: CampaignBattleFrame): Boolean = available(sheet, frame, sheet.hero)
 

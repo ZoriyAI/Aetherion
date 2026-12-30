@@ -18,13 +18,13 @@ import org.junit.jupiter.api.Test
 internal class CampaignCastingBoltTest : CampaignCastingFixtureTest() {
     @Test
     fun intelligenceRangedSpellAttackDealsOnlyD10FireWithResistanceAndKeepsCasterConcentrationAndSlot() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"))
         val victim = atDistance(120.0).copy(modifiers = mapOf(ModifierId("fire-resistant") to Modifier.Resistance(DamageType.FIRE)))
         val before = frame(sheet, victim)
         val unit = before.state.fighters.getValue(sheet.hero)
         val ready = before.withUnit(unit.copy(actor = unit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
         faces.addAll(listOf(11, 9))
-        val after = casting.perform(CampaignSpell.FIRE_BOLT, sheet, ready, target, enemies, engine)
+        val after = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, ready, target, enemies, engine)
         assertTrue(after.hit == true)
         assertEquals(4, after.damage)
         assertEquals(26, after.state.fighters.getValue(target).actor.hp.value)
@@ -39,26 +39,26 @@ internal class CampaignCastingBoltTest : CampaignCastingFixtureTest() {
 
     @Test
     fun naturalOneMissConsumesNoDamageDiceAndNaturalTwentyDoublesOnlyDamageDice() {
-        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.FIRE_BOLT)
+        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.valueOf("FIRE_BOLT"))
         val before = frame(sheet, atDistance(30.0))
         faces.add(1)
-        val missed = casting.perform(CampaignSpell.FIRE_BOLT, sheet, before, target, enemies, engine)
+        val missed = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, before, target, enemies, engine)
         assertFalse(missed.hit == true)
         assertEquals(0, missed.damage)
         assertNull(missed.state.impact)
         faces.addAll(listOf(20, 2, 7))
-        val critical = casting.perform(CampaignSpell.FIRE_BOLT, sheet, before, target, enemies, engine)
+        val critical = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, before, target, enemies, engine)
         assertEquals(9, critical.damage)
         assertEquals(listOf(20, 20, 10, 10), thrown)
     }
 
     @Test
     fun seeingAdjacentEnemyDisadvantagesShotAtDifferentTargetWithoutPersistingModifier() {
-        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.FIRE_BOLT)
+        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.valueOf("FIRE_BOLT"))
         val close = fighter(adjacent).copy(point = Point3(5.0, 0.0, 0.0))
         val before = frame(sheet, atDistance(60.0), close)
         faces.addAll(listOf(20, 1))
-        val after = casting.perform(CampaignSpell.FIRE_BOLT, sheet, before, target, enemies + adjacent, engine)
+        val after = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, before, target, enemies + adjacent, engine)
         assertFalse(after.hit == true)
         assertEquals(listOf(20, 20), thrown)
         assertEquals(before.state.fighters.getValue(sheet.hero).modifiers, after.state.fighters.getValue(sheet.hero).modifiers)
@@ -66,12 +66,12 @@ internal class CampaignCastingBoltTest : CampaignCastingFixtureTest() {
 
     @Test
     fun damagingAConcentratingTargetOpensTheExistingSaveAndSuccessfulSavePreservesIt() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"))
         val victim = atDistance(30.0)
         val concentrating = victim.copy(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
         val before = frame(sheet, concentrating)
         faces.addAll(listOf(15, 4, 20))
-        val hit = casting.perform(CampaignSpell.FIRE_BOLT, sheet, before, target, enemies, engine)
+        val hit = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, before, target, enemies, engine)
         assertNotNull(hit.state.awaitingConcentration)
         val saved = engine.concentrationSave(hit.state, target, hit.state.version, 0)
         assertNull(saved.awaitingConcentration)
@@ -81,11 +81,11 @@ internal class CampaignCastingBoltTest : CampaignCastingFixtureTest() {
 
     @Test
     fun incapacitatedAdjacentEnemyDoesNotDisadvantageShot() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"))
         val inactive = fighter(adjacent).copy(conditions = setOf(Condition.INCAPACITATED), point = Point3(5.0, 0.0, 0.0))
         val before = frame(sheet, atDistance(30.0), inactive)
         faces.addAll(listOf(15, 3))
-        val after = casting.perform(CampaignSpell.FIRE_BOLT, sheet, before, target, enemies + adjacent, engine)
+        val after = casting.perform(CampaignSpell.valueOf("FIRE_BOLT"), sheet, before, target, enemies + adjacent, engine)
         assertTrue(after.hit == true)
         assertEquals(listOf(20, 10), thrown)
     }

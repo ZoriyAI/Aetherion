@@ -169,7 +169,10 @@ private val targetActions = mapOf(
 internal fun partyPrompt(key: String?, targetName: (String) -> String?): String {
     val ask = "Уточните действие и цель."
     if (key == null) return ask
-    if (key.startsWith("MAGIC_MISSILE:")) return missilePrompt(key, targetName, RuleLanguage.RU) ?: ask
+    if (CampaignSpell.byOrder(key.substringBefore(':'))?.resolution is DartVolley) {
+        return missilePrompt(key, targetName, RuleLanguage.RU)
+            ?: ask
+    }
     healingSlotPrompt(key, targetName, RuleLanguage.RU)?.let { return it }
     selfPrompts[key]?.let { return it }
     bonusPhrasesRu[key]?.let { return it.replaceFirstChar(Char::uppercase) + "?" }

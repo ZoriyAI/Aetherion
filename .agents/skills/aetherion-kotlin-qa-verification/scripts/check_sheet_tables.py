@@ -31,7 +31,7 @@ def compare(label, expected, actual, size):
 
 
 def classes():
-    text = (SERVER / "CharacterSheetClassRules.kt").read_text(encoding="utf-8")
+    text = (SERVER / "character/sheet/CharacterSheetClassRules.kt").read_text(encoding="utf-8")
     expected = re.findall(
         r"ClassBasis\.(\w+) to traits\(\s*(\d+),\s*CheckAbility\.(\w+),\s*CheckAbility\.(\w+),",
         text,
@@ -45,7 +45,7 @@ def classes():
 
 
 def armor():
-    text = (RULES / "HeroArmor.kt").read_text(encoding="utf-8")
+    text = (RULES / "combat/equipment/HeroArmor.kt").read_text(encoding="utf-8")
     text = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.DOTALL)
     rows = re.findall(r'^\s*([A-Z_]+)\(HeroArmorCategory\.(\w+), BlueprintId\("([^"\n]+)"\)\),', text, re.MULTILINE)
     if len(rows) != 13 or len({row[2] for row in rows}) != 13:
@@ -88,7 +88,7 @@ def kotlin_source(path: Path) -> str:
 
 def check_extra_sheet_invariants() -> None:
     root = Path(__file__).resolve().parents[4]
-    rules_kt = kotlin_source(root / "pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/HeroArmorRules.kt")
+    rules_kt = kotlin_source(root / "pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/equipment/HeroArmorRules.kt")
     required_fragments = [
         ("Catalog medium armor DEX cap", "minOf(armor.dexModifierCap.value, dexterity)"),
         ("Catalog shield bonus", "table[HeroArmor.SHIELD].baseAc.value"),
@@ -105,7 +105,7 @@ def check_extra_sheet_invariants() -> None:
             raise SystemExit(f"FAIL HeroArmorRules invariant missing: {label} ({frag!r})")
     print(f"PASS HeroArmorRules invariants: {len(required_fragments)} rules")
 
-    class_kt = kotlin_source(root / "pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetClassRules.kt")
+    class_kt = kotlin_source(root / "pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/CharacterSheetClassRules.kt")
     expected_counts = {
         "BARBARIAN": 2, "BARD": 3, "CLERIC": 2, "DRUID": 2, "FIGHTER": 2, "MONK": 2,
         "PALADIN": 2, "RANGER": 3, "ROGUE": 4, "SORCERER": 2, "WARLOCK": 2, "WIZARD": 2,
@@ -124,7 +124,7 @@ def check_extra_sheet_invariants() -> None:
         raise SystemExit(f"FAIL class skill counts mismatch: found={found_counts} expected={expected_counts}")
     print(f"PASS class skill counts: {len(found_counts)} classes")
 
-    choices_kt = kotlin_source(root / "pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetChoices.kt")
+    choices_kt = kotlin_source(root / "pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/CharacterSheetChoices.kt")
     expected_bgs = [
         ("ACOLYTE", "Skill.INSIGHT", "Skill.RELIGION"),
         ("CRIMINAL", "Skill.SLEIGHT_OF_HAND", "Skill.STEALTH"),

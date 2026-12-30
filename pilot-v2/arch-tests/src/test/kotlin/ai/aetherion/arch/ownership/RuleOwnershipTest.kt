@@ -42,7 +42,7 @@ class RuleOwnershipTest {
             Triple("ai.aetherion.server.CampaignBattleProfile", "attackBonus", "getTrainedBonus"),
             Triple("ai.aetherion.server.CampaignSpellEffects", "attackSpell", "getTrainedBonus"),
             Triple("ai.aetherion.server.CampaignSpellEffects", "saveForNone", "getSaveDc"),
-            Triple("ai.aetherion.server.HellishRebuke", "offer", "getSaveDc"),
+            Triple("ai.aetherion.server.CampaignDamageReaction", "offer", "getSaveDc"),
             Triple("ai.aetherion.server.CharacterSheet", "savingThrowBonus", "bonus"),
             Triple("ai.aetherion.server.CampaignWeapons", "resolve", "bonus"),
             Triple("ai.aetherion.server.PartyWeaponMastery", "topple", "getSaveDc"),

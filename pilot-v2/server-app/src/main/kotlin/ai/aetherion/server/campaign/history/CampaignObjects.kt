@@ -99,7 +99,7 @@ internal object CampaignObjects {
         sheet.armor?.let { add(image("armor:$seat", "ARMOR", held, it.blueprintId.raw, owner)) }
         if (sheet.shield) add(image("shield:$seat", "SHIELD", held, HeroArmor.SHIELD.blueprintId.raw, owner))
         state.spells[seat].orEmpty().forEach { id -> add(image("prepared:$seat:$id", "SPELL", held, id, owner)) }
-        if (seat in state.prepared) add(image("prepared:$seat:cure", "SPELL", held, "spell:cure-wounds", owner))
+        if (seat in state.prepared) add(image("prepared:$seat:cure", "SPELL", held, CampaignSpell.touchHealing.id, owner))
     }
 
     private fun residents(place: String, site: District) = site.people.keys().map { key ->

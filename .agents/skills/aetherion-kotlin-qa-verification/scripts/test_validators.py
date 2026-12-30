@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 SHEET = Path(".agents/skills/aetherion-kotlin-qa-verification/scripts/check_sheet_tables.py")
 PACK = Path(".agents/skills/aetherion-dnd24-rules-core/scripts/validate_skill_pack.py")
-ARMOR_RULES = Path("pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/HeroArmorRules.kt")
+ARMOR_RULES = Path("pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/equipment/HeroArmorRules.kt")
 CONDITIONS = Path(".agents/skills/aetherion-dnd24-rules-core/references/conditions-15-srd521.md")
 OPENAI = Path(".agents/skills/aetherion-gm-session-contract/agents/openai.yaml")
 
@@ -28,8 +28,8 @@ class ValidatorMutationTest(unittest.TestCase):
         shutil.copytree(ROOT / ".agents/skills", self.fixture / ".agents/skills")
         for relative in (ARMOR_RULES, ARMOR_RULES.with_name("HeroArmor.kt"), ARMOR_RULES.with_name("HeroArmorTable.kt"),
                          Path("pilot-v2/data/catalog-v2.sqlite"), Path("pilot-v2/data/verified.json"),
-                         Path("pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetClassRules.kt"),
-                         Path("pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/CharacterSheetChoices.kt")):
+                         Path("pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/CharacterSheetClassRules.kt"),
+                         Path("pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/sheet/CharacterSheetChoices.kt")):
             target = self.fixture / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / relative, target)

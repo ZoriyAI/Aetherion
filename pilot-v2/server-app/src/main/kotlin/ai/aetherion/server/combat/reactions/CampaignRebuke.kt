@@ -7,9 +7,11 @@ import ai.aetherion.rules.Trigger
 
 internal val rebukeOrders = listOf(BattleOrder.HELLISH_REBUKE.name, BattleOrder.DECLINE_REBUKE.name)
 
+/** Keeps historical accept/decline orders while validating the submitted catalog prototype by resolution. */
 internal fun CampaignCommand.rebukeDecision(): BattleOrder {
     fields("accept", "spell")
-    require(text("spell") == CampaignSpell.HELLISH_REBUKE.id && input.path("accept").isBoolean)
+    require(CampaignSpell.entries.singleOrNull { it.id == text("spell") }?.resolution is DamageReaction)
+    require(input.path("accept").isBoolean)
     return if (input.path("accept").booleanValue()) BattleOrder.HELLISH_REBUKE else BattleOrder.DECLINE_REBUKE
 }
 
@@ -33,8 +35,9 @@ internal fun CampaignBattleFrame.rebukeView(): Map<String, Any> {
     )
 }
 
+/** Only an unambiguous known reaction can pause passage; the executor checks its current legality. */
 internal fun rebukeResponders(sheets: Collection<CharacterSheet>): Set<ActorId> =
-    sheets.filter { CampaignSpell.HELLISH_REBUKE in it.spells }.map { it.hero }.toSet()
+    sheets.filter { sheet -> sheet.spells.count { it.resolution is DamageReaction } == 1 }.map { it.hero }.toSet()
 
 /** Called only for a confirmed hostile damage event, never for the previous frame's impact. */
 internal fun CampaignBattleFrame.afterHostileHit(

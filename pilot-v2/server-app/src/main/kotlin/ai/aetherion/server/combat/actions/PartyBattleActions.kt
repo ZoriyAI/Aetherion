@@ -18,20 +18,26 @@ internal class PartyBattleActions(
 
     fun legal(frame: CampaignBattleFrame): List<String> = choices.legal(frame)
 
+    /** Resolves order identity at the boundary, then dispatches the selected spell by its effect family. */
     fun apply(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
         require(key in legal(frame))
         if (key.isFontOrder()) return frame.recoverBattleFont(sheets.getValue(frame.order.current), key)
         val ready = frame.copy(hit = null, damage = null, healed = null, spellSave = null, missileHits = emptyList())
+        return dispatch(ready, key)
+    }
+
+    private fun dispatch(ready: CampaignBattleFrame, key: String): CampaignBattleFrame {
         val parts = key.split(':', limit = 3)
         val circle = parts.getOrNull(1)?.toIntOrNull()
-        if (circle != null && parts[0] in setOf("CURE", CampaignSpell.HEALING_WORD.name)) {
+        val spell = CampaignSpell.byOrder(parts[0])
+        if (circle != null && (parts[0] == "CURE" || spell?.resolution is Healing)) {
             val sheet = sheets.getValue(ready.order.current)
             val target = ActorId(parts[2])
             return if (parts[0] == "CURE") {
                 profile.cure.perform(sheet, ready, combat, target, circle)
             } else {
                 profile.casting.perform(
-                    CampaignSpell.HEALING_WORD,
+                    requireNotNull(spell),
                     sheet,
                     ready,
                     target,
@@ -41,7 +47,7 @@ internal class PartyBattleActions(
                 )
             }
         }
-        if (key.startsWith("${CampaignSpell.MAGIC_MISSILE.name}:")) {
+        if (spell?.resolution is DartVolley) {
             return profile.casting.missiles.perform(
                 sheets.getValue(ready.order.current),
                 ready,
@@ -68,8 +74,8 @@ internal class PartyBattleActions(
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
         in monkOrderKeys -> frame.monkStrike(sheets.getValue(frame.order.current), profile, combat, target, BattleOrder.valueOf(kind))
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
-        in spellOrders -> profile.casting.perform(
-            CampaignSpell.valueOf(kind),
+        in CampaignSpell.entries.map { it.name } -> profile.casting.perform(
+            requireNotNull(CampaignSpell.byOrder(kind)),
             sheets.getValue(frame.order.current),
             frame,
             target,
@@ -115,5 +121,3 @@ internal class PartyBattleActions(
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
 }
-
-private val spellOrders = CampaignSpell.entries.map { it.name }.toSet()

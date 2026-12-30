@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class HellishRebukeTest : CampaignCastingFixtureTest() {
-    private val spell = CampaignSpell.HELLISH_REBUKE
+    private val spell = CampaignSpell.valueOf("HELLISH_REBUKE")
 
     @Test
     fun checkedWarlockOptionCannotBeCastAsAnOrdinaryAction() {

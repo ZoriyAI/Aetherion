@@ -10,10 +10,7 @@ internal fun ClassBasis.targetedTradition(): SpellClass? = spellList?.takeUnless
 }
 
 /** Reject a drifted class list even if an external catalog begins advertising extra Cure Wounds options. */
-internal fun SpellClass.canCastCure(): Boolean = when (this) {
-    SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID, SpellClass.PALADIN, SpellClass.RANGER -> true
-    SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD -> false
-}
+internal fun SpellClass.canCastCure(): Boolean = this in CampaignSpell.touchHealing.classes
 
 internal fun campaignCureTradition(basis: ClassBasis): SpellClass? = basis.spellList?.takeIf { it.canCastCure() }
 

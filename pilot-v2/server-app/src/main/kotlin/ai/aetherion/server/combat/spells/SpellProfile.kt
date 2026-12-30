@@ -18,21 +18,21 @@ import ai.aetherion.rules.SpellRider
  * Shared timing, action pool and component contract for [CampaignSpell] admission and execution.
  * A zero circle is a cantrip; a nonzero circle requires a slot as well as the declared action pool.
  */
-internal enum class CastingCost(val circle: Int, val timing: SpellCastTiming, val pool: Pool, val components: Set<SpellComponent>) {
-    CANTRIP(0, SpellCastTiming.Action, Pool.ACTION, verbalSomatic),
-    ACTION(1, SpellCastTiming.Action, Pool.ACTION, verbalSomatic),
-    VERBAL_BONUS(1, SpellCastTiming.BonusAction, Pool.BONUS_ACTION, setOf(SpellComponent.V)),
-    REACTION(1, SpellCastTiming.Reaction(null), Pool.REACTION, verbalSomatic),
+internal class CastingCost(val circle: Int, val timing: SpellCastTiming, val components: Set<SpellComponent>) {
+    val pool = when (timing) {
+        SpellCastTiming.Action -> Pool.ACTION
+        SpellCastTiming.BonusAction -> Pool.BONUS_ACTION
+        is SpellCastTiming.Reaction -> Pool.REACTION
+        else -> error("Unsupported campaign cast timing")
+    }
 }
-
-private val verbalSomatic = setOf(SpellComponent.V, SpellComponent.S)
 
 /** Closed effect family shared by target validation and casting dispatch; [CastingCost] owns payment metadata. */
 internal sealed interface SpellResolution
 
 /** Healing dice per paid slot circle; the executor owns rolling, ability modifiers and [CastingCost] payment. */
 internal class Healing(val count: DiceCount, val sides: DieSides) : SpellResolution {
-    /** Healing Word's SRD 5.2.1 upgrade adds the same two dice for each slot level above first. */
+    /** The slot upgrade adds the base dice for each slot level above first. */
     fun dice(circle: SpellCircle) = DiceCount(count.value * circle.value)
 }
 
@@ -52,7 +52,7 @@ internal class SpellAttack(
     val mode: SpellAttackMode = SpellAttackMode.RANGED,
     val rider: SpellRider? = null,
 ) : SpellResolution {
-    /** Eldritch Blast adds independent attacks; the other admitted cantrips add dice to one damage roll. */
+    /** Independent attacks scale separately from single-roll damage. */
     fun attacks(level: CharacterLevel): Int = if (upgrade == CantripUpgrade.BEAMS) upgrade.count(level) else 1
 
     /** Each beam remains one die before the shared combat engine applies a critical hit. */
@@ -79,21 +79,14 @@ internal data class PendingSpellBeams(val caster: ActorId, val spell: CampaignSp
 /** Saving-throw resolution whose successful save prevents damage; [ability] identifies the defender's save. */
 internal class SaveForNone(val ability: SaveAbility, val damage: SpellDamage) : SpellResolution
 
-/** Magic Missile profile shared across slot levels; each dart adds [SpellDamage.bonus] to its force die. */
-internal object DartVolley : SpellResolution {
-    val damage = SpellDamage(DamageType.FORCE, DieSides(4), bonus = 1)
-
-    /** Derives the dart count from the slot circle selected by the casting executor. */
-    fun count(circle: SpellCircle): Int = circle.value + 2
+/** One extra dart for each circle above the base slot. */
+internal class DartVolley(val damage: SpellDamage, private val baseCount: Int) : SpellResolution {
+    fun count(circle: SpellCircle): Int = baseCount + circle.value - 1
 }
 
-/** Fire damage and Dexterity-save profile used by [HellishRebuke], which owns reaction orchestration. */
-internal object DamageReaction : SpellResolution {
-    val ability = SaveAbility.DEX
-    private val damage = SpellDamage(DamageType.FIRE, DieSides(10))
-
-    /** Scales reaction damage from the paid slot; this profile does not spend the slot itself. */
-    fun strike(circle: SpellCircle) = damage.strike(circle.value + 1)
+/** Damage and saving throw for an on-hit reaction. Payment belongs to [CampaignDamageReaction]. */
+internal class DamageReaction(val ability: SaveAbility, private val damage: SpellDamage, private val baseCount: Int) : SpellResolution {
+    fun strike(circle: SpellCircle) = damage.strike(baseCount + circle.value - 1)
 }
 
 /** Checks remaining slots and the per-turn slot-spend guard; actual payment belongs to the combat engine. */

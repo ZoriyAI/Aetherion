@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 internal class CampaignMagicMissileSessionTest : CampaignCantripFixture() {
     @Test
     fun chosenDartsAndSlotAreReplayedFromTheReopenedCampaign() {
-        select(ClassBasis.WIZARD, CampaignSpell.MAGIC_MISSILE)
+        select(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
         say("Вызываю Дину на поединок")
         faces.addAll(listOf(19, 1))
         send(CampaignVerb.CONFIRM, mapOf("speed" to 30))

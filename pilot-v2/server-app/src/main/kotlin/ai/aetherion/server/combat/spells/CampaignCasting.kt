@@ -14,8 +14,8 @@ internal class CampaignCasting(catalog: CatalogRepository) {
     private val headers = CampaignCastingCatalog(catalog)
     private val targets = CampaignCastingTargets(catalog)
     private val effects = CampaignSpellEffects(targets)
-    val missiles = CampaignMagicMissile(this)
-    val rebuke: HellishRebuke = HellishRebuke(catalog)
+    val missiles = CampaignDartVolley(this)
+    val rebuke: CampaignDamageReaction = CampaignDamageReaction(catalog)
     fun options(basis: ClassBasis): List<CampaignSpell> = CampaignSpell.entries.filter { headers.admitted(it, basis) }
 
     /** Offers every currently legal next target and an explicit way to leave the unrolled beams unused. */
@@ -28,7 +28,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
 
     /** Produces explicit healing-slot choices while keeping historical first-circle and cantrip journal keys. */
     fun orders(sheet: CharacterSheet, frame: CampaignBattleFrame, enemies: Set<ActorId>): List<String> =
-        sheet.spells.filter { it.resolution != DartVolley }.flatMap { spell ->
+        sheet.spells.filter { it.resolution !is DartVolley }.flatMap { spell ->
             val circles = if (spell.resolution is Healing) {
                 frame.state.fighters.getValue(sheet.hero).actor.slots.map { it.circle.value }
             } else {
@@ -48,7 +48,7 @@ internal class CampaignCasting(catalog: CatalogRepository) {
         target: ActorId,
         enemies: Set<ActorId>,
         circle: Int = 1,
-    ): Boolean = spell.resolution != DamageReaction &&
+    ): Boolean = spell.resolution !is DamageReaction &&
         known(spell, sheet) &&
         continuation(spell, sheet, frame) &&
         frameReady(sheet, frame) &&
@@ -88,9 +88,9 @@ internal class CampaignCasting(catalog: CatalogRepository) {
     ): Boolean = when (spell.resolution) {
         is Healing -> circle >= spell.cost.circle && frame.canSpendSlot(sheet.hero, circle)
         is SpellAttack -> spell.resolution.mode == SpellAttackMode.MELEE || targets.opposition(sheet, frame, target, enemies)
-        DartVolley -> frame.canSpendSlot(sheet.hero, circle)
+        is DartVolley -> frame.canSpendSlot(sheet.hero, circle)
         is SaveForNone -> targets.commoner(frame, target)
-        DamageReaction -> false
+        is DamageReaction -> false
     }
 
     /** Pays the initial action once; a retained beam uses its original cast and resolves only its newly selected target. */

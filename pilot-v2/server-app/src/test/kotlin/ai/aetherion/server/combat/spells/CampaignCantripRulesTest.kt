@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class CampaignCantripRulesTest : CampaignCastingFixtureTest() {
-    private val flame = CampaignSpell.SACRED_FLAME
-    private val blast = CampaignSpell.ELDRITCH_BLAST
-    private val poison = CampaignSpell.POISON_SPRAY
+    private val flame = CampaignSpell.valueOf("SACRED_FLAME")
+    private val blast = CampaignSpell.valueOf("ELDRITCH_BLAST")
+    private val poison = CampaignSpell.valueOf("POISON_SPRAY")
     private val cleric by lazy { caster(ClassBasis.CLERIC, flame) }
 
     private fun flameAt(before: CampaignBattleFrame, vararg results: Int): CampaignBattleFrame {

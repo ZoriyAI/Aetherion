@@ -113,14 +113,15 @@ internal data class PartyResult(
     private fun beamView(): Map<String, Int> = frame.pendingBeams?.takeIf { "END_ELDRITCH_BLAST" in legal }
         ?.let { mapOf("spellBeamsRemaining" to it.remaining) }.orEmpty()
 
+    /** Projects the actual selected save profile; names and order aliases never determine the save ability. */
     private fun spellResult(): Map<String, Any> {
         val key = journal.decisions.lastOrNull()?.key ?: return emptyMap()
-        if (key.substringBefore(':') != CampaignSpell.SACRED_FLAME.name) return emptyMap()
+        val resolution = CampaignSpell.byOrder(key.substringBefore(':'))?.resolution as? SaveForNone ?: return emptyMap()
         val save = requireNotNull(frame.spellSave)
         require(save.trigger.target.raw == key.substringAfter(':'))
         val result = mapOf(
             "target" to save.trigger.target.raw,
-            "ability" to "DEX",
+            "ability" to resolution.ability.name,
             "dc" to requireNotNull(save.targetNumber),
             "success" to save.success,
             "automaticFailure" to save.automaticFailure,

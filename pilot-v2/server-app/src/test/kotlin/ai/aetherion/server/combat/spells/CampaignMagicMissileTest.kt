@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
     @Test
     fun dartsHitTogetherBeforeConcentrationAndUseSeparateDamageRolls() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.MAGIC_MISSILE)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val victim = atDistance(120.0).copy(modifiers = mapOf(ModifierId("force") to Modifier.Resistance(DamageType.FORCE)))
         val concentrated = victim.copy(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
         val before = frame(sheet, concentrated)
@@ -43,7 +43,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
 
     @Test
     fun failedConcentrationSkipsRemainingSavesForThatCreature() {
-        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.MAGIC_MISSILE)
+        val sheet = caster(ClassBasis.SORCERER, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val victim = fighter(target)
         val before = frame(sheet, victim.copy(actor = victim.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless")))))
         faces.addAll(listOf(1, 1, 1, 1))
@@ -57,7 +57,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
 
     @Test
     fun legalAllocationsIncludeAlliesAndSelfAndRespectSightRangeAndSlots() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.MAGIC_MISSILE)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val before = frame(sheet, atDistance(120.0), fighter(adjacent))
         val orders = casting.missiles.orders(sheet, before, enemies + adjacent)
         assertEquals(10, orders.size)
@@ -81,7 +81,7 @@ internal class CampaignMagicMissileTest : CampaignCastingFixtureTest() {
 
     @Test
     fun higherSlotCreatesOneAdditionalDartPerLevel() {
-        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.MAGIC_MISSILE)
+        val sheet = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("MAGIC_MISSILE"))
         val before = frame(sheet)
         val caster = before.state.fighters.getValue(sheet.hero)
         val slots = listOf(SpellSlots(SpellCircle(2), SlotCount(0), SlotCount(1)))

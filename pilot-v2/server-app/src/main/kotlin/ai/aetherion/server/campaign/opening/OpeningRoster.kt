@@ -39,6 +39,13 @@ internal class OpeningRoster private constructor(
         return scene.toString()
     }
 
+    /** Input-only correction of this rejected opening; the ordinary full output schema remains intact. */
+    fun anchorRepair(scene: ObjectNode, previous: ObjectNode) {
+        val repair = scene.putObject("openingAnchorRepair")
+        repair.set<JsonNode>("missingAnchors", trialJson.valueToTree(anchors.missing(previous)))
+        repair.set<ObjectNode>("draft", previous.deepCopy())
+    }
+
     /** Reject a provider that ignored its decoding constraints. Never repair prose by swapping names afterwards. */
     fun verify(raw: String) {
         if (size == null && fixed.isEmpty() && anchors.isEmpty) return

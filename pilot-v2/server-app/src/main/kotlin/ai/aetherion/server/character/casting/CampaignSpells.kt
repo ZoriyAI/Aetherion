@@ -1,101 +1,71 @@
 package ai.aetherion.server
 
-import ai.aetherion.domain.DamageType
+import ai.aetherion.catalog.PrototypeLibrary
+import ai.aetherion.catalog.SpellPrototypeRow
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
-import ai.aetherion.domain.Feet
-import ai.aetherion.domain.SpellClass
 import ai.aetherion.domain.SpellRange
-import ai.aetherion.domain.SpellSchool
 import ai.aetherion.rules.SaveAbility
 import ai.aetherion.rules.SpellRider
+import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonValue
 import com.fasterxml.jackson.databind.JsonNode
 
-/**
- * Executable campaign spell definitions keyed independently of world names and translations.
- * [CastingCost] shares payment metadata and [SpellResolution] shares effects with target checks and execution.
- */
-internal enum class CampaignSpell(
-    val id: String,
-    val range: SpellRange,
-    val school: SpellSchool,
-    val cost: CastingCost,
-    val classes: Set<SpellClass>,
-    val resolution: SpellResolution,
-) {
-    HEALING_WORD(
-        "spell:healing-word",
-        SpellRange.DistanceFeet(Feet(60)),
-        SpellSchool.ABJURATION,
-        CastingCost.VERBAL_BONUS,
-        setOf(SpellClass.BARD, SpellClass.CLERIC, SpellClass.DRUID),
-        Healing(DiceCount(2), DieSides(4)),
-    ),
-    FIRE_BOLT(
-        "spell:fire-bolt",
-        SpellRange.DistanceFeet(Feet(120)),
-        SpellSchool.EVOCATION,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
-        SpellAttack(SpellDamage(DamageType.FIRE, DieSides(10))),
-    ),
-    ELDRITCH_BLAST(
-        "spell:eldritch-blast",
-        SpellRange.DistanceFeet(Feet(120)),
-        SpellSchool.EVOCATION,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.WARLOCK),
-        SpellAttack(SpellDamage(DamageType.FORCE, DieSides(10)), CantripUpgrade.BEAMS),
-    ),
-    POISON_SPRAY(
-        "spell:poison-spray",
-        SpellRange.DistanceFeet(Feet(30)),
-        SpellSchool.NECROMANCY,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.DRUID, SpellClass.SORCERER, SpellClass.WARLOCK, SpellClass.WIZARD),
-        SpellAttack(SpellDamage(DamageType.POISON, DieSides(12))),
-    ),
-    SACRED_FLAME(
-        "spell:sacred-flame",
-        SpellRange.DistanceFeet(Feet(60)),
-        SpellSchool.EVOCATION,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.CLERIC),
-        SaveForNone(SaveAbility.DEX, SpellDamage(DamageType.RADIANT, DieSides(8))),
-    ),
-    MAGIC_MISSILE(
-        "spell:magic-missile",
-        SpellRange.DistanceFeet(Feet(120)),
-        SpellSchool.EVOCATION,
-        CastingCost.ACTION,
-        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
-        DartVolley,
-    ),
-    HELLISH_REBUKE(
-        "spell:hellish-rebuke",
-        SpellRange.DistanceFeet(Feet(60)),
-        SpellSchool.EVOCATION,
-        CastingCost.REACTION,
-        setOf(SpellClass.WARLOCK),
-        DamageReaction,
-    ),
-    RAY_OF_FROST(
-        "spell:ray-of-frost",
-        SpellRange.DistanceFeet(Feet(60)),
-        SpellSchool.EVOCATION,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
-        SpellAttack(SpellDamage(DamageType.COLD, DieSides(8)), rider = SpellRider.RAY_OF_FROST),
-    ),
-    SHOCKING_GRASP(
-        "spell:shocking-grasp",
-        SpellRange.Touch,
-        SpellSchool.EVOCATION,
-        CastingCost.CANTRIP,
-        setOf(SpellClass.SORCERER, SpellClass.WIZARD),
-        SpellAttack(SpellDamage(DamageType.LIGHTNING, DieSides(8)), mode = SpellAttackMode.MELEE, rider = SpellRider.SHOCKING_GRASP),
-    ),
+/** One executable profile per verified database row. World names never participate in dispatch. */
+internal class CampaignSpell private constructor(row: SpellPrototypeRow) {
+    val id = row.id
+    val version = row.version
+
+    @get:JsonValue
+    val name = row.orderKey
+    val range = row.range
+    val school = row.school
+    val classes = row.classes
+    val cost = CastingCost(row.circle, row.timing, row.components)
+    val resolution: SpellResolution = row.compose()
+
+    companion object {
+        private val profiles by lazy {
+            PrototypeLibrary.spells.map(::CampaignSpell).also { all ->
+                require(all.distinctBy { it.id }.size == all.size && all.distinctBy { it.name }.size == all.size)
+                val riders = all.mapNotNull { (it.resolution as? SpellAttack)?.rider }
+                require(riders.distinct().size == riders.size)
+                // The current reaction offer carries one candidate, never silently resolve an ambiguous key.
+                require(all.count { it.resolution is DamageReaction } == 1)
+            }
+        }
+
+        /** The dedicated preparation flow handles touch healing outside the targeted spell list. */
+        val touchHealing by lazy { profiles.single { it.resolution is Healing && it.range == SpellRange.Touch } }
+        val entries: List<CampaignSpell> by lazy { java.util.List.copyOf(profiles.filterNot { it === touchHealing }) }
+
+        /** Wire orders use stable codes, independent of localized spell labels. */
+        fun byOrder(key: String): CampaignSpell? = entries.singleOrNull { it.name == key }
+
+        @JvmStatic
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        fun valueOf(name: String): CampaignSpell = requireNotNull(byOrder(name))
+    }
 }
+
+/** Only engine-owned effect families are executable. No code or expressions are read from content. */
+private fun SpellPrototypeRow.compose(): SpellResolution = when (family) {
+    "HEAL" -> Healing(DiceCount(dice), DieSides(sides))
+    "ATTACK" -> SpellAttack(
+        rolled(),
+        CantripUpgrade.valueOf(requireNotNull(upgrade)),
+        SpellAttackMode.valueOf(requireNotNull(mode)),
+        rider?.let(SpellRider::valueOf),
+    )
+    "SAVE_NONE" -> SaveForNone(savingThrow(), rolled())
+    "VOLLEY" -> DartVolley(rolled(), dice)
+    "RETALIATE" -> DamageReaction(savingThrow(), rolled(), dice)
+    else -> error("Unsupported resolution family")
+}
+
+private fun SpellPrototypeRow.savingThrow() = SaveAbility.valueOf(requireNotNull(save)).also { require(it == SaveAbility.DEX) }
+
+private fun SpellPrototypeRow.rolled() = SpellDamage(requireNotNull(damage), DieSides(sides), bonus)
 
 /** Current table reach for Touch is shared by hostile spells and allied healing. Reject unsupported catalog ranges. */
 internal fun SpellRange.reaches(distance: Double): Boolean = when (this) {

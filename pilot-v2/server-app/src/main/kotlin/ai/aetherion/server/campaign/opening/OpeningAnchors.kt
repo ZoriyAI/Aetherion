@@ -27,9 +27,14 @@ internal class OpeningAnchors(private val quotes: List<String>, premise: String)
 
     /** Each feature must occur positively in a visible opening clause, not merely in a later task. */
     fun verify(draft: JsonNode) {
+        draftRequirement(missing(draft).isEmpty(), "OPENING_ANCHOR_MISSING")
+    }
+
+    /** The same check supplies focused repair evidence; it never manufactures replacement prose. */
+    fun missing(draft: JsonNode): List<String> {
         val visible = listOf("place", "opening").flatMap { draft.path(it).asText().split(Regex("[.!?;,\\n]")) }
         val positive = visible.filterNot { negative.containsMatchIn(it) }.map(::words)
-        draftRequirement(quotes.all { quote -> positive.any { contains(it, words(quote)) } }, "OPENING_ANCHOR_MISSING")
+        return quotes.filterNot { quote -> positive.any { contains(it, words(quote)) } }
     }
 
     /** Compare consecutive lexical words; common RU case endings and EN noun plurals may differ. */

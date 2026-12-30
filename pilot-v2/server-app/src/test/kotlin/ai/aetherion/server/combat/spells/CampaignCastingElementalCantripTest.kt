@@ -18,13 +18,13 @@ import org.junit.jupiter.api.Test
 
 /** SRD 5.2.1 pp.157,162: real catalog, casting admission and engine rolls; fixtures never resolve rules. */
 internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest() {
-    private val spells = listOf(CampaignSpell.RAY_OF_FROST, CampaignSpell.SHOCKING_GRASP)
+    private val spells = listOf(CampaignSpell.valueOf("RAY_OF_FROST"), CampaignSpell.valueOf("SHOCKING_GRASP"))
 
     @Test
     fun exactReachIsLegalAndBeyondReachRejectsBeforeActionPaymentOrDice() {
         for (spell in spells) {
             val sheet = caster(ClassBasis.WIZARD, spell)
-            val reach = if (spell == CampaignSpell.RAY_OF_FROST) 60.0 else 5.0
+            val reach = if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 60.0 else 5.0
             assertTrue(casting.available(spell, sheet, frame(sheet, atDistance(reach)), target, enemies))
             val outside = frame(sheet, atDistance(reach + 0.01))
             assertFalse(casting.available(spell, sheet, outside, target, enemies))
@@ -38,7 +38,7 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
     fun naturalOneMissesWithoutDamageDiceOrEitherRiderAndStillPaysOneAction() {
         for (spell in spells) {
             val sheet = caster(ClassBasis.SORCERER, spell)
-            val before = frame(sheet, atDistance(if (spell == CampaignSpell.RAY_OF_FROST) 30.0 else 5.0))
+            val before = frame(sheet, atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0))
             faces.add(1)
             val result = casting.perform(spell, sheet, before, target, enemies, engine)
             assertEquals(false, result.hit)
@@ -55,7 +55,7 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
     fun criticalDoublesOnlyTheD8DamageDiceForBothAttackModes() {
         for (spell in spells) {
             val sheet = caster(ClassBasis.SORCERER, spell)
-            val before = frame(sheet, atDistance(if (spell == CampaignSpell.RAY_OF_FROST) 30.0 else 5.0))
+            val before = frame(sheet, atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0))
             faces.addAll(listOf(20, 2, 7))
             val result = casting.perform(spell, sheet, before, target, enemies, engine)
             assertEquals(true, result.hit)
@@ -70,7 +70,7 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
     fun coldAndLightningResistanceUseTheirOwnTypesAndCantripKeepsAllSlotsAndConcentration() {
         for ((spell, type) in spells.zip(listOf(DamageType.COLD, DamageType.LIGHTNING))) {
             val sheet = caster(ClassBasis.WIZARD, spell)
-            val victim = atDistance(if (spell == CampaignSpell.RAY_OF_FROST) 30.0 else 5.0)
+            val victim = atDistance(if (spell == CampaignSpell.valueOf("RAY_OF_FROST")) 30.0 else 5.0)
                 .copy(modifiers = mapOf(ModifierId("element-resistance") to Modifier.Resistance(type)))
             val initial = frame(sheet, victim)
             val unit = initial.state.fighters.getValue(sheet.hero)
@@ -92,17 +92,17 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
 
     @Test
     fun nearbyEnemyDisadvantagesFrostButNeverTurnsMeleeGraspIntoARangedAttack() {
-        val frost = caster(ClassBasis.WIZARD, CampaignSpell.RAY_OF_FROST)
+        val frost = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("RAY_OF_FROST"))
         val nearby = fighter(adjacent).copy(point = atDistance(5.0).point)
         val before = frame(frost, atDistance(30.0), nearby)
         faces.addAll(listOf(20, 1))
-        val shot = casting.perform(CampaignSpell.RAY_OF_FROST, frost, before, target, enemies + adjacent, engine)
+        val shot = casting.perform(CampaignSpell.valueOf("RAY_OF_FROST"), frost, before, target, enemies + adjacent, engine)
         assertEquals(false, shot.hit)
         assertEquals(30.0, shot.state.walkingSpeed(target, 30.0))
-        val grasp = caster(ClassBasis.WIZARD, CampaignSpell.SHOCKING_GRASP)
+        val grasp = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("SHOCKING_GRASP"))
         val touching = frame(grasp, atDistance(5.0), nearby)
         faces.addAll(listOf(15, 3))
-        val touch = casting.perform(CampaignSpell.SHOCKING_GRASP, grasp, touching, target, enemies + adjacent, engine)
+        val touch = casting.perform(CampaignSpell.valueOf("SHOCKING_GRASP"), grasp, touching, target, enemies + adjacent, engine)
         assertEquals(true, touch.hit)
         assertEquals(3, touch.damage)
         assertEquals(listOf(20, 20, 20, 8), thrown)
@@ -111,15 +111,15 @@ internal class CampaignCastingElementalCantripTest : CampaignCastingFixtureTest(
 
     @Test
     fun proneTargetDisadvantagesDistantFrostAndAdvantagesTouchGrasp() {
-        val frost = caster(ClassBasis.WIZARD, CampaignSpell.RAY_OF_FROST)
+        val frost = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("RAY_OF_FROST"))
         val distant = frame(frost, atDistance(30.0).copy(conditions = setOf(Condition.PRONE)))
         faces.addAll(listOf(20, 1))
-        val shot = casting.perform(CampaignSpell.RAY_OF_FROST, frost, distant, target, enemies, engine)
+        val shot = casting.perform(CampaignSpell.valueOf("RAY_OF_FROST"), frost, distant, target, enemies, engine)
         assertEquals(false, shot.hit)
-        val grasp = caster(ClassBasis.WIZARD, CampaignSpell.SHOCKING_GRASP)
+        val grasp = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("SHOCKING_GRASP"))
         val touching = frame(grasp, atDistance(5.0).copy(conditions = setOf(Condition.PRONE)))
         faces.addAll(listOf(1, 15, 5))
-        val touch = casting.perform(CampaignSpell.SHOCKING_GRASP, grasp, touching, target, enemies, engine)
+        val touch = casting.perform(CampaignSpell.valueOf("SHOCKING_GRASP"), grasp, touching, target, enemies, engine)
         assertEquals(true, touch.hit)
         assertEquals(5, touch.damage)
         assertEquals(listOf(20, 20, 20, 20, 8), thrown)

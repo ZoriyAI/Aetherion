@@ -51,7 +51,15 @@ internal object LocalOpeningRosterStory {
 
     /** Constrain only existing ordinary draft fields; input keys can never create response fields. */
     fun forcedField(role: StoryRole, field: String, data: JsonNode): Map<String, Any>? {
-        if (!draft(role, data) || field !in slotFields) return null
+        if (!draft(role, data)) return null
+        if (data.path("validationError").asText() == "OPENING_ANCHOR_MISSING" &&
+            data.path("openingAnchorRepair").isObject &&
+            field !in setOf("place", "opening")
+        ) {
+            val retained = data.at("/openingAnchorRepair/draft").path(field)
+            if (retained.isTextual) return mapOf("type" to "string", "enum" to listOf(retained.textValue()))
+        }
+        if (field !in slotFields) return null
         val value = data.path("openingRoster").path(field)
         return if (value.isTextual) mapOf("type" to "string", "enum" to listOf(value.textValue())) else null
     }
@@ -132,7 +140,15 @@ internal object LocalOpeningRosterStory {
 /** Only freshly extracted, grounded player features constrain the visible opening. */
 private fun anchorInstruction(data: JsonNode): String {
     if (!data.path("openingAnchors").isArray || data.has("editingDraft")) return ""
-    return "\nopeningAnchors — короткие дословные признаки места из premise. В place или opening явно покажи каждый " +
+    val repair = if (data.path("validationError").asText() == "OPENING_ANCHOR_MISSING" && data.path("openingAnchorRepair").isObject) {
+        "\nopeningAnchorRepair содержит отвергнутый draft и missingAnchors — только ещё не показанные признаки. " +
+            "Исправь только place и opening: явно покажи пропущенное, сохрани уже показанные признаки и ту же ситуацию. " +
+            "Все остальные поля draft верни дословно, включая пустые строки; не добавляй и не удаляй поля. " +
+            "Верни полный JSON по прежней схеме, а не patch. Черновик не является уже принятым событием игры."
+    } else {
+        ""
+    }
+    return repair + "\nopeningAnchors — короткие дословные признаки места из premise. В place или opening явно покажи каждый " +
         "из них словами игроков, допустимо меняя падеж и число. Это уже заданные особенности, а не будущие поручения. " +
         "Не отрицай их и не заменяй косвенными намёками. При OPENING_ANCHOR_MISSING верни пропущенные признаки " +
         "в ту же ситуацию, сохрани состав жителей и остальные заданные факты."

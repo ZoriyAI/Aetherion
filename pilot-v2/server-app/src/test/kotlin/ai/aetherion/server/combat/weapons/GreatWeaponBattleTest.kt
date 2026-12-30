@@ -173,7 +173,7 @@ internal class GreatWeaponSpellTest : PartyWeaponMasteryFixture() {
         val wizard = characterInput(ClassBasis.WIZARD).copy(armor = null, shield = false, intelligence = 16).build(
             TrialHero("p1", "Another wizard", ClassBasis.WIZARD, "Unrelated setting"),
             HeroArmorTable.load(catalog),
-            spells = setOf(CampaignSpell.FIRE_BOLT),
+            spells = setOf(CampaignSpell.valueOf("FIRE_BOLT")),
         )
         val ready = frame(wizard).withUnit(firstResident) { it.copy(point = ai.aetherion.domain.Point3(30.0, 0.0, 0.0)) }
             .withUnit(secondResident) { it.copy(point = ai.aetherion.domain.Point3(35.0, 0.0, 0.0)) }

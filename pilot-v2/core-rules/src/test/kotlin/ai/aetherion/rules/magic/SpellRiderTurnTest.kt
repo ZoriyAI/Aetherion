@@ -13,7 +13,7 @@ class SpellRiderTurnTest {
 
     @Test
     fun `frost survives target start and expires at caster next start`() {
-        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.RAY_OF_FROST)
+        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.SLOW_10)
         val targetTurn = f.start(hit, f.target)
         assertEquals(20.0, targetTurn.walkingSpeed(f.target, 30.0))
         assertEquals(20.0, targetTurn.fighters.getValue(f.target).movementLeft)
@@ -26,9 +26,9 @@ class SpellRiderTurnTest {
 
     @Test
     fun `identical frost hits never stack but each caster expires independently`() {
-        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.RAY_OF_FROST)
-        val repeated = hit.applySpellRider(f.first, f.target, SpellRider.RAY_OF_FROST)
-            .applySpellRider(f.second, f.target, SpellRider.RAY_OF_FROST)
+        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.SLOW_10)
+        val repeated = hit.applySpellRider(f.first, f.target, SpellRider.SLOW_10)
+            .applySpellRider(f.second, f.target, SpellRider.SLOW_10)
         assertEquals(2, repeated.spellRiders.size)
         assertEquals(20.0, repeated.fighters.getValue(f.target).movementLeft)
         val firstExpired = f.start(repeated, f.first)
@@ -42,14 +42,14 @@ class SpellRiderTurnTest {
     @Test
     fun `off turn frost expires at upcoming caster turn rather than a later round`() {
         val hit = f.start(f.start(f.state(), f.first), f.target)
-            .applySpellRider(f.first, f.target, SpellRider.RAY_OF_FROST)
+            .applySpellRider(f.first, f.target, SpellRider.SLOW_10)
         assertEquals(MasteryTurn(2), hit.spellRiders.single().expiresOn)
         assertTrue(f.start(hit, f.first).spellRiders.isEmpty())
     }
 
     @Test
     fun `grasp survives caster next start and expires at target next start`() {
-        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.target, SpellRider.SHOCKING_GRASP)
+        val hit = f.start(f.state(), f.target).applySpellRider(f.first, f.target, SpellRider.NO_OPPORTUNITY)
         val casterTurn = f.start(hit, f.first)
         assertFalse(casterTurn.canMakeOpportunityAttack(f.target))
         assertTrue(casterTurn.canMakeOpportunityAttack(f.second))
@@ -60,10 +60,10 @@ class SpellRiderTurnTest {
 
     @Test
     fun `mixed effects in the same snapshot expire on their respective actors`() {
-        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.RAY_OF_FROST)
-            .applySpellRider(f.first, f.target, SpellRider.SHOCKING_GRASP)
+        val hit = f.start(f.state(), f.first).applySpellRider(f.first, f.target, SpellRider.SLOW_10)
+            .applySpellRider(f.first, f.target, SpellRider.NO_OPPORTUNITY)
         val targetTurn = f.start(hit.copy(version = 7), f.target)
-        assertEquals(SpellRider.RAY_OF_FROST, targetTurn.spellRiders.single().rider)
+        assertEquals(SpellRider.SLOW_10, targetTurn.spellRiders.single().rider)
         assertTrue(targetTurn.canMakeOpportunityAttack(f.target))
         assertEquals(20.0, targetTurn.walkingSpeed(f.target, 30.0))
         assertEquals(hit.spellRiders.size, 2)
@@ -72,16 +72,16 @@ class SpellRiderTurnTest {
     @Test
     fun `rider snapshots reject missing participants and invalid expiry`() {
         assertThrows(IllegalArgumentException::class.java) {
-            f.state().applySpellRider(ActorId("missing"), f.target, SpellRider.RAY_OF_FROST)
+            f.state().applySpellRider(ActorId("missing"), f.target, SpellRider.SLOW_10)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            f.state().applySpellRider(f.first, ActorId("missing"), SpellRider.SHOCKING_GRASP)
+            f.state().applySpellRider(f.first, ActorId("missing"), SpellRider.NO_OPPORTUNITY)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            TimedSpellRider(f.first, f.target, SpellRider.RAY_OF_FROST, MasteryTurn(0))
+            TimedSpellRider(f.first, f.target, SpellRider.SLOW_10, MasteryTurn(0))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            f.state().copy(spellRiders = setOf(TimedSpellRider(f.first, ActorId("missing"), SpellRider.RAY_OF_FROST, MasteryTurn(1))))
+            f.state().copy(spellRiders = setOf(TimedSpellRider(f.first, ActorId("missing"), SpellRider.SLOW_10, MasteryTurn(1))))
         }
     }
 }

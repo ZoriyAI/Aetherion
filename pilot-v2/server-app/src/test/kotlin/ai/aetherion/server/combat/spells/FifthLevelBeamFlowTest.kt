@@ -16,7 +16,7 @@ internal class FifthLevelBeamFlowTest : CampaignCastingFixtureTest() {
 
     @Test
     fun finalFoeDownRetainsTheUnrolledBeamUntilItsOwnerExplicitlyFinishesTheSpell() {
-        val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.ELDRITCH_BLAST)
+        val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
         val before = thirdFrame(sheet).withUnit(fighter(target, 1).copy(point = Point3(30.0, 0.0, 0.0)))
         val field = field(sheet, before)
         faces.addAll(listOf(10, 4))
@@ -33,7 +33,7 @@ internal class FifthLevelBeamFlowTest : CampaignCastingFixtureTest() {
 
     @Test
     fun concentrationSaveSuspendsThenRestoresTheChoiceOfSecondBeamWithoutAnotherAction() {
-        val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.ELDRITCH_BLAST)
+        val sheet = fifthCaster(ClassBasis.WARLOCK, CampaignSpell.valueOf("ELDRITCH_BLAST"))
         val targetUnit = atDistance(30.0)
         val concentrating = targetUnit.copy(actor = targetUnit.actor.withMagic(activeConcentrations = listOf(SpellId("spell:bless"))))
         val before = thirdFrame(sheet).withUnit(concentrating)

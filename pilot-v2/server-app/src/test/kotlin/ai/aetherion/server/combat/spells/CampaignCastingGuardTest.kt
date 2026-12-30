@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
     @Test
     fun healingWordIncludesSixtyFeetButRejectsBeyondDeadUnknownBlindedAndInvisibleBeforeDice() {
-        val spell = CampaignSpell.HEALING_WORD
+        val spell = CampaignSpell.valueOf("HEALING_WORD")
         val sheet = caster(ClassBasis.CLERIC, spell)
         val before = frame(sheet, atDistance(60.0))
         assertTrue(casting.available(spell, sheet, before, target, enemies))
@@ -36,7 +36,7 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
 
     @Test
     fun slotBonusActionPreparationAndOneSlotPerTurnGuardsRejectWithoutMutation() {
-        val spell = CampaignSpell.HEALING_WORD
+        val spell = CampaignSpell.valueOf("HEALING_WORD")
         val sheet = caster(ClassBasis.BARD, spell)
         val before = frame(sheet)
         val unit = before.state.fighters.getValue(sheet.hero)
@@ -54,7 +54,7 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
 
     @Test
     fun fireBoltIncludesOneHundredTwentyFeetAllowsObscuredKnownTargetAndRejectsInvalidTargetsAndFullHands() {
-        val spell = CampaignSpell.FIRE_BOLT
+        val spell = CampaignSpell.valueOf("FIRE_BOLT")
         val sheet = caster(ClassBasis.WIZARD, spell)
         val before = frame(sheet, atDistance(120.0))
         assertTrue(casting.available(spell, sheet, before, target, enemies))
@@ -66,7 +66,7 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
         val blocked = before.copy(state = before.state.copy(lines = mapOf((sheet.hero to target) to SightLine(Cover.TOTAL, false))))
         rejected(spell, sheet, blocked)
         val club = HeldWeapon("p1", "item:" + "f".repeat(32), "weapon:club", "STR")
-        val hands = caster(ClassBasis.CLERIC, CampaignSpell.HEALING_WORD, club, shield = true)
+        val hands = caster(ClassBasis.CLERIC, CampaignSpell.valueOf("HEALING_WORD"), club, shield = true)
         assertFalse(CampaignCastingTargets(catalog).freeHand(hands))
         val greatclub = HeldWeapon("p1", "item:" + "d".repeat(32), "weapon:greatclub", "STR")
         val occupied = caster(ClassBasis.WIZARD, spell, greatclub)
@@ -78,13 +78,13 @@ internal class CampaignCastingGuardTest : CampaignCastingFixtureTest() {
 
     @Test
     fun usedSlotDoesNotBlockCantripAndHealingWordDoesNotNeedAnUnusedAction() {
-        val healing = caster(ClassBasis.BARD, CampaignSpell.HEALING_WORD)
+        val healing = caster(ClassBasis.BARD, CampaignSpell.valueOf("HEALING_WORD"))
         val bonusOnly = frame(healing).withPool(healing, Pool.ACTION, 0)
-        assertTrue(casting.available(CampaignSpell.HEALING_WORD, healing, bonusOnly, target, enemies))
-        val wizard = caster(ClassBasis.WIZARD, CampaignSpell.FIRE_BOLT)
+        assertTrue(casting.available(CampaignSpell.valueOf("HEALING_WORD"), healing, bonusOnly, target, enemies))
+        val wizard = caster(ClassBasis.WIZARD, CampaignSpell.valueOf("FIRE_BOLT"))
         val before = frame(wizard)
         val spentSlot = before.copy(state = before.state.copy(slotCasters = setOf(wizard.hero)))
-        assertTrue(casting.available(CampaignSpell.FIRE_BOLT, wizard, spentSlot, target, enemies))
+        assertTrue(casting.available(CampaignSpell.valueOf("FIRE_BOLT"), wizard, spentSlot, target, enemies))
     }
 
     private fun rejected(spell: CampaignSpell, sheet: CharacterSheet, frame: CampaignBattleFrame, recipient: ActorId = target) {

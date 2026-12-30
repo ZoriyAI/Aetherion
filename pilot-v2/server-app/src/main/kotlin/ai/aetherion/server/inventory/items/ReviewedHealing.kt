@@ -18,12 +18,8 @@ import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.ItemUseId
 import ai.aetherion.domain.MagicNature
 import ai.aetherion.domain.MagicStateComponent
-import ai.aetherion.domain.SpellCastTiming
 import ai.aetherion.domain.SpellCircle
 import ai.aetherion.domain.SpellClass
-import ai.aetherion.domain.SpellComponent
-import ai.aetherion.domain.SpellRange
-import ai.aetherion.domain.SpellSchool
 import ai.aetherion.domain.modifier
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
@@ -95,18 +91,20 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
     }
 
     private fun cast(state: CombatState, payer: Trigger, spell: PreparedCureWounds): Payment {
-        val facts = requireNotNull(record(BlueprintId("spell:cure-wounds"), CatalogDomain.SPELL).facts.spell)
-        require(facts.parsedCastingTime()?.timing == SpellCastTiming.Action)
-        require(facts.circle == 1 && facts.range == SpellRange.Touch && !facts.concentration)
-        require(facts.school == SpellSchool.ABJURATION && facts.components == setOf(SpellComponent.V, SpellComponent.S))
+        val profile = CampaignSpell.touchHealing
+        val facts = requireNotNull(record(BlueprintId(profile.id), CatalogDomain.SPELL).facts.spell)
+        require(facts.parsedCastingTime()?.timing == profile.cost.timing)
+        require(facts.circle == profile.cost.circle && facts.range == profile.range && !facts.concentration)
+        require(facts.school == profile.school && facts.components == profile.cost.components)
         require(spell.tradition in requireNotNull(facts.classes))
         check(spell.tradition.canCastCure()) { "Unexpected class for Cure Wounds" }
         val score = spell.tradition.castingAbility().score(spell.scores)
         require(score.value in 1..30)
-        val action = spend(state, payer, Pool.ACTION)
+        val action = spend(state, payer, profile.cost.pool)
         val paid = engine.apply(action, payer, Effect.CastWithSlot(spell.circle))
         val bonus = score.modifier() + spell.subclass.discipleOfLifeBonus(spell.circle)
-        return Payment(paid, 2 * spell.circle.value, 8, bonus)
+        val healing = profile.resolution as Healing
+        return Payment(paid, healing.dice(spell.circle).value, healing.sides.value, bonus)
     }
 
     private fun drinkOrAdminister(state: CombatState, payer: Trigger, potion: HeldHealingPotion): Payment {

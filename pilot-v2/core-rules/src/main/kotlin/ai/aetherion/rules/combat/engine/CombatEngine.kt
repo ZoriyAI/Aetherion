@@ -44,7 +44,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
 
     /**
      * Answers the bound window once. Opportunity Attack admission is rechecked before payment, while other reactions
-     * keep their ordinary eligibility even under [SpellRider.SHOCKING_GRASP]. Declining never spends a Reaction.
+     * keep their ordinary eligibility even under [SpellRider.NO_OPPORTUNITY]. Declining never spends a Reaction.
      */
     fun respond(state: CombatState, actor: ActorId, nonce: Long, accept: Boolean): CombatState {
         val window = requireNotNull(state.window)
