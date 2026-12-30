@@ -92,7 +92,12 @@ internal object OrToolsTermination {
 
     private fun stopDescendants(process: Process) {
         if (hasNoChildren(process)) return
-        process.descendants().use { descendants -> descendants.forEach { it.destroyForcibly() } }
+        // Enumeration can be unsupported or denied. The direct child must still be stopped and reaped.
+        try {
+            process.descendants().use { descendants -> descendants.forEach { it.destroyForcibly() } }
+        } catch (_: Exception) {
+            reportFailure()
+        }
     }
 
     /**

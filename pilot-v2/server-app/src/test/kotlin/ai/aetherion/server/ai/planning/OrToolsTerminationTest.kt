@@ -34,12 +34,25 @@ class OrToolsTerminationTest {
         assertEquals(1, late.signals)
     }
 
-    private class ObservedProcess(private var running: Boolean) : Process() {
+    @Test
+    fun deniedTraversalStillTerminatesTheParentExactlyOnce() {
+        val child = ObservedProcess(true, refuseTraversal = true)
+        val slot = AtomicReference<Process?>(child)
+        OrToolsTermination.stop(slot)
+        OrToolsTermination.stop(slot)
+        assertNull(slot.get())
+        assertFalse(child.isAlive)
+        assertEquals(1, child.scans)
+        assertEquals(1, child.signals)
+    }
+
+    private class ObservedProcess(private var running: Boolean, private val refuseTraversal: Boolean = false) : Process() {
         var scans = 0
         var signals = 0
 
         override fun descendants(): Stream<ProcessHandle> {
             scans++
+            if (refuseTraversal) throw UnsupportedOperationException()
             return Stream.empty()
         }
 
