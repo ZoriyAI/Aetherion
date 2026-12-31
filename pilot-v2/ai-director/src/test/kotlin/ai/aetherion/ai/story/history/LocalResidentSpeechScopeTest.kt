@@ -63,5 +63,4 @@ internal class LocalResidentSpeechScopeTest : LocalStoryRequestFixture() {
         assertTrue("Leaving that only expresses withdrawal remains WORDS" in task)
         assertFalse("even if combined with leaving or another action" in task)
     }
-
 }
