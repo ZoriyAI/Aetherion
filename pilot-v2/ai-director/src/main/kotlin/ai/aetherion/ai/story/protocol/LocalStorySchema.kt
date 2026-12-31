@@ -120,7 +120,7 @@ internal object LocalStorySchema {
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
 
     private val NARRATOR_ENUMS = mapOf("kind" to listOf("SCENE", "ANSWER", "ASK", "RULE"))
-    private val RESIDENT_NAMES = setOf("person", "secondPerson", "thirdPerson")
+    internal val RESIDENT_NAMES = setOf("person", "secondPerson", "thirdPerson")
     private val NEIGHBOURS = listOf("secondPerson", "secondNeed", "thirdPerson", "thirdNeed")
     private val ACTIVITIES =
         setOf("SHORT", "LONG", "DUEL", "DUEL_OPENING", "DUEL_SECOND", "DUEL_THIRD", "BUY_OPENING", "BUY_SECOND", "BUY_THIRD") +

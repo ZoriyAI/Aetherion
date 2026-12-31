@@ -98,7 +98,7 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
         LocalHeroIdentityStory.instruction(role, data) + LocalWorldLoreStory.instruction(role, data) +
         spatialContinuityGuide(role, data) + LocalAgencyStory.instruction(role, data) + sceneLengthGuide(role, data) +
         LocalResidentRolesStory.instruction(role, data) +
-        LocalOpeningRosterStory.draftInstruction(role, data)
+        LocalOpeningRosterStory.draftInstruction(role, data) + LocalOpeningSpellingStory.instruction(role, data)
     directedNarration(role, data, resultGuide)?.let { return it }
     val normal = LocalWorkStory.instruction(role, data) ?: LocalServiceStory.instruction(role, fields, data)
         ?: LocalInfluenceStory.instruction(role, data) ?: LocalJourneyStory.instruction(role, fields, data)

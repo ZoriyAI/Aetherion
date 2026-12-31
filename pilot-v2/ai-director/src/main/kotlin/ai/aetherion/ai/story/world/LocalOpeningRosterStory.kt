@@ -60,9 +60,9 @@ internal object LocalOpeningRosterStory {
             val retained = data.at("/openingAnchorRepair/draft").path(field)
             if (retained.isTextual) return mapOf("type" to "string", "enum" to listOf(retained.textValue()))
         }
-        if (field !in slotFields) return null
         val value = data.path("openingRoster").path(field)
-        return if (value.isTextual) mapOf("type" to "string", "enum" to listOf(value.textValue())) else null
+        if (field in slotFields && value.isTextual) return mapOf("type" to "string", "enum" to listOf(value.textValue()))
+        return LocalOpeningSpellingStory.field(role, field, data)
     }
 
     /**
@@ -96,7 +96,7 @@ internal object LocalOpeningRosterStory {
         """.trimIndent()
     }
 
-    private fun draft(role: StoryRole, data: JsonNode): Boolean = !enabled(role, data) &&
+    fun draft(role: StoryRole, data: JsonNode): Boolean = !enabled(role, data) &&
         LocalResidentRolesStory.enabled(role, data) &&
         data.path("sceneResidents").isBoolean &&
         data.path("sceneResidents").booleanValue() &&

@@ -16,26 +16,30 @@ internal fun interface DraftAudit {
 }
 
 internal class ArchitectGeneration(private val director: StoryPort, private val audit: DraftAudit) {
-    fun propose(group: Company, context: ObjectNode): CampaignSessionV2 = validated(context) { parseCampaignDraft(group, it) }
+    fun propose(group: Company, context: ObjectNode): CampaignSessionV2 =
+        validated(context.deepCopy().without<ObjectNode>("openingSpellingRepair"), OpeningSpellingRepair(group)) {
+            parseCampaignDraft(group, it)
+        }
 
     /** The pure parser validates proposals; only the caller commits the successfully returned result. */
-    fun <T> validated(context: ObjectNode, parse: (String) -> T): T {
+    fun <T> validated(context: ObjectNode, repair: OpeningSpellingRepair? = null, parse: (String) -> T): T {
         val first = try {
-            return attempt(1, context, parse)
+            return attempt(1, context, repair, parse)
         } catch (invalid: InvalidCampaignDraft) {
             audit.record(1, DraftStatus.REGENERATE, invalid.reason)
             invalid.reason
         }
         val corrected = context.deepCopy().put("validationError", first)
         return try {
-            attempt(2, corrected, parse)
+            repair?.constrain(corrected)
+            attempt(2, corrected, repair, parse)
         } catch (invalid: InvalidCampaignDraft) {
             audit.record(2, DraftStatus.EXHAUSTED, invalid.reason)
             throw StorageFailure.Unavailable("Invalid Architect proposal after regeneration", invalid)
         }
     }
 
-    private fun <T> attempt(number: Int, context: ObjectNode, parse: (String) -> T): T {
+    private fun <T> attempt(number: Int, context: ObjectNode, repair: OpeningSpellingRepair?, parse: (String) -> T): T {
         audit.record(number, DraftStatus.REQUESTED, null)
         val raw = try {
             val candidate = director as? CampaignDraftCandidatePort
@@ -50,7 +54,7 @@ internal class ArchitectGeneration(private val director: StoryPort, private val 
             audit.record(number, DraftStatus.UNAVAILABLE, "MODEL_UNAVAILABLE")
             throw failure
         }
-        val draft = parse(raw)
+        val draft = if (repair == null) parse(raw) else repair.validate(raw, parse)
         audit.record(number, DraftStatus.VALIDATED, null)
         return draft
     }

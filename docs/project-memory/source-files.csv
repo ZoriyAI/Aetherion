@@ -1141,6 +1141,7 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/services/LocalService
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/services/LocalWorkStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalHeroIdentityStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalOpeningRosterStory.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalOpeningSpellingStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalResidentRolesStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalWorldLoreStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/OpeningQuote.kt,Интеграция ИИ и обработка предложений
@@ -1204,6 +1205,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalArchitectP
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalHeroIdentityStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalOpeningAnchorsStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalOpeningRosterStoryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalOpeningSpellingStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalResidentRolesStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalStoryDraftOrderTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalWorldLoreStoryTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1796,6 +1798,7 @@ pilot-v2/docs/adr/ADR-0172-stable-recovery.md,Решение по архитек
 pilot-v2/docs/adr/ADR-0173-session-context.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0174-resume-answer.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0175-seat-reply.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0176-opening-spelling.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2270,6 +2273,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/architect/ArchitectRe
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/architect/ArchitectReferencesScene.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/architect/ArchitectReferencesTopics.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/architect/OpeningRosterDirector.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/architect/OpeningSpellingRepair.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/ActivityClassification.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/CampaignModel.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/DirectorRules.kt,Сервер кампаний и обработка игровых команд
@@ -2642,6 +2646,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/Opening
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningExtractionFeedbackTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningRosterIntegrationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningRosterTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningSpellingRepairTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningVariationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/party/CampaignPartyFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/party/CampaignPartyTest.kt,Сервер кампаний и обработка игровых команд · тест

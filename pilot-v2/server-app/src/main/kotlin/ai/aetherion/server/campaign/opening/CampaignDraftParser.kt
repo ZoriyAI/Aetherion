@@ -34,13 +34,14 @@ private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<Strin
     draftFields.forEach { draftRequirement(it in fields, "MISSING_FIELD:$it") }
     fields.forEach { draftRequirement(objectNode.path(it).isTextual, "TEXT_REQUIRED:$it") }
     val world = draftSetting(objectNode)
-    checkDraftSpelling(group, objectNode)
     checkDraftLanguage(group, objectNode, retainedFields)
     val stated = monetaryTerms(group.premise)
     draftRequirement(objectNode.all { stated.containsAll(monetaryTerms(it.textValue())) }, "UNSUPPORTED_PRICE")
     val cast = draftCast(objectNode, world)
     draftRequirement(cast.namesakes(group, world).isEmpty(), "RESIDENT_IS_HERO")
     draftRequirement(cast.keys().all { cast.person(it, world).length <= SceneResidents.NAME_LIMIT }, "RESIDENT_NAME_TOO_LONG")
+    val past = parsePast(objectNode, cast)
+    mixedDraftFields(group, objectNode).firstOrNull()?.let { throw InvalidCampaignDraft("MIXED_WORD:$it") }
     return CampaignSessionV2(
         CampaignSessionV1.initial(group, world),
         emptyMap(),
@@ -49,7 +50,7 @@ private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<Strin
         null,
         null,
         residents = cast,
-        placeHistory = parsePast(objectNode, cast),
+        placeHistory = past,
     )
 }
 
@@ -57,11 +58,12 @@ private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<Strin
 // by the table remain valid, including multilingual settings. Saved games use a separate reader.
 private val mixedWord = Regex("""\p{L}*(?:\p{IsCyrillic}[\p{IsHan}\p{IsLatin}]|[\p{IsHan}\p{IsLatin}]\p{IsCyrillic})\p{L}*""")
 
-private fun checkDraftSpelling(group: Company, node: ObjectNode) {
+/** All generated fields needing correction, in stable diagnostic order, excluding table-supplied words. */
+internal fun mixedDraftFields(group: Company, node: ObjectNode): List<String> {
     val supplied = listOf(group.premise) + group.heroes.flatMap { listOfNotNull(it.character, it.skin) }
-    for (field in draftFields + neighbourFields + ResidentRoles.fields + "pastAccount") {
+    return (draftFields + neighbourFields + ResidentRoles.fields + "pastAccount").filter { field ->
         val mixed = mixedWord.findAll(node.path(field).asText())
-        draftRequirement(mixed.all { m -> supplied.any { m.value in it } }, "MIXED_WORD:$field")
+        mixed.any { m -> supplied.none { m.value in it } }
     }
 }
 

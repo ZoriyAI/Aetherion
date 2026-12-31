@@ -9,8 +9,13 @@ internal object LocalSceneLanguage {
 
     fun constrain(role: StoryRole, field: String, data: JsonNode, schema: Map<String, Any>): Map<String, Any> {
         if ("enum" in schema || "pattern" in schema) return schema
-        val letters = alphabet(locale(role, field, data)) ?: return schema
-        val pattern = if ("maxLength" in schema) {
+        val letters = alphabet(locale(role, field, data))
+            ?: LocalOpeningSpellingStory.premiseAlphabet(role, field, data)
+            ?: return schema
+        val name = LocalOpeningSpellingStory.namePattern(role, field, data, letters)
+        val pattern = if (name != null) {
+            name
+        } else if ("maxLength" in schema) {
             "^[$letters .’'-]{0,${schema["maxLength"]}}$"
         } else {
             "^[$letters 0-9.,!?«»“”’'():…–—-]*$"
