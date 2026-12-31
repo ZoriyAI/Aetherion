@@ -56,6 +56,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
         if (line.kind == MoveKind.QUESTION) {
             val visible = state.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
+            state.includeSessionContext(context)
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
             context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
             val raw = director.propose(StoryRole.GM, context.toString())

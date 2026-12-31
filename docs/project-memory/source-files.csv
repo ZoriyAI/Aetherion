@@ -2639,6 +2639,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/Opening
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningVariationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/party/CampaignPartyFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/party/CampaignPartyTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/BattleSessionContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignControlTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignFinaleTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignNewEveningTest.kt,Сервер кампаний и обработка игровых команд · тест

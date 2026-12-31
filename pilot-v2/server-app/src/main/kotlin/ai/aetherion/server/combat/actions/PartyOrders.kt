@@ -53,6 +53,7 @@ internal class PartyOrders(private val engine: CampaignBattle, private val direc
         if (line.kind == MoveKind.QUESTION) {
             val visible = game.withPublicHistory().base.story
             val context = trialJson.readTree(visible.context(line)) as com.fasterxml.jackson.databind.node.ObjectNode
+            game.includeSessionContext(context)
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view(game)))
             val response = director.propose(StoryRole.GM, context.toString())
             val answer = modelOutput { decodeStory(response, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
