@@ -170,6 +170,7 @@ internal fun partyPrompt(key: String?, targetName: (String) -> String?): String 
     val ask = "Уточните действие и цель."
     if (key == null) return ask
     attackHelpPrompt(key, targetName, RuleLanguage.RU)?.let { return it }
+    stabilizationPrompt(key, targetName, RuleLanguage.RU)?.let { return it }
     if (CampaignSpell.byOrder(key.substringBefore(':'))?.resolution is DartVolley) {
         return missilePrompt(key, targetName, RuleLanguage.RU)
             ?: ask

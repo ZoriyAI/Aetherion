@@ -966,6 +966,7 @@ ops/pilot-2.0/lan/campaign-stream.test.mjs,Запуск и проверка до
 ops/pilot-2.0/lan/campaign-voice-addressed.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-appearance.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-digits.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-voice-stabilize.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-voice.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign.webmanifest,Запуск и проверка доступа по домашней сети
@@ -1020,6 +1021,8 @@ ops/pilot-2.0/lan/verify-sneak-attack.mjs,Запуск и проверка до�
 ops/pilot-2.0/lan/verify-table.cjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-table.sh,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-versatile.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/verify-voice-onboarding-browser.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/verify-voice-onboarding.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/verify-voice-pair.cjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/view.js,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/voice-fixtures.py,Запуск и проверка доступа по домашней сети
@@ -1439,9 +1442,11 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/CombatantHe
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/HealthChange.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/HealthEffects.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/RuleModifier.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/StabilizeHelp.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteries.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/AreaOffset.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/BonusMovement.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/Contact.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/DefensiveActions.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/DistanceMetric.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/SpaceRules.kt,Детерминированные игровые правила и расчёты
@@ -1535,6 +1540,10 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/equipment/WeaponPr
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/CharacterHealthTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/CombatantHealthTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/HealthTransitionContinuityTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpAdmissionTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpContinuityTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpFixture.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryOpportunityTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1542,6 +1551,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMas
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/BonusMovementEffectsTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/BonusMovementRestTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/BonusMovementTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/ContactTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DashTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DefensiveActionFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DistanceMetricBoundaryTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1747,6 +1757,7 @@ pilot-v2/docs/adr/ADR-0157-addressed-action.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0158-companion-continuity.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0159-local-travel-pace.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0160-speech-edit-recovery.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0161-stabilizing-help.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2142,6 +2153,8 @@ pilot-v2/mobile-shell/test/campaign-spell-hands-browser-proof.mjs,Клиент �
 pilot-v2/mobile-shell/test/campaign-spell-hands.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-spells-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-spells.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-stabilize-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-stabilize.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-style.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-surge-fixture.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-surge.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2346,6 +2359,8 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/fighter/CampaignS
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/fighter/FighterSpeech.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/fighter/TacticalMind.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/health/CampaignDeathSave.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/health/PartyStabilization.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/health/PartyStabilizationView.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/influence/BattleInfluence.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/influence/BattleInfluenceMind.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/mastery/PartyWeaponMastery.kt,Сервер кампаний и обработка игровых команд
@@ -2716,6 +2731,8 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/health/RulesInter
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpSneakTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatStabilizationCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatStabilizationFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/RangeBoundaryDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceContinuityTest.kt,Сервер кампаний и обработка игровых команд · тест

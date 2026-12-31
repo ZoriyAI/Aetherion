@@ -19,6 +19,7 @@ internal class CombatantHealth(private val unit: Combatant) {
         is HealthChange.Maximum -> maximum(change.delta)
         is HealthChange.Rest -> rest(change)
         is HealthChange.DeathSave -> deathSave(change.result)
+        is HealthChange.Stabilize -> stabilize(change.result)
         HealthChange.Death -> before.copy(hp = 0, death = DeathTrack(dead = true))
     }
 
@@ -78,6 +79,14 @@ internal class CombatantHealth(private val unit: Combatant) {
     private fun requireDeathSave(result: TestResult) {
         require(!before.death.dead && !before.death.stable && before.hp == 0)
         require(result.kind == RollKind.DEATH_SAVE && result.trigger.source == unit.actor.id && result.trigger.target == unit.actor.id)
+    }
+
+    /** SRD 5.2.1 p18: successful Help resets both counts without healing or removing unconsciousness. */
+    private fun stabilize(result: TestResult): HealthResolution {
+        require(before.hp == 0 && !before.death.dead && !before.death.stable)
+        require(result.kind == RollKind.ABILITY_CHECK && result.success && result.targetNumber == 10)
+        require(result.trigger.target == unit.actor.id && result.trigger.source != unit.actor.id)
+        return before.copy(death = DeathTrack(stable = true))
     }
 }
 

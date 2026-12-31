@@ -12,7 +12,7 @@ import {speedChoice} from './campaign-speed.mjs';
 import {purchaseOffer} from './campaign-purchase.mjs';
 import {formKit,fact,personLabel} from './campaign-forms.mjs';
 import {spellHandsWarning} from './campaign-gear.mjs';
-import {attackResult,rebukePresentation,spellRiders} from './campaign-check-display.mjs';
+import {attackResult,rebukePresentation,spellRiders,stabilizationResult} from './campaign-check-display.mjs';
 import {targetedSpellIds,targetedCantrips} from './campaign-spellwords.mjs';
 const targetedSpells = Object.keys(targetedSpellIds);
 function encounterPerson(view, encounter) {
@@ -120,6 +120,7 @@ export function battle(parent, env) {
   if (combat.dice.length) fact(facts,'recentDice',combat.dice.join(' · '),env);
   attackResult(facts,combat,env);
   fact(facts,'battleNext',combat.members?.find(member => member.id === combat.acting)?.name ?? t(combat.next),env);
+  stabilizationResult(parent,combat,env);
   attackCost(parent,combat,env); rageFacts(parent,env); recklessControls(parent,env);
   if (combat.members) {
     const members = add(parent,'details');
@@ -129,7 +130,7 @@ export function battle(parent, env) {
       add(row,'strong',member.name);
       fact(row,'positionX',member.x,env); fact(row,'positionY',member.y,env);
       if (member.prone) add(row,'p',t('PRONE'));
-      if (member.down) add(row,'p',t('residentDown'));
+      if (member.down) add(row,'p',t(member.stable ? 'stableUnconscious' : 'residentDown'));
     }
   }
   attackHelpFacts(parent,combat,env);
@@ -167,7 +168,9 @@ export function battle(parent, env) {
   spellHelp(parent,env);
   martialControls(parent,env); missileControls(parent,env);
   const healing = healingControls(parent,env);
-  if (combat.legal.some(order => order.startsWith('HELP_ATTACK:'))) add(parent,'p',t('HELP_ATTACKHelp')).id = 'HELP_ATTACK-help';
+  for (const action of ['HELP_ATTACK','HELP_STABILIZE']) {
+    if (combat.legal.some(order => order.startsWith(action + ':'))) add(parent,'p',t(action + 'Help')).id = action + '-help';
+  }
   for (const order of battleButtons(combat)) {
     if (healing.some(action => order.startsWith(action + ':')) || order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
     if (rageOrders.includes(order)) { rageAction(parent,order,env); continue; }
@@ -202,9 +205,9 @@ export function battle(parent, env) {
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
           + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
       }
-      if (action === 'HELP_ATTACK') {
-        add(control,'span',t('HELP_ATTACKCost'),'order-cost');
-        control.setAttribute('aria-describedby','HELP_ATTACK-help');
+      if (['HELP_ATTACK','HELP_STABILIZE'].includes(action)) {
+        add(control,'span',t(action + 'Cost'),'order-cost');
+        control.setAttribute('aria-describedby',action + '-help');
       }
       if (action === 'CURE') {
         add(control,'span',t('cureCost'),'order-cost');

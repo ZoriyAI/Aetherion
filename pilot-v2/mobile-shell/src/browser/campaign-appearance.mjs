@@ -106,14 +106,31 @@ function potentSpeech(view,locale,action) {
   return description+outcome+' '+ruling+' — '+battle.damage+'.';
 }
 
+// Speak only a public ally and the recorded outcome. A prior scene must never fill a missing result.
+function stabilizationSpeech(view,locale) {
+  const battle=view.battle,result=battle.stabilization;
+  if(view.phase!=='PLAY' || view.finale || view.lastRoll || view.plan || battle.rebuke || battle.rebukeResult ||
+    !Object.hasOwn(alphabet,locale) || !result || result.dc!==10 || !Number.isSafeInteger(result.total) ||
+    typeof result.success!=='boolean' || !/^p[1-4]$/.test(result.target) ||
+    !Array.isArray(view.company?.heroes) || !Array.isArray(battle.members))return '';
+  const target=battle.members.find(m=>m?.id===result.target);
+  if(!target?.down || (target.stable===true)!==result.success ||
+    typeof target.name!=='string' || !target.name.trim() || !view.company.heroes.some(h=>h?.seat===result.target))return '';
+  if(locale==='RU')return 'Первая помощь. '+target.name+' остаётся без сознания. '+(result.success
+    ?'Состояние удалось стабилизировать. Здоровье не восстановлено.'
+    :'Стабилизировать состояние не удалось. Действие потрачено.');
+  return target.name+(result.success?' is stable but still unconscious.':' is still unconscious. Stabilization failed. The action was spent.');
+}
+
 // Phone and LAN must select the same result even when an older world has no action wording.
 // A malformed result still owns this slot. actionSpeech suppresses it instead of reading a stale reply.
 export function hasAttackNarration(view) {
-  return Boolean(view?.actionTerm || view?.battle?.potentCantrip || Object.hasOwn(view?.battle??{},'frenzyDice'));
+  return Boolean(Object.hasOwn(view?.battle??{},'stabilization') || view?.actionTerm || view?.battle?.potentCantrip || Object.hasOwn(view?.battle??{},'frenzyDice'));
 }
 
 // Read the *resolved* public result only. No private sheet, raw die faces or hidden target stats.
 export function actionSpeech(view,locale) {
+  if(Object.hasOwn(view?.battle??{},'stabilization'))return stabilizationSpeech(view,locale);
   if(view?.battle?.rebuke || (view?.battle?.rebukeResult && view.actionTerm!=null && view.actionTerm!=='spell:hellish-rebuke'))return '';
   const action=actionDescription(view,locale);
   if(Object.hasOwn(view?.battle??{},'frenzyDice'))return frenzySpeech(view,locale,action);

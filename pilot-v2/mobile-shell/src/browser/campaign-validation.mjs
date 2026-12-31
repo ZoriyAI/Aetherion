@@ -279,7 +279,7 @@ function targetOrder(value) {
   if (typeof value !== 'string') return false;
   const separator = value.indexOf(':');
   if (Object.hasOwn(targetedSpellIds,value.slice(0,separator)) && /^(p[1-4]|resident:(opening|second|third))$/.test(value.slice(separator+1))) return true;
-  return Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|HELP_ATTACK|CURE|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
+  return /^HELP_STABILIZE:p[1-4]$/.test(value) || Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|HELP_ATTACK|CURE|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -308,7 +308,8 @@ function validateGroupView(view) {
   if (!battle) return;
   const grouped = battle.members !== undefined || battle.acting !== undefined;
   if (grouped && (view.phase !== 'PLAY' || !Array.isArray(battle.members) || !battle.members.length
-    || battle.members.some(member => !member || Object.keys(member).sort().join(',') !== (Object.hasOwn(member,'prone') ? 'down,id,name,prone,x,y' : 'down,id,name,x,y')
+    || battle.members.some(member => !member || Object.keys(member).sort().join(',') !== ['down','id','name',...(Object.hasOwn(member,'prone') ? ['prone'] : []),...(Object.hasOwn(member,'stable') ? ['stable'] : []),'x','y'].join(',')
+      || Object.hasOwn(member,'stable') && (member.stable !== true || !member.down || !company.heroes.some(hero => hero.seat === member.id))
       || Object.hasOwn(member,'prone') && typeof member.prone !== 'boolean'
       || !names.has(member.id) || names.get(member.id) !== member.name
       || !Number.isSafeInteger(member.x) || !Number.isSafeInteger(member.y) || typeof member.down !== 'boolean')
@@ -320,6 +321,7 @@ function validateGroupView(view) {
     || battle.effects.some(effect => !effect || Object.keys(effect).sort().join(',') !== 'mastery,source,target'
       || !['SAP','VEX','SLOW'].includes(effect.mastery)
       || !battle.members.some(member => member.id === effect.source) || !battle.members.some(member => member.id === effect.target)))) throw Error('INVALID_RESPONSE');
+  validateStabilization(battle,grouped,company);
   validateAttackHelp(battle,grouped);
   validateSpellRiders(battle,grouped);
   validateDefensiveState(view,grouped);
@@ -332,6 +334,16 @@ function validateGroupView(view) {
     const targeted=recklessOrder(order)??order;
     if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === (healingOrder(targeted)?.target ?? targeted.slice(targeted.indexOf(':') + 1))))) throw Error('INVALID_RESPONSE');
   }
+}
+// Public result only: Kotlin owns Medicine modifiers, the roll and the stable transition.
+function validateStabilization(battle, grouped, company) {
+  if (!Object.hasOwn(battle,'stabilization')) return;
+  const result=battle.stabilization;
+  if (!grouped || !result || typeof result !== 'object' || Array.isArray(result)
+    || Object.keys(result).sort().join(',') !== 'dc,success,target,total'
+    || !company.heroes.some(hero => hero.seat === result.target)
+    || !battle.members.some(member => member.id === result.target)
+    || result.dc !== 10 || !Number.isSafeInteger(result.total) || typeof result.success !== 'boolean') throw Error('INVALID_RESPONSE');
 }
 // ADR-0154: validate public references only; the core owns alliance, reach and expiry.
 function validateAttackHelp(battle, grouped) {

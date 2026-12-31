@@ -4,6 +4,7 @@ import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.canAttack
 import ai.aetherion.rules.canHelpAttack
+import ai.aetherion.rules.canHelpStabilize
 import ai.aetherion.rules.canTakeNonMagicAction
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
@@ -32,6 +33,7 @@ internal class PartyBattleActionsLegality(
             addAll(cures(frame))
         }
         addAll(attackHelp(frame))
+        addAll(stabilization(frame))
         addAll(spells(frame))
         if (frame.canStand(speed(frame))) add(BattleOrder.STAND.name)
     }
@@ -42,6 +44,13 @@ internal class PartyBattleActionsLegality(
         val side = frame.attackHelpSide(sheets.keys)
         return frame.state.fighters.keys.filter { frame.state.canHelpAttack(helper, it, side) }
             .map { "HELP_ATTACK:${it.raw}" }
+    }
+
+    /** Only the trusted party side is offered; the shared core validates contact, dying status and action admission. */
+    private fun stabilization(frame: CampaignBattleFrame): List<String> {
+        val helper = frame.order.current
+        if (helper !in sheets) return emptyList()
+        return sheets.keys.filter { frame.state.canHelpStabilize(helper, it) }.map { "HELP_STABILIZE:${it.raw}" }
     }
 
     /** Feature and Bonus Action choices are independent of the remaining attacks in a paid Attack action. */

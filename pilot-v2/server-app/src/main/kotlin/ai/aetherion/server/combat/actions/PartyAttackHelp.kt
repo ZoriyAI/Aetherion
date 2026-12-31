@@ -25,3 +25,17 @@ internal fun attackHelpPrompt(key: String, targetName: (String) -> String?, lang
                 "has Advantage on that attack roll."
     }
 }
+
+/** Describes the declared mundane Help attempt without resolving or promising its Wisdom (Medicine) check. */
+internal fun stabilizationPrompt(key: String, targetName: (String) -> String?, language: RuleLanguage): String? {
+    if (key.substringBefore(':') != "HELP_STABILIZE") return null
+    val target = key.substringAfter(':', "").takeIf { it.isNotBlank() }?.let(targetName) ?: return null
+    return when (language) {
+        RuleLanguage.RU ->
+            "Потратить действие и попытаться стабилизировать союзника $target в пределах 5 футов? " +
+                "Проверка Мудрости (Медицина), Сл 10. Действие расходуется при любом результате; хиты не восстанавливаются."
+        RuleLanguage.EN ->
+            "Spend an action to try to stabilize $target within 5 feet? " +
+                "Wisdom (Medicine) check, DC 10. The action is spent on either result; no Hit Points are restored."
+    }
+}

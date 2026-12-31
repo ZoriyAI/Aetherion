@@ -112,11 +112,10 @@ write('walk');
  };
  try {
   await action(()=>p.goto(base+'/'));assert.ok(await p.evaluate(()=>window.isSecureContext));
-  await p.locator('[name=count]').selectOption('2');
-  await p.locator('[name=premise]').fill('На берегу тихого моря в селении Лунный Мост вечером зажигают фонари. Двое друзей пришли к морю на праздник. Смотритель встречает гостей песнями.');
-  const {manualRoster}=await import('./verify-character-controls.mjs');
-  await manualRoster(p,'RU',[{seat:'p1',character:'Рада',basis:'SORCERER'},{seat:'p2',character:'Марк',basis:'FIGHTER'}]);
-  await shot('create');await click('create');await shot('draft');await sound();await click('accept');await sheet();
+  const {chooseVoicePair}=await import('./verify-voice-onboarding.mjs');
+  const world=await chooseVoicePair(p,'RU',shot);
+  fs.writeFileSync(dir+'/architect.json',JSON.stringify(world.events.at(-1).result));
+  await shot('create');await action(()=>world.submit.click());await shot('draft');await sound();await click('accept');await sheet();
   await speech('walk',/фонарь/i);
   await p.locator('[name=next]').selectOption('p2');await click('pass');await reveal();await sheet();
   await action(()=>p.reload());await click('CONTINUE');

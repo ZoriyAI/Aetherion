@@ -73,6 +73,7 @@ internal class PartyBattleActions(
     }
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
+        "HELP_STABILIZE" -> frame.stabilize(sheets.getValue(frame.order.current), combat, target)
         "HELP_ATTACK" -> frame.copy(
             state = combat.helpAttack(
                 frame.state,

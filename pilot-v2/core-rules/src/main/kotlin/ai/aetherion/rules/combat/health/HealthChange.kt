@@ -26,6 +26,9 @@ internal sealed interface HealthChange {
     /** A checked death-save result, whose natural face and success decide recovery or death. */
     data class DeathSave(val result: TestResult) : HealthChange
 
+    /** A successful admitted Help Medicine check; zero HP and its unconsciousness remain unchanged. */
+    data class Stabilize(val result: TestResult) : HealthChange
+
     /** Terminal death from a separate admitted rule, such as six levels of exhaustion. */
     data object Death : HealthChange
 }

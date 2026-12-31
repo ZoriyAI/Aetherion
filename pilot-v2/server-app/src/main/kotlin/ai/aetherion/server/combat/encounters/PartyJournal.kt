@@ -90,21 +90,22 @@ internal data class PartyResult(
     val npc get() = frame.next.raw !in actors
     val reaction get() = frame.reacting
 
+    private fun members(names: Map<String, String>): List<Map<String, Any>> = frame.order.entries.map {
+        val unit = frame.state.fighters.getValue(it.actor)
+        mapOf(
+            "id" to it.actor.raw,
+            "name" to names.getValue(it.actor.raw),
+            "x" to unit.point.x.toInt(),
+            "y" to unit.point.y.toInt(),
+            "down" to (unit.actor.hp.value == 0),
+            "prone" to (ai.aetherion.rules.Condition.PRONE in unit.conditions),
+        ) + if (it.actor.raw in actors && unit.actor.hp.value == 0 && unit.death.stable) mapOf("stable" to true) else emptyMap()
+    }
+
     fun view(game: CampaignSessionV2): Map<String, Any?> {
         val names = game.base.story.group.heroes.associate { it.seat to it.character } +
             residents.keys.associate { it.instance to game.residents.person(it, game.base.story.world) }
         val faces = journal.decisions.lastOrNull()?.rolls ?: journal.initiative
-        val members = frame.order.entries.map {
-            val unit = frame.state.fighters.getValue(it.actor)
-            mapOf(
-                "id" to it.actor.raw,
-                "name" to names.getValue(it.actor.raw),
-                "x" to unit.point.x.toInt(),
-                "y" to unit.point.y.toInt(),
-                "down" to (unit.actor.hp.value == 0),
-                "prone" to (ai.aetherion.rules.Condition.PRONE in unit.conditions),
-            )
-        }
         val focus = frame.state.fighters.getValue(frame.next)
         val others = frame.state.fighters.filterKeys { (it.raw in actors) == npc }.values
         val nearest = others.filter { it.actor.hp.value > 0 }.ifEmpty { others }
@@ -113,14 +114,15 @@ internal data class PartyResult(
             mapOf("source" to it.source.raw, "target" to it.target.raw, "mastery" to it.mastery.name)
         }
         return mapOf(
-            "next" to if (npc) "npc" else frame.next.raw, "acting" to frame.next.raw, "members" to members,
+            "next" to if (npc) "npc" else frame.next.raw, "acting" to frame.next.raw, "members" to members(names),
             "person" to names.getValue(journal.challenge.opponents.first().instance), "reaction" to reaction, "ended" to (outcome != null),
             "round" to frame.order.round, "distance" to nearest, "canAct" to ("DISENGAGE" in legal),
             "canMove" to legal.any { it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
             "attackHelp" to frame.state.attackHelp.map { mapOf("helper" to it.helper.raw, "target" to it.target.raw) },
-        ) + spellResult() + frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
+        ) + stabilizationView() + spellResult() +
+            frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) } + frame.rebukeView() + frame.recklessView(game.base.active, outcome != null) +
             beamView() + riderView() + frame.firstHitView() + if (frame.potentCantrip) mapOf("potentCantrip" to true) else emptyMap()
     }

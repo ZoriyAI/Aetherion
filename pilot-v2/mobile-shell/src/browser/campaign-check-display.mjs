@@ -207,3 +207,16 @@ export function spellRiders(parent,combat,env) {
     add(row,'p',t(spellRiderActions[rider.spell]+'Rider'));
   }
 }
+
+// A result exists only when the server projects the resolved Help attempt.
+// Never infer success from a die face or the member's down flag.
+export function stabilizationResult(parent,combat,env) {
+  if (!combat.stabilization) return;
+  const {add,t}=env,result=combat.stabilization;
+  const section=add(parent,'section','','fact');section.id='stabilization-result';section.setAttribute('role','status');
+  add(section,'strong',t('stabilizationResult'));
+  fact(section,'target',combat.members.find(member => member.id === result.target).name,env);
+  fact(section,'stabilizationCheck',t('WIS') + ' · ' + t('MEDICINE'),env);
+  fact(section,'dc',result.dc,env);fact(section,'total',result.total,env);
+  add(section,'p',t(result.success ? 'stabilizationSuccess' : 'stabilizationFailure'));
+}

@@ -86,6 +86,9 @@ const duelPhrase = (ru,en) => [
 const groupPhrase = (ru,en) => [ru+groupSuffix[0], en+groupSuffix[1]];
 const targetPhrase = (ru,en) => groupPhrase(ru+'. Цель — {0}?', 'Do you want to '+en+'? Target: {0}.');
 const phrases = {
+  aimAskHELP_STABILIZE: groupPhrase(
+    'Потратить действие и попытаться стабилизировать союзника {0} в пределах 5 футов? Проверка Мудрости (Медицина), Сл 10. Действие расходуется при любом результате; хиты не восстанавливаются.',
+    'Spend an action to try to stabilize {0} within 5 feet? Wisdom (Medicine) check, DC 10. The action is spent on either result; no Hit Points are restored.'),
   aimAskHELP_ATTACK: groupPhrase(
     'Потратить действие и отвлечь противника {0} в пределах 5 футов? Первый союзник, атакующий этого противника до начала вашего следующего хода, получит преимущество на этот бросок атаки.',
     'Spend an action to distract {0} within 5 feet? The first ally to attack that enemy before the start of your next turn has Advantage on that attack roll.'),

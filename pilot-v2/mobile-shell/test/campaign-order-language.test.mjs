@@ -57,12 +57,17 @@ test('a target prompt requires the exact current target of a legal action',()=>{
 test('all active duel, group and targeted prompts survive a RU/EN round trip without reinterpreting names',()=>{
   const name='Ника $& {0}. Н.';
   const keys=Object.keys(words.RU).filter(key=>/^(duel|self|aim)Ask[A-Z]/u.test(key));
-  assert.equal(keys.length,56);
+  assert.equal(keys.length,57);
+  assert.ok(keys.includes('aimAskHELP_STABILIZE'));
   for(const key of keys) {
     const [type,order]=key.split('Ask'),view=surgeView(type!=='duel');
     const target=type==='aim';
-    if (target) view.battle.members[1].name=name;
-    view.battle.legal=[target ? order+':resident:opening' : order];
+    const targetId=order==='HELP_STABILIZE' ? 'p2' : 'resident:opening';
+    if (target && targetId==='p2') {
+      view.company.heroes.push({seat:'p2',character:name,basis:'WIZARD'});
+      view.battle.members.push({id:'p2',name,x:0,y:5,down:true});
+    } else if (target) view.battle.members[1].name=name;
+    view.battle.legal=[target ? order+':'+targetId : order];
     const phrase=locale=>words[locale][key].replace('{0}',()=>name);
     for(const [from,to] of [['RU','EN'],['EN','RU']]) {
       view.answer={kind:'ASK',reply:phrase(from),development:''};
