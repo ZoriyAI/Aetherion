@@ -9,6 +9,7 @@ import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
 import ai.aetherion.rules.DistanceMetric
+import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Passage
 import ai.aetherion.rules.PassageEngine
 import ai.aetherion.rules.PassageProgress
@@ -24,13 +25,16 @@ internal class PartyBattleMovement(
     private val profile: CampaignBattleProfile,
     private val combat: CombatEngine,
 ) {
+    private val responses = PartyPassageResponses(sheets, profile)
     private val passage = PassageEngine(combat, rebukeResponders(sheets.values))
 
     fun reactionMasteries(frame: CampaignBattleFrame) = PartyWeaponMastery.reactions(frame, sheets[frame.next], profile)
 
+    /** Targeted movement stays available to residents; free grid-neighbor choices belong only to party heroes. */
     fun legal(frame: CampaignBattleFrame): List<String> {
-        if (!mobile(frame)) return emptyList()
+        if (!gridMobile(frame)) return emptyList()
         return buildList {
+            if (frame.order.current in sheets) addAll(frame.gridDestinations().keys)
             frame.order.entries.map { it.actor }.filter { it != frame.order.current }.forEach { target ->
                 for (order in listOf(BattleOrder.APPROACH, BattleOrder.RETREAT)) {
                     if (partyMovementDestination(frame, order, target) != null) add("${order.name}:${target.raw}")
@@ -39,23 +43,30 @@ internal class PartyBattleMovement(
         }
     }
 
+    /** Existing target-relative movement shares the same passage executor as the human-selected grid step. */
     fun move(frame: CampaignBattleFrame, order: BattleOrder, target: ActorId): CampaignBattleFrame {
-        require(mobile(frame))
+        require(gridMobile(frame))
         val destination = requireNotNull(partyMovementDestination(frame, order, target))
+        return traverse(frame, destination)
+    }
+
+    /** A human-selected grid neighbor uses the same passage and reaction queue as targeted movement. */
+    fun step(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
+        require(gridMobile(frame) && frame.order.current in sheets && order.name in gridOrderKeys)
+        return traverse(frame, requireNotNull(frame.gridDestinations()[order.name]))
+    }
+
+    fun options(frame: CampaignBattleFrame) = responses.options(frame)
+
+    private fun traverse(frame: CampaignBattleFrame, destination: Point3): CampaignBattleFrame {
         val actor = frame.order.current
-        val options = frame.order.entries.map { it.actor }.filter { it != actor && opposing(it, actor) }.map { reactor ->
-            val sheet = sheets[reactor]
-            val sight = frame.state.lines[reactor to actor] ?: profile.path
-            val primary = if (sheet != null) {
-                profile.option(sheet, reactor)
-            } else {
-                profile.option(sheets.values.first(), profile.npc).copy(reactor = reactor)
-            }
-            val alternate = sheet?.takeIf(profile::armed)?.let { profile.weapon(it).copy(sight = sight) }
-            val martial = sheet?.let(profile::martialOptions).orEmpty().mapKeys { it.key.name }
-            primary.copy(sight = sight, alternative = alternate, martialOptions = martial.mapValues { it.value.copy(sight = sight) })
-        }
-        val route = Passage(actor, turn(frame), Travel.Walk, listOf(PassageStep(destination, false, options)), actor in frame.disengaged)
+        val route = Passage(
+            actor,
+            turn(frame),
+            Travel.Walk,
+            listOf(PassageStep(destination, false, options(frame))),
+            actor in frame.disengaged,
+        )
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
     }
 
@@ -119,8 +130,6 @@ internal class PartyBattleMovement(
         return if (trigger.source !in sheets) saved.afterHostileHit(trigger, sheets[actor], profile.casting) else saved
     }
 
-    private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)
-
     private fun finish(frame: CampaignBattleFrame, progress: PassageProgress): CampaignBattleFrame {
         val state = sheets.values.fold(progress.state) { current, sheet -> CampaignBattleArmor.clear(current, sheet) }
         return frame.copy(
@@ -149,10 +158,10 @@ internal fun partyMovementDestination(frame: CampaignBattleFrame, order: BattleO
     }
 }
 
-private fun mobile(frame: CampaignBattleFrame): Boolean {
+/** Shared campaign suspension and movement-budget gate; grid admission and party execution consume it. */
+internal fun gridMobile(frame: CampaignBattleFrame): Boolean {
     if (frame.state.metric != DistanceMetric.TACTICAL_GRID_5FT ||
-        frame.state.window != null ||
-        frame.state.awaitingConcentration != null ||
+        frame.waitingForCombatChoice() ||
         frame.passage != null ||
         frame.deathSaveDue ||
         frame.truce
@@ -161,4 +170,32 @@ private fun mobile(frame: CampaignBattleFrame): Boolean {
     }
     val unit = frame.state.fighters.getValue(frame.order.current)
     return unit.canPayGridStep(false)
+}
+
+/** Resolve only a server-listed direction or a target-relative order. */
+internal fun PartyBattleMovement.executeMove(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
+    val order = BattleOrder.valueOf(key.substringBefore(':'))
+    return if (key in gridOrderKeys) step(frame, order) else move(frame, order, ActorId(key.substringAfter(':')))
+}
+
+/** Bind the opposing side's sight, weapon and martial alternatives in initiative order. */
+private class PartyPassageResponses(private val sheets: Map<ActorId, CharacterSheet>, private val profile: CampaignBattleProfile) {
+    /** Shared by actual passage and public step projection; preview never rolls or creates a combat engine. */
+    fun options(frame: CampaignBattleFrame): List<MeleeOption> {
+        val actor = frame.order.current
+        return frame.order.entries.map { it.actor }.filter { it != actor && opposing(it, actor) }.map { reactor ->
+            val sheet = sheets[reactor]
+            val sight = frame.state.lines[reactor to actor] ?: profile.path
+            val primary = if (sheet != null) {
+                profile.option(sheet, reactor)
+            } else {
+                profile.option(sheets.values.first(), profile.npc).copy(reactor = reactor)
+            }
+            val alternate = sheet?.takeIf(profile::armed)?.let { profile.weapon(it).copy(sight = sight) }
+            val martial = sheet?.let(profile::martialOptions).orEmpty().mapKeys { it.key.name }
+            primary.copy(sight = sight, alternative = alternate, martialOptions = martial.mapValues { it.value.copy(sight = sight) })
+        }
+    }
+
+    private fun opposing(first: ActorId, second: ActorId) = (first in sheets) != (second in sheets)
 }

@@ -1,3 +1,5 @@
+import {stepControls} from './campaign-step.mjs';
+import {stepOrders} from './campaign-step-contract.mjs';
 import {attackHelpFacts,masteryEffects} from './campaign-combat-effects.mjs';
 import {fontBattleAction} from './campaign-font.mjs';
 import {healingControls,cureHelp} from './campaign-healing.mjs';
@@ -171,7 +173,9 @@ export function battle(parent, env) {
   for (const action of ['HELP_ATTACK','HELP_STABILIZE']) {
     if (combat.legal.some(order => order.startsWith(action + ':'))) add(parent,'p',t(action + 'Help')).id = action + '-help';
   }
+  stepControls(parent,env);
   for (const order of battleButtons(combat)) {
+    if(stepOrders.includes(order))continue;
     if (healing.some(action => order.startsWith(action + ':')) || order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
     if (rageOrders.includes(order)) { rageAction(parent,order,env); continue; }
     if (fontBattleAction(parent,order,env)) continue;

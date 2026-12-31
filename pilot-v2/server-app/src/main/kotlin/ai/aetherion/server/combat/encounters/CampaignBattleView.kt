@@ -2,7 +2,6 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.Feet
 import ai.aetherion.rules.Condition
-import ai.aetherion.rules.allowsWillingDirection
 import ai.aetherion.rules.canAttack
 import ai.aetherion.rules.canPayGridStep
 import ai.aetherion.rules.canTakeNonMagicAction
@@ -79,14 +78,15 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         }
     }
 
+    /** Legacy and grid menus use the execution geometry; optional grid directions belong only to the hero. */
     private fun movement(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         val actor = frame.order.current
         val unit = frame.state.fighters.getValue(actor)
         if (unit.canPayGridStep(false)) {
             val other = if (actor == sheet.hero) profile.npc else sheet.hero
-            fun allowed(order: BattleOrder) = frame.state.allowsWillingDirection(actor, unit.point, frame.duelDestination(other, order))
-            if (!adjacent(frame) && allowed(BattleOrder.APPROACH)) add(BattleOrder.APPROACH)
-            if (allowed(BattleOrder.RETREAT)) add(BattleOrder.RETREAT)
+            if (partyMovementDestination(frame, BattleOrder.APPROACH, other) != null) add(BattleOrder.APPROACH)
+            if (partyMovementDestination(frame, BattleOrder.RETREAT, other) != null) add(BattleOrder.RETREAT)
+            if (actor == sheet.hero) addAll(frame.gridDestinations().keys.map(BattleOrder::fromKey))
         }
         if (canStand(frame)) add(BattleOrder.STAND)
     }
@@ -127,7 +127,8 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         return mapOf(
             "next" to frame.next.raw, "reaction" to frame.reacting, "ended" to ended(frame),
             "round" to frame.order.round, "distance" to distance(frame), "canAct" to (BattleOrder.DISENGAGE.name in choices),
-            "canMove" to (BattleOrder.RETREAT.name in choices || BattleOrder.APPROACH.name in choices),
+            "canMove" to
+                (BattleOrder.RETREAT.name in choices || BattleOrder.APPROACH.name in choices || choices.any { it in gridOrderKeys }),
             "hit" to frame.hit, "damage" to frame.damage,
             "dice" to faces.map {
                 it.result
@@ -136,6 +137,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         ) + (sheet.held?.let { mapOf("weapon" to it.id) } ?: emptyMap()) +
             (frame.healed?.let { mapOf("healed" to it) } ?: emptyMap()) +
             frame.defenseView(choices, ended(frame), frame.order.current == sheet.hero) + frame.surgeView(choices) + frame.rebukeView() +
-            frame.recklessView(sheet.hero.raw, ended(frame)) + frame.firstHitView()
+            frame.recklessView(sheet.hero.raw, ended(frame)) + frame.firstHitView() +
+            frame.gridStepView(choices, frame.duelMeleeOptions(sheet, profile)) { "npc" }
     }
 }

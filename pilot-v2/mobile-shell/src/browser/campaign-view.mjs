@@ -1,3 +1,4 @@
+import {reconcileStepChoice} from './campaign-step.mjs';
 import {tableRecords} from './campaign-table-records.mjs';
 import {reconcileRecklessChoice} from './campaign-reckless.mjs'; import {rageFacts,rageLabel} from './campaign-rage.mjs';
 import {waiting} from './campaign-creation.mjs';
@@ -20,7 +21,7 @@ import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 export function renderCampaign(ctx) {
-  const {document,state,client} = ctx; reconcileRecklessChoice(ctx);
+  const {document,state,client} = ctx; reconcileRecklessChoice(ctx); reconcileStepChoice(ctx);
   const t = key => {
     const personal=rageLabel(client.view,state,key);
     const value = personal || (state.bookNames ? words[state.locale][key] : worldLabel(client.view?.company?.worldTerms,state.locale,key));

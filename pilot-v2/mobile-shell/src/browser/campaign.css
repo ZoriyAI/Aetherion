@@ -243,3 +243,23 @@ body.campaign #app #campaign-actions button[data-font-circle]{
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;
 }
 body.campaign #app #campaign-actions button[data-font-circle] span{display:block;font:400 14px/1.3 Reader,sans-serif;color:#ffe1ab}
+
+/* A local choice changes only this preview, preserving the surrounding phone scroll. */
+body.campaign #campaign-sheet .step-compass{margin-block:12px;padding:8px 10px;border:1px solid #79553688;border-radius:8px;overflow-anchor:none}
+body.campaign #campaign-sheet .step-compass summary{min-height:44px;align-content:center;font-weight:700;cursor:pointer}
+body.campaign #campaign-sheet .step-compass p{margin-block:5px;line-height:1.4;overflow-wrap:anywhere}
+body.campaign #campaign-sheet .step-compass fieldset{margin:8px 0;padding:8px;border:0;min-width:0}
+body.campaign #campaign-sheet .step-compass legend{font-size:1em}
+body.campaign #campaign-sheet .step-grid{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px;max-width:252px;margin-inline:auto}
+body.campaign #campaign-sheet .step-direction{display:flex;position:relative;align-items:center;justify-content:center;min-height:52px;margin:0;border:1px solid #79553688;border-radius:6px;background:#f0d7a955;cursor:pointer;font-weight:700;gap:4px}
+body.campaign #campaign-sheet .step-direction input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+body.campaign #campaign-sheet .step-direction:has(input:checked){background:#713824;color:#fff4db;border-color:#713824}
+body.campaign #campaign-sheet .step-direction:has(input:focus-visible){outline:3px solid #9b4d24;outline-offset:2px}
+body.campaign #campaign-sheet .step-direction[data-unavailable]{opacity:.4;cursor:default}
+body.campaign #campaign-sheet .step-center{display:grid;place-items:center;min-width:0;font-size:.9em;color:#674b32}
+body.campaign #campaign-sheet .step-preview{min-height:6em;padding:6px 0;font-size:15px}
+body.campaign #campaign-sheet #step-confirm{width:100%;min-height:48px;font-size:1em;white-space:normal}
+body.campaign #campaign-sheet .step-preview-wrap{display:grid}
+body.campaign #campaign-sheet .step-preview-wrap>*{grid-area:1/1}
+body.campaign #campaign-sheet .step-preview-size{display:grid;visibility:hidden;pointer-events:none}
+body.campaign #campaign-sheet .step-preview-size>*{grid-area:1/1}

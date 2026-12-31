@@ -76,7 +76,8 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
     }
 
     private fun clarify(state: CampaignSessionV2, proposal: BattleOrder?, language: RuleLanguage): CampaignSessionV2 {
-        val action = battleProposals[proposal] ?: bonusPhrasesRu[proposal?.name] ?: monkPrompt(proposal?.name, language)
+        val action = battleProposals[proposal] ?: bonusPhrasesRu[proposal?.name]
+            ?: gridStepPhrase(proposal?.name, language) ?: monkPrompt(proposal?.name, language)
         val text = if (language == RuleLanguage.EN) {
             duelClarificationEn(proposal)
         } else if (action == null) {

@@ -192,6 +192,35 @@ def exercise(p, report):
     report["uncovered"].append("Natural critical hit, death saves, downed hero recovery, spell reactions and NPC harm to heroes were not targeted")
 
 
+def compass(p, report):
+    """Exercise a legal non-provoking step, then reopen the journal before negotiating."""
+    reveal(p, report)
+    battle = p.view["battle"]
+    if battle["ended"]:
+        report["compass"] = {"status": "BLOCKED", "reason": "Encounter ended on the strike"}
+        return
+    seat = battle["next"]
+    assert seat == p.view["seat"]
+
+    def point():
+        member = next(m for m in p.view["battle"]["members"] if m["id"] == seat)
+        return member["x"], member["y"]
+
+    before = point()
+    option = next(o for o in battle["stepOptions"] if not o["reactors"])
+    key = option["order"]
+    assert key in battle["legal"] and option["cost"] == 5
+    command = p.step("BATTLE", order=key)
+    after = point()
+    direction = key.removeprefix("STEP_")
+    dx = ("E" in direction) - ("W" in direction)
+    dy = ("S" in direction) - ("N" in direction)
+    assert after == (before[0] + 5 * dx, before[1] + 5 * dy)
+    replay(p, command)
+    assert after == point()
+    report["compass"] = dict(status="PASS", seat=seat, before=before, after=after, option=option)
+
+
 def finish(p, report):
     p.model.finishing = True
     for _ in range(32):
@@ -222,6 +251,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dist", type=lambda v: Path(v).resolve())
     parser.add_argument("new_output", type=lambda v: Path(v).resolve())
+    parser.add_argument("--compass", action="store_true", help="Check a manual step after the ordinary strike")
     args = parser.parse_args()
     assert __debug__, "Run without -O"
     home, root = args.dist, args.new_output
@@ -241,6 +271,8 @@ def main():
             p = growth["setup"](home, root / "campaign", env, model, CLASSES, names=NAMES, premise=PREMISE)
             enter(p, report)
             exercise(p, report)
+            if args.compass:
+                compass(p, report)
             finish(p, report)
             rows, final = stored(p.folder)
             assert [r[2:6] for r in rows] == p.events
@@ -259,6 +291,8 @@ def main():
                 write(model.active.folder / "views.json", model.active.views)
                 model.active.restart()
             report.update(modelCalls=model.calls, providerFailures=model.failures)
+            if args.compass and report.get("compass", {}).get("status") == "BLOCKED" and report["status"] == "PASS":
+                report["status"] = "BLOCKED"
             if model.failures:
                 report["status"] = "FAIL"
             write(root / "proof.json", report)

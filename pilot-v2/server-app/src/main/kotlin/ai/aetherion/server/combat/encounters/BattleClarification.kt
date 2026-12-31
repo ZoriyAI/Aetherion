@@ -56,7 +56,10 @@ private val aimedOrdersEn = mapOf(
 )
 
 internal fun duelClarificationEn(proposal: BattleOrder?): String {
-    val action = proposal?.name?.let { selfOrdersEn[it] ?: duelOrdersEn[it] ?: monkPrompt(it, RuleLanguage.EN) }
+    val action = proposal?.name?.let {
+        selfOrdersEn[it] ?: duelOrdersEn[it]
+            ?: gridStepPhrase(it, RuleLanguage.EN) ?: monkPrompt(it, RuleLanguage.EN)
+    }
         ?: return "Please clarify one available combat action."
     return "Do you want to $action? Nothing has happened yet. Select an action or clarify your intent."
 }
@@ -71,7 +74,7 @@ internal fun partyPromptEn(key: String?, targetName: (String) -> String?): Strin
             ?: ask
     }
     healingSlotPrompt(key, targetName, RuleLanguage.EN)?.let { return it }
-    selfOrdersEn[key]?.let { return "Do you want to $it?" }
+    (selfOrdersEn[key] ?: gridStepPhrase(key, RuleLanguage.EN))?.let { return "Do you want to $it?" }
     return aimedPartyPromptEn(key, targetName, ask)
 }
 

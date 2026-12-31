@@ -78,7 +78,8 @@ internal class PartyBattle(
             val unit = frame.state.fighters.getValue(ActorId(key.instance))
             CampaignResident(key.instance, unit.actor.hp.value, profile.maximumHp)
         }
-        return PartyResult(log, heroes, opponents, frame, actors.legal(frame), actors.outcome(frame))
+        val legal = actors.legal(frame)
+        return PartyResult(log, heroes, opponents, frame, legal, actors.outcome(frame), stepOptions = actors.stepOptions(frame, legal))
     }
 
     private fun formation(

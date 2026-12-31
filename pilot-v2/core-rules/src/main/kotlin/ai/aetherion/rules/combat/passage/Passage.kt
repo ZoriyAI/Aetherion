@@ -52,7 +52,11 @@ data class MeleeOption(
         }
     }
 
-    /** Combines the shared Opportunity Attack admission with this bound option's sight, reach and target restrictions. */
+    /** Identical reach and visibility test for movement previews and live windows, including martial variants. */
+    fun offersReaction(state: CombatState, mover: ActorId, destination: Point3): Boolean =
+        crosses(state, mover, destination) || martialOptions.values.any { it.crosses(state, mover, destination) }
+
+    /** Combines shared admission with the bound option’s sight, reach and target restrictions. */
     internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {
         val defender = state.fighters.getValue(reactor)
         val moving = state.fighters.getValue(mover)

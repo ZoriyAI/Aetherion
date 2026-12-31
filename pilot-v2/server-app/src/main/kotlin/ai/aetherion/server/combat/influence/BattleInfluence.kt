@@ -64,7 +64,7 @@ internal fun CampaignBattleFrame.afterOrder(key: String): CampaignBattleFrame {
         "END_TURN", "STAND", "APPROACH", "RETREAT", "DISENGAGE", "DASH", "DODGE", "DECLINE", "DECLINE_REBUKE", "CURE", "HEALING_WORD",
         "SECOND_WIND", "ACTION_SURGE", "LAY_ON_HANDS", "RAGE", "EXTEND_RAGE", "HELP_STABILIZE",
     )
-    return if (willing.isEmpty() || key.substringBefore(':') in nonHostile) this else copy(willing = emptySet())
+    return if (willing.isEmpty() || key.substringBefore(':') in nonHostile || key in gridOrderKeys) this else copy(willing = emptySet())
 }
 
 internal fun CampaignBattleFrame.readyForPeace(heroes: Set<ActorId>): Boolean {

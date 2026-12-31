@@ -1,3 +1,4 @@
+import {stepWords} from './campaign-step-words.mjs';
 import {frenzyWords} from './campaign-frenzy.mjs';
 import {recklessWords} from './campaign-reckless-words.mjs';
 import {rageWords} from './campaign-rage-words.mjs';
@@ -21,7 +22,7 @@ import {missileWords} from './campaign-missile-words.mjs';
 import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
 
-  RU: { ...frenzyWords.RU, ...recklessWords.RU, ...rageWords.RU, ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
+  RU: { ...stepWords.RU, ...frenzyWords.RU, ...recklessWords.RU, ...rageWords.RU, ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
     longRestTitle:'Долгий отдых', longRestRested:'Отдых, мин', longRestSleepTime:'Сон, мин', longRestLightTime:'Лёгкая активность, мин',
     longRestResting:'Отдых продолжается', longRestInterrupted:'Отдых прерван', longRestSleep:'Спать', longRestLight:'Лёгкая активность',
     longRestResume:'Сразу продолжить отдых', longRestFinish:'Завершить долгий отдых', longRestStop:'Прекратить отдых',
@@ -190,7 +191,7 @@ export const words = {
     classBARBARIAN:'Варвар',classBARD:'Бард',classCLERIC:'Жрец',classDRUID:'Друид',classFIGHTER:'Воин',classMONK:'Монах',classPALADIN:'Паладин',classRANGER:'Следопыт',classROGUE:'Плут',classSORCERER:'Чародей',classWARLOCK:'Колдун',classWIZARD:'Волшебник',
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
-  EN: { ...frenzyWords.EN, ...recklessWords.EN, ...rageWords.EN, ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
+  EN: { ...stepWords.EN, ...frenzyWords.EN, ...recklessWords.EN, ...rageWords.EN, ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
     longRestTitle:'Long Rest', longRestRested:'Rest, min', longRestSleepTime:'Sleep, min', longRestLightTime:'Light activity, min',
     longRestResting:'Rest in progress', longRestInterrupted:'Rest interrupted', longRestSleep:'Sleep', longRestLight:'Light activity',
     longRestResume:'Resume rest immediately', longRestFinish:'Finish Long Rest', longRestStop:'Stop resting',

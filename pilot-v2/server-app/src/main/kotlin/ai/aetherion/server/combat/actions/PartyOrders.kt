@@ -176,10 +176,12 @@ internal fun partyPrompt(key: String?, targetName: (String) -> String?): String 
             ?: ask
     }
     healingSlotPrompt(key, targetName, RuleLanguage.RU)?.let { return it }
-    selfPrompts[key]?.let { return it }
+    selfOrderPrompt(key)?.let { return it }
     bonusPhrasesRu[key]?.let { return it.replaceFirstChar(Char::uppercase) + "?" }
     return aimedPartyPrompt(key, targetName, ask)
 }
+
+private fun selfOrderPrompt(key: String) = selfPrompts[key] ?: gridStepPhrase(key, RuleLanguage.RU)?.let { "Вы хотите $it?" }
 
 private fun aimedPartyPrompt(key: String, targetName: (String) -> String?, ask: String): String {
     val kind = key.substringBefore(':')

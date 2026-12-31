@@ -40,7 +40,7 @@ internal class CampaignBattleTest : CombatFixture() {
         assertEquals(
             setOf(
                 "next", "reaction", "ended", "round", "distance", "canAct", "canMove", "hit", "damage", "dice", "legal", "outcome",
-                "movementLeft",
+                "movementLeft", "stepOptions", "duelOffset",
             ),
             start.view.keys,
         )

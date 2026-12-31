@@ -150,9 +150,7 @@ private fun CombatEngine.offer(progress: PassageProgress, step: PassageStep): Pa
     if (!order.provokes) return null
     for (index in progress.nextOption until step.options.size) {
         val option = step.options[index]
-        if (option.crosses(progress.state, order.mover, step.to) ||
-            option.martialOptions.values.any { it.crosses(progress.state, order.mover, step.to) }
-        ) {
+        if (option.offersReaction(progress.state, order.mover, step.to)) {
             val attack = option.attackRoll()
             val trigger = Trigger(order.mover, option.reactor, order.turn)
             val open = Effect.OpenReactionWindow(attack, againstProvoker = true)

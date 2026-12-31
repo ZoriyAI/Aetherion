@@ -5,12 +5,14 @@ import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
+import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Passage
 import ai.aetherion.rules.PassageEngine
 import ai.aetherion.rules.PassageProgress
 import ai.aetherion.rules.PassageStep
 import ai.aetherion.rules.Travel
 
+/** Duel adapter; [PassageEngine] owns payment, interruption and crossing for every admitted direction. */
 internal class CampaignBattleMovement(
     private val sheet: CharacterSheet,
     private val profile: CampaignBattleProfile,
@@ -18,19 +20,17 @@ internal class CampaignBattleMovement(
 ) {
     private val passage = PassageEngine(combat, rebukeResponders(listOf(sheet)))
 
+    /** Grid commands are hero-only; all destinations enter the same suspended passage as legacy movement. */
     fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val actor = frame.order.current
         val other = if (actor == sheet.hero) profile.npc else sheet.hero
-        val destination = frame.duelDestination(other, order)
-        val alternate = if (other == sheet.hero && profile.armed(sheet)) profile.weapon(sheet) else null
-        val sight = frame.state.lines[other to actor] ?: profile.path
-        val martial = if (other == sheet.hero) profile.martialOptions(sheet).mapKeys { it.key.name } else emptyMap()
-        val offer = profile.option(sheet, other).copy(
-            sight = sight,
-            alternative = alternate?.copy(sight = sight),
-            martialOptions = martial.mapValues { it.value.copy(sight = sight) },
-        )
-        val step = PassageStep(destination, false, listOf(offer))
+        val destination = if (order.key in gridOrderKeys) {
+            require(actor == sheet.hero)
+            requireNotNull(frame.gridDestinations()[order.key])
+        } else {
+            frame.duelDestination(other, order)
+        }
+        val step = PassageStep(destination, false, frame.duelMeleeOptions(sheet, profile))
         val route = Passage(actor, turn(frame), Travel.Walk, listOf(step), actor in frame.disengaged)
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
     }
@@ -93,12 +93,22 @@ internal class CampaignBattleMovement(
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
 }
 
-/** The menu and the passage engine must agree on the exact destination. */
-internal fun CampaignBattleFrame.duelDestination(other: ActorId, order: BattleOrder): Point3 {
-    require(order == BattleOrder.APPROACH || order == BattleOrder.RETREAT)
-    val from = state.fighters.getValue(this.order.current).point
-    val toward = state.fighters.getValue(other).point
-    val direction = if (toward.x > from.x) 1 else -1
-    val factor = if (order == BattleOrder.APPROACH) 1 else -1
-    return from.copy(x = from.x + direction * factor * 5.0)
+/** Legacy directions reuse the party geometry, occupancy and fear admission, including equal-X positions. */
+internal fun CampaignBattleFrame.duelDestination(other: ActorId, order: BattleOrder): Point3 =
+    requireNotNull(partyMovementDestination(this, order, other))
+
+/** One bound option list feeds [PassageEngine] and the public grid reaction warning; no opponent profile is exposed. */
+internal fun CampaignBattleFrame.duelMeleeOptions(sheet: CharacterSheet, profile: CampaignBattleProfile): List<MeleeOption> {
+    val actor = order.current
+    val other = if (actor == sheet.hero) profile.npc else sheet.hero
+    val alternate = if (other == sheet.hero && profile.armed(sheet)) profile.weapon(sheet) else null
+    val sight = state.lines[other to actor] ?: profile.path
+    val martial = if (other == sheet.hero) profile.martialOptions(sheet).mapKeys { it.key.name } else emptyMap()
+    return listOf(
+        profile.option(sheet, other).copy(
+            sight = sight,
+            alternative = alternate?.copy(sight = sight),
+            martialOptions = martial.mapValues { it.value.copy(sight = sight) },
+        ),
+    )
 }

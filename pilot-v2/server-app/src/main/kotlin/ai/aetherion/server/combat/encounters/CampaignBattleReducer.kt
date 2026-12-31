@@ -17,6 +17,7 @@ internal class CampaignBattleReducer(
     private val motion = CampaignBattleMovement(sheet, profile, combat)
     private val view = CampaignBattleView(sheet, profile, speed)
 
+    /** New directional keys enter ordinary movement; [CampaignBattleMovement] enforces hero-only admission. */
     fun apply(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val ready = ready(frame, order)
         return when (order) {
@@ -29,7 +30,7 @@ internal class CampaignBattleReducer(
             BattleOrder.PATIENT_DEFENSE, BattleOrder.PATIENT_DEFENSE_FOCUS,
             BattleOrder.STEP_OF_WIND, BattleOrder.STEP_OF_WIND_FOCUS,
             -> useFeature(ready, order)
-            BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
+            in gridOrders, BattleOrder.APPROACH, BattleOrder.RETREAT, BattleOrder.STAND -> move(ready, order)
             BattleOrder.DISENGAGE -> ready.copy(state = spendAction(ready), disengaged = ready.disengaged + ready.order.current)
             BattleOrder.DASH, BattleOrder.DODGE -> ready.defend(combat, order, view.baseSpeed(ready))
             BattleOrder.END_TURN -> advance(ready)

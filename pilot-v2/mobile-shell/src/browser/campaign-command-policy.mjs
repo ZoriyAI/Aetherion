@@ -1,3 +1,4 @@
+import {stepDecision} from './campaign-step-contract.mjs';
 import {recklessDecision} from './campaign-reckless-contract.mjs';
 import {rageDecision} from './campaign-rage-contract.mjs';
 import {arcaneDecision} from './campaign-arcane-contract.mjs';
@@ -67,7 +68,7 @@ export class CampaignCommandPolicy {
   }
 
   battleAllows(view,verb,input) {
-    if (!recklessDecision(view,verb,input) || !rageDecision(view,verb,input) || !martialDecision(view,verb,input)
+    if (!stepDecision(view,verb,input) || !recklessDecision(view,verb,input) || !rageDecision(view,verb,input) || !martialDecision(view,verb,input)
       || !sneakDecision(view,verb,input) || !mobilityDecision(view,verb,input)) return false;
     if (!['BATTLE','REACT'].includes(verb)) return true;
     const battle = view?.battle;
