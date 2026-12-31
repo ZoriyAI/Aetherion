@@ -30,3 +30,15 @@ internal const val SPAN_QUOTE =
         "Заявка показывает намерение, а не подтверждённый исход; даже при gm заданном не подменяй слова героя результатом. " +
         "Не пересказывай творчески, не исправляй количества и взаимное расположение. " +
         "Не подгоняй другую тему под диапазон. Если группа не отвечает на весь вопрос, выбери ANSWER и раздели намерение и исход."
+
+/** Only offered pairs of a public declaration and a later report are eligible. */
+internal fun offeredObservations(data: JsonNode): List<String> {
+    if (!data.path("observations").isArray || data.path("quoteOnly").asBoolean()) return emptyList()
+    if (data.at("/current/kind").asText() != "QUESTION" || data.has("articleKeys") || data.path("answerOnly").asBoolean()) {
+        return emptyList()
+    }
+    val keys = data.path("quoteKeys").map { it.asText() }.toSet()
+    return data.path("observations").mapNotNull { PublicQuoteSpanKey.parseObservation(it.asText()) }
+        .filter { "WORDS_${it.first}" in keys && "REPLY_${it.last}" in keys }
+        .map { it.observation() }.distinct().take(PublicQuoteSpanKey.MAX_OPTIONS)
+}

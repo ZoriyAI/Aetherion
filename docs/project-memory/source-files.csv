@@ -1772,6 +1772,7 @@ pilot-v2/docs/adr/ADR-0162-resident-presence.md,Решение по архите
 pilot-v2/docs/adr/ADR-0163-public-chronicle.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0164-public-quote-spans.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0165-disputed-history-source.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0166-public-observations.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2275,6 +2276,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/CampaignDeedQuestion.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/CampaignInquiry.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PersonalPromiseQuestion.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicObservations.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpans.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotes.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/RemarkQuestion.kt,Сервер кампаний и обработка игровых команд
@@ -2572,6 +2574,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignPresentSoundQuestionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicObservationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteFallbackTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpanFixture.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2580,6 +2583,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQ
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteVisibilityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteWitnessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotesTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSpanCoverageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftHeroesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftLanguageTest.kt,Сервер кампаний и обработка игровых команд · тест

@@ -11,7 +11,17 @@ data class PublicQuoteSpanKey(val first: Int, val last: Int) {
 
     fun encode(): String = "$PREFIX${first}_$last"
 
+    /** The same ordered endpoints can identify a declaration and a later observation. */
+    fun observation() = "$OBSERVATION${first}_$last"
+
     companion object {
+        private const val OBSERVATION = "OBS_"
+
+        fun isObservation(raw: String) = raw.startsWith(OBSERVATION)
+
+        fun parseObservation(raw: String): PublicQuoteSpanKey? =
+            if (isObservation(raw)) parse(PREFIX + raw.removePrefix(OBSERVATION)) else null
+
         const val MIN_MOVES = 2
         const val MAX_MOVES = 4
         const val MAX_OPTIONS = 15

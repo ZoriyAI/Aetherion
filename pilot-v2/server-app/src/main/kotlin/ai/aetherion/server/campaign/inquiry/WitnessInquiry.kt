@@ -36,7 +36,7 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         val scene = trialJson.readTree(context) as ObjectNode
         val quotes = PublicSceneQuotes.offer(scene)
         val raw = director.propose(StoryRole.GM, scene.toString())
-        val first = quotes.resolve(decodeStory(raw, SceneOffer::class.java))
+        val first = quotes.review(decodeStory(raw, SceneOffer::class.java)) { select("OBSERVATION", it) }
         if (first !is SceneOffer || first.kind != "ANSWER" || first.development.isNotEmpty()) return first
         val review = NarrationReview()
         val down = DownedNarration(scene)
@@ -69,10 +69,10 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
             answer("Вас интересуют недавние события или то, что происходит сейчас?")
         }
         val visible = data.deepCopy().retain("current", "group", "publicChronology", "recent")
+        visible.put("quoteOnly", true)
         val quotes = PublicSceneQuotes.offer(visible)
         if (visible.path("quoteKeys").isEmpty) return clarification
         quotes.includeSelections(visible)
-        visible.put("quoteOnly", true)
         val raw = director.propose(StoryRole.GM, visible.toString())
         val offer = decodeStory(raw, SceneOffer::class.java)
         return quotes.resolve(offer) as? PublicQuote ?: clarification

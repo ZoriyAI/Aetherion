@@ -17,22 +17,46 @@ internal data class PublicQuote(val text: String) : InquiryReply {
 /** Request-scoped handles over the filtered scene, never over raw commands, vector hits or private questions. */
 internal class PublicSceneQuotes private constructor(
     private val quotes: Map<PublicQuoteKey, String>,
-    private val spans: Map<PublicQuoteSpanKey, String>,
+    private val spans: Map<PublicQuoteSpanKey, PublicSpanText>,
+    private val observations: Map<PublicQuoteSpanKey, String>,
+    private val english: Boolean,
 ) {
     /** Give the selector exact texts without requiring index arithmetic on overlapping windows. */
     fun includeSelections(data: ObjectNode) {
         val menu = data.putObject("selections")
         quotes.forEach { (key, text) -> menu.put(key.encode(), text) }
-        spans.forEach { (key, text) -> menu.put(key.encode(), text) }
-        data.remove(listOf("recent", "publicChronology", "group"))
+        spans.forEach { (key, span) -> menu.put(key.encode(), span.selection()) }
+        data.remove(listOf("recent", "publicChronology", "group", "observations"))
+    }
+
+    /** Re-check the observed object without showing the model its first guess or unrelated player declarations. */
+    fun review(offer: SceneOffer, select: (Map<String, String>) -> String): InquiryReply {
+        val original = resolve(offer)
+        val span = PublicQuoteSpanKey.parseObservation(offer.kind) ?: return original
+        val reports = observations.keys.filter { it.first == span.first }.associate { key ->
+            key.observation() to quotes.getValue(PublicQuoteKey(PublicQuoteKind.REPLY, key.last))
+        }
+        val selected = select(reports)
+        if (selected == "UNKNOWN") {
+            val note = if (english) "I could not confirm the result from the records." else "Не удалось подтвердить результат по записям."
+            val words = quotes.getValue(PublicQuoteKey(PublicQuoteKind.WORDS, span.first))
+            return PublicQuote("$words $note".takeIf { it.isPublicLine() } ?: note)
+        }
+        require(selected in reports) { "Observation outside reviewed window" }
+        return resolve(SceneOffer(selected, "", ""))
     }
 
     /** An unsupported or stale handle must never fall through as model-authored narration. */
     fun resolve(offer: SceneOffer): InquiryReply {
+        if (PublicQuoteSpanKey.isObservation(offer.kind)) {
+            require(offer.development.isEmpty())
+            val key = requireNotNull(PublicQuoteSpanKey.parseObservation(offer.kind))
+            return PublicQuote(requireNotNull(observations[key]) { "Unknown public observation" })
+        }
         if (PublicQuoteSpanKey.isReserved(offer.kind)) {
             require(offer.development.isEmpty())
             val key = requireNotNull(PublicQuoteSpanKey.parse(offer.kind)) { "Invalid public quotation span" }
-            return PublicQuote(requireNotNull(spans[key]) { "Unknown public quotation span" })
+            return PublicQuote(requireNotNull(spans[key]) { "Unknown public quotation span" }.text)
         }
         if (!PublicQuoteKey.isReserved(offer.kind)) return offer
         require(offer.development.isEmpty())
@@ -50,7 +74,9 @@ internal class PublicSceneQuotes private constructor(
             if (menu.entries.isNotEmpty()) {
                 data.set<JsonNode>("quoteKeys", trialJson.valueToTree(menu.entries.keys.map { it.encode() }))
             }
-            return PublicSceneQuotes(menu.entries, PublicQuoteSpans.offer(data, menu.entries))
+            val spans = PublicQuoteSpans.offer(data, menu.entries)
+            val english = data.at("/group/worldTerms/locale").asText() == "EN"
+            return PublicSceneQuotes(menu.entries, spans, PublicObservations.offer(data, menu.entries, english), english)
         }
     }
 }

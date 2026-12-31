@@ -14,7 +14,7 @@ internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data:
     } else if (LocalOpeningRosterStory.enabled(role, data)) {
         openingExtractionGuide(data)
     } else {
-        instructions(role, fields, data) + currentResidentStateGuide(role, data)
+        instructions(role, fields, data) + currentResidentStateGuide(role, data) + observationCheck(role, data)
     }
 
 /**
@@ -186,4 +186,13 @@ private fun knowledgeInstruction(data: JsonNode): String {
     """.trimIndent().let {
         "\n$it"
     }
+}
+
+/** Keep source selection explicit after the general narration instructions. */
+private fun observationCheck(role: StoryRole, data: JsonNode): String {
+    if (role != StoryRole.GM || offeredObservations(data).isEmpty()) return ""
+    return "\nЕсли спрашивают и о начальном замысле, и о том, что видно в результате, выбери OBS из observations, а не " +
+        "SPAN. Сверь, что первая заявка отвечает про замысел, а текст выбранного gm.reply содержит именно " +
+        "наблюдение запрошенного предмета. Не подменяй его последним событием о другом объекте. Иначе уточни через " +
+        "ANSWER. Если нужны только заявки по порядку, выбери SPAN.\n"
 }

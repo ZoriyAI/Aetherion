@@ -20,6 +20,7 @@ history, tides = facts.history, facts.tides
 
 
 SEQUENCE_QUESTION = "Как мы по порядку расставляли знаки у фонаря перед перерывом?"
+OBSERVATION = "С чего мы начали разметку и что потом заметил ведущий у фонаря?"
 DISPUTED_QUESTION = "Напомни дословно, как мы ставили метки до перерыва."
 PLACEMENTS = {
     7: "Ставлю одну метку у основания фонаря.",
@@ -63,9 +64,23 @@ class Provider(history.Provider):
                         and context["selections"][key].count(" — «") == 3]
                 assert len(keys) == 1
                 answer = dict(kind=keys[0], reply="", development="")
+            elif role == "GM" and words == OBSERVATION:
+                rows = context["publicChronology"][-3:]
+                first = rows[0]["wordsKey"].removeprefix("WORDS_")
+                last = rows[-1]["replyKey"].removeprefix("REPLY_")
+                key = f"OBS_{first}_{last}"
+                assert key in context["observations"] and key in schema["schema"]["properties"]["kind"]["enum"]
+                other = key.rsplit("_", 1)[0] + "_" + rows[1]["replyKey"].removeprefix("REPLY_")
+                assert other in context["observations"]
+                answer = dict(kind=other, reply="Сейчас фонарь погас.", development="")
+            elif role == "ACCOUNT_REVIEW" and words == OBSERVATION and "UNKNOWN" in schema["schema"]["properties"]["source"]["enum"]:
+                keys = [key for key in context if key.startswith("OBS_")]
+                assert len(keys) == 2 and set(context) == {"current", *keys}
+                assert schema["schema"]["properties"]["source"]["enum"] == ["UNKNOWN", *keys]
+                answer = dict(source=next(key for key in keys if context[key] == "У фонаря замечен открытый знак 9."))
             elif role == "GM" and words == SEQUENCE_QUESTION:
                 answer = sequence_offer(context)
-            elif role == "ACCOUNT_REVIEW" and words in (SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
+            elif role == "ACCOUNT_REVIEW" and words in (OBSERVATION, SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
                 answer = tides.witness_source(context, schema, words)
             elif role == "GM" and words == "PRIVATE_QUESTION: Что слышно за окном?":
                 answer = dict(kind="ANSWER", reply="PRIVATE_ANSWER: слышен дождь.", development="")
@@ -212,6 +227,14 @@ def verify(p):
     assert p.view["answer"]["kind"] == "ANSWER"
     authored = " ".join(f"{hero} — «{words}»" for hero, words in zip(("Ари", "Бран", "Бран"), PLACEMENTS.values()))
     assert p.view["answer"]["reply"] == "Заявки героев по порядку: " + authored
+    p.say(OBSERVATION, kind="QUESTION")
+    assert p.view["answer"]["reply"] == (
+        f"Заявка: Ари — «{PLACEMENTS[7]}» Позже ведущий описал сцену так: «У фонаря замечен открытый знак 9.» "
+        "По этой записи нельзя подтвердить, что сейчас всё так же."
+    )
+    observed, restored = tides.stored(p.folder)
+    assert len(observed) == len(after) + 1 and observed[-1][-1] == after[-1][-1]
+    assert saved["base"]["story"] == restored["base"]["story"]
     assert p.view["chronicleLog"] == expected(p)
     pages(p)
     stale = p.page(2)
@@ -221,6 +244,7 @@ def verify(p):
     p.read_only(stale, 409)
     p.uncover()
     assert "Заявки героев по порядку" not in json.dumps(p.view, ensure_ascii=False)
+    assert "Позже ведущий описал сцену" not in json.dumps(p.view, ensure_ascii=False)
     pages(p)
     p.read_only(dict(p.page(), seat="p1"), 409)
 

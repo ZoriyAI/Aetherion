@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
  */
 internal object PublicQuoteSpans {
     /** Clears stale output even outside QUESTION; each complete attributed answer must fit one public line. */
-    fun offer(data: ObjectNode, quotes: Map<PublicQuoteKey, String>): Map<PublicQuoteSpanKey, String> {
+    fun offer(data: ObjectNode, quotes: Map<PublicQuoteKey, String>): Map<PublicQuoteSpanKey, PublicSpanText> {
         data.remove("quoteSpans")
         if (data.at("/current/kind").asText() != "QUESTION") return emptyMap()
         val prefix = if (data.at("/group/worldTerms/locale").asText() == "EN") {
@@ -30,34 +30,35 @@ internal object PublicQuoteSpans {
     }
 
     /** Sliding windows retain invalid-row boundaries and never sort request handles as chronology. */
-    private fun collect(rows: JsonNode, quotes: Map<PublicQuoteKey, String>, prefix: String): Map<PublicQuoteSpanKey, String> {
-        val spans = linkedMapOf<PublicQuoteSpanKey, String>()
-        val window = ArrayDeque<SpanMove>()
-        for (row in rows) {
-            window.accept(SpanMove.read(row, quotes))
-            appendWindow(window, prefix, spans)
+    private fun collect(rows: JsonNode, quotes: Map<PublicQuoteKey, String>, prefix: String): Map<PublicQuoteSpanKey, PublicSpanText> {
+        val spans = linkedMapOf<PublicQuoteSpanKey, PublicSpanText>()
+        for ((slot, window) in windows(rows, quotes)) {
+            appendWindow(window, prefix, spans, slot + 1)
             if (spans.size == PublicQuoteSpanKey.MAX_OPTIONS) break
         }
         return spans
     }
 
-    private fun ArrayDeque<SpanMove>.accept(move: SpanMove?) {
-        if (move == null) {
-            clear()
-            return
+    /** A discontinuity ends both kinds of evidence. Only the last visible context is retained. */
+    fun windows(rows: JsonNode, quotes: Map<PublicQuoteKey, String>): Sequence<IndexedValue<List<SpanMove>>> = sequence {
+        val window = ArrayDeque<SpanMove>()
+        for ((slot, row) in rows.withIndex()) {
+            val move = SpanMove.read(row, quotes)
+            if (move == null || (window.isNotEmpty() && move.position <= window.last().position)) window.clear()
+            if (move == null) continue
+            window.addLast(move)
+            if (window.size > CampaignContinuity.RECENT_LIMIT) window.removeFirst()
+            if (window.size >= PublicQuoteSpanKey.MIN_MOVES) yield(IndexedValue(slot, window.toList()))
         }
-        if (isNotEmpty() && move.position <= last().position) clear()
-        addLast(move)
-        if (size > PublicQuoteSpanKey.MAX_MOVES) removeFirst()
     }
 
     /** Each offered key captures its exact trusted text; oversize answers cannot be partially published. */
-    private fun appendWindow(window: ArrayDeque<SpanMove>, prefix: String, spans: MutableMap<PublicQuoteSpanKey, String>) {
-        for (size in PublicQuoteSpanKey.MIN_MOVES..window.size) {
+    private fun appendWindow(window: List<SpanMove>, prefix: String, spans: MutableMap<PublicQuoteSpanKey, PublicSpanText>, end: Int) {
+        for (size in PublicQuoteSpanKey.MIN_MOVES..minOf(window.size, PublicQuoteSpanKey.MAX_MOVES)) {
             val moves = window.takeLast(size)
             val text = prefix + moves.joinToString(" ") { it.words }
             if (text.isPublicLine()) {
-                spans[PublicQuoteSpanKey(moves.first().key.index, moves.last().key.index)] = text
+                spans[PublicQuoteSpanKey(moves.first().key.index, moves.last().key.index)] = PublicSpanText(text, size, end)
             }
             if (spans.size == PublicQuoteSpanKey.MAX_OPTIONS) break
         }
@@ -65,7 +66,7 @@ internal object PublicQuoteSpans {
 }
 
 /** An attributed WORDS entry already admitted by QuoteMenu, with a positive original append position. */
-private data class SpanMove(val position: Int, val key: PublicQuoteKey, val words: String) {
+internal data class SpanMove(val position: Int, val key: PublicQuoteKey, val words: String) {
     companion object {
         fun read(row: JsonNode, quotes: Map<PublicQuoteKey, String>): SpanMove? {
             if (row.path("hero").path("kind").asText() != "FREE" || row.path("gm").path("kind").asText() != "SCENE") return null
@@ -75,4 +76,9 @@ private data class SpanMove(val position: Int, val key: PublicQuoteKey, val word
             return SpanMove(position, key, quotes[key] ?: return null)
         }
     }
+}
+
+/** Only the selector sees row coordinates. The public answer keeps the original attributed words. */
+internal data class PublicSpanText(val text: String, val count: Int, val end: Int) {
+    fun selection() = "[count=$count; rows=${end - count + 1}..$end] $text"
 }

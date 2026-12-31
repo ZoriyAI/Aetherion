@@ -90,6 +90,21 @@ internal class LocalQuoteSpansTest : LocalStoryRequestFixture() {
         }
     }
 
+    @Test
+    fun observationsRequireAnOfferedDeclarationAndItsLaterReply() {
+        val data = question()
+        data.putArray("quoteSpans").add("SPAN_3_1")
+        data.putArray("observations").add("OBS_3_1").add("OBS_1_3").add("OBS_03_1").add("OBS_3_1")
+        assertTrue(offeredObservations(data).isEmpty())
+        data.withArray("quoteKeys").add("REPLY_1")
+        assertEquals(listOf("OBS_3_1"), offeredObservations(data))
+        val request = capture(StoryRole.GM, data.toString())
+        assertTrue(schema(request).at("/properties/kind/enum").any { it.asText() == "OBS_3_1" })
+        assertTrue("OBS_i_j" in instruction(request))
+        assertFalse("Секретный вопрос" in instruction(request))
+        assertTrue(offeredObservations(data.put("quoteOnly", true)).isEmpty())
+    }
+
     private fun question() = json.createObjectNode().apply {
         putObject("current").put("kind", "QUESTION").put("words", "Секретный вопрос о количестве и расположении.")
         putArray("quoteKeys").add("WORDS_3").add("REPLY_2").add("WORDS_1").add("RECAP_3")
