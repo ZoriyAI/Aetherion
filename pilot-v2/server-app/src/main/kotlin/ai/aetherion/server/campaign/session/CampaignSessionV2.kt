@@ -58,6 +58,7 @@ internal data class CampaignSessionV2(
     val bardicGrant: BardicGrantReceipt? = null,
     val actionTerm: String? = null,
     val rageReceipt: BattleOrder? = null,
+    val pendingAddress: String? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))

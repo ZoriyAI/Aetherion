@@ -82,8 +82,16 @@ internal object LocalAccountStory {
         "Само обращение по имени не означает просьбу о новостях. development всегда пуст."
 
     fun attribution(role: StoryRole, data: JsonNode): String {
-        if (role != StoryRole.GM || !data.path("continuity").has("statementsOnly")) return ""
-        return " В statementsOnly только слова названных героев. Они не подтверждают событие или согласие других участников."
+        if (role != StoryRole.GM) return ""
+        return buildString {
+            if (data.has("companionRecipient")) {
+                append(" companionRecipient — место игрока, к которому обращается герой. Не отвечай за адресата и не передавай ")
+                append("просьбу жителю. Разреши только самостоятельное действие говорящего. При риске запроси проверку.")
+            }
+            if (data.path("continuity").has("statementsOnly")) {
+                append(" В statementsOnly только слова названных героев. Они не подтверждают событие или согласие других участников.")
+            }
+        }
     }
 
     fun relatedGuide(role: StoryRole, data: JsonNode): String {

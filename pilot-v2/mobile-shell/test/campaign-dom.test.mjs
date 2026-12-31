@@ -1076,3 +1076,72 @@ for(const locale of ['RU','EN'])test(`${locale} returning to a place uses its pr
   ctx.client.view={...base('FIGHTER'),sheet};ctx.draw();assert.equal(root.textContent.includes('The ferry on the first visit.'),false);assert.equal(root.textContent.includes(words[locale].firstVisitOpening),false);
   assert.deepEqual(ctx.sent,[]);
 });
+
+
+function addressedView() {
+  return {...base('FIGHTER'),seat:'p2',sheet,company:{...base('FIGHTER').company,heroes:[
+    {...hero('FIGHTER'),character:'Алина'}, {...hero('ROGUE'),seat:'p2',character:'Тимур'}]},addressedBy:'p1',
+    recent:[{hero:{seat:'p1',kind:'FREE',thread:null,words:'Тимур, присмотри за фонарём, а я осмотрю причал <b>сейчас</b>'},
+      gm:{kind:'SCENE',reply:'На причале видны следы.',development:'Следы ведут к складу.'}}]};
+}
+for(const locale of ['RU','EN'])test(`${locale} addressed handoff shows exact speaker and words before GM reply after reload`,()=>{
+  const view=addressedView();assert.equal(validateCampaignView(view),view);
+  const ctx=context(view,locale);ctx.draw();
+  let lead=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.className==='current-scene');
+  assert.ok(lead);assert.deepEqual(lead.children.slice(0,4).map(node=>node.textContent),[
+    words[locale].sharedScene,'Алина',view.recent[0].hero.words,view.recent[0].gm.reply]);
+  assert.equal(walk(lead).filter(node=>node.tagName==='b').length,0);
+  const reloaded=context(JSON.parse(JSON.stringify(view)),locale);reloaded.draw();
+  assert.ok(reloaded.nodes.get('campaign-sheet').textContent.includes(view.recent[0].hero.words));
+  ctx.client.view={phase:'HANDOFF',revision:3,seat:'p2'};ctx.draw();
+  assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes(view.recent[0].hero.words),false);
+  ctx.client.view={...view,revision:4,addressedBy:undefined,recent:[{hero:{seat:'p1',kind:'FREE',thread:null,words:'New turn.'},gm:{kind:'SCENE',reply:'Новая сцена.',development:'Новый исход.'}}]};
+  delete ctx.client.view.addressedBy;ctx.draw();
+  assert.equal(ctx.nodes.get('campaign-sheet').textContent.includes(view.recent[0].hero.words),false);
+  assert.deepEqual(ctx.sent,[]);
+});
+test('addressedBy rejects malformed, stale and conflicting projections without inferring a recipient from text',()=>{
+  const original=addressedView();
+  for(const value of [null,undefined,1,{},'','p0','p5','p2','p3'])assert.throws(()=>validateCampaignView({...original,addressedBy:value}),/INVALID_RESPONSE/);
+  for(const patch of [{phase:'DRAFT'},{phase:'REJECTED'},{phase:'HANDOFF'},{answer:original.recent[0].gm},{pending:original.recent[0].hero},
+    {activity:{kind:'SHORT'}},{plan:{}},{lastRoll:{}},{battle:{}},{rest:{}},{sheet:null},{recent:[]},
+    {seat:'p3'},{company:{...original.company,heroes:[original.company.heroes[0]]}},
+    {company:{...original.company,heroes:[...original.company.heroes,original.company.heroes[0]]}},
+    {company:{...original.company,heroes:original.company.heroes.map(hero=>hero.seat==='p1'?{...hero,character:'x'.repeat(61)}:hero)}},
+    {recent:[{...original.recent[0],hero:{...original.recent[0].hero,seat:'p2'}}]},
+    {recent:[{...original.recent[0],hero:{...original.recent[0].hero,kind:'FOLLOW',thread:'SIDE'}}]},
+    ...['','   ','x'.repeat(513),'a\nb','a\u007fb','a\u200bb'].map(text=>({recent:[{...original.recent[0],hero:{...original.recent[0].hero,words:text}}]})),
+    ...['a\nb','a\u007fb','a\u200bb'].map(character=>({company:{...original.company,heroes:original.company.heroes.map(hero=>hero.seat==='p1'?{...hero,character}:hero)}}))]){
+    assert.throws(()=>validateCampaignView({...original,...patch}),/INVALID_RESPONSE/);
+  }
+  const legacy={...original};delete legacy.addressedBy;assert.equal(validateCampaignView(legacy),legacy);
+  const boundary={...original,company:{...original.company,heroes:original.company.heroes.map(hero=>hero.seat==='p1'?{...hero,character:'x'.repeat(60)}:hero)},
+    recent:[{...original.recent[0],hero:{...original.recent[0].hero,words:'x'.repeat(512)}}]};
+  assert.equal(validateCampaignView(boundary),boundary);
+  const ctx=context(legacy);ctx.draw();
+  const lead=walk(ctx.nodes.get('campaign-sheet')).find(node=>node.className==='current-scene');
+  assert.equal(lead.textContent.includes(original.recent[0].hero.words),false);
+});
+
+for(const locale of ['RU','EN'])test(`${locale} long speech can be opened in place without advancing the turn or losing a draft`,()=>{
+  const view=addressedView();
+  view.recent[0].hero.words='А'.repeat(510)+'!?';
+  const ctx=context(view,locale);ctx.draw();
+  const nodes=walk(ctx.nodes.get('campaign-sheet'));
+  const toggle=nodes.find(node=>node.className==='quote-toggle');
+  const quote=nodes.find(node=>node.tagName==='blockquote');
+  const input=nodes.find(node=>node.name==='words');
+  input.value='Я вижу свет';input.oninput();
+  assert.equal(toggle.type,'button');
+  assert.equal(toggle.attributes['aria-controls'],quote.id);
+  assert.equal(toggle.attributes['aria-expanded'],'false');
+  assert.equal(toggle.textContent,locale==='RU'?'Читать целиком':'Read in full');
+  toggle.onclick();
+  assert.equal(toggle.attributes['aria-expanded'],'true');
+  assert.equal(quote.textContent,view.recent[0].hero.words);
+  assert.equal(toggle.textContent,locale==='RU'?'Свернуть':'Collapse');
+  toggle.onclick();
+  assert.equal(toggle.attributes['aria-expanded'],'false');
+  assert.equal(input.value,'Я вижу свет');
+  assert.deepEqual(ctx.sent,[]);
+});

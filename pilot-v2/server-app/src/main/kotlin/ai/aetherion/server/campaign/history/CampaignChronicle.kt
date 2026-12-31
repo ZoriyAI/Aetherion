@@ -149,7 +149,7 @@ private fun ObjectVersion.withNullableHeroClock(): ObjectVersion {
     return copy(state = data.toString())
 }
 
-private fun CampaignSessionV2.hasPendingSpeech(): Boolean = base.phase == CampaignPhase.PLAY &&
+internal fun CampaignSessionV2.hasPendingSpeech(): Boolean = base.phase == CampaignPhase.PLAY &&
     base.pending?.kind == MoveKind.FREE &&
     base.plan == null &&
     activity == null

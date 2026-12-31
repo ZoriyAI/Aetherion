@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 private val recentOptional = listOf(
+    "pendingAddress",
     "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "rageReceipt",
     "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "remarks", "growth", "finale", "services",
     "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
@@ -145,6 +146,8 @@ internal object CampaignDelta {
 }
 
 private fun snapshotTree(state: CampaignSessionV2): ObjectNode = trialJson.valueToTree<ObjectNode>(state).apply {
+    // The strict JVM record codec needs explicit null, but existing stored snapshots omit this key.
+    if (state.pendingAddress == null) remove("pendingAddress")
     // Keep old snapshots hash-identical. A first post-upgrade decision supplies a real index.
     val party = path("party")
     if (party is ObjectNode && party.path("revisedDamageFrom").isNull) party.remove("revisedDamageFrom")

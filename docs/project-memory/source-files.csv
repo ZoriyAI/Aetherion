@@ -960,6 +960,7 @@ ops/pilot-2.0/lan/campaign-scene-probe.mjs,Запуск и проверка до
 ops/pilot-2.0/lan/campaign-security.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-stream.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-stream.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-voice-addressed.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-appearance.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-digits.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice.mjs,Запуск и проверка доступа по домашней сети
@@ -1732,6 +1733,7 @@ pilot-v2/docs/adr/ADR-0153-mathematics-and-advisory-planning.md,Решение �
 pilot-v2/docs/adr/ADR-0154-attack-help.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0155-creation-reload.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0156-precise-reach.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0157-addressed-action.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2243,6 +2245,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Evening.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TableDecisions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TurnDispatcher.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/speech/AddressedAction.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/speech/CampaignFreeVoice.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/speech/CampaignSpeech.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/speech/CampaignThreadReaction.kt,Сервер кампаний и обработка игровых команд
@@ -2489,6 +2492,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsProto
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsTerminationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsWorkerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/PortfolioPlannerTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/checks/CampaignCheckDiagnosticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignActionMemoryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignHeroClockHistoryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignHistoryContextTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2534,6 +2538,9 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/DecisionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningDecisionGuardRegressionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedActionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedActionTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedWalkTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/CampaignActivityIntentTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/CampaignActivityRepairTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/CampaignAskContinuationTest.kt,Сервер кампаний и обработка игровых команд · тест

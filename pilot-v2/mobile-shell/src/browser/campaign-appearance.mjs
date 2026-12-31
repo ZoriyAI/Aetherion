@@ -17,6 +17,22 @@ export function sharedScene(view) {
   return typeof reply==='string' && reply.trim() && typeof development==='string'?latest.gm:null;
 }
 
+// ADR-0157: only the server identifies an addressed shared exchange. Never infer it from names in prose.
+// Match Kotlin isPublicLine's UTF-16 Char check. Supplementary emoji tags use surrogate pairs.
+const addressedText=(value,limit)=>typeof value==='string' && Boolean(value.trim()) && value.length<=limit
+  && !value.split('').some(unit=>/[\p{Cc}\p{Cf}]/u.test(unit));
+export function addressedMessage(view) {
+  if(!Object.hasOwn(view??{},'addressedBy') || typeof view.addressedBy!=='string' || !/^p[1-4]$/.test(view.addressedBy)
+    || !Array.isArray(view.recent) || !Array.isArray(view.company?.heroes)
+    || !view.company.heroes.every(hero=>hero && typeof hero==='object') || !sharedScene(view))return null;
+  const line=view.recent.at(-1).hero;
+  const speakers=view.company.heroes.filter(hero=>hero?.seat===view.addressedBy);
+  const speaker=speakers.length===1?speakers[0]:null;
+  if(line.seat!==view.addressedBy || line.kind!=='FREE' || !addressedText(line.words,512) || !speaker
+    || !addressedText(speaker.character,60) || view.company.heroes.filter(hero=>hero?.seat===view.seat).length!==1)return null;
+  return {speaker:speaker.character,words:line.words};
+}
+
 // Compare complete lines within one event only. Keep the saved words, punctuation and any distinct consequence.
 export function sceneConsequence(record) {
   const dev=record?.development;

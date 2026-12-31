@@ -11,7 +11,7 @@ internal object CompanionSpeech {
     fun record(state: CampaignSessionV2, line: HeroLine, director: StoryPort): CampaignSessionV2? {
         val story = state.base.story
         val recipient = addressedHero(story.group, line) ?: return null
-        if (state.residents.keys().any { nameConflict(state.residents.person(it, story.world), recipient, line) }) return null
+        if (otherHeroCalled(story.group, recipient, line) || residentCalled(state, recipient, line)) return null
         if (line.words.none { it in marks } && !dictatedRequest(line, recipient, director)) return null
         val from = story.group.heroes.single { it.seat == line.seat }.character
         val target = recipient.character
@@ -43,6 +43,37 @@ internal object CompanionSpeech {
         return recipient(group, speech, quoted)?.takeUnless { it.seat == line.seat }
     }
 
+    /**
+     * PLAY may contain both a request and an independent attempt. A mere mention is insufficient.
+     * A full stop can separate a dictated answer to a clarification from the rest of the move.
+     * Recheck against the immutable party on restore, never against residents encountered later.
+     */
+    fun actionRecipient(group: Company, line: HeroLine, clarification: Boolean): TrialHero? {
+        val target = addressedHero(group, line) ?: return null
+        val words = SceneResidents.normalizeName(line.words)
+        if (words.any { it in marks }) return null
+        val name = SceneResidents.normalizeName(target.character)
+        val punctuation = words.drop(name.length).trimStart().firstOrNull() ?: return null
+        if (punctuation !in ",!?:…—–" && !(clarification && punctuation == '.')) return null
+        if (otherHeroCalled(group, target, line)) return null
+        return target
+    }
+
+    /** Use the current cast before commit. Ambiguity cannot become a new seat assignment. */
+    fun actionSeat(game: CampaignSessionV2, line: HeroLine, clarification: Boolean): String? {
+        val story = game.base.story
+        val target = actionRecipient(story.group, line, clarification) ?: return null
+        return target.seat.takeUnless { residentCalled(game, target, line) }
+    }
+
+    private fun otherHeroCalled(group: Company, target: TrialHero, line: HeroLine): Boolean {
+        val words = SceneResidents.normalizeName(line.words)
+        return words.none { it in marks } && group.heroes.any { it != target && addresses(words, it.character, quoted = true) }
+    }
+
+    private fun residentCalled(game: CampaignSessionV2, target: TrialHero, line: HeroLine) =
+        game.residents.keys().any { nameConflict(game.residents.person(it, game.base.story.world), target, line) }
+
     private fun recipient(group: Company, speech: String, quoted: Boolean): TrialHero? =
         group.heroes.singleOrNull { addresses(speech, it.character, quoted) }
 
@@ -50,7 +81,8 @@ internal object CompanionSpeech {
         val words = SceneResidents.normalizeName(line.words)
         val quoted = words.any { it in marks }
         val speech = if (quoted) singleQuotation(words) ?: return true else words
-        return same(person, recipient.character) || addresses(speech, person, quoted)
+        if (same(person, recipient.character) || addresses(speech, person, quoted)) return true
+        return !quoted && addresses(speech, person, quoted = true)
     }
 
     private fun addresses(speech: String, character: String, quoted: Boolean): Boolean {

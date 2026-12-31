@@ -23,6 +23,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
         if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
+        CompanionSpeech.actionSeat(state, line, clarification != null)?.let { tree.put("companionRecipient", it) }
         state.includeAchievement(tree, line.seat)
         state.includeLocalChange(tree)
         state.includeRage(tree, line.seat)

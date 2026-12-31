@@ -4,6 +4,8 @@ import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.Skill
+import com.fasterxml.jackson.databind.JsonNode
+import java.lang.System.Logger.Level
 
 @JvmRecord
 internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, val dc: Int, val onSuccess: String, val onFailure: String) {
@@ -13,15 +15,51 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
     }
 
     companion object {
-        fun propose(director: StoryPort, context: String): CampaignCheck? {
+        /** A rejected model proposal leaves adjudication unresolved; diagnostics never contain its text or change that outcome. */
+        fun propose(
+            director: StoryPort,
+            context: String,
+            report: (Level, String) -> Unit = { level, reason ->
+                System.getLogger(CampaignCheck::class.java.name).log(
+                    level,
+                    "component=campaign_check stage=proposal reason=$reason",
+                )
+            },
+        ): CampaignCheck? {
+            fun diagnostic(level: Level, reason: String) {
+                // Diagnostics are separate from gameplay: a broken sink cannot lose or accept a proposal.
+                runCatching { report(level, reason) }
+            }
+            fun reject(reason: String): CampaignCheck? {
+                diagnostic(Level.WARNING, reason)
+                return null
+            }
             val raw = director.propose(StoryRole.CHECK, context)
-            if (raw.length !in 2..4096) return null
+            if (raw.length !in 2..4096) return reject("PROPOSAL_LENGTH_OUTCOME_UNRESOLVED")
             val tree = try {
                 trialJson.readTree(raw)
             } catch (_: com.fasterxml.jackson.core.JsonProcessingException) {
+                return reject("PROPOSAL_JSON_OUTCOME_UNRESOLVED")
+            }
+            if (tree == null || !validFields(tree)) return reject("PROPOSAL_SHAPE_OUTCOME_UNRESOLVED")
+            if (noCheck(tree)) {
+                diagnostic(Level.INFO, "PROPOSAL_NONE_OUTCOME_UNRESOLVED")
                 return null
             }
-            if (!tree.isObject || tree.size() != 5 || !tree.all { it.isTextual }) return null
+            val plan = decode(tree) ?: return reject("PROPOSAL_VALUES_OUTCOME_UNRESOLVED")
+            diagnostic(Level.INFO, "PROPOSAL_ACCEPTED_OUTCOME_PLANNED")
+            return plan
+        }
+
+        private val fields = setOf("skill", "ability", "dc", "onSuccess", "onFailure")
+
+        private fun validFields(tree: JsonNode) =
+            tree.isObject && tree.fieldNames().asSequence().toSet() == fields && tree.all { it.isTextual }
+
+        private fun noCheck(tree: JsonNode) =
+            tree.path("skill").textValue() == "NONE" && fields.all { it == "skill" || tree.path(it).textValue().isEmpty() }
+
+        private fun decode(tree: JsonNode): CampaignCheck? {
             fun field(key: String) = requireNotNull(tree.path(key).textValue())
             return try {
                 CampaignCheck(

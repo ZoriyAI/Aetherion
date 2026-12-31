@@ -5,7 +5,7 @@ import {healingOrder} from './campaign-healing.mjs';
 import {recklessOrder,validateRecklessView} from './campaign-reckless-contract.mjs';
 import {validateRageView,rageOrders} from './campaign-rage-contract.mjs';
 import {missileOrder} from './campaign-missile-contract.mjs';
-import {actionDescription,validAppearances} from './campaign-appearance.mjs';
+import {actionDescription,validAppearances,addressedMessage} from './campaign-appearance.mjs';
 import {validateArcaneView} from './campaign-arcane-contract.mjs';
 import {isLongRest,validateLongRest} from './campaign-long-rest.mjs';
 import {validateBardicView} from './campaign-bardic-contract.mjs';
@@ -129,6 +129,7 @@ export function validateCampaignView(view) {
   // ADR-0137: the server supplies the first public scene only for a changed PLAY place.
   if (Object.hasOwn(view,'firstVisitOpening') && (view.phase !== 'PLAY' || Object.hasOwn(view,'finale')
     || typeof view.firstVisitOpening !== 'string' || !view.firstVisitOpening.trim() || view.firstVisitOpening.length > 600)) throw Error('INVALID_RESPONSE');
+  if (Object.hasOwn(view,'addressedBy') && !addressedMessage(view)) throw Error('INVALID_RESPONSE');
   validateFightingStyleView(view);
   if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {

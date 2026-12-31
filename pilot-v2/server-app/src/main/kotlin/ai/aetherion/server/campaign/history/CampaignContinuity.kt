@@ -25,7 +25,7 @@ internal object CampaignContinuity {
         val involved = encounters.values.flatMap { it.fought }.toSet() + line.seat
         val privatePositions = state.privateStoryPositions()
         val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
-        val remarks = state.remarks.orEmpty().map { it.position }.toSet()
+        val remarks = state.statementPositions()
         val outcomes = publicRecords.filterNot { it.index in remarks }
         val older = outcomes.dropLast(6)
         val fixed = fixedExcerpts(older, involved)

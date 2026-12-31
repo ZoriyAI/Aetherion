@@ -266,3 +266,17 @@ body.campaign #campaign-sheet[data-setup-page=classes] .campaign-roster{gap:6px}
 .campaign #campaign-sheet .rebuke-focus summary{min-height:44px;box-sizing:border-box;padding-block:10px}
 body.campaign #app #campaign-actions[data-rebuke-actions]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 body.campaign #app #campaign-actions[data-rebuke-actions] button{min-height:64px;white-space:normal;line-height:1.2;padding:10px;font-size:17px}
+
+/* Keep the speaker, the request and the way to reply together on a shared phone. */
+body.campaign #campaign-sheet [data-addressed] h3{display:inline;margin:0}
+body.campaign [data-addressed] strong{overflow-wrap:anywhere}
+body.campaign [data-addressed] strong::before{content:" · ";color:#784326}
+body.campaign #campaign-sheet [data-addressed] blockquote{margin:5px 0;padding:3px 0 3px 10px;line-height:1.35}
+body.campaign #campaign-sheet [data-addressed] p{margin:5px 0}
+body.campaign #campaign-sheet [data-addressed] blockquote:has(+ .quote-toggle[aria-expanded=false]){
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-block:0
+}
+body.campaign #campaign-sheet button.quote-toggle{
+ width:auto;min-height:44px;padding:7px 12px;margin:0 0 4px;color:#582a12;font-weight:700;
+ background:#ead3a3;border:1px solid #916343;border-radius:4px;box-shadow:inset 0 0 0 2px #fff1d685;text-shadow:none
+}

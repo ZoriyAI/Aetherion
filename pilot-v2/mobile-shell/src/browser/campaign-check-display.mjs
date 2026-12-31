@@ -1,4 +1,4 @@
-import {sceneConsequence,sharedScene} from './campaign-appearance.mjs';
+import {sceneConsequence,sharedScene,addressedMessage} from './campaign-appearance.mjs';
 import {spellRiderActions} from './campaign-spellwords.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
@@ -24,9 +24,30 @@ export function conversationLead(env,free,clarification) {
   if(v.answer)narration(lead,displayAnswer(v,state.locale,t),env);
   else if(scene){
     add(lead,'h3',t('sharedScene'));
+    const message=addressedMessage(v);
+    if(message) addressedQuote(lead,message,env);
     sceneParagraphs(lead,scene,env);
   } else fact(lead,'opening',opening,env);
   return true;
+}
+
+// Keep one verbatim text node for reading and speech. Expansion is a local view change only.
+function addressedQuote(lead,message,{add,t}) {
+  lead.setAttribute('data-addressed','');
+  add(lead,'strong',message.speaker);
+  const quote=add(lead,'blockquote',message.words);
+  if([...message.words].length<=190)return;
+  quote.id='addressed-words';
+  const toggle=add(lead,'button',t('readQuote'),'quote-toggle');
+  toggle.type='button';
+  toggle.setAttribute('aria-controls',quote.id);
+  let expanded=false;
+  toggle.setAttribute('aria-expanded','false');
+  toggle.onclick=()=>{
+    expanded=!expanded;
+    toggle.setAttribute('aria-expanded',String(expanded));
+    toggle.textContent=t(expanded?'collapseQuote':'readQuote');
+  };
 }
 
 export function displayAnswer(view,locale,t) {

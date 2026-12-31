@@ -143,7 +143,8 @@ internal class TurnDispatcher(
         current: CampaignSessionV2?,
     ): Map<String, Any?> {
         val latest = result.base.copy(receipts = current?.base?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
-        val changed = result.copy(base = latest).settleWork(latest.revision).collectGrowthEvidence(current, command.verb)
+        val played = result.copy(base = latest).settleWork(latest.revision)
+        val changed = played.retainAddress(current, command.verb).collectGrowthEvidence(current, command.verb)
         val ready = changed.copy(actionTerm = changed.appliedTerm(current, command)).settleRage(current, command)
         val save = CampaignSave(id, 1, format, pin, latest.revision, CampaignDelta.encodeCurrent(ready))
         val after = decode(save)

@@ -10,31 +10,41 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 @JvmRecord
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonDeserialize(using = PublicRemarkReader::class)
-internal data class PublicRemark(val position: Int, val source: Int?, val addressedTo: String? = null) {
+internal data class PublicRemark(val position: Int, val source: Int?, val addressedTo: String? = null, val withAction: Boolean? = null) {
     init {
         require((source == null) != (addressedTo == null))
+        require(withAction == null || (withAction && addressedTo != null))
     }
 }
 
-/** Preserve the old two-integer representation and reject mixed, null or coerced references. */
+/** Only speech without an independent outcome is excluded from growth, initiative, recall and adjudication. */
+internal fun CampaignSessionV2.statementPositions(): Set<Int> =
+    remarks.orEmpty().filter { it.withAction == null }.mapTo(mutableSetOf()) { it.position }
+
+/** Preserve both original two-field encodings. The action marker is allowed only on an explicit address. */
 internal class PublicRemarkReader : JsonDeserializer<PublicRemark>() {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): PublicRemark {
         val node = context.readTree(parser)
-        require(node.isObject && node.size() == 2 && node.path("position").isInt)
+        require(node.isObject && node.path("position").isInt)
         val position = node.path("position").intValue()
-        if (node.path("source").isInt) return PublicRemark(position, node.path("source").intValue())
+        val action = node.has("withAction")
+        require(node.size() == if (action) 3 else 2)
+        if (!action && node.path("source").isInt) return PublicRemark(position, node.path("source").intValue())
         val seat = requireNotNull(node.path("addressedTo").textValue())
-        return PublicRemark(position, source = null, addressedTo = seat)
+        if (!action) return PublicRemark(position, source = null, addressedTo = seat)
+        require(node.path("withAction").isBoolean && node.path("withAction").booleanValue())
+        return PublicRemark(position, source = null, addressedTo = seat, withAction = true)
     }
 }
 
 /** Validate canonical saved history only; observer projections may omit private exchanges without renumbering these references. */
 internal fun CampaignSessionV2.validateRemarks() {
+    validatePendingAddress()
     val records = remarks ?: return
     require(records.isNotEmpty())
     val positions = records.map { it.position }
     require(positions == positions.distinct().sorted())
-    val marked = positions.toSet()
+    val marked = statementPositions()
     val history = base.story.history
     val hidden = privateStoryPositions()
     for (record in records) {
@@ -44,8 +54,7 @@ internal fun CampaignSessionV2.validateRemarks() {
         require(declaration.hero.kind == MoveKind.FREE && declaration.gm.kind == NarrationKind.SCENE)
         val source = record.source
         if (source == null) {
-            val target = requireNotNull(CompanionSpeech.addressedHero(base.story.group, declaration.hero))
-            require(target.seat == record.addressedTo)
+            record.verifyRecipient(base.story.group, declaration.hero)
         } else {
             require(source in 0 until record.position && source !in marked && source !in hidden)
             require(history[source].gm.kind == NarrationKind.SCENE)
@@ -56,4 +65,14 @@ internal fun CampaignSessionV2.validateRemarks() {
     require(growth?.thirdWindow?.positions().orEmpty().none { it in marked })
     require(growth?.fourthWindow?.positions().orEmpty().none { it in marked })
     require(growth?.fifthWindow?.positions().orEmpty().none { it in marked })
+}
+
+/** Match the historical name to the original seat. Later resident changes must not rewrite a valid address. */
+private fun PublicRemark.verifyRecipient(group: Company, line: HeroLine) {
+    val target = if (withAction == true) {
+        CompanionSpeech.actionRecipient(group, line, clarification = true)
+    } else {
+        CompanionSpeech.addressedHero(group, line)
+    }
+    require(requireNotNull(target).seat == addressedTo)
 }

@@ -27,7 +27,7 @@ internal object CampaignInitiative {
             val offers = mapOf(ThreadName.CENTRAL to story.world.central, ThreadName.SIDE to story.world.side)
             data.set<JsonNode>("declinedHistory", trialJson.valueToTree(offers.filterKeys { it in declined }))
         }
-        val hidden = game.privateStoryPositions() + game.remarks.orEmpty().map { it.position }
+        val hidden = game.privateStoryPositions() + game.statementPositions()
         val quotes = story.history.withIndex().asSequence()
             .filter { it.index !in hidden && it.value.hero.kind == MoveKind.FREE }
             .filter { declaration.containsMatchIn(it.value.hero.words) }
