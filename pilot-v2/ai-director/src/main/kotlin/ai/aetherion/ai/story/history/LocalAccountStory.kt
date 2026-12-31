@@ -42,6 +42,7 @@ internal object LocalAccountStory {
     private val classification = mapOf("type" to "string", "enum" to listOf("SET", "CANCEL", "REPORT", "OTHER"))
 
     fun positions(data: JsonNode): List<String> {
+        if (LocalWitnessStory.sequencing(data)) return listOf("scope", "evidence")
         if (LocalWitnessStory.observing(data)) return listOf("evidence")
         if (data.has("witnessInquiry")) return listOf("source")
         if (data.path("speechQuestion").asBoolean()) return listOf("topic")
@@ -51,16 +52,21 @@ internal object LocalAccountStory {
     }
 
     fun field(name: String, data: JsonNode): Map<String, Any> {
-        if (name == "evidence" && LocalWitnessStory.observing(data)) return LocalWitnessStory.evidence(data)
+        if (name == "evidence" && LocalWitnessStory.selectsEvidence(data)) {
+            return LocalWitnessStory.evidence(data)
+        }
         if (name == "source") return mapOf("type" to "string", "enum" to LocalWitnessStory.choices(data))
         if (name == "topic") return mapOf("type" to "string", "enum" to listOf("OTHER", "CONSENT"))
-        if (name == "scope") return speechScope(data)
+        if (name == "scope") return scope(data)
         if (name != "purpose") return classification
         val values = if (data.path("clarification").asBoolean()) listOf("QUESTION", "ACTION") else listOf("RESUME", "NEW")
         return mapOf("type" to "string", "enum" to values)
     }
 
-    private fun speechScope(data: JsonNode): Map<String, Any> {
+    private fun scope(data: JsonNode): Map<String, Any> {
+        if (LocalWitnessStory.sequencing(data)) {
+            return mapOf("type" to "string", "enum" to listOf("DECLARATIONS", "RESULTS", "BOTH"))
+        }
         val values = if (data.has("companion") || data.has("resident")) listOf("PLAY", "WORDS") else listOf("PLAY", "WORDS", "OFFER")
         return mapOf("type" to "string", "enum" to values)
     }

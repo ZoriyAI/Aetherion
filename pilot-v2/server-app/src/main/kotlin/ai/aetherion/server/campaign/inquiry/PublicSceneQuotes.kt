@@ -38,6 +38,17 @@ internal class PublicSceneQuotes private constructor(
         return evidence.answer(span.first, words, english, select)
     }
 
+    /** Ordinary questions may combine declarations and results; disputed-source quotation stays on [resolve]. */
+    fun reviewSequence(
+        offer: SceneOffer,
+        compact: ((Map<String, String>) -> List<String>)? = null,
+        select: (Map<String, String>) -> PublicOutcomeEvidence.Selection,
+    ): InquiryReply {
+        val original = resolve(offer)
+        val span = requireNotNull(PublicQuoteSpanKey.parse(offer.kind))
+        return evidence.sequence(span, original as PublicQuote, english, compact, select)
+    }
+
     /** An unsupported or stale handle must never fall through as model-authored narration. */
     fun resolve(offer: SceneOffer): InquiryReply {
         if (PublicQuoteSpanKey.isObservation(offer.kind)) {
@@ -69,7 +80,7 @@ internal class PublicSceneQuotes private constructor(
             val spans = PublicQuoteSpans.offer(data, menu.entries)
             val english = data.at("/group/worldTerms/locale").asText() == "EN"
             val observations = PublicObservations.offer(data, menu.entries, english)
-            val evidence = PublicOutcomeEvidence(data, menu.entries, observations.keys)
+            val evidence = PublicOutcomeEvidence(data, menu.entries, observations.keys, spans.keys)
             return PublicSceneQuotes(menu.entries, spans, observations, english, evidence)
         }
     }

@@ -9,14 +9,26 @@ import java.text.BreakIterator
 import java.util.Locale
 
 /** Freeze only contiguous public outcomes before the prompt is sent. Handles never establish chronology. */
-internal class PublicOutcomeEvidence(data: JsonNode, quotes: Map<PublicQuoteKey, String>, offered: Set<PublicQuoteSpanKey>) {
+internal class PublicOutcomeEvidence(
+    data: JsonNode,
+    quotes: Map<PublicQuoteKey, String>,
+    offered: Set<PublicQuoteSpanKey>,
+    spans: Set<PublicQuoteSpanKey>,
+) {
     private val windows = mutableMapOf<Int, List<SpanMove>>()
+    private val sequences = mutableMapOf<PublicQuoteSpanKey, List<SpanMove>>()
     private val outcomes = mutableMapOf<Int, List<Excerpt>>()
 
-    private data class Excerpt(val field: String, val text: String)
+    private data class Excerpt(val field: String, val text: String, val turn: Int = 0)
+
+    /** The model classifies the question and selects handles; only this owner can compose trusted text. */
+    enum class Scope { DECLARATIONS, RESULTS, BOTH }
+
+    /** Request-local selections stay untrusted until [selected] validates this frozen menu. */
+    data class Selection(val scope: Scope, val evidence: List<String>)
 
     init {
-        if (offered.isNotEmpty()) {
+        if (offered.isNotEmpty() || spans.isNotEmpty()) {
             val rows = data.path("publicChronology")
             for (row in rows) {
                 val index = SpanMove.read(row, quotes)?.key?.index ?: continue
@@ -29,7 +41,9 @@ internal class PublicOutcomeEvidence(data: JsonNode, quotes: Map<PublicQuoteKey,
                 val last = moves.last().key.index
                 moves.dropLast(1).forEachIndexed { slot, move ->
                     val first = move.key.index
-                    if (PublicQuoteSpanKey(first, last) in offered) windows[first] = moves.drop(slot)
+                    val key = PublicQuoteSpanKey(first, last)
+                    if (key in offered) windows[first] = moves.drop(slot)
+                    if (key in spans) sequences[key] = moves.drop(slot)
                 }
             }
         }
@@ -37,15 +51,80 @@ internal class PublicOutcomeEvidence(data: JsonNode, quotes: Map<PublicQuoteKey,
 
     /** Preserve complete quotations and their original order, including later corrections. */
     fun answer(first: Int, words: String, english: Boolean, select: (Map<String, String>) -> List<String>): PublicQuote {
-        val lines = windows.getValue(first).flatMapIndexed { index, move ->
-            outcomes.getValue(move.key.index).map { it.copy(field = "${index + 1}.${it.field}") }
-        }
-        if (lines.size !in 1..48) return narrow(english)
-        val reports = lines.mapIndexed { i, text -> "E${i + 1}" to text }.toMap()
-        val keys = select(reports.mapValues { (_, item) -> "[${item.field}] ${item.text}" })
-        require(keys.size <= 5 && keys.distinct().size == keys.size && reports.keys.containsAll(keys))
-        return render(words, english, reports.filterKeys { it in keys }.values.map { it.text })
+        val reports = menu(windows.getValue(first)) ?: return narrow(english)
+        val keys = select(describe(reports))
+        return render(words, english, selected(reports, keys).map { it.text })
     }
+
+    /** Exact span membership is independent of OBSERVATION's later-outcome window. No future row can enter this menu. */
+    fun sequence(
+        key: PublicQuoteSpanKey,
+        original: PublicQuote,
+        english: Boolean,
+        compact: ((Map<String, String>) -> List<String>)?,
+        select: (Map<String, String>) -> Selection,
+    ): PublicQuote {
+        val moves = sequences.getValue(key)
+        val reports = menu(moves).orEmpty()
+        val selection = select(describe(reports))
+        val entries = selected(reports, selection.evidence)
+        if (selection.scope == Scope.DECLARATIONS) {
+            require(entries.isEmpty())
+            return original
+        }
+        if (reports.isEmpty()) return narrow(english)
+        if (selection.scope == Scope.BOTH) return paired(moves, entries, english) ?: retryPairs(moves, reports, compact, english)
+        if (entries.isEmpty()) return unknown(english)
+        val label = if (english) "GM records in order: " else "Записи ведущего по порядку: "
+        val text = label + quoted(entries, english)
+        return if (text.isPublicLine()) PublicQuote(text) else narrow(english)
+    }
+
+    /** At most one fresh selection over the same window when all paired quotations cannot fit. */
+    private fun retryPairs(
+        moves: List<SpanMove>,
+        reports: Map<String, Excerpt>,
+        compact: ((Map<String, String>) -> List<String>)?,
+        english: Boolean,
+    ): PublicQuote {
+        val keys = compact?.invoke(describe(reports)) ?: return narrow(english)
+        val entries = selected(reports, keys)
+        if (entries.map { it.turn }.distinct().size != moves.size) return narrow(english)
+        return paired(moves, entries, english) ?: narrow(english)
+    }
+
+    /** Never claim an attempted action succeeded. Pair the exact declaration with the record from that same turn. */
+    private fun paired(moves: List<SpanMove>, entries: List<Excerpt>, english: Boolean): PublicQuote? {
+        val groups = entries.groupBy { it.turn }
+        val label = if (english) "Declaration → record: " else "Заявка → запись: "
+        val text = label + moves.mapIndexed { index, move ->
+            val outcome = groups[index + 1]?.let { quoted(it, english) } ?: if (english) "unconfirmed" else "нет подтверждения"
+            "${move.words} → $outcome"
+        }.joinToString(" ")
+        return text.takeIf { it.isPublicLine() }?.let(::PublicQuote)
+    }
+
+    private fun quoted(entries: List<Excerpt>, english: Boolean) =
+        entries.joinToString(" ") { if (english) "“${it.text}”" else "«${it.text}»" }
+
+    /** One sentence menu and validation path owns privacy, chronological order and exact-text selection for both inquiries. */
+    private fun menu(moves: List<SpanMove>): Map<String, Excerpt>? {
+        val lines = moves.flatMapIndexed { index, move ->
+            outcomes.getValue(move.key.index).map { it.copy(turn = index + 1) }
+        }
+        return lines.takeIf { it.size in 1..48 }?.mapIndexed { i, text -> "E${i + 1}" to text }?.toMap()
+    }
+
+    private fun describe(reports: Map<String, Excerpt>) = reports.mapValues { (_, item) -> "[${item.turn}.${item.field}] ${item.text}" }
+
+    private fun selected(reports: Map<String, Excerpt>, keys: List<String>): List<Excerpt> {
+        require(keys.size <= 5 && keys.distinct().size == keys.size && reports.keys.containsAll(keys))
+        return reports.filterKeys { it in keys }.values.toList()
+    }
+
+    private fun unknown(english: Boolean) = PublicQuote(
+        if (english) "I could not confirm the result from the records." else "Не удалось подтвердить результат по записям.",
+    )
 
     private fun render(words: String, english: Boolean, selected: Collection<String>): PublicQuote {
         if (selected.isEmpty()) {
@@ -69,12 +148,25 @@ internal class PublicOutcomeEvidence(data: JsonNode, quotes: Map<PublicQuoteKey,
         /** Reject duplicate JSON fields and trailing output even for providers without constrained decoding. */
         fun decode(raw: String): List<String> {
             require(raw.length in 2..512)
-            val node = trialJson.readerFor(JsonNode::class.java)
-                .with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-                .readValue<JsonNode>(raw)
+            val node = read(raw)
             require(node.isObject && node.size() == 1 && node.path("evidence").isArray)
             return node.path("evidence").map { requireNotNull(it.textValue()) }
         }
+
+        /** A closed response forbids prose, duplicate fields, coercion and invalid scope/evidence combinations. */
+        fun decodeSequence(raw: String): Selection {
+            require(raw.length in 2..512)
+            val node = read(raw)
+            require(node.isObject && node.size() == 2 && node.path("evidence").isArray)
+            val scope = Scope.valueOf(requireNotNull(node.path("scope").textValue()))
+            val keys = node.path("evidence").map { requireNotNull(it.textValue()) }
+            require(scope != Scope.DECLARATIONS || keys.isEmpty())
+            return Selection(scope, keys)
+        }
+
+        private fun read(raw: String): JsonNode = trialJson.readerFor(JsonNode::class.java)
+            .with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .readValue(raw)
 
         private fun sentences(text: String): List<String> {
             val iterator = BreakIterator.getSentenceInstance(Locale.ROOT)

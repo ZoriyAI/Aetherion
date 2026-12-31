@@ -22,8 +22,12 @@ internal class PublicQuoteWitnessTest {
             var calls = 0
             val director = StoryPort { role, request ->
                 calls++
-                assertEquals(StoryRole.GM, role)
                 val offered = trialJson.readTree(request)
+                if (role == StoryRole.ACCOUNT_REVIEW) {
+                    assertEquals("SEQUENCE", offered.path("witnessInquiry").asText())
+                    return@StoryPort """{"scope":"DECLARATIONS","evidence":[]}"""
+                }
+                assertEquals(StoryRole.GM, role)
                 assertTrue(offered.path("quoteSpans").all { it.isTextual })
                 assertTrue(offered.path("quoteSpans").any { it.asText() == "SPAN_1_2" })
                 trialJson.writeValueAsString(SceneOffer("SPAN_1_2", "Камень точно в третьем круге. Запиши новый ход.", ""))
@@ -32,7 +36,7 @@ internal class PublicQuoteWitnessTest {
                 PublicQuote(declarations("Рисую два круга.", ambiguous)),
                 WitnessInquiry(director, "Что мы заявили по порядку?").question(data.toString()),
             )
-            assertEquals(1, calls)
+            assertEquals(2, calls)
         }
     }
 }

@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
+import ai.aetherion.domain.PublicQuoteSpanKey
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** The server alone knows which resident can testify. The model only selects the requested source. */
@@ -36,9 +37,17 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         val scene = trialJson.readTree(context) as ObjectNode
         val quotes = PublicSceneQuotes.offer(scene)
         val raw = director.propose(StoryRole.GM, scene.toString())
-        val first = quotes.review(decodeStory(raw, SceneOffer::class.java)) { reports ->
-            val review = mapOf("witnessInquiry" to "OBSERVATION", "reports" to reports, "current" to words)
-            PublicOutcomeEvidence.decode(director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(review)))
+        val offer = decodeStory(raw, SceneOffer::class.java)
+        val first = if (PublicQuoteSpanKey.isReserved(offer.kind) && !scene.path("quoteOnly").asBoolean()) {
+            quotes.reviewSequence(offer, ::compactSequence) { reports ->
+                val review = mapOf("witnessInquiry" to "SEQUENCE", "current" to words, "reports" to reports)
+                PublicOutcomeEvidence.decodeSequence(director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(review)))
+            }
+        } else {
+            quotes.review(offer) { reports ->
+                val review = mapOf("witnessInquiry" to "OBSERVATION", "reports" to reports, "current" to words)
+                PublicOutcomeEvidence.decode(director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(review)))
+            }
         }
         if (first !is SceneOffer || first.kind != "ANSWER" || first.development.isNotEmpty()) return first
         val review = NarrationReview()
@@ -56,6 +65,11 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         }
         if (failure != null) throw RejectedNarration(failure)
         return repair
+    }
+
+    private fun compactSequence(reports: Map<String, String>): List<String> {
+        val review = mapOf("witnessInquiry" to "COMPACT_SEQUENCE", "current" to words, "reports" to reports)
+        return PublicOutcomeEvidence.decode(director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(review)))
     }
 
     private fun confirm(topic: String, data: ObjectNode) = when (select("CONFIRM")) {

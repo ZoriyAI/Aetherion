@@ -19,7 +19,10 @@ spec.loader.exec_module(facts)
 history, tides = facts.history, facts.tides
 
 
+MIXED = "Что мы делали по порядку и какие результаты описал ведущий после каждого действия?"
+RESULTS = "Перечисли только наблюдения ведущего после каждого из наших трёх действий."
 SEQUENCE_QUESTION = "Как мы по порядку расставляли знаки у фонаря перед перерывом?"
+SEQUENCE_REQUESTS = (SEQUENCE_QUESTION, MIXED, RESULTS)
 OBSERVATION = "С чего мы начали разметку и что потом заметил ведущий у фонаря?"
 DISPUTED_QUESTION = "Напомни дословно, как мы ставили метки до перерыва."
 PLACEMENTS = {
@@ -77,7 +80,7 @@ class Provider(history.Provider):
                 other = key.rsplit("_", 1)[0] + "_" + rows[1]["replyKey"].removeprefix("REPLY_")
                 assert other in context["observations"]
                 answer = dict(kind=other, reply="Сейчас фонарь погас.", development="")
-            elif role == "ACCOUNT_REVIEW" and words == OBSERVATION and "evidence" in schema["schema"]["properties"]:
+            elif role == "ACCOUNT_REVIEW" and words in (OBSERVATION, *SEQUENCE_REQUESTS) and "evidence" in schema["schema"]["properties"]:
                 reports = {
                     f"E{index}": f"[{(index+1)//2}.{'reply' if index%2 else 'development'}] {text}"
                     for index, text in enumerate(
@@ -89,10 +92,15 @@ class Provider(history.Provider):
                 }
                 assert set(context) == {"current", "reports"} and context["reports"] == reports
                 assert schema["schema"]["properties"]["evidence"]["items"]["enum"] == list(reports)
-                answer = dict(evidence=["E5", "E4"])
-            elif role == "GM" and words == SEQUENCE_QUESTION:
+                if words == OBSERVATION:
+                    answer = dict(evidence=["E5", "E4"])
+                else:
+                    scope = {SEQUENCE_QUESTION: "DECLARATIONS", MIXED: "BOTH", RESULTS: "RESULTS"}[words]
+                    assert scope in schema["schema"]["properties"]["scope"]["enum"]
+                    answer = dict(scope=scope, evidence=[] if words == SEQUENCE_QUESTION else ["E5", "E1", "E3"])
+            elif role == "GM" and words in SEQUENCE_REQUESTS:
                 answer = sequence_offer(context)
-            elif role == "ACCOUNT_REVIEW" and words in (OBSERVATION, SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
+            elif role == "ACCOUNT_REVIEW" and words in (OBSERVATION, *SEQUENCE_REQUESTS, "PRIVATE_QUESTION: Что слышно за окном?"):
                 answer = tides.witness_source(context, schema, words)
             elif role == "GM" and words == "PRIVATE_QUESTION: Что слышно за окном?":
                 answer = dict(kind="ANSWER", reply="PRIVATE_ANSWER: слышен дождь.", development="")
@@ -247,6 +255,19 @@ def verify(p):
     observed, restored = tides.stored(p.folder)
     assert len(observed) == len(after) + 1 and observed[-1][-1] == after[-1][-1]
     assert saved["base"]["story"] == restored["base"]["story"]
+    for question in (MIXED, RESULTS):
+        p.say(question, kind="QUESTION")
+        text = p.view["answer"]["reply"]
+        offsets = [text.index(f"У фонаря замечен открытый знак {n}.") for n in (7, 8, 9)]
+        assert offsets == sorted(offsets) and "Вторая метка поверх первой" not in text
+        assert "PRIVATE_" not in text and "E5" not in text
+        if question == MIXED:
+            assert "Ари" in text and "Бран" in text and all(words in text for words in PLACEMENTS.values())
+        else:
+            assert all(words not in text for words in PLACEMENTS.values())
+    final, replay = tides.stored(p.folder)
+    assert len(final) == len(observed) + 2 and final[-1][-1] == trail[-1][-1]
+    assert saved["base"]["story"] == replay["base"]["story"]
     assert p.view["chronicleLog"] == expected(p)
     pages(p)
     stale = p.page(2)
