@@ -1,5 +1,7 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.Feet
+
 /** SRD 5.2.1 p15: any seeing, non-incapacitated enemy within five feet hinders a ranged attack. */
 internal fun CombatState.rangedAttackModifiers(trigger: Trigger, attack: Effect.AttackRoll): List<Modifier> {
     val enemies = attack.rangedEnemies ?: return emptyList()
@@ -19,7 +21,7 @@ private fun CombatState.seesNearbyAttacker(
     attack: Effect.AttackRoll,
 ): Boolean {
     if (observer.unableToAct || Condition.BLINDED in observer.conditions) return false
-    if (metric.feet(observer.point, attacker.point) > 5.0) return false
+    if (!metric.within(observer.point, attacker.point, Feet(5))) return false
     val isTarget = observer.actor.id == trigger.target
     val line = if (isTarget) {
         attack.path

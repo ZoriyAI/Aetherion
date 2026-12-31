@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.RollKind
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
@@ -40,7 +41,7 @@ private fun CampaignBattleFrame.canReceiveBardic(source: ActorId, target: ActorI
     val recipient = state.fighters.getValue(target)
     if (!recipient.bardicAware()) return false
     if (!canPerceiveBardic(source, target)) return false
-    return state.metric.feet(bard.point, recipient.point) <= 60.0
+    return state.metric.within(bard.point, recipient.point, Feet(60))
 }
 
 private fun ai.aetherion.rules.Combatant.bardicAware(): Boolean =

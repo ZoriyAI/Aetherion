@@ -80,6 +80,7 @@ data class CombatState(
     val sneakAttackUsed: Set<ActorId> = emptySet(),
     val recklessAttacks: RecklessAttacks = RecklessAttacks(),
     val spellRiders: Set<TimedSpellRider> = emptySet(),
+    val attackHelp: Set<AttackHelp> = emptySet(),
 ) {
     init {
         require(fighters.isNotEmpty() && fighters.all { it.key == it.value.actor.id })
@@ -89,6 +90,8 @@ data class CombatState(
         require(timedMasteries.current == null || timedMasteries.current in fighters)
         require(timedMasteries.effects.all { it.source in fighters && it.target in fighters })
         require(spellRiders.all { it.source in fighters && it.target in fighters })
+        require(attackHelp.all { it.helper in fighters && it.target in fighters && fighters.keys.containsAll(it.side) })
+        require(attackHelp.map { it.helper to it.target }.distinct().size == attackHelp.size)
         require(fighters.keys.containsAll(defensiveActions.dodges.keys + defensiveActions.movement.keys))
         require(surgeTurn.owner == null || surgeTurn.owner in fighters)
         require(attackTurn.owner == null || attackTurn.owner in fighters)

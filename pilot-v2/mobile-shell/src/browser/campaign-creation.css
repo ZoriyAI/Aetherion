@@ -165,3 +165,12 @@ body.campaign #campaign-sheet .world-idea-preview h3 {margin:2px 0 6px;color:#70
 body.campaign #campaign-sheet .world-idea-preview p {font:16px/1.4 Reader,sans-serif;margin:0;overflow-wrap:anywhere}
 body.campaign #campaign-sheet .world-creation:has(.world-idea-preview) .world-astrolabe {display:none}
 body.campaign .world-creation .world-actions {flex-shrink:0}
+
+body.campaign .setup-resume {
+  padding: .75rem 1rem;
+  border-block: 1px solid #86562f;
+  background: #ffe7aa52;
+}
+body.campaign .setup-resume h3 {font-size: 1.38rem; margin: .45rem 0; color: #6d2e1a}
+body.campaign .setup-resume p {margin: .45rem 0; line-height: 1.4}
+body.campaign .world-premise-text {white-space: pre-wrap; overflow-wrap: anywhere}

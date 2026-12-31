@@ -5,9 +5,10 @@ import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.MeleeOption
 import ai.aetherion.rules.Trigger
+import ai.aetherion.rules.helpAttack
 import ai.aetherion.rules.spendNonMagicAction
 
-/** ADR-0048: target and resource policy around the existing rules engine. */
+/** ADR-0048/0154: trusted targets and sides wrap the rules engine, which owns attack and Help costs. */
 internal class PartyBattleActions(
     private val sheets: Map<ActorId, CharacterSheet>,
     private val speeds: Map<ActorId, Int>,
@@ -72,6 +73,13 @@ internal class PartyBattleActions(
     }
 
     private fun targeted(frame: CampaignBattleFrame, kind: String, target: ActorId): CampaignBattleFrame = when (kind) {
+        "HELP_ATTACK" -> frame.copy(
+            state = combat.helpAttack(
+                frame.state,
+                Trigger(frame.order.current, target, turn(frame)),
+                frame.attackHelpSide(sheets.keys),
+            ),
+        )
         in monkOrderKeys -> frame.monkStrike(sheets.getValue(frame.order.current), profile, combat, target, BattleOrder.valueOf(kind))
         "CURE" -> profile.cure.perform(sheets.getValue(frame.order.current), frame, combat, target)
         in CampaignSpell.entries.map { it.name } -> profile.casting.perform(

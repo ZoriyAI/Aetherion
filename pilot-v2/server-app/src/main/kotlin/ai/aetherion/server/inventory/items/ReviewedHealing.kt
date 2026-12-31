@@ -13,6 +13,7 @@ import ai.aetherion.domain.DieSides
 import ai.aetherion.domain.EntityId
 import ai.aetherion.domain.EquipSlot
 import ai.aetherion.domain.EquippableComponent
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.Hands
 import ai.aetherion.domain.HitPoints
 import ai.aetherion.domain.ItemUseId
@@ -76,7 +77,7 @@ internal class ReviewedHealing(private val catalog: CatalogRepository, private v
         val recipient = requireNotNull(state.fighters[trigger.target])
         require(!giver.unableToAct && !recipient.death.dead)
         if (trigger.source == trigger.target) return
-        require(state.metric.feet(giver.point, recipient.point) <= 5.0)
+        require(state.metric.within(giver.point, recipient.point, Feet(5)))
         require(state.lines[trigger.source to trigger.target]?.directPath == true)
     }
 

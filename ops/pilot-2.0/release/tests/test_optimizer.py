@@ -16,7 +16,7 @@ BUNDLE = runpy.run_path(str(RELEASE / 'build-bundle.py'))
 class OptimizerInstallerTest(unittest.TestCase):
     def setUp(self):
         # Retain evidence; no cleanup or modification of an existing installation.
-        self.home = Path(tempfile.mkdtemp(prefix='aetherion-optimizer-test-', dir='/var/tmp'))
+        self.home = Path(tempfile.mkdtemp(prefix='aetherion-optimizer-test-'))
         self.env = {'PATH': os.defpath, 'HOME': str(self.home), 'LANG': 'C.UTF-8'}
 
     def run_installer(self, *args):

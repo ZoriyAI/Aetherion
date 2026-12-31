@@ -265,7 +265,7 @@ function targetOrder(value) {
   if (typeof value !== 'string') return false;
   const separator = value.indexOf(':');
   if (Object.hasOwn(targetedSpellIds,value.slice(0,separator)) && /^(p[1-4]|resident:(opening|second|third))$/.test(value.slice(separator+1))) return true;
-  return Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|CURE|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
+  return Boolean(healingOrder(value)) || /^(STRIKE|WEAPON(?:_2H)?|APPROACH|RETREAT|HELP_ATTACK|CURE|SAP(?:_2H)?|VEX|SLOW|PUSH5(?:_2H)?|PUSH10(?:_2H)?|TOPPLE(?:_2H)?):(p[1-4]|resident:(opening|second|third))$/.test(value);
 }
 function validateGroupView(view) {
   const {activity,battle,rally,company,people} = view;
@@ -306,6 +306,7 @@ function validateGroupView(view) {
     || battle.effects.some(effect => !effect || Object.keys(effect).sort().join(',') !== 'mastery,source,target'
       || !['SAP','VEX','SLOW'].includes(effect.mastery)
       || !battle.members.some(member => member.id === effect.source) || !battle.members.some(member => member.id === effect.target)))) throw Error('INVALID_RESPONSE');
+  validateAttackHelp(battle,grouped);
   validateSpellRiders(battle,grouped);
   validateDefensiveState(view,grouped);
   validateSpellSave(battle,grouped);
@@ -317,6 +318,18 @@ function validateGroupView(view) {
     const targeted=recklessOrder(order)??order;
     if (targetOrder(targeted) && (!grouped || !battle.members.some(member => member.id === (healingOrder(targeted)?.target ?? targeted.slice(targeted.indexOf(':') + 1))))) throw Error('INVALID_RESPONSE');
   }
+}
+// ADR-0154: validate public references only; the core owns alliance, reach and expiry.
+function validateAttackHelp(battle, grouped) {
+  if (!Object.hasOwn(battle,'attackHelp')) return;
+  const help = battle.attackHelp;
+  if (!Array.isArray(help) || help.length > 0 && !grouped
+    || help.some(entry => !entry || typeof entry !== 'object' || Array.isArray(entry)
+      || Object.keys(entry).sort().join(',') !== 'helper,target'
+      || entry.helper === entry.target
+      || !battle.members.some(member => member.id === entry.helper)
+      || !battle.members.some(member => member.id === entry.target))
+    || new Set(help.map(entry => JSON.stringify([entry.helper,entry.target]))).size !== help.length) throw Error('INVALID_RESPONSE');
 }
 function validateSpellRiders(battle, grouped) {
   if (!Object.hasOwn(battle,'spellRiders')) return;

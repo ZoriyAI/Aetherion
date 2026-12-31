@@ -6,6 +6,7 @@ import ai.aetherion.domain.BlueprintId
 import ai.aetherion.domain.CatalogAdmission
 import ai.aetherion.domain.CatalogDomain
 import ai.aetherion.domain.CatalogRepository
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.SpellComponent
 import ai.aetherion.domain.modifier
 import ai.aetherion.rules.Combatant
@@ -37,7 +38,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
         val recipient = frame.state.fighters[target] ?: return false
         if (!recipientReady(frame, recipient)) return false
         if (!allowedRecipient(spell, sheet, frame, caster, target, enemies)) return false
-        if (!spell.range.reaches(frame.state.metric.feet(caster.point, recipient.point))) return false
+        if (!spell.range.reaches(frame.state.metric, caster.point, recipient.point)) return false
         return perception(spell, caster, recipient, frame, target)
     }
 
@@ -102,7 +103,7 @@ internal class CampaignCastingTargets(private val catalog: CatalogRepository) {
             enemy == target ||
                 unit.unableToAct ||
                 Condition.BLINDED in unit.conditions ||
-                frame.state.metric.feet(caster.point, unit.point) > 5.0 ||
+                !frame.state.metric.within(caster.point, unit.point, Feet(5)) ||
                 frame.state.lines[enemy to sheet.hero] != null
         }
     }

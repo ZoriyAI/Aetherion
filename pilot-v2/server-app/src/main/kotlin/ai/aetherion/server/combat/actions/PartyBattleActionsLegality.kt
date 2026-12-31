@@ -3,6 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.domain.ActorId
 import ai.aetherion.rules.Combatant
 import ai.aetherion.rules.canAttack
+import ai.aetherion.rules.canHelpAttack
 import ai.aetherion.rules.canTakeNonMagicAction
 
 /** Read-only pre-spend admission for the bounded open-ground group encounter. */
@@ -15,7 +16,7 @@ internal class PartyBattleActionsLegality(
 
     fun speed(frame: CampaignBattleFrame) = turns.speed(frame.order.current)
 
-    /** Attack continuation admits only attacks; spells, cures and defensive actions retain their own admission. */
+    /** Attack continuation admits only attacks; Help, spells, cures and defensive actions retain their own admission. */
     fun legal(frame: CampaignBattleFrame): List<String> = buildList {
         if (pending(frame)) return@buildList
         sheets[frame.order.current]?.let { addAll(featureOrders(frame, it)) }
@@ -30,8 +31,17 @@ internal class PartyBattleActionsLegality(
             addAll(frame.defensiveOrders(speed(frame)).map { it.name })
             addAll(cures(frame))
         }
+        addAll(attackHelp(frame))
         addAll(spells(frame))
         if (frame.canStand(speed(frame))) add(BattleOrder.STAND.name)
+    }
+
+    /** The trusted encounter side supplies identities; the rules core owns every Help admission check. */
+    private fun attackHelp(frame: CampaignBattleFrame): List<String> {
+        val helper = frame.order.current
+        val side = frame.attackHelpSide(sheets.keys)
+        return frame.state.fighters.keys.filter { frame.state.canHelpAttack(helper, it, side) }
+            .map { "HELP_ATTACK:${it.raw}" }
     }
 
     /** Feature and Bonus Action choices are independent of the remaining attacks in a paid Attack action. */

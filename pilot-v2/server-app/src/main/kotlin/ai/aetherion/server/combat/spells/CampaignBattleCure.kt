@@ -45,7 +45,7 @@ internal class CampaignBattleCure(private val catalog: CatalogRepository) {
         if (recipient.death.dead) return false
         if (target == sheet.hero) return true
         val caster = frame.state.fighters.getValue(sheet.hero)
-        return SpellRange.Touch.reaches(frame.state.metric.feet(caster.point, recipient.point)) &&
+        return SpellRange.Touch.reaches(frame.state.metric, caster.point, recipient.point) &&
             frame.state.lines[sheet.hero to target]?.directPath == true
     }
 

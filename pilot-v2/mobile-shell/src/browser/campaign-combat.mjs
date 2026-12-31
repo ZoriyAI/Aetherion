@@ -1,3 +1,4 @@
+import {attackHelpFacts,masteryEffects} from './campaign-combat-effects.mjs';
 import {fontBattleAction} from './campaign-font.mjs';
 import {healingControls,cureHelp} from './campaign-healing.mjs';
 import {recklessControls,battleOrderAction} from './campaign-reckless.mjs'; import {rageAction,rageFacts} from './campaign-rage.mjs';
@@ -131,6 +132,7 @@ export function battle(parent, env) {
       if (member.down) add(row,'p',t('residentDown'));
     }
   }
+  attackHelpFacts(parent,combat,env);
   masteryEffects(parent,combat,env); spellRiders(parent,combat,env);
   if (combat.ended) return add(parent,'p',t(combat.outcome));
   if (combat.reaction && combat.next === client.view.seat) {
@@ -165,6 +167,7 @@ export function battle(parent, env) {
   spellHelp(parent,env);
   martialControls(parent,env); missileControls(parent,env);
   const healing = healingControls(parent,env);
+  if (combat.legal.some(order => order.startsWith('HELP_ATTACK:'))) add(parent,'p',t('HELP_ATTACKHelp')).id = 'HELP_ATTACK-help';
   for (const order of battleButtons(combat)) {
     if (healing.some(action => order.startsWith(action + ':')) || order.startsWith('RECKLESS_') || martialOrder(order) || order.startsWith('MAGIC_MISSILE:')) continue;
     if (rageOrders.includes(order)) { rageAction(parent,order,env); continue; }
@@ -199,6 +202,10 @@ export function battle(parent, env) {
         control.setAttribute('aria-describedby',action + '-cost ' + action + '-help'
           + (action === 'HEALING_WORD' && target.id === client.view.seat && fullHp(client.view) ? ' healing-word-full-hp' : ''));
       }
+      if (action === 'HELP_ATTACK') {
+        add(control,'span',t('HELP_ATTACKCost'),'order-cost');
+        control.setAttribute('aria-describedby','HELP_ATTACK-help');
+      }
       if (action === 'CURE') {
         add(control,'span',t('cureCost'),'order-cost');
         control.setAttribute('aria-describedby','cure-cost cure-explicit'
@@ -228,18 +235,5 @@ function spellHelp(parent,{client,add,t}) {
   }
   if (client.view.battle.legal.includes('HEALING_WORD:' + client.view.seat) && fullHp(client.view)) {
     add(parent,'p',t('healingWordFullHp'),'hint').id = 'healing-word-full-hp';
-  }
-}
-function masteryEffects(parent, combat, env) {
-  const {add,t} = env;
-  if (!combat.effects?.length) return;
-  const detail = add(parent,'details');
-  add(detail,'summary',t('masteryEffects'));
-  for (const effect of combat.effects) {
-    const row = add(detail,'section','','fact');
-    add(row,'strong',t(effect.mastery));
-    fact(row,'effectSource',combat.members.find(member => member.id === effect.source).name,env);
-    fact(row,'target',combat.members.find(member => member.id === effect.target).name,env);
-    add(row,'p',t(effect.mastery + 'Help'));
   }
 }

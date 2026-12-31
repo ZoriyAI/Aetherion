@@ -116,7 +116,7 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
     go('profile',index());
   };
   const cards=classPage(form,add,locale,roles,terms,accept);
-  const introduction=worldIntroduction(form,{add,terms,locale,values});
+  const introduction=worldIntroduction(form,{add,terms,locale,values,resumed:runtime.resumed,seat:index()+1,seats:seats.length});
   const library=add(form,'section','','setup-library');
   showVocabulary(library,{terms,state:ctx.state,add,draw:ctx.draw});
   (choices??cards.section).before(introduction,library);
@@ -224,6 +224,7 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
     i=Math.min(i,seats.length-1);
     if(page==='profile' && !classes.includes(values[seats[i]+'basis']))page='classes';
     runtime.page=page;runtime.player=seats[i];
+    values.rosterPlayer=seats[i];values.rosterPage=page;ctx.saveCreation?.();
     if(!runtime.busy)runtime.resultReveal=false;
     const atWorld=page==='world',inWorld=page==='introduction',inClass=page==='classes',profile=page==='profile';
     form.setAttribute('data-setup',page);
@@ -266,8 +267,11 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
       }
       runtime.positionIdea?.();
     } else if(inWorld){
-      const back=press(add,rail,t.change,()=>go('world',index()),'setup-back');back.setAttribute('data-world-edit','');
-      const next=press(add,rail,t.accept,()=>{runtime.worldAccepted=true;go('classes',index());},'setup-next');next.setAttribute('data-world-accept','');
+      const back=press(add,rail,t.change,()=>{runtime.resumed=false;go('world',index());},'setup-back');back.setAttribute('data-world-edit','');
+      const resumeLabel=seats.length>1?(locale==='RU'?'Я игрок '+(i+1):'I’m player '+(i+1)):
+        (locale==='RU'?'Продолжить выбор':'Continue choosing');
+      const acceptLabel=runtime.resumed?resumeLabel:t.accept;
+      const next=press(add,rail,acceptLabel,()=>{runtime.resumed=false;runtime.worldAccepted=true;go('classes',index());},'setup-next');next.setAttribute('data-world-accept','');
     } else {
       const back=press(add,rail,t.back,page==='review'?()=>go('profile',seats.length-1):previous,'setup-back');
       back.setAttribute('data-setup-back','');
@@ -301,7 +305,8 @@ export function setupPages({sheet,form,ctx,kit,values,runtime,seats,exploreButto
     const own=form.querySelector('.original-choice');
     if(own)status.after(own);
   }
-  const page=showWorld?'world':!runtime.worldAccepted?'introduction':runtime.page==='world' && runtime.resultReveal?'introduction':runtime.page??'classes';
+  const page=showWorld || runtime.restoreWorld?'world':!runtime.worldAccepted?'introduction':runtime.page==='world' && runtime.resultReveal?'introduction':runtime.page??'classes';
+  runtime.restoreWorld=false;
   go(page,index(),false);
   if((!showWorld && runtime.reveal)||runtime.clarify||runtime.failed){runtime.reveal=false;resetPage(sheet);}
   return go;

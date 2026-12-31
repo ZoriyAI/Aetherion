@@ -219,6 +219,7 @@ docs/pilot-2.0/STATUS-dev.20.28-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.29-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.30-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.31-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.32-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1390,6 +1391,7 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/classes/paladin/LayOnHand
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/classes/rogue/SneakAttack.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/classes/wizard/ArcaneRecovery.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/attacks/AttackConditions.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/attacks/AttackHelp.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/attacks/RangedAttackConditions.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/checks/CombatChecks.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/checks/CombatRolls.kt,Детерминированные игровые правила и расчёты
@@ -1485,6 +1487,12 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttack
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackTurnTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/wizard/ArcaneRecoveryTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/AttackHelpAdmissionTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/AttackHelpEconomyTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/AttackHelpFixture.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/AttackHelpLifecycleTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/AttackHelpRollTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/RangeBoundaryAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/RangedAttackFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/RangedAttackProximityTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/attacks/RangedAttackValidationTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1515,6 +1523,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/BonusMove
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/BonusMovementTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DashTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DefensiveActionFixture.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DistanceMetricBoundaryTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/DodgeTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/SpatialPrecisionTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/movement/StandingTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1708,6 +1717,9 @@ pilot-v2/docs/adr/ADR-0150-first-hit-rider.md,Решение по архитек
 pilot-v2/docs/adr/ADR-0151-model-recovery-metrics.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0152-bardic-duel-routing.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0153-mathematics-and-advisory-planning.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0154-attack-help.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0155-creation-reload.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0156-precise-reach.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1894,8 +1906,10 @@ pilot-v2/mobile-shell/src/browser/campaign-check-display.mjs,Клиент общ
 pilot-v2/mobile-shell/src/browser/campaign-class-comparison.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-class-guide.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-client.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-combat-effects.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-combat.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-command-policy.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-creation-draft.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-creation.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-creation.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-equipment.mjs,Клиент общего телефона и его проверки
@@ -1951,6 +1965,7 @@ pilot-v2/mobile-shell/src/browser/campaign-reckless-words.mjs,Клиент об�
 pilot-v2/mobile-shell/src/browser/campaign-reckless.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reference.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster-navigation.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-roster-sources.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-scene-words.mjs,Клиент общего телефона и его проверки
@@ -2017,6 +2032,8 @@ pilot-v2/mobile-shell/test/campaign-class-comparison.test.mjs,Клиент об�
 pilot-v2/mobile-shell/test/campaign-class-guide.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-combat-history.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-command-policy.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-creation-recovery-browser.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-creation-recovery.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-creation.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-defensive-actions.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-dictation-visibility-browser.mjs,Клиент общего телефона и его проверки · тест
@@ -2039,6 +2056,7 @@ pilot-v2/mobile-shell/test/campaign-group-browser-proof.mjs,Клиент общ�
 pilot-v2/mobile-shell/test/campaign-group.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-growth.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-hands.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-help-attack.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-hire-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-hire.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-identity.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2264,6 +2282,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/Species
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/character/traits/SpeciesMovement.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/CampaignDefensiveActions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/CampaignOrders.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/PartyAttackHelp.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/PartyBattleActions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/PartyBattleActionsLegality.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/actions/PartyOrders.kt,Сервер кампаний и обработка игровых команд
@@ -2650,6 +2669,10 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/health/MonsterBoo
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/health/PetrifiedDefenseTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/health/ResistanceBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/health/RulesInteractionTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpFixture.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpSneakTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/RangeBoundaryDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceContinuityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceMindBattleTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2993,6 +3016,7 @@ pilot-v2/verification/mathematics/requirements-dice.txt,Воспроизводи
 pilot-v2/verification/mathematics/score-speech.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/parley-mind-support.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/planning/README-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/planning/check-selection-boundary.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/planning/commission-plans.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/planning/requirements-lock.txt,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/quest-pair.py,Воспроизводимые сценарии и проверки поставки

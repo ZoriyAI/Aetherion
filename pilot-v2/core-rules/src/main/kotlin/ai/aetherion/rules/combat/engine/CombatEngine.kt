@@ -125,7 +125,7 @@ class CombatEngine(catalog: CatalogRepository, blueprints: ReviewedBlueprints, p
         )
         is Effect.MoveActor -> state.relocate(target.move(op, state))
         is Effect.ForcedMovement -> {
-            require(state.metric.feet(target.point, op.destination) <= op.maximum.value)
+            require(state.metric.within(target.point, op.destination, op.maximum))
             state.relocate(target.copy(point = op.destination))
         }
         is Effect.ApplyTerrainHazard -> state.copy(hazards = state.hazards + Hazard(op.placement, op.onEntry, trigger.source))

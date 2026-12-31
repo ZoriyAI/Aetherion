@@ -13,7 +13,7 @@ internal class HealthEffects(private val damage: DamageRules) {
             op.grappleRange?.let { range ->
                 val grappler = state.fighters.getValue(trigger.source)
                 require(trigger.source != trigger.target && !grappler.unableToAct)
-                require(state.metric.feet(grappler.point, target.point) <= range.value)
+                require(state.metric.within(grappler.point, target.point, range))
             }
             val application = ConditionInstance(op.condition, trigger.source, Math.incrementExact(state.version), op.grappleRange)
             return state.replace(target.applyInstance(application))

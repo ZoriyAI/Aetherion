@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.domain.WeaponMastery
@@ -141,15 +142,13 @@ internal fun partyMovementDestination(frame: CampaignBattleFrame, order: BattleO
     val unit = frame.state.fighters.getValue(actor)
     val toward = frame.state.fighters.getValue(target).point
     if (unit.point.z != toward.z) return null
-    val distance = frame.state.metric.feet(unit.point, toward)
-    if (order == BattleOrder.APPROACH && distance <= 5.0) return null
+    if (order == BattleOrder.APPROACH && frame.state.metric.within(unit.point, toward, Feet(5))) return null
     val occupied = frame.state.fighters.filterKeys { it != actor }.values.map { it.point }.toSet()
     val fears = unit.instancesOf(Condition.FRIGHTENED).map { instance ->
-        val origin = instance.source?.let { frame.state.fighters[it]?.point } ?: return null
-        origin to frame.state.metric.feet(unit.point, origin)
+        instance.source?.let { frame.state.fighters[it]?.point } ?: return null
     }
     return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { point ->
-        fears.all { (origin, before) -> frame.state.metric.feet(point, origin) >= before }
+        fears.all { origin -> frame.state.metric.noCloser(origin, unit.point, point) }
     }
 }
 

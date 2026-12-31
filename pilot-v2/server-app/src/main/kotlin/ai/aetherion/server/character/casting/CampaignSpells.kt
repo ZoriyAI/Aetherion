@@ -4,7 +4,10 @@ import ai.aetherion.catalog.PrototypeLibrary
 import ai.aetherion.catalog.SpellPrototypeRow
 import ai.aetherion.domain.DiceCount
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.Feet
+import ai.aetherion.domain.Point3
 import ai.aetherion.domain.SpellRange
+import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.SaveAbility
 import ai.aetherion.rules.SpellRider
 import com.fasterxml.jackson.annotation.JsonCreator
@@ -68,9 +71,9 @@ private fun SpellPrototypeRow.savingThrow() = SaveAbility.valueOf(requireNotNull
 private fun SpellPrototypeRow.rolled() = SpellDamage(requireNotNull(damage), DieSides(sides), bonus)
 
 /** Current table reach for Touch is shared by hostile spells and allied healing. Reject unsupported catalog ranges. */
-internal fun SpellRange.reaches(distance: Double): Boolean = when (this) {
-    SpellRange.Touch -> distance <= 5.0
-    is SpellRange.DistanceFeet -> distance <= feet.value
+internal fun SpellRange.reaches(metric: DistanceMetric, from: Point3, to: Point3): Boolean = when (this) {
+    SpellRange.Touch -> metric.within(from, to, Feet(5))
+    is SpellRange.DistanceFeet -> metric.within(from, to, feet)
     else -> false
 }
 

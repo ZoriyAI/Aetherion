@@ -98,9 +98,10 @@ internal fun Combatant.move(op: Effect.MoveActor, state: CombatState): Combatant
     state.requireWillingStep(this, op.destination)
     val metric = state.metric
     require(!immobile)
-    val cost = metric.feet(point, op.destination) * walkingMultiplier(op.difficult)
-    require(cost <= movementLeft)
-    return copy(point = op.destination, movementLeft = movementLeft - cost)
+    val multiplier = walkingMultiplier(op.difficult)
+    require(metric.canSpend(point, op.destination, movementLeft, multiplier))
+    val cost = metric.feet(point, op.destination) * multiplier
+    return copy(point = op.destination, movementLeft = (movementLeft - cost).coerceAtLeast(0.0))
 }
 
 private val immobilizing =

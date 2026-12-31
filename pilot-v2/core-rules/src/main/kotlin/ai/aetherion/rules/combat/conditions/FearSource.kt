@@ -16,7 +16,7 @@ internal fun CombatState.fear(unit: Combatant, defender: ActorId? = null, attack
 internal fun CombatState.requireWillingStep(unit: Combatant, to: Point3) {
     for (instance in unit.instancesOf(Condition.FRIGHTENED)) {
         val origin = fighters.getValue(requireNotNull(instance.source)).point
-        require(metric.feet(to, origin) >= metric.feet(unit.point, origin)) { "Willing approach to a source of fear" }
+        require(metric.noCloser(origin, unit.point, to)) { "Willing approach to a source of fear" }
     }
 }
 

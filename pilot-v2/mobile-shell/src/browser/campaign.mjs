@@ -1,3 +1,4 @@
+import {creationDraftRecovery} from './campaign-creation-draft.mjs';
 import {CampaignClient} from './campaign-client.mjs';
 import {renderCampaign} from './campaign-view.mjs';
 import {tableVoice} from './campaign-voice.mjs';
@@ -49,17 +50,22 @@ export function startCampaign(document, host = globalThis) {
     }
     seat = view?.seat ?? null;
     drafts.reconcile();
+    creationDrafts.reconcile();
     draw();
     if (newPage) document.getElementById('campaign-sheet').scrollTop = 0;
   }});
   if (!storage) client.storageFault = true;
   const drafts = speechDraftRecovery(storage,client,state);
+  const creationDrafts=creationDraftRecovery(storage,client,state,{scope:host.location?.href?.split(/[?#]/)[0],random:host.crypto});
+  host.addEventListener('pagehide',()=>creationDrafts.save());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)creationDrafts.save();});
   const voice = tableVoice(document,host,client,state);
   const waitStatus = createCampaignWaitingStatus(document,host,client,state);
   const draw = () => {
     drafts.save();
+    creationDrafts.save();
     voice?.cancel();
-    renderCampaign({document,state,client,draw,send,waitStatus,saveSpeech:drafts.save});
+    renderCampaign({document,state,client,draw,send,waitStatus,saveSpeech:drafts.save,saveCreation:creationDrafts.save,clearCreation:creationDrafts.clear});
     if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
@@ -73,6 +79,7 @@ export function startCampaign(document, host = globalThis) {
       && client.view?.battle && !client.view.battle.ended) input = {...input,promptLocale:'EN'};
     const issue = () => client.command(verb,input,starter);
     if (await (verb==='SPEAK' ? waitStatus.run(issue) : issue())) {
+      if(verb==='CREATE'){creationDrafts.clear();state.creation={};}
       if (['CANCEL','PASS'].includes(verb)) state.speech = {};
       if (verb === 'PASS') { state.sheets = {}; state.transfer = {}; }
       state.review = null;

@@ -29,7 +29,11 @@ internal class AreaOffset(point: Point3, center: Point3 = Point3(0.0, 0.0, 0.0))
 
     fun onCubeFace(edge: Feet) = compareToFace(edge) == 0
 
-    fun inSphere(radius: Double) = squared <= radius.toBigDecimal().pow(2)
+    fun atLeastAsFarAs(other: AreaOffset) = squared >= other.squared
+
+    fun inSphere(radius: Double) = withinBudget(radius, 1)
+
+    fun withinBudget(remaining: Double, multiplier: Int) = squared * multiplier.toBigDecimal().pow(2) <= remaining.toBigDecimal().pow(2)
 
     fun inCylinder(radius: Feet, height: Feet) =
         z.signum() >= 0 && z <= height.value.toBigDecimal() && horizontal <= radius.value.toBigDecimal().pow(2)

@@ -1,6 +1,7 @@
 package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.RollKind
 
 /**
@@ -38,6 +39,6 @@ data class SneakAttack(val rogueLevel: Int, val allies: Set<ActorId>) {
             id != trigger.target &&
             !ally.death.dead &&
             !ally.unableToAct &&
-            state.metric.feet(ally.point, target.point) <= 5.0
+            state.metric.within(ally.point, target.point, Feet(5))
     }
 }

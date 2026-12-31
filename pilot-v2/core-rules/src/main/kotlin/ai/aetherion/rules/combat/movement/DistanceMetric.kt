@@ -1,5 +1,6 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.Point3
 import kotlin.math.abs
 import kotlin.math.round
@@ -9,6 +10,24 @@ enum class DistanceMetric {
     EUCLIDEAN_3D,
     TACTICAL_GRID_5FT,
     ;
+
+    /** Compare the rule limit before a distance is rounded for display or movement cost. */
+    fun within(from: Point3, to: Point3, limit: Feet): Boolean = when (this) {
+        EUCLIDEAN_3D -> AreaOffset(from, to).inSphere(limit.value.toDouble())
+        TACTICAL_GRID_5FT -> feet(from, to) <= limit.value
+    }
+
+    /** Fear forbids voluntary approach. Compare both distances in the same metric. */
+    fun noCloser(origin: Point3, before: Point3, after: Point3): Boolean = when (this) {
+        EUCLIDEAN_3D -> AreaOffset(after, origin).atLeastAsFarAs(AreaOffset(before, origin))
+        TACTICAL_GRID_5FT -> feet(origin, after) >= feet(origin, before)
+    }
+
+    /** Check the current balance before converting the charged step length back to feet. */
+    internal fun canSpend(from: Point3, to: Point3, remaining: Double, multiplier: Int): Boolean = when (this) {
+        EUCLIDEAN_3D -> AreaOffset(from, to).withinBudget(remaining, multiplier)
+        TACTICAL_GRID_5FT -> feet(from, to) * multiplier <= remaining
+    }
 
     fun feet(from: Point3, to: Point3): Double {
         if (this == EUCLIDEAN_3D) return from.distance(to)

@@ -21,7 +21,7 @@ test('campaign browser serves shared hero modules used by forms and sheets',{ski
   try {
     child=await startPreview(process.execPath,[entry,home,join(root,'samples'),nic,'0'.repeat(64)],
       {...process.env,AETHERION_CAMPAIGN:'1',AETHERION_PREVIEW_PORT:String(port)},origin,join(root,'server.log'));
-    for(const name of ['hero-guide.mjs','hero-feature-names.mjs','campaign-bardic.mjs']) {
+    for(const name of ['hero-guide.mjs','hero-feature-names.mjs','campaign-bardic.mjs','campaign-combat-effects.mjs','campaign-creation-draft.mjs','campaign-roster-sources.mjs']) {
       const response=await http(origin+'/client/'+name);
       assert.equal(response.status,200,name);
       assert.equal(response.text,await readFile(join(client,name),'utf8'),name);

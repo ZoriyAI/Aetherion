@@ -4,6 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
+| v2.0.0-dev.20.32 | Кандидат. Помощь в атаке, точная дальность, восстановление выбора героев и проверка оптимума. | [Протокол](../pilot-2.0/STATUS-dev.20.32-RU.md) |
 | v2.0.0-dev.20.31 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.31) на 7585d87. Все шесть файлов сверены. Границы областей, вдохновение барда, поиск истории, OR-Tools, исправление диктовки. | [Протокол](../pilot-2.0/STATUS-dev.20.31-RU.md) |
 | v2.0.0-dev.20.30 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.30) на c96f20c. Шесть файлов проверены. Первый удар берсерка, озвучка, восстановление модели и проверка истории бросков. | [Протокол](../pilot-2.0/STATUS-dev.20.30-RU.md) · [Kimi](../pilot-2.0/KIMI-DEV20-30-PACKAGES-RU.md) · [Gemini](../pilot-2.0/GEMINI-DEV20-30-TO-21-AUDIT-RU.md) |
 | v2.0.0-dev.20.29 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.29) на 1f865d4. Сверены 6 файлов. Две голосовые партии в WebKit, исправления Архитектора и личных черновиков, «Мощный заговор». | [Проверки](../pilot-2.0/STATUS-dev.20.29-RU.md) · [Kimi](../pilot-2.0/KIMI-DEV20-29-PACKAGES-RU.md) · [Gemini](../pilot-2.0/GEMINI-DEV20-29-TO-21-AUDIT-RU.md) |

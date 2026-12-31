@@ -75,6 +75,8 @@ def optimize(problem, cp_model, deadline):
     solver = cp_model.CpSolver()
     solver.parameters.num_search_workers = 1
     solver.parameters.random_seed = 0
+    # Strengthen the linear relaxation of the identity and coverage constraints.
+    solver.parameters.linearization_level = 2
     solver.parameters.log_search_progress = False
     solver.parameters.max_time_in_seconds = max(0.001, deadline - time.monotonic())
     status = solver.solve(model)
@@ -95,7 +97,7 @@ def indicators(model, groups, prefix):
 
 
 def main():
-    deadline = time.monotonic() + 1.6
+    deadline = time.monotonic() + 2.0
     try:
         problem = read_problem()
     except (ValueError, TypeError, RecursionError, UnicodeError):

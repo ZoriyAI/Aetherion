@@ -20,7 +20,7 @@ internal fun CombatState.releaseBrokenGrapples(): CombatState {
         val remaining = active.filterTo(mutableSetOf()) { hold ->
             val grappler = hold.source?.let { fighters[it] } ?: return@filterTo hold.source == null
             val range = hold.grappleRange
-            !grappler.unableToAct && (range == null || metric.feet(held.point, grappler.point) <= range.value)
+            !grappler.unableToAct && (range == null || metric.within(held.point, grappler.point, range))
         }
         if (remaining.size != active.size) result = result.replace(held.changeInstances(Condition.GRAPPLED, remaining))
     }

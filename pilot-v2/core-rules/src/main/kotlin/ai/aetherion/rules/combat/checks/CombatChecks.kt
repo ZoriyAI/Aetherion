@@ -50,11 +50,11 @@ internal class CombatChecks(private val rolls: CombatRolls) {
             op.bonus,
             against,
             source,
-            effects + state.masteryAttackModifiers(trigger),
+            effects + state.masteryAttackModifiers(trigger) + state.attackHelpModifiers(trigger),
             FighterChampion.criticalMinimum(source, op.weaponOrUnarmed),
         ).copy(physicalAbility = op.attackAbility.takeIf { op.weaponOrUnarmed })
         val continued = if (op.rageEnemy && trigger.source != trigger.target) prepared.continueRage(trigger.source) else prepared
-        return continued.consumeAttackMasteries(trigger).copy(test = result, sight = op.path)
+        return continued.consumeAttackMasteries(trigger).consumeAttackHelp(trigger).copy(test = result, sight = op.path)
     }
 
     /** An explicit opposed test only. Grapple and Shove use a target save. Ties keep the status quo. */

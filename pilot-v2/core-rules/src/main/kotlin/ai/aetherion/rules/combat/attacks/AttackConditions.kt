@@ -1,9 +1,11 @@
 package ai.aetherion.rules
 
+import ai.aetherion.domain.Feet
+
 /** Effects are scoped to this roll. Advantage sources never count against each other by quantity. */
 internal fun attackModifiers(attacker: Combatant, defender: Combatant, sight: SightLine, metric: DistanceMetric): List<Modifier> =
     buildList {
-        val close = metric.feet(attacker.point, defender.point) <= 5.0
+        val close = metric.within(attacker.point, defender.point, Feet(5))
         if (attacker.hinderedOnAttack()) add(Modifier.Disadvantage)
         if (attacker.affectedByGrapple && attacker.heldByOtherThan(defender)) {
             add(Modifier.Disadvantage)

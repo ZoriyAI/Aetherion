@@ -1,3 +1,4 @@
+import {sourceLink,validRosterSource} from './campaign-roster-sources.mjs';
 import {rageHelp} from './campaign-rage.mjs';
 import {words as campaignWords} from './campaign-words.mjs';
 import {ideaTools} from './campaign-world-idea.mjs';
@@ -23,15 +24,7 @@ export function roleChoices(premise, locale, generated = []) {
     seen.add(key); return true;
   }).map(role => ({basis:role.basis,title:role.title.trim(),path:role.path.trim(),hook:role.hook.trim()}));
 }
-export function sourceLink(value) {
-  try {
-    if (typeof value !== 'string' || !/^https:\/\/(?:ru|en)\.wikipedia\.org\//.test(value)) return null;
-    const url = new URL(value);
-    return url.protocol === 'https:' && /^(?:ru|en)\.wikipedia\.org$/.test(url.hostname)
-      && !url.username && !url.password && !url.port && ['/', '/w/index.php'].includes(url.pathname)
-      && /^\d+$/.test(url.searchParams.get('curid') ?? '') && [...url.searchParams.keys()].every(key => key === 'curid') ? url.href : null;
-  } catch { return null; }
-}
+export {sourceLink};
 const seatsFor = count => Array.from({length:Number(count)},(_,i) => 'p' + (i+1));
 function suggestedName(values,seat) {
   const index=Number(seat.slice(1))-1;
@@ -118,7 +111,10 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const locale = state.locale === 'EN' ? 'EN' : 'RU', text = rosterWords[locale];
   const t = key => text[key] ?? ctx.t(key);
   const {add,field,select,button} = kit;
-  const runtime = requests.get(values) ?? {generation:0}; requests.set(values,runtime);
+  const runtime = requests.get(values) ?? {
+    generation:0,player:values.rosterPlayer,restoreWorld:values.rosterPage==='world',
+    resumed:Boolean(values.rosterReady && values.rosterPlayer && values.rosterPage!=='world')
+  }; requests.set(values,runtime);
   if(runtime.ideaController){
     runtime.ideaController.abort();runtime.ideaController=null;
     if(ctx.actions)ctx.actions.inert=false;
@@ -150,12 +146,17 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   const render=runtime.render=(runtime.render ?? 0)+1;
   const form = add(sheet,'form','','campaign-roster');runtime.form=form;
   runtime.exploreButton=null;runtime.positionIdea=null;runtime.retryIdea=null;
+  if(!editing){
+    form.addEventListener('input',()=>ctx.saveCreation?.());
+    form.addEventListener('change',()=>ctx.saveCreation?.());
+  }
   const world = editing ? form : add(form,'section','','setup-world');
   const premise = field(world,'premise','premise',{type:'textarea',maxLength:1000});
   if(!editing && ctx.actions && form.ownerDocument)ideaTools(world,{add,premise,form,values,state,locale,runtime,client,explore,draw,actions:ctx.actions});
   const origin=select(world,'sourceKind','sourceKind',Object.entries(text.media),true);
   add(world,'p',text.sourceHelp,'source-help');
   origin.addEventListener('change',()=>{
+    if(!editing)ctx.clearCreation?.();
     runtime.originalIdea=null;
     runtime.worldAccepted=false;runtime.generation++;runtime.controller?.abort();runtime.busy=false;runtime.clarify=null;runtime.failed=false;runtime.failureCode=null;
     clearPreview(values,seatsFor(4));values.rosterReady=false;values.rosterManual=false;
@@ -241,7 +242,7 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
       values.rosterResearchMode=result.researchMode;
       if (result.worldTerms) values.worldTerms=result.worldTerms;
       values.rosterMode=result.mode === 'model' ? 'model' : 'local';
-      values.rosterSourceStatus=result.sourceStatus; values.rosterSources=Array.isArray(result.sources) ? result.sources : [];
+      values.rosterSourceStatus=result.sourceStatus; values.rosterSources=Array.isArray(result.sources) ? result.sources.filter(validRosterSource) : [];
       fillHeroes(values,currentSeats,roles,locale);
       if (runtime.resultReveal && editVersion === (runtime.editVersion ?? 0)) requestReveal();
     } catch (error) {
@@ -272,6 +273,8 @@ export function rosterForm(sheet,ctx,kit,editing = false) {
   });
   const previousInput = premise.oninput;
   premise.oninput = () => {
+    const changed=values.rosterPremise && values.rosterPremise!==cleanText(premise.value);
+    if(!editing && changed)ctx.clearCreation?.();
     previousInput();runtime.creationId=null;premise.setCustomValidity('');runtime.worldAccepted=false;
     const previousPremise=values.rosterPremise ?? (editing?company.premise:undefined);
     if(previousPremise && previousPremise!==cleanText(values.premise))clearPreview(values,seatsFor(4));

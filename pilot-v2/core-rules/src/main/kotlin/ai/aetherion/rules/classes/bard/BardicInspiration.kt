@@ -3,6 +3,7 @@ package ai.aetherion.rules
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CharacterLevel
 import ai.aetherion.domain.DieSides
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.RollKind
 import ai.aetherion.domain.SpellCircle
 
@@ -111,7 +112,7 @@ class BardicInspiration(private val level: CharacterLevel, charismaModifier: Int
         require(trigger.source != trigger.target && canSeeOrHear)
         val recipient = state.fighters.getValue(trigger.target)
         require(!bard.unableToAct && !bard.death.dead && !recipient.death.dead && uses(bard).left > 0)
-        require(state.metric.feet(bard.point, recipient.point) <= 60.0)
+        require(state.metric.within(bard.point, recipient.point, Feet(60)))
         validateTurn(state, trigger, activeTurn, bard)
     }
 

@@ -2,6 +2,7 @@ package ai.aetherion.rules
 
 import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.CharacterLevel
+import ai.aetherion.domain.Feet
 
 /** SRD 5.2.1 pp. 53–54. Supply Paladin level, never combined character level. */
 class LayOnHands(level: CharacterLevel) {
@@ -27,8 +28,11 @@ class LayOnHands(level: CharacterLevel) {
         return touching(state, actor, recipient)
     }
 
-    private fun touching(state: CombatState, actor: Combatant, recipient: Combatant): Boolean = actor.actor.id == recipient.actor.id ||
-        (state.metric.feet(actor.point, recipient.point) <= 5 && state.lines[actor.actor.id to recipient.actor.id]?.directPath == true)
+    private fun touching(state: CombatState, actor: Combatant, recipient: Combatant): Boolean {
+        if (actor.actor.id == recipient.actor.id) return true
+        return state.metric.within(actor.point, recipient.point, Feet(5)) &&
+            state.lines[actor.actor.id to recipient.actor.id]?.directPath == true
+    }
 
     private fun available(actor: Combatant): Boolean = !actor.death.dead && !actor.unableToAct && uses(actor).left > 0
 

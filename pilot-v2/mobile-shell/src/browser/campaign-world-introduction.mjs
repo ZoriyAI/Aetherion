@@ -1,9 +1,24 @@
 // The generated setting supplies all world facts on this book leaf.
-export function worldIntroduction(parent,{add,terms,locale,values}){
+export function worldIntroduction(parent,{add,terms,locale,values,resumed=false,seat,seats}){
   const ru=locale==='RU',setting=terms?.setting;
   const leaf=add(parent,'article','','world-introduction');
-  add(leaf,'p',ru?'Книга мира · Первая страница':'World book · The first page','world-kicker');
-  if(!setting)return leaf;
+  if(resumed){
+    const note=add(leaf,'section','','setup-resume');
+    note.setAttribute('role','status');
+    add(note,'p',ru?'Выбор героев · Черновик':'Hero selection · Draft','world-kicker');
+    add(note,'h3',ru?'Игрок '+seat+' из '+seats:'Player '+seat+' of '+seats);
+    add(note,'p',ru?'Партия ещё не началась. Черновик хранится в этой вкладке до 24 часов.':
+      'The campaign hasn’t started yet. This tab keeps your draft for up to 24 hours.');
+    if(seats>1)add(note,'p',ru?'Передайте телефон игроку '+seat+'. Только он должен продолжить выбор.':
+      'Pass the phone to player '+seat+'. Continue when they have it.');
+  } else add(leaf,'p',ru?'Книга мира · Первая страница':'World book · The first page','world-kicker');
+  if(!setting){
+    if(values?.premise){
+      add(leaf,'h3',ru?'Начало истории':'Opening scene');
+      add(leaf,'p',values.premise,'world-premise-text');
+    }
+    return leaf;
+  }
   if(values?.generatedPremise===values?.premise && values?.premise){
     const idea=add(leaf,'details','','world-generated-premise');
     idea.open=true;

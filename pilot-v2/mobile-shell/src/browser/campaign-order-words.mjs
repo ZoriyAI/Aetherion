@@ -86,6 +86,9 @@ const duelPhrase = (ru,en) => [
 const groupPhrase = (ru,en) => [ru+groupSuffix[0], en+groupSuffix[1]];
 const targetPhrase = (ru,en) => groupPhrase(ru+'. Цель — {0}?', 'Do you want to '+en+'? Target: {0}.');
 const phrases = {
+  aimAskHELP_ATTACK: groupPhrase(
+    'Потратить действие и отвлечь противника {0} в пределах 5 футов? Первый союзник, атакующий этого противника до начала вашего следующего хода, получит преимущество на этот бросок атаки.',
+    'Spend an action to distract {0} within 5 feet? The first ally to attack that enemy before the start of your next turn has Advantage on that attack roll.'),
   orderAskDuel: ['Уточните одно допустимое действие в бою.', 'Please clarify one available combat action.'],
   orderAskParty: groupPhrase('Уточните действие и цель.', 'Please clarify the action and its target.'),
   orderAskSneak: ['Коварную атаку можно выбрать после подходящего попадания, до броска урона. Что вы хотите сделать?',

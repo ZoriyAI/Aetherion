@@ -64,6 +64,7 @@ internal fun duelClarificationEn(proposal: BattleOrder?): String {
 internal fun partyPromptEn(key: String?, targetName: (String) -> String?): String {
     val ask = "Please clarify the action and its target."
     if (key == null) return ask
+    attackHelpPrompt(key, targetName, RuleLanguage.EN)?.let { return it }
     if (CampaignSpell.byOrder(key.substringBefore(':'))?.resolution is DartVolley) {
         return missilePrompt(key, targetName, RuleLanguage.EN)
             ?: ask

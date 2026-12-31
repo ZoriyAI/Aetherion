@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.Feet
 import ai.aetherion.rules.Condition
 import ai.aetherion.rules.canAttack
 import ai.aetherion.rules.canTakeNonMagicAction
@@ -67,7 +68,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     private fun attacks(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         val unit = frame.state.fighters.getValue(frame.order.current)
         val target = if (frame.order.current == sheet.hero) profile.npc else sheet.hero
-        if (distance(frame) <= 5 && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
+        if (adjacent(frame) && unit.instancesOf(Condition.CHARMED).none { it.source == target }) {
             add(BattleOrder.STRIKE)
             if (frame.order.current == sheet.hero && profile.armed(sheet)) {
                 add(BattleOrder.WEAPON)
@@ -79,7 +80,7 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
 
     private fun movement(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
         if (mobile(frame)) {
-            if (distance(frame) > 5) add(BattleOrder.APPROACH)
+            if (!adjacent(frame)) add(BattleOrder.APPROACH)
             add(BattleOrder.RETREAT)
         }
         if (canStand(frame)) add(BattleOrder.STAND)
@@ -103,6 +104,13 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
         return unit.actor.hp.value == 0 || unit.conditions.any { it in blocking }
     }
 
+    private fun adjacent(frame: CampaignBattleFrame) = frame.state.metric.within(
+        frame.state.fighters.getValue(sheet.hero).point,
+        frame.state.fighters.getValue(profile.npc).point,
+        Feet(5),
+    )
+
+    /** Integer feet are for display only. */
     private fun distance(frame: CampaignBattleFrame) = frame.state.metric.feet(
         frame.state.fighters.getValue(sheet.hero).point,
         frame.state.fighters.getValue(profile.npc).point,

@@ -59,8 +59,8 @@ data class MeleeOption(
         if (!state.canMakeOpportunityAttack(reactor) || !defender.canStrike(mover)) return false
         if (!sight.visible || Condition.BLINDED in defender.conditions) return false
         if (Condition.INVISIBLE in moving.conditions && !sight.attackerDetectsInvisible) return false
-        val from = state.metric.feet(defender.point, moving.point)
-        return from <= reach.value && state.metric.feet(defender.point, destination) > reach.value
+        return state.metric.within(defender.point, moving.point, reach) &&
+            !state.metric.within(defender.point, destination, reach)
     }
 }
 

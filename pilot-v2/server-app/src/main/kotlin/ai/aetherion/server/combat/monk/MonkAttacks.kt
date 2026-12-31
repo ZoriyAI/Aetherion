@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.ActorId
+import ai.aetherion.domain.Feet
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
@@ -55,7 +56,7 @@ internal fun CampaignBattleFrame.canReachForStrike(actor: ActorId, target: Actor
     val recipient = state.fighters.getValue(target)
     return recipient.actor.hp.value > 0 &&
         !recipient.death.dead &&
-        state.metric.feet(source.point, recipient.point) <= 5.0 &&
+        state.metric.within(source.point, recipient.point, Feet(5)) &&
         state.lines[actor to target]?.directPath == true &&
         source.instancesOf(Condition.CHARMED).none { it.source == target }
 }
