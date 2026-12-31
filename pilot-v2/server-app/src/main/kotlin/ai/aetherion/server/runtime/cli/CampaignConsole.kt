@@ -14,7 +14,10 @@ import java.nio.file.Path
 import java.security.SecureRandom
 
 internal fun campaignConsole(args: Array<String>) {
-    println(campaignResponse(args, System.`in`.readNBytes(REQUEST_LIMIT + 1)))
+    // JSON shares the stream protocol's UTF-8 contract even under a bare C locale.
+    val response = campaignResponse(args, System.`in`.readNBytes(REQUEST_LIMIT + 1))
+    System.out.write((response + "\n").toByteArray(Charsets.UTF_8))
+    System.out.flush()
 }
 
 internal fun campaignResponse(args: Array<String>, content: ByteArray): String {

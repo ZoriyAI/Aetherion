@@ -1,6 +1,6 @@
 import {CampaignAttempt,requireTime} from './campaign-operation.mjs';
 // Personal journal reads are ephemeral projections, never replayable commands.
-export const personalJournals = ['service','fact','active'];
+export const personalJournals = ['service','fact','active','chronicle'];
 export function resetPersonalPages(client,previous,view) {
   const changed = !previous || previous.seat !== view?.seat || previous.revision !== view?.revision || view?.phase !== 'PLAY';
   for (const kind of personalJournals) if (changed || !view?.[kind+'Log']) {

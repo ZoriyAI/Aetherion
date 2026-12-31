@@ -110,6 +110,7 @@ export class CampaignClient {
   async activePage(page) { return readPersonalPage(this,'active',page,campaignResponse); }
   async servicePage(page) { return readPersonalPage(this,'service',page,campaignResponse); }
   async factPage(page) { return readPersonalPage(this,'fact',page,campaignResponse); }
+  async chroniclePage(page) { return readPersonalPage(this,'chronicle',page,campaignResponse); }
   async resume() {
     if (this.busy) return false;
     if (this.pending?.verb === 'SPEAK' && this.pending.gameId) {

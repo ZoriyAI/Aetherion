@@ -33,7 +33,8 @@ private fun CampaignSessionV2.playView(engine: CampaignBattle, page: PersonalPag
     val fight = battleView(engine)
     val receipt = services?.receipt(base.active, minute).orEmpty()
     val history = PersonalServiceLog(this).view(page) +
-        PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT))
+        PersonalFactLog(this).view(page?.forLog(PersonalLog.FACT)) +
+        PublicChronicleLog(this).view(page?.forLog(PersonalLog.CHRONICLE))
     val free = freeForDecision(engine)
     val hidden = privateStoryPositions()
     val closing = if (free && base.story.history.indices.any { it !in hidden }) mapOf("canFinish" to true) else emptyMap()

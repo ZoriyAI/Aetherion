@@ -1,3 +1,4 @@
+import {tableRecords} from './campaign-table-records.mjs';
 import {reconcileRecklessChoice} from './campaign-reckless.mjs'; import {rageFacts,rageLabel} from './campaign-rage.mjs';
 import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
@@ -6,9 +7,7 @@ import {handsControls} from './campaign-hands.mjs';
 import {narration,conversationLead,displayAnswer,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs'; import {battleGrowthRecord} from './campaign-growth-history.mjs';
-import {factLogRecord} from './campaign-fact-log.mjs';
 import {finale,finishOption} from './campaign-finale.mjs';
-import {serviceRecord} from './campaign-work.mjs';
 import {parleyOffer} from './campaign-parley.mjs';
 import {journeyActivity} from './campaign-journey.mjs';
 import {activity,rest,battle,openBattle,rally} from './campaign-combat.mjs';
@@ -215,10 +214,7 @@ function play(env) {
   if (client.view.rally) return rally(sheet,env);
   if (v.answer && !hasLead) narration(context,displayAnswer(v,state.locale,t),env);
   if (free && v.sheet && !state.review && !v.recent?.length) add(sheet,'p',t('firstTurnHelp'),'first-turn-help');
-  if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
-    serviceRecord(sheet,env);
-    factLogRecord(sheet,env);
-  }
+  tableRecords(sheet,env,combat);
   checkResult(sheet,env);
   pending(sheet,env,{compact:clarification});
   activity(sheet,env);

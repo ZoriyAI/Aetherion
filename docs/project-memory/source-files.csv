@@ -1764,6 +1764,7 @@ pilot-v2/docs/adr/ADR-0159-local-travel-pace.md,Решение по архите
 pilot-v2/docs/adr/ADR-0160-speech-edit-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0161-stabilizing-help.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0162-resident-presence.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0163-public-chronicle.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -1947,6 +1948,8 @@ pilot-v2/mobile-shell/src/browser/campaign-bardic.mjs,Клиент общего 
 pilot-v2/mobile-shell/src/browser/campaign-battle-buttons.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-boot-locale.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-check-display.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-chronicle-log.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-chronicle-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-class-comparison.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-class-guide.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-client.mjs,Клиент общего телефона и его проверки
@@ -2026,6 +2029,7 @@ pilot-v2/mobile-shell/src/browser/campaign-style-contract.mjs,Клиент об�
 pilot-v2/mobile-shell/src/browser/campaign-style-feedback.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-style-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-style.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-table-records.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-table.css,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-training.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-validation.mjs,Клиент общего телефона и его проверки
@@ -2072,6 +2076,8 @@ pilot-v2/mobile-shell/test/campaign-bylina-names.test.mjs,Клиент обще�
 pilot-v2/mobile-shell/test/campaign-bylina.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips-browser-proof.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-cantrips.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-chronicle-dom.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-chronicle-log.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-class-comparison.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-class-guide.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-combat-history.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2254,6 +2260,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/EpisodeRecall.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/PersonalFactLog.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/PersonalPageRequest.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/PublicChronicleLog.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/PublicHistoryLookup.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/history/PublicRemark.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/AccountSpeech.kt,Сервер кампаний и обработка игровых команд
@@ -2548,6 +2555,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignTimelineTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/EpisodeRecallHealthTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/PersonalFactLogTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/PublicChronicleLogTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/PublicHistoryPortfolioTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/PublicRemarkCodecTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/PublicRemarkFixture.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2964,6 +2972,7 @@ pilot-v2/verification/campaign-action-surge.py,Воспроизводимые с
 pilot-v2/verification/campaign-agency.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-bardic.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-bonus-movement.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-chronicle.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-commission.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-companion-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-dialogue-branches.py,Воспроизводимые сценарии и проверки поставки

@@ -5,7 +5,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal const val HISTORY_PAGE_SIZE = 6
 
-internal enum class PersonalLog(val field: String) { SERVICE("servicePage"), FACT("factPage"), ACTIVE("activePage") }
+internal enum class PersonalLog(val field: String) {
+    SERVICE("servicePage"),
+    FACT("factPage"),
+    ACTIVE("activePage"),
+    CHRONICLE("chroniclePage"),
+}
 
 internal data class PersonalPageRequest(val seat: String, val expected: Long, val log: PersonalLog, val page: Int) {
     init {

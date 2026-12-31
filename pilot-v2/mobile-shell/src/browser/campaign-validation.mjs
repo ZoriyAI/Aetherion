@@ -17,6 +17,7 @@ import {validateWindView} from './campaign-wind-contract.mjs';
 import {validateGrowthView} from './campaign-growth.mjs';
 import {validateFightingStyleView} from './campaign-style-contract.mjs';
 import {validateFactLog} from './campaign-fact-log.mjs';
+import {validateChronicleLog} from './campaign-chronicle-log.mjs';
 import {validateFinaleView} from './campaign-finale-contract.mjs';
 import {validateReferenceCards} from './campaign-reference.mjs';
 import {validateServiceLog} from './campaign-service-log.mjs';
@@ -153,6 +154,7 @@ export function validateCampaignView(view) {
   validateWorkView(view);
   validateServiceLog(view);
   validateFactLog(view);
+  validateChronicleLog(view);
   validateJourneyView(view);
   validateContent(view);
   if (view.phase !== 'PLAY') validateWindView(view);

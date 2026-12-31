@@ -19,7 +19,7 @@ export function sharedScene(view) {
 
 // ADR-0157: only the server identifies an addressed shared exchange. Never infer it from names in prose.
 // Match Kotlin isPublicLine's UTF-16 Char check. Supplementary emoji tags use surrogate pairs.
-const addressedText=(value,limit)=>typeof value==='string' && Boolean(value.trim()) && value.length<=limit
+export const publicLineText=(value,limit)=>typeof value==='string' && Boolean(value.trim()) && value.length<=limit
   && !value.split('').some(unit=>/[\p{Cc}\p{Cf}]/u.test(unit));
 export function addressedMessage(view) {
   if(!Object.hasOwn(view??{},'addressedBy') || typeof view.addressedBy!=='string' || !/^p[1-4]$/.test(view.addressedBy)
@@ -28,8 +28,8 @@ export function addressedMessage(view) {
   const line=view.recent.at(-1).hero;
   const speakers=view.company.heroes.filter(hero=>hero?.seat===view.addressedBy);
   const speaker=speakers.length===1?speakers[0]:null;
-  if(line.seat!==view.addressedBy || line.kind!=='FREE' || !addressedText(line.words,512) || !speaker
-    || !addressedText(speaker.character,60) || view.company.heroes.filter(hero=>hero?.seat===view.seat).length!==1)return null;
+  if(line.seat!==view.addressedBy || line.kind!=='FREE' || !publicLineText(line.words,512) || !speaker
+    || !publicLineText(speaker.character,60) || view.company.heroes.filter(hero=>hero?.seat===view.seat).length!==1)return null;
   return {speaker:speaker.character,words:line.words};
 }
 

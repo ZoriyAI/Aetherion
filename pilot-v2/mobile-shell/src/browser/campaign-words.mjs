@@ -11,6 +11,7 @@ import {growthWords} from './campaign-growth-words.mjs';
 import {styleWords} from './campaign-style-words.mjs';
 import {factWords} from './campaign-fact-words.mjs'; import {finaleWords} from './campaign-finale-words.mjs';
 import {sceneWords} from './campaign-scene-words.mjs';
+import {chronicleWords} from './campaign-chronicle-words.mjs';
 import {workWords} from './campaign-work-words.mjs';
 import {hireWords} from './campaign-hire-words.mjs';
 import {purchaseWords} from './campaign-purchase-words.mjs';
@@ -46,7 +47,7 @@ export const words = {
     arcaneBudget:'Бюджет кругов',arcaneUsed:'Потрачено ячеек',arcaneCost:'Выбрано кругов',arcaneApply:'Восстановить и закончить отдых',arcaneSkip:'Закончить без восстановления',
     language:'Язык', switchLanguage:'Язык — перейти на английский',
     ...growthWords.RU, ...styleWords.RU,
-    ...sceneWords.RU, ...factWords.RU, ...finaleWords.RU,
+    ...sceneWords.RU, ...chronicleWords.RU, ...factWords.RU, ...finaleWords.RU,
     ...equipment.RU,
     ...gearWords.RU, ...spellWords.RU, ...purchaseWords.RU, ...hireWords.RU, ...workWords.RU,
     cureTargetExplicit:'Чтобы сотворить заклинание, нажмите «Лечение ран» с выбранной целью. Сама реплика заклинание не сотворяет.',
@@ -214,7 +215,7 @@ export const words = {
 
     language:'Language', switchLanguage:'Language — switch to Russian',
     ...growthWords.EN, ...styleWords.EN,
-    ...sceneWords.EN, ...factWords.EN, ...finaleWords.EN,
+    ...sceneWords.EN, ...chronicleWords.EN, ...factWords.EN, ...finaleWords.EN,
     ...equipment.EN,
     ...gearWords.EN, ...spellWords.EN, ...purchaseWords.EN, ...hireWords.EN, ...workWords.EN,
     cureTargetExplicit:'To cast, press Cure Wounds with your chosen target. Speech alone does not cast this spell.',
