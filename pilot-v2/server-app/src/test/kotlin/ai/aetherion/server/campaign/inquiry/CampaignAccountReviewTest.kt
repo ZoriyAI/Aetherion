@@ -99,6 +99,23 @@ internal class CampaignAccountReviewTest : AccountReviewFixture() {
     }
 
     @Test
+    fun newAnswerToRepeatedQuestionKeepsTheVerifiedAccountInFocus() {
+        arrange()
+        val history = saved().base.story.history
+        activity = """{"kind":"ASK","reply":"Что показываете?"}"""
+        val first = say("Показываю одну из вещей.")
+        assertEquals(NarrationKind.ASK, (first["answer"] as Narration).kind)
+        requests.clear()
+        val result = say(cue)
+        val prompt = requests.single { it.first == "GM" }.second
+        assertEquals(2, prompt.at("/accountFocus/position").intValue())
+        assertEquals(history[1].gm.development, prompt.at("/accountFocus/development").textValue())
+        assertFalse("шляпа" in prompt.toString() || "шарфе" in prompt.toString())
+        assertEquals(null, result["pending"])
+        assertEquals(history, saved().base.story.history.dropLast(1))
+    }
+
+    @Test
     fun cancellationCanBeReplacedButNotOverturnedByHearsay() {
         arrange()
         assessment = """{"3":"REPORT","1":"SET","2":"CANCEL","purpose":"NEW"}"""

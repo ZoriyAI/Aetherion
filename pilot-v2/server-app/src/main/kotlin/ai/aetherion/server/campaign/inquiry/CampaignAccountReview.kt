@@ -44,7 +44,7 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
     }
 
     /** A proposal may end in a question. Record its words first, never execute an ambiguous action. */
-    fun clarify(state: CampaignSessionV2, reply: String): CampaignSessionV2 {
+    fun clarify(state: CampaignSessionV2, reply: String, clarification: ObjectNode?): CampaignSessionV2? {
         if (history.accounts.isNotEmpty()) {
             val check = if (line.words.trimEnd().endsWith('?')) assess(clarification = true) else reviewed
             statement(state, check)?.let { return it }
@@ -54,8 +54,16 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
                 return state.copy(base = state.base.copy(answer = reminder))
             }
         }
+        if (answeredRepeat(reply, clarification)) return null
         val question = Narration(NarrationKind.ASK, reply, "")
         return state.copy(base = state.base.respond(line, director, "", question))
+    }
+
+    /** Only new input after a verbatim repeat yields to the GM. A repeat never authorizes an action. */
+    private fun answeredRepeat(reply: String, clarification: ObjectNode?): Boolean {
+        val recent = clarification?.path("recent") ?: return false
+        if (recent.lastOrNull()?.at("/hero/words")?.asText() == line.words) return false
+        return recent.any { it.at("/gm/kind").asText() == "ASK" && it.at("/gm/reply").asText() == reply }
     }
 
     fun focus(context: String): String {

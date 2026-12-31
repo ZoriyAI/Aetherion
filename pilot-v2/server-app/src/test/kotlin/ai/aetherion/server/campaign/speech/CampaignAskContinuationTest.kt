@@ -237,3 +237,75 @@ internal class CampaignAskIsolationTest : CampaignAskFixture() {
         assertUnspent(before, run())
     }
 }
+
+/** Reopens the real store between replies while the story adapter supplies controlled classifier decisions. */
+internal class CampaignActivityAskRepeatTest : CampaignAskFixture() {
+    @Test
+    fun repeatedActivityQuestionYieldsToGmWithOriginalAndCurrentReply() {
+        launch()
+        val before = run()
+        val question = "Which surface do you inspect?"
+        activity = ActivityOffer("ASK", question)
+        val original = say("I inspect the sealed container without opening it.")["pending"]
+        assertTrue(calls.none { it.first == StoryRole.GM })
+        calls.clear()
+        narration = Narration(NarrationKind.SCENE, "A scratch is visible on its underside.", "The underside bears a scratch.")
+        val resolved = say("The underside, still without opening it.")
+        assertEquals(1, calls.count { it.first == StoryRole.ACTIVITY })
+        assertEquals(1, calls.count { it.first == StoryRole.GM })
+        val gm = context(StoryRole.GM)
+        assertEquals(trialJson.valueToTree<JsonNode>(original), gm.at("/clarification/original"))
+        assertEquals(question, gm.at("/clarification/recent/0/gm/reply").asText())
+        assertEquals("The underside, still without opening it.", gm.at("/current/words").asText())
+        assertEquals(narration, resolved["answer"])
+        assertNull(resolved["pending"])
+        assertNull(resolved["activity"])
+        assertNull(resolved["plan"])
+        assertEquals(before["runtime"], resolved["runtime"])
+        assertEquals(before["minute"], resolved["minute"])
+        assertTrue(faces.isEmpty())
+        assertEquals(resolved, run())
+        assertEquals(saved(), CampaignChronicle.restore(history()))
+    }
+
+    @Test
+    fun freshActivityQuestionRemainsPendingWithoutCallingGm() {
+        launch()
+        val before = run()
+        activity = ActivityOffer("ASK", "Which surface do you inspect?")
+        val original = say("I inspect the container.")["pending"]
+        calls.clear()
+        activity = ActivityOffer("ASK", "With which instrument?")
+        val asked = say("The underside.")
+        assertEquals(original, asked["pending"])
+        assertEquals(Narration(NarrationKind.ASK, "With which instrument?", ""), asked["answer"])
+        assertTrue(calls.none { it.first == StoryRole.GM })
+        assertUnspent(before, asked)
+        assertEquals(asked, run())
+    }
+
+    @Test
+    fun gmMayAskAgainAfterARepeatedActivityQuestionWithoutExecutingAnything() {
+        launch()
+        val before = run()
+        val question = "Which surface do you inspect?"
+        activity = ActivityOffer("ASK", question)
+        val original = say("I inspect the container.")["pending"]
+        calls.clear()
+        narration = Narration(NarrationKind.ASK, "Which mark on the underside?", "")
+        val asked = say("The underside.")
+        assertEquals(1, calls.count { it.first == StoryRole.GM })
+        assertEquals(narration, asked["answer"])
+        assertEquals(original, asked["pending"])
+        assertUnspent(before, asked)
+        calls.clear()
+        activity = ActivityOffer("NONE", "")
+        narration = Narration(NarrationKind.ASK, "Which mark on the underside?", "")
+        val repeatedGm = say("The narrow one.")
+        assertEquals(narration, repeatedGm["answer"])
+        assertEquals(original, repeatedGm["pending"])
+        assertEquals(1, calls.count { it.first == StoryRole.GM })
+        assertUnspent(before, repeatedGm)
+        assertEquals(saved(), CampaignChronicle.restore(history()))
+    }
+}

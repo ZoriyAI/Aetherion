@@ -8,9 +8,10 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-internal class CompanionSpeechTest : CampaignPartyFixture() {
-    private val calls = mutableListOf<StoryRole>()
-    private var scope = "PLAY"
+internal abstract class CompanionSpeechFixture : CampaignPartyFixture() {
+    protected val calls = mutableListOf<StoryRole>()
+    protected var scope = "PLAY"
+    protected var activity = ActivityOffer("NONE", "")
     override val gm = StoryPort { role, context ->
         calls += role
         when (role) {
@@ -18,12 +19,14 @@ internal class CompanionSpeechTest : CampaignPartyFixture() {
                 assertEquals(setOf("companion", "current", "scopeOnly"), trialJson.readTree(context).fieldNames().asSequence().toSet())
                 trialJson.writeValueAsString(mapOf("scope" to scope))
             }
-            StoryRole.ACTIVITY -> trialJson.writeValueAsString(ActivityOffer("NONE", ""))
+            StoryRole.ACTIVITY -> trialJson.writeValueAsString(activity)
             StoryRole.GM -> trialJson.writeValueAsString(Narration(NarrationKind.SCENE, "Вода убывает.", "На стене видна отметина."))
             else -> super.gm.propose(role, context)
         }
     }
+}
 
+internal class CompanionSpeechTest : CompanionSpeechFixture() {
     @Test
     fun quotedRequestIsAStatementNotAnotherPlayersChoiceOrAnAchievement() {
         assemble(2)
@@ -123,6 +126,43 @@ internal class CompanionSpeechTest : CampaignPartyFixture() {
             say(words)
             assertTrue(StoryRole.GM in calls, words)
         }
+    }
+}
+
+internal class CompanionReplyTest : CompanionSpeechFixture() {
+    @Test
+    fun anAnswerToWhoCanBeAddressedToAPlayerAfterDictationAddsAFullStop() {
+        assemble(3)
+        activity = ActivityOffer("ASK", "Кого зовёте?")
+        val original = say("Зову одного из спутников.")["pending"]
+        assertTrue(original != null)
+        calls.clear()
+        scope = "WORDS"
+        val words = "Герой 2. Попробуешь угадать, какое кольцо я загадала?"
+        val command = cmd(CampaignVerb.SPEAK, mapOf("confirmed" to true, "line" to HeroLine(who, MoveKind.FREE, null, words)))
+        val result = run(command)
+        revision++
+        assertEquals(result, run(command))
+        assertEquals(listOf(StoryRole.ACCOUNT_REVIEW), calls)
+        val game = saved()
+        assertEquals("p2", game.remarks?.single()?.addressedTo)
+        assertEquals("p1", game.base.active)
+        assertEquals(words, game.base.story.history.single().hero.words)
+        assertNull(game.base.pending)
+        assertNull(game.growth)
+        send(CampaignVerb.PASS, mapOf("next" to "p2"))
+        reveal("p2")
+        assertEquals("p2", saved().base.active)
+        assertEquals(1, saved().base.story.history.size)
+    }
+
+    @Test
+    fun aPeriodDoesNotTurnAnIndependentMoveIntoAnAgreement() {
+        assemble(2)
+        calls.clear()
+        say("Герой 2. Я сам отодвигаю створку.")
+        assertEquals(listOf(StoryRole.ACCOUNT_REVIEW, StoryRole.ACTIVITY, StoryRole.GM), calls)
+        assertNull(saved().remarks)
     }
 }
 

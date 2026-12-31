@@ -1,3 +1,4 @@
+import java.nio.file.Files
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 
@@ -32,7 +33,23 @@ subprojects {
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
     }
+    // JVM and subprocess scratch belongs to this invocation alone, including failed tests.
+    // Reports stay outside it. Never infer ownership from a prefix in the system temp directory.
+    val testScratch = objects.fileCollection()
+    val discardTestScratch = tasks.register<Delete>("discardTestScratch") {
+        setFollowSymlinks(false)
+        delete(testScratch)
+    }
     tasks.withType<Test>().configureEach {
+        finalizedBy(discardTestScratch)
+        doFirst {
+            val scratch = Files.createTempDirectory(temporaryDir.toPath(), "suite-").toFile()
+            testScratch.from(scratch)
+            systemProperty("java.io.tmpdir", scratch.absolutePath)
+            environment("TMPDIR", scratch.absolutePath)
+            environment("TMP", scratch.absolutePath)
+            environment("TEMP", scratch.absolutePath)
+        }
         useJUnitPlatform()
         systemProperty("aetherion.root", rootDir.absolutePath)
         maxHeapSize = "448m"

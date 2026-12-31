@@ -1,0 +1,20 @@
+{
+  "total": 18940,
+  "counts": {
+    "W.EUCLIDEAN_3D": 3628,
+    "tag.boundary": 8400,
+    "S.EUCLIDEAN_3D": 9834,
+    "N.EUCLIDEAN_3D": 2478,
+    "tag.translated345": 25,
+    "tag.stored_decimal": 15,
+    "tag.grid": 6000,
+    "W.TACTICAL_GRID_5FT": 1500,
+    "S.TACTICAL_GRID_5FT": 1125,
+    "N.TACTICAL_GRID_5FT": 375,
+    "tag.random_decimal": 4500
+  },
+  "mismatch_count": 0,
+  "first_mismatches": [],
+  "oracle": "Fraction of Java Double.toString stored decimal coordinates; exact squared inequalities; valid grid cells",
+  "scope": "packaged JVM methods only; no game/UI or human acceptance"
+}

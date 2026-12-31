@@ -57,7 +57,7 @@ internal object CompanionSpeech {
         val name = Regex.escape(SceneResidents.normalizeName(character))
         // With no pause after the name an English auxiliary usually makes the name the subject.
         if (Regex("""^$name\s+(?:is|was|has|does)\b""", RegexOption.IGNORE_CASE).containsMatchIn(speech)) return false
-        val boundary = if (quoted) """\s*[,!?:…—–]\s*""" else """(?:\s*[,!?:…—–]\s*|\s+)"""
+        val boundary = if (quoted) """\s*[,!?:…—–]\s*""" else """(?:\s*[,!?:…—–]\s*|\.\s+|\s+)"""
         val initial = """^$name$boundary\S"""
         if (Regex(initial, RegexOption.IGNORE_CASE).containsMatchIn(speech)) return true
         val vocative = Regex("""(?:,\s*|[.!?…]\s+)$name\s*(?:[,!?:…—–]|$)""", RegexOption.IGNORE_CASE)

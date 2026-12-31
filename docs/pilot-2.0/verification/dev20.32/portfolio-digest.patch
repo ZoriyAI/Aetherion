@@ -1,0 +1,13 @@
+--- a/docs/pilot-2.0/verification/dev20.31/portfolio/verify_portfolio.py
++++ b/docs/pilot-2.0/verification/dev20.31/portfolio/verify_portfolio.py
+@@ -129,8 +129,8 @@
+     with zipfile.ZipFile(args.jar) as jar:
+         source_bytes = jar.read('optimization/select.py')
+     # This release-specific check executes only the audited optimizer resource from the release.
+-    if hashlib.sha256(source_bytes).hexdigest() != '50a71d8e0e2ec0e7ed9bb8580324a0bc7222726bdc4080a4e33924259c5f75f5':
+-        raise SystemExit('Expected the dev.20.31 optimization/select.py digest')
++    if hashlib.sha256(source_bytes).hexdigest() != '8dd560af3533e98ea0d6969f0ddf88ca4f152e6d248260ccee34adb9d8ec2824':
++        raise SystemExit('Expected the dev.20.32 optimization/select.py digest')
+     source = source_bytes.decode('utf-8')
+     (args.out/'select-packaged.py').write_bytes(source_bytes)
+     ns = namespace(source)

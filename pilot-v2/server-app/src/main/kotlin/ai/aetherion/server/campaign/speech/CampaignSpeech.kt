@@ -66,7 +66,14 @@ internal class CampaignSpeech(
         return state.copy(base = base.respond(line, director, context, proposed))
     }
 
-    private fun freshDeclaration(clarification: ObjectNode?, state: CampaignSessionV2) = clarification == null && state.base.pending == null
+    /** An answer may be speech to a second player. Never reopen a pending check or reset a resident clarification. */
+    private fun directSpeech(state: CampaignSessionV2, line: HeroLine, clarification: ObjectNode?): CampaignSessionV2? {
+        if (state.base.pending != null && clarification == null) return null
+        CompanionSpeech.record(state, line, director)?.let { return it }
+        if (clarification != null) return null
+        val question = ResidentAddress.clarify(state, line) ?: return null
+        return state.copy(base = state.base.respond(line, director, "", question))
+    }
 
     private fun localResponse(
         state: CampaignSessionV2,
@@ -75,10 +82,7 @@ internal class CampaignSpeech(
         history: CampaignAccountReview,
         clarification: ObjectNode?,
     ): CampaignSessionV2? {
-        if (freshDeclaration(clarification, state)) {
-            CompanionSpeech.record(state, line, director)?.let { return it }
-            ResidentAddress.clarify(state, line)?.let { return state.copy(base = state.base.respond(line, director, "", it)) }
-        }
+        directSpeech(state, line, clarification)?.let { return it }
         // A reviewed wage table is not a model quote. Never route player prices through this branch.
         references?.exact(line)?.let { answer ->
             return state.copy(base = state.base.respond(line, director, "", answer))
@@ -86,7 +90,7 @@ internal class CampaignSpeech(
         state.handsClarification(line, RuleLanguage.RU)?.let { return it }
         val record = PersonalPromiseQuestion.answer(state, line)
             ?: CampaignDeedQuestion.answer(state, line)
-            ?: return classify(state, line, cmd, history, clarification) ?: history.respond(state)
+            ?: return classify(state, line, cmd, history, clarification)
         return state.copy(base = state.base.respond(line, director, "", record))
     }
 
@@ -98,14 +102,12 @@ internal class CampaignSpeech(
         clarification: ObjectNode?,
     ): CampaignSessionV2? {
         val allowed = engine.available(state, line)
-        if (allowed.isEmpty()) return null
+        if (allowed.isEmpty()) return history.respond(state)
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
         val context = engine.activityContext(state, line, selection.candidates(allowed), clarification)
         val offer = director.classifyActivity(context, line.words)
-        if (offer.routesToOrdinarySpeech(line, director)) return null
-        if (offer.kind == "ASK") {
-            return history.clarify(state, offer.reply)
-        }
+        if (offer.routesToOrdinarySpeech(line, director)) return history.respond(state)
+        if (offer.kind == "ASK") return history.clarify(state, offer.reply, clarification)
         modelOutput { require(offer.kind in allowed) }
         if (offer.kind == "WORK") return modelOutput { CommissionDirector(state).propose(line, director) }
         if (offer.kind.startsWith("HIRE_")) return modelOutput { hire.resolve(state, line, cmd, offer.kind) }

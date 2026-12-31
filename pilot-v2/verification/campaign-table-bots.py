@@ -137,7 +137,7 @@ class Table(Probe):
             self.process = subprocess.Popen([str(self.home / "bin/server-app"), "--campaign-stream",
                                              "data/catalog-v2.sqlite", str(self.folder)], cwd=self.home,
                                             env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                            stderr=self.stderr, bufsize=0)
+                                            stderr=subprocess.DEVNULL if self.env.get("TABLE_BOTS_NO_RAW_DIAGNOSTICS") == "1" else self.stderr, bufsize=0)
             self.sequence = 0
         self.sequence += 1
         deadline = time.monotonic() + self.stream_timeout_seconds

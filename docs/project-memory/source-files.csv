@@ -155,6 +155,7 @@ docs/pilot-2.0/GEMINI-DEV20-28-TO-21-AUDIT-RU.md,"История выпуско�
 docs/pilot-2.0/GEMINI-DEV20-29-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-30-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-31-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/GEMINI-DEV20-32-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-4-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-5-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/GEMINI-DEV20-6-TO-21-AUDIT-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -265,6 +266,13 @@ docs/pilot-2.0/verification/dev20.31/portfolio/PortfolioProbe.java,"Истори
 docs/pilot-2.0/verification/dev20.31/portfolio/README-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/verification/dev20.31/portfolio/verify.sh,"История выпусков, исследования и задания Pilot 2"
 docs/pilot-2.0/verification/dev20.31/portfolio/verify_portfolio.py,"История выпусков, исследования и задания Pilot 2"
+docs/pilot-2.0/verification/dev20.32/README-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/verification/dev20.32/distance/Probe.java,"История выпусков, исследования и задания Pilot 2"
+docs/pilot-2.0/verification/dev20.32/distance/artifact-digests.json,"История выпусков, исследования и задания Pilot 2 · данные"
+docs/pilot-2.0/verification/dev20.32/distance/check.py,"История выпусков, исследования и задания Pilot 2"
+docs/pilot-2.0/verification/dev20.32/distance/summary.json,"История выпусков, исследования и задания Pilot 2 · данные"
+docs/pilot-2.0/verification/dev20.32/help/check-help.py,"История выпусков, исследования и задания Pilot 2"
+docs/pilot-2.0/verification/dev20.32/portfolio-digest.patch,"История выпусков, исследования и задания Pilot 2"
 docs/pilot-2.0/verification/hands-0094/EN-390-lost-response-healed-result.png,"История выпусков, исследования и задания Pilot 2 · ресурс"
 docs/pilot-2.0/verification/hands-0094/EN-390-lost-response-lost-committed-response.png,"История выпусков, исследования и задания Pilot 2 · ресурс"
 docs/pilot-2.0/verification/hands-0094/EN-390-normal-before-choice.png,"История выпусков, исследования и задания Pilot 2 · ресурс"
@@ -2917,6 +2925,7 @@ pilot-v2/verification/campaign-long-rest.py,Воспроизводимые сц�
 pilot-v2/verification/campaign-opening-roster-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-optimizer.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-pact.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-paired-model-players.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-parley-mind.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-personal-choice.py,Воспроизводимые сценарии и проверки поставки
@@ -2963,6 +2972,7 @@ pilot-v2/verification/catalog-migration-tests.py,Воспроизводимые 
 pilot-v2/verification/catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/catalog_expansion_v2.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-distribution.sh,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/check-paired-model-players.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-recall.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-reference-mcp.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-speech-names.py,Воспроизводимые сценарии и проверки поставки
@@ -3019,6 +3029,7 @@ pilot-v2/verification/mathematics/check-paths.py,Воспроизводимые 
 pilot-v2/verification/mathematics/dice-reference.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/mathematics/requirements-dice.txt,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/mathematics/score-speech.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/paired-model-decisions.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/parley-mind-support.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/planning/README-RU.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/planning/check-selection-boundary.py,Воспроизводимые сценарии и проверки поставки
@@ -3048,6 +3059,7 @@ pilot-v2/verification/ue-locale/verify.py,Воспроизводимые сце�
 pilot-v2/verification/ui-strings.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-bardic-browser.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-frenzy-browser.mjs,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/verify-paired-model-players.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-table-focus.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-table-replays.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/verify-wizard-browser.mjs,Воспроизводимые сценарии и проверки поставки
