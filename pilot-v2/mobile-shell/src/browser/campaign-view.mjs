@@ -3,6 +3,7 @@ import {tableRecords} from './campaign-table-records.mjs';
 import {reconcileRecklessChoice} from './campaign-reckless.mjs'; import {rageFacts,rageLabel} from './campaign-rage.mjs';
 import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
+import {reconcileRecoveryWaitChoice,recoveryWaitConfirmation,recoveryWaitOffer,recoveryWaitResult} from './campaign-recovery-wait.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
 import {narration,conversationLead,displayAnswer,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
@@ -21,7 +22,7 @@ import {characterSheet} from './campaign-sheet.mjs';
 import {incomingGearOffer} from './campaign-gear.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 export function renderCampaign(ctx) {
-  const {document,state,client} = ctx; reconcileRecklessChoice(ctx); reconcileStepChoice(ctx);
+  const {document,state,client} = ctx; reconcileRecklessChoice(ctx); reconcileStepChoice(ctx); reconcileRecoveryWaitChoice(ctx);
   const t = key => {
     const personal=rageLabel(client.view,state,key);
     const value = personal || (state.bookNames ? words[state.locale][key] : worldLabel(client.view?.company?.worldTerms,state.locale,key));
@@ -163,6 +164,7 @@ function play(env) {
   const mustDecide = rebukeWindow(client.view);
   add(sheet,'p',t(mustDecide || client.view.battle?.rebukeResult ? 'rebukeNow' : 'active'),'role');
   add(sheet,'h2',hero.character);
+  recoveryWaitResult(sheet,env); if (recoveryWaitConfirmation(sheet,env)) return;
   const v=client.view;
   const openSpeech=!journeyActivity(v) && !openBattle(v) && !v.plan && !v.rest && !v.activity &&
     !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
@@ -221,6 +223,7 @@ function play(env) {
   activity(sheet,env);
   if (isLongRest(client.view)) longRestControls(sheet,env); else rest(sheet,env);
   battle(sheet,env);
+  recoveryWaitOffer(sheet,env);
   if (combat) {
     battleGrowthRecord(sheet,env);
     if (nextEvening) env.actions.append(nextEvening);

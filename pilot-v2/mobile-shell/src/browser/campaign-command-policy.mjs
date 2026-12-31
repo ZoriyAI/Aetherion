@@ -3,6 +3,7 @@ import {recklessDecision} from './campaign-reckless-contract.mjs';
 import {rageDecision} from './campaign-rage-contract.mjs';
 import {arcaneDecision} from './campaign-arcane-contract.mjs';
 import {longRestDecision} from './campaign-long-rest.mjs';
+import {recoveryWaitDecision} from './campaign-recovery-wait.mjs';
 import {bardicDecision} from './campaign-bardic-contract.mjs';
 import {martialDecision,martialReaction} from './campaign-martial-contract.mjs';
 import {mobilityDecision} from './campaign-mobility-contract.mjs';
@@ -20,7 +21,7 @@ import {purchaseFields,goldInput,legalPurchase} from './campaign-purchase.mjs';
 import {legalGear} from './campaign-gear-contract.mjs';
 import {spellList,battleOrder,rebukeWindow,promptLocaleDecision,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 
-const projectedDecisions = [fightingStyleDecision,longRestDecision,arcaneDecision,bardicDecision,promptLocaleDecision,
+const projectedDecisions = [fightingStyleDecision,longRestDecision,recoveryWaitDecision,arcaneDecision,bardicDecision,promptLocaleDecision,
   handsDecision,windDecision,growthDecision,finaleDecision];
 const objectInput = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 export const emptyInput = value => objectInput(value) && Object.keys(value).length === 0;

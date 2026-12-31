@@ -25,6 +25,7 @@ test('actual preview enforces campaign opt-in, HTTP boundary, exact stdin and re
     'printf "%s" "${AETHERION_AI_KEY-unset}" > "$3/raw-key"',
     'case "$(cat "$3/input")" in',
     'lost) /bin/sleep 0.15; printf "done" > "$3/committed"; printf \'{"status":200,"view":{"revision":1,"phase":"HANDOFF","seat":"p2"}}\\n\';;',
+    '*WAIT_FOR_RECOVERY*) printf \'{"status":200,"view":{"revision":2,"phase":"PLAY","seat":"p1","canWaitForRecovery":true,"recoveryWait":{"minutes":30,"count":1}}}\\n\';;',
     'conflict) printf \'{"status":409,"view":null}\\n\';;',
     'invalid) printf \'{"status":400,"view":null}\\n\';;',
     'offline) printf \'{"status":503,"view":null}\\n\';;',
@@ -58,6 +59,13 @@ test('actual preview enforces campaign opt-in, HTTP boundary, exact stdin and re
     assert.equal(await readFile(join(dir, 'key-file'), 'utf8'), env.AETHERION_AI_KEY_FILE);
     assert.equal(await readFile(join(dir, 'raw-key'), 'utf8'), 'unset');
     assert.ok(!response.text.includes(env.AETHERION_AI_KEY_FILE) && !response.text.includes(env.AETHERION_AI_KEY));
+    // Kotlin owns strict command parsing; LAN must preserve the empty input and public recovery projection.
+    const wait = JSON.stringify({operation:'wait-recovery-1',expected:1,seat:'p1',verb:'WAIT_FOR_RECOVERY',input:{}});
+    const waiting = await send(wait);
+    assert.equal(waiting.status, 200);
+    assert.equal(await readFile(join(dir, 'input'), 'utf8'), wait);
+    assert.deepEqual(JSON.parse(waiting.text), {status:200,view:{revision:2,phase:'PLAY',seat:'p1',
+      canWaitForRecovery:true,recoveryWait:{minutes:30,count:1}}});
     const lost = request(origin + '/api/campaign', {method:'POST',headers:{...headers,'Content-Length':'4'}});
     const disconnected = new Promise(resolve => lost.on('error', error => resolve(error)));
     lost.end('lost');

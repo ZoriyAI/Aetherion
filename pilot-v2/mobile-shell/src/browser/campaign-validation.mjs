@@ -9,6 +9,7 @@ import {missileOrder} from './campaign-missile-contract.mjs';
 import {actionDescription,validAppearances,addressedMessage} from './campaign-appearance.mjs';
 import {validateArcaneView} from './campaign-arcane-contract.mjs';
 import {isLongRest,validateLongRest} from './campaign-long-rest.mjs';
+import {validateRecoveryWait} from './campaign-recovery-wait.mjs';
 import {validateBardicView} from './campaign-bardic-contract.mjs';
 import {martialOrder,martialReaction,validateMartialView} from './campaign-martial-contract.mjs';
 import {mobilityOrders,validateMobilityView} from './campaign-mobility-contract.mjs';
@@ -132,6 +133,7 @@ export function validateCampaignView(view) {
   if (Object.hasOwn(view,'firstVisitOpening') && (view.phase !== 'PLAY' || Object.hasOwn(view,'finale')
     || typeof view.firstVisitOpening !== 'string' || !view.firstVisitOpening.trim() || view.firstVisitOpening.length > 600)) throw Error('INVALID_RESPONSE');
   if (Object.hasOwn(view,'addressedBy') && !addressedMessage(view)) throw Error('INVALID_RESPONSE');
+  validateRecoveryWait(view);
   validateFightingStyleView(view);
   if (validateFinaleView(view)) return view;
   if (view.phase === 'HANDOFF') {

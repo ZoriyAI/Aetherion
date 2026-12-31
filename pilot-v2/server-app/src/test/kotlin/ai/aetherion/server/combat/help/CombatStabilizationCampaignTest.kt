@@ -22,6 +22,7 @@ internal class CombatStabilizationCampaignTest : CombatStabilizationFixture() {
         assertEquals(1, bonus) // WIS 12 alone: this Fighter has no Medicine proficiency.
         val command = cmd(CampaignVerb.BATTLE, mapOf("order" to stabilize))
         faces.add(total - bonus)
+        if (total == 10) faces.add(2) // A successful stabilization schedules one persisted 1d4-hour recovery.
         val view = run(command, imported)
         val after = stored()
         val battle = battle(view)
@@ -52,6 +53,7 @@ internal class CombatStabilizationCampaignTest : CombatStabilizationFixture() {
         val before = stored()
         val bonus = withParty { engine, _, _ -> before.sheet(engine.armorTable, "p1").skills().bonus(Skill.MEDICINE, CheckAbility.WIS) }
         faces.add(10 - bonus)
+        faces.add(2) // Scheduling belongs to the campaign dispatcher, after the Medicine check resolves.
         val command = cmd(CampaignVerb.BATTLE, mapOf("order" to stabilize))
         val helped = run(command, imported)
         val after = stored()

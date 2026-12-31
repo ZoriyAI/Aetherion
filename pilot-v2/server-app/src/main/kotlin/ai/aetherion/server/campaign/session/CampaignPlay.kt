@@ -52,6 +52,7 @@ internal class CampaignPlay(
         if (state.finale != null || cmd.verb == CampaignVerb.FINALE) {
             return { state.decideFinale(cmd, engine) }
         }
+        if (cmd.verb == CampaignVerb.WAIT_FOR_RECOVERY) return { state.requestRecovery(cmd, engine) }
         if (cmd.verb == CampaignVerb.GROWTH) return state.prepareGrowth(cmd, engine, director, dice)
         if (state.journey?.awaitingDecision() == true) {
             val next = state.decideJourney(cmd)

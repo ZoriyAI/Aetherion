@@ -20,7 +20,7 @@ import {gearShape} from './campaign-gear-contract.mjs';
 import {validateCampaignView,spellList,speechProjection,validSpeechInput,promptLocaleInput,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
-export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','RAGE','EXTEND_RAGE','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION','FONT_OF_INSPIRATION'];
+export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','WAIT_FOR_RECOVERY','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','RAGE','EXTEND_RAGE','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION','FONT_OF_INSPIRATION'];
 export function operationId(random = globalThis.crypto) {
   return Array.from(random.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 }
@@ -49,7 +49,7 @@ export function validateRecovery(value) {
     || value.verb === 'FINALE' && !finaleInput(value.input)
     || value.verb === 'REST_FINISH' && !arcaneFinishInput(value.input)
     || value.verb === 'REST_STEP' && !longRestStepInput(value.input)
-    || ['REST_RESUME','REST_STOP'].includes(value.verb) && !emptyInput(value.input)
+    || ['REST_RESUME','REST_STOP','WAIT_FOR_RECOVERY'].includes(value.verb) && !emptyInput(value.input)
     || value.verb === 'BARDIC_INSPIRATION' && !bardicGrantInput(value.input)
     || value.verb === 'FONT_OF_INSPIRATION' && !fontInput(value.input)
     || value.verb === 'BARDIC_DECISION' && !bardicDecisionInput(value.input)

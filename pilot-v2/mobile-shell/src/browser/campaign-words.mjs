@@ -23,6 +23,10 @@ import {spellWords} from './campaign-spellwords.mjs';
 export const words = {
 
   RU: { ...stepWords.RU, ...frenzyWords.RU, ...recklessWords.RU, ...rageWords.RU, ...missileWords.RU, ...bardicWords.RU, featureAlias:'Своё название умения',LAY_ON_HANDS:'Возложение рук', ...martialWords.RU, ...mobilityWords.RU,...orderWords(0),...windWords.RU,...handsWords.RU,
+    recoveryWaitTitle:'Подождать естественного восстановления',
+    recoveryWaitHelp:'Подождать, пока первый из стабильных героев восстановит 1 хит? Это занимает 1к4 часа с момента стабилизации. Время в мире пройдёт. Преимуществ отдыха группа не получит.',
+    recoveryWaitConfirm:'Подтвердить ожидание', recoveryWaitCancel:'Не ждать',
+    recoveryWaitResult:'Прошло времени, мин: {0}. Число героев, восстановивших по 1 хиту: {1}.',
     longRestTitle:'Долгий отдых', longRestRested:'Отдых, мин', longRestSleepTime:'Сон, мин', longRestLightTime:'Лёгкая активность, мин',
     longRestResting:'Отдых продолжается', longRestInterrupted:'Отдых прерван', longRestSleep:'Спать', longRestLight:'Лёгкая активность',
     longRestResume:'Сразу продолжить отдых', longRestFinish:'Завершить долгий отдых', longRestStop:'Прекратить отдых',
@@ -192,6 +196,10 @@ export const words = {
     ATHLETICS:'Атлетика',ACROBATICS:'Акробатика',SLEIGHT_OF_HAND:'Ловкость рук',STEALTH:'Скрытность',ARCANA:'Магия',HISTORY:'История',INVESTIGATION:'Анализ',NATURE:'Природа',RELIGION:'Религия',ANIMAL_HANDLING:'Уход за животными',INSIGHT:'Проницательность',MEDICINE:'Медицина',PERCEPTION:'Внимательность',SURVIVAL:'Выживание',DECEPTION:'Обман',INTIMIDATION:'Запугивание',PERFORMANCE:'Выступление',PERSUASION:'Убеждение',STR:'Сила',DEX:'Ловкость',CON:'Телосложение',INT:'Интеллект',WIS:'Мудрость',CHA:'Харизма',
   },
   EN: { ...stepWords.EN, ...frenzyWords.EN, ...recklessWords.EN, ...rageWords.EN, ...missileWords.EN, arcaneRecovery:'Arcane Recovery',arcaneHelp:'Choose how many slots to recover at each level. The sum of slot levels cannot exceed the budget. Confirm to finish the rest.',
+    recoveryWaitTitle:'Wait for natural recovery',
+    recoveryWaitHelp:'Wait until the first stable hero regains 1 Hit Point? This takes 1d4 hours from stabilization. Time in the world will pass. The party will gain no rest benefits.',
+    recoveryWaitConfirm:'Confirm waiting', recoveryWaitCancel:'Do not wait',
+    recoveryWaitResult:'Time passed, minutes: {0}. Heroes who regained 1 Hit Point each: {1}.',
     longRestTitle:'Long Rest', longRestRested:'Rest, min', longRestSleepTime:'Sleep, min', longRestLightTime:'Light activity, min',
     longRestResting:'Rest in progress', longRestInterrupted:'Rest interrupted', longRestSleep:'Sleep', longRestLight:'Light activity',
     longRestResume:'Resume rest immediately', longRestFinish:'Finish Long Rest', longRestStop:'Stop resting',

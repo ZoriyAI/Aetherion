@@ -1279,6 +1279,7 @@ pilot-v2/catalog-store/src/main/resources/db/migration/V15__campaign_lay_on_hand
 pilot-v2/catalog-store/src/main/resources/db/migration/V16__campaign_bardic_inspiration.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V17__campaign_long_rest.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V18__campaign_font_of_inspiration.sql,Каталог и хранение данных кампаний · данные
+pilot-v2/catalog-store/src/main/resources/db/migration/V19__campaign_recovery.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V1__campaign_saves.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V2__save_migration_audit.sql,Каталог и хранение данных кампаний · данные
 pilot-v2/catalog-store/src/main/resources/db/migration/V3__campaign_history.sql,Каталог и хранение данных кампаний · данные
@@ -1297,6 +1298,7 @@ pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/Camp
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignGrowthMigrationTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignHandsMigrationTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignLongRestMigrationTest.kt,Каталог и хранение данных кампаний · тест
+pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignRecoveryMigrationTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignSecondWindFixture.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignSecondWindIntegrityTest.kt,Каталог и хранение данных кампаний · тест
 pilot-v2/catalog-store/src/test/kotlin/ai/aetherion/catalog/campaign/growth/CampaignSecondWindMigrationTest.kt,Каталог и хранение данных кампаний · тест
@@ -1459,6 +1461,7 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/HealthChang
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/HealthEffects.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/RuleModifier.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/StabilizeHelp.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/health/StableRecovery.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteries.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/AreaOffset.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/movement/BonusMovement.kt,Детерминированные игровые правила и расчёты
@@ -1560,6 +1563,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHe
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpContinuityTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StabilizeHelpTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/health/StableRecoveryTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/combat/masteries/TimedMasteryOpportunityTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1784,6 +1788,7 @@ pilot-v2/docs/adr/ADR-0168-sequence-scope.md,Решение по архитек�
 pilot-v2/docs/adr/ADR-0169-grid-steps.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0170-ally-crossing.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0171-compact-public-recap.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0172-stable-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2029,6 +2034,7 @@ pilot-v2/mobile-shell/src/browser/campaign-rage.mjs,Клиент общего т
 pilot-v2/mobile-shell/src/browser/campaign-reckless-contract.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reckless-words.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reckless.mjs,Клиент общего телефона и его проверки
+pilot-v2/mobile-shell/src/browser/campaign-recovery-wait.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-reference.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster-navigation.mjs,Клиент общего телефона и его проверки
 pilot-v2/mobile-shell/src/browser/campaign-roster-sources.mjs,Клиент общего телефона и его проверки
@@ -2170,6 +2176,8 @@ pilot-v2/mobile-shell/test/campaign-reckless-browser-proof.mjs,Клиент об
 pilot-v2/mobile-shell/test/campaign-reckless-fixture.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-reckless-names.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-reckless.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-recovery-wait-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-recovery-wait.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-recovery.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-reference.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-resident-status.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2310,6 +2318,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/opening/WorldDr
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/party/CampaignAid.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/party/PartyInvitation.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/presentation/CampaignTableView.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/recovery/RecoveryClock.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignFinale.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignPlay.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignSessionV1.kt,Сервер кампаний и обработка игровых команд
@@ -2800,6 +2809,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttack
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatAttackHelpSneakTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatStabilizationCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/CombatStabilizationFixture.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/PartyStableRecoveryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/help/RangeBoundaryDuelTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/influence/InfluenceContinuityTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2950,6 +2960,8 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/CampaignAr
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/CampaignLongRestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/CampaignRestResourcesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/CampaignRestTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/StableRecoveryCampaignFixture.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/StableRecoveryCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/campaign/ThirdLevelRestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/trials/LongRestTrialTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/rest/trials/RestTrialTest.kt,Сервер кампаний и обработка игровых команд · тест

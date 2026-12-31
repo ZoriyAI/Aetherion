@@ -8,7 +8,7 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 
-internal const val SAVE_SCHEMA_VERSION = 18
+internal const val SAVE_SCHEMA_VERSION = 19
 
 /** Only the schema opener knows whether this connection was deliberately opened read-only. */
 internal class SaveConnection(val jdbc: Connection, val migrationDeferred: Boolean) : AutoCloseable {

@@ -137,7 +137,7 @@ test('recovery rejects foreign and malformed operation formats',() => {
 });
 
 test('DOM modules delegate all network ownership to the campaign client',async () => {
-  for (const name of ['campaign.mjs','campaign-view.mjs','campaign-forms.mjs','campaign-sheet.mjs','campaign-check-display.mjs','campaign-wind.mjs','campaign-gear.mjs','campaign-training.mjs','campaign-combat.mjs','campaign-combat-effects.mjs','campaign-creation-draft.mjs','campaign-mobility.mjs','campaign-martial.mjs','campaign-martial-contract.mjs','campaign-martial-words.mjs','campaign-rage.mjs','campaign-rage-contract.mjs','campaign-rage-words.mjs']) {
+  for (const name of ['campaign-recovery-wait.mjs','campaign.mjs','campaign-view.mjs','campaign-forms.mjs','campaign-sheet.mjs','campaign-check-display.mjs','campaign-wind.mjs','campaign-gear.mjs','campaign-training.mjs','campaign-combat.mjs','campaign-combat-effects.mjs','campaign-creation-draft.mjs','campaign-mobility.mjs','campaign-martial.mjs','campaign-martial-contract.mjs','campaign-martial-words.mjs','campaign-rage.mjs','campaign-rage-contract.mjs','campaign-rage-words.mjs']) {
     const source = await readFile(new URL('../src/browser/' + name,import.meta.url),'utf8');
     assert.doesNotMatch(source,/\bfetch\s*\(/,name);
     assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML/,name);
