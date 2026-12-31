@@ -20,6 +20,7 @@ internal class PublicSceneQuotes private constructor(
     private val spans: Map<PublicQuoteSpanKey, PublicSpanText>,
     private val observations: Map<PublicQuoteSpanKey, String>,
     private val english: Boolean,
+    private val evidence: PublicOutcomeEvidence,
 ) {
     /** Give the selector exact texts without requiring index arithmetic on overlapping windows. */
     fun includeSelections(data: ObjectNode) {
@@ -30,20 +31,11 @@ internal class PublicSceneQuotes private constructor(
     }
 
     /** Re-check the observed object without showing the model its first guess or unrelated player declarations. */
-    fun review(offer: SceneOffer, select: (Map<String, String>) -> String): InquiryReply {
+    fun review(offer: SceneOffer, select: (Map<String, String>) -> List<String>): InquiryReply {
         val original = resolve(offer)
         val span = PublicQuoteSpanKey.parseObservation(offer.kind) ?: return original
-        val reports = observations.keys.filter { it.first == span.first }.associate { key ->
-            key.observation() to quotes.getValue(PublicQuoteKey(PublicQuoteKind.REPLY, key.last))
-        }
-        val selected = select(reports)
-        if (selected == "UNKNOWN") {
-            val note = if (english) "I could not confirm the result from the records." else "Не удалось подтвердить результат по записям."
-            val words = quotes.getValue(PublicQuoteKey(PublicQuoteKind.WORDS, span.first))
-            return PublicQuote("$words $note".takeIf { it.isPublicLine() } ?: note)
-        }
-        require(selected in reports) { "Observation outside reviewed window" }
-        return resolve(SceneOffer(selected, "", ""))
+        val words = quotes.getValue(PublicQuoteKey(PublicQuoteKind.WORDS, span.first))
+        return evidence.answer(span.first, words, english, select)
     }
 
     /** An unsupported or stale handle must never fall through as model-authored narration. */
@@ -76,7 +68,9 @@ internal class PublicSceneQuotes private constructor(
             }
             val spans = PublicQuoteSpans.offer(data, menu.entries)
             val english = data.at("/group/worldTerms/locale").asText() == "EN"
-            return PublicSceneQuotes(menu.entries, spans, PublicObservations.offer(data, menu.entries, english), english)
+            val observations = PublicObservations.offer(data, menu.entries, english)
+            val evidence = PublicOutcomeEvidence(data, menu.entries, observations.keys)
+            return PublicSceneQuotes(menu.entries, spans, observations, english, evidence)
         }
     }
 }

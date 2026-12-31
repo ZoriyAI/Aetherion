@@ -36,7 +36,10 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         val scene = trialJson.readTree(context) as ObjectNode
         val quotes = PublicSceneQuotes.offer(scene)
         val raw = director.propose(StoryRole.GM, scene.toString())
-        val first = quotes.review(decodeStory(raw, SceneOffer::class.java)) { select("OBSERVATION", it) }
+        val first = quotes.review(decodeStory(raw, SceneOffer::class.java)) { reports ->
+            val review = mapOf("witnessInquiry" to "OBSERVATION", "reports" to reports, "current" to words)
+            PublicOutcomeEvidence.decode(director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(review)))
+        }
         if (first !is SceneOffer || first.kind != "ANSWER" || first.development.isNotEmpty()) return first
         val review = NarrationReview()
         val down = DownedNarration(scene)

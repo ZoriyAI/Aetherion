@@ -56,11 +56,11 @@ internal class PublicObservationTest {
         val quotes = PublicSceneQuotes.offer(data)
         val offer = SceneOffer("OBS_1_3", "", "")
         val reply = quotes.review(offer) {
-            assertEquals(mapOf("OBS_1_2" to "Ответ 1.", "OBS_1_3" to "Ответ 2."), it)
-            "UNKNOWN"
+            assertEquals(mapOf("E1" to "[1.reply] Ответ 0.", "E2" to "[2.reply] Ответ 1.", "E3" to "[3.reply] Ответ 2."), it)
+            emptyList<String>()
         }
         assertEquals(PublicQuote("Рита — «Шаг 0.» Не удалось подтвердить результат по записям."), reply)
-        assertThrows(IllegalArgumentException::class.java) { quotes.review(offer) { "OBS_2_3" } }
+        assertThrows(IllegalArgumentException::class.java) { quotes.review(offer) { listOf("OBS_2_3") } }
         assertThrows(IllegalArgumentException::class.java) { quotes.review(offer.copy(kind = "OBS_4_3")) { error("Unreachable") } }
     }
 

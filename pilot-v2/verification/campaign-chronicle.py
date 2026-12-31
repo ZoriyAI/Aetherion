@@ -77,12 +77,19 @@ class Provider(history.Provider):
                 other = key.rsplit("_", 1)[0] + "_" + rows[1]["replyKey"].removeprefix("REPLY_")
                 assert other in context["observations"]
                 answer = dict(kind=other, reply="Сейчас фонарь погас.", development="")
-            elif role == "ACCOUNT_REVIEW" and words == OBSERVATION and "UNKNOWN" in schema["schema"]["properties"]["source"]["enum"]:
-                keys = [key for key in context if key.startswith("OBS_")]
-                assert len(keys) == 2 and set(context) == {"current", *keys}
-                assert [context[key] for key in keys] == [f"У фонаря замечен открытый знак {n}." for n in (8, 9)]
-                assert schema["schema"]["properties"]["source"]["enum"] == ["UNKNOWN", *keys]
-                answer = dict(source=next(key for key in keys if context[key] == "У фонаря замечен открытый знак 9."))
+            elif role == "ACCOUNT_REVIEW" and words == OBSERVATION and "evidence" in schema["schema"]["properties"]:
+                reports = {
+                    f"E{index}": f"[{(index+1)//2}.{'reply' if index%2 else 'development'}] {text}"
+                    for index, text in enumerate(
+                        (text for number in (7, 8, 9) for text in (
+                            f"У фонаря замечен открытый знак {number}.",
+                            f"Жители обсуждают знак {number}.",
+                        )), start=1
+                    )
+                }
+                assert set(context) == {"current", "reports"} and context["reports"] == reports
+                assert schema["schema"]["properties"]["evidence"]["items"]["enum"] == list(reports)
+                answer = dict(evidence=["E5", "E4"])
             elif role == "GM" and words == SEQUENCE_QUESTION:
                 answer = sequence_offer(context)
             elif role == "ACCOUNT_REVIEW" and words in (OBSERVATION, SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
@@ -234,8 +241,8 @@ def verify(p):
     assert p.view["answer"]["reply"] == "Заявки героев по порядку: " + authored
     p.say(OBSERVATION, kind="QUESTION")
     assert p.view["answer"]["reply"] == (
-        f"Заявка: Ари — «{PLACEMENTS[7]}» Позже ведущий описал сцену так: «У фонаря замечен открытый знак 9.» "
-        "По этой записи нельзя подтвердить, что сейчас всё так же."
+        f"Заявка: Ари — «{PLACEMENTS[7]}» Записи ведущего: «Жители обсуждают знак 8.» "
+        "«У фонаря замечен открытый знак 9.» Сейчас всё может быть иначе."
     )
     observed, restored = tides.stored(p.folder)
     assert len(observed) == len(after) + 1 and observed[-1][-1] == after[-1][-1]
@@ -249,7 +256,7 @@ def verify(p):
     p.read_only(stale, 409)
     p.uncover()
     assert "Заявки героев по порядку" not in json.dumps(p.view, ensure_ascii=False)
-    assert "Позже ведущий описал сцену" not in json.dumps(p.view, ensure_ascii=False)
+    assert "Записи ведущего:" not in json.dumps(p.view, ensure_ascii=False)
     pages(p)
     p.read_only(dict(p.page(), seat="p1"), 409)
 
