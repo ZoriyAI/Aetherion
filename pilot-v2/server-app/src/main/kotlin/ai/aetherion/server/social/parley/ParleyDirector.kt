@@ -35,7 +35,11 @@ internal data class ParleyLines(val onAgreement: String, val onRefusal: String) 
     }
 }
 
-private fun argument(words: String) = SceneResidents.normalizeName(words).lowercase().trimEnd('.', '!', '?', '…')
+/**
+ * Compare only the failures scoped by [ParleyBook.failed]. Strip interleaved terminal spaces and
+ * punctuation together so dictation cannot trigger another roll. Preserve internal wording and the journal.
+ */
+private fun argument(words: String) = SceneResidents.normalizeName(words).lowercase().trimEnd(' ', '.', '!', '?', '…')
 
 /** Model assessment is prepared outside the transaction. Only the locked transition can spend or roll. */
 internal class ParleyDirector(private val engine: CampaignBattle, private val director: StoryPort) {

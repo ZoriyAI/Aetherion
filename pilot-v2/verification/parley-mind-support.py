@@ -21,6 +21,7 @@ TEXT["scenes"] = (
 )
 DUEL_WORDS = "Дарина, вызываю тебя на дружеский поединок у пустых ворот."
 PEACE_WORDS = "Дарина, предлагаю прекратить поединок и вместе защитить обозы от обрушения арки."
+DICTATED_REPEAT = PEACE_WORDS.removesuffix(".") + " … !"
 AGREEMENT = "Хорошо, прекращаю поединок ради безопасности обозов."
 REFUSAL = "Нет, поединок продолжится, пока вопрос чести не решён."
 
@@ -100,7 +101,7 @@ def response(role, context):
             assert "END_TURN" in battle["legal"], "NPC cannot end its turn"
             answer = dict(order="END_TURN")
         else:
-            assert context["current"]["words"] == PEACE_WORDS, "Unexpected tactical player declaration"
+            assert context["current"]["words"] in (PEACE_WORDS, DICTATED_REPEAT), "Unexpected tactical player declaration"
             assert battle["canAct"] and not battle["reaction"], "Influence proposed outside the hero action"
             assert context["influenceTargets"]["PEACE:resident:opening"] == dict(person="Дарина", need="Защитить обозы")
             answer = dict(order="PEACE:resident:opening")

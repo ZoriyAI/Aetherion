@@ -83,8 +83,14 @@ def check_repeat(p):
     p.step("BATTLE", order="END_TURN")
     p.step("NPC_STEP")
     assert p.view["battle"]["next"] == "p1" and p.view["battle"]["canAct"]
-    p.say(PEACE_WORDS)
-    assert p.view["parley"]["words"] == PEACE_WORDS
+    proof = blocked_request(p, PEACE_WORDS)
+    proof["dictatedRepeat"] = blocked_request(p, support["DICTATED_REPEAT"])
+    return proof
+
+
+def blocked_request(p, words):
+    p.say(words)
+    assert p.view["parley"]["words"] == words
     before, calls = copy.deepcopy(state(p)), list(p.model.calls)
     blocked = p.step("CONFIRM")
     assert p.model.calls == calls, "An exact repeat made a new assessment or voice request"

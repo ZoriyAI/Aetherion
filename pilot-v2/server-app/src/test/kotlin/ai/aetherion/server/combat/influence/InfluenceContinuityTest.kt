@@ -84,12 +84,14 @@ internal class InfluenceContinuityTest : InfluenceFixture() {
         action = "PARLEY:resident:opening"
         val previousCalls = assessments
         val previousBattle = saved().battle
-        say(request.uppercase() + "!")
-        val result = send(CampaignVerb.CONFIRM)
-        assertEquals(true, (result["battle"] as Map<*, *>)["canAct"])
-        assertEquals(1, saved().parleys?.attempts?.size)
-        assertEquals(previousCalls, assessments)
-        assertEquals(previousBattle, saved().battle)
+        for (suffix in listOf(".!", " .", " ! ?", "\u00a0…")) {
+            say(request.dropLast(1).uppercase() + suffix)
+            val result = send(CampaignVerb.CONFIRM)
+            assertEquals(true, (result["battle"] as Map<*, *>)["canAct"])
+            assertEquals(1, saved().parleys?.attempts?.size)
+            assertEquals(previousCalls, assessments)
+            assertEquals(previousBattle, saved().battle)
+        }
         readiness = "WILLING"
         say("Дина, сверь печать при двух свидетелях.")
         send(CampaignVerb.CONFIRM)
