@@ -95,7 +95,7 @@ class Placement @JvmOverloads constructor(
 
 /** Voluntary movement only. Crawling costs one additional foot even on difficult terrain. */
 internal fun Combatant.move(op: Effect.MoveActor, state: CombatState): Combatant {
-    state.requireWillingStep(this, op.destination)
+    require(state.allowsWillingDirection(actor.id, point, op.destination)) { "Willing approach to a source of fear" }
     val metric = state.metric
     require(!immobile)
     val multiplier = walkingMultiplier(op.difficult)
@@ -111,6 +111,9 @@ internal val Combatant.immobile get() = actor.hp.value == 0 || affectedByGrapple
 
 /** The planner quotes the same five-foot step the movement engine will charge. */
 fun Combatant.gridStepCost(difficult: Boolean): Feet = Feet(5 * walkingMultiplier(difficult))
+
+/** Affordability of one five-foot step. Direction and occupancy are checked separately. */
+fun Combatant.canPayGridStep(difficult: Boolean): Boolean = !immobile && movementLeft >= gridStepCost(difficult).value
 
 private fun Combatant.walkingMultiplier(difficult: Boolean): Int =
     1 + (if (difficult) 1 else 0) + (if (Condition.PRONE in conditions) 1 else 0)

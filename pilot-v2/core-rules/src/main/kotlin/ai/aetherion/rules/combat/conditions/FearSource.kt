@@ -13,10 +13,12 @@ internal fun CombatState.fear(unit: Combatant, defender: ActorId? = null, attack
     return if (true in seen) listOf(Modifier.Disadvantage) else emptyList()
 }
 
-internal fun CombatState.requireWillingStep(unit: Combatant, to: Point3) {
-    for (instance in unit.instancesOf(Condition.FRIGHTENED)) {
-        val origin = fighters.getValue(requireNotNull(instance.source)).point
-        require(metric.noCloser(origin, unit.point, to)) { "Willing approach to a source of fear" }
+/** SRD 5.2.1 Frightened. Each step starts at its projected position, even out of sight. */
+fun CombatState.allowsWillingDirection(actor: ActorId, from: Point3, to: Point3): Boolean {
+    val unit = fighters.getValue(actor)
+    return unit.instancesOf(Condition.FRIGHTENED).all { instance ->
+        val origin = fighters[instance.source]?.point ?: return@all false
+        metric.noCloser(origin, from, to)
     }
 }
 

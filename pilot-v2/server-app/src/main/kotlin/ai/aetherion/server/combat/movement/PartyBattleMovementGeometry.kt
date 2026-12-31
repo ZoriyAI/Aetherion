@@ -7,9 +7,9 @@ import kotlin.math.sign
 
 /** Pick one deterministic unoccupied square, routing around participants when the direct step is blocked. */
 internal object PartyBattleMovementGeometry {
-    fun step(from: Point3, target: Point3, occupied: Set<Point3>, approach: Boolean, allowed: (Point3) -> Boolean): Point3? {
+    fun step(from: Point3, target: Point3, occupied: Set<Point3>, approach: Boolean, allowed: (Point3, Point3) -> Boolean): Point3? {
         val before = distance(from, target)
-        val direct = neighbors(from, target, approach).filter { it !in occupied && allowed(it) }
+        val direct = neighbors(from, target, approach).filter { it !in occupied && allowed(from, it) }
         direct.firstOrNull { improves(distance(it, target), before, approach) }?.let { return it }
         return Detour(from, target, occupied, approach, allowed).firstStep(direct)
     }
@@ -20,7 +20,7 @@ internal object PartyBattleMovementGeometry {
         private val target: Point3,
         private val occupied: Set<Point3>,
         private val approach: Boolean,
-        private val allowed: (Point3) -> Boolean,
+        private val allowed: (Point3, Point3) -> Boolean,
     ) {
         private val radius = (occupied.size + 1) * 5.0
         private val visited = mutableSetOf(from)
@@ -40,16 +40,16 @@ internal object PartyBattleMovementGeometry {
 
         private fun expand(point: Point3, first: Point3): Boolean {
             for (next in neighbors(point, target, approach)) {
-                if (!admit(next)) continue
+                if (!admit(point, next)) continue
                 if (improves(distance(next, target), distance(from, target), approach)) return true
                 queue.addLast(next to first)
             }
             return false
         }
 
-        private fun admit(point: Point3): Boolean {
+        private fun admit(previous: Point3, point: Point3): Boolean {
             if (abs(point.x - from.x) > radius || abs(point.y - from.y) > radius) return false
-            return point !in occupied && allowed(point) && visited.add(point)
+            return point !in occupied && allowed(previous, point) && visited.add(point)
         }
     }
 

@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.ActorId
 import ai.aetherion.domain.Point3
 import ai.aetherion.domain.TurnId
 import ai.aetherion.rules.CheckAbility
@@ -20,7 +21,7 @@ internal class CampaignBattleMovement(
     fun move(frame: CampaignBattleFrame, order: BattleOrder): CampaignBattleFrame {
         val actor = frame.order.current
         val other = if (actor == sheet.hero) profile.npc else sheet.hero
-        val destination = destination(frame, order)
+        val destination = frame.duelDestination(other, order)
         val alternate = if (other == sheet.hero && profile.armed(sheet)) profile.weapon(sheet) else null
         val sight = frame.state.lines[other to actor] ?: profile.path
         val martial = if (other == sheet.hero) profile.martialOptions(sheet).mapKeys { it.key.name } else emptyMap()
@@ -76,16 +77,6 @@ internal class CampaignBattleMovement(
         return if (trigger.source == profile.npc) saved.afterHostileHit(trigger, sheet, profile.casting) else saved
     }
 
-    fun destination(frame: CampaignBattleFrame, order: BattleOrder): Point3 {
-        val actor = frame.order.current
-        val other = if (actor == sheet.hero) profile.npc else sheet.hero
-        val from = frame.state.fighters.getValue(actor).point
-        val toward = frame.state.fighters.getValue(other).point
-        val direction = if (toward.x > from.x) 1 else -1
-        val factor = if (order == BattleOrder.APPROACH) 1 else -1
-        return from.copy(x = from.x + direction * factor * 5.0)
-    }
-
     private fun finish(frame: CampaignBattleFrame, progress: PassageProgress): CampaignBattleFrame {
         val state = CampaignBattleArmor.clear(progress.state, sheet)
         return frame.copy(
@@ -100,4 +91,14 @@ internal class CampaignBattleMovement(
     }
 
     private fun turn(frame: CampaignBattleFrame) = TurnId("battle-${frame.order.round}-${frame.order.index}")
+}
+
+/** The menu and the passage engine must agree on the exact destination. */
+internal fun CampaignBattleFrame.duelDestination(other: ActorId, order: BattleOrder): Point3 {
+    require(order == BattleOrder.APPROACH || order == BattleOrder.RETREAT)
+    val from = state.fighters.getValue(this.order.current).point
+    val toward = state.fighters.getValue(other).point
+    val direction = if (toward.x > from.x) 1 else -1
+    val factor = if (order == BattleOrder.APPROACH) 1 else -1
+    return from.copy(x = from.x + direction * factor * 5.0)
 }

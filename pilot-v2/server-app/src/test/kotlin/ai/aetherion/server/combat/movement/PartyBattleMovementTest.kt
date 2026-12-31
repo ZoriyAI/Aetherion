@@ -93,9 +93,10 @@ internal class PartyBattleMovementTest : PartyBattleMovementFixture() {
         val origin = Point3(0.0, 0.0, 0.0)
         val target = Point3(10.0, 0.0, 0.0)
         val occupied = setOf(target, Point3(5.0, -5.0, 0.0), Point3(5.0, 0.0, 0.0), Point3(5.0, 5.0, 0.0))
-        val next = requireNotNull(PartyBattleMovementGeometry.step(origin, target, occupied, true) { true })
+        val next = requireNotNull(PartyBattleMovementGeometry.step(origin, target, occupied, true) { _, _ -> true })
+        assertNull(PartyBattleMovementGeometry.step(origin, target, occupied, true) { from, _ -> from == origin })
         assertFalse(next in occupied)
         assertEquals(5.0, maxOf(kotlin.math.abs(next.x), kotlin.math.abs(next.y)))
-        assertEquals(next, PartyBattleMovementGeometry.step(origin, target, occupied, true) { true })
+        assertEquals(next, PartyBattleMovementGeometry.step(origin, target, occupied, true) { _, _ -> true })
     }
 }

@@ -2,9 +2,10 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.Feet
 import ai.aetherion.rules.Condition
+import ai.aetherion.rules.allowsWillingDirection
 import ai.aetherion.rules.canAttack
+import ai.aetherion.rules.canPayGridStep
 import ai.aetherion.rules.canTakeNonMagicAction
-import ai.aetherion.rules.gridStepCost
 
 /** An allowlist projection: never serialize the frame, private opponent profile or journal. */
 internal class CampaignBattleView(private val sheet: CharacterSheet, private val profile: CampaignBattleProfile, private val speed: Int) {
@@ -79,9 +80,13 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     }
 
     private fun movement(frame: CampaignBattleFrame): List<BattleOrder> = buildList {
-        if (mobile(frame)) {
-            if (!adjacent(frame)) add(BattleOrder.APPROACH)
-            add(BattleOrder.RETREAT)
+        val actor = frame.order.current
+        val unit = frame.state.fighters.getValue(actor)
+        if (unit.canPayGridStep(false)) {
+            val other = if (actor == sheet.hero) profile.npc else sheet.hero
+            fun allowed(order: BattleOrder) = frame.state.allowsWillingDirection(actor, unit.point, frame.duelDestination(other, order))
+            if (!adjacent(frame) && allowed(BattleOrder.APPROACH)) add(BattleOrder.APPROACH)
+            if (allowed(BattleOrder.RETREAT)) add(BattleOrder.RETREAT)
         }
         if (canStand(frame)) add(BattleOrder.STAND)
     }
@@ -92,17 +97,6 @@ internal class CampaignBattleView(private val sheet: CharacterSheet, private val
     fun standCost(frame: CampaignBattleFrame): Double = frame.standingCost(baseSpeed(frame))
 
     private fun canStand(frame: CampaignBattleFrame): Boolean = frame.canStand(baseSpeed(frame))
-
-    private fun mobile(frame: CampaignBattleFrame): Boolean {
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        return !immobile(frame) && unit.movementLeft >= unit.gridStepCost(false).value
-    }
-
-    private fun immobile(frame: CampaignBattleFrame): Boolean {
-        val unit = frame.state.fighters.getValue(frame.order.current)
-        val blocking = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
-        return unit.actor.hp.value == 0 || unit.conditions.any { it in blocking }
-    }
 
     private fun adjacent(frame: CampaignBattleFrame) = frame.state.metric.within(
         frame.state.fighters.getValue(sheet.hero).point,

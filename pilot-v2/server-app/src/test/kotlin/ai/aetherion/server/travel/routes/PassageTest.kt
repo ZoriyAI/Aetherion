@@ -30,6 +30,17 @@ class PassageTest : CombatFixture() {
     private val defender = Trigger(source, source, turn)
 
     @Test
+    fun fearRejectsReturningTowardSourceBeforeOfferingFirstReaction() {
+        val afraid = grid.step(Effect.ApplyCondition(Condition.FRIGHTENED))
+        val back = step.copy(to = grid.victim.point, options = emptyList())
+        for (travel in listOf(Travel.Walk, Travel.UsingReaction(Feet(10)))) {
+            val route = order.copy(travel = travel, steps = listOf(step, back))
+            assertThrows(IllegalArgumentException::class.java) { motion.begin(afraid, route) }
+            assertEquals(source, motion.begin(afraid, route.copy(steps = listOf(step))).waitingFor)
+        }
+    }
+
+    @Test
     fun walkPushTeleportDisengageAndCompulsionHaveDifferentCosts() {
         val walk = motion.begin(grid, order)
         assertEquals(source, walk.waitingFor)

@@ -8,7 +8,6 @@ import ai.aetherion.domain.WeaponMastery
 import ai.aetherion.rules.CheckAbility
 import ai.aetherion.rules.CombatEngine
 import ai.aetherion.rules.CombatState
-import ai.aetherion.rules.Condition
 import ai.aetherion.rules.DistanceMetric
 import ai.aetherion.rules.Passage
 import ai.aetherion.rules.PassageEngine
@@ -16,7 +15,8 @@ import ai.aetherion.rules.PassageProgress
 import ai.aetherion.rules.PassageStep
 import ai.aetherion.rules.Travel
 import ai.aetherion.rules.Trigger
-import ai.aetherion.rules.gridStepCost
+import ai.aetherion.rules.allowsWillingDirection
+import ai.aetherion.rules.canPayGridStep
 
 /** Trusted open-ground encounter adapter; PassageEngine owns crossing, reaction and movement costs. */
 internal class PartyBattleMovement(
@@ -144,11 +144,8 @@ internal fun partyMovementDestination(frame: CampaignBattleFrame, order: BattleO
     if (unit.point.z != toward.z) return null
     if (order == BattleOrder.APPROACH && frame.state.metric.within(unit.point, toward, Feet(5))) return null
     val occupied = frame.state.fighters.filterKeys { it != actor }.values.map { it.point }.toSet()
-    val fears = unit.instancesOf(Condition.FRIGHTENED).map { instance ->
-        instance.source?.let { frame.state.fighters[it]?.point } ?: return null
-    }
-    return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { point ->
-        fears.all { origin -> frame.state.metric.noCloser(origin, unit.point, point) }
+    return PartyBattleMovementGeometry.step(unit.point, toward, occupied, order == BattleOrder.APPROACH) { from, to ->
+        frame.state.allowsWillingDirection(actor, from, to)
     }
 }
 
@@ -163,6 +160,5 @@ private fun mobile(frame: CampaignBattleFrame): Boolean {
         return false
     }
     val unit = frame.state.fighters.getValue(frame.order.current)
-    val blocked = setOf(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.UNCONSCIOUS, Condition.PETRIFIED)
-    return unit.actor.hp.value > 0 && unit.conditions.none { it in blocked } && unit.movementLeft >= unit.gridStepCost(false).value
+    return unit.canPayGridStep(false)
 }
