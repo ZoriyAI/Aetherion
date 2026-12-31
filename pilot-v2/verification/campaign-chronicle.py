@@ -63,8 +63,12 @@ class Provider(history.Provider):
                         if all(text in context["selections"][key] for text in PLACEMENTS.values())
                         and context["selections"][key].count(" — «") == 3]
                 assert len(keys) == 1
+                assert context["selections"][keys[0]].startswith("[count=3; rows=")
                 answer = dict(kind=keys[0], reply="", development="")
             elif role == "GM" and words == OBSERVATION:
+                reports = {row["replyKey"]: row["gm"]["reply"]
+                           for row in context["publicChronology"] if "replyKey" in row}
+                assert context["reports"] == reports and all("PRIVATE_" not in text for text in reports.values())
                 rows = context["publicChronology"][-3:]
                 first = rows[0]["wordsKey"].removeprefix("WORDS_")
                 last = rows[-1]["replyKey"].removeprefix("REPLY_")
@@ -76,6 +80,7 @@ class Provider(history.Provider):
             elif role == "ACCOUNT_REVIEW" and words == OBSERVATION and "UNKNOWN" in schema["schema"]["properties"]["source"]["enum"]:
                 keys = [key for key in context if key.startswith("OBS_")]
                 assert len(keys) == 2 and set(context) == {"current", *keys}
+                assert [context[key] for key in keys] == [f"У фонаря замечен открытый знак {n}." for n in (8, 9)]
                 assert schema["schema"]["properties"]["source"]["enum"] == ["UNKNOWN", *keys]
                 answer = dict(source=next(key for key in keys if context[key] == "У фонаря замечен открытый знак 9."))
             elif role == "GM" and words == SEQUENCE_QUESTION:
