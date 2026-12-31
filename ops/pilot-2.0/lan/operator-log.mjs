@@ -33,7 +33,21 @@ function statusCause(status) {
   return status >= 500 ? 'UNKNOWN' : 'NONE';
 }
 const societyField=/^(?:setting|world|era|sources|principles(?:\.[0-3])?|peoples(?:\.[0-5])?|(?:origins|communities)(?:\.[0-5](?:\.(?:people|life|example|background|id))?)?)$/u;
-const societyReasons=new Set(['TEXT','LANGUAGE','COUNT','DUPLICATE','SHAPE','REFERENCE','BACKGROUND']);
+const societyReasons=new Set(['TEXT','LANGUAGE','COUNT','DUPLICATE','SHAPE','REFERENCE','BACKGROUND','TRAINING']);
+const societyProseField=/^(?:principles\.[0-3]|(?:origins|communities)\.[0-5]\.(?:life|example))$/u;
+const societyTextField=/^(?:world|era|principles\.[0-3]|peoples\.[0-5]|communities\.[0-5]\.people|(?:origins|communities)\.[0-5]\.(?:life|example))$/u;
+function societyConstraint(issue,outcome,field,reason) {
+  // Match world-setting's closed text evidence, not an upstream error or draft.
+  // The response is bounded at 128 KiB; saved text ceilings never exceed 160.
+  if(!['REJECTED','FAILED'].includes(outcome) || reason!=='TEXT' || !societyTextField.test(field) ||
+      !['field','reason','constraint','actualLength','maxLength'].every(key=>Object.hasOwn(issue,key)))return null;
+  const {constraint,actualLength,maxLength}=issue;
+  if(!Number.isInteger(actualLength) || actualLength<1 || actualLength>131072 ||
+      !Number.isInteger(maxLength) || maxLength<1 || maxLength>160)return null;
+  if(constraint==='MAX_LENGTH' ? actualLength<=maxLength :
+      constraint!=='INCOMPLETE_THOUGHT' || actualLength>maxLength || !societyProseField.test(field))return null;
+  return {constraint,actualLength,maxLength};
+}
 export function operatorLog(level, component, stage, cause, outcome, status, attempt, issue) {
   // A broken console must not change a committed result or interrupt cleanup.
   try {
@@ -42,10 +56,14 @@ export function operatorLog(level, component, stage, cause, outcome, status, att
     const row = {time:new Date().toISOString(),component,stage,cause,outcome};
     if (Number.isInteger(status) && status >= 100 && status <= 599) row.status = status;
     if (Number.isInteger(attempt) && attempt >= 1 && attempt <= 2) row.attempt = attempt;
-    if(component==='ARCHITECT' && stage==='SOCIETY' && typeof issue?.field==='string' &&
-        societyField.test(issue.field) && societyReasons.has(issue.reason)) {
-      row.field=issue.field;
-      row.reason=issue.reason;
+    if(component==='ARCHITECT' && stage==='SOCIETY') {
+      const field=issue?.field,reason=issue?.reason;
+      if(typeof field==='string' && societyField.test(field) && societyReasons.has(reason)) {
+        row.field=field;
+        row.reason=reason;
+        const constraint=societyConstraint(issue,outcome,field,reason);
+        if(constraint)Object.assign(row,constraint);
+      }
     }
     console.error(level+' OPERATOR '+JSON.stringify(row));
   } catch { /* Observability is best effort; the operation's result remains authoritative. */ }

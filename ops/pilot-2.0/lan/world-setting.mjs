@@ -5,7 +5,7 @@ import {worldMeaningCheck,peopleIdentityCheck,verbatimPlayerLaw,directNegationIn
 import {existsSync} from 'node:fs';
 const portable=new URL('./browser/campaign-skill-contract.mjs',import.meta.url);
 const skillSource=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-skill-contract.mjs',import.meta.url);
-const {backgroundSkills}=await import(skillSource.href);
+const {backgroundSkills,skillUses}=await import(skillSource.href);
 const {words}=await import(new URL('./campaign-words.mjs',skillSource).href);
 
 const string={type:'string'};
@@ -13,8 +13,10 @@ const list=(items,maxItems,minItems=0)=>({type:'array',items,minItems,maxItems})
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const short=maxLength=>({type:'string',minLength:1,maxLength});
 const baseFields={world:short(68),era:short(42),principles:list(short(134),4,1),peoples:list(short(40),6)};
-const backgrounds=['ACOLYTE','CRIMINAL','SAGE','SOLDIER'];
-const originFields={life:short(140),example:short(140),background:{type:'string',enum:backgrounds}};
+const backgrounds=Object.keys(backgroundSkills);
+// Pick a training option before writing its explanation. The UI and saves still
+// receive the same named fields; schema order only guides the local decoder.
+const originFields={background:{type:'string',enum:backgrounds},life:short(140),example:short(140)};
 const fields={...baseFields,origins:list(object(originFields),6,1)};
 const closed=(obj,keys)=>obj && typeof obj==='object' && !Array.isArray(obj) &&
   Object.keys(obj).length===keys.length && keys.every(key=>Object.hasOwn(obj,key));
@@ -29,13 +31,31 @@ function localizedFields(schema,locale) {
   if(schema.properties)return {...schema,properties:Object.fromEntries(Object.entries(schema.properties)
     .map(([key,item])=>[key,localizedFields(item,locale)]))};
   if(schema.items)return {...schema,items:localizedFields(schema.items,locale)};
+  return {...schema,pattern:prosePattern(schema.maxLength,locale)};
+}
+function prosePattern(limit,locale,labels=[]) {
   const letters=locale==='RU'?'А-Яа-яЁё':'A-Za-z';
   const edge=letters+"0-9.,!?:;«»’'()…–—-";
-  // Some local decoders enforce the pattern but ignore maxLength. Bound the same
-  // alphabet expression itself, reserving both non-space edge characters.
-  const middle=Number.isInteger(schema.maxLength)?'{0,'+Math.max(0,schema.maxLength-2)+'}':'*';
-  const tail=schema.maxLength===1?'':'([ '+edge+']'+middle+'['+edge+'])?';
-  return {...schema,pattern:'^['+edge+']'+tail+'$'};
+  // The decoder can ignore maxLength. Reserve enough space for the longest
+  // local label, and only put trusted alphabetic skill names into its grammar.
+  if(labels.some(label=>!(/^[\p{L} ]+$/u.test(label))))throw Error('INVALID_SKILL_LABEL');
+  const prefix=labels.length?'('+labels.join('|')+'): ':'';
+  const width=labels.length?limit-Math.max(...labels.map(name=>name.length))-2:limit;
+  const middle=Number.isInteger(width)?'{0,'+Math.max(0,width-2)+'}':'*';
+  const tail=width===1?'':'([ '+edge+']'+middle+'['+edge+'])?';
+  return '^'+prefix+'['+(labels.length?letters:edge)+']'+tail+'$';
+}
+
+// Only new paired suggestions have a named skill. The background determines
+// allowed proficiencies. A prose label never changes a hero or a saved record.
+function checkTraining(communities,training) {
+  for(const [i,{background,example}] of communities.entries()) {
+    const valid=training[background].some(label=>{
+      const prefix=label+': ';
+      return example.startsWith(prefix) && /^\p{L}/u.test(example.slice(prefix.length));
+    });
+    if(!valid)invalidOrigins('communities.'+i+'.example','TRAINING');
+  }
 }
 
 // Only errors created by this validator can contribute a field to a new model request.
@@ -140,7 +160,7 @@ const policy=[
   'textLimits gives the character budget for every prose field; * means every array entry. Stay comfortably below each budget. Each principle states one connection, not a compressed list of all premise details. Distribute different connections across principles without repeating the premise. Check every field before returning.',
   'If repair.constraint is MAX_LENGTH, repair.actualLength is the rejected character count and repair.maxLength the validation ceiling. Rewrite the thought concisely below its textLimits budget; do not clip the sentence, omit a player constraint or repeat the overloaded draft.',
   'If repair.constraint is INCOMPLETE_THOUGHT, rewrite that field as one shorter complete sentence. Finish the thought and its punctuation, not just an unfinished clause with a period.',
-  'If repair is present, return the complete corrected answer. Its field uses zero-based indices. DUPLICATE needs a distinct value, LANGUAGE the selected alphabet, TEXT clean nonempty prose, COUNT the permitted number, SHAPE the required fields, BACKGROUND a permitted training code, REFERENCE only distinct supplied article IDs.',
+  'If repair is present, return the complete corrected answer. Its field uses zero-based indices. DUPLICATE needs a distinct value, LANGUAGE the selected alphabet, TEXT clean nonempty prose, COUNT the permitted number, SHAPE the required fields, BACKGROUND a permitted training code, TRAINING a skill from the selected background followed by a colon, a space and an attempt, REFERENCE only distinct supplied article IDs.',
 ].join(' ');
 function societyPolicy(paired,omit) {
   if(omit)return 'The player explicitly requested no communities. Return an empty peoples array with no other community or training fields.';
@@ -148,14 +168,14 @@ function societyPolicy(paired,omit) {
   peopleIdentityCheck,
   'Use unique community names of one to three words. Each is a possible self-description for one hero. Include the exact requested identity first in the singular, with the local place or culture. Exclude incompatible cultures. No personal names, classes, trades, occupations, ranks or invented ancestry for a known world.',
   paired?
-    'Use a single communities list. For each entry write exactly people, life, example and background in one object. Each people value must be unique. Suggest three or four entries unless the premise or evidence calls for a different set. Keep life and example within their textLimits budgets.':
-    'For each label in peoples supply one origins entry in the same order with exactly life, example and background. If no people are specified suggest 3 to 5 communities. Use an empty peoples array and omit origins only when the player explicitly requests no communities.',
+    'Use a single communities list. For each entry write exactly people, background, life and example in one object. Each people value must be unique. Suggest three or four entries unless the premise or evidence calls for a different set. Keep life and example within their textLimits budgets.':
+    'For each label in peoples supply one origins entry in the same order with exactly background, life and example. If no people are specified suggest 3 to 5 communities. Use an empty peoples array and omit origins only when the player explicitly requests no communities.',
   'Do not output IDs. Ground each proposal in this place, period and selected sources. For ORIGINAL draw creative suggestions from the environment and practical analogues. Never invent communities incompatible with a named source, era or the player exclusions just to reach a count. Keep life and example within their textLimits budgets.',
   'For life and for example separately, use one very short complete sentence, aiming for eight words and never more than twelve. End both sentences well before their limits. No additional clause or list.',
-  'life explains how residents live and one possible training history of an individual hero there. Write what a hero might have learned, never a universal occupation or ability of everyone in a community. Training is a voluntary personal experience, never an ethnic trait, inherited power, universal profession or accusation of wrongdoing. No class belongs to an ethnic group and no community is locked to a class.',
+  'Choose background first. For life write only one everyday local practice through which this individual hero could have trained. Put the specific place and the learning in the same short clause. Put any application in example only. Never assign everyone the same occupation or ability. Training is a voluntary personal experience, never an ethnic trait, inherited power, universal profession or accusation of wrongdoing. No class belongs to an ethnic group and no community is locked to a class.',
   'background recommends only ACOLYTE, CRIMINAL, SAGE or SOLDIER, fitting that individual training. A CRIMINAL background describes only this optional individual past, never a people as criminals. Offer different backgrounds and distinct useful training opportunities across communities, not the same advantage repeated under different labels.',
   'example describes one concrete situation where that training may help the hero attempt something. Use a conditional attempt, not a claim that the hero knows, finds, creates or achieves the result. Fit one of the exact skills supplied in backgroundTraining for the chosen background; do not replace those skills with unrelated training. Never promise success, automatic knowledge, numeric modifiers, possessions, prices, access rights or extra powers. The player may replace or refuse every proposal.',
-  'Verify each example against these distinctions before returning it: ARCANA is magical lore and HISTORY is knowledge of the past, not finding water, geology, herbs or navigation. INSIGHT reads motives and RELIGION concerns religious lore, not technical construction or finding cisterns. SLEIGHT_OF_HAND is manual dexterity and STEALTH is avoiding notice, not route-finding. ATHLETICS is physical effort and INTIMIDATION is a threatening approach, not tracking or sensing terrain. Mention the actual relevant skill naturally in the requested language. Local environmental details are context, not permission to change a background skill.',
+  'Choose the intended action first. Use only a matching skill in backgroundTraining. Its exact name is a label, not a power or a spell. If the proposed action needs some other skill, change the example, not the rule. Describe an attempt, never promise a result.',
   'Respect all exclusions silently. Keep the exact requested identity; do not replace it with a trade or a different tradition. Never quote source prose.',
   ].join(' ');
 }
@@ -211,6 +231,9 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
     'Write short natural English within each field budget in textLimits. If the era is unspecified use Open era.';
   const backgroundTraining=paired?Object.fromEntries(Object.entries(backgroundSkills).map(([id,keys])=>
     [id,keys.map(key=>words[locale][key])])):backgroundSkills;
+  // Transmit only skills that can actually be learned from the offered backgrounds.
+  const uses=Object.fromEntries([...new Set(Object.values(backgroundSkills).flat())].map(id=>
+    [paired?words[locale][id]:id,skillUses[id][locale==='RU'?0:1]]));
   const style=paired&&locale==='RU'?' У каждой общины укажи, чему мог научиться именно этот герой. В примере используй русское название одного навыка дословно из backgroundTraining. Английские коды и латиница допустимы только в поле background. Не используй иностранные слова ни в одном описании.':'';
   const coherence=locale==='RU'?
     ' В каждом наблюдении объясни одну связь простыми словами. Проверь, кто выполняет действие и почему это возможно. '+
@@ -218,8 +241,26 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
     ' State one cause and effect per principle. Check who acts, what they can do in this setting and why. Preserve the intent of awkward phrases in natural language.';
   const repair=settingRepair(rejection,paired);
   const textLimits=textBudgets(settingSchema);
-  const report=await ask([policy,societyPolicy(paired,omit),language+style+coherence].join(' '),{
-    premise,mode,sourceKind,readings:refs,textLimits,...(omit?{}:{backgroundTraining}),...(repair?{repair}:{}),
+  const guidance=locale==='RU'?
+    'Сначала выбери подготовку. Для life назови одно занятие, которому герой мог учиться в этом месте. Для example отдельно покажи одну попытку применить соответствующий навык. Один глагол и конкретная деталь мира в каждой фразе. Не начинай второе предложение.':
+    'Pick background before describing it. For life name one practice the hero could have learned here. For example show one attempt to use a matching skill. Use a single verb and one local detail per sentence. Stop after the first sentence.';
+  const purpose=locale==='RU'?
+    'Сверь действие с описанием навыка в skillUses. Знание даёт повод вспомнить сведения, но не позволяет услышать звук, заметить след или сотворить заклинание. В мире без магии не вводи её. Если ни один навык не подходит, придумай другой пример из жизни этой общины.':
+    'Check the action against skillUses. Recalling lore cannot detect sounds, notice tracks or cast spells. Do not introduce magic into a world without it. If neither skill fits, choose another situation from this community.';
+  if(paired) {
+    const example=schema.properties.setting.properties.communities.items.properties.example;
+    example.pattern=prosePattern(example.maxLength,locale,Object.keys(uses));
+  }
+  const format=locale==='RU'?
+    'Начни example с точного названия навыка из выбранной подготовки, затем двоеточие и пробел. После двоеточия напиши, что можно попробовать в этом мире, начиная с глагола в неопределённой форме. Не повторяй название навыка и слова «герой может». Для знаний о местных обычаях или событиях выбирай Историю. Магия подходит лишь для знаний о сверхъестественном.':
+    'Start example with the exact skill name from this background followed by a colon and space. Then start with a plain verb describing an attempt in this setting. Do not repeat the skill name. For local customs or events use History. Arcana is only for supernatural lore.';
+  const distinct=repair?.reason==='DUPLICATE' && /^communities\.\d+\.people$/u.test(repair.field);
+  const correction=locale==='RU'?
+    'Два названия места происхождения совпали. Предложи меньше разных мест, если нужно. У каждого должно быть собственное название. Одного достаточно, если игрок указал только один народ и другие не подходят.':
+    'Two community names matched. Use fewer communities if necessary, each with a distinct name. One is enough if it is the only identity that fits the premise.';
+  const report=await ask([policy,societyPolicy(paired,omit),language+style+coherence,
+    ...(omit?[]:[guidance,purpose]),...(paired?[format]:[]),...(distinct?[correction]:[])].join(' '),{
+    premise,mode,sourceKind,readings:refs,textLimits,...(omit?{}:{backgroundTraining,skillUses:uses}),...(repair?{repair}:{}),
     ...(['INVALID_ORIGINS','INVALID_SETTING','INVALID_SOURCES','INVALID_RESPONSE'].includes(validationCode)?{validationCode}:{})},schema,2200);
   if(!closed(report,['sources','setting']))reject('INVALID_SETTING','setting');
   if(!Array.isArray(report.sources) || report.sources.length>refs.length || new Set(report.sources).size!==report.sources.length ||
@@ -231,6 +272,7 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
     field.replace(/^communities\.\*\.people$/u,'peoples.*').replace(/^communities\.\*\./u,'origins.*.'),maxLength]));
   const setting=checkedSetting(modelSetting(response),{requireOrigins:true,requireCommunities:requireCommunities && !omit,locale,textLimits:validationLimits});
   checkGeneratedThoughts(report.setting,settingSchema,locale);
+  if(paired)checkTraining(report.setting.communities,backgroundTraining);
   let selected=evidence.filter((_,i)=>report.sources.includes(refs[i].id));
   if(mode==='WORK' && !report.sources.includes('A1')) {
     selected=[];

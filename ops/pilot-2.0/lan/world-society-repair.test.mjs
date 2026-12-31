@@ -13,13 +13,18 @@ function society(locale='EN') {
     principles:[ru?'Жители запасают лёд.':'Residents store ice.'],
     communities:(ru?['Житель пролива','Житель фьорда']:['Strait resident','Fjord resident']).map(people=>({
       people,life:ru?'Герой мог учиться у летописца.':'One may have studied with a chronicler.',
-      example:ru?'История поможет сравнить летописи.':'Try History when comparing records.',background:'SAGE'}))}};
+      example:ru?'История: сравнить летописи.':'History: compare old records.',background:'SAGE'}))}};
 }
 for(const locale of ['RU','EN']) {
   test(locale+' the production setting request describes one representation and produces matching training',async()=>{
     const draft=society(locale);
     const {setting}=await groundWorld(input(locale),async(prompt,data,schema)=>{
       assert.match(prompt,/single communities list/i);
+      const row=schema.properties.setting.properties.communities.items;
+      assert.deepEqual(Object.keys(row.properties),['people','background','life','example']);
+      assert.deepEqual(row.required,Object.keys(row.properties));
+      assert.match(prompt,locale==='RU'?/Сначала выбери подготовку/:/Pick background before/);
+      assert.match(prompt,/Put any application in example only/);
       assert.doesNotMatch(prompt,/origins entry|peoples array|3 to 5/i);
       assert.match(prompt,/unique|no duplicate/i);
       assert.deepEqual(schema.properties.setting.required,['world','era','principles','communities']);
@@ -36,6 +41,7 @@ for(const locale of ['RU','EN']) {
       assert.doesNotMatch(prompt,/origins entry|3 to 5|three or four entries|recommend[s]? only ACOLYTE/i);
       assert.equal(schema.properties.setting.properties.peoples.maxItems,0);
       assert.ok(!Object.hasOwn(data,'backgroundTraining'));
+      assert.ok(!Object.hasOwn(data,'skillUses'));
       return {sources:[],setting:{...base,peoples:[]}};
     });
     assert.deepEqual(ok.setting.peoples,[]);
@@ -160,6 +166,8 @@ test('one real retry receives exact schema length evidence, persistent overload 
     assert.equal(calls[1].textLimits['principles.*'],134);
     assert.ok(!JSON.stringify(calls[1]).includes('A'.repeat(199)));
     assert.equal(events[0].field,'principles.0');assert.equal(events[0].reason,'TEXT');
+    assert.equal(events[0].constraint,'MAX_LENGTH');
+    assert.equal(events[0].actualLength,199);assert.equal(events[0].maxLength,134);
     assert.deepEqual(events.map(e=>e.outcome),['REJECTED','RETRY',recover?'RECOVERED':'FAILED']);
     assert.equal(events.at(-1).cause,recover?'NONE':'INVALID_DATA');
   }
@@ -171,7 +179,7 @@ for(const locale of ['RU','EN'])test(locale+' decoder patterns enforce each pros
   await groundWorld({...input(locale),evidence:[{title:'Source',note:'Evidence'}]},async(prompt,data,schema)=>{
     const fields=schema.properties.setting.properties;
     const texts=[fields.world,fields.era,fields.principles.items,
-      ...['people','life','example'].map(key=>fields.communities.items.properties[key])];
+      ...['people','life'].map(key=>fields.communities.items.properties[key])];
     for(const item of texts) {
       const pattern=new RegExp(item.pattern,'u'),limit=item.maxLength;
       // The decoder must consume the complete JSON string. JS $ alone can match
@@ -195,7 +203,10 @@ for(const locale of ['RU','EN'])test(locale+' decoder patterns enforce each pros
 for(const locale of ['RU','EN'])test(locale+' only generated prose at the decoder ceiling needs a completed sentence',async()=>{
   const letter=locale==='RU'?'Ж':'A';
   for(const [field,limit] of [['principles.0',134],['communities.0.life',140],['communities.0.example',140]]) {
-    const set=(value,text)=>{const keys=field.split('.');let row=value.setting;for(const key of keys.slice(0,-1))row=row[key];row[keys.at(-1)]=text;};
+    const set=(value,text)=>{
+      const label=locale==='RU'?'История: ':'History: ';
+      if(field.endsWith('.example'))text=label+(text.length===limit?text.slice(label.length):text);
+      const keys=field.split('.');let row=value.setting;for(const key of keys.slice(0,-1))row=row[key];row[keys.at(-1)]=text;};
     const draft=society(locale);set(draft,letter.repeat(limit));
     let rejection;
     await assert.rejects(groundWorld(input(locale),async()=>draft),error=>{rejection=error;return true;});
@@ -224,7 +235,7 @@ for(const locale of ['RU','EN'])test(locale+' clear dangling connectors and comm
   ordinary.setting.communities[0].people=locale==='RU'?'И':'And';
   ordinary.setting.principles=[prefix];
   ordinary.setting.communities[0].life=locale==='RU'?'Герой учился вместе с другими':'A hero may have studied for a while';
-  ordinary.setting.communities[0].example=locale==='RU'?'Можно попробовать вспомнить прошлое':'One may try to recall how people lived ever since';
+  ordinary.setting.communities[0].example=locale==='RU'?'История: вспомнить прошлое':'History: recall how people lived ever since';
   const result=await groundWorld(input(locale),async()=>ordinary);
   result.setting.origins[0].life=prefix+' '+conjunctions[0];
   assert.equal(checkedSetting(result.setting,{locale}),result.setting,'existing worlds retain their validator');
@@ -239,6 +250,11 @@ test('incomplete generated thought gets one exact repair and persistent failure 
     assert.deepEqual(calls[1].repair,{field:'communities.0.life',reason:'TEXT',constraint:'INCOMPLETE_THOUGHT',
       actualLength:'Residents study records and'.length,maxLength:140});
     assert.ok(!JSON.stringify(calls[1]).includes('Residents study records and'));
+    assert.equal(events[0].constraint,'INCOMPLETE_THOUGHT');
+    assert.equal(events[0].actualLength,'Residents study records and'.length);
+    assert.equal(events[0].maxLength,140);
+    assert.equal(events[1].constraint,undefined);
+    assert.equal(events[2].constraint,recover?undefined:'INCOMPLETE_THOUGHT');
     assert.deepEqual(events.map(e=>e.outcome),['REJECTED','RETRY',recover?'RECOVERED':'FAILED']);
     if(!recover){await drive();assert.equal(calls.length,4);}
   }
@@ -300,7 +316,61 @@ for(const paired of [false,true])test('fresh field-specific schema limits are en
       assert.deepEqual(settingRepair(error,paired),{field,reason:'TEXT',constraint:'MAX_LENGTH',actualLength:limit+1,maxLength:limit});
       return true;
     });
-    replaceText(draft.setting,field,'A'.repeat(limit-1)+'.');
+    const prefix=field==='communities.0.example'?'History: ':'';
+    replaceText(draft.setting,field,prefix+'A'.repeat(limit-1-prefix.length)+'.');
     await groundWorld({...input('EN'),pairCommunities:paired},async()=>draft);
   }
+});
+
+for(const locale of ['RU','EN'])test(locale+' training suggestions use the same skills and meanings as the world book',async()=>{
+  const {backgroundSkills,skillUses}=await import('../../../pilot-v2/mobile-shell/src/browser/campaign-skill-contract.mjs');
+  const {words,skills}=await import('../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs');
+  await groundWorld(input(locale),async(prompt,data)=>{
+    assert.ok(data.skillUses);
+    assert.deepEqual(Object.keys(skillUses).sort(),[...skills].sort());
+    const selected=[...new Set(Object.values(backgroundSkills).flat())];
+    assert.deepEqual(Object.keys(data.skillUses).sort(),selected.map(k=>words[locale][k]).sort());
+    for(const k of selected)assert.equal(data.skillUses[words[locale][k]],skillUses[k][locale==='RU'?0:1]);
+    assert.match(prompt,/skillUses/);
+    assert.match(data.skillUses[words[locale].ARCANA],locale==='RU'?/Вспоминать/:/Recall/);
+    assert.ok(!Object.hasOwn(data.skillUses,words[locale].PERCEPTION));
+    return society(locale);
+  });
+});
+
+for(const locale of ['RU','EN'])test(locale+' new paired examples bind a labelled attempt to training, not the other way round',async()=>{
+  const {backgroundSkills}=await import('../../../pilot-v2/mobile-shell/src/browser/campaign-skill-contract.mjs');
+  const {words}=await import('../../../pilot-v2/mobile-shell/src/browser/campaign-words.mjs');
+  const action=locale==='RU'?'попробовать действие.':'try an action.';
+  for(const [background,allowed] of Object.entries(backgroundSkills)) {
+    for(const id of allowed) {
+      const draft=society(locale),row=draft.setting.communities[0];
+      row.background=background;
+      row.example=words[locale][id]+': '+action;
+      const {setting}=await groundWorld(input(locale),async(_prompt,_data,schema)=>{
+        const pattern=new RegExp(schema.properties.setting.properties.communities.items.properties.example.pattern,'u');
+        assert.match(row.example,pattern);
+        assert.doesNotMatch(action,pattern);
+        return draft;
+      });
+      assert.equal(setting.origins[0].background,background);
+      assert.equal(setting.origins[0].example,row.example);
+      setting.origins[0].example=action;
+      assert.equal(checkedSetting(setting,{locale}),setting);
+    }
+    const other=Object.values(backgroundSkills).flat().find(k=>!allowed.includes(k));
+    for(const text of [action,words[locale][other]+': '+action,words[locale][allowed[0]]+': 12.']) {
+      const draft=society(locale);Object.assign(draft.setting.communities[0],{background,example:text});
+      await assert.rejects(groundWorld(input(locale),async()=>draft),e=>
+        settingRepair(e,true)?.reason==='TRAINING'&&settingRepair(e,true).field==='communities.0.example');
+    }
+  }
+});
+test('a wrong example is regenerated once without echoing it or changing a saved world',async()=>{
+  const {drive,calls,events}=harness(n=>{
+    const draft=society();if(n===1)draft.setting.communities[0].example='Stealth: '+secret+'.';return draft;
+  });
+  await drive(true);assert.equal(calls.length,2);
+  assert.deepEqual(calls[1].repair,{field:'communities.0.example',reason:'TRAINING'});
+  assert.equal(events[0].reason,'TRAINING');assert.ok(!JSON.stringify(calls[1]).includes(secret));
 });

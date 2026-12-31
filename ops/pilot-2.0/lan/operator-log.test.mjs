@@ -28,6 +28,80 @@ function request() {
 }
 function voice(port){const value=new CampaignVoice(port);value.observe(token,{status:200,view:{phase:'PLAY',revision:4,seat:'p1'}});return value;}
 
+test('Architect society text refusals log bounded constraint evidence without model text',async()=>{
+  const issues=[
+    ...['world','era','principles.3','peoples.5','origins.5.life','origins.0.example',
+      'communities.5.people','communities.5.life','communities.0.example'].map(field=>
+      ({field,reason:'TEXT',constraint:'MAX_LENGTH',actualLength:131072,maxLength:160})),
+    ...['principles.0','origins.5.life','origins.0.example','communities.5.life','communities.0.example'].map(field=>
+      ({field,reason:'TEXT',constraint:'INCOMPLETE_THOUGHT',actualLength:1,maxLength:160})),
+    {field:'communities.0.life',reason:'TEXT',constraint:'INCOMPLETE_THOUGHT',actualLength:140,maxLength:140}
+  ];
+  const lines=await captured(()=>{
+    for(const [i,issue] of issues.entries())operatorLog(i%2?'ERROR':'WARN','ARCHITECT','SOCIETY','INVALID_DATA',
+      i%2?'FAILED':'REJECTED',undefined,i%2+1,{...issue,text:privateText,message:privateText,toJSON:()=>privateText});
+  });
+  assert.deepEqual(rows(lines).map(({field,reason,constraint,actualLength,maxLength})=>
+    ({field,reason,constraint,actualLength,maxLength})),issues);
+  assert.ok(rows(lines).every(row=>Object.keys(row).every(key=>
+    ['time','component','stage','cause','outcome','attempt','field','reason','constraint','actualLength','maxLength','level'].includes(key))));
+});
+
+test('Architect society rejects forged or inconsistent text constraint metadata',async()=>{
+  const base={field:'communities.0.life',reason:'TEXT',constraint:'MAX_LENGTH',actualLength:141,maxLength:140};
+  const invalid=[
+    ...[undefined,null,privateText,'141',NaN,Infinity,-1,0,1.5,131073,Number.MAX_SAFE_INTEGER,141n,
+      {valueOf:()=>141,toJSON:()=>privateText}].map(actualLength=>({...base,actualLength})),
+    ...[undefined,null,privateText,'140',NaN,Infinity,-1,0,1.5,161,Number.MAX_SAFE_INTEGER,140n,
+      {valueOf:()=>140,toJSON:()=>privateText}].map(maxLength=>({...base,maxLength})),
+    ...[undefined,null,privateText,'MAX_LENGTH '+privateText,{},['MAX_LENGTH']].map(constraint=>({...base,constraint})),
+    {...base,actualLength:140},{...base,actualLength:139},
+    {...base,constraint:'INCOMPLETE_THOUGHT'},
+    ...['setting','sources','principles','peoples','origins','origins.0','origins.0.id','origins.0.background',
+      'communities.0','communities.0.background','communities.0.id','principles.4','peoples.6','origins.6.life',
+      'communities.6.life','communities.0.life\n'+privateText,privateText].map(field=>({...base,field})),
+    ...['world','era','peoples.0','communities.0.people'].map(field=>
+      ({...base,field,constraint:'INCOMPLETE_THOUGHT',actualLength:140})),
+    Object.assign(Object.create({constraint:'MAX_LENGTH',actualLength:141,maxLength:140}),{field:base.field,reason:'TEXT'})
+  ];
+  const lines=await captured(()=>{
+    for(const issue of invalid)operatorLog('WARN','ARCHITECT','SOCIETY','INVALID_DATA','REJECTED',undefined,1,issue);
+  });
+  assert.equal(rows(lines).length,invalid.length);
+  assert.ok(rows(lines).every(row=>!['constraint','actualLength','maxLength'].some(key=>Object.hasOwn(row,key))));
+});
+
+test('constraint evidence leaves other operator branches and non-text society reasons unchanged',async()=>{
+  const issue={field:'communities.0.life',reason:'TEXT',constraint:'MAX_LENGTH',actualLength:141,maxLength:140,text:privateText};
+  const lines=await captured(()=>{
+    operatorLog('WARN','ARCHITECT','PLAN','INVALID_DATA','REJECTED',undefined,1,issue);
+    operatorLog('WARN','CAMPAIGN','SOCIETY','INVALID_DATA','REJECTED',undefined,1,issue);
+    operatorLog('INFO','ARCHITECT','SOCIETY','NONE','COMPLETED',200,1,issue);
+    for(const reason of ['LANGUAGE','COUNT','DUPLICATE','SHAPE','REFERENCE','BACKGROUND',privateText])
+      operatorLog('WARN','ARCHITECT','SOCIETY','INVALID_DATA','REJECTED',undefined,1,{...issue,reason});
+  });
+  const result=rows(lines);
+  assert.equal(result.length,10);
+  assert.ok(result.every(row=>!['constraint','actualLength','maxLength'].some(key=>Object.hasOwn(row,key))));
+  assert.ok(result.slice(0,2).every(row=>!Object.hasOwn(row,'field')&&!Object.hasOwn(row,'reason')));
+  assert.deepEqual(result.slice(2,9).map(row=>row.reason),['TEXT','LANGUAGE','COUNT','DUPLICATE','SHAPE','REFERENCE','BACKGROUND']);
+  assert.ok(!Object.hasOwn(result[9],'field')&&!Object.hasOwn(result[9],'reason'));
+});
+
+test('society evidence snapshots validated fields before serialization and never invokes issue toJSON',async()=>{
+  let fields=0,reasons=0,serialized=0;
+  const issue={get field(){return fields++?'communities.0.life '+privateText:'communities.0.life';},
+    get reason(){return reasons++?privateText:'TEXT';},constraint:'MAX_LENGTH',actualLength:141,maxLength:140,
+    toJSON(){serialized++;return privateText;}};
+  const lines=await captured(()=>operatorLog('WARN','ARCHITECT','SOCIETY','INVALID_DATA','REJECTED',undefined,1,issue));
+  assert.equal(fields,1);
+  assert.equal(reasons,1);
+  assert.equal(serialized,0);
+  assert.deepEqual(rows(lines).map(({field,reason,constraint,actualLength,maxLength})=>
+    ({field,reason,constraint,actualLength,maxLength})),
+    [{field:'communities.0.life',reason:'TEXT',constraint:'MAX_LENGTH',actualLength:141,maxLength:140}]);
+});
+
 test('safe sink rejects private enum-looking errors and logging failure preserves success and failure',async()=>{
   const lines=await captured(async()=>{
     operatorLog('ERROR','LAN','REQUEST',privateText,'FAILED');

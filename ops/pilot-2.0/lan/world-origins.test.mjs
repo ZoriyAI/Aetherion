@@ -101,7 +101,7 @@ for(const locale of ['RU','EN'])test('grounded '+locale+' origins receive the ex
       assert.deepEqual(input.readings[0].passages,evidence[0].passages);
       const origin=schema.properties.setting.properties.origins;
       assert.equal(origin.minItems,1);assert.equal(origin.maxItems,6);
-      assert.deepEqual(origin.items.required,['life','example','background']);
+      assert.deepEqual(origin.items.required,['background','life','example']);
       assert.equal(origin.items.additionalProperties,false);assert.equal(origin.items.properties.life.maxLength,140);
       assert.deepEqual(origin.items.properties.background.enum,backgrounds);assert.ok(tokens>=1600&&tokens<=2400);
       return {sources:['A1'],setting:draft};
@@ -246,7 +246,7 @@ test('server assigns positional IDs to model content without loosening saved ori
     async(_prompt,_input,schema)=>{
       assert.ok(schema.properties.setting.required.includes('origins'));
       assert.equal(schema.properties.setting.properties.peoples.minItems,1);
-      assert.deepEqual(schema.properties.setting.properties.origins.items.required,['life','example','background']);
+      assert.deepEqual(schema.properties.setting.properties.origins.items.required,['background','life','example']);
       return {sources:[],setting:draft};
     });
   assert.deepEqual(out.setting.origins.map(o=>o.id),['origin-1','origin-2','origin-3']);

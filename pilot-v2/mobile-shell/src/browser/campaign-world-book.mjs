@@ -5,7 +5,7 @@ import {rageWords} from './campaign-rage-words.mjs';
 import {classes, skills, words} from './campaign-words.mjs';
 import {compareClass} from './campaign-class-comparison.mjs';
 import {speciesKeys, speciesWords, speciesImpact} from './campaign-species.mjs';
-import {backgroundSkills} from './campaign-skill-contract.mjs';
+import {backgroundSkills,skillUses} from './campaign-skill-contract.mjs';
 
 // Original short explanations: SRD 5.2.1 Skills table, spell entries and the
 // executable CampaignCasting, CampaignBattleCure, Bardic, Hands and Sneak owners.
@@ -14,24 +14,7 @@ const explanations = {
   FLURRY_OF_BLOWS:['RU','EN'].map(locale=>['martialFLURRYCost','martialFirstHelp','martialFlurryHelp'].map(key=>martialWords[locale][key]).join(' ')),
   RECKLESS_ATTACK:['RU','EN'].map(locale=>recklessWords[locale].recklessLevel+' '+recklessWords[locale].recklessHelp),
   RAGE:['RU','EN'].map(locale=>['RAGECost','rageEffects','rageLimits','rageMaintain','rageRecovery'].map(key=>rageWords[locale][key]).join(' ')),
-  ATHLETICS:['Карабкаться, плыть и преодолевать препятствия силой.','Climb, swim and overcome physical obstacles with strength.'],
-  ACROBATICS:['Сохранять равновесие и выполнять ловкие движения.','Keep your balance and perform agile movements.'],
-  SLEIGHT_OF_HAND:['Незаметно действовать руками, прятать или подбирать небольшой предмет.','Use subtle hand movements to conceal or take a small object.'],
-  STEALTH:['Скрывать себя и двигаться незаметно.','Conceal yourself and move without being noticed.'],
-  ARCANA:['Вспоминать знания о магии, заклинаниях и иных планах.','Recall knowledge of magic, spells and other planes.'],
-  HISTORY:['Вспоминать события прошлого, народы и традиции.','Recall past events, peoples and traditions.'],
-  INVESTIGATION:['Разбирать улики и делать выводы о том, как что-то устроено.','Examine clues and deduce how something works.'],
-  NATURE:['Вспоминать знания о растениях, животных, погоде и природных явлениях.','Recall knowledge of plants, animals, weather and natural phenomena.'],
-  RELIGION:['Вспоминать знания о верованиях, обрядах и священных символах.','Recall knowledge of beliefs, rituals and sacred symbols.'],
-  ANIMAL_HANDLING:['Успокаивать животных и понимать их поведение.','Calm animals and understand their behavior.'],
-  INSIGHT:['Замечать намерения и настроение по поведению собеседника. Не читает мысли.','Judge intentions and mood from someone’s behavior. It does not read minds.'],
-  MEDICINE:['Оценивать раны и болезнь, оказывать помощь. Само владение навыком не восстанавливает хиты.','Assess wounds and illness and give aid. Skill proficiency alone does not restore Hit Points.'],
-  PERCEPTION:['Замечать звуки, следы присутствия и другие легко упускаемые детали.','Notice sounds, signs of a presence and easily missed details.'],
-  SURVIVAL:['Идти по следам, ориентироваться и выживать в дикой местности.','Track, navigate and survive in the wilderness.'],
-  DECEPTION:['Вводить в заблуждение словами и поведением.','Mislead through words and behavior.'],
-  INTIMIDATION:['Влиять угрозой или устрашающим поведением.','Influence through threats or intimidating behavior.'],
-  PERFORMANCE:['Развлекать публику музыкой, рассказом или другим выступлением.','Entertain through music, storytelling or another performance.'],
-  PERSUASION:['Договариваться и убеждать доброжелательной речью. Не управляет чужим выбором.','Negotiate and persuade through friendly speech. It does not control someone’s choices.'],
+  ...skillUses,
   'spell:hellish-rebuke':['Подготовленное заклинание колдуна: реакция после урона от видимого существа в пределах 60 футов. Это существо делает спасбросок Ловкости: 2к10 урона огнём при провале, половина при успехе. Требует речи, свободной руки и ячейки договора 1-го круга; отказ сохраняет реакцию и ячейку. Полученный урон не отменяет. На уровнях 1 и 2 доступна 1 или 2 ячейки соответственно; короткий и долгий отдых возвращают их. За один ход можно потратить только одну ячейку заклинания.','A prepared Warlock spell: a Reaction after a visible creature within 60 feet damages you. That creature makes a Dexterity save, taking 2d10 Fire damage on a failure or half on a success. Requires speech, a free hand and a level-1 Pact Magic slot; declining preserves the Reaction and slot. Does not undo damage taken. Levels 1 and 2 provide 1 or 2 slots respectively; Short and Long Rests restore them. Only one spell slot may be spent on a turn.'],
   'spell:cure-wounds':['Восстанавливает хиты выбранному существу касанием. Требует действия, подготовленного заклинания, свободной руки и ячейки.','Restores Hit Points to a chosen creature by touch. Requires an action, preparation, a free hand and a spell slot.'],
   'spell:healing-word':['Восстанавливает хиты выбранной видимой цели на расстоянии. Требует бонусного действия и ячейки.','Restores Hit Points to a chosen visible target at range. Requires a Bonus Action and a spell slot.'],
