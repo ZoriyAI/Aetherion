@@ -15,7 +15,7 @@ import numpy as np
 import torch
 import whisper
 
-from speech_profile import decode_options_for, stage_encoder
+from speech_profile import decode_options_for, load_voices, stage_encoder
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--tts-ru', required=True)
@@ -30,16 +30,11 @@ parser.add_argument('--stt-warmup', action='store_true')
 args = parser.parse_args()
 streaming = args.stt_profile == 'turbo-stream'
 decode_options = decode_options_for(args.stt_profile, torch.device(args.stt_device), args.cuda_memory_mib)
-torch.set_num_threads(args.threads)
 for file in [args.tts_ru, args.stt] + ([args.tts_en] if args.tts_en else []):
     if not Path(file).is_file():
         raise FileNotFoundError('Configured local speech model is missing')
 
-tts_ru = torch.package.PackageImporter(args.tts_ru).load_pickle('tts_models', 'model')
-tts_ru.to(torch.device('cpu'))
-tts_en = torch.package.PackageImporter(args.tts_en).load_pickle('tts_models', 'model') if args.tts_en else None
-if tts_en is not None:
-    tts_en.to(torch.device('cpu'))
+tts_ru, tts_en = load_voices(args.tts_ru, args.tts_en, args.threads)
 stt_device = torch.device(args.stt_device)
 if stt_device.type == 'cuda':
     if not torch.cuda.is_available():
@@ -126,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
                                           f'Whisper {stt_device.type.upper()} + Silero CPU'),
                                'sttDevice': str(stt_device),
                                'sttProfile': args.stt_profile,
+                               'cpuThreads': torch.get_num_threads(),
                                'cudaAllocatorLimitMiB': args.cuda_memory_mib if stt_device.type == 'cuda' else None,
                                'audioLeavesMachine': False,
                                'interim': False, 'sampleRate': 48000})

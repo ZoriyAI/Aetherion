@@ -3,14 +3,36 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from speech_profile import StreamedBlock, decode_options_for, require_streaming_profile, stage_encoder
+from speech_profile import StreamedBlock, decode_options_for, load_voices, require_streaming_profile, stage_encoder
 
 
 class SpeechProfileTests(unittest.TestCase):
+    def test_voice_import_cannot_silently_limit_recognition_to_one_thread(self):
+        original = torch.get_num_threads()
+        self.addCleanup(torch.set_num_threads, original)
+        voice = torch.nn.Identity()
+
+        def load_pickle(package, name):
+            self.assertEqual((package, name), ('tts_models', 'model'))
+            torch.set_num_threads(1)
+            return voice
+
+        with patch('torch.package.PackageImporter') as importer:
+            importer.return_value.load_pickle.side_effect = load_pickle
+            for en, expected in [(None, None), ('en.pt', voice)]:
+                self.assertEqual(load_voices('ru.pt', en, 2), (voice, expected))
+                self.assertEqual(torch.get_num_threads(), 2)
+            self.assertEqual(importer.call_count, 3)
+            importer.return_value.load_pickle.side_effect = OSError('Unreadable voice')
+            with self.assertRaises(OSError):
+                load_voices('ru.pt', None, 2)
+            self.assertEqual(torch.get_num_threads(), 2)
+
     def test_decoding_profiles_keep_device_boundaries_and_defaults(self):
         cpu, gpu = torch.device('cpu'), torch.device('cuda:0')
         for device in (cpu, gpu):

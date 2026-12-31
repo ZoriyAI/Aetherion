@@ -1,5 +1,21 @@
-"""Bounded Whisper Turbo placement for the single-owner local speech worker."""
+"""Local speech models, worker resource budgets and decoding policy."""
 import torch
+
+
+def load_voices(ru_path, en_path, threads):
+    """Load the configured local Silero voices before initializing Whisper."""
+    def read(path):
+        voice = torch.package.PackageImporter(path).load_pickle('tts_models', 'model')
+        voice.to(torch.device('cpu'))
+        return voice
+
+    torch.set_num_threads(threads)
+    try:
+        return read(ru_path), read(en_path) if en_path else None
+    finally:
+        # Some Silero packages force one process-wide thread during import.
+        # Restore the operator's budget before Whisper loads or serves any request.
+        torch.set_num_threads(threads)
 
 
 class StreamedBlock(torch.nn.Module):
