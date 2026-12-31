@@ -20,6 +20,7 @@ history, tides = facts.history, facts.tides
 
 
 SEQUENCE_QUESTION = "Как мы по порядку расставляли знаки у фонаря перед перерывом?"
+DISPUTED_QUESTION = "Напомни дословно, как мы ставили метки до перерыва."
 PLACEMENTS = {
     7: "Ставлю одну метку у основания фонаря.",
     8: "Справа от первой ставлю вторую метку.",
@@ -48,6 +49,20 @@ class Provider(history.Provider):
             words = current.get("words") if isinstance(current, dict) else current
             if role == "GM" and words == self.server.public_words:
                 answer = dict(kind="SCENE", reply=self.server.public_reply, development=self.server.public_development)
+            elif role == "ACCOUNT_REVIEW" and words == DISPUTED_QUESTION:
+                choices = schema["schema"]["properties"]["source"]["enum"]
+                if "PRESENT" in choices:
+                    answer = tides.witness_source(context, schema, words, source="PAST")
+                else:
+                    answer = tides.witness_source(context, schema, words, stage="CONFIRM", source="OTHER")
+            elif role == "GM" and words == DISPUTED_QUESTION:
+                assert context["quoteOnly"] and "newsTopics" not in context and "witness" not in context
+                assert set(context) == {"quoteOnly", "current", "quoteKeys", "quoteSpans", "selections"}
+                keys = [key for key in context["quoteSpans"]
+                        if all(text in context["selections"][key] for text in PLACEMENTS.values())
+                        and context["selections"][key].count(" — «") == 3]
+                assert len(keys) == 1
+                answer = dict(kind=keys[0], reply="", development="")
             elif role == "GM" and words == SEQUENCE_QUESTION:
                 answer = sequence_offer(context)
             elif role == "ACCOUNT_REVIEW" and words in (SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
@@ -185,9 +200,14 @@ def verify(p):
     assert len({row[1] for row in tides.stored(p.folder)[0]}) == len(sessions) + 1
     p.read_only(stale, 409)
     trail, saved = tides.stored(p.folder)
+    calls = len(p.model.calls)
+    p.say(DISPUTED_QUESTION, kind="QUESTION")
+    assert p.model.calls[calls:] == ["ACCOUNT_REVIEW", "ACCOUNT_REVIEW", "GM"]
+    quoted = p.view["answer"]
     p.say(SEQUENCE_QUESTION, kind="QUESTION")
+    assert quoted == p.view["answer"]
     after, updated = tides.stored(p.folder)
-    assert len(after) == len(trail) + 1 and after[-1][-1] == trail[-1][-1]
+    assert len(after) == len(trail) + 2 and after[-1][-1] == trail[-1][-1]
     assert saved["base"]["story"] == updated["base"]["story"]
     assert p.view["answer"]["kind"] == "ANSWER"
     authored = " ".join(f"{hero} — «{words}»" for hero, words in zip(("Ари", "Бран", "Бран"), PLACEMENTS.values()))

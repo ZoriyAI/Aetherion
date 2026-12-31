@@ -101,7 +101,7 @@ internal object LocalStorySchema {
                 else -> listOf("")
             }
         }
-        if (field != "kind") return QUESTION_ENUMS[field]
+        if (field != "kind") return if (data.path("quoteOnly").asBoolean()) listOf("") else QUESTION_ENUMS[field]
         val market = data.path("marketTopics").fieldNames().asSequence()
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()

@@ -19,6 +19,14 @@ internal class PublicSceneQuotes private constructor(
     private val quotes: Map<PublicQuoteKey, String>,
     private val spans: Map<PublicQuoteSpanKey, String>,
 ) {
+    /** Give the selector exact texts without requiring index arithmetic on overlapping windows. */
+    fun includeSelections(data: ObjectNode) {
+        val menu = data.putObject("selections")
+        quotes.forEach { (key, text) -> menu.put(key.encode(), text) }
+        spans.forEach { (key, text) -> menu.put(key.encode(), text) }
+        data.remove(listOf("recent", "publicChronology", "group"))
+    }
+
     /** An unsupported or stale handle must never fall through as model-authored narration. */
     fun resolve(offer: SceneOffer): InquiryReply {
         if (PublicQuoteSpanKey.isReserved(offer.kind)) {

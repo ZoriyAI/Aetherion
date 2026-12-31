@@ -12,6 +12,19 @@ internal class LocalQuoteSpansTest : LocalStoryRequestFixture() {
     private val json = ObjectMapper()
 
     @Test
+    fun evidenceOnlyRequestForbidsGeneratedProse() {
+        val data = question().put("quoteOnly", true)
+        data.putArray("quoteSpans").add("SPAN_3_1")
+        val request = capture(StoryRole.GM, data.toString())
+        val fields = schema(request).path("properties")
+        assertTrue(fields.at("/kind/enum").any { it.asText() == "SPAN_3_1" })
+        for (name in listOf("reply", "development")) {
+            assertEquals(listOf(""), fields.path(name).path("enum").map { it.asText() })
+        }
+        assertTrue("выбери ANSWER для уточнения" in instruction(request))
+    }
+
+    @Test
     fun onlyCanonicalOfferedSpansWithBothWordsEndpointsEnterTheQuestionEnum() {
         val data = question()
         data.putArray("quoteSpans").add("SPAN_3_1").add("SPAN_3_1").add("SPAN_1_3")

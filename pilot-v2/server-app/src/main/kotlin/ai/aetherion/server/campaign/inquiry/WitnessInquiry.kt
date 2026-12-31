@@ -13,7 +13,7 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
             return reviewed(context)
         }
         return when (select("SOURCE")) {
-            "PAST" -> confirm(topic)
+            "PAST" -> confirm(topic, data)
             "PRESENT" -> detail(data)
             "OTHER" -> {
                 data.remove("newsTopics")
@@ -55,10 +55,27 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         return repair
     }
 
-    private fun confirm(topic: String) = when (select("CONFIRM")) {
+    private fun confirm(topic: String, data: ObjectNode) = when (select("CONFIRM")) {
         "PAST" -> SceneOffer(topic, "", "")
-        "OTHER" -> answer("Вас интересуют недавние события или то, что происходит сейчас?")
+        "OTHER" -> disputedSource(data)
         else -> throw IllegalArgumentException("Invalid witness confirmation")
+    }
+
+    /** A disputed news request may be about the heroes. Reuse public evidence only, never a new story. */
+    private fun disputedSource(data: ObjectNode): InquiryReply {
+        val clarification = if (data.at("/group/worldTerms/locale").asText() == "EN") {
+            answer("Are you asking about recent events or what is happening now?")
+        } else {
+            answer("Вас интересуют недавние события или то, что происходит сейчас?")
+        }
+        val visible = data.deepCopy().retain("current", "group", "publicChronology", "recent")
+        val quotes = PublicSceneQuotes.offer(visible)
+        if (visible.path("quoteKeys").isEmpty) return clarification
+        quotes.includeSelections(visible)
+        visible.put("quoteOnly", true)
+        val raw = director.propose(StoryRole.GM, visible.toString())
+        val offer = decodeStory(raw, SceneOffer::class.java)
+        return quotes.resolve(offer) as? PublicQuote ?: clarification
     }
 
     private fun detail(data: ObjectNode): InquiryReply {

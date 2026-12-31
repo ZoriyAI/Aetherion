@@ -9,7 +9,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode
  * last, including specialised answer and repair paths; the server still owns state and validation.
  */
 internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data: JsonNode): String =
-    if (LocalOpeningRosterStory.enabled(role, data)) {
+    if (role == StoryRole.GM && data.path("quoteOnly").asBoolean()) {
+        QUOTE_ONLY
+    } else if (LocalOpeningRosterStory.enabled(role, data)) {
         openingExtractionGuide(data)
     } else {
         instructions(role, fields, data) + currentResidentStateGuide(role, data)

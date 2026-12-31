@@ -226,6 +226,7 @@ docs/pilot-2.0/STATUS-dev.20.33-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.34-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.35-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.36-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.37-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1770,6 +1771,7 @@ pilot-v2/docs/adr/ADR-0161-stabilizing-help.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0162-resident-presence.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0163-public-chronicle.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0164-public-quote-spans.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0165-disputed-history-source.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2570,6 +2572,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignPresentSoundQuestionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteFallbackTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpanFixture.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpansTest.kt,Сервер кампаний и обработка игровых команд · тест
