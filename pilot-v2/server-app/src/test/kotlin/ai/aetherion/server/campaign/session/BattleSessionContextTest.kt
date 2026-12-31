@@ -38,6 +38,7 @@ internal class BattleSessionContextTest : CampaignPartyFixture() {
         assertEquals(2, questions.size)
         assertSessionContext(questions.last(), requireNotNull(before.sessionContext))
         assertTrue(questions.last().required("answeredBeforeBreak").booleanValue())
+        assertEquals("Бой продолжается.", questions.last().at("/priorAnswerBeforeBreak/reply").textValue())
         val after = saved()
         assertEquals(before.battle, after.battle)
         assertEquals(before.party, after.party)

@@ -18,12 +18,23 @@ internal data class SessionContext(val continuedAtRevision: Long, val worldMinut
     }
 }
 
-/** Adds only this campaign's persisted table boundary; no event scan or observer state is needed. */
-internal fun CampaignSessionV2.includeSessionContext(tree: ObjectNode) {
+/**
+ * Adds this campaign's table boundary to a GM request. Only the active seat's immediate QUESTION
+ * may quote its displayed ANSWER: [Narration] already bounds reply by [PUBLIC_LINE_LIMIT]. The
+ * quote carries no player words, development, journal scan or new persisted state; passing the
+ * phone or accepting another revision closes this window. Classification never calls this owner.
+ */
+internal fun CampaignSessionV2.includeSessionContext(tree: ObjectNode, line: HeroLine) {
     val boundary = sessionContext ?: return
     tree.set<ObjectNode>("sessionContext", trialJson.valueToTree(boundary))
     // Private questions do not enter public chronology. Only attest the current seat's immediate answer.
-    if (boundary.continuedAtRevision == base.revision && base.phase == CampaignPhase.PLAY && base.answer?.kind == NarrationKind.ANSWER) {
+    if (boundary.continuedAtRevision == base.revision &&
+        base.phase == CampaignPhase.PLAY &&
+        line.kind == MoveKind.QUESTION &&
+        line.seat == base.active &&
+        base.answer?.kind == NarrationKind.ANSWER
+    ) {
         tree.put("answeredBeforeBreak", true)
+        tree.putObject("priorAnswerBeforeBreak").put("reply", base.answer.reply)
     }
 }

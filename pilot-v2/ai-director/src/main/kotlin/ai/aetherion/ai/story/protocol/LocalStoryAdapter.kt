@@ -25,10 +25,13 @@ class LocalStoryAdapter(
         val started = System.nanoTime()
         var usage: JsonNode? = null
         var completed = false
-        val settings = LocalStoryRequest(role, json.readTree(publicContext))
+        val parsed = json.readTree(publicContext)
+        val context = resumeAnswerContext(role, parsed)
+        val settings = LocalStoryRequest(role, context)
         var recovery: LocalModelRecovery? = null
         return try {
-            val payload = json.writeValueAsBytes(request(role, publicContext, settings))
+            val source = if (context === parsed) publicContext else context.toString()
+            val payload = json.writeValueAsBytes(request(role, source, settings))
             val transport = LocalModelRecovery(address, model, authorization(), recoveryMs, settings.budget(started))
             recovery = transport
             val data = transport.execute(payload)

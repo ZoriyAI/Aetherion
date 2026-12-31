@@ -1113,6 +1113,7 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/recipes/JacksonRecipeCompon
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/recipes/NetworkntAiRecipeAdapter.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/advancement/LocalAdvancementStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/agency/LocalAgencyStory.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/guidance/LocalResumeAnswer.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/guidance/LocalSceneLanguage.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/guidance/LocalStoryInstructions.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/guidance/LocalToolGuide.kt,Интеграция ИИ и обработка предложений
@@ -1165,6 +1166,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/agency/LocalSceneResp
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalFighterTacticTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalMonkAppearanceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResidentDownGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResumeAnswerPrivacyTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalSessionContextGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalHistoricalEvidenceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1791,6 +1793,7 @@ pilot-v2/docs/adr/ADR-0170-ally-crossing.md,Решение по архитект
 pilot-v2/docs/adr/ADR-0171-compact-public-recap.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0172-stable-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0173-session-context.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0174-resume-answer.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2646,6 +2649,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPartyConsentTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPersonalChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPlayerAgencyTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignResumeAnswerProjectionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignSessionContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignSessionModelRequestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/DecisionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -3105,6 +3109,9 @@ pilot-v2/verification/campaign-stream.py,Воспроизводимые сцен
 pilot-v2/verification/campaign-table-bots.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-live-baseline46.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-table-paired-cases.json,Воспроизводимые сценарии и проверки поставки · данные
+pilot-v2/verification/campaign-table-paired-live-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/campaign-table-paired-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-questions-ru.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-three-battle.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-three-live-tests.py,Воспроизводимые сценарии и проверки поставки

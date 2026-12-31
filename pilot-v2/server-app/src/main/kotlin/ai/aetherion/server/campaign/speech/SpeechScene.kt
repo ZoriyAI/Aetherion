@@ -14,7 +14,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
     ): String {
         if (line.thread != null) {
             val tree = trialJson.readTree(CampaignThreadReaction.context(state, line)) as ObjectNode
-            state.includeSessionContext(tree)
+            state.includeSessionContext(tree, line)
             return tree.toString()
         }
         val visible = state.withPublicHistory(omitRemarks = true)
@@ -26,7 +26,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
             emptyList()
         }
         val tree = trialJson.readTree(base.story.context(line, recalled)) as ObjectNode
-        state.includeSessionContext(tree)
+        state.includeSessionContext(tree, line)
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
         if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
         CompanionSpeech.actionSeat(state, line, clarification != null)?.let { tree.put("companionRecipient", it) }

@@ -52,9 +52,11 @@ internal class CampaignSessionContextTest : CampaignPartyFixture() {
         val firstReply = contexts.last { it.first == StoryRole.GM }.second
         assertSessionContext(firstReply, marker)
         assertEquals(true, firstReply.required("answeredBeforeBreak").booleanValue())
+        assertEquals("Над мостом тихо.", firstReply.at("/priorAnswerBeforeBreak/reply").textValue())
         say("Осматриваю воду с мостика.")
         for (role in listOf(StoryRole.ACTIVITY, StoryRole.GM)) {
             assertSessionContext(contexts.last { it.first == role }.second, marker)
+            assertFalse(contexts.last { it.first == role }.second.has("priorAnswerBeforeBreak"))
         }
         assertEquals(before.minute, saved().minute)
         assertEquals(before.actors, saved().actors)
@@ -98,6 +100,7 @@ internal class CampaignSessionContextTest : CampaignPartyFixture() {
         val gm = contexts.last { it.first == StoryRole.GM }.second
         assertSessionContext(gm, marker)
         assertFalse(gm.has("answeredBeforeBreak"))
+        assertFalse(gm.has("priorAnswerBeforeBreak"))
         assertFalse(gm.toString().contains("ЛИЧНЫЙ ВОПРОС"))
 
         val other = CampaignId("separate")
