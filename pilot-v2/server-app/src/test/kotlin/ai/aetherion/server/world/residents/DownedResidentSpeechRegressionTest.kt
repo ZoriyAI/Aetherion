@@ -128,7 +128,8 @@ internal class MixedDownedResidentSpeechRegressionTest : DownedResidentSpeechFix
             assertEquals(1, requests.count { it.first == StoryRole.GM })
             val prompt = requests.single { it.first == StoryRole.GM }.second
             assertEquals(words, prompt.at("/current/words").textValue())
-            assertTrue(prompt.at("/people/OPENING/down").booleanValue())
+            val listener = prompt.required("people").single { it.required("person").asText() == "Борис" }
+            assertTrue(listener.required("down").booleanValue())
             val after = saved()
             assertEquals(before.actors, after.actors)
             assertEquals(before.residents, after.residents)
