@@ -9,6 +9,23 @@ import org.junit.jupiter.api.Test
 /** Fresh extraction extends only its own schema; ordinary drafts receive input guidance, not new output fields. */
 internal class LocalOpeningAnchorsStoryTest : ResidentRolesRequestFixture() {
     @Test
+    fun onlyFailedFreshExtractionGetsSpecificInstructionsForSelectingShorterLiteralSpans() {
+        val query = json.createObjectNode().put("openingRosterQuery", true).put("openingAnchorsQuery", true)
+        val first = request(StoryRole.ARCHITECT, query)
+        val signal = "Проверь каждую цитату"
+        assertFalse(signal in instruction(first))
+        query.put("validationError", "INVALID_OPENING_ROSTER")
+        assertFalse(signal in instruction(request(StoryRole.ARCHITECT, query)))
+        query.put("validationError", "INVALID_OPENING_ANCHORS")
+        val retry = request(StoryRole.ARCHITECT, query)
+        assertTrue(signal in instruction(retry))
+        assertEquals(schema(first), schema(retry))
+        assertEquals(query, json.readTree(retry.at("/messages/1/content").asText()))
+        query.putArray("existingPeople")
+        assertFalse(signal in instruction(request(StoryRole.ARCHITECT, query)))
+    }
+
+    @Test
     fun freshExtractionNegotiatesThreeShortLiteralFeaturesAndRetainsConservativeBudget() {
         val data = json.readTree("""{"openingRosterQuery":true,"openingAnchorsQuery":true,"premise":"Stone arches are here."}""")
         val response = """{"countText":null,"residents":[],"explicitCount":null,"openingAnchors":["Stone arches"]}"""

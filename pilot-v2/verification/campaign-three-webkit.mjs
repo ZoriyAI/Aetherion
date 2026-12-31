@@ -17,6 +17,7 @@
  * No manual retry tap, replacement transcript or second STT after confirmation.
  * One durable SPEAK event must survive fresh JVMs and browser restart. Injected
  * faults prove recovery plumbing, not the cause of a spontaneous provider failure.
+ * Set AETHERION_MODEL_RECOVERY_MS to the launch profile value to check readiness after provider interruptions.
  * Normal --live stays strict; every unexpected 503/error remains HOLD in both modes.
  * Source files resolve relative to this script; --source-root chooses a checkout.
  * Portable distributions containing lan/browser take precedence over source files.
@@ -125,7 +126,10 @@ const {equipment}=await mod(join(browserSource,'campaign-equipment.mjs'));
 const {voiceWords}=await mod(join(browserSource,'campaign-voice-words.mjs'));
 const {CampaignVoice}=await mod(join(lan,'campaign-voice.mjs')),voice=new CampaignVoice(speechPort);
 assert.ok(scenario.heroes.every(hero=>classes.includes(hero.basis)),'Scenario class is not in this client');
-const config={PATH:process.env.PATH,HOME:process.env.HOME,JAVA_HOME:process.env.JAVA_HOME,AETHERION_AI_PORT:aiPort,AETHERION_OPENING_ROSTER:process.env.AETHERION_OPENING_ROSTER??'1',AETHERION_AI_MODEL:options['ai-model'],AETHERION_CAMPAIGN_STREAM:'0',AETHERION_RECALL:'0'};
+// Use the same validated recovery window as the launch profile. Do not forward unrelated environment variables.
+const {modelRecoveryWindow}=await mod(join(lan,'local-model-recovery.mjs'));
+const recoveryMs=modelRecoveryWindow(process.env);
+const config={AETHERION_MODEL_RECOVERY_MS:String(recoveryMs),PATH:process.env.PATH,HOME:process.env.HOME,JAVA_HOME:process.env.JAVA_HOME,AETHERION_AI_PORT:aiPort,AETHERION_OPENING_ROSTER:process.env.AETHERION_OPENING_ROSTER??'1',AETHERION_AI_MODEL:options['ai-model'],AETHERION_CAMPAIGN_STREAM:'0',AETHERION_RECALL:'0'};
 // Freeze served browser bytes, so concurrent source changes cannot replace a module mid-run.
 const assets=new Map(),sourceHashes={};
 for(const name of await readdir(browserSource)){
@@ -137,10 +141,16 @@ for(const name of await readdir(browserSource)){
 for(const name of await readdir(lan))if(name.endsWith('.mjs'))sourceHashes['lan/'+name]=sha(await readFile(join(lan,name)));
 assets.set('/launch.css',{bytes:await readFile(join(lan,'launch.css')),type:'text/css'});
 assets.set('/campaign.webmanifest',{bytes:await readFile(join(lan,'campaign.webmanifest')),type:'application/manifest+json'});
-await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live'});
+await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{recoveryMs,origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live'});
 let modelSequence=0;
 async function liveFetch(url,options){
  assert.equal(new URL(url).origin,'http://127.0.0.1:'+aiPort,'Only the selected loopback provider');
+ if(options.method==='GET'){
+  assert.equal(new URL(url).pathname,'/v1/models');
+  const result=await fetch(url,options);
+  await event({type:'architect-readiness',status:result.status});
+  return result;
+ }
  const id=++modelSequence,at=Date.now(),body=JSON.parse(options.body),input=JSON.parse(body.messages[1].content);
  const codes=Object.fromEntries(Object.entries(input.issues??{}).filter(([key,value])=>/^[A-Z0-9_]+$/.test(value)&&/^(?:[A-Z_]+|spell:[a-z-]+|weapon:[a-z-]+|shield)$/.test(key)));
  await event({type:'architect-model-start',id,model:body.model,properties:Object.keys(body.response_format?.json_schema?.schema?.properties??{}),...(input.requestedKeys?{requestedKeys:input.requestedKeys}:{}),...(Object.keys(codes).length?{validationCodes:codes}:{})});

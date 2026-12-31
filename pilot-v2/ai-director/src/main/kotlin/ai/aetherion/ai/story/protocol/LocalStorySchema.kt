@@ -28,7 +28,7 @@ internal object LocalStorySchema {
     }
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
-        if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.field(field)
+        if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.field(field, data)
         if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.field(field, data)
         if (role == StoryRole.ADVANCEMENT) return LocalAdvancementStory.field(data)
         if (role == StoryRole.SERVICE_INTENT) return mapOf("type" to "string", "enum" to listOf("SELF", "NEITHER", "OTHER"))

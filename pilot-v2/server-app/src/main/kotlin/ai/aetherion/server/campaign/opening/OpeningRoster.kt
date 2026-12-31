@@ -77,7 +77,7 @@ internal class OpeningRoster private constructor(
                     people.addObject().put("person", it.path("person").textValue()).put("role", it.path("role").textValue())
                 }
             } else {
-                query.put("openingAnchorsQuery", true)
+                OpeningAnchors.request(query, scene)
             }
             val raw = extractor.propose(StoryRole.ARCHITECT, query.toString())
             return parse(raw, query)

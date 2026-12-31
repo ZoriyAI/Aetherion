@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** Independent extraction bypasses ordinary narrative guidance and cannot inherit draft instructions. */
 internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data: JsonNode): String =
-    if (LocalOpeningRosterStory.enabled(role, data)) LocalOpeningRosterStory.instruction else instructions(role, fields, data)
+    if (LocalOpeningRosterStory.enabled(role, data)) openingExtractionGuide(data) else instructions(role, fields, data)
 
 private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode): String {
     if (role.evidenceOnly) return evidenceTask(role, data) + LocalResidentRolesStory.instruction(role, data)

@@ -24,14 +24,14 @@ internal object LocalOpeningRosterStory {
         data.path("openingRosterQuery").booleanValue()
 
     /** Closed nested resident records preserve unknown names and occupations as explicit nulls. */
-    fun field(field: String): Map<String, Any> = when (field) {
+    fun field(field: String, data: JsonNode): Map<String, Any> = when (field) {
         "keepExisting" -> mapOf("type" to "boolean")
         "explicitCount" -> mapOf("type" to listOf("integer", "null"), "enum" to listOf(null, 1, 2, 3))
         "countText" -> mapOf("type" to listOf("string", "null"), "maxLength" to 300)
         "openingAnchors" -> mapOf(
             "type" to "array",
             "maxItems" to 3,
-            "items" to mapOf("type" to "string", "minLength" to 3, "maxLength" to 120),
+            "items" to openingQuoteItems(data),
         )
         "residents" -> mapOf(
             "type" to "array",
@@ -196,3 +196,14 @@ private fun groundedLocation(data: JsonNode): Map<String, Any>? {
     if (label.length > 600) return null
     return mapOf("type" to "string", "enum" to listOf(label))
 }
+
+/** Change the failed deterministic query while keeping the same closed schema and extraction budget. */
+internal fun openingExtractionGuide(data: JsonNode): String =
+    LocalOpeningRosterStory.instruction + if (repairOpeningQuotes(data)) anchorFeedback else ""
+
+private val anchorFeedback = "\n" + """
+    Предыдущая попытка неверно выделила признаки места. Проверь каждую цитату по исходному premise.
+    Оставь короткое название предмета или места, обычно 1–3 слова, максимум 6. Сохрани важные отличия места.
+    Из длинного предложения возьми само существительное с определениями, без глагола, вводных слов и событий.
+    Скопируй фрагмент точно, включая регистр и падеж. Не повторяй цитаты. Не отбрасывай заданные признаки.
+""".trimIndent()
