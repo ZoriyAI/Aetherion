@@ -25,7 +25,7 @@ internal class CampaignQuestionChronologyTest : CampaignRuntimeFixture() {
         )
     }
 
-    private fun rows(state: CampaignSessionV2): JsonNode = trialJson.valueToTree(state.questionChronology())
+    private fun rows(state: CampaignSessionV2): JsonNode = trialJson.valueToTree(QuestionHistory(state).chronology())
 
     @Test
     fun publicStatementThenReplyThenObservationRetainTheirAuthorsAndOriginalOrder() {
@@ -84,7 +84,7 @@ internal class CampaignQuestionChronologyTest : CampaignRuntimeFixture() {
         val sale = Purchase(SaleQuote(ResidentKey.OPENING, "weapon:club", 1), "p2", "item:legacy")
         val visible = rows(game.copy(market = CampaignMarket(emptyMap(), listOf(sale), null, privateHistoryBefore = 3)))
         assertEquals(listOf(1, 3, 4), visible.map { it.path("position").intValue() })
-        assertEquals(emptyList<Map<String, Any?>>(), state(emptyList()).questionChronology())
+        assertEquals(emptyList<Map<String, Any?>>(), QuestionHistory(state(emptyList())).chronology())
     }
 }
 
@@ -123,6 +123,9 @@ internal class CampaignQuestionChronologyContextTest : CompanionContextFixture()
         assertEquals(listOf(1, 2, 3), rows.map { it.path("position").intValue() })
         assertEquals(listOf("p1", "p2", "p3"), rows.map { it.at("/hero/seat").textValue() })
         assertTrue(rows[0].path("gm").isNull)
+        assertEquals(listOf(2, 3), data.path("recent").map { it.path("position").intValue() })
+        assertEquals(rows[1].path("recapKey"), data.at("/recent/0/recapKey"))
+        assertTrue(rows[1].path("recapKey").isTextual)
         assertEquals(listOf("p2", "p3"), data.path("recent").map { it.at("/hero/seat").textValue() })
         assertEquals(before.base.story.history, saved().base.story.history)
         ask()

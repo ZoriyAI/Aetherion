@@ -1,5 +1,6 @@
 package ai.aetherion.ai
 
+import ai.aetherion.domain.PublicQuoteKey
 import com.fasterxml.jackson.databind.JsonNode
 
 /** Role-scoped decoding contracts; [LocalResidentRolesStory] composes full-scene identity order. */
@@ -105,7 +106,7 @@ internal object LocalStorySchema {
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
         val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
-        val quotes = data.path("quoteKeys").map { it.asText() }.filter { it.matches(Regex("(WORDS|REPLY|RECAP)_[1-9][0-9]?")) }
+        val quotes = data.path("quoteKeys").mapNotNull { PublicQuoteKey.parse(it.asText()) }.map { it.encode() }
         return quotes + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
     }
 

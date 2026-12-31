@@ -53,7 +53,7 @@ internal data class CampaignSessionV1(
             return@buildMap
         }
         put("decisions", story.progress())
-        put("recent", story.history.takeLast(6))
+        put("recent", story.history.takeLast(CampaignContinuity.RECENT_LIMIT))
         put("answer", if (pending == null) answer else unresolvedRule(answer, plan))
         ExactRule.translation(answer)?.let { put("ruleAnswer", it) }
         put("pending", pending)

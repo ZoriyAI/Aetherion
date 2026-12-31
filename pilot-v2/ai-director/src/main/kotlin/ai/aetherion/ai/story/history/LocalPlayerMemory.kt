@@ -1,5 +1,7 @@
 package ai.aetherion.ai
 
+import ai.aetherion.domain.PublicQuoteKey
+import ai.aetherion.domain.PublicQuoteKind
 import com.fasterxml.jackson.databind.JsonNode
 
 private const val PRIVATE_QUESTION =
@@ -28,7 +30,7 @@ private const val QUOTED_REPLY =
 
 private fun quotationGuide(data: JsonNode): String {
     if (!data.has("quoteKeys") || data.path("answerOnly").asBoolean() || data.has("articleKeys")) return ""
-    val paired = if (data.path("quoteKeys").any { it.asText().startsWith("RECAP_") }) PAIRED_QUOTE else ""
+    val paired = if (data.path("quoteKeys").any { PublicQuoteKey.parse(it.asText())?.kind == PublicQuoteKind.RECAP }) PAIRED_QUOTE else ""
     return "\n$QUOTED_REPLY$paired\n"
 }
 

@@ -1383,6 +1383,7 @@ pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/ActorStateCode
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignHistory.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignState.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CommissionDurations.kt,Доменные типы и контракты состояния
+pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/PublicQuoteKey.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/StoragePorts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/CatalogMonsterFacts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/MonsterTraits.kt,Доменные типы и контракты состояния
@@ -1401,6 +1402,7 @@ pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/entities/Space.kt,До�
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/entities/WorldEntity.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/identity/Amounts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/identity/Ids.kt,Доменные типы и контракты состояния
+pilot-v2/core-domain/src/test/kotlin/ai/aetherion/domain/campaign/PublicQuoteKeyTest.kt,Доменные типы и контракты состояния · тест
 pilot-v2/core-domain/src/test/kotlin/ai/aetherion/domain/characters/CharacterNumbersTest.kt,Доменные типы и контракты состояния · тест
 pilot-v2/core-rules/build.gradle.kts,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/classes/attacks/ExtraAttack.kt,Детерминированные игровые правила и расчёты
@@ -2554,6 +2556,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignPresentSoundQuestionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftHeroesTest.kt,Сервер кампаний и обработка игровых команд · тест

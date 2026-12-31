@@ -118,7 +118,7 @@ internal data class Evening(val group: Company, val world: Setting, val history:
             put("world", contextWorld(line))
             put("lastDecisions", progress())
             if (recalled.isNotEmpty()) put("recalled", recalled)
-            put("recent", history.takeLast(6))
+            put("recent", history.takeLast(CampaignContinuity.RECENT_LIMIT))
             put("current", line)
         },
     )

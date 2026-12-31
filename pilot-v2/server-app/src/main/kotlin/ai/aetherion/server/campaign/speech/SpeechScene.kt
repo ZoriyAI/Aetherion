@@ -15,7 +15,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         if (line.thread != null) return CampaignThreadReaction.context(state, line)
         val visible = state.withPublicHistory(omitRemarks = true)
         val base = visible.base
-        val journal = base.story.history.dropLast(6)
+        val journal = base.story.history.dropLast(CampaignContinuity.RECENT_LIMIT)
         val recalled = try {
             recall?.search(id, line, journal).orEmpty().filter { it in journal }.take(2)
         } catch (_: Exception) {
@@ -30,7 +30,7 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         state.includeLocalChange(tree)
         state.includeRage(tree, line.seat)
         if (line.kind == MoveKind.QUESTION) {
-            tree.set<JsonNode>("publicChronology", trialJson.valueToTree(state.questionChronology()))
+            QuestionHistory(state).include(tree)
             state.addQuestionTopics(tree, engine, line)
             references?.forQuestion(tree, line) { state.publicView(engine) }
         }
@@ -67,10 +67,26 @@ private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: Campai
  * withholds the handoff narration of speech-only remarks: words prove speech, never a world action.
  * This bounded view does not participate in recall, account review, achievements or adjudication.
  */
-internal fun CampaignSessionV2.questionChronology(): List<Map<String, Any?>> {
-    val hidden = privateStoryPositions()
-    val statements = statementPositions()
-    return base.story.history.withIndex().filterNot { it.index in hidden }.takeLast(6).map { (position, exchange) ->
-        mapOf("position" to position + 1, "hero" to exchange.hero, "gm" to exchange.gm.takeUnless { position in statements })
+internal class QuestionHistory(state: CampaignSessionV2) {
+    private val hidden = state.privateStoryPositions()
+    private val statements = state.statementPositions()
+    private val history = state.base.story.history
+
+    private fun tail(omitStatements: Boolean) = history.indices.reversed().asSequence()
+        .filterNot { it in hidden || (omitStatements && it in statements) }
+        .take(CampaignContinuity.RECENT_LIMIT).toList().asReversed()
+
+    fun chronology() = tail(false).map { index ->
+        val exchange = history[index]
+        mapOf("position" to index + 1, "hero" to exchange.hero, "gm" to exchange.gm.takeUnless { index in statements })
+    }
+
+    /** Preserve original positions before filtering. Never infer them from words, revision or the compacted array index. */
+    fun include(tree: ObjectNode) {
+        tree.set<JsonNode>("publicChronology", trialJson.valueToTree(chronology()))
+        val recent = tree.path("recent")
+        val positions = tail(true)
+        require(recent.isArray && recent.size() == positions.size)
+        positions.forEachIndexed { slot, index -> (recent[slot] as ObjectNode).put("position", index + 1) }
     }
 }

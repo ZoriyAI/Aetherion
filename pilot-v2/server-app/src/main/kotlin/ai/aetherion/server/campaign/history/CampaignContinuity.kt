@@ -14,6 +14,9 @@ internal class PublicContinuity(val chain: List<RelatedOutcome>, projectFields: 
 
 /** This projection deliberately has no access to the internal command log, sheets, rolls or draft versions. */
 internal object CampaignContinuity {
+    /** Shared boundary between recent visible outcomes and earlier evidence or semantic recall. */
+    const val RECENT_LIMIT = 6
+
     fun context(state: CampaignSessionV2, line: HeroLine, planner: PortfolioPlanner = AdvisoryPortfolio): Map<String, Any> =
         project(state, line, planner).fields
 
@@ -27,10 +30,10 @@ internal object CampaignContinuity {
         val publicRecords = story.history.withIndex().filterNot { it.index in privatePositions }
         val remarks = state.statementPositions()
         val outcomes = publicRecords.filterNot { it.index in remarks }
-        val older = outcomes.dropLast(6)
+        val older = outcomes.dropLast(RECENT_LIMIT)
         val fixed = fixedExcerpts(older, involved)
-        val matched = PublicHistoryLookup.select(line, older, fixed, outcomes.takeLast(6), planner)
-        val statements = publicRecords.takeLast(6).filter { it.index in remarks }.map { it.value.hero }
+        val matched = PublicHistoryLookup.select(line, older, fixed, outcomes.takeLast(RECENT_LIMIT), planner)
+        val statements = publicRecords.takeLast(RECENT_LIMIT).filter { it.index in remarks }.map { it.value.hero }
         return PublicContinuity(matched.chain) {
             val result = mutableMapOf<String, Any>(
                 "publicHistorySize" to publicRecords.size,

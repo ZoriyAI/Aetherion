@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.PublicQuoteKey
+import ai.aetherion.domain.PublicQuoteKind
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
@@ -12,54 +14,76 @@ internal data class PublicQuote(val text: String) : InquiryReply {
 }
 
 /** Request-scoped handles over the filtered scene, never over raw commands, vector hits or private questions. */
-internal class PublicSceneQuotes private constructor(private val quotes: Map<String, String>) {
-    /** Copy the committed text intact. Even a model-supplied paraphrase cannot overwrite an identified source. */
+internal class PublicSceneQuotes private constructor(private val quotes: Map<PublicQuoteKey, String>) {
+    /** An unsupported or stale handle must never fall through as model-authored narration. */
     fun resolve(offer: SceneOffer): InquiryReply {
-        if (listOf("WORDS_", "REPLY_", "RECAP_").none { offer.kind.startsWith(it) }) return offer
+        if (!PublicQuoteKey.isReserved(offer.kind)) return offer
         require(offer.development.isEmpty())
-        val text = requireNotNull(quotes[offer.kind]) { "Unknown public quotation" }
-        return PublicQuote(text)
+        val key = requireNotNull(PublicQuoteKey.parse(offer.kind))
+        return PublicQuote(requireNotNull(quotes[key]) { "Unknown public quotation" })
     }
 
     companion object {
-        /** Each source uses two fields of the same exchange. A repeated display name never joins unrelated turns. */
         fun offer(data: ObjectNode): PublicSceneQuotes {
             val speakers = data.at("/group/heroes").associate { it.path("seat").asText() to it.path("character").asText() }
-            val sources = linkedMapOf<String, String>()
-            var nextIndex = 1
+            val menu = QuoteMenu(speakers)
+            data.remove("quoteKeys")
             val fields = listOf("/recent", "/recalled", "/continuity/evidence", "/publicChronology")
-            fields.asSequence().flatMap { data.at(it).asSequence() }.filterIsInstance<ObjectNode>().forEach {
-                if (add(it, speakers, sources, nextIndex)) nextIndex++
+            fields.asSequence().flatMap { data.at(it).asSequence() }.filterIsInstance<ObjectNode>().forEach(menu::include)
+            if (menu.entries.isNotEmpty()) {
+                data.set<JsonNode>("quoteKeys", trialJson.valueToTree(menu.entries.keys.map { it.encode() }))
             }
-            if (sources.isNotEmpty()) data.set<JsonNode>("quoteKeys", trialJson.valueToTree(sources.keys))
-            return PublicSceneQuotes(sources)
+            return PublicSceneQuotes(menu.entries)
         }
+    }
+}
 
-        private fun printable(name: String, words: String, reply: String) =
-            name.isPublicLine(80) && words.isPublicLine(512) && reply.isPublicLine()
+/** Only the original append position within this request can join projections. Unpositioned recall stays independent. */
+private class QuoteMenu(private val speakers: Map<String, String>) {
+    val entries = linkedMapOf<PublicQuoteKey, String>()
+    private val indexed = mutableMapOf<Int, IndexedValue<QuoteSource>>()
+    private var next = 1
 
-        private fun add(row: ObjectNode, speakers: Map<String, String>, sources: MutableMap<String, String>, index: Int): Boolean {
+    fun include(row: ObjectNode) {
+        row.remove(listOf("wordsKey", "replyKey", "recapKey"))
+        val source = QuoteSource.read(row, speakers) ?: return
+        val position = row.path("position").takeIf { it.isInt && it.intValue() > 0 }?.intValue()
+        val known = position?.let(indexed::get)
+        if (known != null) {
+            require(known.value == source) { "Conflicting public history at one position" }
+            source.attach(row, known.index, entries)
+        } else if (next <= PublicQuoteKey.MAX_INDEX) {
+            val index = next++
+            if (position != null) indexed[position] = IndexedValue(index, source)
+            source.attach(row, index, entries)
+        }
+    }
+}
+
+/** One validated public move and its own result. Rendering cannot create a campaign action. */
+private data class QuoteSource(val seat: String, val words: String, val reply: String) {
+    fun attach(row: ObjectNode, index: Int, entries: MutableMap<PublicQuoteKey, String>) {
+        fun publish(field: String, kind: PublicQuoteKind, value: String) {
+            val key = PublicQuoteKey(kind, index)
+            entries[key] = value
+            row.put(field, key.encode())
+        }
+        publish("wordsKey", PublicQuoteKind.WORDS, words)
+        publish("replyKey", PublicQuoteKind.REPLY, reply)
+        val recap = "$words $reply"
+        if (recap.isPublicLine()) publish("recapKey", PublicQuoteKind.RECAP, recap)
+    }
+
+    companion object {
+        fun read(row: ObjectNode, speakers: Map<String, String>): QuoteSource? {
             val line = row.get("hero") ?: row.path("intention")
             val answer = row.get("gm") ?: row.path("outcome")
-            if (line.path("kind").asText() != "FREE" || answer.path("kind").asText() != "SCENE") return false
-            val name = speakers[line.path("seat").asText()] ?: return false
-            val words = line.path("words").textValue() ?: return false
-            val reply = answer.path("reply").textValue() ?: return false
-            if (!printable(name, words, reply)) return false
-            row.put("wordsKey", "WORDS_$index").put("replyKey", "REPLY_$index")
-            sources["WORDS_$index"] = "$name — «$words»"
-            sources["REPLY_$index"] = reply
-            addRecap(row, sources, index)
-            return true
-        }
-
-        private fun addRecap(row: ObjectNode, sources: MutableMap<String, String>, index: Int) {
-            // The quotation records an intention and its own answer; it never asserts a new outcome.
-            val recap = "${sources.getValue("WORDS_$index")} ${sources.getValue("REPLY_$index")}"
-            if (recap.isPublicLine()) {
-                row.put("recapKey", "RECAP_$index")
-                sources["RECAP_$index"] = recap
-            }
+            if (line.path("kind").asText() != "FREE" || answer.path("kind").asText() != "SCENE") return null
+            val seat = line.path("seat").asText()
+            val name = speakers[seat]?.takeIf { it.isPublicLine(80) } ?: return null
+            val words = line.path("words").textValue()?.takeIf { it.isPublicLine(512) } ?: return null
+            val reply = answer.path("reply").textValue()?.takeIf { it.isPublicLine() } ?: return null
+            return QuoteSource(seat, "$name — «$words»", reply)
         }
     }
 }
