@@ -54,7 +54,7 @@ internal class PartyField(
 
     /** Retains the exact passage options for projection only while a legal human grid step is offered. */
     fun stepOptions(frame: CampaignBattleFrame, legal: List<String>) =
-        if (legal.any { it in gridOrderKeys }) motion.options(frame) else emptyList()
+        if (legal.any { it in partyGridKeys }) motion.options(frame) else emptyList()
 
     fun play(frame: CampaignBattleFrame, key: String, dice: DicePort, terms: InfluenceTerms?, hands: HandsChoice?): CampaignBattleFrame {
         val combat = engine(dice)
@@ -116,7 +116,7 @@ internal class PartyField(
         combat: CombatEngine,
         movement: PartyBattleMovement,
     ): CampaignBattleFrame = when (val verb = key.substringBefore(':')) {
-        in gridOrderKeys, "APPROACH", "RETREAT" -> movement.executeMove(clean, key)
+        in partyGridKeys, "APPROACH", "RETREAT" -> movement.executeMove(clean, key)
         in reactionOrders -> reactionAnswer(clean, key, movement, combat)
         in sneakOrders -> clean.resolvePartySneak(sheets, combat, movement, verb)
         "CONCENTRATION_SAVE" -> movement.concentration(clean)

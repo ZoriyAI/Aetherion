@@ -53,17 +53,26 @@ data class MeleeOption(
     }
 
     /** Identical reach and visibility test for movement previews and live windows, including martial variants. */
-    fun offersReaction(state: CombatState, mover: ActorId, destination: Point3): Boolean =
-        crosses(state, mover, destination) || martialOptions.values.any { it.crosses(state, mover, destination) }
+    fun offersReaction(
+        state: CombatState,
+        mover: ActorId,
+        destination: Point3,
+        from: Point3 = state.fighters.getValue(mover).point,
+    ): Boolean = crosses(state, mover, destination, from) || martialOptions.values.any { it.crosses(state, mover, destination, from) }
 
     /** Combines shared admission with the bound option’s sight, reach and target restrictions. */
-    internal fun crosses(state: CombatState, mover: ActorId, destination: Point3): Boolean {
+    internal fun crosses(
+        state: CombatState,
+        mover: ActorId,
+        destination: Point3,
+        from: Point3 = state.fighters.getValue(mover).point,
+    ): Boolean {
         val defender = state.fighters.getValue(reactor)
         val moving = state.fighters.getValue(mover)
         if (!state.canMakeOpportunityAttack(reactor) || !defender.canStrike(mover)) return false
         if (!sight.visible || Condition.BLINDED in defender.conditions) return false
         if (Condition.INVISIBLE in moving.conditions && !sight.attackerDetectsInvisible) return false
-        return state.metric.within(defender.point, moving.point, reach) &&
+        return state.metric.within(defender.point, from, reach) &&
             !state.metric.within(defender.point, destination, reach)
     }
 }

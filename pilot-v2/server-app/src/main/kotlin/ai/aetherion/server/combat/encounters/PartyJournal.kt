@@ -120,11 +120,11 @@ internal data class PartyResult(
             "next" to if (npc) "npc" else frame.next.raw, "acting" to frame.next.raw, "members" to members(names),
             "person" to names.getValue(journal.challenge.opponents.first().instance), "reaction" to reaction, "ended" to (outcome != null),
             "round" to frame.order.round, "distance" to nearest, "canAct" to ("DISENGAGE" in legal),
-            "canMove" to legal.any { it in gridOrderKeys || it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
+            "canMove" to legal.any { it in partyGridKeys || it.startsWith("APPROACH:") || it.startsWith("RETREAT:") },
             "hit" to frame.hit, "damage" to frame.damage, "dice" to faces.map { it.result },
             "effects" to effects, "legal" to legal.filterNot(::bardicInternal), "outcome" to outcome?.name, "healed" to frame.healed,
             "attackHelp" to frame.state.attackHelp.map { mapOf("helper" to it.helper.raw, "target" to it.target.raw) },
-        ) + frame.gridStepView(legal, stepOptions) { it.raw } + stabilizationView() + spellResult() +
+        ) + frame.gridStepView(legal, stepOptions) { it.raw } + crossingView() + stabilizationView() + spellResult() +
             frame.defenseView(legal, outcome != null, frame.order.current.raw in actors) + frame.surgeView(legal) +
             frame.sneakView { names.getValue(it.raw) } + frame.rebukeView() + frame.recklessView(game.base.active, outcome != null) +
             beamView() + riderView() + frame.firstHitView() + if (frame.potentCantrip) mapOf("potentCantrip" to true) else emptyMap()

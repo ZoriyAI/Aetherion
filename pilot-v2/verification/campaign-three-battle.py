@@ -52,7 +52,9 @@ class Provider(BaseHTTPRequestHandler):
                 battle = context["battle"]
                 assert battle["next"] == "npc", "Provider attempted to choose a hero action"
                 legal = battle["legal"]
-                if self.server.finishing:
+                if battle["reaction"] and self.server.crossing:
+                    choice = "DECLINE"
+                elif self.server.finishing:
                     choice = "TRUCE"
                 elif self.server.retreats == 0 and "RETREAT:p1" in legal:
                     choice = "RETREAT:p1"
@@ -192,6 +194,42 @@ def exercise(p, report):
     report["uncovered"].append("Natural critical hit, death saves, downed hero recovery, spell reactions and NPC harm to heroes were not targeted")
 
 
+def cross_ally(p, report):
+    """Keep the rolled initiative. Pause inside the ally's square and reopen both legs."""
+    for _ in range(4):
+        reveal(p, report)
+        battle = p.view["battle"]
+        if battle["next"] == "p1":
+            break
+        if battle["next"] == "npc":
+            p.step("NPC_STEP")
+        else:
+            p.step("BATTLE", order="END_TURN")
+    assert battle["acting"] == "p1" and p.view["seat"] == "p1"
+    key = "CROSS_S_S"
+    route = next(o for o in battle["crossOptions"] if o["order"] == key)
+    assert route == dict(order=key, cost=10, via="p2", reactors=["resident:opening"])
+    p.reject("BATTLE", order="CROSS_S_N")
+    command = p.step("BATTLE", order=key)
+    paused = p.view["battle"]
+    assert paused["reaction"] and paused["next"] == "npc" and "crossOptions" not in paused
+    replay(p, command)
+    assert p.view["battle"] == paused
+    resume = p.step("CONTINUE")
+    replay(p, resume)
+    assert p.view["battle"] == paused, "Second evening lost the intermediate square or reaction"
+    response = p.step("NPC_STEP")
+    replay(p, response)
+    after = p.view["battle"]
+    assert not after["reaction"] and after["acting"] == "p1"
+    for view, y in ((battle, 0), (paused, 5), (after, 10)):
+        points = {m["id"]: (m["x"], m["y"]) for m in view["members"]}
+        assert points["p1"] == (0, y) and points["p2"] == (0, 5)
+    decisions = state(p)["party"]["decisions"][-2:]
+    assert [d["key"] for d in decisions] == [key, "DECLINE"] and not any(d["rolls"] for d in decisions)
+    report["crossing"] = dict(status="PASS", route=route, resumed=True)
+
+
 def compass(p, report):
     """Exercise a legal non-provoking step, then reopen the journal before negotiating."""
     reveal(p, report)
@@ -251,7 +289,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dist", type=lambda v: Path(v).resolve())
     parser.add_argument("new_output", type=lambda v: Path(v).resolve())
-    parser.add_argument("--compass", action="store_true", help="Check a manual step after the ordinary strike")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--crossing", action="store_true", help="Test crossing an ally with a second-leg interruption")
+    modes.add_argument("--compass", action="store_true", help="Check a manual step after the ordinary strike")
     args = parser.parse_args()
     assert __debug__, "Run without -O"
     home, root = args.dist, args.new_output
@@ -263,6 +303,9 @@ def main():
                   jars={f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted((home / "lib").glob("*.jar"))})
     with HTTPServer(("127.0.0.1", 0), Provider) as model:
         model.calls, model.failures, model.retreats, model.finishing = [], [], 0, False
+        model.crossing = args.crossing
+        if args.crossing:
+            model.retreats = 1
         env = {k: os.environ[k] for k in ("PATH", "JAVA_HOME") if k in os.environ}
         env.update(LANG="C.UTF-8", LC_ALL="C.UTF-8", TABLE_BOTS_STREAM="1", AETHERION_RECALL="0",
                    AETHERION_AI_PORT=str(model.server_port), AETHERION_AI_MODEL="scripted-three-battle")
@@ -270,7 +313,10 @@ def main():
         try:
             p = growth["setup"](home, root / "campaign", env, model, CLASSES, names=NAMES, premise=PREMISE)
             enter(p, report)
-            exercise(p, report)
+            if args.crossing:
+                cross_ally(p, report)
+            else:
+                exercise(p, report)
             if args.compass:
                 compass(p, report)
             finish(p, report)

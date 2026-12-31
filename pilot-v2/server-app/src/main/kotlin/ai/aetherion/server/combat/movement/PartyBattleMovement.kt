@@ -34,7 +34,10 @@ internal class PartyBattleMovement(
     fun legal(frame: CampaignBattleFrame): List<String> {
         if (!gridMobile(frame)) return emptyList()
         return buildList {
-            if (frame.order.current in sheets) addAll(frame.gridDestinations().keys)
+            if (frame.order.current in sheets) {
+                addAll(frame.gridDestinations().keys)
+                addAll(frame.crossings(sheets.keys).keys)
+            }
             frame.order.entries.map { it.actor }.filter { it != frame.order.current }.forEach { target ->
                 for (order in listOf(BattleOrder.APPROACH, BattleOrder.RETREAT)) {
                     if (partyMovementDestination(frame, order, target) != null) add("${order.name}:${target.raw}")
@@ -58,13 +61,18 @@ internal class PartyBattleMovement(
 
     fun options(frame: CampaignBattleFrame) = responses.options(frame)
 
-    private fun traverse(frame: CampaignBattleFrame, destination: Point3): CampaignBattleFrame {
+    fun cross(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
+        val route = requireNotNull(frame.crossings(sheets.keys)[key])
+        return traverse(frame, route.middle, route.end)
+    }
+
+    private fun traverse(frame: CampaignBattleFrame, vararg destinations: Point3): CampaignBattleFrame {
         val actor = frame.order.current
         val route = Passage(
             actor,
             turn(frame),
             Travel.Walk,
-            listOf(PassageStep(destination, false, options(frame))),
+            destinations.map { PassageStep(it, false, options(frame)) },
             actor in frame.disengaged,
         )
         return finish(frame, passage.begin(frame.state.copy(test = null, impact = null), route))
@@ -174,6 +182,7 @@ internal fun gridMobile(frame: CampaignBattleFrame): Boolean {
 
 /** Resolve only a server-listed direction or a target-relative order. */
 internal fun PartyBattleMovement.executeMove(frame: CampaignBattleFrame, key: String): CampaignBattleFrame {
+    if (key in crossingKeys) return cross(frame, key)
     val order = BattleOrder.valueOf(key.substringBefore(':'))
     return if (key in gridOrderKeys) step(frame, order) else move(frame, order, ActorId(key.substringAfter(':')))
 }

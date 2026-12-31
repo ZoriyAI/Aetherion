@@ -8,9 +8,11 @@ import ai.aetherion.rules.awaitingResistance
 import ai.aetherion.rules.gridStepCost
 
 /** Public compass keys describe one square. Only the server computes the endpoint. */
-private data class GridDirection(val dx: Int, val dy: Int, val ru: String, val en: String)
+internal data class GridDirection(val dx: Int, val dy: Int, val ru: String, val en: String) {
+    fun from(point: Point3) = point.copy(x = point.x + 5 * dx, y = point.y + 5 * dy)
+}
 
-private val gridDirections = mapOf(
+internal val gridDirections = mapOf(
     BattleOrder.STEP_N.name to GridDirection(0, -1, "север", "north"),
     BattleOrder.STEP_NE.name to GridDirection(1, -1, "северо-восток", "northeast"),
     BattleOrder.STEP_E.name to GridDirection(1, 0, "восток", "east"),
@@ -38,7 +40,7 @@ internal fun CampaignBattleFrame.gridDestinations(): Map<String, Point3> {
     val from = state.fighters.getValue(actor).point
     val occupied = state.fighters.values.map { it.point }.toSet()
     return gridDirections.mapValues { (_, dir) ->
-        from.copy(x = from.x + 5 * dir.dx, y = from.y + 5 * dir.dy)
+        dir.from(from)
     }.filterValues { it !in occupied && state.allowsWillingDirection(actor, from, it) }
 }
 

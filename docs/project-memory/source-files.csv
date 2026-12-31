@@ -1781,6 +1781,7 @@ pilot-v2/docs/adr/ADR-0166-public-observations.md,Решение по архит
 pilot-v2/docs/adr/ADR-0167-public-outcome-evidence.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0168-sequence-scope.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0169-grid-steps.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0170-ally-crossing.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2104,6 +2105,9 @@ pilot-v2/mobile-shell/test/campaign-command-policy.test.mjs,Клиент общ�
 pilot-v2/mobile-shell/test/campaign-creation-recovery-browser.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-creation-recovery.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-creation.test.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-cross-browser-proof.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-cross-fixture.mjs,Клиент общего телефона и его проверки · тест
+pilot-v2/mobile-shell/test/campaign-cross.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-defensive-actions.test.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-dictation-visibility-browser.mjs,Клиент общего телефона и его проверки · тест
 pilot-v2/mobile-shell/test/campaign-dom.test.mjs,Клиент общего телефона и его проверки · тест
@@ -2407,6 +2411,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/mastery/PartyWeap
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/monk/MonkAttacks.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/monk/MonkMovement.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/monk/MonkStrikeSpeech.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/movement/AllyCrossing.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/movement/BonusMotionSpeech.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/movement/CampaignBattleMovement.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/combat/movement/CampaignBonusMovement.kt,Сервер кампаний и обработка игровых команд
@@ -2826,6 +2831,10 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyBat
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyBattleMovementReactionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyBattleMovementTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyBonusMovementTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyCrossingCompassTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyCrossingInterruptTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyCrossingReplayTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyCrossingTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyGridMovementReplayTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/movement/PartyGridMovementTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/combat/paladin/CampaignBattleHandsCodecTest.kt,Сервер кампаний и обработка игровых команд · тест

@@ -74,7 +74,7 @@ internal fun partyPromptEn(key: String?, targetName: (String) -> String?): Strin
             ?: ask
     }
     healingSlotPrompt(key, targetName, RuleLanguage.EN)?.let { return it }
-    (selfOrdersEn[key] ?: gridStepPhrase(key, RuleLanguage.EN))?.let { return "Do you want to $it?" }
+    (selfOrdersEn[key] ?: partyMovePhrase(key, RuleLanguage.EN))?.let { return "Do you want to $it?" }
     return aimedPartyPromptEn(key, targetName, ask)
 }
 

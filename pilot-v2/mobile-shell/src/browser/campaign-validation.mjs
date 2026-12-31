@@ -1,4 +1,4 @@
-import {stepOrders,validateStepView} from './campaign-step-contract.mjs';
+import {stepOrders,crossOrder,validateStepView} from './campaign-step-contract.mjs';
 import {validateFrenzyView} from './campaign-frenzy.mjs';
 import {targetedSpellIds,spellRiderActions} from './campaign-spellwords.mjs';
 import {fontBattleOrder} from './campaign-font.mjs';
@@ -277,7 +277,7 @@ function validateRuntimeView(view) {
     || battle.ended && !battleOutcomes.includes(battle.outcome))) throw Error('INVALID_RESPONSE');
 }
 const residentIds = ['resident:opening','resident:second','resident:third'];
-export function battleOrder(value) { return stepOrders.includes(value) || fontBattleOrder(value) !== null || Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
+export function battleOrder(value) { return stepOrders.includes(value) || Boolean(crossOrder(value)) || fontBattleOrder(value) !== null || Boolean(recklessOrder(value)) || battleOrders.includes(value) || martialOrder(value) || martialReaction(value) || targetOrder(value) || Boolean(missileOrder(value)); }
 function targetOrder(value) {
   if (typeof value !== 'string') return false;
   const separator = value.indexOf(':');
