@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {groundWorld,checkedSetting,settingRepair} from './world-setting.mjs';
+import {groundWorld,checkedSetting,settingRepair,repeatedCommunityIdentity} from './world-setting.mjs';
+import {operatorLog} from './operator-log.mjs';
 import {createArchitect} from './world-architect.mjs';
 
 function input(locale='EN') {
@@ -61,14 +62,15 @@ test('unknown and duplicate article references are rejected, missing A1 cannot c
 const token='d'.repeat(64);
 const body=Buffer.from(JSON.stringify({premise:input().premise,locale:'EN',original:true}));
 const secret='UNTRUSTED MODEL STRING';
-function harness(respond) {
-  const calls=[],events=[];
-  const run=createArchitect({classes:['BARD'],includeSpecies:true,vocabulary:()=>({}),classGuide:()=>({
+function harness(respond,paired=true) {
+  const calls=[],events=[],prompts=[];
+  const run=createArchitect({classes:['BARD'],includeSpecies:paired,vocabulary:()=>({}),classGuide:()=>({
     identity:'A performer who inspires companions.',play:'Perform and help.',terms:[]}),
     env:{AETHERION_WORLD_SOURCES:'off',AETHERION_AI_PORT:'8080'},
     fetcher:async(_url,init)=>{
       const payload=JSON.parse(init.body);
       calls.push(JSON.parse(payload.messages[1].content));
+      prompts.push(payload.messages[0].content);
       const answer=respond(calls.length);
       if(answer instanceof Response)return answer;
       return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(answer)}}]});
@@ -85,7 +87,7 @@ function harness(respond) {
     events.push(...lines.filter(line=>line.includes(' OPERATOR ')).map(line=>JSON.parse(line.slice(line.indexOf('{'))))
       .filter(row=>row.stage==='SOCIETY'));
   }
-  return {drive,calls,events};
+  return {drive,calls,events,prompts};
 }
 
 for(const [field,reason,damage] of [
@@ -373,4 +375,71 @@ test('a wrong example is regenerated once without echoing it or changing a saved
   await drive(true);assert.equal(calls.length,2);
   assert.deepEqual(calls[1].repair,{field:'communities.0.example',reason:'TRAINING'});
   assert.equal(events[0].reason,'TRAINING');assert.ok(!JSON.stringify(calls[1]).includes(secret));
+});
+
+
+for(const recover of [true,false])test('paired repeated identity duplicate '+(recover?'recovers on':'exhausts exactly')+' third generation',async()=>{
+  const {drive,calls,events,prompts}=harness(attempt=>{
+    const draft=society();
+    if(attempt<3 || !recover)draft.setting.communities[1].people=draft.setting.communities[0].people;
+    return draft;
+  });
+  await drive(recover);
+  assert.equal(calls.length,3);
+  assert.deepEqual(calls[2].repair,{field:'communities.1.people',reason:'DUPLICATE'});
+  assert.notEqual(prompts[1],prompts[2]);
+  assert.match(prompts[2],/habitats only where the premise and sources support/);
+  assert.match(prompts[2],/do not remove communities, invent artificial names/);
+  assert.doesNotMatch(prompts[2],/Use fewer communities/);
+  for(const request of calls.slice(1)) {
+    assert.equal(request.premise,calls[0].premise);
+    assert.equal(request.mode,calls[0].mode);
+    assert.deepEqual(request.creativeVariation,calls[0].creativeVariation);
+    assert.deepEqual(request.readings,calls[0].readings);
+    assert.ok(!JSON.stringify(request).includes('Strait resident'));
+  }
+  assert.deepEqual(events.map(e=>[e.outcome,e.attempt]),[
+    ['REJECTED',1],['RETRY',2],['REJECTED',2],['RETRY',3],[recover?'RECOVERED':'FAILED',3]]);
+});
+
+for(const duplicateFirst of [true,false])test('different validation errors retain two generations '+duplicateFirst,async()=>{
+  const {drive,calls,events}=harness(attempt=>{
+    const draft=society();
+    if((attempt===1)===duplicateFirst)draft.setting.communities[1].people=draft.setting.communities[0].people;
+    else draft.setting.world=' ';
+    return draft;
+  });
+  await drive();assert.equal(calls.length,2);assert.equal(events.at(-1).outcome,'FAILED');
+  assert.equal(events.at(-1).attempt,2);
+});
+
+test('unpaired duplicate identities retain two generations',async()=>{
+  const {drive,calls}=harness(()=>{
+    const {communities,...setting}=society().setting;
+    return {sources:[],setting:{...setting,peoples:[communities[0].people,communities[0].people],
+      origins:communities.map(({people,...origin})=>origin)}};
+  },false);
+  await drive();assert.equal(calls.length,2);
+});
+
+test('only two trusted paired community identity rejections qualify',async()=>{
+  let duplicate,other;
+  const bad=society();bad.setting.communities[1].people=bad.setting.communities[0].people;
+  await assert.rejects(groundWorld(input(),async()=>bad),error=>{duplicate=error;return true;});
+  const invalid=society();invalid.setting.principles.push(invalid.setting.principles[0]);
+  await assert.rejects(groundWorld(input(),async()=>invalid),error=>{other=error;return true;});
+  assert.equal(repeatedCommunityIdentity(duplicate,duplicate,true),true);
+  for(const [first,second,paired] of [[duplicate,duplicate,false],[other,duplicate,true],[duplicate,other,true],
+    [Object.assign(Error('INVALID_SETTING'),{field:'communities.1.people',reason:'DUPLICATE'}),duplicate,true]])
+    assert.equal(repeatedCommunityIdentity(first,second,paired),false);
+});
+
+test('attempt three is logged only for Architect SOCIETY',()=>{
+  const previous=console.error,lines=[];console.error=line=>lines.push(line);
+  try {
+    for(const [component,stage] of [['ARCHITECT','SOCIETY'],['ARCHITECT','PROPOSAL'],['CAMPAIGN','PROCESS']])
+      operatorLog('WARN',component,stage,'INVALID_DATA','RETRY',undefined,3);
+  } finally {console.error=previous;}
+  const rows=lines.map(line=>JSON.parse(line.slice(line.indexOf('{'))));
+  assert.equal(rows[0].attempt,3);assert.equal(rows[1].attempt,undefined);assert.equal(rows[2].attempt,undefined);
 });

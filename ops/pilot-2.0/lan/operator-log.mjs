@@ -55,7 +55,7 @@ export function operatorLog(level, component, stage, cause, outcome, status, att
         !causes.has(cause) || !outcomes.has(outcome)) return;
     const row = {time:new Date().toISOString(),component,stage,cause,outcome};
     if (Number.isInteger(status) && status >= 100 && status <= 599) row.status = status;
-    if (Number.isInteger(attempt) && attempt >= 1 && attempt <= 2) row.attempt = attempt;
+    if (Number.isInteger(attempt) && attempt >= 1 && attempt <= (component==='ARCHITECT' && stage==='SOCIETY'?3:2)) row.attempt = attempt;
     if(component==='ARCHITECT' && stage==='SOCIETY') {
       const field=issue?.field,reason=issue?.reason;
       if(typeof field==='string' && societyField.test(field) && societyReasons.has(reason)) {

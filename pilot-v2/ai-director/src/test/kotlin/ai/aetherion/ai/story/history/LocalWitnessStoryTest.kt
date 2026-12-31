@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class LocalWitnessStoryTest : LocalStoryRequestFixture() {
@@ -16,6 +17,7 @@ internal class LocalWitnessStoryTest : LocalStoryRequestFixture() {
         val source = request("SOURCE", listOf("PAST", "PRESENT", "OTHER"))
         val confirm = request("CONFIRM", listOf("PAST", "OTHER"))
         assertNotEquals(instruction(source), instruction(confirm))
+        assertTrue("предыдущих действий игроков и их последствий, выбирай OTHER" in instruction(source))
     }
 
     @Test

@@ -75,9 +75,20 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
                 answer(opening)
             }
             "CHANGE" -> answer(requireNotNull(change))
-            "UNKNOWN" -> answer("Пока не удаётся различить эту деталь. Что хотите проверить внимательнее?")
+            "UNKNOWN" -> checkPublicMemory(data)
             else -> throw IllegalArgumentException("Invalid observation source")
         }
+    }
+
+    /** A two-part question may concern a player-created fact absent from the opening and place news. */
+    private fun checkPublicMemory(data: ObjectNode): InquiryReply {
+        val visible = data.deepCopy()
+        PublicSceneQuotes.offer(visible)
+        if (!visible.path("quoteKeys").isEmpty) {
+            data.remove("newsTopics")
+            return withoutNews(data)
+        }
+        return answer("Пока не удаётся различить эту деталь. Что хотите проверить внимательнее?")
     }
 
     private fun answer(text: String) = SceneOffer("ANSWER", text, "")

@@ -23,6 +23,30 @@ internal class PublicSceneQuotesTest {
     }
 
     @Test
+    fun anUnknownPlaceDetailMayAlreadyBeInThePlayersOwnPublicHistory() {
+        val data = context()
+        data.putObject("newsTopics").put("NEWS_OPENING", "Рыбачка")
+        data.putObject("world").put("opening", "Над рекой ветер.")
+        val roles = mutableListOf<StoryRole>()
+        val director = StoryPort { role, request ->
+            roles += role
+            val prompt = trialJson.readTree(request)
+            when (prompt.path("witnessInquiry").asText()) {
+                "SOURCE" -> """{"source":"PRESENT"}"""
+                "DETAIL" -> """{"source":"UNKNOWN"}"""
+                else -> {
+                    assertFalse(prompt.has("newsTopics"))
+                    val key = prompt.at("/continuity/evidence/0/replyKey").textValue()
+                    trialJson.writeValueAsString(SceneOffer(key, "", ""))
+                }
+            }
+        }
+        val result = WitnessInquiry(director, "Что она ответила и что видно сейчас?").question(data.toString())
+        assertEquals(PublicQuote(text), result)
+        assertEquals(listOf(StoryRole.ACCOUNT_REVIEW, StoryRole.ACCOUNT_REVIEW, StoryRole.GM), roles)
+    }
+
+    @Test
     fun anOldPublicSourcePreservesConditionalSpeechEvenWhenTheModelAddsAFalseRefusal() {
         var calls = 0
         val director = StoryPort { role, data ->

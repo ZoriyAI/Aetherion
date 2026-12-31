@@ -75,6 +75,14 @@ export function settingRepair(error,paired) {
     .replace(/^origins(\.|$)/,'communities$1').replace(/^peoples$/,'communities');
   return {...issue,field};
 }
+// Both failures must originate in this validator, not in provider exception fields.
+export function repeatedCommunityIdentity(first,second,paired) {
+  const duplicate=error=>{
+    const issue=settingRepair(error,paired);
+    return issue?.reason==='DUPLICATE' && /^communities\.\d+\.people$/u.test(issue.field);
+  };
+  return paired===true && duplicate(first) && duplicate(second);
+}
 function checkText(value,limit,locale,field,code='INVALID_SETTING') {
   if(typeof value==='string' && value.length>limit)
     reject(code,field,'TEXT',{constraint:'MAX_LENGTH',actualLength:value.length,maxLength:limit});
@@ -206,7 +214,7 @@ function checkGeneratedThoughts(value,schema,locale) {
         {constraint:'INCOMPLETE_THOUGHT',actualLength:text.length,maxLength});
   }
 }
-export async function groundWorld({premise,locale,mode,sourceKind,evidence,status,validationCode,rejection,requireCommunities=false,pairCommunities=false},ask) {
+export async function groundWorld({premise,locale,mode,sourceKind,evidence,status,validationCode,rejection,repeatedCommunityDuplicate=false,requireCommunities=false,pairCommunities=false},ask) {
   const refs=evidence.map(({title,note,passages},i)=>({id:'A'+(i+1),title,note:note.slice(0,620),...(passages?.length?{passages}:{} )}));
   const settingSchema=object({...fields});
   const omit=requireCommunities && noCommunities(premise);
@@ -255,7 +263,11 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
     'Начни example с точного названия навыка из выбранной подготовки, затем двоеточие и пробел. После двоеточия напиши, что можно попробовать в этом мире, начиная с глагола в неопределённой форме. Не повторяй название навыка и слова «герой может». Для знаний о местных обычаях или событиях выбирай Историю. Магия подходит лишь для знаний о сверхъестественном.':
     'Start example with the exact skill name from this background followed by a colon and space. Then start with a plain verb describing an attempt in this setting. Do not repeat the skill name. For local customs or events use History. Arcana is only for supernatural lore.';
   const distinct=repair?.reason==='DUPLICATE' && /^communities\.\d+\.people$/u.test(repair.field);
-  const correction=locale==='RU'?
+  const correction=repeatedCommunityDuplicate && paired?
+    (locale==='RU'?
+      'Повторно совпали идентичности общин. Сначала различи их по средам обитания, только если такие различия следуют из замысла и источников. Затем вырази каждую идентичность естественным отдельным названием. Сохрани все подходящие варианты; не удаляй общины, не придумывай искусственные имена и не добавляй различий вопреки замыслу.':
+      'Community identities matched again. First distinguish their habitats only where the premise and sources support those differences. Then express each identity with its own natural label. Preserve all fitting options; do not remove communities, invent artificial names or impose differences against the premise.'):
+    locale==='RU'?
     'Два названия места происхождения совпали. Предложи меньше разных мест, если нужно. У каждого должно быть собственное название. Одного достаточно, если игрок указал только один народ и другие не подходят.':
     'Two community names matched. Use fewer communities if necessary, each with a distinct name. One is enough if it is the only identity that fits the premise.';
   const report=await ask([policy,societyPolicy(paired,omit),language+style+coherence,
