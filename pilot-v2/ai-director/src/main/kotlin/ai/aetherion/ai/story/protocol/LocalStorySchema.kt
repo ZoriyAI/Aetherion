@@ -105,7 +105,7 @@ internal object LocalStorySchema {
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
         val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
-        val quotes = data.path("quoteKeys").map { it.asText() }.filter { it.matches(Regex("(WORDS|REPLY)_[1-9][0-9]?")) }
+        val quotes = data.path("quoteKeys").map { it.asText() }.filter { it.matches(Regex("(WORDS|REPLY|RECAP)_[1-9][0-9]?")) }
         return quotes + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
     }
 

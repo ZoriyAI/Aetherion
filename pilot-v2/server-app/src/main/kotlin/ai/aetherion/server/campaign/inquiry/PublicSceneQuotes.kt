@@ -15,7 +15,7 @@ internal data class PublicQuote(val text: String) : InquiryReply {
 internal class PublicSceneQuotes private constructor(private val quotes: Map<String, String>) {
     /** Copy the committed text intact. Even a model-supplied paraphrase cannot overwrite an identified source. */
     fun resolve(offer: SceneOffer): InquiryReply {
-        if (!offer.kind.startsWith("WORDS_") && !offer.kind.startsWith("REPLY_")) return offer
+        if (listOf("WORDS_", "REPLY_", "RECAP_").none { offer.kind.startsWith(it) }) return offer
         require(offer.development.isEmpty())
         val text = requireNotNull(quotes[offer.kind]) { "Unknown public quotation" }
         return PublicQuote(text)
@@ -26,8 +26,10 @@ internal class PublicSceneQuotes private constructor(private val quotes: Map<Str
         fun offer(data: ObjectNode): PublicSceneQuotes {
             val speakers = data.at("/group/heroes").associate { it.path("seat").asText() to it.path("character").asText() }
             val sources = linkedMapOf<String, String>()
-            for (field in listOf("/recent", "/recalled", "/continuity/evidence")) {
-                data.at(field).filterIsInstance<ObjectNode>().forEach { add(it, speakers, sources) }
+            var nextIndex = 1
+            val fields = listOf("/recent", "/recalled", "/continuity/evidence", "/publicChronology")
+            fields.asSequence().flatMap { data.at(it).asSequence() }.filterIsInstance<ObjectNode>().forEach {
+                if (add(it, speakers, sources, nextIndex)) nextIndex++
             }
             if (sources.isNotEmpty()) data.set<JsonNode>("quoteKeys", trialJson.valueToTree(sources.keys))
             return PublicSceneQuotes(sources)
@@ -36,18 +38,28 @@ internal class PublicSceneQuotes private constructor(private val quotes: Map<Str
         private fun printable(name: String, words: String, reply: String) =
             name.isPublicLine(80) && words.isPublicLine(512) && reply.isPublicLine()
 
-        private fun add(row: ObjectNode, speakers: Map<String, String>, sources: MutableMap<String, String>) {
+        private fun add(row: ObjectNode, speakers: Map<String, String>, sources: MutableMap<String, String>, index: Int): Boolean {
             val line = row.get("hero") ?: row.path("intention")
             val answer = row.get("gm") ?: row.path("outcome")
-            if (line.path("kind").asText() != "FREE" || answer.path("kind").asText() != "SCENE") return
-            val name = speakers[line.path("seat").asText()] ?: return
-            val words = line.path("words").textValue() ?: return
-            val reply = answer.path("reply").textValue() ?: return
-            if (!printable(name, words, reply)) return
-            val index = sources.size / 2 + 1
+            if (line.path("kind").asText() != "FREE" || answer.path("kind").asText() != "SCENE") return false
+            val name = speakers[line.path("seat").asText()] ?: return false
+            val words = line.path("words").textValue() ?: return false
+            val reply = answer.path("reply").textValue() ?: return false
+            if (!printable(name, words, reply)) return false
             row.put("wordsKey", "WORDS_$index").put("replyKey", "REPLY_$index")
             sources["WORDS_$index"] = "$name — «$words»"
             sources["REPLY_$index"] = reply
+            addRecap(row, sources, index)
+            return true
+        }
+
+        private fun addRecap(row: ObjectNode, sources: MutableMap<String, String>, index: Int) {
+            // The quotation records an intention and its own answer; it never asserts a new outcome.
+            val recap = "${sources.getValue("WORDS_$index")} ${sources.getValue("REPLY_$index")}"
+            if (recap.isPublicLine()) {
+                row.put("recapKey", "RECAP_$index")
+                sources["RECAP_$index"] = recap
+            }
         }
     }
 }

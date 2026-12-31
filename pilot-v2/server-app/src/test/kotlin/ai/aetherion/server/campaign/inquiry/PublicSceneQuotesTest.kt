@@ -72,6 +72,55 @@ internal class PublicSceneQuotesTest {
     }
 
     @Test
+    fun aWholeExchangePreservesTheSpatialRelationEvenWhenTheModelParaphrasesIt() {
+        val data = context()
+        val row = data.at("/continuity/evidence/0") as ObjectNode
+        (row.path("intention") as ObjectNode).put("words", "Рисую второй круг рядом с первым.")
+        (row.path("outcome") as ObjectNode).put("reply", "Два круга лежат рядом. Камень остаётся в первом.")
+        val director = StoryPort { _, request ->
+            val key = trialJson.readTree(request).at("/continuity/evidence/0/recapKey").textValue()
+            trialJson.writeValueAsString(SceneOffer(key, "Круги концентрические.", ""))
+        }
+        val result = WitnessInquiry(director, "Что я сделал и где теперь камень?").question(data.toString())
+        assertEquals(PublicQuote("Рита — «Рисую второй круг рядом с первым.» Два круга лежат рядом. Камень остаётся в первом."), result)
+    }
+
+    @Test
+    fun chronologyOffersOnlyItsOwnConfirmedPublicExchange() {
+        val data = context()
+        data.remove("continuity")
+        val chronology = data.putArray("publicChronology")
+        chronology.addObject().putPOJO("hero", line).putNull("gm")
+        chronology.addObject().putPOJO("hero", line.copy(kind = MoveKind.QUESTION)).putPOJO("gm", outcome)
+        chronology.addObject().putPOJO("hero", line).putPOJO("gm", outcome)
+        val materialized = trialJson.readTree(data.toString()) as ObjectNode
+        val quotes = PublicSceneQuotes.offer(materialized)
+        assertFalse(materialized.at("/publicChronology/0").has("recapKey"))
+        assertFalse(materialized.at("/publicChronology/1").has("recapKey"))
+        val key = materialized.at("/publicChronology/2/recapKey").textValue()
+        assertEquals(PublicQuote("Рита — «$words» $text"), quotes.resolve(SceneOffer(key, "", "")))
+        assertThrows(IllegalArgumentException::class.java) { quotes.resolve(SceneOffer("RECAP_999", "", "")) }
+        assertThrows(IllegalArgumentException::class.java) { quotes.resolve(SceneOffer(key, "", "Новый результат")) }
+    }
+
+    @Test
+    fun oversizedRecapsKeepIndividualSourcesAndDoNotRenumberLaterKeys() {
+        val data = context()
+        val first = data.at("/continuity/evidence/0") as ObjectNode
+        (first.path("outcome") as ObjectNode).put("reply", "а".repeat(PUBLIC_LINE_LIMIT))
+        val second = data.putArray("publicChronology").addObject()
+        second.putObject("hero").put("seat", "p2").put("kind", "FREE").put("words", words)
+        second.putObject("gm").put("kind", "SCENE").put("reply", text)
+        val quotes = PublicSceneQuotes.offer(data)
+        assertFalse(first.has("recapKey"))
+        assertEquals("WORDS_1", first.path("wordsKey").asText())
+        assertEquals("REPLY_1", first.path("replyKey").asText())
+        assertEquals("RECAP_2", second.path("recapKey").asText())
+        assertEquals(PublicQuote("а".repeat(PUBLIC_LINE_LIMIT)), quotes.resolve(SceneOffer("REPLY_1", "", "")))
+        assertEquals(PublicQuote("Рита — «$words» $text"), quotes.resolve(SceneOffer("RECAP_2", "", "")))
+    }
+
+    @Test
     fun privateQuestionsUnconfirmedStatementsAndUnrelatedTextAreNotQuoteSources() {
         val data = context()
         data.remove("continuity")

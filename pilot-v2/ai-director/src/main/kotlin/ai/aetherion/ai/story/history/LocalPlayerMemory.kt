@@ -20,13 +20,23 @@ private const val PRIVATE_QUESTION =
         "Задача жителя и предложенный путь не означают обещания героев. Не выдавай отсутствие записи за отрицание события."
 
 private const val QUOTED_REPLY =
-    "Для вопроса о конкретном разговоре выбери в kind ключ той записи из quoteKeys. " +
+    "Если для вопроса о конкретном разговоре или результате действия достаточно одной записи, выбери её ключ из quoteKeys в kind. " +
         "Кто, кому, где или что предлагал, что говорил герой — его wordsKey. " +
-        "Что ответили или на каких условиях согласились — replyKey той же записи. " +
+        "Что ответили, на каких условиях согласились или что произошло с предметом — replyKey той же записи. " +
         "Оставь reply и development пустыми, стол сам процитирует слова полностью. " +
         "Условие сохраняй, не делай из него отказ или обещание. Для иной темы ключ не выбирай."
 
-private fun quotationGuide(data: JsonNode) = if (data.has("quoteKeys")) "\n" + QUOTED_REPLY + "\n" else ""
+private fun quotationGuide(data: JsonNode): String {
+    if (!data.has("quoteKeys") || data.path("answerOnly").asBoolean() || data.has("articleKeys")) return ""
+    val paired = if (data.path("quoteKeys").any { it.asText().startsWith("RECAP_") }) PAIRED_QUOTE else ""
+    return "\n$QUOTED_REPLY$paired\n"
+}
+
+private const val PAIRED_QUOTE =
+    " Если спрашивают о ходе и результате, выбери recapKey только той записи, " +
+        "которая сама отвечает на весь вопрос. Простого упоминания предмета в конце записи недостаточно. Стол покажет ход и ответ. " +
+        "Укажи этот ключ в kind, reply и development оставь пустыми. " +
+        "Для нескольких ходов или разных частей вопроса выбери ANSWER. Сохрани порядок и приведи точные короткие выдержки."
 
 internal fun initiativeGuide(data: JsonNode) = buildString {
     append(quotationGuide(data))
@@ -47,5 +57,23 @@ internal fun initiativeGuide(data: JsonNode) = buildString {
     if (data.has("continuity") && data.at("/current/kind").asText() == "QUESTION") {
         append("\nЛичные записи скрыты. Не делай вывод, будто никто не помог. Учитывай только подтверждённые поступки.")
         append("\nВ ANSWER заполни reply ответом или уточняющим вопросом. Пиши одной строкой до 60 слов. Пустым оставь только development.")
+    }
+}
+
+/** Keep spatial constraints in free narration and recall, including their bounded repair requests. */
+internal fun spatialContinuityGuide(role: StoryRole, data: JsonNode): String {
+    if (role != StoryRole.GM || data.has("knowledgeMenu") || data.at("/current/words").asText().isBlank()) return ""
+    return when (data.at("/current/kind").asText()) {
+        "FREE" ->
+            "\nСохраняй указанное в current.words взаимное расположение предметов при успешном действии. " +
+                "Сверь число предметов до и после хода. Новый предмет не создаёт копии соседних вещей. " +
+                "Что не перемещали, оставь на месте и в reply, и в development. " +
+                "Если действие невозможно, объясни препятствие, не заменяй действие другим."
+        "QUESTION" ->
+            "\nВосстанови расположение каждого предмета по порядку подтверждённых действий. " +
+                "Сверь слова героя с исходом того же хода. Не объединяй похожие предметы. " +
+                "При противоречии назови отдельно, что хотел герой и что наблюдали. " +
+                "Не додумывай геометрию, расстояния и перемещения. Если точное положение неизвестно, скажи об этом."
+        else -> ""
     }
 }
