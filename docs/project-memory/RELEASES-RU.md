@@ -4,7 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
-| v2.0.0-dev.20.47 | Кандидат. Ответ ГМ до перерыва для того же игрока. | [Парное сравнение](../../pilot-v2/verification/campaign-table-paired-live-RU.md) |
+| v2.0.0-dev.20.47 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.47) на 531af9eb, установлен отдельно. Ответ ГМ до перерыва для того же игрока. | [Парное сравнение](../../pilot-v2/verification/campaign-table-paired-live-RU.md) |
 | v2.0.0-dev.20.46 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.46) на 75d662e9, установлен отдельно. Перерыв за столом и контекст ведущего. | [Проверка записей](../../pilot-v2/verification/check-campaign-table-live-RU.md) |
 | v2.0.0-dev.20.45 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.45) на 25389dc, установлен дома отдельно. Восстановление стабильных героев после боя. | [Срок и подтверждение](../../pilot-v2/docs/adr/ADR-0172-stable-recovery.md) |
 | v2.0.0-dev.20.44 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.44) на b2ad131, установлен дома отдельно. Записи ведущего после длинных заявок. | [Сокращение пересказа](../../pilot-v2/docs/adr/ADR-0171-compact-public-recap.md) |
