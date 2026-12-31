@@ -89,11 +89,14 @@ def check_repeat(p):
     blocked = p.step("CONFIRM")
     assert p.model.calls == calls, "An exact repeat made a new assessment or voice request"
     assert p.view["answer"]["kind"] == "ASK" and p.view["battle"]["canAct"]
+    notice = copy.deepcopy(p.view["answer"])
+    assert all(part in notice["reply"] for part in ("другой подход", "24 часа", "Действие сохранено"))
     assert not p.view.get("parley") and not p.view.get("parleyMind")
     p.checkpoint(blocked)
     p.resume(blocked)
     after = state(p)
     assert p.model.calls == calls, "Replay called the provider"
+    assert p.view.get("answer") == notice, "Repeat guidance changed after a fresh JVM"
     for key in ("actors", "battle", "minute"):
         assert before[key] == after[key], f"Blocked argument changed {key}"
     assert after["parleys"]["attempts"] == before["parleys"]["attempts"]
