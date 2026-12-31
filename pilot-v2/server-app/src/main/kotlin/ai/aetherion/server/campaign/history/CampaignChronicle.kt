@@ -115,6 +115,8 @@ internal object CampaignChronicle {
         // Intermediate builds wrote an explicit null for inactive Hero clocks. Only accept that exact variant.
         val nullableClocks = expected.map { it.withNullableHeroClock() }
         if (event.objects == nullableClocks || event.objects == canonicalObjects(nullableClocks)) return true
+        // Every journey has explicit carry, including zero; its evidence cannot use a scalar clock.
+        if (current.journey != null) return false
         // Before Flyway V6 the sole scalar image was the decimal world minute. Match its exact value and identity.
         val legacy = expected.map { if (it.key == "clock:world") it.copy(state = current.minute.toString()) else it }
         return event.objects == legacy || event.objects == canonicalObjects(legacy)

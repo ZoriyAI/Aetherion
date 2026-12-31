@@ -1,9 +1,13 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.Feet
 import ai.aetherion.rules.Condition
+import ai.aetherion.rules.TravelPace
 
 internal const val FIRST_PLACE = "place:opening"
-internal const val FEET_PER_MINUTE = 300
+
+/** Architect distance granularity in feet; speed belongs exclusively to [TravelPace]. */
+internal const val DISTANCE_STEP_FEET = 300
 internal val districtKey = Regex("place:[a-f0-9]{32}")
 
 /** The active scene lives in Evening and SceneResidents. Only places left behind are stored here. */
@@ -14,10 +18,11 @@ internal data class District(val place: String, val person: String, val need: St
     fun resident(key: ResidentKey): String = if (key == ResidentKey.OPENING) person else people.neighbours[key.ordinal - 1].person
 }
 
+/** Undirected adjacent-place edge measured on the Architect grid, independent of the party's pace. */
 @JvmRecord
 internal data class Footpath(val from: String, val to: String, val feet: Int) {
     init {
-        require(from != to && feet in FEET_PER_MINUTE..3000 && feet % FEET_PER_MINUTE == 0)
+        require(from != to && feet in DISTANCE_STEP_FEET..3000 && feet % DISTANCE_STEP_FEET == 0)
     }
 
     fun other(id: String): String? = when (id) {
@@ -27,6 +32,7 @@ internal data class Footpath(val from: String, val to: String, val feet: Int) {
     }
 }
 
+/** Immutable route and explicit [TravelPace] offered to every seat; only the agreement prefix may change. */
 @JvmRecord
 internal data class WalkChoice(
     val request: HeroLine,
@@ -34,11 +40,16 @@ internal data class WalkChoice(
     val path: Footpath,
     val draft: District?,
     val agreed: List<String>,
-)
+    val pace: TravelPace,
+) {
+    /** Delegate duration in seconds to the SRD 5.2.1 rule owner, never the distance grid. */
+    fun durationSeconds(): Int = pace.durationSeconds(Feet(path.feet))
+}
 
 @JvmRecord
 internal data class DirectAid(val operation: String, val revision: Long, val position: Int, val place: String, val recipient: ResidentKey)
 
+/** Place memory and explicit unspent subminute travel time; [secondsCarry] changes only on unanimous arrival. */
 @JvmRecord
 internal data class CampaignJourney(
     val current: String = FIRST_PLACE,
@@ -48,7 +59,12 @@ internal data class CampaignJourney(
     val helping: ResidentKey? = null,
     val deeds: List<DirectAid> = emptyList(),
     val shops: Map<String, String> = emptyMap(),
+    val secondsCarry: Int = 0,
 ) {
+    init {
+        require(secondsCarry in setOf(0, 15, 30, 45))
+    }
+
     fun awaitingDecision() = walk != null || helping != null
 
     fun exits() = paths.mapNotNull { it.other(current) }.associateWith { away.getValue(it).place }

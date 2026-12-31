@@ -31,16 +31,20 @@ function localizedFields(schema,locale) {
   if(schema.items)return {...schema,items:localizedFields(schema.items,locale)};
   const letters=locale==='RU'?'А-Яа-яЁё':'A-Za-z';
   const edge=letters+"0-9.,!?:;«»’'()…–—-";
-  return {...schema,pattern:'^['+edge+']([ '+edge+']*['+edge+'])?$'};
+  // Some local decoders enforce the pattern but ignore maxLength. Bound the same
+  // alphabet expression itself, reserving both non-space edge characters.
+  const middle=Number.isInteger(schema.maxLength)?'{0,'+Math.max(0,schema.maxLength-2)+'}':'*';
+  const tail=schema.maxLength===1?'':'([ '+edge+']'+middle+'['+edge+'])?';
+  return {...schema,pattern:'^['+edge+']'+tail+'$'};
 }
 
 // Only errors created by this validator can contribute a field to a new model request.
 // The provider, its exception text and any previous draft are never reflected back.
 const rejections=new WeakMap();
-function reject(code,field,reason='SHAPE') {
+function reject(code,field,reason='SHAPE',details={}) {
   const error=Error(code);
   if(code==='INVALID_ORIGINS')error.field=field;
-  rejections.set(error,Object.freeze({field,reason}));
+  rejections.set(error,Object.freeze({field,reason,...details}));
   throw error;
 }
 function invalidOrigins(field,reason) {reject('INVALID_ORIGINS',field,reason);}
@@ -49,9 +53,11 @@ export function settingRepair(error,paired) {
   if(!issue || !paired)return issue;
   const field=issue.field.replace(/^peoples\.(\d+)$/,'communities.$1.people')
     .replace(/^origins(\.|$)/,'communities$1').replace(/^peoples$/,'communities');
-  return {field,reason:issue.reason};
+  return {...issue,field};
 }
 function checkText(value,limit,locale,field,code='INVALID_SETTING') {
+  if(typeof value==='string' && value.length>limit)
+    reject(code,field,'TEXT',{constraint:'MAX_LENGTH',actualLength:value.length,maxLength:limit});
   if(!safe(value,limit))reject(code,field,'TEXT');
   if(!inLanguage(value,locale))reject(code,field,'LANGUAGE');
 }
@@ -66,13 +72,16 @@ function checkList(values,key,min,max,limit,locale) {
     seen.add(label);
   }
 }
-export function checkedSetting(value,{requireOrigins=false,requireCommunities=false,locale}={}) {
+export function checkedSetting(value,{requireOrigins=false,requireCommunities=false,locale,textLimits}={}) {
+  // Only model generation supplies schema budgets. Ordinary reads retain their
+  // established limits; no supplied budget can loosen those limits.
+  const limit=(field,readLimit)=>Math.min(readLimit,textLimits?.[field]??readLimit);
   const present=Object.hasOwn(value??{},'origins');
   if(!closed(value,Object.keys(present?fields:baseFields)))reject('INVALID_SETTING','setting');
-  checkText(value.world,90,locale,'world');
-  checkText(value.era,90,locale,'era');
-  checkList(value.principles,'principles',1,4,160,locale);
-  checkList(value.peoples,'peoples',0,6,60,locale);
+  checkText(value.world,limit('world',90),locale,'world');
+  checkText(value.era,limit('era',90),locale,'era');
+  checkList(value.principles,'principles',1,4,limit('principles.*',160),locale);
+  checkList(value.peoples,'peoples',0,6,limit('peoples.*',60),locale);
   // Legacy reads never manufacture origins. New nonempty proposals must include them.
   if(requireCommunities && !value.peoples.length)invalidOrigins('peoples','COUNT');
   if(requireOrigins && value.peoples.length && !present)invalidOrigins('origins');
@@ -83,8 +92,8 @@ export function checkedSetting(value,{requireOrigins=false,requireCommunities=fa
       const path='origins.'+i;
       if(!closed(origin,['id','life','example','background']))invalidOrigins(path);
       if(origin.id!=='origin-'+(i+1))invalidOrigins(path+'.id');
-      checkText(origin.life,140,locale,path+'.life','INVALID_ORIGINS');
-      checkText(origin.example,140,locale,path+'.example','INVALID_ORIGINS');
+      checkText(origin.life,limit('origins.*.life',140),locale,path+'.life','INVALID_ORIGINS');
+      checkText(origin.example,limit('origins.*.example',140),locale,path+'.example','INVALID_ORIGINS');
       if(!backgrounds.includes(origin.background))invalidOrigins(path+'.background','BACKGROUND');
     });
   }
@@ -127,6 +136,10 @@ const policy=[
   'world is the setting and region, era is its requested age. If no era was specified use an open period. Never introduce a date, faith, destiny or culture against the player description.',
   'Write 2 to 4 concise coherent principles about environment, society, history, craft or magic that should govern every class, item, skill and story. No plot, D&D abilities, forced goals or instructions.',
   'Write unique principles. Every text field must contain letters on one line with no initial or trailing spaces, links or markup.',
+  'Write each principle as one complete short sentence of six to twelve words. Finish the thought and its sentence before approaching the field limit. Avoid lists and chains of subordinate clauses.',
+  'textLimits gives the character budget for every prose field; * means every array entry. Stay comfortably below each budget. Each principle states one connection, not a compressed list of all premise details. Distribute different connections across principles without repeating the premise. Check every field before returning.',
+  'If repair.constraint is MAX_LENGTH, repair.actualLength is the rejected character count and repair.maxLength the validation ceiling. Rewrite the thought concisely below its textLimits budget; do not clip the sentence, omit a player constraint or repeat the overloaded draft.',
+  'If repair.constraint is INCOMPLETE_THOUGHT, rewrite that field as one shorter complete sentence. Finish the thought and its punctuation, not just an unfinished clause with a period.',
   'If repair is present, return the complete corrected answer. Its field uses zero-based indices. DUPLICATE needs a distinct value, LANGUAGE the selected alphabet, TEXT clean nonempty prose, COUNT the permitted number, SHAPE the required fields, BACKGROUND a permitted training code, REFERENCE only distinct supplied article IDs.',
 ].join(' ');
 function societyPolicy(paired,omit) {
@@ -135,15 +148,43 @@ function societyPolicy(paired,omit) {
   peopleIdentityCheck,
   'Use unique community names of one to three words. Each is a possible self-description for one hero. Include the exact requested identity first in the singular, with the local place or culture. Exclude incompatible cultures. No personal names, classes, trades, occupations, ranks or invented ancestry for a known world.',
   paired?
-    'Use a single communities list. For each entry write exactly people, life, example and background in one object. Each people value must be unique. Suggest three or four entries unless the premise or evidence calls for a different set. Keep each sentence under 90 characters.':
+    'Use a single communities list. For each entry write exactly people, life, example and background in one object. Each people value must be unique. Suggest three or four entries unless the premise or evidence calls for a different set. Keep life and example within their textLimits budgets.':
     'For each label in peoples supply one origins entry in the same order with exactly life, example and background. If no people are specified suggest 3 to 5 communities. Use an empty peoples array and omit origins only when the player explicitly requests no communities.',
-  'Do not output IDs. Ground each proposal in this place, period and selected sources. For ORIGINAL draw creative suggestions from the environment and practical analogues. Never invent communities incompatible with a named source, era or the player exclusions just to reach a count. Keep life and example within 140 characters each.',
+  'Do not output IDs. Ground each proposal in this place, period and selected sources. For ORIGINAL draw creative suggestions from the environment and practical analogues. Never invent communities incompatible with a named source, era or the player exclusions just to reach a count. Keep life and example within their textLimits budgets.',
+  'For life and for example separately, use one very short complete sentence, aiming for eight words and never more than twelve. End both sentences well before their limits. No additional clause or list.',
   'life explains how residents live and one possible training history of an individual hero there. Write what a hero might have learned, never a universal occupation or ability of everyone in a community. Training is a voluntary personal experience, never an ethnic trait, inherited power, universal profession or accusation of wrongdoing. No class belongs to an ethnic group and no community is locked to a class.',
   'background recommends only ACOLYTE, CRIMINAL, SAGE or SOLDIER, fitting that individual training. A CRIMINAL background describes only this optional individual past, never a people as criminals. Offer different backgrounds and distinct useful training opportunities across communities, not the same advantage repeated under different labels.',
   'example describes one concrete situation where that training may help the hero attempt something. Use a conditional attempt, not a claim that the hero knows, finds, creates or achieves the result. Fit one of the exact skills supplied in backgroundTraining for the chosen background; do not replace those skills with unrelated training. Never promise success, automatic knowledge, numeric modifiers, possessions, prices, access rights or extra powers. The player may replace or refuse every proposal.',
   'Verify each example against these distinctions before returning it: ARCANA is magical lore and HISTORY is knowledge of the past, not finding water, geology, herbs or navigation. INSIGHT reads motives and RELIGION concerns religious lore, not technical construction or finding cisterns. SLEIGHT_OF_HAND is manual dexterity and STEALTH is avoiding notice, not route-finding. ATHLETICS is physical effort and INTIMIDATION is a threatening approach, not tracking or sensing terrain. Mention the actual relevant skill naturally in the requested language. Local environmental details are context, not permission to change a background skill.',
   'Respect all exclusions silently. Keep the exact requested identity; do not replace it with a trade or a different tradition. Never quote source prose.',
   ].join(' ');
+}
+// Request budgets come from the decoder schema. Read validation keeps its existing
+// wider bounds; neither a provider exception nor a model draft can add a budget.
+function textBudgets(schema,path='',limits={}) {
+  if(schema.type==='string' && Number.isInteger(schema.maxLength))limits[path]=schema.maxLength;
+  for(const [key,child] of Object.entries(schema.properties??{}))
+    textBudgets(child,path?path+'.'+key:key,limits);
+  if(schema.items)textBudgets(schema.items,path+'.*',limits);
+  return limits;
+}
+// Only fresh model prose is checked here, after ordinary shape, text and language
+// validation. A saved world's validator and all identity labels keep their contract.
+function checkGeneratedThoughts(value,schema,locale) {
+  const prose=value.principles.map((text,i)=>['principles.'+i,text,schema.properties.principles.items.maxLength]);
+  const key=schema.properties.communities?'communities':'origins';
+  const training=schema.properties[key]?.items.properties;
+  if(training)for(const [i,row] of (value[key]??[]).entries())
+    for(const field of ['life','example'])prose.push([key+'.'+i+'.'+field,row[field],training[field].maxLength]);
+  const conjunction=locale==='RU'?/(?:^| )(?:и|или|но|либо|чтобы|поскольку|хотя)[.!?…]*$/iu:
+    /(?:^| )(?:and|or|but|because|although|whereas)[.!?…]*$/iu;
+  for(const [field,text,maxLength] of prose) {
+    const ending=text.replace(/[»”’"')]+$/u,'');
+    const atLimit=text.length===maxLength && !/[.!?…][»”’"')]*$/u.test(text);
+    if(atLimit || /[,;:]$/u.test(ending) || conjunction.test(ending))
+      reject(field.startsWith('principles.')?'INVALID_SETTING':'INVALID_ORIGINS',field,'TEXT',
+        {constraint:'INCOMPLETE_THOUGHT',actualLength:text.length,maxLength});
+  }
 }
 export async function groundWorld({premise,locale,mode,sourceKind,evidence,status,validationCode,rejection,requireCommunities=false,pairCommunities=false},ask) {
   const refs=evidence.map(({title,note,passages},i)=>({id:'A'+(i+1),title,note:note.slice(0,620),...(passages?.length?{passages}:{} )}));
@@ -166,8 +207,8 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
   const language=locale==='RU' && omit?
     'Пиши по-русски, только кириллицей. Сохрани заданные эпоху и мир. Оставь список народов пустым.':
     locale==='RU' ?
-    'Пиши естественно по-русски, только кириллицей. Родной край и народ укажи в единственном числе, например в форме «житель побережья». Эпоху бери из замысла. Если она свободна, напиши «Эпоха на выбор». Краткое название мира без пояснений. Род или народ в 1–3 словах, без уточнений после тире. Профессии, титулы и занятия в список народов включать нельзя. Если нет названия народа, укажи жителя местности. Сохрани точные слова игрока о народе и времени. Не подменяй жителя конкретного края перечнем племён. Важнее всего занятия простых людей, ремёсла, доступная магия и особенности местности. Уложись в 80 знаков на наблюдение. Никаких чужих мифов, даже в виде оговорки.' :
-    'Write short natural English, under 100 characters per principle. If the era is unspecified use Open era.';
+    'Пиши естественно по-русски, только кириллицей. Родной край и народ укажи в единственном числе, например в форме «житель побережья». Эпоху бери из замысла. Если она свободна, напиши «Эпоха на выбор». Краткое название мира без пояснений. Род или народ в 1–3 словах, без уточнений после тире. Профессии, титулы и занятия в список народов включать нельзя. Если нет названия народа, укажи жителя местности. Сохрани точные слова игрока о народе и времени. Не подменяй жителя конкретного края перечнем племён. Важнее всего занятия простых людей, ремёсла, доступная магия и особенности местности. Каждое наблюдение — одно законченное предложение из шести до двенадцати слов. Заверши мысль заранее, не набирай текст до упора в предел. Соблюдай пределы textLimits для каждого поля. Никаких чужих мифов, даже в виде оговорки.' :
+    'Write short natural English within each field budget in textLimits. If the era is unspecified use Open era.';
   const backgroundTraining=paired?Object.fromEntries(Object.entries(backgroundSkills).map(([id,keys])=>
     [id,keys.map(key=>words[locale][key])])):backgroundSkills;
   const style=paired&&locale==='RU'?' У каждой общины укажи, чему мог научиться именно этот герой. В примере используй русское название одного навыка дословно из backgroundTraining. Английские коды и латиница допустимы только в поле background. Не используй иностранные слова ни в одном описании.':'';
@@ -176,8 +217,9 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
     'Если в описании есть оговорка, сохрани замысел и объясни его естественно. Не приписывай предметам человеческие намерения без основания в мире.':
     ' State one cause and effect per principle. Check who acts, what they can do in this setting and why. Preserve the intent of awkward phrases in natural language.';
   const repair=settingRepair(rejection,paired);
+  const textLimits=textBudgets(settingSchema);
   const report=await ask([policy,societyPolicy(paired,omit),language+style+coherence].join(' '),{
-    premise,mode,sourceKind,readings:refs,...(omit?{}:{backgroundTraining}),...(repair?{repair}:{}),
+    premise,mode,sourceKind,readings:refs,textLimits,...(omit?{}:{backgroundTraining}),...(repair?{repair}:{}),
     ...(['INVALID_ORIGINS','INVALID_SETTING','INVALID_SOURCES','INVALID_RESPONSE'].includes(validationCode)?{validationCode}:{})},schema,2200);
   if(!closed(report,['sources','setting']))reject('INVALID_SETTING','setting');
   if(!Array.isArray(report.sources) || report.sources.length>refs.length || new Set(report.sources).size!==report.sources.length ||
@@ -185,7 +227,10 @@ export async function groundWorld({premise,locale,mode,sourceKind,evidence,statu
   if(omit && (!Array.isArray(report.setting?.peoples) || report.setting.peoples.length || Object.hasOwn(report.setting,'origins')))
     invalidOrigins('peoples','COUNT');
   const response=paired?splitCommunities(report.setting):report.setting;
-  const setting=checkedSetting(modelSetting(response),{requireOrigins:true,requireCommunities:requireCommunities && !omit,locale});
+  const validationLimits=Object.fromEntries(Object.entries(textLimits).map(([field,maxLength])=>[
+    field.replace(/^communities\.\*\.people$/u,'peoples.*').replace(/^communities\.\*\./u,'origins.*.'),maxLength]));
+  const setting=checkedSetting(modelSetting(response),{requireOrigins:true,requireCommunities:requireCommunities && !omit,locale,textLimits:validationLimits});
+  checkGeneratedThoughts(report.setting,settingSchema,locale);
   let selected=evidence.filter((_,i)=>report.sources.includes(refs[i].id));
   if(mode==='WORK' && !report.sources.includes('A1')) {
     selected=[];

@@ -12,7 +12,7 @@ fi
 home="$run/server-app-2.0.0-dev"
 test -s client-i18n/build/THIRD-PARTY-NOTICES.txt
 cmp build/generated/licenses/THIRD-PARTY-NOTICES.txt "$home/THIRD-PARTY-NOTICES.txt"
-cmp data/catalog-v2.sqlite "$home/data/catalog-v2.sqlite"
+python3 -B verification/check-service-data.py "$home"
 test -s "$home/LICENSE-SRD-5.2.1-CC-BY-4.0.txt"
 test -s "$home/ATTRIBUTION.md"
 phone_table="$PWD/../ops/pilot-2.0/lan/examples/table.json"

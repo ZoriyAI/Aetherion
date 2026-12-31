@@ -139,7 +139,13 @@ def walk(table, ask, record, replay):
     starter = table.view["seat"]
     assert route["kind"] == "WALK" and route["starter"] == starter
     assert route["from"] == table.view["world"]["place"] and route["to"] != route["from"]
-    assert 1 <= route["minutes"] <= 10 and route["feet"] == route["minutes"] * 300
+    assert route.get("pace") in ("SLOW", "NORMAL", "FAST")
+    assert type(route.get("feet")) is int and route["feet"] > 0
+    assert type(route.get("minutes")) is int and route["minutes"] >= 0
+    assert type(route.get("seconds")) is int and 0 <= route["seconds"] < 60
+    # Kotlin owns speed and distance. Audit settlement from the duration shown to every voter.
+    duration = route["minutes"] * 60 + route["seconds"]
+    assert duration > 0
     order = [starter] + [h["seat"] for h in table.view["company"]["heroes"] if h["seat"] != starter]
     for index, seat in enumerate(order):
         state = project(table.view, seat)
@@ -164,7 +170,11 @@ def walk(table, ask, record, replay):
             break
     arrived = choice == "CONFIRM"
     assert not table.view.get("activity") and not table.view.get("pending")
-    assert table.view["minute"] == start + (route["minutes"] if arrived else 0)
+    # The spoken table starts at CREATE. No clock remainder is sent to a player during handoff.
+    previous = getattr(table, "travel_seconds", 0)
+    elapsed, carry = divmod(previous + (duration if arrived else 0), 60)
+    assert table.view["minute"] == start + elapsed
+    table.travel_seconds = carry
     assert table.view["world"]["place"] == route["to" if arrived else "from"]
     record(travelled=arrived, minutes=table.view["minute"]-start, revision=table.view["revision"])
     return command

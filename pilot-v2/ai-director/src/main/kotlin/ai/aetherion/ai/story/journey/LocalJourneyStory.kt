@@ -47,8 +47,7 @@ internal object LocalJourneyStory {
             append(StoryRole.ACTIVITY.task)
             if (keys.any { it == "DUEL" || it.startsWith("DUEL_") }) appendLine(DUEL)
             if (keys.any { it.startsWith("BUY_") }) appendLine(PURCHASE)
-            if ("WALK" in keys) appendLine(WALK)
-            if ("RETURN" in keys) appendLine(RETURN)
+            append(LocalWalkActivity.guide(keys))
             if (keys.any { it.startsWith("AID_") }) appendLine(AID)
             append(LocalServiceStory.hiringInstruction(keys))
             append(conversationGuide(keys))
@@ -67,7 +66,7 @@ internal object LocalJourneyStory {
 
     val PASSAGE_FIELDS = listOf("place", "person", "need", "opening", "secondPerson", "secondNeed", "thirdPerson", "thirdNeed", "feet")
     val PASSAGE_FEET = (300..3000 step 300).map(Int::toString)
-    val JOURNEY_ACTIVITIES = setOf("WALK", "RETURN", "AID_OPENING", "AID_SECOND", "AID_THIRD")
+    val JOURNEY_ACTIVITIES = setOf("AID_OPENING", "AID_SECOND", "AID_THIRD") + LocalWalkActivity.entries.map { it.name }
     val MEMORY_TOPICS = setOf("MY_AID", "MY_AID_AND_PURCHASES", "ASK_OPENING", "ASK_SECOND", "ASK_THIRD")
     val PASSAGE_TASK = """
         Ты ИИ-Архитектор. Предложи новое соседнее населённое место для добровольной общей прогулки.
@@ -84,8 +83,6 @@ internal object LocalJourneyStory {
     """.trimIndent()
     private const val DUEL = "DUEL или DUEL_* — начать бой с person либо целью из targets. Защита, пощада и показ оружия не нападение."
     private const val PURCHASE = "BUY_* — купить оружие из vendors. В reply ключ items продавца. Нет товара или неясно у кого купить — ASK."
-    private const val WALK = "WALK — общая прогулка в новое соседнее место. Риск, скрытность, дальний путь либо разделение — ASK."
-    private const val RETURN = "RETURN — вернуться к известным соседям. В reply точный ключ paths. Риск или неясность — ASK."
     private val AID = """
         AID_* — герой прямо выполняет безопасную бытовую помощь для person из beneficiaries по need, без награды.
         Предложение и условие — NONE. Боевой Help, магия или риск не AID. Получатель неоднозначен — ASK.

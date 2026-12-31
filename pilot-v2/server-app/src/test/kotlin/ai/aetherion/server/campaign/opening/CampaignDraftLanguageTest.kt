@@ -107,7 +107,7 @@ internal class CampaignDraftLanguageTest {
             it.remove("side")
         }
             .put("secondPerson", "").put("secondNeed", "")
-            .put("thirdPerson", "").put("thirdNeed", "").put("feet", FEET_PER_MINUTE.toString())
+            .put("thirdPerson", "").put("thirdNeed", "").put("feet", DISTANCE_STEP_FEET.toString())
         assertEquals("Найти карту", parseDistrict(group, previous, draft.toString()).district.need)
         for (field in listOf("need", "opening", "secondNeed", "thirdNeed")) {
             val invalid = draft.deepCopy().put(field, "Найти свой último самовар")

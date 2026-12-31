@@ -536,20 +536,39 @@ for (const locale of ['RU','EN']) {
 
 for (const locale of ['RU','EN']) {
   test(`${locale} WALK personal vote after reveal needs no pending, names route/time and offers genuine refusal`,()=>{
-    const activity={kind:'WALK',from:'Place',to:'Orchard',feet:900,minutes:3,starter:'p1',returning:false};
+    const activity={kind:'WALK',from:'Place',to:'Orchard',feet:300,pace:'FAST',minutes:0,seconds:45,starter:'p1',returning:false};
     const view={...groupView(),seat:'p2',activity,pending:null,battle:{...battle,person:'Person',ended:true,reaction:true,outcome:'TRUCE',legal:['ACCEPT']}};
     assert.equal(validateCampaignView(view),view);
     const ctx=context(view,locale);ctx.draw();const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
-    for(const text of ['Place','Orchard','900','3','Hero',words[locale].walkConsent,words[locale].walkHelp])assert.ok(content.textContent.includes(text),text);
+    for(const text of ['Place','Orchard','300','0:45','Hero',words[locale].walkPaceFAST,words[locale].walkEffectFAST,words[locale].walkScope,words[locale].walkConsent,words[locale].walkHelp])assert.ok(content.textContent.includes(text),text);
     assert.equal(byName(content,'words'),undefined);assert.equal(byName(content,'next'),undefined);assert.equal(byName(content,'speed'),undefined);assert.equal(byName(content,'strength'),undefined);
     assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[locale].declineWalk,words[locale].confirmWalk]);
     button(actions,words[locale].confirmWalk).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CONFIRM',input:{}});
     button(actions,words[locale].declineWalk).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'CANCEL',input:{}});
     ctx.state.locale=locale==='RU'?'EN':'RU';ctx.draw();assert.ok(content.textContent.includes(words[ctx.state.locale].walkConsent));
     ctx.client.view={phase:'HANDOFF',revision:5,seat:'p1'};ctx.draw();
-    for(const text of ['Orchard','900','Hero',words[locale].walkConsent])assert.equal(content.textContent.includes(text),false);
+    for(const text of ['Orchard','0:45','Hero',words[locale].walkConsent])assert.equal(content.textContent.includes(text),false);
     assert.deepEqual(buttons(actions).map(node=>node.textContent),[words[ctx.state.locale].reveal]);
     button(actions,words[ctx.state.locale].reveal).onclick();assert.deepEqual(ctx.sent.pop(),{verb:'REVEAL',input:{}});
+  });
+  for(const [pace,minutes,seconds] of [['SLOW',1,30],['NORMAL',1,0],['FAST',0,45]])test(`${locale} ${pace} WALK renders the server time and conditional effects for both participants`,()=>{
+    const activity={kind:'WALK',from:'Place',to:'Orchard',feet:300,pace,minutes,seconds,starter:'p1',returning:false};
+    const ctx=context({...groupView(),activity,pending:null},locale);
+    for(const seat of ['p1','p2']){
+      ctx.client.view={...ctx.client.view,seat,revision:seat==='p1'?4:6};ctx.draw();
+      const content=ctx.nodes.get('campaign-sheet'),actions=ctx.nodes.get('campaign-actions');
+      assert.ok(content.textContent.includes(minutes+':'+String(seconds).padStart(2,'0')));
+      for(const key of ['walkDuration','walkPace','walkPace'+pace,'walkEffect'+pace,'walkScope'])assert.ok(content.textContent.includes(words[locale][key]),key);
+      for(const key of ['confirmWalk','declineWalk']){
+        const control=button(actions,words[locale][key]);
+        assert.equal(control.attributes['aria-describedby'],'journey-effect journey-scope journey-help');
+        for(const id of control.attributes['aria-describedby'].split(' '))assert.ok(walk(content).some(node=>node.id===id));
+      }
+      assert.deepEqual(ctx.sent,[]);
+      ctx.client.view={phase:'HANDOFF',revision:5,seat:'p2'};ctx.draw();
+      assert.equal(content.textContent.includes(words[locale]['walkEffect'+pace]),false);
+      ctx.client.view={...groupView(),activity,pending:null};
+    }
   });
   test(`${locale} AID quotes original words and exact recipient, discloses no rewards or resources and never auto-confirms`,()=>{
     const pending={seat:'p1',kind:'FREE',words:'I gather the fallen parcels.'};

@@ -153,7 +153,7 @@ internal fun parseDistrict(group: Company, world: Setting, raw: String): Distric
     draftRequirement(node.fieldNames().asSequence().toSet() - pastFields - ResidentRoles.fields == required, "DISTRICT_FIELDS")
     draftRequirement(node.all { it.isTextual }, "TEXT_REQUIRED")
     val feet = node.remove("feet").textValue()
-    draftRequirement(feet in (FEET_PER_MINUTE..3000 step FEET_PER_MINUTE).map(Int::toString), "INVALID_DISTANCE")
+    draftRequirement(feet in (DISTANCE_STEP_FEET..3000 step DISTANCE_STEP_FEET).map(Int::toString), "INVALID_DISTANCE")
     draftText(node, "place", 120)
     draftText(node, "person", 120)
     draftText(node, "need", 240)

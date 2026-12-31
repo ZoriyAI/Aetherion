@@ -4,7 +4,16 @@
 .campaign {
  --orn-ink:#342218;--orn-muted:#6c4a30;--orn-wax:#782c24;
  --orn-brass:#af8951;--orn-brass-light:#ead2a0;--orn-dark:#25170f;
+ --orn-heading:var(--brass);--orn-fact:var(--ink);--orn-fact-label:var(--brass);
  --orn-paper:#eedbb0;--orn-corner:linear-gradient(135deg,#e4c995 0 10%,#543520 12% 16%,#af8951 18% 24%,transparent 26%);
+}
+/* One foreground authority for the dark desktop book and the phone parchment.
+ * Light inset pages keep ink even inside the dark desktop workspace. */
+@media (max-width:900px),(pointer:coarse) and (max-width:1100px){
+ .campaign{--orn-heading:var(--orn-wax);--orn-fact:#603c24;--orn-fact-label:var(--secondary-page)}
+}
+.campaign :is(.world-book,.world-creation){
+ --orn-heading:var(--orn-wax);--orn-fact:var(--orn-ink);--orn-fact-label:var(--orn-muted)
 }
 /* The fittings are drawn inside the control, never outside its hit area. */
 body.campaign :is(button,.button,[role=button]) {
@@ -81,7 +90,7 @@ body.campaign input[type=radio] {border-radius:50%}
 body.campaign input[type=radio]:checked::before {content:'';width:10px;height:10px;background:#792b23;border-radius:50%;box-shadow:0 1px 2px #481a1466}
 /* An ink rule with a central lozenge is shared by headings and dividers. */
 body.campaign #campaign-sheet :is(h2,h3):not(.handoff-title) {
- color:var(--orn-wax);font-family:Hearth,Georgia,'Times New Roman',serif;font-weight:600;line-height:1.2;
+ color:var(--orn-heading);font-family:Hearth,Georgia,'Times New Roman',serif;font-weight:600;line-height:1.2;
  text-shadow:0 1px 0 #fff3d077;padding-bottom:11px;position:relative;
  background-image:linear-gradient(90deg,transparent,#754d30 8%,#754d3066 42%,transparent 45%,transparent 55%,#754d3066 58%,#754d30 92%,transparent),linear-gradient(45deg,transparent 37%,#805432 39% 59%,transparent 61%);
  background-size:100% 1px,10px 10px;background-position:center bottom,center calc(100% + 4px);background-repeat:no-repeat;
@@ -108,7 +117,8 @@ body.campaign #campaign-sheet a {
  color:#73371e;text-decoration-color:#8d603f;text-decoration-thickness:1px;text-underline-offset:4px;
  font-family:Hearth,Georgia,'Times New Roman',serif;
 }
-body.campaign :is(.fact,.world-terms dt) {color:#603c24}
+body.campaign :is(.fact,.world-terms dt) {color:var(--orn-fact)}
+body.campaign #campaign-sheet .fact strong {color:var(--orn-fact-label)}
 body.campaign blockquote {border-inline-start-color:#915c38;background:linear-gradient(90deg,#bb956321,transparent)}
 body.campaign #campaign-sheet [role=alert] {border-color:var(--orn-wax);background:linear-gradient(90deg,#9e413019,transparent);color:#6b2e23}
 /* Existing rail spacing and clipping remain exclusively in campaign.css. */

@@ -34,6 +34,7 @@ internal class CampaignDiagnostic(private val emit: (String) -> Unit = { System.
         val code = when (val cause = failure.cause) {
             is ProviderFailure -> providerCode(cause.cause)
             is ProposalFailure -> if (cause.cause is JsonProcessingException) "PROPOSAL_JSON" else "PROPOSAL_REJECTED"
+            is TravelClockOverflow -> "TRAVEL_CLOCK_OVERFLOW"
             else -> otherCode(failure)
         }
         runCatching { emit("CAMPAIGN_FAILURE reason=$code lastRole=${lastRole?.name ?: "NONE"}") }

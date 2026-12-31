@@ -37,6 +37,8 @@ body.campaign #campaign-actions button[data-action^=finale-]:is(:active,:focus-v
 }
 .campaign .actions:empty{visibility:hidden}
 .campaign .actions button{flex:1 1 auto;white-space:normal;min-height:48px}
+/* Keep personal journey decisions touch-sized above the later decorative 44px baseline. */
+body.campaign #campaign-actions button[aria-describedby~="journey-help"]{min-height:48px;min-width:44px}
 /* Target and cost share a single touch surface. Let the browser wrap whole words. */
 .campaign .actions button.target-order{
  display:block;flex:1 0 100%;max-width:100%;min-width:0;overflow-wrap:anywhere;text-wrap:balance;

@@ -4,7 +4,10 @@ import ai.aetherion.domain.ObjectVersion
 import ai.aetherion.rules.HeroArmor
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-/** Identities are scoped by the database game. Never join a resident or possession by display name. */
+/**
+ * Identities are scoped by the database game. Never join a resident or possession by display name.
+ * A journey's clock evidence always includes its explicit travel carry, including zero.
+ */
 internal object CampaignObjects {
     fun changes(before: CampaignSessionV2?, state: CampaignSessionV2): List<ObjectVersion> {
         val old = before?.let(::images).orEmpty().associateBy { it.key }
@@ -25,7 +28,7 @@ internal object CampaignObjects {
         }
         val places = state.journey?.away.orEmpty() + (state.here() to state.district())
         places.forEach { (id, site) -> add(image(id, "PLACE", mapOf("name" to site.place, "opening" to site.opening))) }
-        add(image("clock:world", "CLOCK", mapOf("minute" to state.minute)))
+        add(clockImage(state))
         addAll(threads(story))
         places.forEach { (id, site) -> addAll(residents(id, site)) }
         addAll(heroes(state))
@@ -151,4 +154,11 @@ private fun workImages(book: CommissionBook, providers: Map<String, Worker>) = b
             add(image("result:" + order.operation, "WORK_RESULT", receipt, parent = order.key()))
         }
     }
+}
+
+/** Include explicit carry whenever a journey exists; absent travel state does not invent subminute time. */
+private fun clockImage(state: CampaignSessionV2): ObjectVersion {
+    val carry = state.journey?.let { mapOf("secondsCarry" to it.secondsCarry) }.orEmpty()
+    val clock = mapOf("minute" to state.minute) + carry
+    return image("clock:world", "CLOCK", clock)
 }

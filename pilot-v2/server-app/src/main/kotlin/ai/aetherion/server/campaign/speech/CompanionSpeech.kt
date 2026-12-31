@@ -3,16 +3,19 @@ package ai.aetherion.server
 import ai.aetherion.ai.StoryPort
 import com.fasterxml.jackson.databind.JsonNode
 
-/** Explicit direct speech is a declaration by the speaker. The addressee retains their turn. */
+/**
+ * Resolves one explicit party address for speech, mixed actions and replay. The addressee retains
+ * their turn. [CompanionQuotation] admits embedded direct speech; [CompanionIntent] alone decides
+ * whether the whole unresolved declaration contains an independent attempt.
+ */
 internal object CompanionSpeech {
-    private val quotes = mapOf('«' to '»', '“' to '”', '"' to '"')
-    private val marks = quotes.keys + quotes.values
-
+    /** Only an entire quotation bypasses intent classification; an introduction can accompany an action. */
     fun record(state: CampaignSessionV2, line: HeroLine, director: StoryPort, clarification: JsonNode? = null): CampaignSessionV2? {
         val story = state.base.story
         val recipient = addressedHero(story.group, line) ?: return null
         if (otherHeroCalled(story.group, recipient, line) || residentCalled(state, recipient, line)) return null
-        val standaloneQuote = clarification == null && line.words.any { it in marks }
+        val quote = CompanionQuotation.parse(SceneResidents.normalizeName(line.words))
+        val standaloneQuote = clarification == null && quote?.standalone == true
         if (!standaloneQuote && !CompanionIntent.wordsOnly(line, recipient, director, clarification)) return null
         val from = story.group.heroes.single { it.seat == line.seat }.character
         val target = recipient.character
@@ -25,7 +28,7 @@ internal object CompanionSpeech {
         return state.copy(base = state.base.respond(line, director, "", response), remarks = state.remarks.orEmpty() + mark)
     }
 
-    // A mixed request can include an independent action. Never discard it or assume the other hero agreed.
+    /** Ask once on a directed failure; an unresolved original address also bounds a nameless follow-up. */
     fun clarify(group: Company, line: HeroLine, data: JsonNode): Narration? {
         if (data.has("incomingCompanion")) {
             if (data.has("clarification")) return unavailable(group)
@@ -36,7 +39,7 @@ internal object CompanionSpeech {
             }
             return Narration(NarrationKind.ASK, question, "")
         }
-        if (addressedHero(group, line) == null) return null
+        if (addressedHero(group, line) == null && !originalAddressed(group, line, data)) return null
         if (data.has("clarification")) return unavailable(group)
         val question = if (group.worldTerms?.locale == "EN") {
             "Other players decide for themselves. What does your hero do first?"
@@ -44,6 +47,15 @@ internal object CompanionSpeech {
             "Другие игроки решают за себя. Что ваш герой делает первым?"
         }
         return Narration(NarrationKind.ASK, question, "")
+    }
+
+    /** Only this speaker's original FREE declaration can establish an outgoing clarification scope. */
+    private fun originalAddressed(group: Company, line: HeroLine, data: JsonNode): Boolean {
+        val original = data.at("/clarification/original")
+        if (!original.isObject || original.path("seat").textValue() != line.seat) return false
+        if (original.path("kind").textValue() != MoveKind.FREE.name) return false
+        val words = original.path("words").textValue() ?: return false
+        return addressedHero(group, line.copy(words = words)) != null
     }
 
     private fun unavailable(group: Company): Narration {
@@ -58,24 +70,26 @@ internal object CompanionSpeech {
     fun addressedHero(group: Company, line: HeroLine): TrialHero? {
         if (line.kind != MoveKind.FREE || group.heroes.size < 2) return null
         val words = SceneResidents.normalizeName(line.words)
-        val quoted = words.any { it in marks }
-        val speech = if (quoted) singleQuotation(words) ?: return null else words
+        val quoted = CompanionQuotation.containsMarks(words)
+        val speech = if (quoted) CompanionQuotation.parse(words)?.speech ?: return null else words
         return recipient(group, speech, quoted)?.takeUnless { it.seat == line.seat }
     }
 
     /**
      * PLAY may contain both a request and an independent attempt. A mere mention is insufficient.
      * A full stop can separate a dictated answer to a clarification from the rest of the move.
-     * A single quotation is eligible only in clarification context. Restore also uses this structural
+     * A standalone quotation is eligible only in clarification context; an introduced embedded quote
+     * requires normal whole-move intent classification. Restore also uses this structural
      * flag; [CompanionIntent] and the caller retain authority over whether an independent action is pending.
      * Recheck against the immutable party on restore, never against residents encountered later.
      */
     fun actionRecipient(group: Company, line: HeroLine, clarification: Boolean): TrialHero? {
         val target = addressedHero(group, line) ?: return null
         val words = SceneResidents.normalizeName(line.words)
-        val speech = if (words.any { it in marks }) {
-            if (!clarification) return null
-            singleQuotation(words) ?: return null
+        val speech = if (CompanionQuotation.containsMarks(words)) {
+            val quote = CompanionQuotation.parse(words) ?: return null
+            if (!clarification && quote.standalone) return null
+            quote.speech
         } else {
             words
         }
@@ -95,7 +109,8 @@ internal object CompanionSpeech {
 
     private fun otherHeroCalled(group: Company, target: TrialHero, line: HeroLine): Boolean {
         val words = SceneResidents.normalizeName(line.words)
-        return words.none { it in marks } && group.heroes.any { it != target && addresses(words, it.character, quoted = true) }
+        val outside = if (CompanionQuotation.containsMarks(words)) CompanionQuotation.parse(words)?.outside ?: return true else words
+        return group.heroes.any { it != target && addresses(outside, it.character, quoted = true) }
     }
 
     private fun residentCalled(game: CampaignSessionV2, target: TrialHero, line: HeroLine) =
@@ -106,10 +121,11 @@ internal object CompanionSpeech {
 
     private fun nameConflict(person: String, recipient: TrialHero, line: HeroLine): Boolean {
         val words = SceneResidents.normalizeName(line.words)
-        val quoted = words.any { it in marks }
-        val speech = if (quoted) singleQuotation(words) ?: return true else words
+        val quoted = CompanionQuotation.containsMarks(words)
+        val quote = if (quoted) CompanionQuotation.parse(words) ?: return true else null
+        val speech = quote?.speech ?: words
         if (same(person, recipient.character) || addresses(speech, person, quoted)) return true
-        return !quoted && addresses(speech, person, quoted = true)
+        return addresses(quote?.outside ?: words, person, quoted = true)
     }
 
     private fun addresses(speech: String, character: String, quoted: Boolean): Boolean {
@@ -122,11 +138,6 @@ internal object CompanionSpeech {
         val vocative = Regex("""(?:,\s*|[.!?…]\s+)$name\s*(?:[,!?:…—–]|$)""", RegexOption.IGNORE_CASE)
         if (quoted) return vocative.containsMatchIn(speech)
         return Regex("""[.!?…]\s+$name\s*[,!?:…—–]\s*\S""", RegexOption.IGNORE_CASE).containsMatchIn(speech)
-    }
-
-    private fun singleQuotation(words: String): String? {
-        if (words.length < 3 || quotes[words.first()] != words.last()) return null
-        return words.substring(1, words.lastIndex).trim().takeIf { text -> text.none { it in marks } }
     }
 
     private fun same(left: String, right: String) =

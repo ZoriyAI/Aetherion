@@ -192,7 +192,7 @@ class SpeechTests(unittest.TestCase):
 
 class TravelTest(unittest.TestCase):
     def setUp(self):
-        self.route = dict(kind="WALK", starter="p2", **{"from": "Мост"}, to="Пруд", feet=600, minutes=2)
+        self.route = dict(kind="WALK", starter="p2", **{"from": "Мост"}, to="Пруд", feet=600, minutes=2, seconds=0, pace='NORMAL')
         self.company = dict(worldTerms=dict(portraits={"FIGHTER": "Страж"}),
                             heroes=[dict(seat=s, basis="FIGHTER") for s in ("p1", "p2")])
         self.start = dict(phase="PLAY", revision=4, minute=10, world=dict(place="Мост"), company=self.company)
@@ -234,6 +234,36 @@ class TravelTest(unittest.TestCase):
                 self.assertEqual(table.choices, ["p2", "p1"])
                 self.assertEqual(table.calls, ["CONFIRM", "REVEAL", answer, "REVEAL"])
                 self.assertEqual(table.trace[-1]["minutes"], minutes)
+
+    def test_fractional_legs_settle_once_and_cancel_retains_previous_seconds(self):
+        for choice, previous, expected, elapsed in [
+            ("CONFIRM", 0, 45, 0), ("CONFIRM", 45, 30, 1), ("CANCEL", 45, 45, 0),
+        ]:
+            with self.subTest(choice=choice, carry=previous):
+                table = TravelTest()
+                table.setUp()
+                table.travel_seconds = previous
+                table.route.update(feet=300, pace="FAST", minutes=0, seconds=45)
+                destination = "Пруд" if choice == "CONFIRM" else "Мост"
+                table.run_votes({"p2": "CONFIRM", "p1": choice}, [
+                    table.hidden("p1", 5), table.offered, table.hidden("p2", 7),
+                    dict(table.start, revision=8, seat="p2", minute=10+elapsed, world=dict(place=destination))])
+                self.assertEqual(table.travel_seconds, expected)
+                self.assertEqual(table.trace[-1]["minutes"], elapsed)
+
+    def test_missing_pace_and_malformed_durations_are_rejected_before_voting(self):
+        for invalid in [dict(pace="RUN"), dict(seconds=60), dict(minutes=-1),
+                        dict(minutes=0, seconds=0), dict(minutes=True), dict(seconds=False)]:
+            table = TravelTest()
+            table.setUp()
+            table.route.update(invalid)
+            with self.subTest(invalid=invalid), self.assertRaises(AssertionError):
+                table.run_votes({"p2": "CANCEL"}, [dict(table.start, revision=5, seat="p2")])
+            self.assertFalse(table.calls)
+        self.route.pop("pace")
+        with self.assertRaises(AssertionError):
+            self.run_votes({"p2": "CANCEL"}, [dict(self.start, revision=5, seat="p2")])
+        self.assertFalse(self.calls)
 
     def test_leaky_handoff_changed_offer_or_early_advance_stops_before_second_vote(self):
         for views in ([dict(self.hidden("p1", 5), words="не публиковать")],

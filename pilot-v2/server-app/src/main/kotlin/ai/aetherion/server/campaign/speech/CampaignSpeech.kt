@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.ai.LocalWalkActivity
 import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import ai.aetherion.domain.CampaignId
@@ -15,12 +16,13 @@ internal fun CampaignCommand.line(inBattle: Boolean = false): HeroLine {
     return line
 }
 
+/** Strict ACTIVITY reply; direction-specific payloads follow the typed [LocalWalkActivity] admission. */
 @JvmRecord
 internal data class ActivityOffer(val kind: String, val reply: String) {
     init {
         when {
             kind == "ASK" -> reply.publicLine()
-            kind == "RETURN" -> require(reply == FIRST_PLACE || districtKey.matches(reply))
+            LocalWalkActivity.from(kind)?.returning == true -> require(reply == FIRST_PLACE || districtKey.matches(reply))
             kind.startsWith("BUY_") -> require(reply.startsWith("weapon:"))
             else -> require(reply.isEmpty())
         }
@@ -30,6 +32,7 @@ internal data class ActivityOffer(val kind: String, val reply: String) {
 @JvmRecord
 internal data class SceneOffer(val kind: String, val reply: String, val development: String) : InquiryReply
 
+/** Routes model-selected activities through validated capabilities, including [LocalWalkActivity] pairs. */
 internal class CampaignSpeech(
     private val director: StoryPort,
     recall: EpisodeRecall?,
@@ -118,7 +121,7 @@ internal class CampaignSpeech(
         if (offer.kind == "ASK") return history.clarify(state, offer.reply, clarification)
         modelOutput { require(offer.kind in allowed) }
         if (offer.isService()) return service(state, line, cmd, offer)
-        if (offer.kind in setOf("WALK", "RETURN")) {
+        if (LocalWalkActivity.from(offer.kind) != null) {
             return history.respond(state) ?: modelOutput { walk.propose(state, line, offer, cmd.operation) }
         }
         return proposeActivity(state, line, offer, allowed[offer.kind], selection, context)
@@ -204,11 +207,6 @@ private fun CampaignBattle.activityContext(
             }
         },
     )
-}
-
-private fun CampaignSessionV2.pathChoices(): Map<String, ResidentKey?> = buildMap {
-    put("WALK", null)
-    if (!journey?.exits().isNullOrEmpty()) put("RETURN", null)
 }
 
 private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<String, ResidentKey?>) = buildMap<String, Any> {

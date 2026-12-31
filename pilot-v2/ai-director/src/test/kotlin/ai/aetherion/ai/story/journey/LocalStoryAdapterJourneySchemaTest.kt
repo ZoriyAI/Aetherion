@@ -11,6 +11,26 @@ import java.net.InetSocketAddress
 
 class LocalStoryAdapterJourneySchemaTest : LocalStoryRequestFixture() {
     @Test
+    fun travelPaceBelongsToAnOfferedDirectionAndOnlyToThatDirection() {
+        for (direction in listOf("WALK", "RETURN")) {
+            val offered = listOf(direction, "${direction}_SLOW", "${direction}_FAST")
+            val source = ObjectMapper().createObjectNode()
+            source.put("current", "Can we go back more slowly?")
+            val activities = source.putArray("activities")
+            offered.forEach { activities.add(it) }
+            activities.add("${direction}_TELEPORT")
+            if (direction == "RETURN") source.putObject("paths").put("place:opening", "Vault")
+            val request = capture(StoryRole.ACTIVITY, source.toString())
+            assertEquals(offered + listOf("NONE", "ASK"), schema(request).at("/properties/kind/enum").map { it.asText() })
+            val task = instruction(request)
+            assertTrue(offered.all { it in task })
+            assertTrue("темп" in task && "ASK" in task && "NONE" in task)
+            assertFalse((if (direction == "WALK") "RETURN_FAST" else "WALK_FAST") in task)
+            assertFalse("TELEPORT" in task)
+        }
+    }
+
+    @Test
     fun `local passage has separate closed architect schema and short instruction`() {
         val request =
             capture(
