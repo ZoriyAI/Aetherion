@@ -16,6 +16,8 @@ internal class LocalStoryRequest(role: StoryRole, val data: JsonNode) {
     fun budget(started: Long) = LocalModelBudget(readTimeout, started, separateReadiness = openingRoster)
 
     val temperature = when {
+        // Choosing a public record is evidence retrieval even though the request shares the GM role.
+        role == StoryRole.GM && data.at("/current/kind").asText() == "QUESTION" && data.path("quoteKeys").any() -> 0.0
         openingRoster || role.evidenceOnly || role == StoryRole.ACTIVITY -> 0.0
         role == StoryRole.ARCHITECT &&
             data.has("openingVariation") &&

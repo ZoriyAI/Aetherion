@@ -228,6 +228,7 @@ docs/pilot-2.0/STATUS-dev.20.35-RU.md,"История выпусков, иссл
 docs/pilot-2.0/STATUS-dev.20.36-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.37-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.38-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
+docs/pilot-2.0/STATUS-dev.20.39-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.4-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.5-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
 docs/pilot-2.0/STATUS-dev.20.6-RU.md,"История выпусков, исследования и задания Pilot 2 · документ"
@@ -1187,6 +1188,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalRosterR
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterActivitySchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryAdapterCheckSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryPortsTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/LocalStoryRequestSamplingTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/protocol/StoryMeasurementTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/services/LocalStoryAdapterInfluenceSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/services/LocalStoryAdapterServiceSchemaTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1774,6 +1776,7 @@ pilot-v2/docs/adr/ADR-0163-public-chronicle.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0164-public-quote-spans.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0165-disputed-history-source.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0166-public-observations.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0167-public-outcome-evidence.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2278,6 +2281,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/CampaignInquiry.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PersonalPromiseQuestion.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicObservations.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicOutcomeEvidence.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpans.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotes.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/RemarkQuestion.kt,Сервер кампаний и обработка игровых команд
@@ -2575,6 +2579,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignPresentSoundQuestionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicObservationEvidenceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicObservationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteFallbackTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
