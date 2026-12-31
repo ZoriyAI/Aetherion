@@ -48,6 +48,7 @@ export function renderCampaign(ctx) {
   if (client.pending) {
     notice(env,'recovery');
     kit.button(actions,'retry',() => ctx.send('RETRY'));
+    speechEdit(env);
     return;
   }
   if (!client.loaded) return notice(env,'loading');
@@ -87,7 +88,13 @@ function failure(env) {
   text.setAttribute('role','alert');
   if (client.pending) add(sheet,'p',t('recovery'));
   button(actions,'retry',() => env.send('RETRY'));
-  if (!client.pending) button(actions,'refresh',() => client.resume());
+  if (!client.pending || client.pending.verb==='SPEAK' && client.pending.gameId) button(actions,'refresh',() => client.resume());
+  speechEdit(env);
+}
+function speechEdit({client,button,actions,send,add,sheet,t}) {
+  if (client.pending?.verb!=='SPEAK' || !client.pending.gameId) return;
+  add(sheet,'p',t('speechEditHint'));
+  button(actions,'speechEdit',() => send('CHECK_SPEECH'));
 }
 function handoff({sheet,actions,add,button,t,client,send}) {
   add(sheet,'h2',t('handoff'),'handoff-title');

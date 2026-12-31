@@ -12,6 +12,7 @@ internal class LocalPrivateAnswerTest : LocalStoryRequestFixture() {
         val fields = request.at("/response_format/json_schema/schema/properties")
         assertEquals(listOf("ANSWER"), fields.at("/kind/enum").map { it.asText() })
         assertEquals(listOf(""), fields.at("/development/enum").map { it.asText() })
+        assertTrue("одной строкой" in instruction(request))
         assertTrue("непустой" in instruction(request))
         assertTrue("уточняющий вопрос" in instruction(request))
     }

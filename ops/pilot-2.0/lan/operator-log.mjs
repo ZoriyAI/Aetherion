@@ -101,11 +101,13 @@ export function recallDiagnostics(stderr) {
   return stderr.split(/\r?\n/u).filter(line => degraded.test(line) || reference.test(line));
 }
 
+const narrationReasons = '(?:REPLY_LIMIT|DEVELOPMENT_LIMIT|REPLY_FORMAT|DEVELOPMENT_FORMAT|MIXED_OFFER|HERO_ACTION|REPEATED_EXCHANGE|INVALID_PROPOSAL)';
+
 // Forward only a fixed vocabulary and decimal counts. Arbitrary JVM stderr stays private.
 export function campaignMetrics(stderr) {
   const tool = /^KNOWLEDGE_TOOL role=(?:GM|ARCHITECT) tool=(?:MCP_RULES|MCP_CATALOG|LOCAL_IDEAS|OPEN5E|DND5E_API|NONE|SKIP) status=(?:OK|UNKNOWN|INVALID|SKIPPED|UNAVAILABLE)$/u;
   const sample = /^STORY_METRICS role=(?:GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW) (?:calls=1 transportRetries=0|calls=2 transportRetries=1) ms=[0-9]{1,19} completed=(?:true|false) input=(?:null|[0-9]{1,19}) output=(?:null|[0-9]{1,19})$/;
-  const review = /^NARRATION_REJECT attempt=[12] reason=(?:REPLY_LIMIT|DEVELOPMENT_LIMIT|REPLY_FORMAT|DEVELOPMENT_FORMAT|MIXED_OFFER|HERO_ACTION|REPEATED_EXCHANGE|INVALID_PROPOSAL)$/u;
+  const review = new RegExp(`^NARRATION_REJECT attempt=[12] reason=${narrationReasons}$`,'u');
   return stderr.split(/\r?\n/u).filter(line => sample.test(line) || jevMetric(line) || tool.test(line) || review.test(line));
 }
 
@@ -178,7 +180,7 @@ function recoveryDiagnostic(line) {
 }
 
 export function reportCampaign(stderr, env) {
-  const failure = /^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DICE_REPLAY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$/u;
+  const failure = new RegExp(`^CAMPAIGN_FAILURE reason=(?:PROVIDER_(?:TIMEOUT|CONNECT|RESPONSE|IO|FAILURE)|NARRATION_${narrationReasons}|PROPOSAL_(?:JSON|REJECTED)|INTEGRITY|DICE_REPLAY|DATABASE|IO|UNAVAILABLE|UNEXPECTED) lastRole=(?:NONE|GM|ARCHITECT|ACTIVITY|CHECK|TACTIC|ADVANCEMENT|SERVICE_INTENT|ACCOUNT_REVIEW)$`,'u');
   for (const issue of recallDiagnostics(stderr)) operatorDiagnostic('WARN',issue);
   for (const line of stderr.split(/\r?\n/u)) {
     const recovery = recoveryDiagnostic(line);

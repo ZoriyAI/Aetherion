@@ -46,6 +46,6 @@ internal fun initiativeGuide(data: JsonNode) = buildString {
     }
     if (data.has("continuity") && data.at("/current/kind").asText() == "QUESTION") {
         append("\nЛичные записи скрыты. Не делай вывод, будто никто не помог. Учитывай только подтверждённые поступки.")
-        append("\nВ ANSWER заполни reply ответом или уточняющим вопросом. Пустым оставь только development.")
+        append("\nВ ANSWER заполни reply ответом или уточняющим вопросом. Пиши одной строкой до 60 слов. Пустым оставь только development.")
     }
 }

@@ -166,6 +166,24 @@ export function validateCampaignView(view) {
   validateReferenceCards(view);
   return view;
 }
+// Same ownership and line constraints for a persisted draft and for its receipt.
+export function validSpeechInput({seat,input}) {
+  const line=input?.line;
+  if (!/^p[1-4]$/.test(seat) || !input || typeof input!=='object' || Array.isArray(input)
+    || !line || typeof line!=='object' || Array.isArray(line) || line.seat!==seat ||
+    typeof line.words!=='string' || !line.words.trim() || line.words.length>512 || /[\p{Cc}\p{Cf}]/u.test(line.words) ||
+    !['FREE','QUESTION','FOLLOW','DECLINE'].includes(line.kind)) return false;
+  const branch=['FOLLOW','DECLINE'].includes(line.kind);
+  // Legacy FREE/QUESTION commands omit the nullable thread. Validate without
+  // filling it in: receipt lookup and retry must keep the original wire bytes.
+  const threaded=Object.hasOwn(line,'thread');
+  if (branch ? !['CENTRAL','SIDE'].includes(line.thread) : threaded && line.thread!==null) return false;
+  const localized=Object.hasOwn(input,'promptLocale');
+  return Object.keys(line).sort().join(',')===(threaded?'kind,seat,thread,words':'kind,seat,words')
+    && Object.keys(input).sort().join(',')===(localized?'confirmed,line,promptLocale':'confirmed,line')
+    && (!localized || line.kind==='FREE' && promptLocaleInput('SPEAK',input))
+    && typeof input.confirmed==='boolean' && (line.kind==='QUESTION'||input.confirmed);
+}
 // ADR-0088: this temporary marker belongs only to an exact speech-check read.
 export function speechProjection(input,result) {
   const view = result.view, check = input.checkSpeech;
@@ -176,13 +194,8 @@ export function speechProjection(input,result) {
     || !check || Object.keys(check).sort().join(',') !== 'expected,input,operation,seat,verb'
     || typeof check.operation !== 'string' || !/^[a-f0-9]{32}$/.test(check.operation)
     || !Number.isSafeInteger(check.expected) || check.expected < 0 || !/^p[1-4]$/.test(check.seat) || check.verb !== 'SPEAK'
-    || !check.input || typeof check.input !== 'object' || Array.isArray(check.input)
-    || !promptLocaleInput('SPEAK',check.input) || Object.keys(check.input).sort().join(',')
-      !== (Object.hasOwn(check.input,'promptLocale') ? 'confirmed,line,promptLocale' : 'confirmed,line') || typeof check.input.confirmed !== 'boolean'
-    || check.input.line?.kind !== 'QUESTION' && check.input.confirmed !== true
-    || check.input.line?.seat !== check.seat || view.speechReceived !== true || view.phase !== 'PLAY'
+    || !validSpeechInput(check) || view.speechReceived !== true || view.phase !== 'PLAY'
     || view.seat !== check.seat || view.revision !== check.expected + 1) throw Error('INVALID_RESPONSE');
-  validateLine(check.input.line);
   const {speechReceived,...projection} = view;
   return {view:projection,received:true};
 }

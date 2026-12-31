@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CampaignClient,commandFor,validateRecovery,campaignRequest,validateCampaignView} from '../src/browser/campaign-client.mjs';
+import {validSpeechInput} from '../src/browser/campaign-validation.mjs';
 
 const gameA = 'a'.repeat(32), gameB = 'b'.repeat(32), operation = 'c'.repeat(32);
 const company = {starter:'p1',premise:'City',heroes:[{seat:'p1',character:'One'},{seat:'p2',character:'Two'}]};
@@ -12,6 +13,42 @@ const response = (view,gameId,status = 200) => ({ok:status === 200,status,
 const command = gameId => commandFor(play(5),'SPEAK',
   {line:{seat:'p1',kind:'QUESTION',words:'What is here?'},confirmed:true},null,operation,gameId);
 const speechRead = pending => { const {gameId,...checkSpeech}=pending; return {gameId,checkSpeech}; };
+
+test('speech recovery validates legacy omitted thread without changing original command bytes',()=>{
+  for (const kind of ['FREE','QUESTION','FOLLOW','DECLINE']) {
+    const threads=['FOLLOW','DECLINE'].includes(kind)?['CENTRAL','SIDE']:[undefined,null];
+    for (const thread of threads) for (const confirmed of kind==='QUESTION'?[false,true]:[true]) {
+      const line={words:'  Exact original words.  ',kind,seat:'p1',...(thread===undefined?{}:{thread})};
+      for (const promptLocale of kind==='FREE'?[undefined,'RU','EN']:[undefined]) {
+        const pending={...command(gameA),input:{confirmed,line,...(promptLocale===undefined?{}:{promptLocale})}};
+        const bytes=JSON.stringify(pending);
+        assert.equal(validSpeechInput(pending),true);
+        assert.equal(validateRecovery(pending),pending);
+        assert.equal(JSON.stringify(pending),bytes,'validation neither normalizes text nor inserts nullable fields');
+      }
+    }
+  }
+});
+
+test('optional legacy thread never relaxes speech owner, shape or confirmation constraints',()=>{
+  const pending=command(gameA);
+  for (const patch of [
+    {seat:'p2'}, {seat:undefined}, {input:[]},
+    {input:{...pending.input,extra:true}},
+    {input:{...pending.input,confirmed:null}},
+    {input:{...pending.input,promptLocale:'RU'}},
+    ...[
+      {seat:'p2'}, {seat:undefined}, {extra:true}, {thread:undefined}, {thread:'CENTRAL'},
+      {kind:'FOLLOW'}, {kind:'DECLINE',thread:null}, {kind:'UNKNOWN'},
+      {words:''}, {words:'   '}, {words:'a'.repeat(513)}, {words:'line\nline'}, {words:'hidden\u200btext'}
+    ].map(line=>({input:{...pending.input,line:{...pending.input.line,...line}}})),
+    {input:{confirmed:false,line:{...pending.input.line,kind:'FREE'}}}
+  ]) {
+    const invalid={...pending,...patch};
+    assert.equal(validSpeechInput(invalid),false);
+    assert.throws(()=>validateRecovery(invalid),/INVALID_RECOVERY/);
+  }
+});
 function setup(pending,queue) {
   const values = new Map([['p2campaignOperation',JSON.stringify(pending ?? null)]]);
   const storage = {getItem:key => values.get(key) ?? null,setItem:(key,value) => values.set(key,value)};

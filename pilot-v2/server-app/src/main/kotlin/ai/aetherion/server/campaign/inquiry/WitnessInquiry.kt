@@ -37,14 +37,16 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         val quotes = PublicSceneQuotes.offer(scene)
         val raw = director.propose(StoryRole.GM, scene.toString())
         val first = quotes.resolve(decodeStory(raw, SceneOffer::class.java))
-        if (first !is SceneOffer) return first
-        if (first.kind != "ANSWER" || first.reply.isNotBlank() || first.development.isNotEmpty()) return first
-        // An empty payload is correct for a topic selector, never for an ordinary private answer.
+        if (first !is SceneOffer || first.kind != "ANSWER" || first.development.isNotEmpty()) return first
+        val review = NarrationReview()
+        val issue = review.answerIssue(first, 1) ?: return first
+        // Recompose from the original visible facts. Do not trim, echo the failed draft or reopen source selection.
         val request = trialJson.readTree(context) as ObjectNode
         request.remove(listOf("marketTopics", "memoryTopics", "serviceTopics", "newsTopics"))
         request.put("answerOnly", true)
+        request.put("narrationIssue", issue.name)
         val repair = decodeStory(director.propose(StoryRole.GM, request.toString()), SceneOffer::class.java)
-        require(repair.kind == "ANSWER" && repair.development.isEmpty() && repair.reply.isPublicLine())
+        review.answerIssue(repair, 2)?.let { throw RejectedNarration(it) }
         return repair
     }
 

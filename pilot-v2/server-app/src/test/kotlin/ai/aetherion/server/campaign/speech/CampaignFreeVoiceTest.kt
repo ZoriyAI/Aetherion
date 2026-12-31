@@ -122,7 +122,10 @@ internal class CampaignFreeVoiceTest : CampaignPartyFixture() {
         val before = saved()
         val person = before.base.story.group.heroes.first().character
         repeat(2) { replies += Narration(NarrationKind.SCENE, "Житель молчит.", "$person: «Плачу за всех».") }
-        assertThrows(StorageFailure.Unavailable::class.java) { say("Показываю вывеску.") }
+        val failure = assertThrows(StorageFailure.Unavailable::class.java) { say("Показываю вывеску.") }
+        val rows = mutableListOf<String>()
+        CampaignDiagnostic { rows += it }.unavailable(failure)
+        assertEquals(listOf("CAMPAIGN_FAILURE reason=NARRATION_HERO_ACTION lastRole=NONE"), rows)
         assertEquals(before, saved())
         assertEquals(2, contexts.size)
         val npc = Narration(NarrationKind.SCENE, "Дина говорит: «$person, посмотри сюда».", "Огонь угас.")

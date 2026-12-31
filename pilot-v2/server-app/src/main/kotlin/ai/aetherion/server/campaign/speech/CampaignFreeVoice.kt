@@ -65,11 +65,10 @@ internal object CampaignFreeVoice {
         repetition: CompanionRepetition,
     ): Narration {
         val (result, rejected) = inspection
-        return when {
-            rejected == NarrationIssue.HERO_ACTION -> requireNotNull(CompanionSpeech.clarify(group, line, data))
-            repetition.directed && rejected == NarrationIssue.REPEATED_EXCHANGE -> repetition.unavailable(group)
-            else -> requireNotNull(result)
-        }
+        if (result != null) return result
+        if (rejected == NarrationIssue.HERO_ACTION) CompanionSpeech.clarify(group, line, data)?.let { return it }
+        if (repetition.directed && rejected == NarrationIssue.REPEATED_EXCHANGE) return repetition.unavailable(group)
+        throw RejectedNarration(requireNotNull(rejected))
     }
 
     // Thread choices have a deliberately narrower context and never enter the FREE planner.

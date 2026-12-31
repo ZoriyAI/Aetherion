@@ -68,6 +68,46 @@ internal class EmptyPrivateAnswerTest : LocalAccountsFixture() {
     }
 
     @Test
+    fun invalidProseIsRecomposedWithoutTruncatingOrReplayingIt() {
+        prepare()
+        val before = saved()
+        for (bad in listOf("Ж".repeat(677), "Рыбак\nмолчит", "Улов\u200Bскрыт")) {
+            first = first.copy(reply = bad)
+            val count = requests.size
+            assertEquals(repair.reply, ask(question))
+            assertEquals(count + 2, requests.size)
+            val prompt = trialJson.readTree(requests.last())
+            assertTrue(prompt.path("answerOnly").asBoolean())
+            assertFalse(bad in prompt.toString())
+            assertFalse(secret in requests.last())
+            assertEquals(before.base.story, saved().base.story)
+        }
+    }
+
+    @Test
+    fun twoOversizedAnswersHaveAClosedDiagnosticAndNoEffect() {
+        prepare()
+        val before = saved()
+        first = repair.copy(reply = "Частная строка".repeat(60))
+        repair = first
+        val rows = mutableListOf<String>()
+        val diagnostic = CampaignDiagnostic { rows += it }
+        diagnostic.unavailable(assertThrows(StorageFailure.Unavailable::class.java) { ask(question) })
+        assertEquals(listOf("CAMPAIGN_FAILURE reason=NARRATION_REPLY_LIMIT lastRole=NONE"), rows)
+        assertEquals(2, requests.size)
+        assertEquals(before, saved())
+        assertEquals("REPLY_LIMIT", trialJson.readTree(requests.last()).path("narrationIssue").asText())
+    }
+
+    @Test
+    fun maximumValidAnswerIsKeptVerbatim() {
+        prepare()
+        first = first.copy(reply = "Я".repeat(PUBLIC_LINE_LIMIT))
+        assertEquals(first.reply, ask(question))
+        assertEquals(1, requests.size)
+    }
+
+    @Test
     fun aValidDirectReplyNeedsNoSecondCall() {
         prepare()
         first = repair

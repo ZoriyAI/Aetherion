@@ -17,7 +17,7 @@ import {workInput,workFields} from './campaign-work.mjs';
 import {hireInput,hireFields} from './campaign-hire.mjs';
 import {purchaseInput,purchaseFields,goldInput} from './campaign-purchase.mjs';
 import {gearShape} from './campaign-gear-contract.mjs';
-import {validateCampaignView,spellList,speechProjection,promptLocaleInput,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
+import {validateCampaignView,spellList,speechProjection,validSpeechInput,promptLocaleInput,heroGenderInput,worldLoreInput} from './campaign-validation.mjs';
 export {validateCampaignView} from './campaign-validation.mjs';
 // HTTP and operation recovery only. Kotlin owns every campaign transition.
 export const campaignVerbs = ['CREATE','EDIT','UNDO','REJECT','ACCEPT','SPEAK','PASS','REVEAL','CANCEL','SHEET','ROLL','CONFIRM','REST_SPEND','REST_FINISH','REST_STEP','REST_RESUME','REST_STOP','BATTLE','NPC_STEP','REACT','CONTINUE','GEAR','FINALE','GROWTH','RAGE','EXTEND_RAGE','SECOND_WIND','TACTICAL_MIND','LAY_ON_HANDS','BARDIC_INSPIRATION','BARDIC_DECISION','FONT_OF_INSPIRATION'];
@@ -42,6 +42,7 @@ export function validateRecovery(value) {
     || !heroGenderInput(value.verb,value.input)
     || !worldLoreInput(value.verb,value.input)
     || !fightingStyleInput(value.verb,value.input) || !recklessFeatureInput(value.verb,value.input) || !martialFeatureInput(value.verb,value.input)
+    || value.verb === 'SPEAK' && !validSpeechInput(value)
     || value.verb === 'BATTLE' && !battleInput(value.input)
     || value.verb === 'REACT' && reactionOrder(value.input) === null
     || value.verb === 'GROWTH' && !growthInput(value.input)
@@ -133,6 +134,37 @@ export class CampaignClient {
       if (this.pending !== pending) return true;
     }
     return this.perform(this.pending ?? {});
+  }
+  // ADR-0160: an explicit fresh read may release only an unchanged, unreceived SPEAK.
+  async checkSpeechForEdit() {
+    const pending=this.pending;
+    if (this.busy || pending?.verb!=='SPEAK' || !pending.gameId) return null;
+    const attempt=new CampaignAttempt(this);
+    let acknowledged=null;
+    this.fault=null;
+    try {
+      attempt.start();
+      const snapshot=JSON.stringify(validateRecovery(pending));
+      const {gameId,...checkSpeech}=JSON.parse(snapshot);
+      const result=await campaignResponse({gameId,checkSpeech},this.fetcher,attempt.signal);
+      requireTime(attempt.signal);
+      if (this.pending!==pending || JSON.stringify(pending)!==snapshot) throw Error('SPEECH_CANCELLED');
+      const view=result.view;
+      if (!result.speechReceipt && (result.gameId!==gameId || view?.phase!=='PLAY'
+        || view.seat!==pending.seat || view.revision!==pending.expected
+        || !commandPolicy.allows(view,'SPEAK',pending.input))) throw Error('409');
+      this.adopt(view,result.gameId);
+      this.loaded=true;
+      this.pending=null;
+      this.persist();
+      if (result.speechReceipt) { acknowledged=checkSpeech; return null; }
+      reportCampaignEvent('SPEECH_EDIT');
+      return {...pending.input.line};
+    } catch (error) {
+      this.fault=attempt.failure(error);
+      if (this.fault==='INVALID_RESPONSE') this.loaded=false;
+      return null;
+    } finally { attempt.finish(acknowledged); }
   }
   async perform(body) {
     const attempt=new CampaignAttempt(this);

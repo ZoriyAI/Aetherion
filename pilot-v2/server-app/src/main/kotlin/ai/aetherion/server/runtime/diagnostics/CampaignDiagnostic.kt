@@ -13,6 +13,9 @@ import java.sql.SQLException
 /** Mark a rejected proposal without interpreting an exception message or a player's input. */
 internal class ProposalFailure(cause: Exception) : RuntimeException(cause)
 
+/** A second invalid narration has a closed reason even when detailed attempt metrics are off. */
+internal class RejectedNarration(val issue: NarrationIssue) : IllegalArgumentException()
+
 /** One instance per command, including each frame of a long-lived JVM. No conversation state survives it. */
 internal class CampaignDiagnostic(private val emit: (String) -> Unit = { System.err.println(it) }) {
     private var lastRole: StoryRole? = null
@@ -33,7 +36,11 @@ internal class CampaignDiagnostic(private val emit: (String) -> Unit = { System.
     fun unavailable(failure: Exception) {
         val code = when (val cause = failure.cause) {
             is ProviderFailure -> providerCode(cause.cause)
-            is ProposalFailure -> if (cause.cause is JsonProcessingException) "PROPOSAL_JSON" else "PROPOSAL_REJECTED"
+            is ProposalFailure -> when (val problem = cause.cause) {
+                is RejectedNarration -> "NARRATION_${problem.issue.name}"
+                is JsonProcessingException -> "PROPOSAL_JSON"
+                else -> "PROPOSAL_REJECTED"
+            }
             is TravelClockOverflow -> "TRAVEL_CLOCK_OVERFLOW"
             else -> otherCode(failure)
         }

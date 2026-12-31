@@ -69,6 +69,19 @@ export function startCampaign(document, host = globalThis) {
     if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
+    if (verb === 'CHECK_SPEECH') {
+      const original=state.speech;
+      const line=await client.checkSpeechForEdit();
+      if (line) {
+        const matches=sameLine(line,{seat:client.view?.seat,kind:original.kind??'FREE',
+          words:original.words?.trim(),thread:['FOLLOW','DECLINE'].includes(original.kind)?original.thread:null});
+        state.speech={kind:line.kind,words:matches?original.words:line.words,
+          ...(['FOLLOW','DECLINE'].includes(line.kind)?{thread:line.thread}:{})};
+        state.review=null;
+        draw();
+      }
+      return;
+    }
     if (verb === 'RETRY') {
       const repeated = client.pending?.verb;
       const retried = await (repeated==='SPEAK' ? waitStatus.run(()=>client.retry()) : client.retry());

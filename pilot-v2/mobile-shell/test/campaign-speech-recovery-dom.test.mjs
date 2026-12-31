@@ -589,3 +589,134 @@ for(const locale of ['RU','EN'])test(locale+' readback after a lost PASS acknowl
   assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
   assert.deepEqual(app.state.speech,{});
 });
+
+const editSpeech=app=>button(app.nodes.get('campaign-actions'),words[app.locale].speechEdit).onclick();
+for (const locale of ['RU','EN']) test(locale+' explicit fresh check returns unreceived words to editable draft without resending',async()=>{
+  const app=await setup(play(),locale),original='  '+line.words+'  ';
+  app.queue.push(new Error('offline'));await speak(app,original);
+  const pending=app.values.get('p2campaignOperation');
+  app.queue.push(response(play()));await editSpeech(app);
+  assert.deepEqual(JSON.parse(app.sent.at(-1)),speechRead(pending));
+  assert.equal(app.client.pending,null);assert.equal(app.client.fault,null);
+  assert.equal(draft(app),original);assert.equal(app.state.review,null);
+  assert.equal(app.sent.length,3);assert.equal(storedDraft(app).speech.words,original);
+  const restarted=await setup(play(),locale,app.values);
+  assert.equal(draft(restarted),original);assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+});
+
+test('reload offers an explicit fresh check without restoring pending words before that read',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const pending=app.values.get('p2campaignOperation');
+  const restarted=await setup(play(),'RU',app.values);
+  assert.equal(draft(restarted),undefined);assert.equal(restarted.state.speech.words,undefined);
+  restarted.queue.push(response(play()));await editSpeech(restarted);
+  assert.equal(draft(restarted),line.words);assert.equal(restarted.client.pending,null);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[speechRead(pending),speechRead(pending)]);
+});
+
+for (const kind of ['FREE','QUESTION']) test(kind+' exact receipt from explicit check settles once and never restores accepted text',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app,line.words,kind);
+  const pending=app.values.get('p2campaignOperation');
+  app.queue.push(response(received(play(3))));await editSpeech(app);
+  assert.equal(app.client.pending,null);assert.equal(draft(app),'');assert.equal(storedDraft(app),null);
+  assert.deepEqual(JSON.parse(app.sent.at(-1)),speechRead(pending));
+  assert.equal(app.sent.length,3);assert.equal(button(app.nodes.get('campaign-actions'),words.RU.speechEdit),undefined);
+});
+
+for (const failure of ['503','malformed','seat','revision','handoff','game']) test('explicit edit check retains pending and hides text on '+failure,async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const pending=app.values.get('p2campaignOperation');
+  const view=failure==='seat'?play(3,{seat:'p2'}):failure==='revision'?play(3):failure==='handoff'?{phase:'HANDOFF',revision:3,seat:'p2'}:play();
+  app.queue.push(failure==='503'?response(null,503):failure==='malformed'?response({...play(),speechReceived:false}):failure==='game'?
+    {ok:true,status:200,json:async()=>({status:200,view,gameId:'b'.repeat(32)})}:response(view));
+  await editSpeech(app);
+  assert.equal(app.values.get('p2campaignOperation'),pending);assert.ok(app.client.pending);assert.ok(app.client.fault);
+  assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
+  assert.equal(app.nodes.get('campaign-sheet').textContent.includes(line.words),false);
+  assert.equal(app.sent.length,3);assert.equal(storedDraft(app),null);
+  // A subsequent canonical read can still reach the authoritative neutral curtain.
+  app.queue.push(response({phase:'HANDOFF',revision:4,seat:'p2'}));await button(app.nodes.get('campaign-actions'),words.RU.refresh).onclick();
+  assert.equal(app.client.pending,null);assert.deepEqual(app.state.speech,{});
+  assert.equal(app.nodes.get('campaign-sheet').textContent.includes(line.words),false);
+});
+
+test('unconfirmed QUESTION can return to draft only after its own exact fresh check',async()=>{
+  const app=await setup(),question={...line,kind:'QUESTION',words:'What can I see?'};
+  app.queue.push(new Error('offline'));await app.client.command('SPEAK',{line:question,confirmed:false});
+  assert.equal(app.client.pending.input.confirmed,false);
+  const pending=app.values.get('p2campaignOperation');
+  app.queue.push(response(play()));await editSpeech(app);
+  assert.deepEqual(JSON.parse(app.sent.at(-1)),speechRead(pending));
+  assert.equal(draft(app),question.words);assert.equal(app.state.speech.kind,'QUESTION');assert.equal(app.state.review,null);
+  assert.equal(app.client.pending,null);assert.equal(app.sent.length,3);
+});
+
+test('edit check lock suppresses duplicate clicks and discards no pending bytes before fresh result',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const pending=app.values.get('p2campaignOperation'),delayed=Promise.withResolvers();app.queue.push(delayed.promise);
+  const editing=editSpeech(app);await tick();
+  assert.equal(app.client.busy,true);assert.equal(app.values.get('p2campaignOperation'),pending);
+  assert.equal(await app.client.checkSpeechForEdit(),null);assert.equal(app.sent.length,3);
+  delayed.resolve(response(play()));await editing;assert.equal(draft(app),line.words);
+});
+
+test('edit check timeout preserves pending and ignores a late apparent success',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const pending=app.values.get('p2campaignOperation'),delayed=Promise.withResolvers();
+  app.client.timeoutMs=5;app.queue.push(delayed.promise);await editSpeech(app);
+  assert.equal(app.client.fault,'TIMEOUT');assert.equal(app.values.get('p2campaignOperation'),pending);
+  assert.equal(draft(app),undefined);assert.equal(app.client.busy,false);
+  delayed.resolve(response(play()));await tick();
+  assert.equal(app.values.get('p2campaignOperation'),pending);assert.equal(draft(app),undefined);
+});
+
+test('a read cannot release a replacement pending operation',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const delayed=Promise.withResolvers();app.queue.push(delayed.promise);
+  const editing=editSpeech(app);await tick();
+  const replacement={...app.client.pending,operation:'c'.repeat(32)};app.client.pending=replacement;app.client.persist();
+  delayed.resolve(response(play()));await editing;
+  assert.equal(app.client.pending,replacement);assert.equal(app.client.fault,'SPEECH_CANCELLED');
+  assert.equal(draft(app),undefined);assert.equal(app.sent.length,3);
+});
+
+test('a receipt outside the exact next revision never permits edit or acknowledgment',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const pending=app.values.get('p2campaignOperation');
+  app.queue.push(response(received(play(4))));await editSpeech(app);
+  assert.equal(app.client.fault,'INVALID_RESPONSE');assert.equal(app.values.get('p2campaignOperation'),pending);
+  assert.equal(draft(app),undefined);assert.equal(app.sent.length,3);
+});
+
+test('pending phone handoff never offers or executes speech edit recovery',async()=>{
+  const app=await setup();compose(app,'Private words before passing.');
+  const next=byName(app.nodes.get('campaign-sheet'),'next');next.value='p2';next.onchange();
+  app.queue.push(new Error('offline'));next.parent.parent.onsubmit({preventDefault(){}});
+  while(app.client.busy)await tick();
+  assert.equal(app.client.pending.verb,'PASS');const before=app.sent.slice();
+  assert.equal(button(app.nodes.get('campaign-actions'),words.RU.speechEdit),undefined);
+  assert.equal(await app.client.checkSpeechForEdit(),null);assert.deepEqual(app.sent,before);
+  assert.equal(app.nodes.get('campaign-sheet').textContent.includes('Private words before passing.'),false);
+});
+
+test('corrupt speech owner in storage is never read or returned to a different seat',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const invalid=JSON.parse(app.values.get('p2campaignOperation'));
+  invalid.input.line={...invalid.input.line,seat:'p2',words:'Personal words from seat two'};
+  app.values.set('p2campaignOperation',JSON.stringify(invalid));
+  const restarted=await setup(play(),'RU',app.values);
+  assert.equal(restarted.client.pending,null);
+  assert.equal(restarted.client.storageFault,true);
+  assert.deepEqual(restarted.sent.map(JSON.parse),[{}]);
+  assert.notEqual(draft(restarted),invalid.input.line.words);
+});
+
+test('changed owner during the fresh receipt read cannot open a foreign draft',async()=>{
+  const app=await setup();app.queue.push(new Error('offline'));await speak(app);
+  const delayed=Promise.withResolvers();app.queue.push(delayed.promise);
+  const editing=editSpeech(app);await tick();
+  app.client.pending.input.line={...line,seat:'p2',words:'Other seat'};
+  delayed.resolve(response(play()));await editing;
+  assert.equal(draft(app),undefined);
+  assert.ok(app.client.pending);
+});

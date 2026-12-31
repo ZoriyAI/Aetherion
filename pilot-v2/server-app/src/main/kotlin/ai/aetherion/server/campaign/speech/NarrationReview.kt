@@ -54,9 +54,23 @@ internal class NarrationReview(
         return offer.copy(development = data.required("accountFocus").required("development").textValue())
     }
 
-    private fun formatIssue(offer: SceneOffer): NarrationIssue? = when {
-        offer.reply.length > PUBLIC_LINE_LIMIT -> NarrationIssue.REPLY_LIMIT
-        !offer.reply.isPublicLine() -> NarrationIssue.REPLY_FORMAT
+    /** Only ordinary private prose goes through this path. A selection key uses its own evidence contract. */
+    fun answerIssue(offer: SceneOffer, attempt: Int): NarrationIssue? {
+        require(attempt in 1..2)
+        val issue = when {
+            offer.kind != "ANSWER" || offer.development.isNotEmpty() -> NarrationIssue.MIXED_OFFER
+            else -> replyIssue(offer.reply)
+        }
+        return issue?.let { report(attempt, it) }
+    }
+
+    private fun replyIssue(reply: String) = when {
+        reply.length > PUBLIC_LINE_LIMIT -> NarrationIssue.REPLY_LIMIT
+        !reply.isPublicLine() -> NarrationIssue.REPLY_FORMAT
+        else -> null
+    }
+
+    private fun formatIssue(offer: SceneOffer): NarrationIssue? = replyIssue(offer.reply) ?: when {
         offer.kind != "SCENE" -> mixedOffer(offer)
         offer.development.length > PUBLIC_LINE_LIMIT -> NarrationIssue.DEVELOPMENT_LIMIT
         !offer.development.isPublicLine() -> NarrationIssue.DEVELOPMENT_FORMAT

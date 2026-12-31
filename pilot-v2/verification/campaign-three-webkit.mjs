@@ -55,6 +55,7 @@ Required: --distribution DIR --output NEW-DIR --scenario-file FILE --wav-dir DIR
           --ai-port PORT --ai-model ID --speech-port PORT
 Optional: --source-root DIR --playwright-module MODULE --webkit-executable FILE
           --check-inputs (offline validation only) --live (permit the live proof)
+          --edit-third-voice (two pre-commit 503s, two receipt reads, user edits and confirms)
           --retry-third-voice-failures (explicit deterministic STT/committed SPEAK 503 case)
 
 The WAV directory contains mic-0.wav, mic-1.wav, mic-2.wav and phrases.json:
@@ -65,7 +66,7 @@ closingWords (three strings). Use a fresh output directory for every run.
 `;
 const {values:options}=parseArgs({strict:true,allowPositionals:false,options:{
   help:{type:'boolean',short:'h'},live:{type:'boolean'},'check-inputs':{type:'boolean'},
-  'retry-third-voice-failures':{type:'boolean'},
+  'retry-third-voice-failures':{type:'boolean'},'edit-third-voice':{type:'boolean'},
   distribution:{type:'string'},output:{type:'string'},'scenario-file':{type:'string'},
   'wav-dir':{type:'string'},'ai-port':{type:'string'},'ai-model':{type:'string'},
   'speech-port':{type:'string'},'source-root':{type:'string'},
@@ -101,6 +102,9 @@ assert.ok(Array.isArray(phrases)&&phrases.length===3&&phrases.every(line=>typeof
 const clips=await Promise.all([0,1,2].map(index=>readFile(join(audioRoot,'mic-'+index+'.wav'))));
 for(const clip of clips)assert.ok(clip.length>44&&clip.toString('ascii',0,4)==='RIFF'&&clip.toString('ascii',8,12)==='WAVE','Input must be a real WAV');
 await stat(join(distribution,'bin/server-app'));await stat(join(browserSource,'campaign.html'));
+const editThird=options['edit-third-voice']===true;
+assert.ok(!editThird||!options['retry-third-voice-failures'],'Run the two transport cases separately');
+const rejected=[],probes=[];
 if(options['check-inputs']){console.log(JSON.stringify({status:'PASS',scope:'offline inputs only',heroes:3,wavs:3,networkRequests:0}));process.exit(0);}
 assert.equal(options.live,true,'Pass --live only when live inference and speech are authorized');
 await mkdir(root,{mode:0o700}); // Existing evidence or game directories are never overwritten.
@@ -141,7 +145,7 @@ for(const name of await readdir(browserSource)){
 for(const name of await readdir(lan))if(name.endsWith('.mjs'))sourceHashes['lan/'+name]=sha(await readFile(join(lan,name)));
 assets.set('/launch.css',{bytes:await readFile(join(lan,'launch.css')),type:'text/css'});
 assets.set('/campaign.webmanifest',{bytes:await readFile(join(lan,'campaign.webmanifest')),type:'application/manifest+json'});
-await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{recoveryMs,origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live'});
+await save('identity.json',{source:resolve(source),distribution:resolve(distribution),gameRoot:root,jarSha256:sha(await readFile(join(distribution,'lib/server-app-2.0.0-dev.jar'))),sourceHashes,liveProvider:{recoveryMs,origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},speech:'http://127.0.0.1:'+speechPort,microphone:'synthetic WAV hardware shim only',clips:clips.map((b,i)=>({file:'mic-'+i+'.wav',sha256:sha(b),expected:phrases[i]})),browserBytesFrozen:true,transportCase:editThird?'injected-before-commit-edit':injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live'});
 let modelSequence=0;
 async function liveFetch(url,options){
  assert.equal(new URL(url).origin,'http://127.0.0.1:'+aiPort,'Only the selected loopback provider');
@@ -207,10 +211,22 @@ server=createServer(async(req,res)=>{
    }
    assert.equal(path,'/api/campaign');assert.equal(campaignBusy,false,'No overlapping campaign requests');campaignBusy=true;
    const request=JSON.parse(raw),at=Date.now(),seq=trace.length+1;
+   if(editThird && request.verb==='SPEAK' && request.seat==='p3' && rejected.length<2){
+    campaignBusy=false;
+    if(rejected.length)assert.deepEqual(request,rejected[0]);
+    rejected.push(request);
+    await event({type:'injected-before-commit',attempt:rejected.length,status:503});
+    res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({status:503,view:null}));return;
+   }
    const lose=injectLostResponse&&!lostResponse&&request.verb==='SPEAK'&&request.seat==='p3';
    const beforeLoss=lose?durableSnapshot():null;
    await event({type:'jvm-start',seq,verb:request.verb??'READ',seat:request.seat});
-   if(!request.verb)assert.deepEqual(request,{},'Resume is only an empty READ');
+   if(editThird && request.checkSpeech){
+    assert.equal(rejected.length,2);
+    const {gameId,...checkSpeech}=rejected[0];
+    assert.deepEqual(request,{gameId,checkSpeech});
+    probes.push(seq);
+   }else if(!request.verb)assert.deepEqual(request,{},'Resume is only an empty READ');
    let result;try{result=await access.request(token,Buffer.from(raw));}finally{campaignBusy=false;}
    const row={seq,verb:request.verb??'READ',operation:request.operation,expected:request.expected,seat:request.seat,input:request.input,status:result.status,revision:result.view?.revision,phase:result.view?.phase,viewSeat:result.view?.seat,gameId:result.gameId,requestSha256:sha(raw),milliseconds:Date.now()-at};
    trace.push(row);lastResult=result;voice.observe(token,result);await save('projection-'+seq+'.json',result);await save('command-'+seq+'.json',request);await event({type:'jvm-result',...row,input:undefined,operation:undefined,gameId:undefined});
@@ -278,6 +294,26 @@ async function command(action,verb){
  assert.equal(response.status(),200,JSON.stringify(result));assert.equal(trace.length,previous+1,'Exactly one command per explicit UI action');assert.equal(trace.at(-1).verb,verb);assert.equal(result.view.revision,expected+1);
  if(trace[previous-1]?.gameId)assert.equal(result.gameId,trace[previous-1].gameId,'Same game identity');return result;
 }
+// Two rejected deliveries must never become a turn. Only the explicit revised submission may commit.
+async function editRejectedThirdVoice(text){
+ const before=durableSnapshot();
+ await tap(page.getByRole('button',{name:words.RU.confirm,exact:true}));
+ const edit=page.getByRole('button',{name:words.RU.speechEdit,exact:true});
+ await edit.waitFor({timeout:60000});await ready();
+ assert.equal(probes.length,1);assert.deepEqual(durableSnapshot(),before);
+ await snapshot('third-voice-recovery');
+ await tap(edit);
+ const field=page.locator('textarea[name=words]');
+ await field.waitFor({timeout:60000});await ready();
+ assert.equal(probes.length,2);assert.equal(await field.inputValue(),text);
+ assert.deepEqual(durableSnapshot(),before);
+ await snapshot('third-voice-edit');
+ const changed=text+' Я остаюсь здесь.';
+ await field.fill(changed);
+ await tap(page.getByRole('button',{name:words.RU.review,exact:true}));
+ assert.deepEqual(durableSnapshot(),before);
+ return changed;
+}
 async function retryLostThirdVoice(){
  const before=trace.length,sttBefore=voiceRequests.filter(r=>r.path==='/api/voice/stt').length,actionsBefore=explicitActions;
  assert.deepEqual(injectedStt?.retried,{sameCapture:true,sameHeaders:true,providerCalled:true,status:200},'Third voice capture automatically retried the single injected STT failure');
@@ -337,7 +373,16 @@ async function speak(seat,second=false){
   text=await page.locator('textarea[name=words]').inputValue();const normalize=s=>s.toLowerCase().replace(/[\p{P}\s]+/gu,' ').trim();assert.equal(normalize(text),normalize(phrases[index]),'Player must review an inaccurate transcript, never replace it automatically');assert.equal(trace.length,count,'Dictation cannot send a turn');assert.equal(voiceRequests.at(-1).inputSha256,sha(clips[index]));voiceChecks.push({seat,transcript:text,intended:phrases[index],stt:true,exactWaveform:true,reviewed:true});await snapshot('dictation-'+seat);
  }else await page.locator('textarea[name=words]').fill(text);
  const before=trace.length;await tap(page.getByRole('button',{name:words.RU.review,exact:true}));assert.equal(trace.length,before,'Review does not submit');await snapshot('turn-'+(++turnCounter)+'-'+seat+'-review');await waitNoActions('turn-review');
+ const editing=editThird&&seat==='p3'&&!second;
+ if(editing)text=await editRejectedThirdVoice(text);
  const result=injectLostResponse&&seat==='p3'&&!second?await retryLostThirdVoice():await command(()=>tap(page.getByRole('button',{name:words.RU.confirm,exact:true})),'SPEAK');
+ if(editing){
+  const rows=durableSnapshot().events;
+  assert.ok(!rows.some(row=>row[1]===rejected[0].operation));
+  assert.deepEqual(rows.at(-1),[rejected[0].expected+1,trace.at(-1).operation,'p3','SPEAK']);
+  assert.equal(trace.at(-1).input.line.words,text);
+  await save('speech-edit-proof.json',{injected:rejected.length,probes,revision:result.view.revision,exactlyOnce:true});
+ }
  await snapshot('turn-'+turnCounter+'-'+seat+'-answer');
  const entry=result.view.recent?.findLast(item=>item.hero?.seat===seat&&item.hero?.words===text);
  assert.ok(entry,'Current FREE words persisted in shared recent history');assert.equal(entry.gm.kind,'SCENE','Shared scene, not a private QUESTION or unresolved clarification');assert.equal(result.view.pending,null);assert.equal(result.view.activity,null);assert.equal(result.view.plan,null);
@@ -403,6 +448,6 @@ try{
  if(injectLostResponse)assert.deepEqual(deliveryEvents,Array(2).fill(['[WARN] component=SPEECH event=RETRY','[INFO] component=SPEECH event=RETRIED']).flat());
  await save('delivery-events.json',deliveryEvents);
  if(injectLostResponse)assert.equal(lostResponse?.restart?.durableExactlyOnce,true,'Opt-in case must complete all retry and restart checks');
- assert.deepEqual(errors,[]);await eventWrites;scenarioComplete=true;await save('proof.json',{status:'PASS',engine:'WebKit',version:browser.version(),viewport:{width:390,height:844},source:resolve(source),distribution:resolve(distribution),origin,provider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},scriptedReplies:false,transportCase:injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live',lostResponse,injectedStt,players:'automated explicit UI actions',sameFreshDatabase:true,trace,scenes,timeline,touches,snapshots,voiceRequests,voiceChecks,explicitActions,physicalIPhone:false,hardwareMicrophone:false,acousticLoudness:false,humanAcceptance:false,generatedLiteraryEpilogue:false});await event({type:'scenario-complete',status:'PASS',revision:lastResult.view.revision});
+ assert.deepEqual(errors,[]);await eventWrites;scenarioComplete=true;await save('proof.json',{status:'PASS',engine:'WebKit',version:browser.version(),viewport:{width:390,height:844},source:resolve(source),distribution:resolve(distribution),origin,provider:{origin:'http://127.0.0.1:'+aiPort,model:options['ai-model']},scriptedReplies:false,transportCase:editThird?'injected-before-commit-edit':injectLostResponse?'injected-third-voice-stt-and-committed-speak-503':'normal-live',lostResponse,injectedStt,players:'automated explicit UI actions',sameFreshDatabase:true,trace,scenes,timeline,touches,snapshots,voiceRequests,voiceChecks,explicitActions,physicalIPhone:false,hardwareMicrophone:false,acousticLoudness:false,humanAcceptance:false,generatedLiteraryEpilogue:false});await event({type:'scenario-complete',status:'PASS',revision:lastResult.view.revision});
 }catch(error){const step=current;await snapshot('barrier-screen').catch(()=>{});await save('barrier.json',{status:'HOLD',step,current,error:error.message,stack:error.stack,trace,scenes,timeline,errors,lastResult});console.error(error);process.exitCode=1;}
 finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await event({type:'isolated-listener-closed',scenarioComplete});await eventWrites;}
