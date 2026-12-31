@@ -48,13 +48,12 @@ internal class ParleyDirector(private val engine: CampaignBattle, private val di
         if (offer.waiting.isNotEmpty()) return { vote(cleared, offer, cmd.verb == CampaignVerb.CONFIRM) }
         if (cmd.verb == CampaignVerb.CANCEL) return { cleared }
         val failures = book.failed(game, offer)
+        // An exact repeat is already settled by the journal, even if the provider is offline.
+        val proposed = argument(offer.line.words)
+        if (failures.any { argument(it.getValue("words")) == proposed }) return { cleared.repeatNotice() }
         val gm = assess(game, offer, failures)
         if (gm.reception == "UNCLEAR") return { cleared.askAgain("Что именно вы просите и каким способом? Действие сохранено.") }
-        val repeated = failures.isNotEmpty() &&
-            (
-                gm.repeat == "SAME" || failures.any { argument(it.getValue("words")) == argument(offer.line.words) }
-                )
-        if (repeated) return { cleared.askAgain("Этот довод уже не сработал. Попробуйте иной подход или дождитесь окончания суток.") }
+        if (failures.isNotEmpty() && gm.repeat == "SAME") return { cleared.repeatNotice() }
         val terms = gm.terms(offer)
         val lines = voice(game, offer, gm.skill)
         return { cleared.influenceResident(engine, cmd, ParleyMind(offer, lines, cmd.expected + 1), terms) }
@@ -116,6 +115,9 @@ private fun CampaignSessionV1.noteVeto(): CampaignSessionV1 {
 
 internal fun CampaignSessionV2.handOver(offer: ParleyOffer) =
     copy(base = base.transferTo(offer.waiting.first()), parleys = requireNotNull(parleys).copy(pending = offer))
+
+private fun CampaignSessionV2.repeatNotice() =
+    askAgain("Этот довод уже не сработал. Попробуйте другой подход или подождите, пока с попытки пройдёт 24 часа. Действие сохранено.")
 
 private fun CampaignSessionV2.askAgain(text: String) = copy(base = base.copy(answer = Narration(NarrationKind.ASK, text, "")))
 

@@ -13,11 +13,13 @@ internal abstract class InfluenceFixture : PartyTacticsFixture() {
     protected var readiness = "WILLING"
     protected var skill = "PERSUASION"
     protected var repeat = "NEW"
+    protected var assessments = 0
     protected var prior = emptyList<String>()
     protected val request = "Дина, дай нам проверить бумаги."
     protected val end = mapOf("order" to "END_TURN")
     override val gm = StoryPort { role, context ->
         if (role == StoryRole.TACTIC && trialJson.readTree(context).has("influence")) {
+            assessments++
             prior = trialJson.readTree(context)["influence"]["previousFailures"].map { it["words"].textValue() }
             trialJson.writeValueAsString(
                 mapOf(
@@ -66,7 +68,7 @@ internal class InfluenceContinuityTest : InfluenceFixture() {
     }
 
     @Test
-    fun sameArgumentBlockedEvenWhenModelSaysNewAndDifferentArgumentsStillWork() {
+    fun exactRepeatNeedsNoModelAndDifferentArgumentsStillWork() {
         duel()
         readiness = "HESITANT"
         say(request)
@@ -80,13 +82,19 @@ internal class InfluenceContinuityTest : InfluenceFixture() {
         send(CampaignVerb.BATTLE, end)
         npc("END_TURN")
         action = "PARLEY:resident:opening"
+        val previousCalls = assessments
+        val previousBattle = saved().battle
         say(request.uppercase() + "!")
         val result = send(CampaignVerb.CONFIRM)
         assertEquals(true, (result["battle"] as Map<*, *>)["canAct"])
         assertEquals(1, saved().parleys?.attempts?.size)
+        assertEquals(previousCalls, assessments)
+        assertEquals(previousBattle, saved().battle)
         readiness = "WILLING"
         say("Дина, сверь печать при двух свидетелях.")
         send(CampaignVerb.CONFIRM)
+        assertEquals(previousCalls + 1, assessments)
+        assertEquals(listOf(request), prior)
         assertEquals(2, saved().parleys?.attempts?.size)
     }
 

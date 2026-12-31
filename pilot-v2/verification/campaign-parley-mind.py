@@ -78,6 +78,28 @@ def pending(p):
     return copy.deepcopy(mind), dict(dice=dice, total=mind["total"], outcome="PENDING_FAILURE")
 
 
+def check_repeat(p):
+    """A failed request stays blocked after the turn changes and after restarting the packaged process."""
+    p.step("BATTLE", order="END_TURN")
+    p.step("NPC_STEP")
+    assert p.view["battle"]["next"] == "p1" and p.view["battle"]["canAct"]
+    p.say(PEACE_WORDS)
+    assert p.view["parley"]["words"] == PEACE_WORDS
+    before, calls = copy.deepcopy(state(p)), list(p.model.calls)
+    blocked = p.step("CONFIRM")
+    assert p.model.calls == calls, "An exact repeat made a new assessment or voice request"
+    assert p.view["answer"]["kind"] == "ASK" and p.view["battle"]["canAct"]
+    assert not p.view.get("parley") and not p.view.get("parleyMind")
+    p.checkpoint(blocked)
+    p.resume(blocked)
+    after = state(p)
+    assert p.model.calls == calls, "Replay called the provider"
+    for key in ("actors", "battle", "minute"):
+        assert before[key] == after[key], f"Blocked argument changed {key}"
+    assert after["parleys"]["attempts"] == before["parleys"]["attempts"]
+    return dict(confirmModelCalls=0, sameBattle=True, sameAttempts=True, replayAfterNewJvm=True)
+
+
 def resolve(p, use, mind):
     before, calls = reject_pending(p, use)
     chosen = p.step("TACTICAL_MIND", use=use)
@@ -106,7 +128,8 @@ def resolve(p, use, mind):
     p.reject("TACTICAL_MIND", use=use)
     assert state(p)["actors"] == after["actors"] and state(p)["parleys"] == after["parleys"], "Retry duplicated the attempt or spend"
     hidden(p, REFUSAL if success else AGREEMENT)
-    return dict(use=use, original=mind, result=saved_result, success=success, spent=spent,
+    repeat_proof = check_repeat(p) if not use else None
+    return dict(use=use, original=mind, result=saved_result, success=success, spent=spent, repeatProof=repeat_proof,
                 revisions=history(p), replayAfterNewJvm=True, continuePreservedDecision=True)
 
 
