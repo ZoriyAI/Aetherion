@@ -12,9 +12,10 @@ import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
 
 /** Dispatcher, SQLite reload and the real adapter compose the request; only response transport is synthetic. */
-internal class CampaignSessionModelRequestTest : CampaignPartyFixture() {
-    private val requests = mutableListOf<JsonNode>()
-    private val server = modelServer(requests)
+internal abstract class SessionModelHttpFixture : CampaignPartyFixture() {
+    protected val requests = mutableListOf<JsonNode>()
+    protected open val recallOnRequest: Int? = null
+    protected val server by lazy { modelServer(requests, recallOnRequest) }
     override val gm = StoryPort { role, context ->
         when (role) {
             StoryRole.ACCOUNT_REVIEW -> """{"scope":"PLAY"}"""
@@ -24,6 +25,46 @@ internal class CampaignSessionModelRequestTest : CampaignPartyFixture() {
         }
     }
 
+    protected fun question(words: String) = send(
+        CampaignVerb.SPEAK,
+        mapOf("confirmed" to false, "line" to HeroLine(who, MoveKind.QUESTION, null, words)),
+    )
+}
+
+internal class SeatReplyHttpTest : SessionModelHttpFixture() {
+    override val recallOnRequest = 3
+
+    @Test
+    fun `personal reply survives another seat speaking and a new session without entering the curtain`() {
+        server.start()
+        try {
+            assemble(2)
+            question("ЛИЧНОЕ СЛОВО")
+            val personal = requireNotNull(saved().seatReplies).getValue("p1")
+            val curtain = send(CampaignVerb.PASS, mapOf("next" to "p2"))
+            assertEquals(setOf("revision", "phase", "seat"), curtain.keys)
+            reveal("p2")
+            question("Что известно мне?")
+            assertFalse(requests.last().toString().contains(VISIBLE_OFFER))
+            assertEquals(personal, saved().seatReplies?.get("p1"))
+            send(CampaignVerb.CONTINUE)
+            send(CampaignVerb.PASS, mapOf("next" to "p1"))
+            reveal("p1")
+            question("Какое предложение я слышала?")
+            val context = trialJson.readTree(requests.last().at("/messages/1/content").asText())
+            assertFalse(context.toString().contains(VISIBLE_OFFER))
+            assertTrue(context.required("offerPersonalRecall").booleanValue())
+            assertEquals("Прежний ответ вам: $VISIBLE_OFFER", saved().base.answer?.reply)
+            assertEquals(personal, saved().seatReplies?.get("p1"))
+            assertFalse(context.toString().contains("ЛИЧНОЕ СЛОВО"))
+            assertFalse(context.has("priorAnswerBeforeBreak"))
+        } finally {
+            server.stop(0)
+        }
+    }
+}
+
+internal class CampaignSessionModelRequestTest : SessionModelHttpFixture() {
     @Test
     fun `dispatcher continuation and SQLite reopen deliver the persisted fact to the actual model HTTP request`() {
         server.start()
@@ -106,11 +147,6 @@ internal class CampaignSessionModelRequestTest : CampaignPartyFixture() {
         assertFalse(context.has("priorAnswerBeforeBreak"))
         assertFalse(context.has("answeredBeforeBreak"))
     }
-
-    private fun question(words: String) = send(
-        CampaignVerb.SPEAK,
-        mapOf("confirmed" to false, "line" to HeroLine(who, MoveKind.QUESTION, null, words)),
-    )
 }
 
 /** JSON integer storage width is not part of the contract; key set, integer type and value are. */
@@ -124,11 +160,14 @@ internal fun assertSessionContext(context: JsonNode, expected: SessionContext) {
 }
 
 /** The mock endpoint never inspects words to decide a response; this test verifies request composition. */
-private fun modelServer(requests: MutableList<JsonNode>): HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-    createContext("/v1/chat/completions") { exchange ->
+private fun modelServer(requests: MutableList<JsonNode>, recall: Int?): HttpServer {
+    val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    server.createContext("/v1/chat/completions") { exchange ->
         requests.add(trialJson.readTree(exchange.requestBody))
         val context = trialJson.readTree(requests.last().at("/messages/1/content").asText())
-        val answer = if (context.at("/current/kind").asText() == "QUESTION") {
+        val answer = if (requests.size == recall) {
+            SceneOffer("MY_LAST_REPLY", "", "")
+        } else if (context.at("/current/kind").asText() == "QUESTION") {
             Narration(NarrationKind.ANSWER, VISIBLE_OFFER, "")
         } else {
             Narration(NarrationKind.SCENE, "Свет отражается в воде.", "На мосту тихо.")
@@ -140,6 +179,7 @@ private fun modelServer(requests: MutableList<JsonNode>): HttpServer = HttpServe
         exchange.sendResponseHeaders(200, response.size.toLong())
         exchange.responseBody.use { it.write(response) }
     }
+    return server
 }
 
 private const val VISIBLE_OFFER = "Резчик предлагает вырезать замену сломанному крылу; герой ещё не ответил."

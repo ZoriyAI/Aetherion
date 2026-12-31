@@ -25,7 +25,7 @@ internal data class SessionContext(val continuedAtRevision: Long, val worldMinut
  * phone or accepting another revision closes this window. Classification never calls this owner.
  */
 internal fun CampaignSessionV2.includeSessionContext(tree: ObjectNode, line: HeroLine) {
-    val boundary = sessionContext ?: return
+    val boundary = sessionContext ?: return includeSeatReply(tree, line)
     tree.set<ObjectNode>("sessionContext", trialJson.valueToTree(boundary))
     // Private questions do not enter public chronology. Only attest the current seat's immediate answer.
     if (boundary.continuedAtRevision == base.revision &&
@@ -36,5 +36,7 @@ internal fun CampaignSessionV2.includeSessionContext(tree: ObjectNode, line: Her
     ) {
         tree.put("answeredBeforeBreak", true)
         tree.putObject("priorAnswerBeforeBreak").put("reply", base.answer.reply)
+    } else {
+        includeSeatReply(tree, line)
     }
 }

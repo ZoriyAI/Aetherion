@@ -10,13 +10,17 @@ internal class CampaignInquiry(private val director: StoryPort, private val engi
                 is PublicQuote -> return@modelOutput state.copy(base = state.base.respond(line, director, context, result.narration()))
                 is SceneOffer -> result
             }
+            if (offer.kind == "MY_LAST_REPLY") {
+                return@modelOutput state.personalRecall(line, offer, context)
+            }
             if (offer.serviceQuestion()) {
                 hire.resolve(state, line, cmd, offer.kind)
             } else if (offer.kind.startsWith("NEWS_")) {
                 PlaceNews(state, line).answer(offer, cmd)
             } else {
                 val answer = CampaignMarketAnswers(state, engine).answer(offer, line)
-                state.copy(base = state.base.respond(line, director, context, answer))
+                val next = state.copy(base = state.base.respond(line, director, context, answer))
+                if (offer.kind == "ANSWER" && answer.reply == offer.reply) next.rememberReply(line) else next
             }
         }
 }

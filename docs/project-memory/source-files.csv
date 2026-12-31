@@ -1165,6 +1165,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/agency/LocalFreeScene
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/agency/LocalSceneResponseTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalFighterTacticTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalMonkAppearanceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalPriorSeatReplyPrivacyTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResidentDownGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResumeAnswerPrivacyTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalSessionContextGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1794,6 +1795,7 @@ pilot-v2/docs/adr/ADR-0171-compact-public-recap.md,Решение по архи�
 pilot-v2/docs/adr/ADR-0172-stable-recovery.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0173-session-context.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0174-resume-answer.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0175-seat-reply.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2329,6 +2331,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignSessionV1.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignSessionV2.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Evening.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/SeatReply.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/SessionContext.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TableDecisions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TurnDispatcher.kt,Сервер кампаний и обработка игровых команд
@@ -2655,6 +2658,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/DecisionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningDecisionGuardRegressionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/SeatReplyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedActionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedActionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/AddressedWalkTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -3089,6 +3093,8 @@ pilot-v2/verification/campaign-purchase-upgrade.py,Воспроизводимы�
 pilot-v2/verification/campaign-rage.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-reference.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-resident-roles.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-seat-memory-live-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/campaign-seat-memory-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-second-wind.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-service-history.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-sneak-attack.py,Воспроизводимые сценарии и проверки поставки

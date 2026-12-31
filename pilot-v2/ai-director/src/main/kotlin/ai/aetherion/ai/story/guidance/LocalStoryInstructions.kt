@@ -14,8 +14,8 @@ internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data:
     } else if (LocalOpeningRosterStory.enabled(role, data)) {
         openingExtractionGuide(data)
     } else {
-        instructions(role, fields, data) + currentResidentStateGuide(role, data) + observationCheck(role, data) +
-            sessionContextGuide(role, data)
+        priorSeatReplyGuide(role, data) + instructions(role, fields, data) + currentResidentStateGuide(role, data) +
+            observationCheck(role, data) + sessionContextGuide(role, data) + personalRecallGuide(role, data)
     }
 
 private fun priorAnswerGuide(role: StoryRole, data: JsonNode) = if (role == StoryRole.GM &&

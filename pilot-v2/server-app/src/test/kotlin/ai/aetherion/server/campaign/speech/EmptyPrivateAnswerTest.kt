@@ -71,7 +71,7 @@ internal class EmptyPrivateAnswerTest : LocalAccountsFixture() {
     fun invalidProseIsRecomposedWithoutTruncatingOrReplayingIt() {
         prepare()
         val before = saved()
-        for (bad in listOf("Ж".repeat(677), "Рыбак\nмолчит", "Улов\u200Bскрыт")) {
+        for (bad in listOf("Ж".repeat(677), "Рыбак\nмолчит", "Улов\u200Bскрыт", "Смотритель предложил: ", "Он сказал: «")) {
             first = first.copy(reply = bad)
             val count = requests.size
             assertEquals(repair.reply, ask(question))

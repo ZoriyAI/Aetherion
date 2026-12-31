@@ -61,6 +61,7 @@ internal data class CampaignSessionV2(
     val pendingAddress: String? = null,
     val recovery: RecoveryClock? = null,
     val sessionContext: SessionContext? = null,
+    val seatReplies: Map<String, SeatReply>? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -94,6 +95,7 @@ internal data class CampaignSessionV2(
     fun validate(engine: CampaignBattle) {
         validateActionTerm()
         sessionContext?.validate(this)
+        validateSeatReplies()
         recovery?.validate(this)
         validateRestReplay(engine)
         residents.validate(base, engine.residentMaximum)

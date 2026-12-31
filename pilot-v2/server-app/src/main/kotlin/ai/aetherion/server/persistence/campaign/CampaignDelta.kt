@@ -8,6 +8,7 @@ private val recentOptional = listOf(
     "pendingAddress",
     "recovery",
     "sessionContext",
+    "seatReplies",
     "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare", "rageReceipt",
     "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "remarks", "growth", "finale", "services",
     "commissions", "placeHistory", "parleys", "journey", "market", "tacticalPlan",
@@ -152,6 +153,7 @@ private fun snapshotTree(state: CampaignSessionV2): ObjectNode = trialJson.value
     if (state.pendingAddress == null) remove("pendingAddress")
     if (state.recovery == null) remove("recovery")
     if (state.sessionContext == null) remove("sessionContext")
+    if (state.seatReplies == null) remove("seatReplies")
     // Keep old snapshots hash-identical. A first post-upgrade decision supplies a real index.
     val party = path("party")
     if (party is ObjectNode && party.path("revisedDamageFrom").isNull) party.remove("revisedDamageFrom")

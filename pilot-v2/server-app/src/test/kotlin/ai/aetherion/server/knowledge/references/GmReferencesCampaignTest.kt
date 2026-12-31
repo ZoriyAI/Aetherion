@@ -36,7 +36,8 @@ internal class GmReferencesCampaignTest : CombatFixture() {
         assertTrue(context.has("gmReferences"))
         assertFalse(delivered.contains("item:"))
         assertFalse(delivered.contains("currentHp"))
-        assertEquals(state, after.copy(base = after.base.copy(answer = state.base.answer)))
+        val expected = SeatReply("Кинжал — оружие для ближнего боя и метания.", state.base.revision + 1)
+        assertEquals(state.copy(seatReplies = mapOf("p1" to expected)), after.copy(base = after.base.copy(answer = state.base.answer)))
         assertEquals(state.base.story.history, after.base.story.history)
         assertEquals(NarrationKind.ANSWER, after.base.answer?.kind)
     }

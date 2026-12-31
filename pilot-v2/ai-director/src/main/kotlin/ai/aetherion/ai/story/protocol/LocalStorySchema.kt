@@ -102,13 +102,19 @@ internal object LocalStorySchema {
             }
         }
         if (field != "kind") return if (data.path("quoteOnly").asBoolean()) listOf("") else QUESTION_ENUMS[field]
+        return questionSelectors(data)
+    }
+
+    /** Compose only offered question selectors after the specialised response modes are resolved. */
+    private fun questionSelectors(data: JsonNode): List<String> {
         val market = data.path("marketTopics").fieldNames().asSequence()
             .filter { it.matches(Regex("(PRICE|RECEIPT):weapon:[a-z-]+")) }.toList()
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
         val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
         val quotes = data.path("quoteKeys").mapNotNull { PublicQuoteKey.parse(it.asText()) }.map { it.encode() }
         val history = quotes + offeredQuoteSpans(data) + offeredObservations(data)
-        return history + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
+        val personal = if (offersPersonalRecall(data)) listOf("MY_LAST_REPLY") else emptyList()
+        return history + "ANSWER" + personal + market + memory + news + LocalServiceStory.topics(data)
     }
 
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"

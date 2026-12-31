@@ -27,7 +27,9 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         assertFalse(CampaignDelta.encodeCurrent(decoded).contains("\"recovery\""))
         assertFalse(delta.contains("\"sessionContext\""))
         assertFalse(CampaignDelta.encodeCurrent(decoded).contains("\"sessionContext\""))
-        val older = absent.deepCopy().also { it.remove(listOf("actionTerm", "pendingAddress", "recovery", "sessionContext")) }
+        val older = absent.deepCopy().also {
+            it.remove(listOf("actionTerm", "pendingAddress", "recovery", "sessionContext", "seatReplies"))
+        }
         assertEquals(game, CampaignDelta.decodeCurrent(older.toString()))
         assertEquals(delta, CampaignDelta.encode(null, CampaignDelta.decodeHistory(older)))
         CampaignDelta.verifyHead(delta, CampaignDelta.decodeCurrent(trialJson.writeValueAsString(game)))
@@ -55,9 +57,9 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
             listOf(
                 "remarks", "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
                 "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
-                "pendingAddress", "recovery", "sessionContext",
+                "pendingAddress", "recovery", "sessionContext", "seatReplies",
             ),
-            tree.fieldNames().asSequence().toList().takeLast(17),
+            tree.fieldNames().asSequence().toList().takeLast(18),
         )
     }
 
@@ -82,14 +84,14 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
                 "services", "commissions", "finale", "growth", "remarks", "tacticalPlan",
                 "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
                 "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
-                "pendingAddress", "recovery", "sessionContext",
+                "pendingAddress", "recovery", "sessionContext", "seatReplies",
             ),
         )
         assertEquals(game, CampaignDelta.decodeCurrent(legacy.toString()))
         val newer = listOf(
             "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
             "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
-            "pendingAddress", "recovery", "sessionContext",
+            "pendingAddress", "recovery", "sessionContext", "seatReplies",
         )
         for (key in newer) {
             val explicitNull = legacy.deepCopy().apply { putNull(key) }

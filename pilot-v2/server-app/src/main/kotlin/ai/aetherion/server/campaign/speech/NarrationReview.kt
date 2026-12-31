@@ -64,6 +64,7 @@ internal class NarrationReview(
         val issue = when {
             offer.kind != "ANSWER" || offer.development.isNotEmpty() -> NarrationIssue.MIXED_OFFER
             down?.contradicts(offer.reply) == true -> NarrationIssue.RESIDENT_DOWN
+            offer.reply.trimEnd().lastOrNull() in setOf(':', '«') -> NarrationIssue.REPLY_FORMAT
             else -> replyIssue(offer.reply)
         }
         return issue?.let { report(attempt, it) }

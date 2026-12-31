@@ -60,8 +60,7 @@ internal class CampaignOrders(private val engine: CampaignBattle, private val di
             context.set<com.fasterxml.jackson.databind.JsonNode>("battle", trialJson.valueToTree(current.view))
             context.put("opponent", state.residents.person(current.journal.opponent, state.base.story.world))
             val raw = director.propose(StoryRole.GM, context.toString())
-            val answer = modelOutput { decodeStory(raw, Narration::class.java).also { require(it.kind == NarrationKind.ANSWER) } }
-            return state.copy(base = state.base.copy(answer = answer))
+            return state.battleReply(line, context, raw)
         }
         require(line.kind == MoveKind.FREE)
         state.handsClarification(line, language)?.let { return it }
