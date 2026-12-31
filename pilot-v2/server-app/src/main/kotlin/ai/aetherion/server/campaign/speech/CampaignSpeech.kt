@@ -71,6 +71,9 @@ internal class CampaignSpeech(
 
     /** An answer may be speech to a second player. Never reopen a pending check or reset a resident clarification. */
     private fun directSpeech(state: CampaignSessionV2, line: HeroLine, clarification: ObjectNode?): CampaignSessionV2? {
+        if (clarification == null) {
+            ResidentPresence.answer(state, line, director)?.let { return state.copy(base = state.base.copy(answer = it)) }
+        }
         if (state.base.pending != null && clarification == null) return null
         CompanionSpeech.record(state, line, director, clarification)?.let { return it }
         if (clarification != null) return null
@@ -188,7 +191,7 @@ private fun CampaignBattle.activityContext(
     return trialJson.writeValueAsString(
         buildMap<String, Any> {
             putAll(line.activitySpeech(clarification, incoming))
-            put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
+            put("person", state.residents.soleSpeaker(world))
             put("activities", allowed.keys)
             if ("WORK" in allowed) put("workers", CommissionDirector(state).candidates())
             val topics = ServiceTopics(state, line).witnesses().filterKeys { it in allowed }
@@ -196,7 +199,6 @@ private fun CampaignBattle.activityContext(
             if ("WALK" in allowed) put("place", world.place)
             if ("RETURN" in allowed) put("paths", requireNotNull(state.journey).exits())
             putAll(localPeople(state, allowed))
-            if (!state.residents.roles?.current.isNullOrEmpty()) put("people", state.residents.publicPeople(world, state.here()))
             if (state.residents.neighbours.isNotEmpty()) {
                 put(
                     "targets",
@@ -211,6 +213,9 @@ private fun CampaignBattle.activityContext(
 
 private fun CampaignBattle.localPeople(state: CampaignSessionV2, allowed: Map<String, ResidentKey?>) = buildMap<String, Any> {
     val world = state.base.story.world
+    if (state.residents.hasDown() || !state.residents.roles?.current.isNullOrEmpty()) {
+        put("people", state.residents.publicPeople(world, state.here()))
+    }
     fun describe(key: ResidentKey) = mapOf("person" to state.residents.person(key, world), "need" to state.residents.need(key, world))
 
     val recipients = allowed.filterKeys { it.startsWith("AID_") }
@@ -228,7 +233,7 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
     if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
     return buildMap {
         put("SHORT", null)
-        putAll(state.workChoices())
+        if (CommissionDirector(state).available()) put("WORK", null)
         putAll(ServiceTopics(state, line).witnesses().mapValues { null })
         if (state.canTravelTogether()) putAll(state.pathChoices())
         val last = state.actor().lastLongRest
@@ -242,6 +247,3 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
         }
     }
 }
-
-private fun CampaignSessionV2.workChoices(): Map<String, ResidentKey?> =
-    if (CommissionDirector(this).available()) mapOf("WORK" to null) else emptyMap()

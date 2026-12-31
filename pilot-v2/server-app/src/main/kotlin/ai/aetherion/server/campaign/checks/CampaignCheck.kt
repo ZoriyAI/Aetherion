@@ -19,6 +19,7 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
         fun propose(
             director: StoryPort,
             context: String,
+            down: DownedNarration? = null,
             report: (Level, String) -> Unit = { level, reason ->
                 System.getLogger(CampaignCheck::class.java.name).log(
                     level,
@@ -46,9 +47,22 @@ internal data class CampaignCheck(val skill: Skill, val ability: CheckAbility, v
                 diagnostic(Level.INFO, "PROPOSAL_NONE_OUTCOME_UNRESOLVED")
                 return null
             }
-            val plan = decode(tree) ?: return reject("PROPOSAL_VALUES_OUTCOME_UNRESOLVED")
-            diagnostic(Level.INFO, "PROPOSAL_ACCEPTED_OUTCOME_PLANNED")
-            return plan
+            return reviewedPlan(tree, down, ::diagnostic)
+        }
+
+        /** Check both branches before committing a plan. Rolling must not be the first time a conflict appears. */
+        private fun reviewedPlan(tree: JsonNode, down: DownedNarration?, diagnostic: (Level, String) -> Unit): CampaignCheck? {
+            val plan = decode(tree)
+            val reason = when {
+                plan == null -> "PROPOSAL_VALUES_OUTCOME_UNRESOLVED"
+                down != null && (down.contradicts(plan.onSuccess) || down.contradicts(plan.onFailure)) -> "RESIDENT_DOWN_OUTCOME_UNRESOLVED"
+                else -> {
+                    diagnostic(Level.INFO, "PROPOSAL_ACCEPTED_OUTCOME_PLANNED")
+                    return plan
+                }
+            }
+            diagnostic(Level.WARNING, reason)
+            return null
         }
 
         private val fields = setOf("skill", "ability", "dc", "onSuccess", "onFailure")

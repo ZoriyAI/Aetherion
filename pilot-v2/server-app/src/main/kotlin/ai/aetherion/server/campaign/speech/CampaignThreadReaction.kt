@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 
 /** A personal decision can prompt an observation. It never authorizes narration for the roster. */
 internal object CampaignThreadReaction {
-    /** Only the GM's public observations cross seats. A different scene ends the sequence. */
+    /** Public combat state constrains the GM only when someone is down; other context stays narrow. */
     fun context(state: CampaignSessionV2, line: HeroLine): String {
         val world = state.base.story.world
         val subject = when (requireNotNull(line.thread)) {
@@ -21,6 +21,7 @@ internal object CampaignThreadReaction {
         state.base.story.group.worldTerms?.let { scene.put("locale", it.locale) }
         scene.put("restMinutesElapsed", state.minute)
         state.includeLocalChange(scene)
+        if (state.residents.hasDown()) state.includeResidents(scene)
         return scene.toString()
     }
 

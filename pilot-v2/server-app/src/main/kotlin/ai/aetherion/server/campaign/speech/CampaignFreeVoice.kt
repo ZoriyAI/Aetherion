@@ -66,16 +66,32 @@ internal object CampaignFreeVoice {
     ): Narration {
         val (result, rejected) = inspection
         if (result != null) return result
+        if (rejected == NarrationIssue.RESIDENT_DOWN) return ResidentPresence.notice(group.worldTerms?.locale == "EN")
         if (rejected == NarrationIssue.HERO_ACTION) CompanionSpeech.clarify(group, line, data)?.let { return it }
         if (repetition.directed && rejected == NarrationIssue.REPEATED_EXCHANGE) return repetition.unavailable(group)
         throw RejectedNarration(requireNotNull(rejected))
     }
 
-    // Thread choices have a deliberately narrower context and never enter the FREE planner.
+    /**
+     * Thread choices keep their narrow context and bypass the FREE planner. [DownedNarration]
+     * still constrains both prose fields on both attempts; exhausted repair rejects the command
+     * before [CampaignSpeech] can persist a decision or a fabricated consequence.
+     */
     private fun confirmedOrQuestion(line: HeroLine, context: String, raw: String, director: StoryPort): Narration {
         val first = decodeStory(raw, Narration::class.java)
-        if (line.thread == null || !PlayerNarrationGuard.authorsAction(first)) return first
-        return decodeStory(director.propose(StoryRole.GM, context), Narration::class.java)
+        if (line.thread == null) return first
+        val data = trialJson.readTree(context) as ObjectNode
+        val down = DownedNarration(data)
+        fun issue(answer: Narration): NarrationIssue? = when {
+            down.contradicts(answer.reply) || down.contradicts(answer.development) -> NarrationIssue.RESIDENT_DOWN
+            PlayerNarrationGuard.authorsAction(answer) -> NarrationIssue.HERO_ACTION
+            else -> null
+        }
+        val rejected = issue(first) ?: return first
+        data.put("narrationIssue", rejected.name)
+        val second = decodeStory(director.propose(StoryRole.GM, data.toString()), Narration::class.java)
+        issue(second)?.let { throw RejectedNarration(it) }
+        return second
     }
 
     private fun keepProjectedContext(data: ObjectNode, group: Company) {

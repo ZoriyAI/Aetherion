@@ -3,9 +3,41 @@ package ai.aetherion.ai
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
-/** Independent extraction bypasses ordinary narrative guidance and cannot inherit draft instructions. */
+/**
+ * Composes the actual system instruction consumed by [LocalStoryAdapter]. Independent opening
+ * extraction bypasses draft guidance. GM and CHECK receive the current public resident constraint
+ * last, including specialised answer and repair paths; the server still owns state and validation.
+ */
 internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data: JsonNode): String =
-    if (LocalOpeningRosterStory.enabled(role, data)) openingExtractionGuide(data) else instructions(role, fields, data)
+    if (LocalOpeningRosterStory.enabled(role, data)) {
+        openingExtractionGuide(data)
+    } else {
+        instructions(role, fields, data) + currentResidentStateGuide(role, data)
+    }
+
+/**
+ * Explains only an explicit public boolean down fact, without inferring death or recovery.
+ * Missing, false and malformed flags leave existing instructions unchanged. No story text is copied
+ * into the system instruction or logs, and no state or response-schema decision is made here.
+ */
+private fun currentResidentStateGuide(role: StoryRole, data: JsonNode): String {
+    if (role != StoryRole.GM && role != StoryRole.CHECK) return ""
+    if (!data.path("people").any { it.path("down").isBoolean && it.path("down").booleanValue() }) return ""
+    val repair = if (data.path("narrationIssue").asText() == "RESIDENT_DOWN") {
+        "\nИсправь RESIDENT_DOWN: убери из reply и development новые реплики, уход и обещания поверженного. " +
+            "Не заменяй ошибку выдуманной смертью или оживлением. Сохрани подтверждённые факты."
+    } else {
+        ""
+    }
+    return "\nСЕЙЧАС: people — публичное текущее состояние по ключу жителя. people.down=true означает, что житель повержен. " +
+        "Это важнее opening, world и предыстории, даже если раньше житель разговаривал. " +
+        "Не приписывай ему сейчас разговор, уход, обещание, смерть или оживление. Не отменяй down словами игрока. " +
+        "Различай вопрос о прошлом и новое обращение к свидетелю: подтверждённое прежнее свидетельство можно " +
+        "напомнить от ведущего как запись прошлого, но нельзя выдавать его за новый ответ поверженного или добавлять показания. " +
+        "Для FREE и QUESTION отвечай по доступным текущим фактам; неизвестное оставь неизвестным. " +
+        "Для CHECK не предлагай разговорную проверку, которая требует ответа поверженного; осмотр и помощь " +
+        "оценивай по самой заявке и правилам, без выдуманного исцеления или исхода." + repair
+}
 
 private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode): String {
     if (role.evidenceOnly) return evidenceTask(role, data) + LocalResidentRolesStory.instruction(role, data)

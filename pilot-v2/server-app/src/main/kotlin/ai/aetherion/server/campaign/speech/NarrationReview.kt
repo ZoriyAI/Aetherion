@@ -11,6 +11,7 @@ internal enum class NarrationIssue {
     DEVELOPMENT_FORMAT,
     MIXED_OFFER,
     HERO_ACTION,
+    RESIDENT_DOWN,
     REPEATED_EXCHANGE,
     INVALID_PROPOSAL,
 }
@@ -36,7 +37,10 @@ internal class NarrationReview(
         val invalid = formatIssue(offer)
         if (invalid != null) return null to report(attempt, invalid)
         val answer = Narration(NarrationKind.valueOf(offer.kind), offer.reply, offer.development)
-        val issue = validate(answer)
+        val down = DownedNarration(data)
+        val invalidResident = down.contradicts(answer.reply) ||
+            (!data.path("resumeAccount").asBoolean() && down.contradicts(answer.development))
+        val issue = if (invalidResident) NarrationIssue.RESIDENT_DOWN else validate(answer)
         return if (issue == null) answer to null else null to report(attempt, issue)
     }
 
@@ -55,10 +59,11 @@ internal class NarrationReview(
     }
 
     /** Only ordinary private prose goes through this path. A selection key uses its own evidence contract. */
-    fun answerIssue(offer: SceneOffer, attempt: Int): NarrationIssue? {
+    fun answerIssue(offer: SceneOffer, attempt: Int, down: DownedNarration? = null): NarrationIssue? {
         require(attempt in 1..2)
         val issue = when {
             offer.kind != "ANSWER" || offer.development.isNotEmpty() -> NarrationIssue.MIXED_OFFER
+            down?.contradicts(offer.reply) == true -> NarrationIssue.RESIDENT_DOWN
             else -> replyIssue(offer.reply)
         }
         return issue?.let { report(attempt, it) }

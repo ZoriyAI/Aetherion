@@ -90,7 +90,7 @@ internal data class CampaignSessionV1(
 
     private fun suspendMove(line: HeroLine, director: StoryPort, context: String, narration: Narration): CampaignSessionV1 {
         val proposed = if (narration.kind == NarrationKind.RULE && line.kind == MoveKind.FREE && active in sheets) {
-            CampaignCheck.propose(director, context)
+            CampaignCheck.propose(director, context, DownedNarration(trialJson.readTree(context)))
         } else {
             null
         }

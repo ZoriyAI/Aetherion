@@ -64,6 +64,7 @@ internal class ServiceDirector(private val architect: ArchitectGeneration) {
             .put("need", game.residents.need(witness, game.base.story.world)).put("place", district.place)
             .put("premise", game.base.story.group.premise).put("opening", district.opening).put("current", line.words)
         game.includeLocalChange(context)
+        if (game.residents.hasDown()) game.includeResidents(context)
         context.set<ObjectNode>("contacts", trialJson.valueToTree(known.mapValues { it.value.terms }))
         return architect.validated(context) { raw ->
             val result = parseIntroduction(raw, known.keys)

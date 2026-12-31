@@ -14,10 +14,21 @@ internal object CompanionIntent {
         val data = buildMap<String, Any> {
             put("current", line.words)
             put("companion", target.character)
-            put("scopeOnly", true)
             if (clarification != null) put("pendingWords", clarification.unresolvedWords(line.seat))
         }
-        val raw = director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(data))
+        return AddressedSpeechIntent.wordsOnly(data, director)
+    }
+}
+
+/**
+ * Shared closed WORDS/PLAY boundary for an already identified companion or resident.
+ * This review classifies the entire declaration; it cannot narrate, choose an addressee or enact an outcome.
+ * Invalid output fails the move rather than silently discarding a possible independent action.
+ */
+internal object AddressedSpeechIntent {
+    fun wordsOnly(data: Map<String, Any>, director: StoryPort): Boolean {
+        val input = data + ("scopeOnly" to true)
+        val raw = director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(input))
         return modelOutput {
             require(raw.length in 2..128)
             val answer = trialJson.readTree(raw)

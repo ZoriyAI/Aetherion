@@ -103,15 +103,17 @@ function handoff({sheet,actions,add,button,t,client,send}) {
 }
 function world(parent, env) {
   const {client,add,t} = env; fact(parent,'place',client.view.world.place,env);
-  for (const person of client.view.people ?? [client.view.world]) {
-    fact(parent,'person',personLabel(client.view,person.person,person.id),env); fact(parent,'need',person.need,env);
-    for (const [key,label] of [['down','residentDown'],['wounded','residentWounded']]) {
-      if (person[key]) add(parent,'p',t(label));
-    }
+  const people = client.view.people ?? [client.view.world];
+  for (const person of people) {
+    fact(parent,'person',personLabel(client.view,person.person,person.id),env);
+    if (person.down) add(parent,'p',t('residentUnavailable'));
+    fact(parent,person.down ? 'residentPreviousNeed' : 'need',person.need,env);
+    for (const [key,label] of [['down','residentDown'],['wounded','residentWounded']]) if (person[key]) add(parent,'p',t(label));
   }
   // Keep the original public visit beside later public changes, inside the existing disclosure.
   if (client.view.firstVisitOpening !== undefined) fact(parent,'firstVisitOpening',client.view.firstVisitOpening,env);
-  fact(parent,client.view.firstVisitOpening === undefined ? 'opening' : 'latestPlaceChange',client.view.world.opening,env);
+  const openingLabel = client.view.firstVisitOpening !== undefined ? 'latestPlaceChange' : people.some(person => person.down) ? 'historicalOpening' : 'opening';
+  fact(parent,openingLabel,client.view.world.opening,env);
   for (const key of ['central','side']) fact(parent,key,client.view.world[key],env);
   add(parent,'p',t('optional'),'hint');
 }

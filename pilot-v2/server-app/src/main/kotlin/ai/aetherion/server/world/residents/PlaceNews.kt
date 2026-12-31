@@ -15,6 +15,14 @@ internal fun reviewTestimony(first: SceneOffer, context: String, director: Story
     val resolved = decodeStory(raw, SceneOffer::class.java)
     require(resolved.development.isEmpty())
     require(resolved.kind == "ANSWER" || (resolved.kind == first.kind && resolved.reply.isEmpty()))
+    // This is already the second draft: validate its prose without requesting another repair.
+    if (resolved.kind == "ANSWER") {
+        val failure = NarrationReview().answerIssue(resolved, 2, DownedNarration(data))
+        if (failure == NarrationIssue.RESIDENT_DOWN) {
+            return SceneOffer("ANSWER", ResidentPresence.notice(data.at("/group/worldTerms/locale").asText() == "EN").reply, "")
+        }
+        if (failure != null) throw RejectedNarration(failure)
+    }
     return resolved
 }
 

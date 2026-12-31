@@ -36,7 +36,24 @@ internal data class SceneResidents(
 
     fun need(key: ResidentKey, world: Setting) = if (key == ResidentKey.OPENING) world.need else neighbours[key.ordinal - 1].need
 
-    fun available() = keys().filter { memories[it]?.health?.hp != 0 }
+    /** Same observed health gates interaction, public projections and speech. */
+    private fun down(key: ResidentKey) = memories[key]?.health?.hp == 0
+
+    fun hasDown() = keys().any(::down)
+
+    /** The shorthand for a one-person scene may not nominate a downed resident. */
+    fun soleSpeaker(world: Setting) = if (neighbours.isEmpty() && !hasDown()) world.person else ""
+
+    /** The speaker may mention another person later. Only a unique explicit initial address counts. */
+    fun directListener(world: Setting, words: String): ResidentKey? {
+        val text = normalizeName(words)
+        return keys().singleOrNull { key ->
+            val name = Regex.escape(normalizeName(person(key, world)))
+            Regex("""^$name\s*[,!?:…—–]\s*\S""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        }
+    }
+
+    fun available() = keys().filterNot(::down)
 
     /** Conservative constraint on the proposal, never a decision to fight. Inflected names still need confirmation. */
     fun mentioned(world: Setting, words: String): List<ResidentKey> {
@@ -100,7 +117,7 @@ internal data class SceneResidents(
         mapOf(
             "person" to person(key, world),
             "need" to need(key, world),
-            "down" to (hp?.hp == 0),
+            "down" to down(key),
             "wounded" to (hp != null && hp.hp in 1 until hp.maxHp),
         ) + identity(key, place)
     }
@@ -148,5 +165,9 @@ internal data class SceneResidents(
 internal fun SceneResidents.questionWitness(world: Setting, words: String): ResidentKey? {
     val named = mentioned(world, words)
     val candidates = if (named.isEmpty()) keys() else named - speechExcluded(world, words).toSet()
-    return candidates.singleOrNull()?.takeIf { it in available() && !ambiguous(world, it) }
+    val present = available()
+    val witness = candidates.singleOrNull() ?: directListener(world, words)?.takeIf { namedListener ->
+        candidates.filter { it in present }.singleOrNull() == namedListener
+    }
+    return witness?.takeIf { it in present && !ambiguous(world, it) }
 }

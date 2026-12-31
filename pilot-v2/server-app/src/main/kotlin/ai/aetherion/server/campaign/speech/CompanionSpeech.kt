@@ -128,7 +128,8 @@ internal object CompanionSpeech {
         return addresses(quote?.outside ?: words, person, quoted = true)
     }
 
-    private fun addresses(speech: String, character: String, quoted: Boolean): Boolean {
+    /** Shared punctuation boundary. Resident speech requires an explicit pause after the name. */
+    internal fun addresses(speech: String, character: String, quoted: Boolean): Boolean {
         val name = Regex.escape(SceneResidents.normalizeName(character))
         // With no pause after the name an English auxiliary usually makes the name the subject.
         if (Regex("""^$name\s+(?:is|was|has|does)\b""", RegexOption.IGNORE_CASE).containsMatchIn(speech)) return false

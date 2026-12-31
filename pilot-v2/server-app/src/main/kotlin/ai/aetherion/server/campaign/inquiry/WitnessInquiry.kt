@@ -39,14 +39,19 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         val first = quotes.resolve(decodeStory(raw, SceneOffer::class.java))
         if (first !is SceneOffer || first.kind != "ANSWER" || first.development.isNotEmpty()) return first
         val review = NarrationReview()
-        val issue = review.answerIssue(first, 1) ?: return first
+        val down = DownedNarration(scene)
+        val issue = review.answerIssue(first, 1, down) ?: return first
         // Recompose from the original visible facts. Do not trim, echo the failed draft or reopen source selection.
         val request = trialJson.readTree(context) as ObjectNode
         request.remove(listOf("marketTopics", "memoryTopics", "serviceTopics", "newsTopics"))
         request.put("answerOnly", true)
         request.put("narrationIssue", issue.name)
         val repair = decodeStory(director.propose(StoryRole.GM, request.toString()), SceneOffer::class.java)
-        review.answerIssue(repair, 2)?.let { throw RejectedNarration(it) }
+        val failure = review.answerIssue(repair, 2, down)
+        if (failure == NarrationIssue.RESIDENT_DOWN) {
+            return answer(ResidentPresence.notice(scene.at("/group/worldTerms/locale").asText() == "EN").reply)
+        }
+        if (failure != null) throw RejectedNarration(failure)
         return repair
     }
 
@@ -56,7 +61,7 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
         else -> throw IllegalArgumentException("Invalid witness confirmation")
     }
 
-    private fun detail(data: ObjectNode): SceneOffer {
+    private fun detail(data: ObjectNode): InquiryReply {
         val opening = data.at("/world/opening").textValue()
         val change = data.at("/localChange/change").textValue()
         val details = buildMap {
@@ -64,7 +69,11 @@ internal class WitnessInquiry(private val director: StoryPort, private val words
             if (change != null) put("change", change)
         }
         return when (select("DETAIL", details)) {
-            "OPENING" -> answer(opening)
+            "OPENING" -> if (data.path("people").any { it.path("down").booleanValue() }) {
+                withoutNews(data.apply { remove("newsTopics") })
+            } else {
+                answer(opening)
+            }
             "CHANGE" -> answer(requireNotNull(change))
             "UNKNOWN" -> answer("Пока не удаётся различить эту деталь. Что хотите проверить внимательнее?")
             else -> throw IllegalArgumentException("Invalid observation source")
