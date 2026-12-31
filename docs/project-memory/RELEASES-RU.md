@@ -4,6 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
+| v2.0.0-dev.20.44 | Кандидат. Записи ведущего после длинных заявок. | [Сокращение пересказа](../../pilot-v2/docs/adr/ADR-0171-compact-public-recap.md) |
 | v2.0.0-dev.20.43 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.43) на eb9df73, установлен дома отдельно. Повтор довода после диктовки и контроль отказа от перемирия. | [Проверка переговоров](../../pilot-v2/verification/campaign-parley-live.py) |
 | v2.0.0-dev.20.42 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.42) на dd6b68e. Сверены 6 файлов. Дома запущен отдельно. Манёвр через союзника с прерыванием на каждом участке. | [Контракт](../../pilot-v2/docs/adr/ADR-0170-ally-crossing.md) |
 | v2.0.0-dev.20.41 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.41), 824953c. Порт 19041. Выбор клетки и предупреждения о возможных реакциях в дуэли и группе. | [Контракт и ограничения](../../pilot-v2/docs/adr/ADR-0169-grid-steps.md) |

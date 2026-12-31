@@ -8,18 +8,18 @@ import com.fasterxml.jackson.databind.JsonNode
 import java.text.BreakIterator
 import java.util.Locale
 
-/** Freeze only contiguous public outcomes before the prompt is sent. Handles never establish chronology. */
+/** Freeze contiguous public outcomes and QuoteMenu-validated authors before selection; handles never establish chronology. */
 internal class PublicOutcomeEvidence(
     data: JsonNode,
     quotes: Map<PublicQuoteKey, String>,
     offered: Set<PublicQuoteSpanKey>,
     spans: Set<PublicQuoteSpanKey>,
+    authors: Map<PublicQuoteKey, String>,
 ) {
+    private val authors = authors.toMap()
     private val windows = mutableMapOf<Int, List<SpanMove>>()
     private val sequences = mutableMapOf<PublicQuoteSpanKey, List<SpanMove>>()
     private val outcomes = mutableMapOf<Int, List<Excerpt>>()
-
-    private data class Excerpt(val field: String, val text: String, val turn: Int = 0)
 
     /** The model classifies the question and selects handles; only this owner can compose trusted text. */
     enum class Scope { DECLARATIONS, RESULTS, BOTH }
@@ -73,7 +73,10 @@ internal class PublicOutcomeEvidence(
             return original
         }
         if (reports.isEmpty()) return narrow(english)
-        if (selection.scope == Scope.BOTH) return paired(moves, entries, english) ?: retryPairs(moves, reports, compact, english)
+        if (selection.scope == Scope.BOTH) {
+            return paired(moves, entries, english) ?: compactRecords(moves, entries, authors, english)
+                ?: retryPairs(moves, reports, compact, english)
+        }
         if (entries.isEmpty()) return unknown(english)
         val label = if (english) "GM records in order: " else "Записи ведущего по порядку: "
         val text = label + quoted(entries, english)
@@ -90,7 +93,7 @@ internal class PublicOutcomeEvidence(
         val keys = compact?.invoke(describe(reports)) ?: return narrow(english)
         val entries = selected(reports, keys)
         if (entries.map { it.turn }.distinct().size != moves.size) return narrow(english)
-        return paired(moves, entries, english) ?: narrow(english)
+        return paired(moves, entries, english) ?: compactRecords(moves, entries, authors, english) ?: narrow(english)
     }
 
     /** Never claim an attempted action succeeded. Pair the exact declaration with the record from that same turn. */
@@ -103,9 +106,6 @@ internal class PublicOutcomeEvidence(
         }.joinToString(" ")
         return text.takeIf { it.isPublicLine() }?.let(::PublicQuote)
     }
-
-    private fun quoted(entries: List<Excerpt>, english: Boolean) =
-        entries.joinToString(" ") { if (english) "“${it.text}”" else "«${it.text}»" }
 
     /** One sentence menu and validation path owns privacy, chronological order and exact-text selection for both inquiries. */
     private fun menu(moves: List<SpanMove>): Map<String, Excerpt>? {
@@ -180,4 +180,31 @@ internal class PublicOutcomeEvidence(
             }
         }
     }
+}
+
+/** One complete public sentence frozen and ordered by [PublicOutcomeEvidence], never model-authored prose. */
+private data class Excerpt(val field: String, val text: String, val turn: Int = 0)
+
+/** Every renderer uses the same complete sentences without paraphrasing or truncation. */
+private fun quoted(entries: List<Excerpt>, english: Boolean) = entries.joinToString(" ") {
+    if (english) "“${it.text}”" else "«${it.text}»"
+}
+
+/**
+ * Keep every selected complete record when declarations consume the line budget. All turns must be covered.
+ * Attribution comes only from frozen [PublicSceneQuotes] author identities and does not assert causal success.
+ */
+private fun compactRecords(
+    moves: List<SpanMove>,
+    entries: List<Excerpt>,
+    authors: Map<PublicQuoteKey, String>,
+    english: Boolean,
+): PublicQuote? {
+    val groups = entries.groupBy { it.turn }
+    if (groups.size != moves.size) return null
+    val label = if (english) "After the heroes' declarations, the GM recorded: " else "После заявок героев ведущий записал: "
+    val text = label + moves.mapIndexed { index, move ->
+        "${authors.getValue(move.key)} → ${quoted(groups.getValue(index + 1), english)}"
+    }.joinToString(" ")
+    return text.takeIf { it.isPublicLine() }?.let(::PublicQuote)
 }

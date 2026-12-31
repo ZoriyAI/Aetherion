@@ -80,7 +80,7 @@ internal class PublicSceneQuotes private constructor(
             val spans = PublicQuoteSpans.offer(data, menu.entries)
             val english = data.at("/group/worldTerms/locale").asText() == "EN"
             val observations = PublicObservations.offer(data, menu.entries, english)
-            val evidence = PublicOutcomeEvidence(data, menu.entries, observations.keys, spans.keys)
+            val evidence = PublicOutcomeEvidence(data, menu.entries, observations.keys, spans.keys, menu.authors)
             return PublicSceneQuotes(menu.entries, spans, observations, english, evidence)
         }
     }
@@ -89,6 +89,9 @@ internal class PublicSceneQuotes private constructor(
 /** Only the original append position within this request can join projections. Unpositioned recall stays independent. */
 private class QuoteMenu(private val speakers: Map<String, String>) {
     val entries = linkedMapOf<PublicQuoteKey, String>()
+
+    /** Names admitted by [QuoteSource] follow WORDS identity, never a parsed display quotation. */
+    val authors = linkedMapOf<PublicQuoteKey, String>()
     private val indexed = mutableMapOf<Int, IndexedValue<QuoteSource>>()
     private var next = 1
 
@@ -99,24 +102,26 @@ private class QuoteMenu(private val speakers: Map<String, String>) {
         val known = position?.let(indexed::get)
         if (known != null) {
             require(known.value == source) { "Conflicting public history at one position" }
-            source.attach(row, known.index, entries)
+            source.attach(row, known.index, entries, authors)
         } else if (next <= PublicQuoteKey.MAX_INDEX) {
             val index = next++
             if (position != null) indexed[position] = IndexedValue(index, source)
-            source.attach(row, index, entries)
+            source.attach(row, index, entries, authors)
         }
     }
 }
 
 /** One validated public move and its own result. Rendering cannot create a campaign action. */
-private data class QuoteSource(val seat: String, val words: String, val reply: String) {
-    fun attach(row: ObjectNode, index: Int, entries: MutableMap<PublicQuoteKey, String>) {
+private data class QuoteSource(val seat: String, val name: String, val words: String, val reply: String) {
+    /** Publish display quotations and their validated author together under the same request-local identity. */
+    fun attach(row: ObjectNode, index: Int, entries: MutableMap<PublicQuoteKey, String>, authors: MutableMap<PublicQuoteKey, String>) {
         fun publish(field: String, kind: PublicQuoteKind, value: String) {
             val key = PublicQuoteKey(kind, index)
             entries[key] = value
             row.put(field, key.encode())
         }
         publish("wordsKey", PublicQuoteKind.WORDS, words)
+        authors[PublicQuoteKey(PublicQuoteKind.WORDS, index)] = name
         publish("replyKey", PublicQuoteKind.REPLY, reply)
         val recap = "$words $reply"
         if (recap.isPublicLine()) publish("recapKey", PublicQuoteKind.RECAP, recap)
@@ -131,7 +136,7 @@ private data class QuoteSource(val seat: String, val words: String, val reply: S
             val name = speakers[seat]?.takeIf { it.isPublicLine(80) } ?: return null
             val words = line.path("words").textValue()?.takeIf { it.isPublicLine(512) } ?: return null
             val reply = answer.path("reply").textValue()?.takeIf { it.isPublicLine() } ?: return null
-            return QuoteSource(seat, "$name — «$words»", reply)
+            return QuoteSource(seat, name, "$name — «$words»", reply)
         }
     }
 }

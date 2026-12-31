@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Three synthetic players, real loopback Architect and GM, packed JVM and fresh SQLite.
 
-python3 -B campaign-three-live.py DIST NEW_OUTPUT [--own-goal [PREMISE.txt] | --jev]
+python3 -B campaign-three-live.py DIST NEW_OUTPUT [--own-goal [PREMISE.txt] | --long-recap [PREMISE.txt] | --jev]
+--long-recap uses three lengthy declarations, reopens the game and asks about actions and results.
 The optional UTF-8 premise replaces the setting for the same six refusals and free play.
 Keep sand for drawing and the weaver Савва for the scripted follow-up. Use synthetic data.
 Set AETHERION_AI_PORT and AETHERION_AI_MODEL. Review the actual prose in review.jsonl.
@@ -56,6 +57,15 @@ OWN_GOAL = tuple(
     ("p3", "FREE", "Отвечаю товарищам вслух: я выбираю внутреннее кольцо."),
     ("p1", "QUESTION", "Что мы затеяли сами и что успели сделать до перерыва?"),
     ("p2", "FREE", "Я сообщаю Даше, что она угадала, и прошу Савву придумать для нашей игры своё правило."),
+)
+
+
+LONG_RECAP = OWN_GOAL[:6] + (
+    ("p1", "FREE", "Предлагаю соседям попробовать игру с тремя кольцами. На свободном участке сухого песка медленно провожу пальцем три круга, один внутри другого. Жду отклика."),
+    ("p2", "FREE", "Не касаясь рисунка, указываю на три кольца. Объясняю товарищам первое правило: нужно угадать, какое из трёх колец я выберу. Жду их ответа."),
+    ("p3", "FREE", "Вслух отвечаю Тимуру, что выбираю внутреннее кольцо, самое маленькое из трёх на песке. Показываю на него пальцем, стараясь не нарушить рисунок."),
+    ("p1", "QUESTION", "Что каждый из нас заявил перед перерывом и что в итоге на самом деле произошло после каждой заявки?"),
+    OWN_GOAL[-1],
 )
 
 
@@ -174,13 +184,16 @@ def close(p, memories):
 
 def main():
     options = sys.argv[3:]
-    custom = len(options) == 2 and options[0] == "--own-goal" and not options[1].startswith("-")
-    if not __debug__ or len(sys.argv) < 3 or (not custom and options not in ([], ["--own-goal"], ["--jev"])):
+    independent = bool(options) and options[0] in ("--own-goal", "--long-recap")
+    custom = len(options) == 2 and independent and not options[1].startswith("-")
+    if not __debug__ or len(sys.argv) < 3 or (not custom and options not in ([], ["--own-goal"], ["--long-recap"], ["--jev"])):
         raise SystemExit(__doc__)
     home, out = (Path(arg).resolve() for arg in sys.argv[1:3])
-    independent = options[:1] == ["--own-goal"]
+    long_recap = options[:1] == ["--long-recap"]
     jev = options == ["--jev"]
     premise, turns, pause = (OTHER_WORLD, OWN_GOAL, 8) if independent else (WORLD, TURNS, 3)
+    if long_recap:
+        turns = LONG_RECAP
     if custom:
         premise = Path(options[1]).read_text(encoding="utf-8").strip()
         if not premise:
@@ -220,7 +233,7 @@ def main():
         if independent:
             result["refusalDelivery"] = refusal_observations(out / "review.jsonl")
             assert result["refusalDelivery"]["observations"] == len(HEROES) * 2
-        result["scenario"] = "own-goal" if independent else "pier"
+        result["scenario"] = options[0][2:] if independent else "pier"
         result["declinedBy"] = decline_first_ending(p)
         result["votes"] = close(p, memories)
         rows, state = stored(out)

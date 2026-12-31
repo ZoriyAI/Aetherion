@@ -1166,6 +1166,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalFighter
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalMonkAppearanceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResidentDownGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalHistoricalEvidenceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalPrivateAnswerTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalQuestionChronologyTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalQuoteSpansTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1782,6 +1783,7 @@ pilot-v2/docs/adr/ADR-0167-public-outcome-evidence.md,Решение по арх
 pilot-v2/docs/adr/ADR-0168-sequence-scope.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0169-grid-steps.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0170-ally-crossing.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0171-compact-public-recap.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2605,6 +2607,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQ
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteVisibilityTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteWitnessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotesTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSequenceAttributedCompactTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSequenceCompactTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSequenceEvidenceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSequenceInquiryTest.kt,Сервер кампаний и обработка игровых команд · тест
