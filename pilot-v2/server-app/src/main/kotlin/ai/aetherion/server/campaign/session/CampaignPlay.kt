@@ -118,6 +118,7 @@ internal class CampaignPlay(
     }
 }
 
+/** Confirms a new activity; [DuelRulesRoute] selects battle admission without changing any existing journal's replay owner. */
 private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand, engine: CampaignBattle): CampaignSessionV2 {
     require(cmd.verb == CampaignVerb.CONFIRM)
     val kind = requireNotNull(state.activity)
@@ -131,7 +132,7 @@ private fun confirm(state: CampaignSessionV2, cmd: CampaignCommand, engine: Camp
         val speed = cmd.walkingSpeed(state)
         val key = requireNotNull(state.residents.pending)
         require(!state.residents.ambiguous(state.base.story.world, key))
-        if (state.base.active in state.training || state.base.active in state.spells) return state.trainedDuel(engine, key, speed)
+        if (DuelRulesRoute.select(state) == DuelRulesRoute.SHARED_FIELD) return state.trainedDuel(engine, key, speed)
         val resident = state.residents.memories[key]?.health
         val result = engine.start(state.sheet(engine.armorTable), state.actor(), speed, resident, key)
         val target = state.residents.person(key, state.base.story.world)

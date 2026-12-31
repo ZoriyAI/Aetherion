@@ -14,6 +14,20 @@ class StreamedBlock(torch.nn.Module):
         return torch.func.functional_call(self.block, weights, (x,), strict=True)
 
 
+def decode_options_for(profile, device, limit_mib):
+    """Validate the decoding mode before loading weights or allocating GPU memory."""
+    if profile == 'standard':
+        return {}
+    if profile == 'turbo-stream':
+        require_streaming_profile(device, limit_mib)
+    elif profile == 'accurate-cpu':
+        if device.type != 'cpu':
+            raise ValueError('accurate-cpu requires a CPU device')
+    else:
+        raise ValueError('Unknown speech profile')
+    return {'beam_size': 3}
+
+
 def require_streaming_profile(device, limit_mib):
     if device.type != 'cuda' or not 1400 <= limit_mib <= 1536:
         raise ValueError('turbo-stream requires CUDA with an allocator limit of 1400 to 1536 MiB')

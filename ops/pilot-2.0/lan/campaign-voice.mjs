@@ -5,7 +5,7 @@ import {operatorError,loggedOperation,failureCause,discardResponse} from './oper
 import {existsSync} from 'node:fs';
 const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
 const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
-const {actionSpeech,hasAttackNarration,sceneConsequence}=await import(actionPath.href);
+const {actionSpeech,hasAttackNarration,sceneConsequence,sharedScene}=await import(actionPath.href);
 
 const check=(ok,status=400)=>{if (!ok) throw new RequestError(status);};
 const identify=token=>createHash('sha256').update(token).digest('hex');
@@ -82,7 +82,11 @@ export function sharedNarration(view,language) {
   if (view.battle?.rebuke) return '';
   if (hasAttackNarration(view) || (view.battle?.rebukeResult && !view.answer)) return actionSpeech(view,language);
   if (view.battle && !view.answer) return '';
-  if (view.phase==='DRAFT' || !view.answer) return line(view.world?.opening);
+  if (view.phase==='DRAFT') return line(view.world?.opening);
+  if (!view.answer) {
+    const latest=sharedScene(view);
+    return latest ? scene(latest) : view.recent?.length ? '' : line(view.world?.opening);
+  }
   if (view.ruleAnswer) return line(view.ruleAnswer[language]);
   const last=view.recent?.at(-1)?.gm;
   if (last?.kind!=='SCENE' || view.answer.kind!=='SCENE') return '';

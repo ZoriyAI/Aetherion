@@ -3,6 +3,20 @@ import {frenzySpeech} from './campaign-frenzy.mjs';
 // Only the JVM supplies actionTerm, never a selected button or a line of speech.
 import {spellWords} from './campaign-spellwords.mjs';
 const alphabet={RU:/^[А-Яа-яЁё .,;:!?«»„“”'’()—–-]+$/u, EN:/^[A-Za-z .,;:!?“”'’()—–-]+$/u};
+// A new seat has no private answer. Use only the last public exchange in this
+// projection. Never search past an intervening turn or redisplay an old opening.
+export function sharedScene(view) {
+  if(view?.phase!=='PLAY' || view.answer || view.finale || view.pending || view.battle ||
+    view.activity || view.plan || view.rest || view.rally || view.parley || view.pack?.offer ||
+    view.bardicOffer || view.tacticalMind || view.parleyMind || view.ruleAnswer || view.lastRoll ||
+    view.actionTerm || !view.sheet || !Array.isArray(view.recent))return null;
+  const latest=view.recent.at(-1);
+  if(latest?.gm?.kind!=='SCENE' || !latest.hero?.seat || latest.hero.seat===view.seat ||
+    !view.company?.heroes?.some(hero=>hero.seat===latest.hero.seat))return null;
+  const {reply,development}=latest.gm;
+  return typeof reply==='string' && reply.trim() && typeof development==='string'?latest.gm:null;
+}
+
 // Compare complete lines within one event only. Keep the saved words, punctuation and any distinct consequence.
 export function sceneConsequence(record) {
   const dev=record?.development;

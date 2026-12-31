@@ -28,13 +28,20 @@ data class BreathRun internal constructor(
 
 /** Only applies reviewed fire cones. Saving throws, paid decisions and concentration remain interruptible. */
 class FireBreath internal constructor(private val engine: CombatEngine, private val dice: DicePort) {
-    fun begin(state: CombatState, order: TurnOrder, turn: TurnId, direction: Point3, defenses: List<FireDefense>): BreathRun {
+    fun begin(
+        state: CombatState,
+        order: TurnOrder,
+        turn: TurnId,
+        direction: Point3,
+        defenses: List<FireDefense>,
+        includeOrigin: Boolean = false,
+    ): BreathRun {
         val source = order.current
         val unit = state.fighters.getValue(source)
         val creature = requireNotNull(unit.creature)
         require(unit.form == null && !unit.unableToAct && !creature.breathSpent && creature.lastStart == order.round)
         val profile = requireNotNull(creature.facts.traits.fireCone)
-        val cone = Placement(SpellAreaSpec.Cone(profile.length), listOf(unit.point), direction)
+        val cone = Placement(SpellAreaSpec.Cone(profile.length), listOf(unit.point), direction, includeOrigin)
         val points = state.fighters.filterValues { cone.contains(it.point) { _, _ -> true } }.keys
         require(defenses.size == points.size && defenses.map { it.actor }.toSet() == points)
         val targets = defenses.filter { it.cover != Cover.TOTAL }

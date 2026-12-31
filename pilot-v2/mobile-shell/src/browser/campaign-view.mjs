@@ -3,7 +3,7 @@ import {waiting} from './campaign-creation.mjs';
 import {isLongRest,longRestControls} from './campaign-long-rest.mjs';
 import {bardicControls,bardicOffer} from './campaign-bardic.mjs';
 import {handsControls} from './campaign-hands.mjs';
-import {sceneParagraphs,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
+import {narration,conversationLead,displayAnswer,checkResult,combatEntry,combatAnswer,rebukeOffer,rebukeResult,rebukeContext} from './campaign-check-display.mjs';
 import {tacticalMindOffer,windResults} from './campaign-wind.mjs';
 import {growthRecord} from './campaign-growth.mjs'; import {battleGrowthRecord} from './campaign-growth-history.mjs';
 import {factLogRecord} from './campaign-fact-log.mjs';
@@ -108,11 +108,6 @@ function world(parent, env) {
   for (const key of ['central','side']) fact(parent,key,client.view.world[key],env);
   add(parent,'p',t('optional'),'hint');
 }
-function narration(parent, value, env) {
-  const {add,t} = env;
-  add(parent,'h3',t(value.kind));
-  sceneParagraphs(parent,value,env);
-}
 function history(parent, env) {
   const {client,add,t} = env;
   const detail = add(parent,'details');
@@ -159,6 +154,11 @@ function play(env) {
   const mustDecide = rebukeWindow(client.view);
   add(sheet,'p',t(mustDecide || client.view.battle?.rebukeResult ? 'rebukeNow' : 'active'),'role');
   add(sheet,'h2',hero.character);
+  const v=client.view;
+  const openSpeech=!journeyActivity(v) && !openBattle(v) && !v.plan && !v.rest && !v.activity &&
+    !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
+  const free=openSpeech && !v.pending, clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
+  const hasLead=conversationLead(env,free,clarification);
   if(!client.view.battle)rageFacts(sheet,env);
   if (mustDecide) {
     rebukeOffer(sheet,env); battle(sheet,env); characterSheet(sheet,env);
@@ -173,10 +173,6 @@ function play(env) {
     !client.view.rest && !openBattle(client.view) && !state.review && !client.view.rally && !client.view.bardicOffer;
   if (needsSheet) characterSheet(sheet,env);
   if (client.view.bardicOffer) return bardicOffer(sheet,env);
-  const v=client.view;
-  const openSpeech=!journeyActivity(v) && !openBattle(v) && !v.plan && !v.rest && !v.activity &&
-    !v.rally && !v.parley && !v.pack?.offer && !v.tacticalMind && !v.parleyMind;
-  const free=openSpeech && !v.pending, clarification=openSpeech && Boolean(v.pending) && ['ASK','RULE'].includes(v.answer?.kind);
   // A speech preview must leave unrelated world commands off the confirmation screen.
   if((free || clarification || reviewingBattle(v)) && state.review && state.reviewRevision===v.revision && state.review.seat===v.seat) {
     if (clarification) {
@@ -208,11 +204,7 @@ function play(env) {
   if (client.view.parley) return parleyOffer(sheet,env);
   if (client.view.pack?.offer) return incomingGearOffer(sheet,env);
   if (client.view.rally) return rally(sheet,env);
-  if (client.view.answer) narration(context,client.view.ruleAnswer
-    ? {...client.view.answer,reply:client.view.ruleAnswer[state.locale]} : combatAnswer(client.view,t),env);
-  else if (free && v.sheet && !state.review && !v.recent?.length && v.world?.opening) {
-    fact(sheet,'opening',v.world.opening,env);
-  }
+  if (v.answer && !hasLead) narration(context,displayAnswer(v,state.locale,t),env);
   if (free && v.sheet && !state.review && !v.recent?.length) add(sheet,'p',t('firstTurnHelp'),'first-turn-help');
   if (!client.view.activity && !client.view.pending && !openBattle(client.view)) {
     serviceRecord(sheet,env);

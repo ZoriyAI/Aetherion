@@ -6,6 +6,17 @@ import org.junit.jupiter.api.Test
 
 class ArchitecturePolicyTest {
     @Test
+    fun decimalComparisonsArePrivateToAreaOffsets() {
+        val owner = "ai.aetherion.rules.AreaOffset"
+        val decimal = "java.math.BigDecimal"
+        assertTrue(ArchitecturePolicy.pureDependency(owner, decimal))
+        assertFalse(ArchitecturePolicy.pureType(decimal))
+        assertFalse(ArchitecturePolicy.pureDependency("ai.aetherion.rules.Placement", decimal))
+        assertFalse(ArchitecturePolicy.pureDependency("ai.aetherion.domain.AreaOffset", decimal))
+        assertFalse(ArchitecturePolicy.pureDependency(owner, "java.math.MathContext"))
+    }
+
+    @Test
     fun `negative module probes reject backwards dependencies and direct SDK types`() {
         listOf("skin", "server", "catalog", "observer", "ai").forEach { forbidden ->
             assertFalse(ArchitecturePolicy.allowedEdge("ai.aetherion.rules.Engine", "ai.aetherion.$forbidden.Type"))

@@ -2,7 +2,7 @@ import {audioOperations} from './campaign-voice-audio.mjs';
 import {voiceWords} from './campaign-voice-words.mjs';
 import {voicePreferences} from './campaign-voice-preferences.mjs';
 
-import {actionSpeech,hasAttackNarration} from './campaign-appearance.mjs';
+import {actionSpeech,hasAttackNarration,sharedScene} from './campaign-appearance.mjs';
 
 function canRead(view,locale) {
   if (!view || !['DRAFT','PLAY'].includes(view.phase)) return false;
@@ -10,7 +10,8 @@ function canRead(view,locale) {
   if (view.battle?.rebuke) return false;
   if (view.battle?.rebukeResult || hasAttackNarration(view)) return !!actionSpeech(view,locale);
   if (view.battle && !view.answer) return false;
-  if (view.phase==='DRAFT' || !view.answer) return Boolean(view.world?.opening);
+  if (view.phase==='DRAFT') return Boolean(view.world?.opening);
+  if (!view.answer) return Boolean(view.recent?.length ? sharedScene(view) : view.world?.opening);
   if (view.ruleAnswer) return true;
   const last = view.recent?.at(-1)?.gm;
   return last?.kind==='SCENE' && view.answer.kind==='SCENE'
@@ -37,11 +38,11 @@ function controls(parent, name) {
 }
 
 // A similar sounding word can be mistaken for a character name. Only the player edits it.
-function reviewNames(box,input,words,valid,view,start) {
+function reviewNames(box,input,words,valid,view,start,finish) {
   if (view?.phase!=='PLAY' || input.name!=='words') return;
   const names=[...(view.company?.heroes??[]).map(hero=>hero.character),
     ...(view.people??[view.world]).map(person=>person?.person)];
-  const text=input.value, spoken=text.slice(start).toLowerCase();
+  const text=input.value, spoken=text.slice(start,finish).toLowerCase();
   const choices=[];
   for (const name of new Set(names)) {
     if (!name || name.length>32) continue;
@@ -72,13 +73,13 @@ function receiveDictation(editor,attempt,text) {
   const {input}=editor;
   if (!editor.editable() || input.value!==attempt.original || editor.version!==attempt.stamp
     || attempt.series && editor.receipt!==attempt.series) return 'micChanged';
-  const original=attempt.series?.original??attempt.original,prefix=attempt.series?.prefix??original.trim();
-  const next=[prefix,text].filter(Boolean).join(' ');
-  if (input.maxLength>0 && next.length>input.maxLength) return 'micLong';
+  const {original,prefix,suffix}=attempt.series??attempt;
+  const next=suffix===undefined?[prefix,text].filter(Boolean).join(' '):prefix+text+suffix;
+  if (input.maxLength>=0 && next.length>input.maxLength) return 'micLong';
   input.value=next;
   input.dispatchEvent(new Event('input',{bubbles:true}));
   if (!editor.editable() || input.value!==next) return 'micChanged';
-  const current=editor.receipt={original,prefix,next};
+  const current=editor.receipt={original,prefix,suffix,next};
   dictationActions(editor,current);
   return 'micReady';
 }
@@ -99,7 +100,9 @@ function dictationActions(editor,current) {
     if (!valid()) return editor.clear();
     editor.recordAgain(current);
   };
-  editor.clearNames=reviewNames(box,input,words,valid,view,current.prefix.length+(current.prefix?1:0))??(()=>{});
+  const start=current.prefix.length+(current.suffix===undefined&&current.prefix?1:0);
+  const finish=current.next.length-(current.suffix?.length??0);
+  editor.clearNames=reviewNames(box,input,words,valid,view,start,finish)??(()=>{});
 }
 
 function dictationEditor(input,box,words,valid,view,recordAgain) {
@@ -110,7 +113,13 @@ function dictationEditor(input,box,words,valid,view,recordAgain) {
   editor.editable=()=>valid() && input.isConnected && input.form===form && !input.disabled
     && !input.readOnly && !input.hidden && !input.matches?.(':disabled')
     && !input.closest?.('[hidden],[inert],[aria-busy="true"]');
-  editor.begin=series=>({original:input.value,stamp:++editor.version,series});
+  // Capture the selected range before permission or transcription can move focus.
+  editor.begin=series=>{
+    const original=input.value,start=input.selectionStart,end=input.selectionEnd;
+    const selected=Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end>start&&end<=original.length;
+    return {original,stamp:++editor.version,series,prefix:selected?original.slice(0,start):original.trim(),
+      suffix:selected?original.slice(end):undefined};
+  };
   editor.receive=(attempt,text)=>receiveDictation(editor,attempt,text);
   editor.dispose=()=>{editor.clear();input.removeEventListener?.('input',editor.clear);};
   editor.clear();input.addEventListener('input',editor.clear);
@@ -171,7 +180,7 @@ function voiceChoice(box,audio,words,prefs,locale) {
 function speaker(sheet, audio, headers, words, prefs, locale, sample=false) {
   const {box,button,status}=controls(sheet,sample?'sample':'play');
   voiceChoice(box,audio,words,prefs,locale);
-  const anchor=sheet.querySelector('#rebuke-result') ?? sheet.querySelector('h2');
+  const anchor=sheet.querySelector('#rebuke-result') ?? sheet.querySelector('.current-scene') ?? sheet.querySelector('h2');
   if (anchor) anchor.after(box); else sheet.prepend(box);
   const label=sample?null:element(box,'label');
   const check=label?element(label,'input'):null;

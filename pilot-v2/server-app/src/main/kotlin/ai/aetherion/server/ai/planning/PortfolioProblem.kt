@@ -1,7 +1,7 @@
 package ai.aetherion.server
 
 /** Areas of advisory selection. Only this closed label and counts may appear in diagnostics. */
-internal enum class PlanningScope { ARCHITECT, GM, CATALOG, NARRATION }
+internal enum class PlanningScope { ARCHITECT, GM, CATALOG, NARRATION, RULE_LINKS, HISTORY }
 
 /** Temporary dense numbers assigned in a single request. No game identifier crosses the optimizer boundary. */
 internal data class PortfolioRow(val family: Int, val topic: Int, val identity: Int) {

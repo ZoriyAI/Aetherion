@@ -39,7 +39,7 @@ for(const [value,words] of [[0,'ноль'],[1,'один'],[2,'два'],[9,'де�
 test('EN and arbitrary scene/opening/rule/finale/check prose retain digits verbatim',async t=>{
   const text='Урон огнём — 9.',gm={kind:'SCENE',reply:text,development:''};
   const base={phase:'PLAY',revision:1,seat:'p1',answer:gm,recent:[{gm}]};
-  for(const view of [base,{...base,world:{opening:text},answer:null},{...base,ruleAnswer:{RU:text}},
+  for(const view of [base,{...base,world:{opening:text},answer:null,recent:[]},{...base,ruleAnswer:{RU:text}},
     {...base,finale:{stage:'CLOSED',memories:[gm]}},
     {...base,actionTerm:'ATHLETICS',lastRoll:{success:true,outcome:text}}]) {
     assert.equal((await spoken(t,view)).text,text);

@@ -42,7 +42,7 @@ class ArchitectureGatesTest {
         val violations = classes.filter { ArchitecturePolicy.module(it.name) in setOf("domain", "rules") }
             .flatMap { origin ->
                 origin.directDependenciesFromSelf.filter {
-                    !ArchitecturePolicy.pureType(it.targetClass.baseComponentType.name)
+                    !ArchitecturePolicy.pureDependency(origin.name, it.targetClass.baseComponentType.name)
                 }.map { it.description }
             }
         assertTrue(violations.isEmpty(), violations.joinToString("\n"))

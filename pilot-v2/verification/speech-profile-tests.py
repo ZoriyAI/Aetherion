@@ -7,10 +7,22 @@ from types import SimpleNamespace
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from speech_profile import StreamedBlock, require_streaming_profile, stage_encoder
+from speech_profile import StreamedBlock, decode_options_for, require_streaming_profile, stage_encoder
 
 
 class SpeechProfileTests(unittest.TestCase):
+    def test_decoding_profiles_keep_device_boundaries_and_defaults(self):
+        cpu, gpu = torch.device('cpu'), torch.device('cuda:0')
+        for device in (cpu, gpu):
+            self.assertEqual(decode_options_for('standard', device, 1400), {})
+        self.assertEqual(decode_options_for('accurate-cpu', cpu, 0), {'beam_size': 3})
+        self.assertEqual(decode_options_for('turbo-stream', gpu, 1400), {'beam_size': 3})
+        for name, device in [('accurate-cpu', gpu), ('turbo-stream', cpu), ('unknown', cpu)]:
+            with self.assertRaises(ValueError):
+                decode_options_for(name, device, 1400)
+        with self.assertRaises(ValueError):
+            decode_options_for('turbo-stream', gpu, 1024)
+
     def test_profile_checks_precede_weight_placement(self):
         for device, limit in [('cpu', 1400), ('cuda', 1399), ('cuda', 1537)]:
             with self.assertRaises(ValueError):

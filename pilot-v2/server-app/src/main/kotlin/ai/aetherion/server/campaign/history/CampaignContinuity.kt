@@ -6,15 +6,19 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 @JvmRecord
 internal data class PublicStoryEvidence(val position: Int, val intention: HeroLine, val outcome: Narration)
 
-internal data class PublicContinuity(val fields: Map<String, Any>, val chain: List<RelatedOutcome>) {
+/** Mechanical account review reads the original chain without materializing advisory GM evidence. */
+internal class PublicContinuity(val chain: List<RelatedOutcome>, projectFields: () -> Map<String, Any>) {
+    val fields: Map<String, Any> by lazy(projectFields)
     val accounts = chain.takeLast(3)
 }
 
 /** This projection deliberately has no access to the internal command log, sheets, rolls or draft versions. */
 internal object CampaignContinuity {
-    fun context(state: CampaignSessionV2, line: HeroLine): Map<String, Any> = project(state, line).fields
+    fun context(state: CampaignSessionV2, line: HeroLine, planner: PortfolioPlanner = AdvisoryPortfolio): Map<String, Any> =
+        project(state, line, planner).fields
 
-    fun project(state: CampaignSessionV2, line: HeroLine): PublicContinuity {
+    /** Public filtering is captured once; optional advice runs at most once, when [PublicContinuity.fields] is read. */
+    fun project(state: CampaignSessionV2, line: HeroLine, planner: PortfolioPlanner = AdvisoryPortfolio): PublicContinuity {
         val story = state.base.story
         story.requireSeat(line)
         val encounters = state.residents.memories.filterValues { line.seat in it.fought }
@@ -25,29 +29,34 @@ internal object CampaignContinuity {
         val outcomes = publicRecords.filterNot { it.index in remarks }
         val older = outcomes.dropLast(6)
         val fixed = fixedExcerpts(older, involved)
-        val matched = PublicHistoryLookup.select(line, older, fixed, outcomes.takeLast(6))
-        val evidence = (fixed + matched.excerpts).sortedBy { it.index }.map {
+        val matched = PublicHistoryLookup.select(line, older, fixed, outcomes.takeLast(6), planner)
+        val statements = publicRecords.takeLast(6).filter { it.index in remarks }.map { it.value.hero }
+        return PublicContinuity(matched.chain) {
+            val result = mutableMapOf<String, Any>(
+                "publicHistorySize" to publicRecords.size,
+                "partyDecisions" to partyDecisions(story),
+                "evidence" to evidence(fixed, matched),
+                "residentEncounters" to encounters.map { (key, memory) ->
+                    mapOf(
+                        "resident" to key.instance,
+                        "person" to state.residents.person(key, story.world),
+                        "lastEncounter" to memory.lastEncounter,
+                        "participants" to memory.fought.sorted(),
+                    )
+                },
+            )
+            if (statements.isNotEmpty()) result["statementsOnly"] = statements
+            val accounts = matched.chain.takeLast(3)
+            if (accounts.isNotEmpty()) result["relatedOutcomes"] = accounts
+            result
+        }
+    }
+
+    /** The display order and references remain the original append positions, regardless of advisory selection. */
+    private fun evidence(fixed: List<IndexedValue<Exchange>>, matched: HistorySelection): List<PublicStoryEvidence> =
+        (fixed + matched.excerpts).sortedBy { it.index }.map {
             PublicStoryEvidence(it.index + 1, it.value.hero, it.value.gm)
         }
-        val result = mutableMapOf<String, Any>(
-            "publicHistorySize" to publicRecords.size,
-            "partyDecisions" to partyDecisions(story),
-            "evidence" to evidence,
-            "residentEncounters" to encounters.map { (key, memory) ->
-                mapOf(
-                    "resident" to key.instance,
-                    "person" to state.residents.person(key, story.world),
-                    "lastEncounter" to memory.lastEncounter,
-                    "participants" to memory.fought.sorted(),
-                )
-            },
-        )
-        val statements = publicRecords.takeLast(6).filter { it.index in remarks }.map { it.value.hero }
-        if (statements.isNotEmpty()) result["statementsOnly"] = statements
-        val view = PublicContinuity(result, matched.chain)
-        if (view.accounts.isNotEmpty()) result["relatedOutcomes"] = view.accounts
-        return view
-    }
 
     private fun fixedExcerpts(older: List<IndexedValue<Exchange>>, involved: Set<String>): List<IndexedValue<Exchange>> {
         val selected = involved.flatMap { seat ->

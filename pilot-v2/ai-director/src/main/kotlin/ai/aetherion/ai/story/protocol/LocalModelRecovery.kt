@@ -2,6 +2,7 @@ package ai.aetherion.ai
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.ObjectReader
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -15,6 +16,7 @@ import java.net.http.HttpTimeoutException
  * Request-scoped recovery, common to all roles. Only an unfinished inference request can be resubmitted once.
  * Readiness is the same authorized loopback's advertised exact model ID, inside both recovery and role deadlines.
  * This object knows neither campaign commands nor persistence, and always reuses the original payload bytes.
+ * Only the immutable Jackson reader is shared; parsed documents, model identity and recovery state stay request-scoped.
  */
 internal class LocalModelRecovery(
     private val address: URI,
@@ -96,11 +98,12 @@ internal class LocalModelRecovery(
         return false
     }
 
+    /** Each bounded response is parsed afresh; the shared reader never caches readiness or a requested model identity. */
     private fun probe(timeout: Int): Boolean = try {
         val bytes = LocalModelHttp.exchange(address.resolve("/v1/models"), null, authorization, timeout) {
             diagnostics.probeDispatched()
         }
-        val models = ObjectMapper().readTree(bytes).required("data")
+        val models = readinessJson.readTree(bytes).required("data")
         require(models.isArray && models.size() <= 128)
         require(models.all { it.path("id").isTextual })
         models.any { it.path("id").textValue() == model }
@@ -119,5 +122,10 @@ internal class LocalModelRecovery(
             is SocketException -> it.message in setOf("Connection reset", "Connection reset by peer")
             else -> false
         }
+    }
+
+    private companion object {
+        /** Reuses Jackson's parsing configuration and caches without retaining any provider response or model selection. */
+        val readinessJson: ObjectReader = ObjectMapper().reader()
     }
 }

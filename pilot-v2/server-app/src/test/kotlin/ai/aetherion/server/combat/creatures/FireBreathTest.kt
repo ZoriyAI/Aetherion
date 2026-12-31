@@ -43,6 +43,22 @@ class FireBreathTest : CombatFixture() {
     private val ready = order.startTurn(initial(first, attacker), 40.0)
 
     @Test
+    fun explicitOriginInclusionNeedsTheCompleteTargetSetBeforeAnyRoll() {
+        val targets = listOf(defense, FireDefense(source, Cover.NONE, 0))
+        assertThrows(IllegalArgumentException::class.java) { rules.begin(ready, order, turn, axis, targets) }
+        assertThrows(IllegalArgumentException::class.java) {
+            rules.begin(ready, order, turn, axis, listOf(defense), includeOrigin = true)
+        }
+        val diceCount = requireNotNull(attacker.creature?.facts?.traits?.fireCone).dice.value
+        assertTrue(thrown.isEmpty())
+        faces.addAll(List(diceCount) { 1 })
+        val started = rules.begin(ready, order, turn, axis, targets, includeOrigin = true)
+        assertEquals(targets, started.remaining)
+        assertEquals(diceCount, started.sharedDamage)
+        assertTrue(faces.isEmpty())
+    }
+
+    @Test
     fun sharedRollSeparateSavesAndCover() {
         val ally = fighter(second, modifiers = listOf(Modifier.Resistance(DamageType.FIRE))).relocated(point = Point3(30.0, 15.0, 0.0))
         val state = ready.copy(fighters = ready.fighters + (second to ally))

@@ -44,8 +44,10 @@ internal class ToolMenu(
 
     private fun MutableMap<String, ToolChoice>.addRules(scene: ObjectNode) {
         val topics = scene.path("rulesReference").path("cards").map { it.required("id").asText() }
-        val nearby = topics.flatMap { related[it].orEmpty() }
-        for (topic in (topics + nearby).distinct().take(10)) {
+        val pinned = topics.distinct().take(10)
+        val links = topics.distinct().flatMap { source -> related[source].orEmpty().map { RuleLink(source, it) } }
+        val optional = selectRuleLinks(pinned, links, 10 - pinned.size, planner)
+        for (topic in pinned + optional) {
             val args = trialJson.valueToTree<JsonNode>(mapOf("topics" to listOf(topic)))
             put("MCP_RULES:$topic", ToolChoice("MCP_RULES", topic, args))
         }
@@ -107,4 +109,57 @@ internal class ToolMenu(
             "SEARCH" to listOf("PASSIVE", "LIGHT"),
         )
     }
+}
+
+/** One admitted related card may support several reviewed source cards; its display identity stays unique. */
+private data class RuleLink(val source: String, val id: String)
+
+/**
+ * Direct reviewed cards are pinned by [ToolMenu]. Only surplus related links use [PortfolioPlanner].
+ * Row ownership is not display coverage: every displayed ID represents all its admitted source links.
+ * Reject alias-only improvements, retain the exact unique-prefix fallback, and restore original display order.
+ */
+private fun selectRuleLinks(pinned: List<String>, links: List<RuleLink>, room: Int, planner: PortfolioPlanner): List<String> {
+    if (room == 0) return emptyList()
+    val candidates = links.filterNot { it.id in pinned }.distinct()
+    val unique = candidates.distinctBy { it.id }
+    val fallback = unique.take(room)
+    if (unique.size <= room || !planner.enabled) return fallback.map { it.id }
+    val covered = { chosen: List<RuleLink> -> coveredRuleSources(pinned, links, chosen) }
+    val fixed = covered(emptyList())
+    val baseline = covered(fallback).size
+    val possibleGain = unique.map { (covered(listOf(it)) - fixed).size }.sortedDescending().take(room).sum()
+    val upper = minOf(covered(unique).size, fixed.size + possibleGain)
+    if (baseline >= upper) return fallback.map { it.id }
+    val proposed = planner.select(
+        PlanningScope.RULE_LINKS,
+        candidates,
+        room,
+        room,
+        family = { it.source },
+        topic = { it.id },
+        identity = { it.id },
+        fallback = fallback,
+    )
+    if (proposed === fallback) return fallback.map { it.id }
+    if (covered(proposed).size <= baseline) {
+        reportUnchangedRuleCoverage(candidates.size, fallback.size)
+        return fallback.map { it.id }
+    }
+    val selected = proposed.map { it.id }.toSet()
+    return unique.filter { it.id in selected }.map { it.id }
+}
+
+/** Numeric row improvement is not proof of applied display coverage; no card IDs enter diagnostics. */
+private fun reportUnchangedRuleCoverage(candidates: Int, selected: Int) {
+    System.getLogger(ToolMenu::class.java.name).log(
+        System.Logger.Level.INFO,
+        "component=optimizer scope=RULE_LINKS reason=DISPLAY_COVERAGE_UNCHANGED candidates=$candidates selected=$selected",
+    )
+}
+
+/** Every admitted relation counts, including aliases and related cards already present in the pinned prefix. */
+private fun coveredRuleSources(pinned: List<String>, links: List<RuleLink>, chosen: List<RuleLink>): Set<String> {
+    val shown = pinned.toSet() + chosen.map { it.id }
+    return links.filter { it.id in shown }.map { it.source }.toSet()
 }

@@ -28,7 +28,7 @@ const play=(revision=2,extra={})=>({phase:'PLAY',revision,seat:'p1',
   world:{place:'Harbor',person:'Keeper',need:'Storm',opening:'Gate',central:'Help',side:'Explore'},recent:[],decisions:{},...extra});
 const response=(view,status=200)=>({ok:status===200,status,json:async()=>({status,view,...(view?{gameId}:{})})});
 
-async function setup(initial=play(),locale='RU',values=new Map(),initialResponse=response(initial)) {
+async function setup(initial=play(),locale='RU',values=new Map(),initialResponse=response(initial),time={}) {
   const nodes=new Map(['campaign-sheet','campaign-actions','campaign-status','stage','lang','title'].map(id=>[id,new Element('div')]));
   const listeners={},sent=[],queue=[initialResponse];
   nodes.get('stage').append(nodes.get('campaign-sheet')); nodes.get('stage').append(nodes.get('campaign-actions'));
@@ -41,7 +41,7 @@ async function setup(initial=play(),locale='RU',values=new Map(),initialResponse
       sent.push(request.body); const result=queue.shift(); assert.ok(result,'unexpected request');
       if(result instanceof Error) throw result; return result;
     }};
-  const app=startCampaign(document,host); while(app.client.busy) await tick();
+  const app=startCampaign(document,{...host,...time}); while(app.client.busy) await tick();
   return {...app,nodes,listeners,sent,queue,values,locale};
 }
 async function speak(app,wordsValue=line.words,kind='FREE') {
@@ -53,6 +53,28 @@ async function speak(app,wordsValue=line.words,kind='FREE') {
 const draft=app=>byName(app.nodes.get('campaign-sheet'),'words')?.value;
 const retry=app=>button(app.nodes.get('campaign-actions'),words[app.locale].retry).onclick();
 const accepted=()=>play(3,{recent:[exchange(line)]});
+
+test('waiting for a real SPEAK updates the elapsed time without issuing a second command',async()=>{
+  let now=0,scheduled;
+  const clock={performance:{now:()=>now},setTimeout(fn){scheduled=fn;return 1;},clearTimeout(){scheduled=null;}};
+  const request=Promise.withResolvers(),app=await setup(play(),'RU',new Map(),response(play()),clock);
+  app.queue.push(request.promise);
+  const sending=speak(app);
+  await tick();
+  const before=app.sent.slice(),status=app.nodes.get('campaign-status');
+  assert.equal(JSON.parse(before.at(-1)).verb,'SPEAK');
+  assert.equal(typeof scheduled,'function');
+  now=56000;scheduled();
+  assert.match(status.textContent,/56/);
+  assert.deepEqual(app.sent,before);
+  const late=scheduled;
+  request.resolve(response(accepted()));
+  await sending;
+  late();
+  assert.equal(scheduled,null);
+  assert.equal(status.textContent,'');
+  assert.deepEqual(app.sent,before);
+});
 const received=view=>({...view,speechReceived:true});
 const speechRead=raw=>{ const {gameId,...checkSpeech}=JSON.parse(raw); return {gameId,checkSpeech}; };
 

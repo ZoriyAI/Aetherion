@@ -6,6 +6,8 @@ Use --design FILE for a frozen synthetic design from a previous run. The source
 is never a save. AETHERION_AI_MODEL, AETHERION_AI_PORT and AETHERION_SPEECH_PORT
 select loopback services. AETHERION_WORLD_SOURCES=wiki opts into the same source
 search as the application. Only use fictional, non-private test worlds.
+Set AETHERION_OPTIMIZER=1 and an absolute AETHERION_ORTOOLS_PYTHON for the advisory solver.
+When omitted, the proof stays independent of the operator's Python installation.
 The second synthetic take uses the same words at 86% speed with ffmpeg.
 The next take can be rephrased. No change to real microphone audio.
 """
@@ -337,6 +339,11 @@ def main():
                AETHERION_RECALL=os.getenv("AETHERION_RECALL", "0"),
                TABLE_BOTS_STREAM="1", AETHERION_STORY_METRICS="1", LANG="C.UTF-8", LC_ALL="C.UTF-8")
     assert all(1024 <= int(env[k]) <= 65535 for k in ("AETHERION_AI_PORT", "AETHERION_SPEECH_PORT"))
+    if os.getenv("AETHERION_OPTIMIZER") == "1":
+        interpreter = Path(os.environ["AETHERION_ORTOOLS_PYTHON"])
+        if not (interpreter.is_absolute() and interpreter.is_file() and os.access(interpreter, os.X_OK)):
+            raise SystemExit("AETHERION_ORTOOLS_PYTHON must be an absolute executable path")
+        env.update(AETHERION_OPTIMIZER="1", AETHERION_ORTOOLS_PYTHON=str(interpreter))
     args.output.mkdir(mode=0o700)
     table = bots["Table"](args.dist.resolve(), args.output.resolve(), env, SimpleNamespace(calls=[]), stream_timeout_seconds=270)
     table.handoffs = 0

@@ -15,7 +15,7 @@ import numpy as np
 import torch
 import whisper
 
-from speech_profile import require_streaming_profile, stage_encoder
+from speech_profile import decode_options_for, stage_encoder
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--tts-ru', required=True)
@@ -25,12 +25,11 @@ parser.add_argument('--port', type=int, default=18388)
 parser.add_argument('--threads', type=int, default=4)
 parser.add_argument('--stt-device', default='cpu', choices=['cpu', 'cuda', 'cuda:0', 'cuda:1'])
 parser.add_argument('--cuda-memory-mib', type=int, default=1400)
-parser.add_argument('--stt-profile', default='standard', choices=['standard', 'turbo-stream'])
+parser.add_argument('--stt-profile', default='standard', choices=['standard', 'turbo-stream', 'accurate-cpu'])
 parser.add_argument('--stt-warmup', action='store_true')
 args = parser.parse_args()
 streaming = args.stt_profile == 'turbo-stream'
-if streaming:
-    require_streaming_profile(torch.device(args.stt_device), args.cuda_memory_mib)
+decode_options = decode_options_for(args.stt_profile, torch.device(args.stt_device), args.cuda_memory_mib)
 torch.set_num_threads(args.threads)
 for file in [args.tts_ru, args.stt] + ([args.tts_en] if args.tts_en else []):
     if not Path(file).is_file():
@@ -66,7 +65,6 @@ if stt_device.type == 'cuda':
         stt.to(stt_device)
 else:
     stt = whisper.load_model(args.stt, device='cpu')
-decode_options = {'beam_size': 3} if streaming else {}
 if args.stt_warmup or streaming:
     # Initialize kernels before publishing readiness, using generated silence only.
     with torch.inference_mode():
@@ -127,6 +125,7 @@ class Handler(BaseHTTPRequestHandler):
                                'engine': ('Whisper Turbo CUDA + Silero CPU' if streaming else
                                           f'Whisper {stt_device.type.upper()} + Silero CPU'),
                                'sttDevice': str(stt_device),
+                               'sttProfile': args.stt_profile,
                                'cudaAllocatorLimitMiB': args.cuda_memory_mib if stt_device.type == 'cuda' else None,
                                'audioLeavesMachine': False,
                                'interim': False, 'sampleRate': 48000})

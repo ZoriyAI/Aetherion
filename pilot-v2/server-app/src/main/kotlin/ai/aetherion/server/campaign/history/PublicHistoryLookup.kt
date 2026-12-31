@@ -5,10 +5,13 @@ import java.text.Normalizer
 @JvmRecord
 internal data class RelatedOutcome(val position: Int, val reply: String, val development: String)
 
-internal data class HistorySelection(
-    val excerpts: List<IndexedValue<Exchange>> = emptyList(),
+/** Accounts stay independent of optional excerpt advice; only reading GM excerpts may invoke the planner. */
+internal class HistorySelection(
+    selectExcerpts: () -> List<IndexedValue<Exchange>> = { emptyList() },
     val chain: List<RelatedOutcome> = emptyList(),
-)
+) {
+    val excerpts: List<IndexedValue<Exchange>> by lazy(selectExcerpts)
+}
 
 /** Receives only the public chronology. Old excerpts and topical replies share the same scan. */
 internal object PublicHistoryLookup {
@@ -29,6 +32,7 @@ internal object PublicHistoryLookup {
         older: List<IndexedValue<Exchange>>,
         fixed: List<IndexedValue<Exchange>>,
         recent: List<IndexedValue<Exchange>>,
+        planner: PortfolioPlanner = AdvisoryPortfolio,
     ): HistorySelection {
         val required = when (line.kind) {
             MoveKind.QUESTION -> 1
@@ -38,13 +42,12 @@ internal object PublicHistoryLookup {
         val query = words(line.words).toSet()
         if (query.size < required) return HistorySelection()
         val hits = older.mapNotNull { match(it, query) }
-        val excerpts = supplement(hits, older.size, fixed, required)
         val outcomes = if (query.size < SHARED_TERMS) {
             emptyList()
         } else {
             related(hits + recent.mapNotNull { match(it, query) }, older.size + recent.size)
         }
-        return HistorySelection(excerpts, outcomes)
+        return HistorySelection({ supplement(hits, older.size, fixed, required, planner) }, outcomes)
     }
 
     /** Keep the wording of related accounts. Their order alone cannot settle a contradiction. */
@@ -67,6 +70,7 @@ internal object PublicHistoryLookup {
         size: Int,
         fixed: List<IndexedValue<Exchange>>,
         required: Int,
+        planner: PortfolioPlanner,
     ): List<IndexedValue<Exchange>> {
         val capacity = minOf(MAX_EXCERPTS, MAX_EVIDENCE - fixed.size)
         if (capacity <= 0 || hits.isEmpty()) return emptyList()
@@ -80,20 +84,22 @@ internal object PublicHistoryLookup {
             .map { it.copy(terms = it.terms.intersect(rare)) }
             .filter { it.terms.size >= required && meaningful(it.terms, counts, limit) }
             .sortedWith(compareByDescending<Match> { it.terms.size }.thenByDescending { it.record.index })
-        return excerpts(ranked, capacity)
+        return excerpts(ranked, capacity, planner)
     }
 
     private fun meaningful(terms: Set<String>, counts: Map<String, Int>, limit: Int) =
         terms.size >= SHARED_TERMS || terms.any { it.length >= SINGLE_WORD && counts.getValue(it) <= limit }
 
     /** A terse follow-up should not be crowded out by two long descriptions of an earlier plan. */
-    private fun excerpts(ranked: List<Match>, capacity: Int): List<IndexedValue<Exchange>> {
+    private fun excerpts(ranked: List<Match>, capacity: Int, planner: PortfolioPlanner): List<IndexedValue<Exchange>> {
         if (ranked.size <= capacity || capacity < MAX_EXCERPTS) return ranked.take(capacity).map { it.record }
         val best = ranked.first()
         val update = ranked.asSequence()
             .filter { it.record.index > best.record.index && it.terms.intersect(best.terms).size >= SHARED_TERMS }
             .maxByOrNull { it.record.index }
-        return listOf(best.record, (update ?: ranked[1]).record)
+        if (update != null) return listOf(best.record, update.record)
+        val tied = ranked.drop(1).takeWhile { it.terms.size == ranked[1].terms.size }.map { it.record }
+        return PublicHistoryPortfolio(planner).select(best.record, tied)
     }
 
     private fun match(record: IndexedValue<Exchange>, query: Set<String>): Match? {
@@ -106,5 +112,40 @@ internal object PublicHistoryLookup {
     private fun words(text: String): Sequence<String> {
         val normalized = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase().replace('ё', 'е')
         return token.findAll(normalized).map { it.value }.filter { it.length >= MIN_WORD }
+    }
+}
+
+/** Caller-owned anchor policy around the shared advisory planner; it cannot alter chronology or account review. */
+private class PublicHistoryPortfolio(private val planner: PortfolioPlanner) {
+    /**
+     * Break only the second excerpt's relevance tie across public source seats. The strongest excerpt
+     * and any later matching correction outrank diversity. [PortfolioPlanner] receives numeric aliases;
+     * this caller additionally rejects advice that drops the anchor, even if coverage improves.
+     */
+    fun select(best: IndexedValue<Exchange>, tied: List<IndexedValue<Exchange>>): List<IndexedValue<Exchange>> {
+        val fallback = listOf(best, tied.first())
+        val seat = best.value.hero.seat
+        if (!planner.enabled || fallback[1].value.hero.seat != seat) return fallback
+        if (tied.none { it.value.hero.seat != seat }) return fallback
+        val candidates = listOf(best) + tied
+        val proposed = planner.select(
+            PlanningScope.HISTORY,
+            candidates,
+            fallback.size,
+            fallback.size,
+            { it.value.hero.seat },
+            { it.value.hero.seat },
+            { it.index.toString() },
+            fallback,
+        )
+        if (proposed == fallback) return fallback
+        val pinned = proposed.size == fallback.size && proposed.first() == best
+        val coverage = proposed.map { it.value.hero.seat }.distinct().size
+        if (pinned && coverage > fallback.map { it.value.hero.seat }.distinct().size) return proposed
+        System.getLogger(PublicHistoryLookup::class.java.name).log(
+            System.Logger.Level.WARNING,
+            "component=optimizer scope=HISTORY reason=PINNED_EVIDENCE_REJECTED candidates=${candidates.size} selected=${proposed.size}",
+        )
+        return fallback
     }
 }

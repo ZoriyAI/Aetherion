@@ -3,8 +3,6 @@ package ai.aetherion.rules
 import ai.aetherion.domain.Cover
 import ai.aetherion.domain.Feet
 import ai.aetherion.domain.Point3
-import kotlin.math.abs
-import kotlin.math.sqrt
 import ai.aetherion.domain.SpellAreaSpec as Area
 
 data class Flight(val flying: Boolean, val hover: Boolean, val speed: Feet) {
@@ -26,18 +24,28 @@ data class SightLine(
     }
 }
 
-/** Server-authored origins, central axes and face-sharing axis-aligned cubes. */
-class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = null) {
-    val origins = buildList { addAll(centers) }
+/** SRD 5.2.1 pp. 179, 184. A cube's origin lies on a face. Its center only locates its volume. */
+class Placement @JvmOverloads constructor(
+    val spec: Area,
+    centers: List<Point3>,
+    val direction: Point3? = null,
+    private val includeOrigin: Boolean = false,
+    private val cubeOrigin: Point3? = null,
+) {
+    private val centers = buildList { addAll(centers) }
+    val origins = cubeOrigin?.let { listOf(it) } ?: this.centers
+    private val axis = when (spec) {
+        is Area.Line, is Area.Cone -> AreaOffset(requireNotNull(direction)).requireAxis()
+        else -> null
+    }
     init {
-        require(origins.isNotEmpty())
+        require(this.centers.isNotEmpty())
+        require(!includeOrigin || axis != null || spec is Area.Cube)
+        require((spec is Area.Cube) == (cubeOrigin != null))
         when (spec) {
+            is Area.Cube -> require(AreaOffset(requireNotNull(cubeOrigin), this.centers.single()).onCubeFace(spec.edge))
             is Area.MultipleSpheres -> require(origins.size == spec.centers && origins.distinct().size == origins.size)
             is Area.AdjoiningCubes -> checkCubes(spec)
-            is Area.Line, is Area.Cone -> {
-                val axis = requireNotNull(direction)
-                require(origins.size == 1 && axis.dot(axis) > 0)
-            }
             else -> require(origins.size == 1)
         }
     }
@@ -47,57 +55,42 @@ class Placement(val spec: Area, centers: List<Point3>, val direction: Point3? = 
         val connected = mutableSetOf(origins.first())
         while (connected.size < origins.size) {
             val next = origins.firstOrNull { p ->
-                p !in connected && connected.any { q -> adjacent(p - q, spec.edge.value.toDouble()) }
+                p !in connected && connected.any { q -> AreaOffset(p, q).sharesFace(spec.edge) }
             }
             connected.add(requireNotNull(next))
         }
     }
 
-    private fun adjacent(p: Point3, edge: Double): Boolean {
-        val offsets = listOf(abs(p.x), abs(p.y), abs(p.z)).sorted()
-        return offsets == listOf(0.0, 0.0, edge)
-    }
-
     /** Membership of one point, not a creature-volume or a damage trigger. */
-    fun contains(point: Point3, pathClear: (Point3, Point3) -> Boolean): Boolean =
-        origins.any { center -> inShape(point - center) && pathClear(center, point) }
-
-    private fun inShape(p: Point3): Boolean = radialRadius(spec)?.let { inSphereRadius(p, it) } ?: when (spec) {
-        is Area.Cube -> inCube(p, spec.edge)
-        is Area.AdjoiningCubes -> inCube(p, spec.edge)
-        is Area.Cylinder -> inCylinder(p, spec)
-        is Area.MovingCylinder -> inCylinder(p, spec.shape)
-        else -> directional(p, spec)
+    fun contains(point: Point3, pathClear: (Point3, Point3) -> Boolean): Boolean = centers.any { center ->
+        val start = cubeOrigin ?: center
+        val offset = AreaOffset(point, center)
+        val atOrigin = when {
+            cubeOrigin != null -> AreaOffset(point, start).isOrigin()
+            axis != null -> offset.isOrigin()
+            else -> false
+        }
+        (includeOrigin || !atOrigin) && inShape(offset) && pathClear(start, point)
     }
 
-    private fun radialRadius(area: Area): Double? = when (area) {
+    private fun inShape(p: AreaOffset): Boolean = when (spec) {
+        is Area.Cube -> p.inCube(spec.edge)
+        is Area.AdjoiningCubes -> p.inCube(spec.edge)
+        is Area.Cylinder -> p.inCylinder(spec.radius, spec.height)
+        is Area.MovingCylinder -> p.inCylinder(spec.shape.radius, spec.shape.height)
+        is Area.Cone -> p.along(requireNotNull(axis), spec.length)
+        is Area.Line -> p.along(requireNotNull(axis), spec.length, spec.width)
+        else -> p.inSphere(radialRadius(spec))
+    }
+
+    private fun radialRadius(area: Area): Double = when (area) {
         is Area.Sphere -> area.radius.value.toDouble()
         is Area.MultipleSpheres -> area.radius.value.toDouble()
         is Area.Emanation -> area.radius.value.toDouble()
         is Area.RollingSphere -> area.diameter.value / 2.0
         is Area.CloudAndStrike -> area.strikeRadius.value.toDouble()
-        else -> null
-    }
-
-    private fun directional(p: Point3, spec: Area): Boolean = when (spec) {
-        is Area.Cone -> projected(p, spec.length, includeOrigin = false) { offset -> offset / 2 }
-        is Area.Line -> projected(p, spec.length, includeOrigin = true) { spec.width.value / 2.0 }
         else -> error("This template requires a specific placement or trigger")
     }
-
-    private fun projected(p: Point3, length: Feet, includeOrigin: Boolean, radius: (Double) -> Double): Boolean {
-        val axis = requireNotNull(direction)
-        val t = axis.dot(p) / sqrt(axis.dot(axis))
-        val r = radius(t)
-        val inSpan = if (includeOrigin) t >= 0.0 else t > 0.0
-        return inSpan && t <= length.value && p.dot(p) - t * t <= r * r
-    }
-
-    private fun inCube(p: Point3, edge: Feet) = maxOf(abs(p.x), abs(p.y), abs(p.z)) <= edge.value / 2.0
-    private fun inSphere(p: Point3, radius: Feet) = inSphereRadius(p, radius.value.toDouble())
-    private fun inSphereRadius(p: Point3, radius: Double) = p.dot(p) <= radius * radius
-    private fun inCylinder(p: Point3, shape: Area.Cylinder) =
-        p.z in 0.0..shape.height.value.toDouble() && inSphere(p.copy(z = 0.0), shape.radius)
 }
 
 /** Voluntary movement only. Crawling costs one additional foot even on difficult terrain. */

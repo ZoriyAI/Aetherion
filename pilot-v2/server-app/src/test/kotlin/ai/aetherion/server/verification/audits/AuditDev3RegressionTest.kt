@@ -81,8 +81,14 @@ class AuditDev3RegressionTest : CombatFixture() {
         assertTrue(rolling.contains(Point3(2.5, 0.0, 0.0)) { _, _ -> true })
         assertFalse(rolling.contains(Point3(3.0, 0.0, 0.0)) { _, _ -> true })
 
-        val line = Placement(SpellAreaSpec.Line(Feet(100), Feet(5)), listOf(zero), Point3(1.0, 0.0, 0.0))
-        assertTrue(line.contains(zero) { _, _ -> true })
+        // SRD 5.2.1 p. 184 gives the creator the option to include the line's origin.
+        val spec = SpellAreaSpec.Line(Feet(100), Feet(5))
+        val axis = Point3(1.0, 0.0, 0.0)
+        val line = Placement(spec, listOf(zero), axis)
+        assertFalse(line.contains(zero) { _, _ -> true })
+        val inclusive = Placement(spec, listOf(zero), axis, includeOrigin = true)
+        assertTrue(inclusive.contains(zero) { _, _ -> true })
+        assertFalse(inclusive.contains(zero) { _, _ -> false })
     }
 
     @Test

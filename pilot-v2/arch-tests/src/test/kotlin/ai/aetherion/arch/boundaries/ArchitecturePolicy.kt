@@ -53,6 +53,10 @@ internal object ArchitecturePolicy {
 
     fun pureType(name: String): Boolean = standardType(name) || module(name) in setOf("domain", "rules")
 
+    /** ADR 0153 keeps the JDK decimal representation private to area comparisons. */
+    fun pureDependency(owner: String, target: String): Boolean =
+        pureType(target) || (owner == "ai.aetherion.rules.AreaOffset" && target == "java.math.BigDecimal")
+
     fun sources(module: String): List<Pair<Path, String>> {
         val root = Path.of(
             requireNotNull(System.getProperty("aetherion.root")) {

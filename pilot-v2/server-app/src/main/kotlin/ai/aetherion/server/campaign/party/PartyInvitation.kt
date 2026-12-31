@@ -1,5 +1,7 @@
 package ai.aetherion.server
 
+import ai.aetherion.domain.ActorId
+
 /** Gather explicit choices before initiative. The GM cannot join, equip or spend for an absent player. */
 internal class PartyInvitation(private val game: CampaignSessionV2) {
     private val base = game.base
@@ -67,7 +69,33 @@ internal fun CampaignSessionV1.transferTo(seat: String): CampaignSessionV1 = cop
     lastRoll = null,
 )
 
-/** New duels with mastery use the same attack pipeline as a party. Existing duel journals stay replayable. */
+/**
+ * Selects only the entry point of a new duel; existing journals choose their original replay adapter.
+ * Mastery, prepared spell choices and an available received Bardic die require [PartyField]'s decision lifecycle.
+ * [ai.aetherion.rules.BardicDie.availableTo] owns recipient and expiration checks in world seconds.
+ * Plain duels retain their current commands and projection until broader route parity is verified (ADR-0152).
+ */
+internal enum class DuelRulesRoute {
+    DUEL,
+    SHARED_FIELD,
+    ;
+
+    companion object {
+        /** Never pays, rolls or changes a save; [CampaignPlay] consumes the route at confirmation only. */
+        fun select(game: CampaignSessionV2): DuelRulesRoute {
+            val actor = ActorId(game.base.active)
+            if (actor.raw in game.training || actor.raw in game.spells) return SHARED_FIELD
+            val received = game.bardicDice[actor.raw] ?: return DUEL
+            val now = Math.multiplyExact(game.minute, 60L)
+            return if (received.die(actor.raw).availableTo(actor, now)) SHARED_FIELD else DUEL
+        }
+    }
+}
+
+/**
+ * Starts one hero in the existing shared field selected by [DuelRulesRoute], preserving its own party journal.
+ * [PartyBattle.start] records the current Bardic grants and clock before initiative; no solo journal is converted.
+ */
 internal fun CampaignSessionV2.trainedDuel(engine: CampaignBattle, key: ResidentKey, speed: Int): CampaignSessionV2 {
     val challenge = PartyChallenge(listOf(PartyHero(actor(), speed)), listOf(key))
     val target = residents.person(key, base.story.world)

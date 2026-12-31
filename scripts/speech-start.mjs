@@ -6,7 +6,7 @@ const c=JSON.parse(await readFile(configPath,'utf8'));
 const args=[fileURLToPath(new URL('./speech-worker.py',import.meta.url)),'--tts-ru',c.ttsRu,'--stt',c.stt,'--port',String(c.port),'--threads',String(c.threads)];if(c.ttsEn)args.push('--tts-en',c.ttsEn);
 if(c.sttDevice)args.push('--stt-device',c.sttDevice);if(c.cudaMemoryMiB)args.push('--cuda-memory-mib',String(c.cudaMemoryMiB));
 if(Object.hasOwn(c,'sttProfile')){
-  if(!['standard','turbo-stream'].includes(c.sttProfile))throw Error('Invalid sttProfile');
+  if(!['standard','turbo-stream','accurate-cpu'].includes(c.sttProfile))throw Error('Invalid sttProfile');
   args.push('--stt-profile',c.sttProfile);
 }
 if(c.sttWarmup)args.push('--stt-warmup');

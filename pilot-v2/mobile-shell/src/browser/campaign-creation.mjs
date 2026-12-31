@@ -1,3 +1,5 @@
+import {reportCampaignEvent} from './campaign-operation.mjs';
+
 // Same codes are sent by the LAN Architect. Only public task states are projected here.
 const copy={
   RU:{
@@ -100,9 +102,10 @@ export function creatingWorld(sheet,add,locale,{back,cancel,idea,reroll}={}) {
   return update;
 }
 
-export function waiting({document,client,state},t,stage,add) {
+export function waiting({document,client,state,waitStatus},t,stage,add) {
   const status = document.getElementById('campaign-status');
   if (status) status.textContent = client.busy && client.loaded && !['CREATE','EDIT'].includes(client.pending?.verb) ? t('waiting') : '';
+  waitStatus?.sync(t);
   stage.setAttribute('aria-busy',String(client.busy));
   document.getElementById('lang').disabled = Boolean(client.busy);
   if (client.busy && client.loaded) {
@@ -115,4 +118,60 @@ export function waiting({document,client,state},t,stage,add) {
     for (const control of stage.querySelectorAll?.('button,input,select,textarea') ?? []) control.disabled = true;
     return true;
   }
+}
+
+
+// Presentation owns elapsed waiting only. CampaignAttempt and SpeechDelivery retain
+// exclusive ownership of deadlines, dispatch and acknowledgement. Never redraw the
+// scene from a timer: its controls, scrolling and voice lifecycle must stay intact.
+export function createCampaignWaitingStatus(document,host,client,state) {
+  const clock=host.performance??globalThis.performance;
+  const schedule=(host.setTimeout??globalThis.setTimeout).bind(host);
+  const unschedule=(host.clearTimeout??globalThis.clearTimeout).bind(host);
+  let current=null,timer=null,translate=null,suspended=false,failed=false,armed=false,generation=0;
+  const scope=()=>armed && client.busy && client.loaded && client.pending?.verb==='SPEAK' && client.view?.phase==='PLAY'
+    ? {pending:client.pending,view:client.view,gameId:client.gameId,locale:state.locale} : null;
+  const same=(left,right)=>left && right && ['pending','view','gameId','locale'].every(key=>left[key]===right[key]);
+  const clear=()=>{generation++;if(timer!==null){unschedule(timer);timer=null;}};
+  const stop=()=>{clear();current=null;suspended=client.busy;};
+  const update=()=>{
+    timer=null;
+    if(suspended || failed || !same(current,scope())) {clear();current=null;return;}
+    if(document.hidden){clear();return;}
+    try {
+      const seconds=Math.max(0,Math.floor((clock.now()-current.started)/1000));
+      const status=document.getElementById('campaign-status');
+      if(status)status.textContent=seconds>=55
+        ? translate('waitingElapsed').replace('{0}',String(seconds)) : translate('waiting');
+      const version=generation;
+      timer=schedule(()=>{if(version===generation)update();},1000);
+    } catch {
+      clear();current=null;failed=true;reportCampaignEvent('DRAW_FAILED');
+    }
+  };
+  host.addEventListener('pagehide',stop);
+  // Hiding pauses presentation, not the in-flight operation or its elapsed clock.
+  document.addEventListener('visibilitychange',()=>{
+    clear();
+    if(!same(current,scope()))current=null;
+    if(!document.hidden && current)update();
+  });
+  return {stop,async run(task){
+    if(armed)return task();
+    armed=true;
+    try {return await task();}
+    finally {armed=false;clear();current=null;}
+  },sync(t){
+    translate=t;
+    const next=scope();
+    if(!client.busy){suspended=false;failed=false;}
+    if(!next || suspended || failed){clear();current=null;return;}
+    if(document.hidden){clear();if(!same(current,next))current=null;return;}
+    if(!same(current,next)) {
+      clear();
+      try {current={...next,started:clock.now()};}
+      catch {failed=true;reportCampaignEvent('DRAW_FAILED');return;}
+    }
+    clear();update();
+  }};
 }

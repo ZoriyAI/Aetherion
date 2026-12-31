@@ -1,6 +1,7 @@
 import {CampaignClient} from './campaign-client.mjs';
 import {renderCampaign} from './campaign-view.mjs';
 import {tableVoice} from './campaign-voice.mjs';
+import {createCampaignWaitingStatus} from './campaign-creation.mjs';
 import {reportCampaignEvent} from './campaign-operation.mjs';
 
 export function startCampaign(document, host = globalThis) {
@@ -54,21 +55,24 @@ export function startCampaign(document, host = globalThis) {
   if (!storage) client.storageFault = true;
   const drafts = speechDraftRecovery(storage,client,state);
   const voice = tableVoice(document,host,client,state);
+  const waitStatus = createCampaignWaitingStatus(document,host,client,state);
   const draw = () => {
     drafts.save();
     voice?.cancel();
-    renderCampaign({document,state,client,draw,send,saveSpeech:drafts.save});
+    renderCampaign({document,state,client,draw,send,waitStatus,saveSpeech:drafts.save});
     if(!document.querySelector?.('.world-creation'))voice?.mount();
   };
   async function send(verb, input = {}, starter) {
     if (verb === 'RETRY') {
       const repeated = client.pending?.verb;
-      if (await client.retry() && repeated) voice?.announce(repeated);
+      const retried = await (repeated==='SPEAK' ? waitStatus.run(()=>client.retry()) : client.retry());
+      if (retried && repeated) voice?.announce(repeated);
       return;
     }
     if (verb === 'SPEAK' && state.locale === 'EN' && input.line?.kind === 'FREE'
       && client.view?.battle && !client.view.battle.ended) input = {...input,promptLocale:'EN'};
-    if (await client.command(verb,input,starter)) {
+    const issue = () => client.command(verb,input,starter);
+    if (await (verb==='SPEAK' ? waitStatus.run(issue) : issue())) {
       if (['CANCEL','PASS'].includes(verb)) state.speech = {};
       if (verb === 'PASS') { state.sheets = {}; state.transfer = {}; }
       state.review = null;

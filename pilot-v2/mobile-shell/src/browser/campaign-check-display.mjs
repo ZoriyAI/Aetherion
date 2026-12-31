@@ -1,10 +1,37 @@
-import {sceneConsequence} from './campaign-appearance.mjs';
+import {sceneConsequence,sharedScene} from './campaign-appearance.mjs';
 import {spellRiderActions} from './campaign-spellwords.mjs';
 import {rebukeWindow} from './campaign-validation.mjs';
 import {orderAnswer} from './campaign-order-words.mjs';
 import {skills,words} from './campaign-words.mjs';
 import {fact} from './campaign-forms.mjs';
 import {frenzyResultKey} from './campaign-frenzy.mjs';
+
+export function narration(parent, value, env) {
+  const {add,t} = env;
+  add(parent,'h3',t(value.kind));
+  sceneParagraphs(parent,value,env);
+}
+
+// The dialogue precedes class resources, but a forced decision or a combat
+// result retains its priority. Never fill an empty turn from another screen.
+export function conversationLead(env,free,clarification) {
+  const {client:{view:v},state,sheet,add,t}=env;
+  if(v.battle || v.bardicOffer || state.review || !(free || clarification))return false;
+  const scene=free && sharedScene(v);
+  const opening=free && v.sheet && !v.recent?.length && v.world?.opening;
+  if(!v.answer && !scene && !opening)return false;
+  const lead=add(sheet,'section','','current-scene');
+  if(v.answer)narration(lead,displayAnswer(v,state.locale,t),env);
+  else if(scene){
+    add(lead,'h3',t('sharedScene'));
+    sceneParagraphs(lead,scene,env);
+  } else fact(lead,'opening',opening,env);
+  return true;
+}
+
+export function displayAnswer(view,locale,t) {
+  return view.ruleAnswer?{...view.answer,reply:view.ruleAnswer[locale]}:combatAnswer(view,t);
+}
 
 // The server already resolved every modifier. Keep each explanation with its confirmed damage.
 export function attackResult(facts,combat,env) {

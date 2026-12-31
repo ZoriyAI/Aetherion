@@ -11,6 +11,17 @@ const view={phase:'PLAY',seat:'p1',revision:4,answer:gm,recent:[{gm}],private:'h
 const envelope={status:200,view,gameId:'b'.repeat(32)};
 const id=envelope.gameId+'/4/p1';
 
+test('handoff opens only the projected last public scene for the new seat',()=>{
+  const turn={phase:'PLAY',seat:'p2',sheet:{},world:{opening:'Stale opening'},
+    company:{heroes:[{seat:'p1'},{seat:'p2'}]},recent:[{hero:{seat:'p1',words:'never read'},gm}]};
+  assert.equal(sharedNarration(turn,'RU'),gm.reply+' '+gm.development);
+  for(const patch of [{phase:'HANDOFF'},{seat:'p1'},{pending:{}},{sheet:null},{battle:{}},{rest:{}},{activity:{}},
+    {bardicOffer:{}},{company:{heroes:[{seat:'p2'}]}},{answer:{kind:'PRIVATE',reply:'private hire'}},
+    {recent:[...turn.recent,{hero:{seat:'p1'},gm:{kind:'ASK',reply:'private',development:''}}]}]){
+    assert.equal(sharedNarration({...turn,...patch},'RU'),'');
+  }
+});
+
 test('only explicit HTTPS enables recording, HTTP dictation is playback-only',()=>{
   const stt={AETHERION_SPEECH_PORT:'18388'},tts={AETHERION_NARRATION_PORT:'18388'};
   assert.equal(voiceMode({},false),null);
