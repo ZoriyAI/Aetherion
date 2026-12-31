@@ -2,6 +2,7 @@ package ai.aetherion.server
 
 import ai.aetherion.domain.PublicQuoteKey
 import ai.aetherion.domain.PublicQuoteKind
+import ai.aetherion.domain.PublicQuoteSpanKey
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
@@ -14,9 +15,17 @@ internal data class PublicQuote(val text: String) : InquiryReply {
 }
 
 /** Request-scoped handles over the filtered scene, never over raw commands, vector hits or private questions. */
-internal class PublicSceneQuotes private constructor(private val quotes: Map<PublicQuoteKey, String>) {
+internal class PublicSceneQuotes private constructor(
+    private val quotes: Map<PublicQuoteKey, String>,
+    private val spans: Map<PublicQuoteSpanKey, String>,
+) {
     /** An unsupported or stale handle must never fall through as model-authored narration. */
     fun resolve(offer: SceneOffer): InquiryReply {
+        if (PublicQuoteSpanKey.isReserved(offer.kind)) {
+            require(offer.development.isEmpty())
+            val key = requireNotNull(PublicQuoteSpanKey.parse(offer.kind)) { "Invalid public quotation span" }
+            return PublicQuote(requireNotNull(spans[key]) { "Unknown public quotation span" })
+        }
         if (!PublicQuoteKey.isReserved(offer.kind)) return offer
         require(offer.development.isEmpty())
         val key = requireNotNull(PublicQuoteKey.parse(offer.kind))
@@ -33,7 +42,7 @@ internal class PublicSceneQuotes private constructor(private val quotes: Map<Pub
             if (menu.entries.isNotEmpty()) {
                 data.set<JsonNode>("quoteKeys", trialJson.valueToTree(menu.entries.keys.map { it.encode() }))
             }
-            return PublicSceneQuotes(menu.entries)
+            return PublicSceneQuotes(menu.entries, PublicQuoteSpans.offer(data, menu.entries))
         }
     }
 }

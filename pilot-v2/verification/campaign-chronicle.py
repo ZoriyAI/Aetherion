@@ -19,6 +19,23 @@ spec.loader.exec_module(facts)
 history, tides = facts.history, facts.tides
 
 
+SEQUENCE_QUESTION = "Как мы по порядку расставляли знаки у фонаря перед перерывом?"
+PLACEMENTS = {
+    7: "Ставлю одну метку у основания фонаря.",
+    8: "Справа от первой ставлю вторую метку.",
+    9: "Между двумя метками кладу белую ленту.",
+}
+
+
+def sequence_offer(context):
+    rows = context["publicChronology"][-3:]
+    assert [row["hero"]["words"] for row in rows] == list(PLACEMENTS.values())
+    first, last = (rows[index]["wordsKey"].removeprefix("WORDS_") for index in (0, -1))
+    key = f"SPAN_{first}_{last}"
+    assert key in context["quoteSpans"], "Missing public sequence"
+    return dict(kind=key, reply="Вторая метка поверх первой.", development="")
+
+
 class Provider(history.Provider):
     def do_POST(self):
         try:
@@ -31,7 +48,9 @@ class Provider(history.Provider):
             words = current.get("words") if isinstance(current, dict) else current
             if role == "GM" and words == self.server.public_words:
                 answer = dict(kind="SCENE", reply=self.server.public_reply, development=self.server.public_development)
-            elif role == "ACCOUNT_REVIEW" and words == "PRIVATE_QUESTION: Что слышно за окном?":
+            elif role == "GM" and words == SEQUENCE_QUESTION:
+                answer = sequence_offer(context)
+            elif role == "ACCOUNT_REVIEW" and words in (SEQUENCE_QUESTION, "PRIVATE_QUESTION: Что слышно за окном?"):
                 answer = tides.witness_source(context, schema, words)
             elif role == "GM" and words == "PRIVATE_QUESTION: Что слышно за окном?":
                 answer = dict(kind="ANSWER", reply="PRIVATE_ANSWER: слышен дождь.", development="")
@@ -56,7 +75,7 @@ class Chronicle(facts.Facts):
         return dict(gameId=self.response["gameId"], seat=self.view["seat"], expected=self.view["revision"], chroniclePage=page)
 
     def public(self, number):
-        words = f"Открытый шаг {number}: осматриваю фонарь у городской доски."
+        words = PLACEMENTS.get(number, f"Открытый шаг {number}: осматриваю фонарь у городской доски.")
         reply = f"У фонаря замечен открытый знак {number}."
         development = f"Жители обсуждают знак {number}."
         self.model.public_words, self.model.public_reply, self.model.public_development = words, reply, development
@@ -165,6 +184,15 @@ def verify(p):
     p.resume(p.step("CONTINUE"))
     assert len({row[1] for row in tides.stored(p.folder)[0]}) == len(sessions) + 1
     p.read_only(stale, 409)
+    trail, saved = tides.stored(p.folder)
+    p.say(SEQUENCE_QUESTION, kind="QUESTION")
+    after, updated = tides.stored(p.folder)
+    assert len(after) == len(trail) + 1 and after[-1][-1] == trail[-1][-1]
+    assert saved["base"]["story"] == updated["base"]["story"]
+    assert p.view["answer"]["kind"] == "ANSWER"
+    authored = " ".join(f"{hero} — «{words}»" for hero, words in zip(("Ари", "Бран", "Бран"), PLACEMENTS.values()))
+    assert p.view["answer"]["reply"] == "Заявки героев по порядку: " + authored
+    assert p.view["chronicleLog"] == expected(p)
     pages(p)
     stale = p.page(2)
     p.step("PASS", next="p2")
@@ -172,6 +200,7 @@ def verify(p):
     p.read_only(p.page(), 409)
     p.read_only(stale, 409)
     p.uncover()
+    assert "Заявки героев по порядку" not in json.dumps(p.view, ensure_ascii=False)
     pages(p)
     p.read_only(dict(p.page(), seat="p1"), 409)
 

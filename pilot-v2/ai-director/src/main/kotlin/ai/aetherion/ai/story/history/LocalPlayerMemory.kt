@@ -30,15 +30,22 @@ private const val QUOTED_REPLY =
 
 private fun quotationGuide(data: JsonNode): String {
     if (!data.has("quoteKeys") || data.path("answerOnly").asBoolean() || data.has("articleKeys")) return ""
-    val paired = if (data.path("quoteKeys").any { PublicQuoteKey.parse(it.asText())?.kind == PublicQuoteKind.RECAP }) PAIRED_QUOTE else ""
-    return "\n$QUOTED_REPLY$paired\n"
+    val spans = if (offeredQuoteSpans(data).isNotEmpty()) SPAN_QUOTE else ""
+    val paired = if (data.path("quoteKeys").any { PublicQuoteKey.parse(it.asText())?.kind == PublicQuoteKind.RECAP }) {
+        PAIRED_QUOTE + if (spans.isEmpty()) MULTI_TURN_ANSWER else ""
+    } else {
+        ""
+    }
+    return "\n$QUOTED_REPLY$paired$spans\n"
 }
 
 private const val PAIRED_QUOTE =
     " Если спрашивают о ходе и результате, выбери recapKey только той записи, " +
         "которая сама отвечает на весь вопрос. Простого упоминания предмета в конце записи недостаточно. Стол покажет ход и ответ. " +
-        "Укажи этот ключ в kind, reply и development оставь пустыми. " +
-        "Для нескольких ходов или разных частей вопроса выбери ANSWER. Сохрани порядок и приведи точные короткие выдержки."
+        "Укажи этот ключ в kind, reply и development оставь пустыми. "
+
+private const val MULTI_TURN_ANSWER =
+    "Для нескольких ходов или разных частей вопроса выбери ANSWER. Сохрани порядок и приведи точные короткие выдержки."
 
 internal fun initiativeGuide(data: JsonNode) = buildString {
     append(quotationGuide(data))

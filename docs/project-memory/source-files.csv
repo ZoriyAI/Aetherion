@@ -1116,6 +1116,7 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalAccountS
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalCompanionStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalPlaceHistoryStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalPlayerMemory.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalQuoteSpans.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/history/LocalWitnessStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/journey/LocalJourneyStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/journey/LocalWalkActivity.kt,Интеграция ИИ и обработка предложений
@@ -1163,6 +1164,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResiden
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalPrivateAnswerTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalQuestionChronologyTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalQuoteSpansTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalRelatedOutcomesTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalReportedSpeechTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalResidentSpeechScopeTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1384,6 +1386,7 @@ pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignHistor
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CampaignState.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/CommissionDurations.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/PublicQuoteKey.kt,Доменные типы и контракты состояния
+pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/PublicQuoteSpanKey.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/campaign/StoragePorts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/CatalogMonsterFacts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/catalog/creatures/MonsterTraits.kt,Доменные типы и контракты состояния
@@ -1403,6 +1406,7 @@ pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/entities/WorldEntity.kt
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/identity/Amounts.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/main/kotlin/ai/aetherion/domain/identity/Ids.kt,Доменные типы и контракты состояния
 pilot-v2/core-domain/src/test/kotlin/ai/aetherion/domain/campaign/PublicQuoteKeyTest.kt,Доменные типы и контракты состояния · тест
+pilot-v2/core-domain/src/test/kotlin/ai/aetherion/domain/campaign/PublicQuoteSpanKeyTest.kt,Доменные типы и контракты состояния · тест
 pilot-v2/core-domain/src/test/kotlin/ai/aetherion/domain/characters/CharacterNumbersTest.kt,Доменные типы и контракты состояния · тест
 pilot-v2/core-rules/build.gradle.kts,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/classes/attacks/ExtraAttack.kt,Детерминированные игровые правила и расчёты
@@ -1765,6 +1769,7 @@ pilot-v2/docs/adr/ADR-0160-speech-edit-recovery.md,Решение по архи�
 pilot-v2/docs/adr/ADR-0161-stabilizing-help.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0162-resident-presence.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0163-public-chronicle.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0164-public-quote-spans.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2268,6 +2273,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/CampaignDeedQuestion.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/CampaignInquiry.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PersonalPromiseQuestion.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpans.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotes.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/RemarkQuestion.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/inquiry/WitnessInquiry.kt,Сервер кампаний и обработка игровых команд
@@ -2565,6 +2571,11 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/CampaignWitnessChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/NewsQuestionReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteIdentityTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpanFixture.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteSpansTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteValidationTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteVisibilityTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicQuoteWitnessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/inquiry/PublicSceneQuotesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftContextTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftHeroesTest.kt,Сервер кампаний и обработка игровых команд · тест

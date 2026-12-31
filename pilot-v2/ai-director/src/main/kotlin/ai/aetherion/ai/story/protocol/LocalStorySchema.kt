@@ -107,7 +107,7 @@ internal object LocalStorySchema {
         val memory = data.path("memoryTopics").fieldNames().asSequence().filter { it in LocalJourneyStory.MEMORY_TOPICS }.toList()
         val news = data.path("newsTopics").fieldNames().asSequence().filter { it in LocalPlaceHistoryStory.NEWS_TOPICS }.toList()
         val quotes = data.path("quoteKeys").mapNotNull { PublicQuoteKey.parse(it.asText()) }.map { it.encode() }
-        return quotes + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
+        return quotes + offeredQuoteSpans(data) + "ANSWER" + market + memory + news + LocalServiceStory.topics(data)
     }
 
     private fun isQuestion(data: JsonNode) = data.path("current").path("kind").asText() == "QUESTION"
