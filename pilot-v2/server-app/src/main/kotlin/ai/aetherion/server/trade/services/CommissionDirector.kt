@@ -13,6 +13,9 @@ internal class CommissionDirector(private val game: CampaignSessionV2) {
 
     fun available() = workers.isNotEmpty() && recipients.isNotEmpty() && game.actor().canHandleGear()
 
+    /** Expose the work action only when the current hero has both a worker and a recipient. */
+    fun choices(): Map<String, ResidentKey?> = if (available()) mapOf("WORK" to null) else emptyMap()
+
     fun candidates() = workers.mapValues { (_, entry) ->
         val terms = entry.value.entry.terms
         mapOf("person" to terms.person, "work" to terms.work)

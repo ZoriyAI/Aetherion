@@ -233,7 +233,7 @@ private fun CampaignBattle.available(state: CampaignSessionV2, line: HeroLine): 
     if (line.kind != MoveKind.FREE || line.seat !in state.actors) return emptyMap()
     return buildMap {
         put("SHORT", null)
-        if (CommissionDirector(state).available()) put("WORK", null)
+        putAll(CommissionDirector(state).choices())
         putAll(ServiceTopics(state, line).witnesses().mapValues { null })
         if (state.canTravelTogether()) putAll(state.pathChoices())
         val last = state.actor().lastLongRest

@@ -2599,6 +2599,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/Companio
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/CompanionReplyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/CompanionSpeechTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/DownedNarrationTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/DownedSpeechBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/EmptyPrivateAnswerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/IntentReviewTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/speech/NarrationReviewTest.kt,Сервер кампаний и обработка игровых команд · тест

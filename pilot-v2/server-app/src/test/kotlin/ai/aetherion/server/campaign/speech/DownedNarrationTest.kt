@@ -4,7 +4,6 @@ import ai.aetherion.ai.StoryPort
 import ai.aetherion.ai.StoryRole
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** A fabricated reply and a fabricated physical consequence must both be discarded before storage. */
@@ -91,50 +90,6 @@ internal class DownedNarrationTest : CampaignPartyFixture() {
             val proposal = CampaignCheck.propose(StoryPort { _, _ -> raw }, scene, down) { _, reason -> reasons += reason }
             assertEquals(null, proposal)
             assertEquals(listOf("RESIDENT_DOWN_OUTCOME_UNRESOLVED"), reasons)
-        }
-    }
-
-    @Test
-    fun freshPastSpeechAndModifiedActionsAreRejectedInBothLanguages() {
-        val down = DownedNarration(
-            trialJson.readTree(
-                """{"people":[{"person":"Драгомил","down":true},{"person":"Tom","down":true}]}""",
-            ),
-        )
-        for (text in listOf(
-            "Драгомил ответил: «Можно».",
-            "Драгомил медленно уходит.",
-            "Поверженный Драгомил отвечает.",
-            "Tom quietly walked away.",
-            "Fallen Tom replied: “Yes.”",
-            "Велимир молчит. Драгомил ответил: «Можно».",
-            "“Tom walked away.” Tom says: “I am here.”",
-        )) {
-            assertTrue(down.contradicts(text), text)
-        }
-    }
-
-    @Test
-    fun quotationsMemoriesAndNegatedActionsDoNotInventFreshActions() {
-        val down = DownedNarration(
-            trialJson.readTree(
-                """{"people":[{"person":"Драгомил","down":true},{"person":"Tom","down":true}]}""",
-            ),
-        )
-        for (text in listOf(
-            "Велимир вспоминает: «Драгомил ответил: да. Драгомил уходит».",
-            "«Драгомил ответил: да» — вспоминает Велимир.",
-            "Раньше Драгомил ответил: «Можно».",
-            "Велимир помнит, как Драгомил медленно уходит.",
-            "Драгомил медленно не уходит.",
-            "Поверженный Драгомил не отвечает.",
-            "Tom quietly did not walk away.",
-            "Earlier Tom quietly walked away.",
-            "She remembers: “Tom replied: yes. Tom walked away.”",
-            "\"Tom walked away.\" is an old quotation.",
-            "If Tom walks away, we will notice.",
-        )) {
-            assertFalse(down.contradicts(text), text)
         }
     }
 
