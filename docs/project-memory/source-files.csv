@@ -3091,6 +3091,7 @@ pilot-v2/verification/catalog-field-inventory.py,Воспроизводимые 
 pilot-v2/verification/catalog-migration-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/catalog_expansion_v2.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/check-compass-views.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-distribution.sh,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-paired-model-players.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-recall.py,Воспроизводимые сценарии и проверки поставки
