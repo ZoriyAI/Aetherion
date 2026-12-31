@@ -14,8 +14,44 @@ internal fun localStoryInstructions(role: StoryRole, fields: List<String>, data:
     } else if (LocalOpeningRosterStory.enabled(role, data)) {
         openingExtractionGuide(data)
     } else {
-        instructions(role, fields, data) + currentResidentStateGuide(role, data) + observationCheck(role, data)
+        instructions(role, fields, data) + currentResidentStateGuide(role, data) + observationCheck(role, data) +
+            sessionContextGuide(role, data)
     }
+
+private fun priorAnswerGuide(data: JsonNode) = if (data.path("answeredBeforeBreak").isBoolean &&
+    data.path("answeredBeforeBreak").booleanValue()
+) {
+    "Перед паузой ты уже ответил на вопрос этого игрока. Не отрицай прошлый разговор и не додумывай его содержание. "
+} else {
+    ""
+}
+
+/** A persisted CONTINUE is a table-session fact, never authority to advance the world's clock. */
+private fun sessionContextGuide(role: StoryRole, data: JsonNode): String {
+    if (role != StoryRole.GM && role != StoryRole.ACTIVITY) return ""
+    val session = data.path("sessionContext")
+    val revision = session.path("continuedAtRevision")
+    val minute = session.path("worldMinute")
+    if (!revision.isIntegralNumber ||
+        !revision.canConvertToLong() ||
+        revision.longValue() <= 0 ||
+        !minute.isIntegralNumber ||
+        !minute.canConvertToLong() ||
+        minute.longValue() < 0
+    ) {
+        return ""
+    }
+    return priorAnswerGuide(data) +
+        "\nsessionContext — подтверждённое сервером продолжение предыдущего сеанса этой игры после перерыва за столом. " +
+        "Это перерыв вне игрового мира, а не отдых, сон или перемещение героев. Не отрицай его из-за пустого " +
+        "или краткого окна истории. continuedAtRevision — ревизия продолжения; worldMinute — минута мира при нём. " +
+        "Продолжение само по себе не продвигает время мира, не меняет ресурсы и не создаёт событий. " +
+        "Если нет решений, это не значит, что история пуста. Вопросы и наблюдения тоже могли быть записаны. " +
+        "Отвечай по существу вопроса. Не заявляй об отсутствии событий или записей по отсутствию решений. " +
+        "Не выдумывай длительность перерыва, пропущенные действия, новые сроки или последствия. " +
+        "Напоминай только подтверждённые доступные текущему игроку факты, сохраняя неопределённость. " +
+        "Не выводи служебные поля. Отвечай естественно на языке игры."
+}
 
 /**
  * Explains only an explicit public boolean down fact, without inferring death or recovery.

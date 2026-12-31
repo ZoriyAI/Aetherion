@@ -25,7 +25,9 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         assertFalse(CampaignDelta.encodeCurrent(decoded).contains("\"pendingAddress\""))
         assertFalse(delta.contains("\"recovery\""))
         assertFalse(CampaignDelta.encodeCurrent(decoded).contains("\"recovery\""))
-        val older = absent.deepCopy().also { it.remove(listOf("actionTerm", "pendingAddress", "recovery")) }
+        assertFalse(delta.contains("\"sessionContext\""))
+        assertFalse(CampaignDelta.encodeCurrent(decoded).contains("\"sessionContext\""))
+        val older = absent.deepCopy().also { it.remove(listOf("actionTerm", "pendingAddress", "recovery", "sessionContext")) }
         assertEquals(game, CampaignDelta.decodeCurrent(older.toString()))
         assertEquals(delta, CampaignDelta.encode(null, CampaignDelta.decodeHistory(older)))
         CampaignDelta.verifyHead(delta, CampaignDelta.decodeCurrent(trialJson.writeValueAsString(game)))
@@ -52,9 +54,10 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
         assertEquals(
             listOf(
                 "remarks", "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt", "pendingAddress", "recovery",
+                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
+                "pendingAddress", "recovery", "sessionContext",
             ),
-            tree.fieldNames().asSequence().toList().takeLast(16),
+            tree.fieldNames().asSequence().toList().takeLast(17),
         )
     }
 
@@ -78,13 +81,15 @@ internal class PublicRemarkCodecTest : PublicRemarkFixture() {
                 "pack", "replayGear", "training", "spells", "market", "journey", "parleys", "placeHistory",
                 "services", "commissions", "finale", "growth", "remarks", "tacticalPlan",
                 "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt", "pendingAddress", "recovery",
+                "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
+                "pendingAddress", "recovery", "sessionContext",
             ),
         )
         assertEquals(game, CampaignDelta.decodeCurrent(legacy.toString()))
         val newer = listOf(
             "tacticalMind", "windResult", "mindResult", "parleyMind", "parleyMindRevision", "handsResult", "aftercare",
-            "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt", "pendingAddress", "recovery",
+            "bardicDice", "bardicOffer", "bardicResult", "bardicGrant", "actionTerm", "rageReceipt",
+            "pendingAddress", "recovery", "sessionContext",
         )
         for (key in newer) {
             val explicitNull = legacy.deepCopy().apply { putNull(key) }

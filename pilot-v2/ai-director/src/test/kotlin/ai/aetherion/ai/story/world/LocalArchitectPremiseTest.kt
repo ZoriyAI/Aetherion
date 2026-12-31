@@ -29,7 +29,10 @@ internal class LocalArchitectPremiseTest : ResidentRolesRequestFixture() {
         assertEquals(0.82, request.path("temperature").asDouble())
         val repair = data.deepCopy().put("validationError", "shape")
         assertEquals(0.35, request(StoryRole.ARCHITECT, repair).path("temperature").asDouble())
-        assertEquals(900, request.path("max_tokens").asInt())
+        assertEquals(1800, request.path("max_tokens").asInt())
+        assertEquals(1800, request(StoryRole.ARCHITECT, repair).path("max_tokens").asInt())
+        val regular = data.deepCopy().apply { remove("openingVariation") }
+        assertEquals(900, request(StoryRole.ARCHITECT, regular).path("max_tokens").asInt())
         assertEquals(schema(request), schema(request(StoryRole.ARCHITECT, data.deepCopy().apply { remove("openingVariation") })))
         for (ordinary in listOf(
             data.deepCopy().apply { remove("openingVariation") },

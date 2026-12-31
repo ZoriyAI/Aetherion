@@ -1,0 +1,85 @@
+{
+  "schema": "campaign-table-live-recorded-review/v1",
+  "tables": [
+    {
+      "seats": 1,
+      "events": 6,
+      "sessions": 2,
+      "answersCompared": 2,
+      "continuations": [
+        {
+          "revision": 5,
+          "worldMinuteBefore": 0,
+          "worldMinuteAfter": 0
+        }
+      ],
+      "findings": [
+        {
+          "code": "TABLE_BREAK_DENIED_AFTER_CONTINUE",
+          "revision": 6,
+          "answerOrdinal": 2
+        }
+      ],
+      "recordedEvidence": "MATCHED",
+      "semanticCoverage": "UNREVIEWED_EXCEPT_LISTED_CONTRADICTIONS",
+      "tableOrdinal": 1
+    },
+    {
+      "seats": 2,
+      "events": 11,
+      "sessions": 2,
+      "answersCompared": 2,
+      "continuations": [
+        {
+          "revision": 8,
+          "worldMinuteBefore": 0,
+          "worldMinuteAfter": 0
+        }
+      ],
+      "findings": [],
+      "recordedEvidence": "MATCHED",
+      "semanticCoverage": "UNREVIEWED_EXCEPT_LISTED_CONTRADICTIONS",
+      "tableOrdinal": 2
+    },
+    {
+      "seats": 3,
+      "events": 14,
+      "sessions": 2,
+      "answersCompared": 2,
+      "continuations": [
+        {
+          "revision": 11,
+          "worldMinuteBefore": 0,
+          "worldMinuteAfter": 0
+        }
+      ],
+      "findings": [],
+      "recordedEvidence": "MATCHED",
+      "semanticCoverage": "UNREVIEWED_EXCEPT_LISTED_CONTRADICTIONS",
+      "tableOrdinal": 3
+    },
+    {
+      "seats": 4,
+      "events": 17,
+      "sessions": 2,
+      "answersCompared": 2,
+      "continuations": [
+        {
+          "revision": 14,
+          "worldMinuteBefore": 0,
+          "worldMinuteAfter": 0
+        }
+      ],
+      "findings": [],
+      "recordedEvidence": "MATCHED",
+      "semanticCoverage": "UNREVIEWED_EXCEPT_LISTED_CONTRADICTIONS",
+      "tableOrdinal": 4
+    }
+  ],
+  "contradictionCount": 1,
+  "status": "CONTRADICTION_FOUND",
+  "semanticAcceptance": "UNREVIEWED",
+  "liveInferenceExecuted": false,
+  "humanAcceptance": "NOT_EXECUTED",
+  "baselineFilesUnchanged": true
+}

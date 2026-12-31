@@ -4,6 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
+| v2.0.0-dev.20.46 | Кандидат. Перерыв за столом и контекст ведущего. | [Проверка записей](../../pilot-v2/verification/check-campaign-table-live-RU.md) |
 | v2.0.0-dev.20.45 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.45) на 25389dc, установлен дома отдельно. Восстановление стабильных героев после боя. | [Срок и подтверждение](../../pilot-v2/docs/adr/ADR-0172-stable-recovery.md) |
 | v2.0.0-dev.20.44 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.44) на b2ad131, установлен дома отдельно. Записи ведущего после длинных заявок. | [Сокращение пересказа](../../pilot-v2/docs/adr/ADR-0171-compact-public-recap.md) |
 | v2.0.0-dev.20.43 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.43) на eb9df73, установлен дома отдельно. Повтор довода после диктовки и контроль отказа от перемирия. | [Проверка переговоров](../../pilot-v2/verification/campaign-parley-live.py) |

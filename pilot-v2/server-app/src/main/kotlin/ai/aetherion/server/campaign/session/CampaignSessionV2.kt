@@ -60,6 +60,7 @@ internal data class CampaignSessionV2(
     val rageReceipt: BattleOrder? = null,
     val pendingAddress: String? = null,
     val recovery: RecoveryClock? = null,
+    val sessionContext: SessionContext? = null,
 ) {
     init {
         require(actors.keys.containsAll(prepared) && actors.keys.containsAll(spells.keys))
@@ -92,6 +93,7 @@ internal data class CampaignSessionV2(
 
     fun validate(engine: CampaignBattle) {
         validateActionTerm()
+        sessionContext?.validate(this)
         recovery?.validate(this)
         validateRestReplay(engine)
         residents.validate(base, engine.residentMaximum)

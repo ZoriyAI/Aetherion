@@ -1165,6 +1165,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/agency/LocalSceneResp
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalFighterTacticTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalMonkAppearanceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalResidentDownGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalSessionContextGuidanceTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/guidance/LocalStoryClarificationTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalHistoricalEvidenceStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/history/LocalPrivateAnswerTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1789,6 +1790,7 @@ pilot-v2/docs/adr/ADR-0169-grid-steps.md,Решение по архитекту�
 pilot-v2/docs/adr/ADR-0170-ally-crossing.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0171-compact-public-recap.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0172-stable-recovery.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0173-session-context.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2324,6 +2326,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignSessionV1.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/CampaignSessionV2.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/Evening.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/SessionContext.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TableDecisions.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/session/TurnDispatcher.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/campaign/speech/AddressedAction.kt,Сервер кампаний и обработка игровых команд
@@ -2642,6 +2645,8 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPartyConsentTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPersonalChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignPlayerAgencyTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignSessionContextTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/CampaignSessionModelRequestTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/DecisionGuardTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningDecisionGuardRegressionTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/session/EveningTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -3097,6 +3102,7 @@ pilot-v2/verification/campaign-spoken-table.py,Воспроизводимые с
 pilot-v2/verification/campaign-stream-timeout-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-stream.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-bots.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/campaign-table-live-baseline46.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-table-questions-ru.json,Воспроизводимые сценарии и проверки поставки · данные
 pilot-v2/verification/campaign-three-battle.py,Воспроизводимые сценарии и проверки поставки
@@ -3115,6 +3121,8 @@ pilot-v2/verification/catalog-field-inventory.py,Воспроизводимые 
 pilot-v2/verification/catalog-migration-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/catalog_expansion_v2.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/check-campaign-table-live-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/check-campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-compass-views.mjs,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-distribution.sh,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/check-paired-model-players.py,Воспроизводимые сценарии и проверки поставки
@@ -3196,6 +3204,7 @@ pilot-v2/verification/spell-concentration.py,Воспроизводимые сц
 pilot-v2/verification/srd521_facts.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/stage2-graph.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/surge-support.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/test-check-campaign-table-live.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/test_campaign_fingerprint.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/test_campaign_translation.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/tests/test_campaign_history_snapshot.py,Воспроизводимые сценарии и проверки поставки

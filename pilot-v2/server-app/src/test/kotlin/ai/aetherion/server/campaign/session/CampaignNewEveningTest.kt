@@ -31,7 +31,9 @@ internal class CampaignNewEveningTest : CampaignRuntimeFixture() {
         assertEquals(current, run(command))
         assertThrows(StorageFailure.Conflict::class.java) { run(command.copy(operation = "f".repeat(32))) }
         val after = CampaignChronicle.restore(history())
-        assertEquals(before, after.copy(base = after.base.copy(receipts = before.base.receipts, lastDigest = before.base.lastDigest)))
+        val expected = before.copy(sessionContext = SessionContext(revision, before.minute))
+        val restored = after.base.copy(receipts = before.base.receipts, lastDigest = before.base.lastDigest)
+        assertEquals(expected, after.copy(base = restored))
         assertEquals(1, history().count { it.verb == "CONTINUE" })
         val moved = send(CampaignVerb.REACT, mapOf("accept" to true))
         val battle = moved["battle"] as Map<*, *>

@@ -144,7 +144,8 @@ internal class TurnDispatcher(
         current: CampaignSessionV2?,
     ): Map<String, Any?> {
         val latest = result.base.copy(receipts = current?.base?.receipts.orEmpty() + command.operation, lastDigest = command.digest())
-        val played = result.copy(base = latest)
+        val continued = if (command.verb == CampaignVerb.CONTINUE) SessionContext(latest.revision, result.minute) else result.sessionContext
+        val played = result.copy(base = latest, sessionContext = continued)
             .settleRecovery(command.verb, battle, dice)
             .settleWork(latest.revision)
         val changed = played.retainAddress(current, command.verb).collectGrowthEvidence(current, command.verb)

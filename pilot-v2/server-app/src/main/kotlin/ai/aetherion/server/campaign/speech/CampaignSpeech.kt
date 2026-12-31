@@ -191,6 +191,7 @@ private fun CampaignBattle.activityContext(
     return trialJson.writeValueAsString(
         buildMap<String, Any> {
             putAll(line.activitySpeech(clarification, incoming))
+            state.sessionContext?.let { put("sessionContext", it) }
             put("person", state.residents.soleSpeaker(world))
             put("activities", allowed.keys)
             if ("WORK" in allowed) put("workers", CommissionDirector(state).candidates())

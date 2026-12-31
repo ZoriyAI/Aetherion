@@ -25,7 +25,12 @@ internal class LocalStoryRequest(role: StoryRole, val data: JsonNode) {
             !data.has("knowledgeMenu") -> 0.82
         else -> 0.35
     }
-    val tokenBudget = if (openingRoster) 1024 else ordinaryTokenBudget(role, data)
+    val tokenBudget = when {
+        openingRoster -> 1024
+        // Only fresh world drafts include the complete initial roster and place history.
+        role == StoryRole.ARCHITECT && data.has("openingVariation") && !data.has("knowledgeMenu") -> 1800
+        else -> ordinaryTokenBudget(role, data)
+    }
 
     private fun ordinaryTokenBudget(role: StoryRole, data: JsonNode) = when {
         role == StoryRole.ACCOUNT_REVIEW -> 96
