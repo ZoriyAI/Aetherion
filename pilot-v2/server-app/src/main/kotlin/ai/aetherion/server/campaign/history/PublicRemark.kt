@@ -10,9 +10,15 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 @JvmRecord
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonDeserialize(using = PublicRemarkReader::class)
-internal data class PublicRemark(val position: Int, val source: Int?, val addressedTo: String? = null, val withAction: Boolean? = null) {
+internal data class PublicRemark(
+    val position: Int,
+    val source: Int?,
+    val addressedTo: String? = null,
+    val withAction: Boolean? = null,
+    val replyTo: Int? = null,
+) {
     init {
-        require((source == null) != (addressedTo == null))
+        require(listOfNotNull(source, addressedTo, replyTo).size == 1)
         require(withAction == null || (withAction && addressedTo != null))
     }
 }
@@ -30,6 +36,7 @@ internal class PublicRemarkReader : JsonDeserializer<PublicRemark>() {
         val action = node.has("withAction")
         require(node.size() == if (action) 3 else 2)
         if (!action && node.path("source").isInt) return PublicRemark(position, node.path("source").intValue())
+        if (!action && node.path("replyTo").isInt) return PublicRemark(position, source = null, replyTo = node.path("replyTo").intValue())
         val seat = requireNotNull(node.path("addressedTo").textValue())
         if (!action) return PublicRemark(position, source = null, addressedTo = seat)
         require(node.path("withAction").isBoolean && node.path("withAction").booleanValue())
@@ -47,24 +54,37 @@ internal fun CampaignSessionV2.validateRemarks() {
     val marked = statementPositions()
     val history = base.story.history
     val hidden = privateStoryPositions()
-    for (record in records) {
+    for ((index, record) in records.withIndex()) {
         require(record.position in history.indices && record.position !in hidden)
         val declaration = history[record.position]
         base.story.requireSeat(declaration.hero)
         require(declaration.hero.kind == MoveKind.FREE && declaration.gm.kind == NarrationKind.SCENE)
         val source = record.source
-        if (source == null) {
+        if (record.replyTo != null) {
+            record.verifyReply(records.getOrNull(index - 1), declaration.hero)
+        } else if (source == null) {
             record.verifyRecipient(base.story.group, declaration.hero)
         } else {
             require(source in 0 until record.position && source !in marked && source !in hidden)
             require(history[source].gm.kind == NarrationKind.SCENE)
         }
     }
+    validateGrowthWithoutSpeech(marked)
+}
+
+private fun CampaignSessionV2.validateGrowthWithoutSpeech(marked: Set<Int>) {
     growth?.evidence?.let { require(it !in marked) }
     require(growth?.pending.orEmpty().none { it in marked })
     require(growth?.thirdWindow?.positions().orEmpty().none { it in marked })
     require(growth?.fourthWindow?.positions().orEmpty().none { it in marked })
     require(growth?.fifthWindow?.positions().orEmpty().none { it in marked })
+}
+
+/** Only the explicit addressee may compare a reply with the immediately preceding statement. */
+private fun PublicRemark.verifyReply(prior: PublicRemark?, line: HeroLine) {
+    requireNotNull(prior)
+    require(replyTo == position - 1 && prior.position == replyTo)
+    require(prior.addressedTo == line.seat)
 }
 
 /** Match the historical name to the original seat. Later resident changes must not rewrite a valid address. */

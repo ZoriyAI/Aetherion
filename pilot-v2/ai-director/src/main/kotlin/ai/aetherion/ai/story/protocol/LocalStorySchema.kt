@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode
 internal object LocalStorySchema {
     fun fields(role: StoryRole, data: JsonNode): List<String> {
         if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.fields(data)
+        if (LocalCompanionStory.comparing(role, data)) return listOf("kind", "first", "second")
         if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.positions(data)
         if (role.evidenceOnly) return role.fields
         if (data.has("knowledgeMenu")) return listOf("request")
@@ -29,6 +30,7 @@ internal object LocalStorySchema {
 
     fun field(role: StoryRole, field: String, data: JsonNode): Map<String, Any> {
         if (LocalOpeningRosterStory.enabled(role, data)) return LocalOpeningRosterStory.field(field, data)
+        if (LocalCompanionStory.comparing(role, data)) return LocalCompanionStory.field(field)
         if (role == StoryRole.ACCOUNT_REVIEW) return LocalAccountStory.field(field, data)
         if (role == StoryRole.ADVANCEMENT) return LocalAdvancementStory.field(data)
         if (role == StoryRole.SERVICE_INTENT) return mapOf("type" to "string", "enum" to listOf("SELF", "NEITHER", "OTHER"))

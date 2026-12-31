@@ -1,6 +1,7 @@
 package ai.aetherion.server
 
 import ai.aetherion.domain.CampaignId
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 internal class SpeechScene(private val recall: EpisodeRecall?, private val engine: CampaignBattle, private val references: GmReferences?) {
@@ -24,10 +25,12 @@ internal class SpeechScene(private val recall: EpisodeRecall?, private val engin
         tree.set<ObjectNode>("continuity", trialJson.valueToTree(history.fields))
         if (line.kind == MoveKind.FREE && clarification != null) tree.set<ObjectNode>("clarification", clarification)
         CompanionSpeech.actionSeat(state, line, clarification != null)?.let { tree.put("companionRecipient", it) }
+        history.incoming?.let { tree.set<ObjectNode>("incomingCompanion", trialJson.valueToTree(it)) }
         state.includeAchievement(tree, line.seat)
         state.includeLocalChange(tree)
         state.includeRage(tree, line.seat)
         if (line.kind == MoveKind.QUESTION) {
+            tree.set<JsonNode>("publicChronology", trialJson.valueToTree(state.questionChronology()))
             state.addQuestionTopics(tree, engine, line)
             references?.forQuestion(tree, line) { state.publicView(engine) }
         }
@@ -56,4 +59,18 @@ private fun CampaignSessionV2.addQuestionTopics(tree: ObjectNode, engine: Campai
     if (memory.isNotEmpty()) tree.set<ObjectNode>("memoryTopics", trialJson.valueToTree(memory))
     val topics = CampaignMarketAnswers(this, engine).topics()
     if (topics.isNotEmpty()) tree.set<ObjectNode>("marketTopics", trialJson.valueToTree(topics))
+}
+
+/**
+ * Model-only QUESTION chronology over the same public boundary as [CampaignContinuity]. Original
+ * append positions survive private gaps; they are not command revisions. A null gm deliberately
+ * withholds the handoff narration of speech-only remarks: words prove speech, never a world action.
+ * This bounded view does not participate in recall, account review, achievements or adjudication.
+ */
+internal fun CampaignSessionV2.questionChronology(): List<Map<String, Any?>> {
+    val hidden = privateStoryPositions()
+    val statements = statementPositions()
+    return base.story.history.withIndex().filterNot { it.index in hidden }.takeLast(6).map { (position, exchange) ->
+        mapOf("position" to position + 1, "hero" to exchange.hero, "gm" to exchange.gm.takeUnless { position in statements })
+    }
 }

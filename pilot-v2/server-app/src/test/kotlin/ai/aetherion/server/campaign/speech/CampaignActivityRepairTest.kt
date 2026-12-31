@@ -65,6 +65,19 @@ internal class CampaignActivityRepairTest : CampaignRuntimeFixture() {
     }
 
     @Test
+    fun correctionKeepsOnlyTheIncomingInvitationAndTheCurrentQuestion() {
+        val direct = IncomingCompanion("p2", "p1", "Можно посмотреть?", false)
+        val scene = mapOf("current" to words, "incomingCompanion" to direct, "people" to listOf("omit"))
+        replies += """{"kind":"LONG","reply":"omit"}"""
+        replies += """{"kind":"NONE","reply":""}"""
+        assertEquals("NONE", gm.classifyActivity(trialJson.writeValueAsString(scene), words).kind)
+        val retry = requests.last()
+        assertEquals(trialJson.valueToTree<JsonNode>(direct), retry.path("incomingCompanion"))
+        assertEquals(words, retry.path("current").textValue())
+        assertFalse("omit" in retry.toString())
+    }
+
+    @Test
     fun extraFieldsNeverQualifyForACorrection() {
         launch()
         val before = run()

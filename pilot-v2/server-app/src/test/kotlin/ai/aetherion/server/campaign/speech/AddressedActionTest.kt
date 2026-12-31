@@ -12,11 +12,13 @@ import org.junit.jupiter.api.Test
 /** A single public move can carry a request and still have an independently adjudicated result. */
 internal class AddressedActionTest : CompanionSpeechFixture() {
     private var check = false
+    private var nextScene: Narration? = null
     override val gm = StoryPort { role, context ->
         when {
             check && role == StoryRole.GM -> trialJson.writeValueAsString(Narration(NarrationKind.RULE, "Попробовать?", ""))
             check && role == StoryRole.CHECK ->
                 """{"skill":"PERCEPTION","ability":"WIS","dc":"10","onSuccess":"Под мостом виден гвоздь.","onFailure":"Туман закрывает мост."}"""
+            role == StoryRole.GM && nextScene != null -> trialJson.writeValueAsString(nextScene)
             else -> super.gm.propose(role, context)
         }
     }
@@ -49,22 +51,11 @@ internal class AddressedActionTest : CompanionSpeechFixture() {
         assertEquals("p1", reveal("p2")["addressedBy"])
         assertEquals("p1", run()["addressedBy"])
         assertEquals(listOf(exchange), run()["recent"])
-        assertFalse("addressedBy" in say("Я не собираюсь угадывать."))
+        nextScene = Narration(NarrationKind.SCENE, "За поворотом скрипит лодка.", "На воде проступает тень весла.")
+        val refusal = say("Я не собираюсь угадывать.")
+        assertFalse("addressedBy" in refusal)
+        assertEquals(nextScene, refusal["answer"])
         assertEquals(2, saved().base.story.history.size)
-    }
-
-    @Test
-    fun onlyTheAddresseeGetsTheLastRequestAndOnlyAfterReveal() {
-        assemble(3)
-        say("«Герой 2, с кем ты будешь говорить?»")
-        assertNull(saved().growth)
-        send(CampaignVerb.PASS, mapOf("next" to "p3"))
-        assertFalse("addressedBy" in reveal("p3"))
-        send(CampaignVerb.PASS, mapOf("next" to "p2"))
-        assertEquals("p1", reveal("p2")["addressedBy"])
-        say("Я осматриваю берег.")
-        send(CampaignVerb.PASS, mapOf("next" to "p1"))
-        assertFalse("addressedBy" in reveal("p1"))
     }
 
     @Test
@@ -108,6 +99,23 @@ internal class AddressedActionTest : CompanionSpeechFixture() {
         assertEquals("p2", saved().remarks?.single()?.addressedTo)
         send(CampaignVerb.PASS, mapOf("next" to "p2"))
         assertEquals("p1", reveal("p2")["addressedBy"])
+    }
+}
+
+/** Visibility follows the confirmed action and stays behind the handoff until reveal. */
+internal class AddressedVisibilityTest : CompanionSpeechFixture() {
+    @Test
+    fun onlyTheAddresseeGetsTheLastRequestAndOnlyAfterReveal() {
+        assemble(3)
+        say("«Герой 2, с кем ты будешь говорить?»")
+        assertNull(saved().growth)
+        send(CampaignVerb.PASS, mapOf("next" to "p3"))
+        assertFalse("addressedBy" in reveal("p3"))
+        send(CampaignVerb.PASS, mapOf("next" to "p2"))
+        assertEquals("p1", reveal("p2")["addressedBy"])
+        say("Я осматриваю берег.")
+        send(CampaignVerb.PASS, mapOf("next" to "p1"))
+        assertFalse("addressedBy" in reveal("p1"))
     }
 
     @Test

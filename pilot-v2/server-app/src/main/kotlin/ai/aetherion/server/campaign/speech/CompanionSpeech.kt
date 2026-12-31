@@ -1,18 +1,19 @@
 package ai.aetherion.server
 
 import ai.aetherion.ai.StoryPort
-import ai.aetherion.ai.StoryRole
+import com.fasterxml.jackson.databind.JsonNode
 
 /** Explicit direct speech is a declaration by the speaker. The addressee retains their turn. */
 internal object CompanionSpeech {
     private val quotes = mapOf('«' to '»', '“' to '”', '"' to '"')
     private val marks = quotes.keys + quotes.values
 
-    fun record(state: CampaignSessionV2, line: HeroLine, director: StoryPort): CampaignSessionV2? {
+    fun record(state: CampaignSessionV2, line: HeroLine, director: StoryPort, clarification: JsonNode? = null): CampaignSessionV2? {
         val story = state.base.story
         val recipient = addressedHero(story.group, line) ?: return null
         if (otherHeroCalled(story.group, recipient, line) || residentCalled(state, recipient, line)) return null
-        if (line.words.none { it in marks } && !dictatedRequest(line, recipient, director)) return null
+        val standaloneQuote = clarification == null && line.words.any { it in marks }
+        if (!standaloneQuote && !CompanionIntent.wordsOnly(line, recipient, director, clarification)) return null
         val from = story.group.heroes.single { it.seat == line.seat }.character
         val target = recipient.character
         val response = if (story.group.worldTerms?.locale == "EN") {
@@ -25,14 +26,33 @@ internal object CompanionSpeech {
     }
 
     // A mixed request can include an independent action. Never discard it or assume the other hero agreed.
-    fun clarify(group: Company, line: HeroLine): Narration? {
+    fun clarify(group: Company, line: HeroLine, data: JsonNode): Narration? {
+        if (data.has("incomingCompanion")) {
+            if (data.has("clarification")) return unavailable(group)
+            val question = if (group.worldTerms?.locale == "EN") {
+                "Are you replying to your companion, taking an action, or both?"
+            } else {
+                "Вы отвечаете спутнику, действуете сами или хотите сделать и то и другое?"
+            }
+            return Narration(NarrationKind.ASK, question, "")
+        }
         if (addressedHero(group, line) == null) return null
+        if (data.has("clarification")) return unavailable(group)
         val question = if (group.worldTerms?.locale == "EN") {
             "Other players decide for themselves. What does your hero do first?"
         } else {
             "Другие игроки решают за себя. Что ваш герой делает первым?"
         }
         return Narration(NarrationKind.ASK, question, "")
+    }
+
+    private fun unavailable(group: Company): Narration {
+        val reason = if (group.worldTerms?.locale == "EN") {
+            "The GM could not reply without deciding for a player. The move was not played. You can try again or pass the phone."
+        } else {
+            "Ведущий не смог ответить, не решая за игрока. Ход не сыгран. Можно попробовать ещё раз или передать телефон."
+        }
+        return Narration(NarrationKind.ANSWER, reason, "")
     }
 
     fun addressedHero(group: Company, line: HeroLine): TrialHero? {
@@ -46,15 +66,22 @@ internal object CompanionSpeech {
     /**
      * PLAY may contain both a request and an independent attempt. A mere mention is insufficient.
      * A full stop can separate a dictated answer to a clarification from the rest of the move.
+     * A single quotation is eligible only in clarification context. Restore also uses this structural
+     * flag; [CompanionIntent] and the caller retain authority over whether an independent action is pending.
      * Recheck against the immutable party on restore, never against residents encountered later.
      */
     fun actionRecipient(group: Company, line: HeroLine, clarification: Boolean): TrialHero? {
         val target = addressedHero(group, line) ?: return null
         val words = SceneResidents.normalizeName(line.words)
-        if (words.any { it in marks }) return null
-        val name = SceneResidents.normalizeName(target.character)
-        val punctuation = words.drop(name.length).trimStart().firstOrNull() ?: return null
-        if (punctuation !in ",!?:…—–" && !(clarification && punctuation == '.')) return null
+        val speech = if (words.any { it in marks }) {
+            if (!clarification) return null
+            singleQuotation(words) ?: return null
+        } else {
+            words
+        }
+        val name = Regex.escape(SceneResidents.normalizeName(target.character))
+        val pause = if (clarification) "[,!?:…—–.]" else "[,!?:…—–]"
+        if (!Regex("(?:^|[.!?…]\\s+)$name\\s*$pause\\s*\\S", RegexOption.IGNORE_CASE).containsMatchIn(speech)) return null
         if (otherHeroCalled(group, target, line)) return null
         return target
     }
@@ -93,25 +120,13 @@ internal object CompanionSpeech {
         val initial = """^$name$boundary\S"""
         if (Regex(initial, RegexOption.IGNORE_CASE).containsMatchIn(speech)) return true
         val vocative = Regex("""(?:,\s*|[.!?…]\s+)$name\s*(?:[,!?:…—–]|$)""", RegexOption.IGNORE_CASE)
-        return quoted && vocative.containsMatchIn(speech)
+        if (quoted) return vocative.containsMatchIn(speech)
+        return Regex("""[.!?…]\s+$name\s*[,!?:…—–]\s*\S""", RegexOption.IGNORE_CASE).containsMatchIn(speech)
     }
 
     private fun singleQuotation(words: String): String? {
         if (words.length < 3 || quotes[words.first()] != words.last()) return null
         return words.substring(1, words.lastIndex).trim().takeIf { text -> text.none { it in marks } }
-    }
-
-    private fun dictatedRequest(line: HeroLine, target: TrialHero, director: StoryPort): Boolean {
-        val data = mapOf("current" to line.words, "companion" to target.character, "scopeOnly" to true)
-        val raw = director.propose(StoryRole.ACCOUNT_REVIEW, trialJson.writeValueAsString(data))
-        return modelOutput {
-            require(raw.length in 2..128)
-            val answer = trialJson.readTree(raw)
-            require(answer.isObject && answer.size() == 1)
-            val scope = answer.path("scope").textValue()
-            require(scope == "WORDS" || scope == "PLAY")
-            scope == "WORDS"
-        }
     }
 
     private fun same(left: String, right: String) =

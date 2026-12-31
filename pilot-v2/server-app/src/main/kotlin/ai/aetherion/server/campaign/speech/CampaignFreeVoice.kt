@@ -35,26 +35,40 @@ internal object CampaignFreeVoice {
         val visible = data.path("recent").map { it.path("gm").path("development").asText() }
         val recent = if (context == source) visible else developments(source)
         val previous = recent + listOfNotNull(data.at("/accountFocus/development").textValue())
+        val repetition = CompanionRepetition(line, data, source)
         val review = NarrationReview()
-        fun validate(answer: Narration) = when {
-            authorsHero(answer, group) -> NarrationIssue.HERO_ACTION
-            copiedExchange(answer, line, previous) -> NarrationIssue.REPEATED_EXCHANGE
-            else -> null
-        }
+        fun validate(answer: Narration) = issue(answer, group, line, previous, repetition)
         val (first, issue) = review.inspect(raw, data, 1, ::validate)
         if (first != null) return first
-        data.put("premise", group.premise)
         data.set<ObjectNode>("consequences", trialJson.valueToTree(visible))
-        keepProjectedContext(data)
+        keepProjectedContext(data, group)
         data.put("narrationIssue", requireNotNull(issue).name)
         val second = director.propose(StoryRole.GM, data.toString())
         return modelOutput {
-            val (result, rejected) = review.inspect(second, data, 2, ::validate)
-            if (rejected == NarrationIssue.HERO_ACTION) {
-                requireNotNull(CompanionSpeech.clarify(group, line))
-            } else {
-                requireNotNull(result)
-            }
+            repaired(review.inspect(second, data, 2, ::validate), group, line, data, repetition)
+        }
+    }
+
+    private fun issue(answer: Narration, group: Company, line: HeroLine, previous: List<String>, repetition: CompanionRepetition) = when {
+        authorsHero(answer, group) -> NarrationIssue.HERO_ACTION
+        copiedExchange(answer, line, previous) -> NarrationIssue.REPEATED_EXCHANGE
+        repetition.repeats(answer) -> NarrationIssue.REPEATED_EXCHANGE
+        else -> null
+    }
+
+    /** Exhausted directed replies end explicitly; no discarded proposal can become a played scene. */
+    private fun repaired(
+        inspection: Pair<Narration?, NarrationIssue?>,
+        group: Company,
+        line: HeroLine,
+        data: ObjectNode,
+        repetition: CompanionRepetition,
+    ): Narration {
+        val (result, rejected) = inspection
+        return when {
+            rejected == NarrationIssue.HERO_ACTION -> requireNotNull(CompanionSpeech.clarify(group, line, data))
+            repetition.directed && rejected == NarrationIssue.REPEATED_EXCHANGE -> repetition.unavailable(group)
+            else -> requireNotNull(result)
         }
     }
 
@@ -65,7 +79,8 @@ internal object CampaignFreeVoice {
         return decodeStory(director.propose(StoryRole.GM, context), Narration::class.java)
     }
 
-    private fun keepProjectedContext(data: ObjectNode) {
+    private fun keepProjectedContext(data: ObjectNode, group: Company) {
+        if (!data.has("tableReply")) data.put("premise", group.premise)
         // The public projection already excludes private exchanges. Keep its replies as well as consequences.
         // Never rebuild from the unfiltered group or reintroduce terms hidden by the account review.
         if (!data.at("/group/worldTerms").isObject) data.remove("group")

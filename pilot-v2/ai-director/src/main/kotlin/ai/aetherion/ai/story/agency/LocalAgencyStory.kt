@@ -6,22 +6,25 @@ import com.fasterxml.jackson.databind.JsonNode
 internal object LocalAgencyStory {
     fun task(data: JsonNode): String {
         if (!data.path("worldResponseOnly").asBoolean()) return FREE
-        val correction = when (data.path("narrationIssue").asText()) {
-            "REPLY_LIMIT", "REPLY_FORMAT" -> "Дай в reply не более 35 слов, одной строкой. "
-            "DEVELOPMENT_LIMIT", "DEVELOPMENT_FORMAT" ->
-                "Для новой сцены в development нужна одна короткая фраза, без переноса строки. "
-            "HERO_ACTION" ->
-                "Житель сам отвечает за себя. Исключи из обоих полей все имена героев. Напиши результат с точки зрения " +
-                    "наблюдаемого объекта. Только для SCENE в development одно предложение до 12 слов. Подлежащее — предмет, " +
-                    "явление или житель, сказуемое — его реакция. Не используй обороты «когда», «после того как» и пересказ причины. "
-            "REPEATED_EXCHANGE" -> "Отреагируй на последнее действие. Не копируй реплику игрока и прежнее следствие. "
-            "INVALID_PROPOSAL" ->
-                "Верни только объект JSON с тремя строковыми полями kind, reply и development. " +
-                    "Используй один из трёх видов ответа SCENE, ASK или RULE. "
-            "MIXED_OFFER" -> "Оставь только один исход. При ASK и RULE поле development пусто. "
-            else -> ""
-        }
-        return correction + REPAIR + FREE
+        return correction(data) + REPAIR + FREE
+    }
+
+    fun correction(data: JsonNode): String = when (data.path("narrationIssue").asText()) {
+        "REPLY_LIMIT", "REPLY_FORMAT" -> "Дай в reply не более 35 слов, одной строкой. "
+        "DEVELOPMENT_LIMIT", "DEVELOPMENT_FORMAT" ->
+            "Для новой сцены в development нужна одна короткая фраза, без переноса строки. "
+        "HERO_ACTION" ->
+            "Житель сам отвечает за себя. Исключи из обоих полей все имена героев. Напиши результат с точки зрения " +
+                "наблюдаемого объекта. Только для SCENE в development одно предложение до 12 слов. Подлежащее — предмет, " +
+                "явление или житель, сказуемое — его реакция. Не используй обороты «когда», «после того как» и пересказ причины. "
+        "REPEATED_EXCHANGE" ->
+            "Ответь на current.words. Не копируй последнюю пару reply/development и реплику игрока. " +
+                "Разреши только самостоятельное действие говорящего. Спутник отвечает за себя. "
+        "INVALID_PROPOSAL" ->
+            "Верни только объект JSON с тремя строковыми полями kind, reply и development. " +
+                "Используй один из трёх видов ответа SCENE, ASK или RULE. "
+        "MIXED_OFFER" -> "Оставь только один исход. При ASK и RULE поле development пусто. "
+        else -> ""
     }
 
     fun instruction(role: StoryRole, data: JsonNode): String {

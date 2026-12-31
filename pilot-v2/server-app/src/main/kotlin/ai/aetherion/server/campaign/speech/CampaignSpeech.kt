@@ -63,13 +63,13 @@ internal class CampaignSpeech(
             CampaignThreadReaction.validate(line, base.story.group, narration)
             narration
         }
-        return state.copy(base = base.respond(line, director, context, proposed))
+        return state.afterNarration(line, director, context, proposed)
     }
 
     /** An answer may be speech to a second player. Never reopen a pending check or reset a resident clarification. */
     private fun directSpeech(state: CampaignSessionV2, line: HeroLine, clarification: ObjectNode?): CampaignSessionV2? {
         if (state.base.pending != null && clarification == null) return null
-        CompanionSpeech.record(state, line, director)?.let { return it }
+        CompanionSpeech.record(state, line, director, clarification)?.let { return it }
         if (clarification != null) return null
         val question = ResidentAddress.clarify(state, line) ?: return null
         return state.copy(base = state.base.respond(line, director, "", question))
@@ -94,6 +94,8 @@ internal class CampaignSpeech(
         return state.copy(base = state.base.respond(line, director, "", record))
     }
 
+    private fun CampaignAccountReview.newInvitation(clarification: ObjectNode?) = if (clarification == null) incoming else null
+
     private fun classify(
         state: CampaignSessionV2,
         line: HeroLine,
@@ -101,20 +103,29 @@ internal class CampaignSpeech(
         history: CampaignAccountReview,
         clarification: ObjectNode?,
     ): CampaignSessionV2? {
+        val incoming = history.newInvitation(clarification)
+        // A short answer to an ASK can complete a move. A quote comparison must never consume that attempt.
+        if (incoming != null) {
+            val result = modelOutput { CompanionReply(state, line, director).compare(incoming) }
+            if (result != null) return result
+        }
         val allowed = engine.available(state, line)
         if (allowed.isEmpty()) return history.respond(state)
         val selection = DuelSelection(state.residents, state.base.story.world, line.words)
-        val context = engine.activityContext(state, line, selection.candidates(allowed), clarification)
+        val context = engine.activityContext(state, line, selection.candidates(allowed), clarification, history.incoming)
         val offer = director.classifyActivity(context, line.words)
         if (offer.routesToOrdinarySpeech(line, director)) return history.respond(state)
         if (offer.kind == "ASK") return history.clarify(state, offer.reply, clarification)
         modelOutput { require(offer.kind in allowed) }
-        if (offer.kind == "WORK") return modelOutput { CommissionDirector(state).propose(line, director) }
-        if (offer.kind.startsWith("HIRE_")) return modelOutput { hire.resolve(state, line, cmd, offer.kind) }
-        if (offer.kind == "WALK" || offer.kind == "RETURN") {
+        if (offer.isService()) return service(state, line, cmd, offer)
+        if (offer.kind in setOf("WALK", "RETURN")) {
             return history.respond(state) ?: modelOutput { walk.propose(state, line, offer, cmd.operation) }
         }
         return proposeActivity(state, line, offer, allowed[offer.kind], selection, context)
+    }
+
+    private fun service(state: CampaignSessionV2, line: HeroLine, cmd: CampaignCommand, offer: ActivityOffer) = modelOutput {
+        if (offer.kind == "WORK") CommissionDirector(state).propose(line, director) else hire.resolve(state, line, cmd, offer.kind)
     }
 
     private fun proposeActivity(
@@ -146,6 +157,8 @@ internal class CampaignSpeech(
     }
 }
 
+private fun ActivityOffer.isService() = kind == "WORK" || kind.startsWith("HIRE_")
+
 private fun DuelSelection.candidates(allowed: Map<String, ResidentKey?>) =
     allowed.filter { (kind, key) -> key == null || canOffer(key, kind) }
 
@@ -154,17 +167,24 @@ private fun targetQuestion(kind: String): Narration {
     return Narration(NarrationKind.ASK, query, "")
 }
 
+/** A short reply may refer to the GM's question, an invitation from a player, or neither. */
+private fun HeroLine.activitySpeech(clarification: ObjectNode?, incoming: IncomingCompanion?) = buildMap<String, Any> {
+    put("current", words)
+    if (incoming != null) put("incomingCompanion", incoming)
+    if (clarification != null) put("clarification", clarification)
+}
+
 private fun CampaignBattle.activityContext(
     state: CampaignSessionV2,
     line: HeroLine,
     allowed: Map<String, ResidentKey?>,
     clarification: ObjectNode?,
+    incoming: IncomingCompanion?,
 ): String {
     val world = state.base.story.world
     return trialJson.writeValueAsString(
         buildMap<String, Any> {
-            put("current", line.words)
-            if (clarification != null) put("clarification", clarification)
+            putAll(line.activitySpeech(clarification, incoming))
             put("person", if (state.residents.neighbours.isEmpty()) world.person else "")
             put("activities", allowed.keys)
             if ("WORK" in allowed) put("workers", CommissionDirector(state).candidates())

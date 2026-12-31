@@ -12,14 +12,22 @@ internal abstract class CompanionSpeechFixture : CampaignPartyFixture() {
     protected val calls = mutableListOf<StoryRole>()
     protected var scope = "PLAY"
     protected var activity = ActivityOffer("NONE", "")
+    protected var comparison = """{"kind":"NONE","first":"","second":""}"""
     override val gm = StoryPort { role, context ->
         calls += role
         when (role) {
             StoryRole.ACCOUNT_REVIEW -> {
-                assertEquals(setOf("companion", "current", "scopeOnly"), trialJson.readTree(context).fieldNames().asSequence().toSet())
+                val request = trialJson.readTree(context)
+                val fields = setOf("companion", "current", "scopeOnly")
+                val expected = if (request.has("pendingWords")) fields + "pendingWords" else fields
+                assertEquals(expected, request.fieldNames().asSequence().toSet())
                 trialJson.writeValueAsString(mapOf("scope" to scope))
             }
-            StoryRole.ACTIVITY -> trialJson.writeValueAsString(activity)
+            StoryRole.ACTIVITY -> if (trialJson.readTree(context).path("comparisonOnly").asBoolean()) {
+                comparison
+            } else {
+                trialJson.writeValueAsString(activity)
+            }
             StoryRole.GM -> trialJson.writeValueAsString(Narration(NarrationKind.SCENE, "Вода убывает.", "На стене видна отметина."))
             else -> super.gm.propose(role, context)
         }
@@ -129,7 +137,7 @@ internal class CompanionSpeechTest : CompanionSpeechFixture() {
     }
 }
 
-internal class CompanionReplyTest : CompanionSpeechFixture() {
+internal class CompanionDictationTest : CompanionSpeechFixture() {
     @Test
     fun anAnswerToWhoCanBeAddressedToAPlayerAfterDictationAddsAFullStop() {
         assemble(3)

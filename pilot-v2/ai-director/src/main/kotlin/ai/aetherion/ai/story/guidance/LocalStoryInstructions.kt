@@ -14,7 +14,7 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
         LocalHeroIdentityStory.instruction(role, data) + LocalWorldLoreStory.instruction(role, data) +
         LocalAgencyStory.instruction(role, data) + sceneLengthGuide(role, data) + LocalResidentRolesStory.instruction(role, data) +
         LocalOpeningRosterStory.draftInstruction(role, data)
-    specificNarration(role, data, resultGuide)?.let { return it }
+    directedNarration(role, data, resultGuide)?.let { return it }
     val normal = LocalWorkStory.instruction(role, data) ?: LocalServiceStory.instruction(role, fields, data)
         ?: LocalInfluenceStory.instruction(role, data) ?: LocalJourneyStory.instruction(role, fields, data)
     if (role == StoryRole.ARCHITECT && data.has("rulesReference")) {
@@ -23,7 +23,7 @@ private fun instructions(role: StoryRole, fields: List<String>, data: JsonNode):
             "Не навязывай встречу или выбор. Не повторяй поля, фразы и слова. Имена без биографий." + resultGuide
     }
     val task = normal + knowledgeInstruction(data) + resultGuide + identityInstruction(role, data)
-    return task + LocalAccountStory.attribution(role, data) + LocalAccountStory.relatedGuide(role, data) +
+    return task + LocalCompanionStory.attribution(role, data) + LocalAccountStory.relatedGuide(role, data) +
         initiativeGuide(data) + LocalJourneyStory.questionGuide(role, data) + LocalAgencyStory.finalCorrection(role, data)
 }
 
@@ -79,6 +79,7 @@ internal fun orderedContext(role: StoryRole, data: JsonNode, original: String): 
         data.moveToEnd("reportedSpeech")
         data.moveToEnd("accountFocus")
     }
+    data.moveToEnd("incomingCompanion")
     data.moveToEnd("current")
     return data.toString()
 }
@@ -98,6 +99,11 @@ private fun currentLast(role: StoryRole, data: JsonNode): Boolean {
 private fun ObjectNode.moveToEnd(field: String) {
     val value = remove(field) ?: return
     set<JsonNode>(field, value)
+}
+
+private fun directedNarration(role: StoryRole, data: JsonNode, guide: String): String? = when {
+    role == StoryRole.ACTIVITY && LocalCompanionStory.comparing(data) -> LocalCompanionStory.SCOPE
+    else -> specificNarration(role, data, guide)
 }
 
 private fun specificNarration(role: StoryRole, data: JsonNode, resultGuide: String): String? {

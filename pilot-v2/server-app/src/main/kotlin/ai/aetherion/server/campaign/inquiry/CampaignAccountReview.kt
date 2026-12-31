@@ -9,6 +9,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 internal class CampaignAccountReview(state: CampaignSessionV2, private val line: HeroLine, private val director: StoryPort) {
     private val history by lazy { CampaignContinuity.project(state, line) }
     val fields get() = history.fields
+    val incoming by lazy {
+        if (line.kind == MoveKind.FREE && line.thread == null && line.seat == state.base.active) state.incomingCompanion() else null
+    }
 
     private enum class Status { SET, CANCEL, REPORT, OTHER }
 
@@ -95,6 +98,7 @@ internal class CampaignAccountReview(state: CampaignSessionV2, private val line:
     private fun assess(clarification: Boolean): Assessment {
         val input = buildMap {
             put("accounts", history.accounts)
+            incoming?.let { put("incomingCompanion", it) }
             put("current", line.words)
             if (clarification) put("clarification", true)
         }

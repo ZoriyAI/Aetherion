@@ -94,5 +94,32 @@ internal class JevResidentFocusTest {
         assertEquals(original, JevAdvisor(gm, JevSocial, false) { reply("help") }.propose(StoryRole.GM, original))
     }
 
+    @Test
+    fun onlyTheNewSpeakersOwnAddressMayInviteAdvice() {
+        val scene = trialJson.readTree(scene(wounded = true)) as ObjectNode
+        val words = scene.at("/current/words").textValue()
+        val current = scene.path("current") as ObjectNode
+        scene.putObject("incomingCompanion").put("speaker", "p3").put("recipient", "omit-seat")
+            .put("words", "Ада, omit-previous").put("withAction", false)
+        var calls = 0
+        val advised = JevAdvisor(gm, JevSocial, true) { bytes ->
+            calls++
+            assertFalse("omit-" in bytes.decodeToString())
+            reply("wound")
+        }
+        current.put("words", "Сначала хочу осмотреть берег.")
+        assertEquals(scene.toString(), advised.propose(StoryRole.GM, scene.toString()))
+        assertEquals(0, calls)
+        current.put("words", words)
+        val explicit = JevAdvisor(gm, JevSocial, true) { bytes ->
+            calls++
+            assertFalse("omit-" in bytes.decodeToString())
+            reply("wound")
+        }
+        assertTrue(trialJson.readTree(explicit.propose(StoryRole.GM, scene.toString())).has("socialAdvice"))
+        assertEquals(1, calls)
+        assertEquals(scene.toString(), gm.propose(StoryRole.GM, scene.toString()))
+    }
+
     private fun com.fasterxml.jackson.databind.JsonNode.keys() = fieldNames().asSequence().toSet()
 }

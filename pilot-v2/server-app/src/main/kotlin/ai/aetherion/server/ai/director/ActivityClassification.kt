@@ -17,7 +17,10 @@ internal fun StoryPort.classifyActivity(context: String, words: String): Activit
     if (initial != null) return initial
     val reduced = trialJson.createObjectNode().put("current", words)
     reduced.putArray("activities")
-    trialJson.readTree(context).get("clarification")?.let { reduced.set<com.fasterxml.jackson.databind.JsonNode>("clarification", it) }
+    val previous = trialJson.readTree(context)
+    for (key in listOf("clarification", "incomingCompanion")) {
+        previous.get(key)?.let { reduced.set<com.fasterxml.jackson.databind.JsonNode>(key, it) }
+    }
     val correction = propose(StoryRole.ACTIVITY, reduced.toString())
     return modelOutput {
         val offer = decodeStory(correction, ActivityOffer::class.java)

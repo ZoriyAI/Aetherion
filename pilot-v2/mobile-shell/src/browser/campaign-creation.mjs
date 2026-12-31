@@ -109,6 +109,17 @@ export function waiting({document,client,state,waitStatus},t,stage,add) {
   stage.setAttribute('aria-busy',String(client.busy));
   document.getElementById('lang').disabled = Boolean(client.busy);
   if (client.busy && client.loaded) {
+    // The phone may change hands before PASS is acknowledged. Conceal the old
+    // observer now; only Kotlin's HANDOFF may enable reveal. An uncertain write
+    // keeps its original operation and uses the existing recovery screen.
+    if(client.pending?.verb==='PASS') {
+      if(status)status.textContent=t('recovery');
+      const sheet=document.getElementById('campaign-sheet');
+      sheet.replaceChildren();document.getElementById('campaign-actions').replaceChildren();
+      add(sheet,'h2',t('handoff'),'handoff-title');
+      add(sheet,'p',t(client.pending.input.next),'handoff-seat');
+      return true;
+    }
     if(['CREATE','EDIT'].includes(client.pending?.verb)) {
       const sheet=document.getElementById('campaign-sheet');
       sheet.replaceChildren();document.getElementById('campaign-actions').replaceChildren();

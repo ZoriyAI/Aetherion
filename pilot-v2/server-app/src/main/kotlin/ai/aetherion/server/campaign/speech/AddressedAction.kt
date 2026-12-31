@@ -43,13 +43,26 @@ private fun CampaignSessionV2.settledRecipient(verb: CampaignVerb, line: HeroLin
     else -> null
 }
 
-/** Project a pointer to the last exchange for its addressee, never text from the private command journal. */
+/** An opening for a reply, not proof that the next player accepts or even follows the proposal. */
+@JvmRecord
+internal data class IncomingCompanion(val speaker: String, val recipient: String, val words: String, val withAction: Boolean)
+
+/** Resolve positions against the unfiltered history. A later private turn must not revive an earlier invitation. */
+internal fun CampaignSessionV2.incomingCompanion(): IncomingCompanion? {
+    val last = remarks?.lastOrNull() ?: return null
+    if (base.phase != CampaignPhase.PLAY || last.addressedTo != base.active) return null
+    if (last.position != base.story.history.lastIndex || last.position in privateStoryPositions()) return null
+    if (!betweenDecisions() && !hasPendingSpeech()) return null
+    val line = base.story.history.last().hero
+    return IncomingCompanion(line.seat, base.active, line.words, last.withAction == true)
+}
+
+/** Only the phone's open sheet may project the speaker. The text is already in the public exchange. */
 internal fun CampaignSessionV2.sharedAddress(view: Map<String, Any?>): Map<String, String> {
-    val last = remarks?.lastOrNull() ?: return emptyMap()
-    if (last.addressedTo != base.active || last.position != base.story.history.lastIndex) return emptyMap()
-    if (base.phase != CampaignPhase.PLAY || view["sheet"] == null || !betweenDecisions()) return emptyMap()
+    val incoming = incomingCompanion() ?: return emptyMap()
+    if (view["sheet"] == null || !betweenDecisions()) return emptyMap()
     if (blockingFields.any { view[it] != null }) return emptyMap()
-    return mapOf("addressedBy" to base.story.history.last().hero.seat)
+    return mapOf("addressedBy" to incoming.speaker)
 }
 
 private val publicActivities = setOf(ActivityKind.SHORT, ActivityKind.LONG, ActivityKind.WALK)

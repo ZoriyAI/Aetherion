@@ -526,3 +526,66 @@ test('a stale or skipped SPEAK revision never acknowledges the pending words',as
     assert.equal(app.state.speech.words,line.words);
   }
 });
+
+for(const locale of ['RU','EN'])for(const failure of ['offline','503','timeout'])test(locale+' pending PASS conceals the old observer before acknowledgement and throughout '+failure+' recovery',async()=>{
+  const privateReply='Only the old observer knows this.';
+  const previous=play(2,{answer:{kind:'ANSWER',reply:privateReply,development:''}});
+  const app=await setup(previous,locale);
+  compose(app,'Unsent old observer draft');
+  const next=byName(app.nodes.get('campaign-sheet'),'next');
+  next.value='p2';next.onchange();
+  const form=next.parent.parent,delayed=Promise.withResolvers();
+  app.queue.push(delayed.promise);
+  try {
+    if(failure==='timeout')app.client.timeoutMs=15;
+    form.onsubmit({preventDefault(){}});
+    form.onsubmit({preventDefault(){}});
+    const sent=app.sent.at(-1);
+    assert.equal(JSON.parse(sent).verb,'PASS');
+    assert.equal(app.sent.length,2,'two submits dispatch one operation');
+    assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined,'pending PASS removes the actual draft node');
+    assert.equal(app.nodes.get('campaign-sheet').textContent.includes(privateReply),false);
+    assert.equal(app.nodes.get('campaign-sheet').textContent.includes(words[locale].handoff),true);
+    assert.equal(app.nodes.get('campaign-actions').children.length,0,'only authoritative HANDOFF may offer reveal');
+    assert.equal(storedDraft(app),null);
+    assert.equal(app.nodes.get('campaign-status').textContent,words[locale].recovery);
+    if(failure==='offline')delayed.reject(new TypeError('offline'));
+    else if(failure==='503')delayed.resolve(response(null,503));
+    while(app.client.busy)await tick();
+    assert.equal(app.client.pending?.verb,'PASS');
+    assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
+    assert.equal(app.nodes.get('campaign-sheet').textContent.includes(privateReply),false);
+    assert.equal(app.sent.length,2,'uncertain PASS never retries automatically');
+    assert.equal(app.values.get('p2campaignOperation'),sent);
+    app.queue.push(response(previous));
+    await app.client.resume();
+    assert.equal(app.client.pending?.verb,'PASS','an unchanged read cannot acknowledge a write');
+    assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
+    assert.equal(app.nodes.get('campaign-sheet').textContent.includes(privateReply),false);
+    const curtain={phase:'HANDOFF',revision:3,seat:'p2'};
+    app.queue.push(response(curtain));
+    await retry(app);
+    assert.equal(app.sent.at(-1),sent,'manual retry preserves the exact operation');
+    assert.equal(app.client.pending,null);
+    assert.deepEqual(app.state.speech,{});
+    assert.equal(app.nodes.get('campaign-sheet').textContent.includes(privateReply),false);
+    assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
+    assert.ok(button(app.nodes.get('campaign-actions'),words[locale].reveal));
+    delayed.resolve(response(previous));await tick();
+    assert.deepEqual(app.client.view,curtain,'a late result cannot reopen the old observer');
+  } finally {delayed.resolve(response(previous));while(app.client.busy)await tick();}
+});
+
+for(const locale of ['RU','EN'])test(locale+' readback after a lost PASS acknowledgement reaches HANDOFF without a second mutation',async()=>{
+  const app=await setup(play(),locale);compose(app,'Old private draft');
+  const next=byName(app.nodes.get('campaign-sheet'),'next');next.value='p2';next.onchange();
+  app.queue.push(new TypeError('response lost after commit'));
+  next.parent.parent.onsubmit({preventDefault(){}});while(app.client.busy)await tick();
+  assert.equal(app.client.pending?.verb,'PASS');
+  app.queue.push(response({phase:'HANDOFF',revision:3,seat:'p2'}));
+  await app.client.resume();
+  assert.deepEqual(app.sent.map(raw=>JSON.parse(raw).verb??'READ'),['READ','PASS','READ']);
+  assert.equal(app.client.pending,null);
+  assert.equal(byName(app.nodes.get('campaign-sheet'),'words'),undefined);
+  assert.deepEqual(app.state.speech,{});
+});
