@@ -3,7 +3,7 @@ package ai.aetherion.server
 import ai.aetherion.catalog.CatalogText
 import com.fasterxml.jackson.databind.JsonNode
 
-/** Presentation for the already supported explanation phrases; never used to choose mechanics. */
+/** Presentation for explicit explanation/comparison phrases; never used to choose articles or mechanics. */
 internal enum class RuleLanguage {
     RU,
     EN,
@@ -18,7 +18,7 @@ internal enum class RuleLanguage {
     companion object {
         private val dice = Regex("""(?U)\b[0-9]*d[0-9]+\b""")
 
-        private val englishExplanation = Regex("(?iuU)^(?:how (?:does|do)|explain the rule)\\s+")
+        private val englishExplanation = Regex("(?iuU)^(?:how (?:does|do)|explain the rule|compare|what is the difference between)\\s+")
 
         // The current campaign has no locale field. Match the public question's explicit language,
         // without adding protocol fields, reading history, or guessing from private campaign data.

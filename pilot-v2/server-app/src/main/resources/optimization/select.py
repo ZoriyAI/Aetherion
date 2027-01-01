@@ -4,6 +4,7 @@ import sys
 import time
 
 MAX_INPUT = 4096
+MAX_BUDGET = 1_000_000
 
 
 def emit(status, indexes=None):
@@ -32,7 +33,8 @@ def read_problem():
     if len(raw) > MAX_INPUT:
         raise ValueError("INPUT_SIZE")
     problem = json.loads(raw, object_pairs_hook=strict_object)
-    if type(problem) is not dict or set(problem) != {"rows", "limit", "familyLimit"}:
+    plain = {"rows", "limit", "familyLimit"}
+    if type(problem) is not dict or set(problem) not in (plain, plain | {"budget", "costs"}):
         raise ValueError("SHAPE")
     rows = problem["rows"]
     if type(rows) is not list or not 1 <= len(rows) <= 64:
@@ -42,6 +44,12 @@ def read_problem():
     if any(type(row) is not list or len(row) != 3 or
            any(not integer(value, 0, 63) for value in row) for row in rows):
         raise ValueError("ROW")
+    if "budget" in problem:
+        costs = problem["costs"]
+        if not integer(problem["budget"], 0, MAX_BUDGET) or type(costs) is not list or len(costs) != len(rows):
+            raise ValueError("BUDGET")
+        if any(not integer(value, 0, MAX_BUDGET) for value in costs):
+            raise ValueError("COST")
     return problem
 
 
@@ -50,6 +58,8 @@ def optimize(problem, cp_model, deadline):
     model = cp_model.CpModel()
     chosen = [model.new_bool_var("x" + str(i)) for i in range(len(rows))]
     model.add(sum(chosen) <= problem["limit"])
+    if "budget" in problem:
+        model.add(sum(cost * variable for cost, variable in zip(problem["costs"], chosen)) <= problem["budget"])
     families, topics, identities = {}, {}, {}
     for i, (family, topic, identity) in enumerate(rows):
         families.setdefault(family, []).append(chosen[i])
@@ -65,10 +75,16 @@ def optimize(problem, cp_model, deadline):
     model.add(sum(family_used) <= sum(topic_used))
     model.add(sum(topic_used) <= sum(chosen))
     # At most 12 rows: preference <= 12*64 = 768. Each coefficient exceeds
-    # the entire possible sum of all lower tiers, with maximum < 2 million.
+    # all lower tiers combined. Both objective orders stay below 2 million;
+    # a capacity sum is at most 64*1_000_000, well below signed int64.
     count_weight = 769
     topic_weight = 13 * count_weight
     family_weight = 13 * topic_weight
+    if "budget" in problem:
+        # Same bounded mixed-radix objective, count before diversity when packing text.
+        topic_weight = 769
+        family_weight = 13 * topic_weight
+        count_weight = 13 * family_weight
     model.maximize(sum(family_used) * family_weight + sum(topic_used) * topic_weight +
                    sum(chosen) * count_weight +
                    sum((64 - i) * variable for i, variable in enumerate(chosen)))

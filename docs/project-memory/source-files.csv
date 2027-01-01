@@ -971,6 +971,8 @@ ops/pilot-2.0/lan/campaign-stream.test.mjs,Запуск и проверка до
 ops/pilot-2.0/lan/campaign-voice-addressed.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-appearance.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice-digits.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-voice-gm.test.mjs,Запуск и проверка доступа по домашней сети · тест
+ops/pilot-2.0/lan/campaign-voice-parts.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-voice-stabilize.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/campaign-voice.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/campaign-voice.test.mjs,Запуск и проверка доступа по домашней сети · тест
@@ -993,6 +995,8 @@ ops/pilot-2.0/lan/operator-log.mjs,Запуск и проверка доступ
 ops/pilot-2.0/lan/operator-log.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/preview-security.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/preview.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/public-art.mjs,Запуск и проверка доступа по домашней сети
+ops/pilot-2.0/lan/public-art.test.mjs,Запуск и проверка доступа по домашней сети · тест
 ops/pilot-2.0/lan/run.sh,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/table-access.mjs,Запуск и проверка доступа по домашней сети
 ops/pilot-2.0/lan/table-access.test.mjs,Запуск и проверка доступа по домашней сети · тест
@@ -1062,11 +1066,13 @@ ops/pilot-2.0/release/build-bundle.py,Сборка и запуск компле�
 ops/pilot-2.0/release/build-unreal.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/configure-jev.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/jev-template.json,Сборка и запуск комплекта для ПК · данные
+ops/pilot-2.0/release/narrator.example.json,Сборка и запуск комплекта для ПК · данные
 ops/pilot-2.0/release/prepare-jev.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/prepare-optimizer.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/prepare-voice-tls.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/server.env,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start-unreal-stream.sh,Сборка и запуск комплекта для ПК
+ops/pilot-2.0/release/start-unreal-stream.test.mjs,Сборка и запуск комплекта для ПК · тест
 ops/pilot-2.0/release/start.sh,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/start.test.mjs,Сборка и запуск комплекта для ПК · тест
 ops/pilot-2.0/release/tests/test_bundle_modules.py,Сборка и запуск комплекта для ПК
@@ -1223,6 +1229,7 @@ pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/HealthAuthorityP
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/HealthAuthorityTest.kt,Проверки архитектурных границ · тест
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/HealthSource.kt,Проверки архитектурных границ · тест
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/HostileConsumerCompileTest.kt,Проверки архитектурных границ · тест
+pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/JevChoiceOwnershipTest.kt,Проверки архитектурных границ · тест
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/RuleOwnershipTest.kt,Проверки архитектурных границ · тест
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/SpellCompositionTest.kt,Проверки архитектурных границ · тест
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/ownership/SpellSlotOwnershipTest.kt,Проверки архитектурных границ · тест
@@ -1799,6 +1806,9 @@ pilot-v2/docs/adr/ADR-0173-session-context.md,Решение по архитек
 pilot-v2/docs/adr/ADR-0174-resume-answer.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0175-seat-reply.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0176-opening-spelling.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0177-architect-vocabulary.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0178-gm-extra-references.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0179-weighted-gm-context.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2280,7 +2290,9 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/DirectorRule
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/DirectorTools.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/KnowledgeDirector.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/director/ToolMenu.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevAdviceFailure.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevAdvisor.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevChoiceDecision.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevMeasurement.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevParley.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevParleyQuestions.kt,Сервер кампаний и обработка игровых команд
@@ -2289,6 +2301,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevServer.kt,Се
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevSocial.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevTactics.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/jev/JevWorldChoice.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/planning/ArchitectVocabulary.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/planning/OrToolsChild.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/planning/OrToolsProcess.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/ai/planning/OrToolsProtocol.kt,Сервер кампаний и обработка игровых команд
@@ -2477,6 +2490,7 @@ pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/inventory/items/ItemPres
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/inventory/items/ItemSession.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/inventory/items/ItemTable.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/inventory/items/ReviewedHealing.kt,Сервер кампаний и обработка игровых команд
+pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/knowledge/references/GmAdditionalReferences.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/knowledge/references/GmReferences.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/knowledge/references/KnowledgeApi.kt,Сервер кампаний и обработка игровых команд
 pilot-v2/server-app/src/main/kotlin/ai/aetherion/server/knowledge/references/KnowledgeApiHttp.kt,Сервер кампаний и обработка игровых команд
@@ -2581,6 +2595,8 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/director/KnowledgeDir
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/director/ToolMenuPortfolioTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/director/ToolMenuRulesPortfolioTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevAdvisorTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevChoiceDecisionTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevChoicePolicyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevMeasurementTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevParleyTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevResidentFocusTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2589,12 +2605,16 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevSocialTest.kt,
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevTacticsTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevTargetTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/jev/JevWorldChoiceTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/ArchitectVocabularyTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/ConfiguredPortfolioPlannerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsChildTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsProcessTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsProtocolTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsTerminationTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/OrToolsWorkerTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/PortfolioPlannerTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/WeightedOrToolsTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/ai/planning/WeightedPortfolioTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/checks/CampaignCheckDiagnosticTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignActionMemoryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/history/CampaignHeroClockHistoryTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2954,6 +2974,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/inventory/equipment/Equi
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/inventory/equipment/GripAndKnowledgeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/inventory/equipment/GripRestartTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/inventory/items/ReviewedHealingTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/GmAdditionalReferencesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/GmPortfolioReferencesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/GmReferencesCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/GmReferencesTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -2962,7 +2983,9 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/Kno
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/ReferenceConfigLoaderTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/references/ReferenceKnowledgeTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/ExactRuleTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleAdditionalArticlesTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleAnswerCampaignTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleComparisonLanguageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleMcpTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleQuestionLanguageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/knowledge/rules/RuleReplyAlphabetTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -3155,6 +3178,9 @@ pilot-v2/verification/dev4-visual.py,Воспроизводимые сценар
 pilot-v2/verification/dev5-visual.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/fighter-scenes.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/generators/PrepareIdeas.kt,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/gm-narrator-tests.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/gm-prosody-tests.py,Воспроизводимые сценарии и проверки поставки
+pilot-v2/verification/gm-russian-tests.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/hearth/README.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/hearth/mobile.css,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/hearth/mobile.mjs,Воспроизводимые сценарии и проверки поставки
@@ -3276,6 +3302,10 @@ scripts/focused-balance.ts,Инструменты разработки и про
 scripts/focused-matrix.py,Инструменты разработки и проверки
 scripts/generate-assistant-tasks.mjs,Инструменты разработки и проверки
 scripts/generate-catalog-v2.mjs,Инструменты разработки и проверки
+scripts/gm-narrator.py,Инструменты разработки и проверки
+scripts/gm_prosody.py,Инструменты разработки и проверки
+scripts/gm_russian.py,Инструменты разработки и проверки
+scripts/gm_timbre.py,Инструменты разработки и проверки
 scripts/import-canonical-books-json.mjs,Инструменты разработки и проверки
 scripts/live-balance.test.ts,Инструменты разработки и проверки · тест
 scripts/live-balance.ts,Инструменты разработки и проверки
@@ -3647,6 +3677,7 @@ tsconfig.json,Конфигурация или обзор репозитория 
 unreal/.gitignore,Конфигурация или обзор репозитория
 unreal/Aetherion.uproject,Конфигурация или обзор репозитория
 unreal/ArtSource/TableButtons.blend,Редактируемые художественные исходники · ресурс
+unreal/ArtSource/TurnSeal.blend,Редактируемые художественные исходники · ресурс
 unreal/Config/DefaultEngine.ini,Настройки проекта Unreal
 unreal/Config/DefaultGame.ini,Настройки проекта Unreal
 unreal/Config/Localization/Game_Compile.ini,Настройки проекта Unreal
@@ -3671,6 +3702,7 @@ unreal/Content/TableArt/ButtonNormal.png,Ресурсы Unreal и локализ
 unreal/Content/TableArt/ButtonPressed.png,Ресурсы Unreal и локализация · ресурс
 unreal/Content/TableArt/CompanionDesktop.jpg,Ресурсы Unreal и локализация · ресурс
 unreal/Content/TableArt/CompanionMobile.png,Ресурсы Unreal и локализация · ресурс
+unreal/Content/TableArt/TurnSeal.png,Ресурсы Unreal и локализация · ресурс
 unreal/README-RU.md,Конфигурация или обзор репозитория · документ
 unreal/README-TABLE-RU.md,Конфигурация или обзор репозитория · документ
 unreal/Scripts/localize.py,Автоматизация Unreal
@@ -3702,6 +3734,7 @@ unreal/Source/AetherionTable/Public/AetherionTableGameMode.h,Нативный к
 unreal/Source/AetherionTable/Public/AetherionTableScreen.h,Нативный клиент Unreal и инструменты редактора
 unreal/architecture.cue,Конфигурация или обзор репозитория
 unreal/art-pipeline/build_table_buttons.py,Описание художественного конвейера
+unreal/art-pipeline/build_turn_seal.py,Описание художественного конвейера
 web/app.css,Веб-ресурсы и клиентские представления
 web/app.js,Веб-ресурсы и клиентские представления
 web/app.webmanifest,Веб-ресурсы и клиентские представления

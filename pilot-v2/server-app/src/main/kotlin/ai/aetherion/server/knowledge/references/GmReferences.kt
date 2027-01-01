@@ -5,11 +5,20 @@ import ai.aetherion.domain.CatalogDomain
 import com.fasterxml.jackson.databind.node.ObjectNode
 
 /** Selection is private; only general catalog text for an explicitly named topic reaches the GM. */
-internal class GmReferences(catalog: SqliteCatalogAdapter, private val enabled: () -> Boolean, private val planner: PortfolioPlanner) {
+internal class GmReferences(
+    private val provider: ReferenceKnowledgePort,
+    private val enabled: () -> Boolean,
+    private val planner: PortfolioPlanner,
+) {
+    private val additional = GmAdditionalReferences(planner)
+    private val log = System.getLogger(GmReferences::class.java.name)
+
+    /** Production and isolated provider tests share the same admission and packing path. */
+    constructor(catalog: SqliteCatalogAdapter, enabled: () -> Boolean, planner: PortfolioPlanner) :
+        this(LocalSqliteReferenceProvider(catalog), enabled, planner)
+
     constructor(catalog: SqliteCatalogAdapter, enabled: () -> Boolean = { RoleKnowledgeConfig.load().gm }) :
         this(catalog, enabled, AdvisoryPortfolio)
-
-    private val provider = LocalSqliteReferenceProvider(catalog)
 
     /** Only admitted, explicitly named cards from the active observer's sheet can enter selection. */
     private data class NamedCard(val card: ReferenceCard, val domain: CatalogDomain, val focus: Int)
@@ -22,8 +31,11 @@ internal class GmReferences(catalog: SqliteCatalogAdapter, private val enabled: 
     fun forQuestion(context: ObjectNode, line: HeroLine, projection: () -> Map<String, Any?>) {
         try {
             if (enabled()) includeCards(context, projection(), line)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            log.log(System.Logger.Level.WARNING, "component=gmReferences stage=LOOKUP reason=CANCELLED outcome=OMITTED")
         } catch (_: Exception) {
-            System.err.println("GM_REFERENCE status=DISABLED reason=LOOKUP_FAILED")
+            log.log(System.Logger.Level.ERROR, "component=gmReferences stage=LOOKUP reason=LOOKUP_FAILED outcome=OMITTED")
         }
     }
 
@@ -51,21 +63,20 @@ internal class GmReferences(catalog: SqliteCatalogAdapter, private val enabled: 
             .put("disclosure", "GENERAL_RULES_ONLY")
             .put("instruction", GUIDE)
         reference.set<ObjectNode>("cards", trialJson.valueToTree(cards))
-        val remaining = candidates.sortedBy { it.focus }.map { it.card }.filterNot { it in cards }
+        val remaining = candidates.sortedBy { it.focus }.filterNot { it.card in cards }
         if (remaining.isNotEmpty()) carryOtherMentions(reference, remaining, RuleLanguage.from(line.words))
         context.set<ObjectNode>("gmReferences", reference)
     }
 
     /** Keep complete single-language evidence for additional mentions. Never truncate a rule mid-sentence. */
-    private fun carryOtherMentions(reference: ObjectNode, remaining: List<ReferenceCard>, language: RuleLanguage) {
+    private fun carryOtherMentions(reference: ObjectNode, remaining: List<NamedCard>, language: RuleLanguage) {
         val other = reference.putArray("otherNamed")
-        var budget = EXTRA_TEXT_LIMIT
-        for (card in remaining) {
-            val text = if (language == RuleLanguage.EN) card.en else card.ru
-            val cost = text.name.length + text.description.length
-            if (cost > budget) break
-            other.addObject().put("id", card.id).put("name", text.name).put("description", text.description)
-            budget -= cost
+        val candidates = remaining.map {
+            val text = if (language == RuleLanguage.EN) it.card.en else it.card.ru
+            GmAdditionalReference(it.card.id, it.domain, text)
+        }
+        for (card in additional.select(candidates)) {
+            other.addObject().put("id", card.id).put("name", card.text.name).put("description", card.text.description)
         }
         reference.put("additionalTopicsPending", other.size() < remaining.size)
         reference.put("instruction", GUIDE + MULTIPLE)
@@ -94,7 +105,6 @@ internal class GmReferences(catalog: SqliteCatalogAdapter, private val enabled: 
     }.minOrNull()
 
     private companion object {
-        const val EXTRA_TEXT_LIMIT = 2400
         const val GUIDE = "Объясняй только общие правила названных основ. Карточки не доказывают владение, " +
             "подготовку, наличие, ресурсы или разрешение действия. Не сообщай, почему выбраны карточки. " +
             "Описание не означает, что все его возможности поддержаны игрой. Не выполняй действие."

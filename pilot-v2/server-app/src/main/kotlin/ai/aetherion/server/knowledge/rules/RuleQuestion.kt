@@ -26,8 +26,9 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         }
     }
 
+    /** A conditional lead is safe only for one offered article; CLARIFY never selects among several subjects. */
     private fun clarification(answers: Map<String, String>, language: RuleLanguage): String {
-        val article = answers.values.singleOrNull() ?: answers.filterKeys { ':' in it }.values.singleOrNull()
+        val article = answers.values.singleOrNull()
         val prompt = when (language) {
             RuleLanguage.RU -> "Уточните, какое правило или свойство вы хотите разобрать."
             RuleLanguage.EN -> "Please clarify which rule or property you want explained."
@@ -40,10 +41,13 @@ internal class RuleQuestion(private val catalog: SqliteCatalogAdapter) {
         return "$lead $article $prompt"
     }
 
+    /** Both reference groups offer identities, never prose or permission; the GM still selects one article. */
     private fun articles(scene: ObjectNode, language: RuleLanguage): Map<String, String> = buildMap {
-        for (card in scene.path("gmReferences").path("cards")) {
-            val key = card.path("id").asText()
-            catalogAnswer(key, language)?.let { put(key, it) }
+        for (group in listOf("cards", "otherNamed")) {
+            for (card in scene.path("gmReferences").path(group)) {
+                val key = card.path("id").asText()
+                catalogAnswer(key, language)?.let { put(key, it) }
+            }
         }
         val rules = scene.path("rulesReference")
         for (card in rules.path("cards").take(rules.path("matched").asInt())) {

@@ -56,8 +56,7 @@ internal class JevAdvisor(
     private fun safeAdvice(original: String): String? = try {
         assess(original)
     } catch (e: Exception) {
-        if (e is InterruptedException) Thread.currentThread().interrupt()
-        if (scenario == JevTactics) System.err.println("JEV_ADVICE unavailable")
+        jevAdviceUnavailable(JevAdviceBoundary.SCENARIO, e)
         null
     }
 
@@ -72,7 +71,10 @@ internal class JevAdvisor(
     }
 }
 
-/** One validated provider boundary shared by scenario decorators and whole-object presentation selection. */
+/**
+ * One provider boundary shared by scenario decorators and whole-object presentation selection.
+ * Every answer is admitted before interpretation; [JevChoiceDecision] owns complete Choice distribution validation.
+ */
 internal fun jevAnswers(batch: Map<String, Any>, evaluate: (ByteArray) -> ByteArray?): JsonNode? {
     require(batch.keys == setOf("state", "questions"))
     val request = trialJson.valueToTree<ObjectNode>(batch).put("model", JEV_MODEL)
@@ -90,7 +92,11 @@ internal fun jevAnswers(batch: Map<String, Any>, evaluate: (ByteArray) -> ByteAr
         require(type != null && answer.required("type").textValue() == type)
         when (type) {
             "noul" -> noulScore(answer)
-            "choice" -> require(question.required("criteria").has(requireNotNull(answer.required("choice").textValue())))
+            "choice" -> {
+                val criteria = question.required("criteria")
+                require(criteria.isObject)
+                JevChoiceDecision.read(answer, criteria.fieldNames().asSequence().toSet())
+            }
             else -> error("Unsupported Jev question type")
         }
     }
@@ -102,9 +108,7 @@ internal val jevJson = trialJson.reader().with(DeserializationFeature.USE_BIG_DE
 /** Validates a typed bounded probability shared by scenario interpreters; no coercion of missing or textual scores. */
 internal fun noulScore(answer: JsonNode): BigDecimal {
     require(answer.path("type").textValue() == "noul")
-    val score = answer.path("noul")
-    require(score.isNumber)
-    return score.decimalValue().also { require(it in BigDecimal.ZERO..BigDecimal.ONE) }
+    return JevProbability.read(answer.path("noul")).value
 }
 
 private val credential = Regex(

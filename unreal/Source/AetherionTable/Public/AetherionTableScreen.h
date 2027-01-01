@@ -45,6 +45,7 @@ private:
  UPROPERTY() TObjectPtr<UEditableTextBox> IntentBox;
  UPROPERTY() TObjectPtr<UTexture2D> DesktopArt;
  UPROPERTY() TObjectPtr<UTexture2D> MobileArt;
+ UPROPERTY() TObjectPtr<UTexture2D> TurnSealArt;
  UPROPERTY() TObjectPtr<UTexture2D> ButtonNormal;
  UPROPERTY() TObjectPtr<UTexture2D> ButtonHover;
  UPROPERTY() TObjectPtr<UTexture2D> ButtonPressed;

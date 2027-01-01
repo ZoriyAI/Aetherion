@@ -5,10 +5,10 @@ import {pcmWave} from '../src/browser/campaign-voice-pcm.mjs';
 import {voiceWords} from '../src/browser/campaign-voice-words.mjs';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {resolve,promise};};
+const deferred=()=>{let resolve,reject;const promise=new Promise((done,fail)=>{resolve=done;reject=fail;});return {resolve,reject,promise};};
 function phone() {
   const timers=new Map(),labels=[],requests=[],sources=[];
-  let stops=0;
+  let stops=0,playing=0,maxPlaying=0;
   const stream={getTracks:()=>[{stop(){stops++;}}]};
   class Recorder {
     static isTypeSupported(t) {return t==='audio/mp4';}
@@ -26,7 +26,8 @@ function phone() {
     state='running';
     async decodeAudioData() {return {numberOfChannels:1,sampleRate:48000,getChannelData:()=>new Float32Array(16)};}
     createBufferSource() {
-      const source={start(){},stop(){this.stopped=true;},connect(){},disconnect(){}};
+      const source={start(){this.started=true;maxPlaying=Math.max(maxPlaying,++playing);},stop(){this.stopped=true;},connect(){},
+        disconnect(){if(this.started && !this.disconnected)playing--;this.disconnected=true;}};
       sources.push(source);
       return source;
     }
@@ -37,14 +38,14 @@ function phone() {
     navigator:{mediaDevices:{getUserMedia:async()=>stream}},
     fetch:async(url,request)=>{
       requests.push({url,...request});
-      return new Response(JSON.stringify({text:'Вижу огонь.'}),{headers:{'X-Voice-Parts':'2'}});
+      return new Response(JSON.stringify({text:'Вижу огонь.'}),{headers:{'X-Voice-Parts':'1'}});
     },
   };
   const audio=audioOperations(host);
   const receive=[];
   const update=k=>labels.push(k);
   const record=()=>audio.record({},update,s=>{receive.push(s);return 'micReady';});
-  return {host,stream,audio,update,record,receive,requests,labels,timers,sources,stops:()=>stops};
+  return {host,stream,audio,update,record,receive,requests,labels,timers,sources,stops:()=>stops,maxPlaying:()=>maxPlaying};
 }
 
 test('cancelling a permission sheet at handoff stops late tracks without submitting audio',async()=>{
@@ -93,13 +94,13 @@ test('ignore a delivered transcript after seat change even if fetch ignores abor
 
 test('long public narration plays each part once and does not survive a handoff',async()=>{
   for (const stop of [true,false]) {
-    const f=phone();
+    const f=multipartPhone(2);
     await f.audio.play({},f.update);
     assert.equal(f.sources.length,1);
     const end=f.sources[0].onended;
     if (stop) f.audio.cancel();
     end();await tick();
-    assert.deepEqual(f.requests.map(r=>r.headers['X-Voice-Part']),stop?['0']:['0','1']);
+    assert.deepEqual(f.requests.map(r=>r.headers['X-Voice-Part']),['0','1']);
     if (!stop) f.sources[1].onended();
     assert.equal(f.labels.at(-1),'');assert.equal(f.timers.size,0);
   }
@@ -190,7 +191,7 @@ test('sample is one separate preview request with no campaign identity or user t
 });
 
 test('sample rejects a multipart response and can be cancelled before decoding',async()=>{
-  const malformed=phone();
+  const malformed=multipartPhone(2);
   await malformed.audio.sample({},malformed.update);
   assert.equal(malformed.sources.length,0);assert.equal(malformed.labels.at(-1),'voiceOffline');
   const f=phone(),response=deferred();
@@ -490,4 +491,193 @@ test('cancelling decoded playback clears its watchdog and fences queued expiry a
   assert.deepEqual(f.labels,labels);assert.equal(f.requests.length,2);
   assert.equal(f.sources[1].stopped,undefined);assert.equal(f.timers.size,1);
   f.audio.cancel();assert.equal(f.timers.size,0);
+});
+
+
+function multipartPhone(total=3) {
+  const f=phone();
+  f.host.fetch=async(url,request)=>{
+    f.requests.push({url,...request});
+    return new Response('wave',{headers:{'X-Voice-Parts':String(total)}});
+  };
+  return f;
+}
+
+test('TTS prepares exactly one next part during playback, preserves its binding and never starts it early',async()=>{
+  const f=multipartPhone(),binding={'X-Table-View':'game/17/p2','X-Speech-Locale':'ru-RU'};
+  await f.audio.play(binding,f.update);await tick();
+  binding['X-Table-View']='other/18/p3';
+  assert.deepEqual(f.requests.map(r=>r.headers['X-Voice-Part']),['0','1']);
+  assert.equal(f.sources.length,1);assert.equal(f.labels.at(-1),'voicePlaying');
+  assert.equal(f.timers.size,1,'finished prefetch must not replace or retain the playback timer');
+  const first=f.sources[0],duplicateEnd=first.onended;
+  duplicateEnd();duplicateEnd();await tick();
+  assert.equal(first.onended,null);assert.equal(f.sources.length,2);
+  assert.deepEqual(f.requests.map(r=>r.headers['X-Voice-Part']),['0','1','2']);
+  assert.ok(f.requests.every(r=>r.headers['X-Table-View']==='game/17/p2' && r.headers['X-Speech-Locale']==='ru-RU'));
+  assert.ok(f.requests.every(r=>r.body==='{}' && r.cache==='no-store' && r.credentials==='same-origin'));
+  f.sources[1].onended();await tick();
+  assert.equal(f.sources.length,3);assert.equal(f.requests.length,3);
+  f.sources[2].onended();await tick();
+  assert.equal(f.labels.at(-1),'');assert.equal(f.timers.size,0);assert.equal(f.maxPlaying(),1);
+});
+
+test('ending while lookahead is pending waits for that request without duplicate fetch or overlap',async()=>{
+  const f=multipartPhone(),next=deferred(),base=f.host.fetch;
+  f.host.fetch=(url,request)=>request.headers['X-Voice-Part']==='1'
+    ? (f.requests.push({url,...request}),next.promise) : base(url,request);
+  await f.audio.play({},f.update);
+  assert.equal(f.requests.length,2);assert.equal(f.sources.length,1);
+  const end=f.sources[0].onended;end();end();await tick();
+  assert.equal(f.labels.at(-1),'voiceLoad');assert.equal(f.requests.length,2);
+  assert.equal(f.sources.length,1);assert.deepEqual([...f.timers.values()],[50000]);
+  next.resolve(new Response('wave',{headers:{'X-Voice-Parts':'3'}}));await tick();
+  assert.equal(f.sources.length,2);assert.equal(f.requests.length,3);
+  f.audio.cancel();assert.equal(f.sources[1].stopped,true);assert.equal(f.timers.size,0);
+});
+
+for (const failure of ['http','network','body','decode','timeout','total']) {
+  test(`lookahead ${failure} failure is deferred until the current source ends`,async()=>{
+    const f=multipartPhone(),base=f.host.fetch;
+    let decodes=0;
+    const decode=f.host.AudioContext.prototype.decodeAudioData;
+    if (failure==='decode') f.host.AudioContext.prototype.decodeAudioData=function(...args){
+      if(++decodes===2) return Promise.reject(Error('PRIVATE_DECODE'));
+      return decode.apply(this,args);
+    };
+    f.host.fetch=(url,request)=>{
+      if(request.headers['X-Voice-Part']!=='1')return base(url,request);
+      f.requests.push({url,...request});
+      if(failure==='http')return Promise.resolve(new Response(null,{status:503}));
+      if(failure==='network')return Promise.reject(Error('PRIVATE_NETWORK'));
+      if(failure==='body')return Promise.resolve({ok:true,headers:new Headers({'X-Voice-Parts':'3'}),arrayBuffer:()=>Promise.reject(Error('PRIVATE_BODY'))});
+      if(failure==='timeout')return new Promise(()=>{});
+      return Promise.resolve(new Response('wave',{headers:{'X-Voice-Parts':failure==='total'?'2':'3'}}));
+    };
+    await f.audio.play({},f.update);await tick();
+    if(failure==='timeout')fireTimer(f,50000);
+    await tick();
+    assert.equal(f.labels.at(-1),'voicePlaying');assert.equal(f.sources.length,1);
+    assert.equal(f.sources[0].stopped,undefined);
+    assert.equal(f.requests.length,2);assert.equal(f.timers.size,1);
+    f.sources[0].onended();await tick();
+    assert.equal(f.labels.at(-1),'voiceOffline');assert.equal(f.sources.length,1);
+    assert.equal(f.requests.length,2);assert.equal(f.timers.size,0);
+  });
+}
+
+for (const stage of ['fetch','body','decode']) {
+  for (const cancel of ['handoff','record','play']) {
+    test(`${cancel} cancels pending lookahead ${stage} and fences its late private result`,async()=>{
+      const f=multipartPhone(),late=deferred(),base=f.host.fetch;
+      let decodes=0;
+      const decode=f.host.AudioContext.prototype.decodeAudioData;
+      if(stage==='decode')f.host.AudioContext.prototype.decodeAudioData=function(...args){
+        return ++decodes===2?late.promise:decode.apply(this,args);
+      };
+      f.host.fetch=(url,request)=>{
+        if(request.headers['X-Voice-Part']!=='1')return base(url,request);
+        f.requests.push({url,...request});
+        if(stage==='fetch')return late.promise;
+        if(stage==='body')return Promise.resolve({ok:true,headers:new Headers({'X-Voice-Parts':'3'}),arrayBuffer:()=>late.promise});
+        return Promise.resolve(new Response('wave',{headers:{'X-Voice-Parts':'3'}}));
+      };
+      await f.audio.play({},f.update);await tick();
+      const old=f.sources[0],queuedEnd=old.onended,oldRequest=f.requests[1];
+      const queuedTimers=[...f.timers.keys()];
+      if(cancel==='record')await f.record();
+      else if(cancel==='play') {f.host.fetch=base;await f.audio.play({'X-Table-View':'new/18/p3'},f.update);await tick();}
+      else f.audio.cancel();
+      assert.equal(oldRequest.signal.aborted,true);assert.equal(old.stopped,true);assert.equal(old.onended,null);
+      const labels=[...f.labels],requests=f.requests.length,sources=f.sources.length;
+      queuedEnd();for(const callback of queuedTimers)callback();
+      late.resolve(stage==='fetch'?new Response('PRIVATE',{headers:{'X-Voice-Parts':'3'}}):stage==='decode'
+        ?{numberOfChannels:1,sampleRate:48000,getChannelData:()=>new Float32Array(16)}:new ArrayBuffer(8));
+      await tick();
+      assert.deepEqual(f.labels,labels);assert.equal(f.requests.length,requests);assert.equal(f.sources.length,sources);
+      f.audio.cancel();assert.equal(f.timers.size,0);
+    });
+  }
+}
+
+test('lookahead timeout is independent from a long suspended output watchdog',async()=>{
+  const f=multipartPhone(),base=f.host.fetch;
+  f.host.AudioContext.prototype.decodeAudioData=async()=>({duration:120,numberOfChannels:1,sampleRate:48000,getChannelData:()=>new Float32Array(16)});
+  f.host.fetch=(url,request)=>request.headers['X-Voice-Part']==='1'
+    ?(f.requests.push({url,...request}),new Promise(()=>{})):base(url,request);
+  await f.audio.play({},f.update);
+  assert.deepEqual([...f.timers.values()].sort((a,b)=>a-b),[50000,150000]);
+  const source=f.sources[0],ended=source.onended;
+  fireTimer(f,150000);await tick();
+  assert.equal(source.stopped,true);assert.equal(f.requests[1].signal.aborted,true);
+  assert.equal(f.timers.size,0);assert.equal(f.labels.at(-1),'voiceOffline');
+  ended();await tick();assert.equal(f.sources.length,1);assert.equal(f.requests.length,2);
+});
+
+test('a queued successful preparation deadline cannot interrupt output or the following preparation',async()=>{
+  const f=multipartPhone(),next=deferred(),base=f.host.fetch;
+  f.host.fetch=(url,request)=>request.headers['X-Voice-Part']==='1'
+    ?(f.requests.push({url,...request}),next.promise):base(url,request);
+  await f.audio.play({},f.update);
+  const queued=[...f.timers].find(([,ms])=>ms===50000)[0];
+  next.resolve(new Response('wave',{headers:{'X-Voice-Parts':'3'}}));await tick();
+  queued();await tick();assert.equal(f.labels.at(-1),'voicePlaying');
+  f.sources[0].onended();await tick();
+  assert.equal(f.sources.length,2);assert.equal(f.requests.length,3);
+  queued();await tick();assert.equal(f.labels.at(-1),'voicePlaying');
+  f.audio.cancel();assert.equal(f.timers.size,0);
+});
+
+test('the maximum 100-part response stays bounded to one part ahead and fetches each once',async()=>{
+  const f=multipartPhone(100);await f.audio.play({},f.update);await tick();
+  for(let index=0;index<100;index++) {
+    assert.equal(f.sources.length,index+1);
+    assert.equal(f.requests.length,Math.min(100,index+2));
+    f.sources[index].onended();await tick();
+  }
+  assert.deepEqual(f.requests.map(r=>Number(r.headers['X-Voice-Part'])),Array.from({length:100},(_,i)=>i));
+  assert.equal(f.labels.at(-1),'');assert.equal(f.timers.size,0);
+});
+
+
+for (const stage of ['fetch','body','decode']) {
+  test(`late rejected lookahead ${stage} after cancellation is observed without changing a new owner`,async()=>{
+    const f=multipartPhone(),late=deferred(),base=f.host.fetch;
+    let decodes=0;
+    const decode=f.host.AudioContext.prototype.decodeAudioData;
+    if(stage==='decode')f.host.AudioContext.prototype.decodeAudioData=function(...args){
+      return ++decodes===2?late.promise:decode.apply(this,args);
+    };
+    f.host.fetch=(url,request)=>{
+      if(request.headers['X-Voice-Part']!=='1')return base(url,request);
+      f.requests.push({url,...request});
+      if(stage==='fetch')return late.promise;
+      if(stage==='body')return Promise.resolve({ok:true,headers:new Headers({'X-Voice-Parts':'3'}),arrayBuffer:()=>late.promise});
+      return Promise.resolve(new Response('wave',{headers:{'X-Voice-Parts':'3'}}));
+    };
+    await f.audio.play({},f.update);await tick();
+    await f.record();const labels=[...f.labels];
+    late.reject(Error('PRIVATE_LATE_FAILURE'));await tick();
+    assert.deepEqual(f.labels,labels);assert.equal(f.sources.length,1);
+    assert.equal(f.requests.length,2);assert.deepEqual([...f.timers.values()],[28000]);
+    f.audio.cancel();assert.equal(f.timers.size,0);
+  });
+}
+
+test('cancellation during the playing notification prevents any lookahead request',async()=>{
+  const f=multipartPhone();
+  await f.audio.play({},label=>{f.update(label);if(label==='voicePlaying')f.audio.cancel();});
+  await tick();assert.equal(f.requests.length,1);assert.equal(f.sources.length,1);
+  assert.equal(f.sources[0].stopped,true);assert.equal(f.timers.size,0);assert.equal(f.labels.at(-1),'');
+});
+
+test('a source that fails to start never launches lookahead',async()=>{
+  const f=multipartPhone(),create=f.host.AudioContext.prototype.createBufferSource;
+  f.host.AudioContext.prototype.createBufferSource=function(){
+    const source=create.call(this);source.start=()=>{throw Error('PRIVATE_START');};return source;
+  };
+  await f.audio.play({},f.update);await tick();
+  assert.equal(f.requests.length,1);assert.equal(f.sources.length,1);
+  assert.equal(f.sources[0].onended,null);assert.equal(f.sources[0].stopped,true);
+  assert.equal(f.labels.at(-1),'voiceOffline');assert.equal(f.timers.size,0);
 });

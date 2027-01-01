@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import {RequestError} from './access.mjs';
 import {operatorError,operatorFailure,loggedOperation,failureCause,discardResponse} from './operator-log.mjs';
 import {existsSync} from 'node:fs';
+import {narrationParts,premiumNarrationParts} from './campaign-voice-parts.mjs';
+export {narrationParts,premiumNarrationParts} from './campaign-voice-parts.mjs';
 const portable=new URL('./browser/campaign-appearance.mjs',import.meta.url);
 const actionPath=existsSync(portable)?portable:new URL('../../../pilot-v2/mobile-shell/src/browser/campaign-appearance.mjs',import.meta.url);
 const {actionSpeech,hasAttackNarration,sceneConsequence,sharedScene,addressedMessage}=await import(actionPath.href);
@@ -57,22 +59,6 @@ function russianCombatSpeech(view,text) {
     }
   }
   return prefix+match[1]+words+'.';
-}
-
-// A finale may contain several long scenes. Never truncate a speaker's last scene.
-export function narrationParts(text) {
-  const parts=[];
-  let rest=text.trim();
-  while (rest.length>1800) {
-    const head=rest.slice(0,1800);
-    let cut=Math.max(...['. ','! ','? ','\n'].map(s=>head.lastIndexOf(s)))+1;
-    if (cut<900) cut=head.lastIndexOf(' ');
-    if (cut<900) cut=/[\uD800-\uDBFF]$/.test(head)?1799:1800;
-    parts.push(rest.slice(0,cut).trimEnd());
-    rest=rest.slice(cut).trimStart();
-  }
-  if (rest) parts.push(rest);
-  return parts;
 }
 
 export function sharedNarration(view,language) {
@@ -169,38 +155,47 @@ async function forward(port,kind,locale,body,signal,names) {
 }
 
 export function voiceMode(env, secure) {
-  const { AETHERION_SPEECH_PORT: speech, AETHERION_NARRATION_PORT: narration } = env;
+  const { AETHERION_SPEECH_PORT: speech, AETHERION_NARRATION_PORT: narration, AETHERION_GM_VOICE_PORT: gmPort } = env;
   if (speech && narration) throw Error('Choose either microphone or narration only');
   if (speech && !secure) throw Error('Voice requires HTTPS and a trusted certificate');
-  if (speech) return {mode:'local', port:speech};
-  if (narration) return {mode:'dictation', port:narration};
+  if (gmPort && !speech && !narration) throw Error('GM voice requires a speech or narration port');
+  const extra=gmPort?{gmPort}:{};
+  if (speech) return {mode:'local', port:speech,...extra};
+  if (narration) return {mode:'dictation', port:narration,...extra};
   return null;
 }
 
 export class CampaignVoice {
   #pages=new Map();
   #busy=false;
-  constructor(port, mode='local') {
+  constructor(port, mode='local', gmPort) {
     check(/^\d+$/.test(port) && Number(port)>=1024 && Number(port)<=65535);
+    if (gmPort!==undefined) check(/^\d+$/.test(gmPort) && Number(gmPort)>=1024 && Number(gmPort)<=65535 && Number(gmPort)!==Number(port));
     check(['local','dictation'].includes(mode));
     this.mode=mode;
     this.port=Number(port);
+    this.gmPort=gmPort===undefined?null:Number(gmPort);
   }
   observe(token,result) {
     if (!token || result.status!==200) return;
     const v=result.view, key=identify(token);
     // Invalidate first: a rejected projection cannot leave the previous seat's speech reachable.
+    this.#pages.get(key)?.cancel.abort();
     this.#pages.delete(key);
     let page;
     try {
       page={id:[result.gameId??'-',v?.revision??0,v?.seat??'-'].join('/'),
-        disabled:v?.phase==='HANDOFF',names:speechNames(v),RU:russianCombatSpeech(v,sharedNarration(v,'RU')),EN:sharedNarration(v,'EN')};
+        disabled:v?.phase==='HANDOFF',cancel:new AbortController(),names:speechNames(v),
+        RU:russianCombatSpeech(v,sharedNarration(v,'RU')),EN:sharedNarration(v,'EN')};
     } catch {
       const error=operatorError(503,'INVALID_DATA');
       operatorFailure('TTS','REQUEST',error);
       throw error;
     }
-    if (this.#pages.size>=32) this.#pages.delete(this.#pages.keys().next().value);
+    if (this.#pages.size>=32) {
+      const oldest=this.#pages.keys().next().value;
+      this.#pages.get(oldest).cancel.abort();this.#pages.delete(oldest);
+    }
     this.#pages.set(key,page);
   }
   request(token,req,signal) {
@@ -219,6 +214,7 @@ export class CampaignVoice {
     const tts=sample || req.url==='/api/voice/tts';
     const variant=req.headers['x-voice-variant']??'first';
     check(['first','second'].includes(variant));
+    const premium=tts && locale==='ru-RU' && variant==='first' && this.gmPort!==null;
     if (sample) check(page.id==='-/0/-',409);
     const mime=req.headers['content-type']?.split(';')[0].trim().toLowerCase();
     check(tts?mime==='application/json':['audio/mp4','audio/webm','audio/ogg','audio/wav','audio/x-wav'].includes(mime));
@@ -227,7 +223,7 @@ export class CampaignVoice {
     check(!this.#busy,429);
     const parts=sample?[locale==='ru-RU'?'Зажгите свет над столом. Впереди ваша история. Хорошо ли меня слышно?':
       'Light the lantern above the table. Your story is about to begin. Can you hear me clearly?']:
-      tts?narrationParts(page[locale==='ru-RU'?'RU':'EN']):[];
+      tts?(premium?premiumNarrationParts:narrationParts)(page[locale==='ru-RU'?'RU':'EN']):[];
     const index=req.headers['x-voice-part']??'0';
     if (tts) {
       check(clip.toString()==='{}');
@@ -236,9 +232,13 @@ export class CampaignVoice {
     this.#busy=true;
     try {
       const body=tts?JSON.stringify({text:parts[Number(index)],locale,speaker:variant==='second'?'npc':'gm'}):clip;
-      const response=await forward(this.port,tts?'tts':'stt',locale,body,signal,page.names);
+      const response=await forward(premium?this.gmPort:this.port,tts?'tts':'stt',locale,body,
+        premium?AbortSignal.any([signal,page.cancel.signal]):signal,page.names);
       check(this.#pages.get(key)===page,409);
       return tts?[...response,parts.length]:response;
+    } catch(error) {
+      check(this.#pages.get(key)===page,409);
+      throw error;
     } finally {this.#busy=false;}
   }
 }

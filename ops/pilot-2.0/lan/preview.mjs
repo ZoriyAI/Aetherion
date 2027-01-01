@@ -1,5 +1,6 @@
 // Home Wi-Fi preview. Kotlin owns the projections for the selected mode.
 import { observeOperatorHttp } from './operator-log.mjs';
+import { loadTurnSeal } from './public-art.mjs';
 import { openTable } from './table-access.mjs';
 import { CampaignAccess, campaignBody, campaignRuntime } from './campaign-access.mjs';
 import { jvmEnvironment, permittedPeer } from './boundary.mjs';
@@ -61,7 +62,7 @@ const prepareWorld = campaign && createArchitect({
   classGuide:(await clientModule('campaign-class-guide.mjs')).classGuide,
 });
 const audio=campaign && voiceMode(process.env, Boolean(tls));
-const voice=audio ? new CampaignVoice(audio.port,audio.mode) : null;
+const voice=audio ? new CampaignVoice(audio.port,audio.mode,audio.gmPort) : null;
 const dictation=voice?.mode==='dictation';
 const cookieName=tls?'aetherionSecure':dictation?'aetherionDictation':'aetherionEntry';
 const tokenFor=req=>browserCookie(req.headers.cookie,cookieName);
@@ -74,6 +75,7 @@ if (campaign) {
   assets.set('/campaign.webmanifest', {
     mime:'application/manifest+json; charset=utf-8',bytes:await readFile(join(bundled,'campaign.webmanifest')),
   });
+  assets.set('/art/TurnSeal.png', await loadTurnSeal(bundled));
   assets.set('/art/sealed-handoff.jpg', {
     mime:'image/jpeg', bytes:await readFile(join(bundled,'art','sealed-handoff.jpg')),
   });

@@ -33,7 +33,7 @@ internal object OrToolsProtocol {
     const val MAX_INPUT = 4096
     const val MAX_OUTPUT = 1024
 
-    /** Encodes only three bounded integer labels per row and the two admitted cardinality limits. */
+    /** Encodes bounded labels and cardinalities, adding numeric costs and budget only when requested. */
     fun encode(problem: PortfolioProblem): ByteArray {
         if (problem.rows.size !in 1..64 || problem.limit !in 1..12 || problem.familyLimit !in 1..12) {
             throw OrToolsFailure(OrToolsIssue.INVALID_INPUT)
@@ -43,9 +43,12 @@ internal object OrToolsProtocol {
                 if (values.any { it !in 0..63 }) throw OrToolsFailure(OrToolsIssue.INVALID_INPUT)
             }
         }
-        return trialJson.writeValueAsBytes(
-            mapOf("rows" to rows, "limit" to problem.limit, "familyLimit" to problem.familyLimit),
-        ).also { if (it.size > MAX_INPUT) throw OrToolsFailure(OrToolsIssue.INVALID_INPUT) }
+        val request = linkedMapOf<String, Any>("rows" to rows, "limit" to problem.limit, "familyLimit" to problem.familyLimit)
+        if (problem.budget != null) {
+            request["budget"] = problem.budget
+            request["costs"] = requireNotNull(problem.costs)
+        }
+        return trialJson.writeValueAsBytes(request).also { if (it.size > MAX_INPUT) throw OrToolsFailure(OrToolsIssue.INVALID_INPUT) }
     }
 
     /** Accepts only a complete, optimal, strictly typed response; non-optimal statuses never fake a solution. */

@@ -1,6 +1,25 @@
 #!/usr/bin/env bash
 # Experimental preview: launch a campaign server and shared Unreal display.
 set -euo pipefail
+# One render-argument owner, callable without starting the engine or services.
+configure_render_args() {
+  local mode=${AETHERION_UNREAL_RENDER_MODE-offscreen}
+  local width=${AETHERION_UNREAL_WIDTH-720}
+  local height=${AETHERION_UNREAL_HEIGHT-1280}
+  local dimension
+  for dimension in "$width" "$height"; do
+    if [[ ! $dimension =~ ^[1-9][0-9]{0,3}$ ]] || (( dimension < 128 || dimension > 4096 )); then
+      echo 'ERROR stage=unreal-render reason=invalid-dimensions outcome=not-started; AETHERION_UNREAL_WIDTH and AETHERION_UNREAL_HEIGHT must be integers from 128 to 4096.' >&2
+      return 1
+    fi
+  done
+  case "$mode" in
+    windowed) render_args=(-Windowed) ;;
+    offscreen) render_args=(-RenderOffscreen) ;;
+    *) echo 'ERROR stage=unreal-render reason=invalid-mode outcome=not-started; AETHERION_UNREAL_RENDER_MODE must be windowed or offscreen.' >&2; return 1 ;;
+  esac
+  render_args+=("-ResX=$width" "-ResY=$height")
+}
 if [[ $# -lt 1 || ${1:-} == --help ]]; then
   echo 'Usage: bash start-unreal-stream.sh <Wi-Fi interface> [game port] [stream port] [AI port] [AI model]'
   echo 'Use the bundled Linux runtime or set AETHERION_UNREAL_EDITOR and AETHERION_UNREAL_PROJECT.'
@@ -8,6 +27,7 @@ if [[ $# -lt 1 || ${1:-} == --help ]]; then
 fi
 root=$(cd "$(dirname "$0")" && pwd)
 source "$root/config/server.env"
+configure_render_args
 nic=$1
 game_port=${2:-$AETHERION_PREVIEW_PORT}
 stream_port=${3:-18940}
@@ -29,12 +49,6 @@ else
   [[ -f $project ]] || { echo 'Unreal project not found' >&2; exit 1; }
   launch=("$editor" "$project" -game)
 fi
-render_mode=${AETHERION_UNREAL_RENDER_MODE:-offscreen}
-case "$render_mode" in
-  windowed) render_args=(-Windowed) ;;
-  offscreen) render_args=(-RenderOffscreen) ;;
-  *) echo 'AETHERION_UNREAL_RENDER_MODE must be windowed or offscreen' >&2; exit 1 ;;
-esac
 address=$(node -e 'const rows=require("node:os").networkInterfaces()[process.argv[1]]?.filter(r=>r.family==="IPv4"&&!r.internal); if(rows?.length!==1) process.exit(1); console.log(rows[0].address)' "$nic")
 base=${AETHERION_PREVIEW_HOME:-$HOME/.local/share/aetherion/pilot2-preview}/pixel-stream
 sha=$(sha256sum "$root/unreal-stream/pixel-runtime.zip" | cut -d' ' -f1)
@@ -82,7 +96,7 @@ kill -0 "${pids[1]}" 2>/dev/null || { echo "Signalling server failed. See $log/s
 culture_args=()
 if [[ -n ${AETHERION_UNREAL_CULTURE:-} ]]; then culture_args=("-culture=$AETHERION_UNREAL_CULTURE"); fi
 setsid "${launch[@]}" "-abslog=$log/unreal-engine.log" "${render_args[@]}" -vulkan -unattended -NoSound -NoSplash -ForceRes \
-  "${culture_args[@]}" -ResX="${AETHERION_UNREAL_WIDTH:-1280}" -ResY="${AETHERION_UNREAL_HEIGHT:-720}" \
+  "${culture_args[@]}" \
   -EnablePlugins=PixelStreaming2 "-PixelStreamingConnectionURL=ws://127.0.0.1:$streamer_port" \
   "-AetherionServerOrigin=http://$address:$game_port" > "$log/unreal.log" 2>&1 & pids+=("$!")
 wait "${pids[2]}"

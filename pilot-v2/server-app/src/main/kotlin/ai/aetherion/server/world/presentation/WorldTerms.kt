@@ -168,13 +168,15 @@ internal fun Company.narrationGroup(line: HeroLine, planner: PortfolioPlanner = 
     return copy(worldTerms = terms.selected(relevant, setOf(ownClass)))
 }
 
-/** Supplies bounded class, spell and skill context for world drafting while leaving the campaign dictionary intact. */
-internal fun Company.architectGroup(): Company {
+/**
+ * Supplies bounded class, spell and skill context to world drafting and evening generation.
+ * [ArchitectVocabulary] selects descriptive aliases from existing rule relationships; every chosen class stays
+ * pinned outside the optimizer. The persisted dictionary and the players' class choices remain unchanged.
+ */
+internal fun Company.architectGroup(planner: PortfolioPlanner = AdvisoryPortfolio): Company {
     val terms = worldTerms ?: return this
     val classes = heroes.map { "class${it.basis.name}" }
-    val spells = terms.names.keys.filter { it.startsWith("spell:") }.take(4)
-    val skills = Skill.entries.map { it.name }.filter { it in terms.names }.take(4)
-    val selected = (classes + spells + skills).distinct().take(16).toSet()
+    val selected = classes.toSet() + ArchitectVocabulary(planner).select(this)
     return copy(worldTerms = terms.selected(selected, heroes.map { it.basis }.toSet()))
 }
 

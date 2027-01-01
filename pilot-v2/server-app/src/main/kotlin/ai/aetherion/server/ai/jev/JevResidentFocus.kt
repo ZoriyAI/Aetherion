@@ -33,20 +33,16 @@ internal class JevResidentFocus private constructor(val facts: Map<String, Boole
         ),
     )
 
+    /**
+     * Interprets [JevChoiceDecision] using the existing support and independent uncertainty policies.
+     * Confidence must be a valid probability, but this scenario intentionally does not use it as a second support gate.
+     */
     fun signal(answers: JsonNode): JevSocialSignal {
         require(answers.size() == 2)
         val uncertain = noulScore(answers.required("uncertain"))
-        val answer = answers.required("focus")
-        require(answer.required("type").textValue() == "choice")
-        val key = requireNotNull(answer.required("choice").textValue())
-        require(key in choices)
-        probability(answer.required("confidence"))
-        val weights = answer.required("probabilities")
-        require(weights.isObject && weights.fieldNames().asSequence().toSet() == choices.keys)
-        val scores = choices.keys.associateWith { probability(weights.required(it)) }
-        require((scores.values.sumOf { it } - BigDecimal.ONE).abs() <= BigDecimal("0.001"))
-        if (uncertain >= BigDecimal("0.30") || scores.getValue(key) < BigDecimal("0.80")) return JevSocialSignal.ABSTAIN
-        return review(key)
+        val decision = JevChoiceDecision.read(answers.required("focus"), choices.keys)
+        if (uncertain >= BigDecimal("0.30") || decision.selectedProbability.value < BigDecimal("0.80")) return JevSocialSignal.ABSTAIN
+        return review(decision.choice)
     }
 
     private fun review(key: String) = when (key) {
@@ -56,11 +52,6 @@ internal class JevResidentFocus private constructor(val facts: Map<String, Boole
         "objection" -> JevSocialSignal.REVIEW_OBJECTION
         "talk" -> JevSocialSignal.REVIEW_TALK
         else -> JevSocialSignal.ABSTAIN
-    }
-
-    private fun probability(value: JsonNode): BigDecimal {
-        require(value.isNumber)
-        return value.decimalValue().also { require(it in BigDecimal.ZERO..BigDecimal.ONE) }
     }
 
     companion object {

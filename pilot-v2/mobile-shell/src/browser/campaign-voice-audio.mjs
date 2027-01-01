@@ -58,6 +58,8 @@ export function audioOperations(host) {
     owner=null;
     job.clear();
     job.controller.abort();
+    const preparation=job.preparation;job.preparation=null;
+    if (preparation) { preparation.clear();preparation.controller.abort(); }
     safely(()=>{if (job.recorder?.state==='recording') job.recorder.stop();});
     releaseCapture(job);
     releaseSource(job,true);
@@ -76,10 +78,10 @@ export function audioOperations(host) {
       finish(job,label);
     });
   }
-  async function post(job,route,headers,body) {
+  async function post(job,route,headers,body,operation=job) {
     const options={method:'POST',cache:'no-store',credentials:'same-origin',
-      signal:job.controller.signal,headers:{...headers,'X-Preview':'1'},body};
-    const response=await job.wait(()=>route==='stt'
+      signal:operation.controller.signal,headers:{...headers,'X-Preview':'1'},body};
+    const response=await operation.wait(()=>route==='stt'
       ? speechFetch(host.fetch.bind(host),'/api/voice/stt',options,()=>owner===job,host)
       : host.fetch('/api/voice/'+route,options));
     if (!response.ok) throw Error('VOICE_UNAVAILABLE');
@@ -167,36 +169,64 @@ export function audioOperations(host) {
     if (!context || context.state==='closed') context=new Audio();
     if (context.state!=='running') await context.resume();
   }
+  function prepare(job,headers,index) {
+    // One bounded lookahead belongs to the same public job, but its timeout must
+    // neither replace the output watchdog nor cut off the part already playing.
+    const part=job.preparation=new AudioJob(host);
+    part.deadline(50000,()=>{part.timedOut=true;part.controller.abort();});
+    part.promise=(async()=>{
+      try {
+        const response=await post(job,job.route,{...headers,'Content-Type':'application/json','X-Voice-Part':String(index)},'{}',part);
+        const total=Number(response.headers.get('X-Voice-Parts')??1);
+        if (!Number.isInteger(total) || total<=index || total>100 || (job.route==='sample' && total!==1)
+          || (job.total!==undefined && total!==job.total)) throw Error('VOICE_UNAVAILABLE');
+        const bytes=await part.wait(()=>response.arrayBuffer());
+        const audio=await part.wait(()=>job.context.decodeAudioData(bytes));
+        if (owner!==job) return {};
+        const seconds=audio.duration ?? audio.getChannelData(0).length/audio.sampleRate;
+        if (!Number.isFinite(seconds) || seconds<=0) throw Error('VOICE_UNAVAILABLE');
+        return {audio:levelSpeechBuffer(audio),total,seconds};
+      } catch (error) {
+        // Never reject an unobserved background promise or retain platform error
+        // text. The current part owns the UI until its natural ended event.
+        return {failed:true,blocked:error?.name==='NotAllowedError',timedOut:part.timedOut===true};
+      } finally { part.clear();part.controller.abort(); }
+    })();
+    return part;
+  }
   async function segment(job,headers,index) {
     if (job!==owner) return;
     try {
-      deadline(job,50000,'voiceOffline','AUDIO_TIMEOUT');
+      job.clear();
       if (!notify(job,'voiceLoad')) return finish(job,'voiceOffline');
       if (owner!==job) return;
-      const response=await post(job,job.route,{...headers,'Content-Type':'application/json','X-Voice-Part':String(index)},'{}');
-      const total=Number(response.headers.get('X-Voice-Parts')??1);
-      if (!Number.isInteger(total) || total<=index || total>100 || (job.route==='sample' && total!==1)) throw Error('VOICE_UNAVAILABLE');
-      const bytes=await job.wait(()=>response.arrayBuffer());
-      const audio=await job.wait(()=>context.decodeAudioData(bytes));
+      const part=job.preparation ?? prepare(job,headers,index);
+      const result=await job.wait(()=>part.promise);
       if (job!==owner) return;
-      job.clear();
-      const source=job.source=context.createBufferSource();
-      source.buffer=levelSpeechBuffer(audio);
-      source.connect(context.destination);
+      job.preparation=null;
+      if (result.failed) {
+        reportCampaignEvent(result.timedOut?'AUDIO_TIMEOUT':'PLAYBACK_FAILED');
+        return finish(job,result.blocked?'voiceBlocked':'voiceOffline');
+      }
+      const {audio,total,seconds}=result;
+      job.total=total;
+      const source=job.source=job.context.createBufferSource();
+      source.buffer=audio;
+      source.connect(job.context.destination);
       source.onended=()=>{
         if (owner!==job || job.source!==source) return;
         releaseSource(job);
+        job.clear();
         if (index+1<total) segment(job,headers,index+1);
         else finish(job,'');
       };
       // Output needs its own deadline: suspended audio contexts may never emit ended.
       // Size it per decoded segment so long narration keeps its full playback time.
-      const seconds=audio.duration ?? audio.getChannelData(0).length/audio.sampleRate;
-      if (!Number.isFinite(seconds) || seconds<=0) throw Error('VOICE_UNAVAILABLE');
       const playbackMs=Math.ceil(seconds*1000);
       deadline(job,playbackMs+Math.max(5000,Math.ceil(playbackMs/4)),'voiceOffline','AUDIO_TIMEOUT');
       source.start();
-      if (!notify(job,'voicePlaying')) finish(job,'voiceOffline');
+      if (!notify(job,'voicePlaying')) return finish(job,'voiceOffline');
+      if (owner===job && job.source===source && index+1<total) prepare(job,headers,index+1);
     } catch (e) {
       if (owner===job) {
         reportCampaignEvent('PLAYBACK_FAILED');
@@ -214,6 +244,7 @@ export function audioOperations(host) {
       if (owner!==job) return;
       await job.wait(()=>unlock());
       if (job!==owner) return;
+      job.context=context;
       await segment(job,binding,0);
     } catch (e) {
       if (owner===job) {

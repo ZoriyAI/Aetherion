@@ -77,6 +77,7 @@ void UAetherionTableScreen::CreateTree()
  Place(Canvas->AddChildToCanvas(Background), FVector2D::ZeroVector, FVector2D(1, 1));
  DesktopArt = LoadArt(TEXT("CompanionDesktop.jpg"));
  MobileArt = LoadArt(TEXT("CompanionMobile.png"));
+ TurnSealArt = LoadArt(TEXT("TurnSeal.png"));
  ButtonNormal = LoadArt(TEXT("ButtonNormal.png"));
  ButtonHover = LoadArt(TEXT("ButtonHover.png"));
  ButtonPressed = LoadArt(TEXT("ButtonPressed.png"));
@@ -301,6 +302,17 @@ void UAetherionTableScreen::Refresh()
  }
  else if (View->bCurtain)
  {
+  // Decoration only: the localized curtain and reveal button retain their meaning.
+  if (TurnSealArt)
+  {
+   UImage* Seal = WidgetTree->ConstructWidget<UImage>();
+   Seal->SetBrushFromTexture(TurnSealArt, false);
+   Seal->SetDesiredSizeOverride(FVector2D(64, 64));
+   Seal->SetVisibility(ESlateVisibility::HitTestInvisible);
+   UVerticalBoxSlot* SealSlot = Content->AddChildToVerticalBox(Seal);
+   SealSlot->SetHorizontalAlignment(HAlign_Center);
+   SealSlot->SetPadding(FMargin(0, 8));
+  }
   AddText(Label(TEXT("PrivateCurtainHint")));
   AddButton(Label(TEXT("OpenCurtain")), true)->OnClicked.AddDynamic(this, &UAetherionTableScreen::Reveal);
  }

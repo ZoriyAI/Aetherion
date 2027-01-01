@@ -13,7 +13,7 @@ LAN = ROOT / 'ops/pilot-2.0/lan'
 CLIENT = ROOT / 'pilot-v2/mobile-shell/src/browser'
 LAN_FILES = (
     'run.sh', 'preview.mjs', 'distribution.py', 'access.mjs', 'boundary.mjs',
-    'operator-log.mjs', 'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'table-access.mjs',
+    'operator-log.mjs', 'campaign-access.mjs', 'campaign-stream.mjs', 'campaign-voice.mjs', 'campaign-voice-parts.mjs', 'public-art.mjs', 'table-access.mjs',
     'world-architect.mjs', 'local-model-recovery.mjs', 'world-variety.mjs', 'world-object-options.mjs', 'world-choice-port.mjs', 'world-research.mjs', 'world-setting.mjs', 'world-species.mjs', 'world-quality.mjs',
     'world-appearances.mjs', 'world-names.mjs', 'world-idea.mjs', 'campaign.webmanifest',
     'index.html', 'app.js', 'view.js', 'launch.css', 'messages.json', 'art/NOTICE.md',
@@ -46,13 +46,15 @@ def build(server_zip, output, version, unreal_runtime=None, local_model_key_file
     prefix = f'Aetherion-Pilot2-{version}'
     with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
         def add(source, name):
-            if name.startswith("unreal/Content/TableArt/") and source.suffix.lower() == ".png":
+            if (name.startswith("unreal/Content/TableArt/") or name == "lan/art/TurnSeal.png") and source.suffix.lower() == ".png":
                 archive.writestr(f"{prefix}/{name}", public_artwork(source.read_bytes()))
             else:
                 archive.write(source, f'{prefix}/{name}')
         add(HERE / 'prepare-voice-tls.py', 'prepare-voice-tls.py')
-        for name in ('speech-start.mjs', 'speech-worker.py', 'speech_profile.py'):
+        for name in ('speech-start.mjs', 'speech-worker.py', 'speech_profile.py', 'gm_russian.py', 'gm_prosody.py', 'gm_timbre.py', 'gm-narrator.py'):
             add(ROOT / 'scripts' / name, 'scripts/' + name)
+        add(HERE / 'narrator.example.json', 'config/narrator.example.json')
+        add(ROOT / 'unreal/Content/TableArt/TurnSeal.png', 'lan/art/TurnSeal.png')
         add(HERE / 'voice.example.json', 'config/voice.example.json')
         # One source lock shared by every bundle shape; do not maintain a second copy.
         add(ROOT / 'pilot-v2/verification/planning/requirements-lock.txt', 'config/optimizer-requirements-lock.txt')

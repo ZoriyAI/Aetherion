@@ -47,20 +47,13 @@ private class WorldPairBinding(val value: JevWorldObject, index: Int) {
 
     /** Requires a complete bounded distribution and strong unambiguous support; otherwise keeps the local baseline. */
     fun selection(answer: JsonNode): Int? {
-        val choice = WorldPairChoice.entries.single { it.key == answer.required("choice").textValue() }
-        val confidence = probability(answer.required("confidence"))
-        val weights = answer.required("probabilities")
-        require(weights.isObject && weights.fieldNames().asSequence().toSet() == criteria.keys)
-        val scores = criteria.keys.associateWith { probability(weights.required(it)) }
-        require((scores.values.sumOf { it } - BigDecimal.ONE).abs() <= BigDecimal("0.001"))
-        if (choice == WorldPairChoice.ABSTAIN || confidence < support || scores.getValue(choice.key) < support) return null
-        require(scores.filterKeys { it != choice.key }.values.all { it < scores.getValue(choice.key) })
+        val decision = JevChoiceDecision.read(answer, criteria.keys)
+        val choice = WorldPairChoice.entries.single { it.key == decision.choice }
+        if (choice == WorldPairChoice.ABSTAIN || decision.confidence.value < support || decision.selectedProbability.value < support) {
+            return null
+        }
+        require(decision.isUniqueMaximum)
         return order[candidates.indexOf(choice)]
-    }
-
-    private fun probability(node: JsonNode): BigDecimal {
-        require(node.isNumber)
-        return node.decimalValue().also { require(it in BigDecimal.ZERO..BigDecimal.ONE) }
     }
 
     companion object {
@@ -94,7 +87,7 @@ internal fun jevWorldChoices(input: ByteArray, mode: String? = "advise", evaluat
         val selections = bindings.map { it.selection(answers.required(it.key)) }
         if (mode == "advise") selections else List(count) { null }
     } catch (failure: Exception) {
-        if (failure is InterruptedException) Thread.currentThread().interrupt()
+        jevAdviceUnavailable(JevAdviceBoundary.WORLD_CHOICE, failure)
         List(count) { null }
     }
 }
@@ -116,7 +109,7 @@ internal fun worldChoiceConsole(args: Array<String>) {
     val choices = try {
         configuredWorldChoices(System.`in`.readNBytes(32769))
     } catch (failure: Exception) {
-        if (failure is InterruptedException) Thread.currentThread().interrupt()
+        jevAdviceUnavailable(JevAdviceBoundary.CONSOLE, failure)
         emptyList()
     }
     println(trialJson.writeValueAsString(mapOf("choices" to choices)))

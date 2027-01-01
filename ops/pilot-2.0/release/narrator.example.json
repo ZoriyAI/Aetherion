@@ -1,0 +1,12 @@
+{
+  "implementation": "/opt/voices/Qwen3-TTS",
+  "model": "/opt/voices/Qwen3-TTS-12Hz-1.7B-Base",
+  "reference": "/opt/voices/nar0.wav",
+  "sha256": "7bcedcb381145269e3cc9415ca96793b2a634f77ffceadb561bdb2abe57b0ace",
+  "transcript": "Когда шторм стих, из воды показались три крыши.",
+  "port": 18389,
+  "checkSpeechPort": 18388,
+  "device": "cuda:0",
+  "accentModel": "/opt/voices/accent-model",
+  "pronunciations": {}
+}
