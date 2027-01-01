@@ -3052,6 +3052,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/world/residents/Testimon
 pilot-v2/server-app/src/test/resources/point-buy-sheets-12.json,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/resources/ready-sheets-12.json,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/settings.gradle.kts,Конфигурация или обзор репозитория
+pilot-v2/verification/architect-spelling-49-RU.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/build-catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-account-worlds.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-action-surge.py,Воспроизводимые сценарии и проверки поставки
