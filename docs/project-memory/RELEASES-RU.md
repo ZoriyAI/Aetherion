@@ -4,7 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
-| v2.0.0-dev.20.50 | Локальный кандидат. Подтверждения публикации нет. | [Состав и проверки](CURRENT-RU.md) |
+| v2.0.0-dev.20.50 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.50) на 09cc7557, шесть файлов сверены. Установлен на 19050. Проверены чистое меню, голос и две сессии трёх ботов с локальным ведущим. | [Состав и ограничения](CURRENT-RU.md) · [Аудиты](../../pilot-v2/verification/audit-grok-kimi-49-RU.md) |
 | v2.0.0-dev.20.49 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.49) на f94a46d, шесть файлов сверены, установлен отдельно на 19049. Исправление смешанных алфавитов без повторного сочинения остальных полей мира. | [Решение и проверки](../../pilot-v2/docs/adr/ADR-0176-opening-spelling.md) |
 | v2.0.0-dev.20.48 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.48) на afec434b, установлен отдельно. Личный ответ после передачи телефона. | [Живая проверка](../../pilot-v2/verification/campaign-seat-memory-live-RU.md) |
 | v2.0.0-dev.20.47 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.47) на 531af9eb, установлен отдельно. Ответ ГМ до перерыва для того же игрока. | [Парное сравнение](../../pilot-v2/verification/campaign-table-paired-live-RU.md) |
