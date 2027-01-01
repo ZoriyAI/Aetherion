@@ -4,6 +4,7 @@
 
 | Версия | Состояние | Материалы |
 |---|---|---|
+| v2.0.0-dev.20.49 | Кандидат. Исправление смешанных алфавитов без повторного сочинения остальных полей мира. | [Решение и проверки](../../pilot-v2/docs/adr/ADR-0176-opening-spelling.md) |
 | v2.0.0-dev.20.48 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.48) на afec434b, установлен отдельно. Личный ответ после передачи телефона. | [Живая проверка](../../pilot-v2/verification/campaign-seat-memory-live-RU.md) |
 | v2.0.0-dev.20.47 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.47) на 531af9eb, установлен отдельно. Ответ ГМ до перерыва для того же игрока. | [Парное сравнение](../../pilot-v2/verification/campaign-table-paired-live-RU.md) |
 | v2.0.0-dev.20.46 | [Опубликован](https://github.com/ZoriyAI/Aetherion/releases/tag/v2.0.0-dev.20.46) на 75d662e9, установлен отдельно. Перерыв за столом и контекст ведущего. | [Проверка записей](../../pilot-v2/verification/check-campaign-table-live-RU.md) |
