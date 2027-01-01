@@ -1,5 +1,6 @@
 package ai.aetherion.server
 
+import ai.aetherion.ai.OpeningSpellingText
 import ai.aetherion.ai.StoryRole
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.node.ObjectNode
@@ -54,18 +55,31 @@ private fun parseNewDraft(group: Company, raw: String, retainedFields: Set<Strin
     )
 }
 
-// A generation fault can join unrelated alphabets in one word. Names explicitly supplied
-// by the table remain valid, including multilingual settings. Saved games use a separate reader.
-private val mixedWord = Regex("""\p{L}*(?:\p{IsCyrillic}[\p{IsHan}\p{IsLatin}]|[\p{IsHan}\p{IsLatin}]\p{IsCyrillic})\p{L}*""")
+private val mixedWord = Regex(
+    """\p{IsCyrillic}\p{M}*[\p{IsHan}\p{IsLatin}\p{IsGreek}]|[\p{IsHan}\p{IsLatin}\p{IsGreek}]\p{M}*\p{IsCyrillic}""",
+)
 
-/** All generated fields needing correction, in stable diagnostic order, excluding table-supplied words. */
-internal fun mixedDraftFields(group: Company, node: ObjectNode): List<String> {
-    val supplied = listOf(group.premise) + group.heroes.flatMap { listOfNotNull(it.character, it.skin) }
-    return (draftFields + neighbourFields + ResidentRoles.fields + "pastAccount").filter { field ->
-        val mixed = mixedWord.findAll(node.path(field).asText())
-        mixed.any { m -> supplied.none { m.value in it } }
-    }
+/**
+ * Owns mixed-word admission for [parseCampaignDraft] and [OpeningSpellingRepair], in diagnostic order.
+ * Only whole words supplied by players or the accepted world dictionary are exempt; a proposed name cannot
+ * authorize itself. Compatibility probes cover mathematical letters and canonical combining sequences while
+ * leaving the source [Company] and draft untouched. This is a Cyrillic contamination check, not language detection.
+ */
+internal fun mixedDraftFields(group: Company, node: ObjectNode): List<String> = mixedDraftWords(group, node).keys.toList()
+
+/** Authorization compares NFKC probes. Repairs refer to the exact original tokens, never to a normalized draft. */
+internal fun mixedDraftWords(group: Company, node: ObjectNode): Map<String, Set<String>> {
+    val vocabulary = group.spellingSources().asSequence().flatMap(OpeningSpellingText::words).map(::probeWord).toSet()
+    val fields = draftFields + neighbourFields + ResidentRoles.fields + "pastAccount"
+    return fields.associateWith { field ->
+        OpeningSpellingText.words(node.path(field).asText()).filter {
+            val word = probeWord(it)
+            mixedWord.containsMatchIn(word) && word !in vocabulary
+        }.toSet()
+    }.filterValues { it.isNotEmpty() }
 }
+
+private fun probeWord(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
 
 private fun draftCast(objectNode: ObjectNode, world: Setting): SceneResidents {
     val second = draftNeighbour(objectNode, "second")

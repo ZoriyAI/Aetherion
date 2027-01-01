@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -49,7 +50,9 @@ class OptimizerInstallerTest(unittest.TestCase):
         result = self.run_installer('--check', '--python', 'python3')
         self.assertEqual(2, result.returncode)
         self.assertIn('INVALID_PYTHON_PATH', result.stderr)
-        result = self.run_installer('--check', '--python', sys.executable)
+        # A runner started in a valid solver venv must still exercise the base interpreter here.
+        base_python = getattr(sys, '_base_executable', sys.executable)
+        result = self.run_installer('--check', '--python', base_python)
         self.assertEqual(1, result.returncode)
         self.assertIn('VENV_REQUIRED', result.stderr)
 
@@ -95,8 +98,8 @@ class OptimizerInstallerTest(unittest.TestCase):
         self.assertEqual(before, snapshot())
         value = json.loads(result.stdout.splitlines()[0])
         self.assertEqual(('OPTIMAL', 16, 'INFEASIBLE'), (value['status'], value['objective'], value['infeasible']))
-        expected = dict(line.split('==', 1) for line in
-                        (BUNDLE['ROOT'] / 'pilot-v2/verification/planning/requirements-lock.txt').read_text().splitlines())
+        expected = dict(re.findall(r'^([A-Za-z0-9_-]+)==([A-Za-z0-9.]+)',
+                                   (BUNDLE['ROOT'] / 'pilot-v2/verification/planning/requirements-lock.txt').read_text(), re.M))
         self.assertEqual(expected, value['versions'])
 
 

@@ -12,9 +12,9 @@ internal object LocalSceneLanguage {
         val letters = alphabet(locale(role, field, data))
             ?: LocalOpeningSpellingStory.premiseAlphabet(role, field, data)
             ?: return schema
-        val name = LocalOpeningSpellingStory.namePattern(role, field, data, letters)
-        val pattern = if (name != null) {
-            name
+        val correction = LocalOpeningSpellingStory.correctionPattern(role, field, data, letters)
+        val pattern = if (correction != null) {
+            correction
         } else if ("maxLength" in schema) {
             "^[$letters .’'-]{0,${schema["maxLength"]}}$"
         } else {

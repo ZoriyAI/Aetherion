@@ -68,6 +68,22 @@ jobs:
           node --test ../ops/pilot-2.0/lan/*.test.mjs
           PILOT_PYTHON_UNZIP=1 bash verification/check-distribution.sh
 
+      - name: Verify optimizer locks and both installer layouts
+        working-directory: .
+        env:
+          AETHERION_LOCK_TEST_ROOT: ${{ runner.temp }}/optimizer-tests
+        run: |
+          bash -n ops/pilot-2.0/release/prepare-optimizer.sh
+          lock=pilot-v2/verification/planning/requirements-lock.txt
+          wheel_dir="$RUNNER_TEMP/optimizer-wheel"
+          mkdir "$wheel_dir"
+          awk '/^immutabledict==/ {emit=1} emit {print; if ($0 !~ /\\$/) exit}' "$lock" > "$wheel_dir/probe.txt"
+          python3 -I -B -m pip --isolated --disable-pip-version-check download --no-deps --only-binary=:all: --require-hashes -r "$wheel_dir/probe.txt" --dest "$wheel_dir"
+          wheels=("$wheel_dir"/immutabledict-*.whl)
+          test "${#wheels[@]}" -eq 1
+          test -s "${wheels[0]}"
+          export AETHERION_TEST_HASH_WHEEL="${wheels[0]}"
+          python3 -B -m unittest discover -s ops/pilot-2.0/release/tests -p 'test_optimizer*.py' -v
       - name: Build portable PC game bundle
         run: |
           bash -n ../ops/pilot-2.0/release/start.sh

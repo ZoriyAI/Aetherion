@@ -1079,6 +1079,7 @@ ops/pilot-2.0/release/tests/test_bundle_modules.py,Сборка и запуск 
 ops/pilot-2.0/release/tests/test_jev_profile.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_local_profile.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_optimizer.py,Сборка и запуск комплекта для ПК
+ops/pilot-2.0/release/tests/test_optimizer_hashes.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/tests/test_release_metadata.py,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/unreal-stream/LICENSE-Epic.txt,Сборка и запуск комплекта для ПК
 ops/pilot-2.0/release/unreal-stream/NOTICE.md,Сборка и запуск комплекта для ПК · документ
@@ -1151,6 +1152,7 @@ pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalOpeningSpe
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalResidentRolesStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/LocalWorldLoreStory.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/OpeningQuote.kt,Интеграция ИИ и обработка предложений
+pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/OpeningSpellingText.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/main/kotlin/ai/aetherion/ai/story/world/ResidentRoleFields.kt,Интеграция ИИ и обработка предложений
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/intent/IntentAdapterTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/recipes/AiRecipePortContractTest.kt,Интеграция ИИ и обработка предложений · тест
@@ -1216,6 +1218,7 @@ pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalResidentRo
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalStoryDraftOrderTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/LocalWorldLoreStoryTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/OpeningQuoteChoicesTest.kt,Интеграция ИИ и обработка предложений · тест
+pilot-v2/ai-director/src/test/kotlin/ai/aetherion/ai/story/world/OpeningUnicodeRepairTest.kt,Интеграция ИИ и обработка предложений · тест
 pilot-v2/arch-tests/build.gradle.kts,Проверки архитектурных границ
 pilot-v2/arch-tests/replays/petrified-defenses.json,Проверки архитектурных границ · данные
 pilot-v2/arch-tests/src/test/kotlin/ai/aetherion/arch/boundaries/ArchitectureGatesTest.kt,Проверки архитектурных границ · тест
@@ -1455,6 +1458,7 @@ pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/conditions/Conditi
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/conditions/FearSource.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/damage/DamageDiceRule.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/damage/DamageRules.kt,Детерминированные игровые правила и расчёты
+pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/eligibility/Specification.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/engine/CombatEngine.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/engine/CombatState.kt,Детерминированные игровые правила и расчёты
 pilot-v2/core-rules/src/main/kotlin/ai/aetherion/rules/combat/engine/Combatant.kt,Детерминированные игровые правила и расчёты
@@ -1541,6 +1545,7 @@ pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/paladin/LayOnHand
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/paladin/LayOnHandsValidationTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/resources/FifthClassResourceTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackDamageTest.kt,Детерминированные игровые правила и расчёты · тест
+pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackEligibilityTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackFixture.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackTest.kt,Детерминированные игровые правила и расчёты · тест
 pilot-v2/core-rules/src/test/kotlin/ai/aetherion/rules/classes/rogue/SneakAttackTurnTest.kt,Детерминированные игровые правила и расчёты · тест
@@ -1809,6 +1814,7 @@ pilot-v2/docs/adr/ADR-0176-opening-spelling.md,Решение по архите�
 pilot-v2/docs/adr/ADR-0177-architect-vocabulary.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0178-gm-extra-references.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/ADR-0179-weighted-gm-context.md,Решение по архитектуре и его обоснование · документ
+pilot-v2/docs/adr/ADR-0180-opening-word-repair.md,Решение по архитектуре и его обоснование · документ
 pilot-v2/docs/adr/hearth-reference-pins.json,Решение по архитектуре и его обоснование · данные
 pilot-v2/docs/architecture/01-KOTLIN-CORE-ARCHITECTURE-RU.md,Документация игрового движка и архитектуры · документ
 pilot-v2/docs/architecture/02-EFFECT-ENGINE-DND2024-RU.md,Документация игрового движка и архитектуры · документ
@@ -2660,6 +2666,7 @@ pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/Campaig
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftLanguageTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftPlaceholderHardeningTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/CampaignDraftValidationTest.kt,Сервер кампаний и обработка игровых команд · тест
+pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/MixedWordUnicodeBoundaryTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningAnchorRepairTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningAnchorsTest.kt,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/server-app/src/test/kotlin/ai/aetherion/server/campaign/opening/OpeningCombinedFaultTest.kt,Сервер кампаний и обработка игровых команд · тест
@@ -3076,6 +3083,7 @@ pilot-v2/server-app/src/test/resources/point-buy-sheets-12.json,Сервер к�
 pilot-v2/server-app/src/test/resources/ready-sheets-12.json,Сервер кампаний и обработка игровых команд · тест
 pilot-v2/settings.gradle.kts,Конфигурация или обзор репозитория
 pilot-v2/verification/architect-spelling-49-RU.md,Воспроизводимые сценарии и проверки поставки · документ
+pilot-v2/verification/audit-grok-kimi-49-RU.md,Воспроизводимые сценарии и проверки поставки · документ
 pilot-v2/verification/build-catalog-text.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-account-worlds.py,Воспроизводимые сценарии и проверки поставки
 pilot-v2/verification/campaign-action-surge.py,Воспроизводимые сценарии и проверки поставки

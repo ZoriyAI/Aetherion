@@ -21,20 +21,20 @@ internal object LocalOpeningSpellingStory {
     /** A missing locale may narrow a repair only when every premise letter uses one supported alphabet. */
     fun premiseAlphabet(role: StoryRole, field: String, data: JsonNode): String? {
         if (!enabled(role, data) || data.at("/openingSpellingRepair/fields").none { it.textValue() == field }) return null
-        val letters = data.path("premise").asText().filter(Char::isLetter)
-        if (letters.isEmpty()) return null
-        return listOfNotNull(LocalSceneLanguage.alphabet("RU"), LocalSceneLanguage.alphabet("EN"))
-            .singleOrNull { Regex("[$it]+").matches(letters) }
+        return OpeningSpellingText.premiseLocale(data.path("premise").asText())?.let(LocalSceneLanguage::alphabet)
     }
 
-    /** Keep every valid letter of a one-word name. Only the model chooses the replacement letter. */
-    fun namePattern(role: StoryRole, field: String, data: JsonNode, letters: String): String? {
-        if (!enabled(role, data) || field !in names) return null
-        val name = data.at("/openingSpellingRepair/draft").path(field).asText()
-        if (name.length < 3 || !name.all(Char::isLetter)) return null
-        val alphabet = Regex("[$letters]")
-        val index = name.indices.singleOrNull { !alphabet.matches(name[it].toString()) } ?: return null
-        return "^" + name.replaceRange(index, index + 1, "[$letters]") + "$"
+    private val simpleName = Regex("""[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*""")
+
+    /** Pin everything except the bad positions explicitly identified by this generation attempt. */
+    fun correctionPattern(role: StoryRole, field: String, data: JsonNode, letters: String): String? {
+        if (!enabled(role, data)) return null
+        val repair = data.path("openingSpellingRepair")
+        val text = repair.path("draft").path(field).asText()
+        val words = repair.path("words").path(field).filter { it.isTextual }.map { it.textValue() }.toSet()
+        if (words.isNotEmpty()) return OpeningSpellingText(text, words).pattern(letters)
+        if (field !in names || !simpleName.matches(text) || !Regex("[$letters]").containsMatchIn(text)) return null
+        return OpeningSpellingText(text, OpeningSpellingText.words(text).toSet()).pattern(letters)
     }
 
     /** The normal schema still owns bounds and alphabet for fields explicitly offered for repair. */
@@ -50,7 +50,8 @@ internal object LocalOpeningSpellingStory {
     private val names by lazy { LocalStorySchema.RESIDENT_NAMES + "place" }
     private val GUIDE = "\n" + """
         openingSpellingRepair содержит прежний полный draft и fields — поля для исправления MIXED_WORD.
-        Исправь только написание слов и необходимое согласование внутри fields. Не смешивай алфавиты в слове.
+        В words для каждого поля указаны слова с ошибками. Исправь только их, сохрани остальные слова и знаки.
+        Сохрани согласование, верные буквы, авторские слова и имена, даже если в том же поле есть опечатка.
         Соблюдай язык worldTerms.locale: RU — русский, EN — английский. Не переводи и не переименовывай жителей.
         Сохрани смысл, место, факты, цели, состав и связи людей; не придумывай новую сцену или события.
         openingRoster важнее прежнего draft: закреплённые в нём значения сохраняй дословно даже внутри fields.

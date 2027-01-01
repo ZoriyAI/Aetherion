@@ -37,8 +37,45 @@ internal class OpeningSpellingRepairTest : CampaignRuntimeFixture() {
     }
 
     @Test
+    fun repairSupplementaryAndGreekLettersInOneRetryWithTheSameWorld() {
+        val proposal = draft.put("place", "К𝐚налы").put("person", "Сαва")
+        val result = generate(proposal, draft, true)
+        assertEquals(2, contexts.size)
+        val repair = contexts.last().path("openingSpellingRepair")
+        assertEquals(proposal, repair.path("draft"))
+        assertEquals(listOf("place", "person"), repair.path("fields").map { it.asText() })
+        assertEquals(contexts.first().path("openingVariation"), contexts.last().path("openingVariation"))
+        assertEquals("Каналы", result.base.story.world.place)
+        assertEquals("Сава", result.base.story.world.person)
+    }
+
+    @Test
+    fun theProviderCannotReplaceAnAuthorizedWordInTheSameField() {
+        val party = group.copy(premise = "Идём через Кaналы")
+        val proposed = draft.put("place", "Кaналы у Лαды").put("opening", "Кaналы у Лαды.")
+        fun repairWith(place: String, opening: String): CampaignSessionV2 {
+            contexts.clear()
+            return campaignDraft(
+                party,
+                StoryPort { _, raw ->
+                    contexts.add(trialJson.readTree(raw) as ObjectNode)
+                    if (contexts.size == 1) proposed.toString() else draft.put("place", place).put("opening", opening).toString()
+                },
+            )
+        }
+        assertEquals("Кaналы у Лады", repairWith("Кaналы у Лады", "Кaналы у Лады.").base.story.world.place)
+        for (field in listOf("place", "opening")) {
+            assertEquals(listOf("Лαды"), contexts.last().at("/openingSpellingRepair/words/$field").map { it.asText() })
+        }
+        val failure = assertThrows(StorageFailure.Unavailable::class.java) { repairWith("Кaналы у Лады", "Каналы у Лады.") }
+        assertEquals("SPELLING_REPAIR_CHANGED_FACTS", (failure.cause as InvalidCampaignDraft).reason)
+        assertEquals(2, contexts.size)
+    }
+
+    @Test
     fun changedFactOrInvalidCorrectionCannotPassTheSecondAttempt() {
         for ((proposal, reason) in listOf(
+            draft.put("place", "Гавань").put("opening", "Видны Каналы") to "SPELLING_REPAIR_CHANGED_FACTS",
             draft.put("person", "Другой") to "SPELLING_REPAIR_CHANGED_FACTS",
             bad to "MIXED_WORD:place",
             draft.put("opening", "Купить лодку за 300 золотых") to "UNSUPPORTED_PRICE",

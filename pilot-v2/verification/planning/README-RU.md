@@ -8,7 +8,7 @@
 here="$PWD"
 work=$(mktemp -d)
 python3 -m venv "$work/venv"
-"$work/venv/bin/python" -m pip install --only-binary=:all: -r "$here/requirements-lock.txt"
+"$work/venv/bin/python" -m pip install --no-deps --require-hashes --only-binary=:all: -r "$here/requirements-lock.txt"
 cd "$work"
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./venv/bin/python -B "$here/commission-plans.py"
 ```

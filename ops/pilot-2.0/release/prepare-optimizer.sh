@@ -42,12 +42,19 @@ lock = root / 'config/optimizer-requirements-lock.txt'
 if not lock.is_file():
     lock = root.parents[2] / 'pilot-v2/verification/planning/requirements-lock.txt'
 try:
-    lines = lock.read_text(encoding='utf-8').splitlines()
-    if not lines or any(not re.fullmatch(r'[A-Za-z0-9_-]+==[A-Za-z0-9.]+', line) for line in lines):
+    # Join pip continuation lines, then accept only exact pins and SHA-256 options.
+    # No URLs, includes or pip settings can enter through the portable lock.
+    lines = re.sub(r'\\\r?\n[ \t]*', ' ', lock.read_text(encoding='utf-8')).splitlines()
+    entries = [re.fullmatch(r'([A-Za-z0-9_-]+)==([A-Za-z0-9.]+)'
+                            r'(?:[ \t]+--hash=sha256:[a-f0-9]{64})+[ \t]*', line) for line in lines]
+    if not entries or any(entry is None for entry in entries):
         fail('INVALID_LOCK')
-    versions = dict(line.split('==', 1) for line in lines)
-    if len(versions) != len(lines) or 'ortools' not in versions:
+    versions = {entry[1]: entry[2] for entry in entries}
+    names = {re.sub(r'[-_]+', '-', name).lower() for name in versions}
+    if len(names) != len(entries) or 'ortools' not in versions:
         fail('INVALID_LOCK')
+except UnicodeError:
+    fail('INVALID_LOCK')
 except OSError:
     fail('LOCK_UNAVAILABLE')
 
@@ -139,7 +146,7 @@ if args.install:
                        timeout=120, check=True)
         install = [str(python), '-I', '-B', '-m', 'pip', '--isolated', '--disable-pip-version-check',
                    '--no-input', '--no-cache-dir', 'install', '--only-binary=:all:', '--no-compile',
-                   '--no-deps', '-r', str(lock)]
+                   '--no-deps', '--require-hashes', '-r', str(lock)]
         if args.wheel_dir is not None:
             install += ['--no-index', '--find-links', str(args.wheel_dir.resolve())]
         else:
