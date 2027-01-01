@@ -105,11 +105,11 @@ function dictationActions(editor,current) {
   editor.clearNames=reviewNames(box,input,words,valid,view,start,finish)??(()=>{});
 }
 
-function dictationEditor(input,box,words,valid,view,recordAgain) {
+function dictationEditor(input,box,words,valid,view,recordAgain,clearReady) {
   const undo=element(box,'button',words.micUndo),retake=element(box,'button',words.micRetake),form=input.form;
   undo.type=retake.type='button';undo.dataset.voiceAction='undo';retake.dataset.voiceAction='retake';
   const editor={input,box,words,view,undo,retake,recordAgain,receipt:null,version:0,clearNames:()=>{}};
-  editor.clear=()=>{editor.version++;editor.receipt=null;undo.hidden=retake.hidden=true;editor.clearNames();editor.clearNames=()=>{};};
+  editor.clear=()=>{editor.version++;editor.receipt=null;undo.hidden=retake.hidden=true;editor.clearNames();editor.clearNames=()=>{};clearReady();};
   editor.editable=()=>valid() && input.isConnected && input.form===form && !input.disabled
     && !input.readOnly && !input.hidden && !input.matches?.(':disabled')
     && !input.closest?.('[hidden],[inert],[aria-busy="true"]');
@@ -140,11 +140,13 @@ function revealCorrections({box,undo,retake}) {
 function microphone(input, audio, headers, words, valid, view) {
   const {box,button,status}=controls(input.form,'record');
   input.parentElement.after(box);
-  const editor=dictationEditor(input,box,words,valid,view,series=>record(series));
+  let phase;
+  const editor=dictationEditor(input,box,words,valid,view,series=>record(series),()=>{
+    if (phase==='micReady') update('');
+  });
   const abort=element(box,'button',words.micCancel);
   abort.type='button';
   abort.onclick=audio.cancel;
-  let phase;
   const update=key=>{
     phase=key;
     button.textContent=key==='micLive'?words.micEnd:words.micStart;

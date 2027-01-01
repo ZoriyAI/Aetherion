@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tableVoice} from '../src/browser/campaign-voice.mjs';
+import {voiceWords} from '../src/browser/campaign-voice-words.mjs';
 const tick=()=>new Promise(setImmediate);
 const walk=node=>[node,...node.children.flatMap(walk)];
 class Element extends EventTarget {
@@ -194,4 +195,47 @@ for(const change of ['hidden','pagehide','handoff','cancel'])test(`UI ${change} 
   retry();await tick();
   assert.equal(f.requests.length,1);assert.equal(f.input.value,before);
   assert.equal(f.changes.length,0);assert.equal(f.timers.size,0);
+});
+
+const micStatus=f=>walk(f.buttons('record')[0].parentElement).find(node=>node.role==='status');
+const changeDraft=(f,change)=>{
+  if(change==='undo') f.buttons('undo')[0].onclick();
+  else {f.input.value='Keyboard edit';f.input.dispatchEvent(new Event('input',{bubbles:true}));}
+};
+for(const locale of ['RU','EN'])for(const kind of ['premise','words','finale'])
+for(const empty of [false,true])for(const change of ['undo','manual'])
+test(`${locale} ${kind} ${empty?'empty':'typed'}: ${change} clears only the completed dictation hint`,async()=>{
+  const f=fixture({locale,kind});if(empty)f.input.value='';const original=f.input.value;
+  await f.record();const status=micStatus(f);
+  assert.equal(status['aria-live'],'polite');assert.equal(status.textContent,voiceWords[locale].micReady);
+  changeDraft(f,change);
+  assert.equal(f.input.value,change==='undo'?original:'Keyboard edit');
+  assert.equal(status.textContent,'');assert.equal(f.buttons('undo')[0].hidden,true);
+  assert.equal(f.buttons('retake')[0].hidden,true);
+});
+for(const locale of ['RU','EN'])for(const phase of ['micWaiting','micLive','micDecode'])
+for(const change of ['undo','manual'])test(`${locale}: ${change} preserves ${phase}`,async()=>{
+  const f=fixture({locale});await f.record();let grant,resolve;
+  if(phase==='micWaiting')f.host.navigator.mediaDevices.getUserMedia=()=>new Promise(done=>{grant=done;});
+  if(phase==='micDecode')f.response(new Promise(done=>{resolve=done;}));
+  f.buttons('retake')[0].onclick();if(phase!=='micWaiting')await tick();
+  if(phase==='micDecode'){f.buttons('record')[0].onclick();await tick();}
+  const status=micStatus(f);assert.equal(status.textContent,voiceWords[locale][phase]);
+  changeDraft(f,change);const before=f.input.value;
+  assert.equal(status.textContent,voiceWords[locale][phase]);
+  if(grant){grant({getTracks:()=>[]});await tick();}
+  if(resolve){resolve(Response.json({text:'Stale.'}));await tick();assert.equal(f.input.value,before);}
+  f.voice.cancel();
+});
+for(const locale of ['RU','EN'])for(const error of ['micDenied','micQuiet','micLong','voiceOffline'])
+for(const change of ['undo','manual'])test(`${locale}: ${change} preserves ${error}`,async()=>{
+  const f=fixture({locale});await f.record();
+  if(error==='micDenied')f.host.navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('blocked','NotAllowedError');};
+  if(error==='micQuiet')f.phrase('');
+  if(error==='micLong')f.phrase('x'.repeat(1200));
+  if(error==='voiceOffline')f.response(Promise.resolve(new Response(null,{status:400})));
+  f.buttons('retake')[0].onclick();await tick();
+  if(error!=='micDenied'){f.buttons('record')[0].onclick();await tick();}
+  const status=micStatus(f);assert.equal(status.textContent,voiceWords[locale][error]);
+  changeDraft(f,change);assert.equal(status.textContent,voiceWords[locale][error]);
 });
